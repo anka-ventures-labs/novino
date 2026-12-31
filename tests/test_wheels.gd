@@ -9,6 +9,7 @@ var ride
 var wheels: Wheels
 var failures := 0
 var events := []
+var target_view: SubViewport
 
 
 class Fixture extends "res://main.gd":
@@ -19,6 +20,7 @@ class Fixture extends "res://main.gd":
 		camera = Camera3D.new()
 		add_child(camera)
 		town = Town.new()
+		if DisplayServer.get_name() != "headless": town.block = 256
 		add_child(town)
 		town.open("res://data/town")
 		var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
@@ -63,6 +65,11 @@ func check(ok: bool, message: String) -> void:
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var part := args[args.find("--only") + 1] if args.has("--only") else "all"
+	if part not in ["draw", "all", "race", "traffic", "van", "chase", "ram", "scooters", "throw"]:
+		push_error("Unknown test " + part)
+		quit(1)
+		return
+	if part != "draw": create_timer(52).timeout.connect(func(): quit(1))
 	game = Fixture.new()
 	root.add_child(game)
 	drive = game.parts.driving
@@ -75,6 +82,13 @@ func run() -> void:
 	wheels.lost.connect(func(id, why): events.append([id, why]))
 	await process_frame
 	if part in ["race", "all"]: race()
+	if part in ["traffic", "all"]: traffic()
+	if part in ["van", "all"]: van()
+	if part in ["chase", "all"]: chase()
+	if part in ["scooters", "all"]: scooters()
+	if part in ["ram", "all"]: ram()
+	if part in ["throw", "all"]: await throwing()
+	if part == "draw": await pictures()
 	wheels.stop()
 	game.free()
 	await process_frame
@@ -105,7 +119,6 @@ func race() -> void:
 		var s: float = path.line.get_closest_offset(ride.car.position)
 		if s > path.length - 10 and i < 50: s = 0
 		follow(path, s, minf(19.3, path.limit[int(s)] * 1.05), -0.82)
-		if i % 100 == 0: print(i, " player ", s, " ", ride.car.position, " Tu ", wheels.state().metres)
 		if wheels.state().result: break
 	print("Ride ", wheels.state(), events)
 	check(events.size() == 10 and events.back() == ["m8", "won"], "nine gates and win")
@@ -119,3 +132,274 @@ func race() -> void:
 	check(events == [["m8", "beaten"]], "rival wins")
 	wheels.stop()
 	check(not game.town.footing.blocks.has(Wheels.RIVAL) and not drive.story_road and wheels.get_child_count() == 0, "clean grid")
+
+
+func traffic() -> void:
+	wheels.race()
+	var car: Dictionary = game.traffic.add_loose({"as": "car", "width": 1.84, "length": 4.42, "axles": 2.7}, wheels.course.pose(55))
+	for i in 180: wheels.tick(DT)
+	check(wheels.state().metres > 45 and wheels.state().metres < 52 and wheels.state().speed == 0, "stops for car")
+	wheels.retry()
+	wheels.stop()
+	check(game.traffic.vehicles.has(car) and not car.has("gone") and not car.away, "ambient car survives")
+	game.traffic.remove(car)
+
+
+func road(a, b):
+	var path := Wheels.Route.new()
+	path.build(wheels.route(a, b), 17.0, 3.5, 4.5)
+	return path
+
+
+func deliver(path, goal: String) -> void:
+	var best := 0.0
+	var stuck := 0
+	for i in 5000:
+		var s: float = path.line.get_closest_offset(ride.car.position)
+		stuck = stuck + 1 if s <= best + 0.1 else 0
+		if stuck == 0: best = s
+		if stuck > 65: break
+		var gap: float = ride.car.position.distance_to(wheels.point(goal))
+		if gap < 14: break
+		follow(path, s, minf(path.limit[int(s)], sqrt(gap * 6)))
+	for i in 35:
+		if absf(ride.driver.speed()) < 0.4: break
+		ride.step(DT, Vector2.ZERO, true)
+		wheels.tick(DT)
+	check(absf(ride.driver.speed()) < 0.4, "parked " + goal)
+	print(goal, " metres ", best, "/", path.length, " at ", ride.car.position, " gap ", ride.car.position.distance_to(wheels.point(goal)))
+	check(ride.car.position.distance_to(wheels.point(goal)) < 15, "delivery " + goal)
+
+
+func van() -> void:
+	wheels.stop()
+	ride.seated = false
+	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+	var path = road("vincom_bay", "old_village_edge")
+	var id := wheels.stand(Wheels.VAN, "vincom_bay", path.pose(0).basis.get_euler().y)
+	check(not id.is_empty() and wheels.load(id) and wheels.loaded(id), "load two speakers")
+	if not id: return
+	var at := wheels.vehicle(id) * Vector3(-1.42, 0, 0)
+	game.walker.place(at)
+	drive.after_motion(DT)
+	check(drive.borrow(at) and wheels.driving(id) and ride.folder == Wheels.VAN, "borrow EC Van")
+	if not ride.seated: return
+	deliver(path, "old_village_edge")
+	check(wheels._cargo[id].position.distance_to(ride.car.position) < 0.1, "load follows the van")
+	wheels.escort()
+	var start: Transform3D = ride.driver.pose
+	game.town.footing.blocks.test_wall = {"at": start * Vector3(0, 0.8, -6), "size": Vector3(5, 1.6, 1), "rotation": start.basis.get_euler().y}
+	for i in 3:
+		ride.set_down(start)
+		ride.driver.drive.speed = 11
+		for j in 7:
+			ride.step(DT, Vector2.ZERO)
+			wheels.tick(DT)
+	game.town.footing.blocks.erase("test_wall")
+	check(wheels.state().load == 0 and wheels.state().result == "load", "cargo lost")
+	wheels.retry()
+	deliver(road("old_village_edge", "lagoon_gate"), "lagoon_gate")
+	check(wheels.state().result == "won" and wheels.state().load > 0, "escort")
+	wheels.stop()
+	check(not wheels.loaded(id) and not drive.story_road and not ride.fleet.claimed.has(id), "release cargo")
+	# A fresh mission after M7 was torn down needs its own loaded van.
+	wheels.escort()
+	var fresh: String = wheels.state().vehicle
+	check(wheels.loaded(fresh) and wheels.vehicle(fresh).origin.distance_to(wheels.point("old_village_edge")) < 15, "fresh M15")
+	wheels.stop()
+	check(not game.town.footing.blocks.has(fresh) and not ride.fleet.standing.any(func(row): return row.get("story_vehicle", false)), "clean village")
+
+
+func chase() -> void:
+	events.clear()
+	wheels.cornered.connect(func(id): events.append([id, "cornered"]))
+	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+	wheels.chase()
+	for i in 50: wheels.tick(0.25)
+	check(events == [["m11", "gap"]], "lost sight for over 12 s")
+	events.clear()
+	wheels.retry()
+	var path := wheels.course
+	ride.set_down(path.pose(0))
+	for i in 400:
+		var s := path.line.get_closest_offset(ride.car.position)
+		var target: float = wheels.state().speed + (wheels.state().gap - 13) * 0.4
+		follow(path, s, minf(path.limit[int(s)], maxf(0, target)))
+		if events: break
+	print("Pursuit ", wheels.state())
+	check(events == [["m11", "cornered"]] and wheels.state().speed == 0, "caught after 20 s, stopped")
+	for i in 850:
+		wheels.tick(0.25)
+		if wheels.state().phase == "parked": break
+	print("Fountain ", wheels.state())
+	check(wheels.state().phase == "parked" and wheels.state().vehicle != "", "reached fountain")
+	wheels.stop()
+
+
+func ram() -> void:
+	events.clear()
+	ride.seated = true
+	wheels.chase()
+	for i in 3:
+		var back: float = wheels.state().metres - 2.6 - ride._half.y - 0.4
+		ride.set_down(wheels.course.pose(back))
+		ride.driver.drive.speed = 5
+		for j in 10:
+			ride.step(DT, Vector2.ZERO)
+			wheels.tick(DT)
+	for i in 15: wheels.tick(DT)
+	check(wheels.state().rams == 3 and wheels.state().phase in ["hold", "plaza"], "three separate collisions")
+	print("Ram ", wheels.state())
+	wheels.stop()
+
+
+func scooters() -> void:
+	events.clear()
+	ride.seated = false
+	ride.set_down(Transform3D(Basis(), wheels.point("sapphire_s1")))
+	var ids := wheels.showcase()
+	var life := preload("res://place/life.gd").new()
+	game.add_child(life)
+	life.add_child(life.crowd)
+	life.add_child(life.visitors)
+	life.fleet.free()
+	life.fleet = ride.fleet
+	life.main = game
+	life._park(wheels.point("haiau_2"))
+	for id in ids.slice(0, 5):
+		check(not id.is_empty(), "show bike fits")
+		if not id: continue
+		var at := wheels.vehicle(id) * Vector3(0, 0, 1.45)
+		game.walker.place(at)
+		drive.after_motion(DT)
+		check(drive.strike(at), "bat " + id)
+		check(drive.wrecks.all.has(id) and wheels._rows[id].get("fallen", false), "smashed " + id)
+	check(events.size() == 5 and events.back() == ["m6", 5, 5], "five unique marks")
+	var beside := wheels.vehicle(ids[5]) * Vector3(-1.55, 0, 0)
+	check(drive.borrow(beside) and ride.folder == Wheels.VF7, "getaway")
+	wheels.stop()
+	ride.seated = false
+	var car := wheels.stand(Wheels.VF9, "technopark_fountain", 0.75)
+	var rear := wheels.vehicle(car) * Vector3(0, 0, 3.2)
+	game.walker.place(rear)
+	drive.after_motion(DT)
+	wheels.opened.connect(func(id): events.append([id, "boot"]))
+	for hit in 3: check(drive.strike(rear), "strike boot")
+	wheels.tick(0.7)
+	check(events.back() == [car, "boot"], "opened")
+	wheels.stop()
+	check(not drive.hulls.bodies.has(car) and not drive.wrecks.all.has(car), "remove story wrecks")
+
+
+func throwing() -> void:
+	events.clear()
+	wheels.landed.connect(func(at, kind, on): events.append([at, kind, on]))
+	var here := wheels.point("haiau_start")
+	game.town.reach = 35
+	game.town.fill(here)
+	await physics_frame
+	await physics_frame
+	for kind in ["stone", "bottle", "cone"]:
+		var item := wheels.throw(here + Vector3.UP * 1.6, Vector3(8, 4, 0), kind)
+		for i in 40: wheels.tick(0.1)
+		check(item.touched > 1 and item.at.x > here.x + 8, kind + " bounced on street")
+	check(events.size() == 3 and events[0][1] == "stone", "report first impact only")
+	wheels.stop()
+
+
+func pictures() -> void:
+	target_view = Fixture.Capture.attach(root)
+	target_view.size = Vector2i(960, 540)
+	game.remove_child(game.camera)
+	target_view.add_child(game.camera)
+	print("Capture ready")
+	for node in game.find_children("*", "CanvasLayer", true, false): node.hide()
+	game.place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
+	game.clock = Fixture.Clock.new(game.place.latitude.value, game.place.declination.value, 0)
+	game.rig = Fixture.Rig.new()
+	game.add_child(game.rig)
+	game.rig.setup(game.air())
+	game.rig.sun.shadow_enabled = true
+	game.rig.sun.directional_shadow_max_distance = 105
+	var world := WorldEnvironment.new()
+	world.environment = game.rig.environment
+	world.environment.glow_enabled = true
+	world.environment.glow_intensity = 0.45
+	world.environment.glow_hdr_threshold = 1.1
+	world.environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	game.add_child(world)
+	game.camera.make_current()
+	game.camera.fov = 48
+	game.town.reach = 235
+	for key in ["finish", "ground", "furniture"]:
+		var part = load("res://place/" + key + ".gd").new()
+		game.add_child(part)
+		game.parts[key] = part
+		part.setup(game)
+		print("Dressed ", key)
+	game.light()
+	wheels.race()
+	drive.passenger.hide()
+	var start := wheels.course.pose(0)
+	await shot("race", start * Vector3(-1.65, 1.95, 4.4), start * Vector3(0, 0.73, -0.55), 0)
+	for i in 180:
+		wheels.tick(0.1)
+		if wheels.state().metres >= 105: break
+	var bend := wheels.course.pose(wheels.state().metres, 0.82)
+	await shot("bend", bend * Vector3(2.94, 1.02, -3.34), bend.origin + Vector3.UP * 0.8, 0)
+	wheels.stop()
+	ride.car.hide()
+	drive.rider.hide()
+	drive.passenger.hide()
+	wheels.chase()
+	var car := wheels.rival.transform
+	await shot("lake", car * Vector3(2.3, 2.35, 9), car.origin + Vector3.UP * 1.2, 16)
+	wheels.stop()
+	var van_id := wheels.stand(Wheels.VAN, "vincom_bay", 1.1)
+	wheels.load(van_id)
+	var van_pose := wheels.vehicle(van_id)
+	await shot("van", van_pose * Vector3(2.7, 1.72, 5.93), van_pose * Vector3(0, 0.98, 0.9), 14)
+	wheels.stop()
+	ride.seated = false
+	var ids := wheels.showcase()
+	var centre := wheels.point("haiau_2")
+	game.walker.place(centre + Vector3.BACK * 2)
+	drive.after_motion(DT)
+	for id in ids.slice(0, 5): drive.strike(wheels.vehicle(id) * Vector3(0, 0, 1.45))
+	await shot("scooters", centre + Vector3(2.4, 3.9, 6.8), centre + Vector3(0, 0.1, 0), 15)
+	wheels.stop()
+	var vf9 := wheels.stand(Wheels.VF9, "technopark_fountain", 0.16)
+	var boot := wheels.vehicle(vf9)
+	var rear := boot * Vector3(0, 0, 3.2)
+	game.walker.place(rear)
+	drive.after_motion(DT)
+	for i in 3: check(drive.strike(rear), "boot")
+	wheels.tick(0.7)
+	await shot("boot", boot * Vector3(2.67, 1.75, 6.5), boot * Vector3(0, 1.3, 1.92), 11)
+	wheels.stop()
+	var mark := wheels.point("haiau_start")
+	wheels.beacon(mark)
+	for hour in [13, 0]:
+		await shot("day" if hour else "night", mark + Vector3(-150, 2.7, -1.6), mark + Vector3.UP * 2, hour)
+
+
+func shot(label: String, eye: Vector3, target: Vector3, hour: float) -> void:
+	game.hour = hour
+	game.camera.look_at_from_position(eye, target)
+	game.light()
+	game.fill(eye)
+	print("Filled ", label)
+	ride.fleet.complete(game.camera, {"daylight": game.rig.day})
+	for i in 9:
+		game.light()
+		ride.fleet.show_at(0.04, game.camera, {"daylight": game.rig.day})
+		for car in ride.fleet.cars.values(): car.light(game.rig)
+		if ride.car.visible: drive.step(0.04, eye)
+		if wheels.rival:
+			wheels.rival.show_at(0.04, game.camera, {"awake": true, "daylight": game.rig.day})
+			wheels.rival.light(game.rig)
+		await Fixture.Capture.draw(self)
+	var frame := target_view.get_texture().get_image()
+	frame.convert(Image.FORMAT_RGB8)
+	check(frame.save_png(OS.get_environment("OUT").path_join(label + ".png")) == OK, label)
+	print("Drew ", label)

@@ -105,3 +105,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `docs/HOST_CONTRACTS.md` divides the rest of the build: actor and motion, guards, wheels, activities, scenes and missions. `game/place/actor.gd` is the first small version of the shared actor.
 
 - Wheels checkpoint · M8 runs on the real lane graph. MacBook test_wheels --only race passed both outcomes (86.8 s player, 93.25 s unopposed rival). See docs/WHEELS.md. Van, chase, props and drawings follow.
+- Wheels assembled · MacBook test_wheels all passed, including timed M8, traffic, physical rams, the two van deliveries, M6, the M12 lift and all three throws. Eight frames were drawn and inspected in /private/tmp/novino-wheels-final. test_sandbox_host still fails “cinema resolves player” and “live F8” identically with the original Driving/Life files at c5721de. See docs/WHEELS.md for host calls and limits. Mission wiring belongs to the coordinator.

@@ -3,5 +3,9 @@
     "via": ["haiau_start", [1178, 111], "haiau_start"],
     "gates_m": [78, 187, 432, 647, 758, 878, 1010, 1185, -1],
     "speed": 18.1
+  },
+  "m11": {
+    "via": ["ngoc_trai_lake_walk", "technopark_fountain"],
+    "speed": 16.0
   }
 }

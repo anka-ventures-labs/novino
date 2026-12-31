@@ -287,7 +287,7 @@ func _park(eye: Vector3) -> void:
 	for key in blocks.keys():
 		if key is String and key.begins_with("parked "): blocks.erase(key)
 	# A borrowed vehicle stays claimed and Ride owns its parked returns.
-	if main.sandbox: fleet.standing = fleet.standing.filter(func(row): return row.get("returned", false))
+	if main.sandbox: fleet.standing = fleet.standing.filter(func(row): return row.get("returned", false) or row.get("story_vehicle", false))
 	else: fleet.standing.clear()
 	# Buses that stand in their depot, by tools/furniture.py.
 	for i in _depot.size():

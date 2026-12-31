@@ -8,6 +8,11 @@ const FOLDER := "res://assets/cars/"
 const SEATS := ["seat", "behind", "bonnet"]
 const LAMPS := ["Lights by themselves", "Lights on", "Lights off"]
 
+signal borrowed(row: Dictionary)
+signal struck_story(id: String)
+
+# Story vehicle footprints for other drivers, owned and cleared by Wheels.
+var story_road := {}
 var main
 var data: Dictionary
 # Dynamic dispatch keeps the P2-only methods out of P0's static checks.
@@ -348,11 +353,12 @@ func borrow(at: Vector3) -> bool:
 		if ride.near(at) and ride.away(at) <= row.gap: break
 		var donor: Dictionary = row.v
 		var occupied := donor.has("kind")
-		if not ride.take(donor, {}): continue
+		if donor.get("locked", false) or not ride.take(donor, {}): continue
 		_dashboard()
 		_safe_car()
 		ride.enter(main.camera)
 		face(0.0)
+		borrowed.emit(donor)
 		if not donor.get("returned", false):
 			main.sandbox.offence("jack_scooter" if ride.bike else "jack_car", at, occupied)
 		return true
@@ -363,16 +369,19 @@ func borrow(at: Vector3) -> bool:
 func strike(at: Vector3) -> bool:
 	if not wrecks or ride.seated: return false
 	var id = "own"
+	var story_vehicle := false
 	var folder: String = ride.folder
 	var nearest: float = ride.away(at) if ride.near(at) else INF
 	for row in donors(at):
 		if row.gap >= nearest: break
-		if not row.folder.contains("/cars/"): continue
+		if row.v.get("fallen", false): continue
+		story_vehicle = row.v.get("story_vehicle", false)
+		if not story_vehicle and not row.folder.contains("/cars/"): continue
 		id = row.v.id
 		folder = row.folder
 		nearest = row.gap
 		break
-	if not is_finite(nearest) or not folder.contains("/cars/") or not hulls.bodies.has(id): return false
+	if not is_finite(nearest) or (not story_vehicle and not folder.contains("/cars/")) or not hulls.bodies.has(id): return false
 	var car = wrecks.of(id, folder)
 	car.mortal = false
 	if car.stalled: return false
@@ -380,13 +389,10 @@ func strike(at: Vector3) -> bool:
 	var way := (pose.origin - at).slide(Vector3.UP).normalized()
 	wrecks.place(id, pose)
 	wrecks.hit(id, folder, Blow.of(at + Vector3.UP * 0.6 + way * nearest, way, 150, 12))
+	if story_vehicle: struck_story.emit(id)
 	main.sandbox.offence("wreck_car" if car.stalled else "smash_car", at, id is int)
 	return true
 
 
-# The rival's footprint for other drivers, owned and cleared by Wheels.
-var story_road := []
-
-
 func in_the_way() -> Array:
-	return story_road
+	return story_road.values()
