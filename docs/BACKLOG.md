@@ -31,11 +31,12 @@ The last column says which are being worked on and what the others wait for. The
 
 | Fault | Belongs to | Waits on |
 |---|---|---|
-| Five to eight slow seconds at the S1 plaza right after the title (about 44 ms a picture and not 25), once in a game. Cause found by picture pass five: the engine's `fleet.gd` reads the finer forms of all makes of car at the start | OR-14 | A change in the engine, so the owner's answer about publishing it (OR-02) |
+| Five to eight slow seconds at the S1 plaza right after the title, once in a game. Mended in the engine on the local branch `feat/novino-even-start`: built, not live | OR-14 | The owner's answer about publishing the engine (OR-02), then the pin |
+| Tables, parasols and carts before shops were placed with an older list of 30 names, so some stand before a shop of another trade | OR-14 | Dressing the town again with the 90 names. Not started |
 | Fence bars break up in motion; lawns are a drawn surface from about 9 m on and too yellow under street lamps at night; leaves close to the eye are flat cards; no spray behind wheels; no lamp streaks on `full` | OR-14 | Not started. Two trials to mend the fence changed next to nothing. The other faults of this row (paving in the lawn, red streaks, dots in the wet road, dry pavements) are mended by picture pass six: built, not live |
 | The place of a rival is worked out twice in a frame while a counter cue shows (`arena.gd`, review note P2, no effect in play shown) | OR-03 | The same |
 | The menu's small drawing of the haircut `crop` still shows the older, shorter cut | OR-15 | Living people two, running |
 | Seated people in the crowd have no faces, and only three strangers at a time have one | OR-14 | Living people two, running. Six cost no more than three in a timing at S1 |
 | Linh's hair stands off the back when sitting bent forward, and kinks at the nape when the head bows | OR-15 | Living people two, running |
-| 42 of Neon's 60 new shop names cannot be shown, because the engine holds 48 | OR-14 | The owner's answer about publishing the engine (OR-02) |
+| 42 of Neon's 60 new shop names could not be shown, because the engine held 48, and some accents were missing on boards. Both mended in the engine on the local branch `feat/novino-even-start`, which holds 96: built, not live | OR-14 | The owner's answer about publishing the engine (OR-02), then the pin |
 | Closing `Novino.app` from its own menu was not tried on the newest version | OR-07 | The next update of the app |

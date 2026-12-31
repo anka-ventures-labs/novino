@@ -125,7 +125,9 @@ On a MacBook the town is drawn with half of the window's lines and made larger. 
 
 **Ghosts.** `tests/look_motion.gd` draws a ride at 12 m/s, a turn of 120 degrees a second by day, one of 90 degrees at night and one along the S1 plaza, at 30 frames a second, and then the last frame again at rest. On 31 December 2026 neither people nor lamp posts, trees or signs drew a ghost or a smear behind them. Only the thin bars of the Vinschool fence break up into short pieces while one rides past, and are whole again at rest. Drawing far bars at least one pixel wide and leaving out a share of their pixels in turn was tried on 1 January 2027. It changed next to nothing: MetalFX throws away what it has gathered behind a moving bar. A second trial let far bars grow until they joined to an even veil. It was dropped as well: the bars break up at about 20 m, where they can still be told apart, and a veil that began so near would take away the bars that one sees at rest.
 
-**The slow seconds at the start.** `tests/jump_place.gd` prints how evenly the pictures come after the eye has jumped across town, and which part takes the time. For the first five to eight seconds of a game a picture at S1 takes about 44 ms and not 25. The cause is not that cars near the eye are made whole: with none made whole it is the same. The engine reads the finer forms of all makes of car at the start of a game, one after another on another thread (`fleet.gd`, `_bring_richer()` and `_read_on()`), and each frame has to hand on what has come. The clock shows it under "light", only because that is the first call to the card in a frame. After this has been done once, a jump costs one slow third of a second and then runs evenly. Reading all of it behind the loading picture takes 7 to 8 s, too much for the start. Reading each make when it first comes near was tried and dropped: it made one picture of 60 to 100 ms for each new make during a ride. The mend belongs in the engine: hand on one surface or one texture a frame.
+**The slow seconds at the start are mended in the engine** (branch `feat/novino-even-start` of Atum World, not published and not pinned yet, so the game has them until the pin moves). `tests/jump_place.gd` prints how evenly the pictures come after the eye has jumped across town, and which part takes the time. For five to eight seconds after the title a picture at S1 took 50 to 70 ms and not 32 to 40. The cause was the finer light copies of all makes of car. The engine read them on another thread, but it put 30 to 37 parts of each make on the card there and asked every one back, and before each answer the card first finishes all its work. The clock showed it under "light", only because that is the first call to the card in a frame. Now the copies are read in main memory, all in one task, and handed over in one frame. The whole bodies follow, the makes nearest to the eye first. Reading all of it behind the loading picture would take 7 to 8 s, and reading each make when it first comes near made one picture of 60 to 100 ms for each new make. The table is under "Frame times".
+
+`fleet.waits` stays above 0 until the last body is there, so `tests/look_place.gd` simply waits for it. With the old engine it may take a picture with coarse cars.
 
 ## Inside the car parks: `garage.gd`, `garage.gdshader`
 
@@ -137,7 +139,11 @@ The engine draws an open storey as an empty white box. `garage.gd` reads the sam
 
 ## Shop signs
 
-Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the first 48 of the 90 in `data/finish.json`, for the engine takes no more; `finish.gd` reads them there at the start, so a new name needs no new dressing of the town.
+Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the names in `data/finish.json`; `finish.gd` reads them there at the start, so a new name needs no new dressing of the town.
+
+- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town once the pin moves. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48.
+- Accents are whole with the same change. Before, the grave, acute, hook or tilde over Â, Ê, Ô and Ư could be missing (CÔNG TRƯƠNG for CỔNG TRƯỜNG), and dots below were cut off.
+- With 90 names most shops wear another name than before, and the room behind it changes with it. **Things that stand before shops do not.** Tables, parasols and carts were placed when the town was dressed, with a list of 30 names. They did not agree with every name when 48 hung there, and they do not now: a pharmacy can have café tables before it. Only dressing the town again with the 90 names would mend that.
 
 ## People at night: `game/place/faces.gd`
 
@@ -158,7 +164,7 @@ It takes the place of the engine's `roadside/ware.gdshader` for street furniture
 
 ## What Atum World should take over
 
-Nothing in Atum World was changed. These parts are useful for every place and would be better in the engine:
+The slow start, the number of names and the accents were changed in Atum World itself, on `feat/novino-even-start`. These parts are useful for every place and would be better in the engine too:
 
 1. **White balance and the exposure table** in `lighting/light_rig.gd`. Today each game has to extend the class to photograph its light.
 2. **Twilight.** Between 6 and 14 degrees under the horizon the model's sky is much darker than on a photograph. `dusk` in `look.json` covers that up, a better model would remove the need.
@@ -166,8 +172,7 @@ Nothing in Atum World was changed. These parts are useful for every place and wo
 4. **Moonlight as a real light with shadows.** The engine has a moon in the sky but nothing it shines on.
 5. **The ripples' path of sun and moon** in `lagoon/still.gdshader`, and no net of sunlight on the bed at night.
 6. **The reach of `fronts/spill.gdshader`** as a number of the material instead of a constant.
-7. **Handing on what was read of a car in small pieces**, see "The slow seconds at the start".
-8. **Only the walls that the eye can see** (`walls.gd`) in `fronts/fronts.gd`. Every town gains from it.
+7. **Only the walls that the eye can see** (`walls.gd`) in `fronts/fronts.gd`. Every town gains from it.
 
 ## What a frame costs
 
@@ -193,6 +198,25 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+**The first seconds at S1, old and new engine in turns**, 1 January 2027, `tests/jump_place.gd -- --middle` on the shared M2. Each pair of numbers is the mean and the worst picture in milliseconds of one third of a second after the first jump. Load is the one-minute load before the run. The settled value is the fourth jump, again to S1: 31 to 41 ms with both.
+
+| Engine | Load | 1st | 2nd | 3rd | 4th | 5th | 6th | 7th | 8th | 9th |
+|---|---|---|---|---|---|---|---|---|---|---|
+| old | 7.3 | 1053 | 191/327 | 58/108 | 58/81 | 50/87 | 61/79 | 65/89 | 52/88 | 64/93 |
+| new | 6.5 | 1421 | 74/204 | 36/65 | 39/100 | 32/39 | 34/39 | 33/39 | 35/39 | 35/42 |
+| old | 8.6 | 4623 | 334/343 | 69/92 | 72/113 | 67/87 | 53/85 | 70/108 | 50/87 | 63/94 |
+| new | 7.3 | 2275 | 111/233 | 39/64 | 48/83 | 33/38 | 34/38 | 35/40 | 35/41 | 37/42 |
+| old | 12.0 | 1115 | 362/362 | 59/106 | 52/75 | 59/95 | 60/97 | 56/85 | 58/88 | 52/80 |
+| new | 15.1 | 1369 | 111/234 | 35/64 | 39/113 | 31/33 | 33/41 | 34/38 | 33/39 | 34/37 |
+| old | 9.1 | 1114 | 194/321 | 68/116 | 60/86 | 51/87 | 66/93 | 56/84 | 53/90 | 52/82 |
+| new | 7.6 | 1504 | 111/218 | 36/64 | 42/119 | 32/37 | 32/35 | 33/38 | 33/38 | 35/39 |
+| old | 8.6 | 1086 | 195/330 | 59/108 | 52/84 | 60/94 | 56/93 | 60/92 | 66/91 | 49/88 |
+| new | 5.0 | 1109 | 69/183 | 34/56 | 39/107 | 31/34 | 31/38 | 32/35 | 32/38 | 34/39 |
+
+- The first third holds the first picture. The second holds the picture of the names, which the old engine put together on the main thread. In the fourth the names are handed over, in one picture of 83 to 119 ms. One of 55 to 81 ms can still come while a late body is read, with both engines.
+- **Start, seconds until the first picture**, four pairs: 15.8, 14.5, 12.0, 12.1 with the old engine (load 9.9, 8.9, 6.4, 5.7) and 14.5, 12.7, 13.1, 13.2 with the new (8.4, 7.5, 6.4, 6.0). No difference beyond the noise.
+- **The nearest car** at Vincom had its finer form after 2.3 to 2.6 s before and after 0.1 to 0.2 s now. With whole cars allowed near by, the first was there after 6.5 to 7.4 s before and after 0.7 to 1.0 s now.
 
 After the pass over clean wet streets, whole lawns and crowns (1 January 2027), `--middle`, window 2560 × 1440, against commit `48ec5f0`. Whole runs of old and new in turn said nothing this time: with a load of 13 to 27 the same old build took 24 ms in one run and 43 in the next. So one run drew every place with the new and with the old shaders of ground, leaves and blades in turn, 14 rounds, and "control" is the new against itself. Milliseconds, middle of the rounds.
 
