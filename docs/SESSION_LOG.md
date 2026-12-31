@@ -255,5 +255,15 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Not ready for a pull request: `test_actor -- --rig all` fails in 22 rows (OR-13). Đức, the varsity player and the VinUni student slide up to 28 mm on stairs, four long builds up to 22 mm across a slope, some toes sink up to 13 mm and Cô Lan walks 1 to 2 mm too high.
 - Also seen: Nam speaks with his head outside the picture in the first shot of `act2_start`, and `busted_bql` is too dark. A lane of its own mends feet, those two shots, creases in the face and the speckled hair edges.
 
-### The build volume attaches itself (2026-12-31 19:55 ICT, coordinator, Claude Opus)
+### The build volume attaches itself (2026-12-31 19:47 ICT, coordinator, Claude Opus)
 - `/Volumes/NovinoBuild` was gone twice within half an hour while My Book stayed attached. No script of ours or of the machine's timers detaches it, and the system log says nothing. `tools/mac.sh` now attaches the image itself when the engine folder is missing.
+
+### 90-minute sweep (2026-12-31 19:44 ICT / 12:44 UTC)
+- Moved since the last sweep: review `f66bdc7` merged, PR #1 merged as `46131ce` with green CI on the exact head, the second pass on people merged on `feat/people-and-place-second-pass` (`d9aed99`). No pull request is open. The last push there has green CI.
+- Active, all working, none waits for an answer: `novino-plaza-pace-water-opus-r1`, `novino-people-feet-all-cast-opus-r1`. Started in this sweep: `novino-review-astra-built-opus-r1` (Claude reads guards, driving and daily life, which Astra had built and reviewed) and `novino-neon-save-messages-r1`.
+- Routing checked: words by Neon, people, place and light by Opus, Astra's parts reviewed by Claude. When both picture lanes are in, Astra reviews the assembled branch once.
+- Idle, with the reason: mouths that follow the words (same files as the people lane); the private V32 overlay (no fitted library found here); a faster start and a packaged build (the MacBook has 1.7 GB of free disk and already serves three workers and another project).
+- Quota (T3 cache, 19:22 to 19:42 ICT): Codex weekly 64% used, resets 2027-01-06 08:48 ICT. Claude weekly 61%, Fable 74%, reset 2027-01-02 08:00 ICT. Gemini 5h 13%, weekly 22%. Antigravity's other pool: weekly 24%. No limit binds.
+- Disk: Mac mini 5.6 GB free, NovinoBuild 61 GB, My Book 1.5 TB, MacBook 1.7 GB. Nothing pruned: our folder on the MacBook is 0.7 GB, of which 0.4 GB is the town that every test needs.
+- No paid machine runs for this project. No finished top-level thread to archive.
+- Next sweep: 21:14 ICT (14:14 UTC). Queue: take in the feet, the place, Neon's messages (then show them from `main.gd`) and Claude's review; one review of the whole by Astra; one pull request.
