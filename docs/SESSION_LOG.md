@@ -490,5 +490,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Night.** Water without a mirror shows a streak for each street lamp near it. The soft light on people reaches 60 m in place of 26 m.
 - **The coarse car near the eye** is the light copy that stands there in the first moments after the title. It becomes whole within seconds. The dark under cars and scooters was there already (`lighting/foot.gd` of Atum World) and is right by its own test, so it was left alone.
 - **Frame time** on `--middle` stayed within 0.3 ms at the S1 plaza and fell a little at Vincom and the lagoon pier. The numbers are in PLACE_LIGHT.md.
+- **Start.** The first start with an empty shader cache takes about 25 to 30 s longer, once. Later starts take about one second longer.
 - **Tried and dropped:** FSR 2 (dots in palms), 45 percent of the lines (dots along edges), a texture bias of -0.5 (little gain, perhaps some milliseconds).
 - Passed on the MacBook: `test_sandbox_host -- --spar --court --finish`, `test_wheels`, `test_pier`, `test_story_runtime`, and the static checks of the workflow.
+- **Open:** whole cars close to the player at S1 show copper-red wheels and side windows in the morning. It was not the light left over from the pier: the picture that paint mirrors was taken anew and stayed red. It may be the brick-red shop interiors around it.

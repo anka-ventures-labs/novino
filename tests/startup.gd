@@ -39,6 +39,7 @@ func run() -> void:
 	# `--settle`: once more after five seconds, when everything near has its best shape.
 	if OS.get_cmdline_user_args().has("--settle"):
 		for i in 150:
+			if i % 8 == 0: game.light()
 			game.seen_from(1.0 / 30, game.camera)
 			await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_environment("OUT").path_join("settled.png"))

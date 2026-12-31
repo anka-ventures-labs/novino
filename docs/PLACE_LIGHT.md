@@ -67,7 +67,7 @@ On a MacBook the town is drawn with half of the window's lines and made larger. 
 - `full` and `--middle` now use MetalFX Temporal, which collects the detail of several frames. It smooths edges itself, so MSAA and SMAA are off. `--cheap` and machines without MetalFX stay as they were. `-- --one-picture` gives the old way, to compare.
 - By itself this costs 2 to 3 ms. Three things on `--middle` pay for it: blades of grass reach 9 m in place of 12 m, the glow is made larger with a simpler filter (also on `full`), and mirroring on the screen (SSR) runs only while the street is wet.
 - Do not draw less than half of the lines with it. At 0.45 every edge had a row of dots. FSR 2 was tried and left dots in palms. A texture bias of -0.5 showed little and may cost some milliseconds.
-- The first start after an update has to build new shaders. On a very busy MacBook the first picture once took more than three minutes. Later starts read them from the cache.
+- **The very first start is slower.** Godot needs a second set of shaders for this and builds it at the first picture. With an empty shader cache the menu appeared after 53 to 59 s, against 27 to 29 s before. That happens once on each machine, and the cache grows from 14 to 57 MB. Later starts were about one second slower (14.8 against 13.4 s in one pair on a busy machine). Naming the mode in `project.godot`, or drawing a tiny picture first, did not make the first start reliably faster. One start of the installed game after an update, before the player sees it, would take the wait away.
 
 ## Inside the car parks: `garage.gd`, `garage.gdshader`
 
