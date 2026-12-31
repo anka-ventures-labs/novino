@@ -29,12 +29,12 @@ Each lamp has a soft glow in the damp air round it. It is stronger in rain. The 
 
 ## Light under roofs and before tall windows: `game/place/porch.gd`
 
-The lamps under Vincom's round roof and in the canopies of the TechnoPark were bright discs that lit nothing, and the shops behind the tall glass were bright rooms beside dark paving. Now each roof and each wall of glass has one large, soft light of its own size (`AreaLight3D`). Under the round roof there is a second one just above the paving, for what the paving throws back at the ribs, the underside and people's chins, and six narrow lights that make the pools. `--cheap` has only the first.
+The lamps under Vincom's round roof and in the canopies of the TechnoPark were bright discs that lit nothing, and the shops behind the tall glass were bright rooms beside dark paving. Now every other lamp of the round roof throws a pool wide enough for the trunk and for people beside it, a light from under the paving gives the ribs, the underside and chins what the paving throws back, and each eight metres of glass and each second lamp of a canopy have a light too. `--cheap` has half of the pools and nothing from below.
 
 - `data/novino/porches.json` says which rows of `data/landmarks.json` throw light and how strongly, and holds the two walls of glass at Vincom. `landmarks.json` itself comes from the Hanoi project and is held by `ocp1.lock.json`, so nothing of ours is written there.
 - Roofs follow the hour of the night show. Windows follow the share of shops that are open (`TRADING` in `finish.gd`), and neither gives anything by day.
-- No light has a shadow. All fade out between 75 and 105 m.
-- **Pale boxes round parked cars.** The dark that the engine draws at the foot of cars and posts (`lighting/foot.gdshader`) answers no lamp, but an area light shines on it all the same. So these lights leave out the layer of that dark. The engine puts a whole car near the eye on another layer together with its dark (`streets/fleet.gd` and `streets/lot_cars.gd`, `Surroundings.adopt(car, ...)`), and `porch.gd` puts the dark back.
+- No light has a shadow, so it may stand where no lamp could: five metres behind the glass, or five metres under the paving. All fade out between 75 and 105 m.
+- **Do not use `AreaLight3D` for this.** One light as large as the roof or the glass was the first way, and looked the same. Under the canopy eight of them took 10 to 20 ms, while the six narrow lights beside them took nothing that could be measured. They also shone on the dark that the engine draws at the foot of cars (`lighting/foot.gdshader`), which answers no other lamp, and drew a pale box round each parked car.
 
 ## Looking at it
 
@@ -116,7 +116,7 @@ On `full` the mirror smears its picture with another pattern in every frame (`no
 
 The engine lights the lamps on a car but not what they throw, except for the player's. At night each moving vehicle within 130 m now has a glow round its lamps and the light of its low beams on the road, all in one draw. The twelve nearest that no house hides are told to the wet street, which draws them as white and red streaks. `skyline.gd` answers whether a house hides one: by the outline of the high houses, which is reckoned every ten metres, and by a walk through `data/finish/lies.bin` from the lamp to the eye in steps of 1.5 m, which also knows the low houses of the villages. Each vehicle is asked again every seventh frame, and only in the wet. Parked cars have no light.
 
-On `full` the mirror hardly showed the lamps of cars: they are small and glow by a square of light that the mirror leaves out with all else that is fine. `novino_cars()` now adds the streaks of the same twelve lamps there too. Street lamps stay with the mirror.
+On `full` pictures of wet roads showed no streak under the lamps of cars. Why the mirror hardly shows them was not traced. `novino_cars()` now adds the streaks of the same twelve lamps there too. Street lamps stay with the mirror.
 
 ## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
 
@@ -191,7 +191,7 @@ Nothing in Atum World was changed. These parts are useful for every place and wo
 6. **The reach of `fronts/spill.gdshader`** as a number of the material instead of a constant.
 7. **Handing on what was read of a car in small pieces**, see "The slow seconds at the start".
 8. **Only the walls that the eye can see** (`walls.gd`) in `fronts/fronts.gd`. Every town gains from it.
-9. **The dark at the foot of a car** should stay on its own layer. `streets/fleet.gd` (line 410) and `streets/lot_cars.gd` (line 259) call `Surroundings.adopt(car, LAYER | OTHERS)`, which moves `car.under` too. `under.layers = Surroundings.SMALL` after each call mends it, and `porch.gd` need not do it any more. Better still, `foot.gdshader` would take no light from an area light at all.
+9. **The dark at the foot of things** (`lighting/foot.gdshader`) should take no light from an `AreaLight3D`. Its own `light()` is not asked about those, so every car, post and trunk within reach of one stands in a pale box. Nothing here uses such lights now.
 
 ## What a frame costs
 

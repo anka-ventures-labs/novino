@@ -218,6 +218,13 @@ func no_porch() -> Callable:
 	return func(): for n in lamps: n.visible = true
 
 
+# Some of them: `glass` before windows, `back` what paving throws back, `pools` those under a roof.
+func porch_part(what: String) -> Callable:
+	var lamps: Array = main.parts.landmarks.porch.get_children().filter(func(n): return n is Light3D and n.visible and ("glass" if n.get_meta("shop") else "back" if n.global_position.y < 0.0 else "pools") == what)
+	for n in lamps: n.visible = false
+	return func(): for n in lamps: n.visible = true
+
+
 func pass_seven() -> Callable:
 	var backs := [flat_leaves(), no_porch(), gone(main.parts.ground.spray), gone(main.parts.finish.tufts)]
 	return func(): for back in backs: back.call()
@@ -281,6 +288,9 @@ func switches() -> Dictionary:
 		"pass seven": func(): return pass_seven(),
 		"near leaves": func(): return flat_leaves(),
 		"porch": func(): return no_porch(),
+		"porch glass": func(): return porch_part("glass"),
+		"porch back": func(): return porch_part("back"),
+		"porch pools": func(): return porch_part("pools"),
 		"spray": func(): return gone(main.parts.ground.spray),
 		"tufts": func(): return gone(main.parts.finish.tufts),
 		"engine ground": func(): return engine_ground(),

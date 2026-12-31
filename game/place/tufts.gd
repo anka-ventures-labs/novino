@@ -4,7 +4,13 @@ extends Node3D
 
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 var look := ShaderMaterial.new()
+## Metres the eye goes before it is asked anew which tiles have any lawn.
+const STEP := 1.5
 var _tiles: Array[MeshInstance3D] = []
+## Where lawns are, in squares of a few metres, and what ground they cover.
+var _green: Image
+var _town: Rect2
+var _asked := Vector2.INF
 
 
 ## `like`: the material of the blades, planting/lawn.gd, whose maps and colours these take.
@@ -13,6 +19,10 @@ func setup(like: ShaderMaterial, reach := 26.0, spacing := 0.22) -> void:
 	for key in ["lawn", "town", "ground", "low", "high", "tinge", "drifts", "drifts_town"]:
 		var value = like.get_shader_parameter(key)
 		if value != null: look.set_shader_parameter(key, value)
+	var town: Vector4 = like.get_shader_parameter("town")
+	_town = Rect2(town.x, town.y, town.z, town.w)
+	_green = like.get_shader_parameter("lawn").get_image()
+	for i in 2: _green.shrink_x2()
 	look.set_shader_parameter("spacing", spacing)
 	look.set_shader_parameter("span", Vector4(4.0, 9.0, reach * 0.62, reach))
 	var n := ceili(reach / spacing)
@@ -61,7 +71,20 @@ func update(eye: Vector3) -> void:
 	visible = eye.y < 14.0
 	if not visible: return
 	look.set_shader_parameter("eye", eye)
+	# A tile over a street would draw nothing, but each of its corners would be asked in every frame.
+	var here := Vector2(eye.x, eye.z)
+	if here.distance_to(_asked) > STEP:
+		_asked = here
+		for node in _tiles: node.visible = _any(Rect2(here + node.get_meta("low"), Vector2.ONE * node.get_meta("wide")).grow(STEP + 1.0))
 	for node in _tiles:
 		var low: Vector2 = node.get_meta("low")
 		var wide: float = node.get_meta("wide")
 		node.custom_aabb = AABB(Vector3(eye.x + low.x - 0.8, -0.1, eye.z + low.y - 0.8), Vector3(wide + 1.6, 0.6, wide + 1.6))
+
+
+func _any(at: Rect2) -> bool:
+	var fine := Vector2(_green.get_size()) / _town.size
+	var from := Vector2i(((at.position - _town.position) * fine).floor()).maxi(0)
+	var to := Vector2i(((at.end - _town.position) * fine).ceil()).min(_green.get_size())
+	for y in range(from.y, to.y): for x in range(from.x, to.x): if _green.get_pixel(x, y).r > 0.0: return true
+	return false
