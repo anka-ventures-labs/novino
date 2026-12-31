@@ -388,3 +388,12 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Neon's lane stopped at 21:03 with "User location is not supported for the API use", before any work. The same account wrote the save messages at 19:45. It is asked once more. If that fails too, the words wait for the owner: no other model writes them, and the location block is not worked around. Nothing else depends on them. The guard keeps borrowing lines of the Civic Ed lesson until then.
 - The lane for the fight screen, the five blows and thrown bricks runs (`novino-fight-screen-blows-opus-r1`).
 - The second try failed with the same message. **Waiting for the owner:** Neon's access from this location. Waiting on it: `talked_over_player` and `talked_over_guard` in `story/barks.json`, and the texts of the decal and paint screen. The full brief is in the thread `novino-neon-decals-guard-r1` and can be sent again as it is.
+
+
+### Guard talk-down barks and Chú Tám's scooter workshop texts (2026-12-31, Gemini Neon)
+- Added paired EN/VI guard talk-down barks (`bql_security.talked_over_player` and `bql_security.talked_over_guard`, four matching pairs) and three Chú Tám workshop reactions (`chu_tam_workshop.new_look`) in `story/barks.json`. Note: `chu_tam_workshop` uses the nested group shape (`chu_tam_workshop.new_look`) required by `tests/check_story.py`'s `check_barks`.
+- Added 23 bilingual EN/VI scooter customization keys next to the `car.*` block in `story/loc/ui_en.json` and `story/loc/ui_vi.json` (all names ≤ 22 chars, all lines ≤ 70 chars). Because `custom.title` is already used by character creation in `game/ui/menu.gd` ("Meet Your Senior" / "Tạo Hình Nam Sinh Lớp 12"), the existing key was left untouched and the workshop screen heading was added as `custom.workshop.title`.
+- Excused only the 34 new texts in `tests/check_texts.py` with `"screen is being built"`. Staged into `game/story/` with `python3 tools/stage_story.py`; verified with `python3 tools/stage_story.py --check` and `python3 tests/check_story.py --staged` (351 EN/VI UI keys; 1207 of 1290 texts shown, 83 excused). No game code touched and no Godot run.
+
+### Neon is back, the words merged (2026-12-31 21:10 ICT, coordinator, Claude Opus)
+- The owner changed the exit location of the VPN, and Neon could be reached again. Merged `4a58b4b`: eight lines for talking a guard round and the texts of the workshop screen. No existing text was changed. A lane builds the screen and puts the lines in the guards' mouths.

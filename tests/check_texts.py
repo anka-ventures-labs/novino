@@ -168,9 +168,16 @@ READERS = [
 
 SAME_KEYS = "The key guide says the same with key.*, next to the key that does it."
 FIRST_DRAFT = "An early opening of this lesson or job. story/activities.json has the later ones, two lines each, and those are played."
+SCREEN_PENDING = "screen is being built"
 # Text that has no place, and why. Nothing else may go unseen.
 ALLOWED = {
     **{f"ui.help.{id}": SAME_KEYS for id in ("title", "move", "run", "look", "talk", "leave_car", "artifacts", "practice", "language", "menu", "skip", "view", "horn_or_lights", "handbrake")},
+    **{f"ui.custom.{id}": SCREEN_PENDING for id in (
+        "workshop.title", "prompt", "decal.title", "paint.title", "none", "apply", "back",
+        "decal.unlocked", "paint.unlocked", "locked.art", "locked.tu",
+        "decal.haiau_crew", "decal.bell", "decal.sapphire", "decal.lagoon_wave", "decal.iced_tea", "decal.class_12a1",
+        "paint.matte_black", "paint.lagoon_teal", "paint.graduation_red", "paint.pearl_white", "paint.sunset_orange", "paint.foam_pink",
+    )},
     "ui.hud.prompt.open_trunk": "The trunk of the van does not open for a hand, it is forced: hud.prompt.hit_trunk says that.",
     "ui.hud.prompt.style": "It names E, but Q changes the style (help.styles says so) and E picks things up.",
     "ui.car.reverse": "car.reverse_how says the same and names the key.",
@@ -178,6 +185,9 @@ ALLOWED = {
     "dialogues_acts2_to_4.scenes.classes_and_jobs_intro.*": FIRST_DRAFT,
     "cutscenes.cutscenes.*.title": "The name of a scene for whoever makes it. The picture tells the player.",
     "cutscenes.cutscenes.*.story_goal": "What a scene is for, written for its makers.",
+    "barks.bql_security.talked_over_player.*": SCREEN_PENDING,
+    "barks.bql_security.talked_over_guard.*": SCREEN_PENDING,
+    "barks.chu_tam_workshop.new_look.*": SCREEN_PENDING,
 }
 
 
