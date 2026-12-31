@@ -73,7 +73,7 @@ void fragment() {
 		c = vec3(0.34, 0.120, 0.105) * (0.85 + 0.3 * noise(metres * 2400.0));
 		shine = 0.9;
 	} else if (kind == 5) {
-		c = vec3(0.66, 0.60, 0.49);
+		c = vec3(0.64, 0.575, 0.485);
 	} else {
 		// Drawn, not pictured, as in skin.gdshader. One unit of the sheet is 0.30 m on the ball; an iris is 11.3 mm across.
 		vec2 e = UV - iris;
@@ -103,7 +103,8 @@ void fragment() {
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * 0.2);
 	part = vec4(skin * (1.0 - 0.7 * drawn), locks, eye, tooth);
-	float open_ = COLOR.r;
+	// Light goes through teeth and from one to the next, so the gaps between them are not black.
+	float open_ = mix(COLOR.r, max(COLOR.r, 0.55), tooth);
 	misc = vec4(mix(open_, 1.0, eye) * 0.25, 0.0, 0.0, 0.0);
 	wrap = clamp(FREE_PATH * max(COLOR.g * 200.0 * (1.0 - eye), 14.0), vec3(0.0), vec3(0.55));
 	LIGHT_VERTEX = VERTEX + smooth_normal * 0.010;
@@ -112,7 +113,7 @@ void fragment() {
 	vec4 bounced;
 	vec3 town = surroundings((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, bounced);
 	IRRADIANCE = bounced;
-	AO = town.x * mix(0.22, 1.0, smoothstep(0.0, 0.75, open_)) * (1.0 - fold) * mix(1.0, 0.5, COLOR.a) * mix(1.0, 0.45, locks);
+	AO = town.x * mix(0.22, 1.0, smoothstep(0.0, 0.75, open_)) * (1.0 - fold) * mix(1.0, 0.5, COLOR.a * (1.0 - 0.6 * tooth)) * mix(1.0, 0.45, locks);
 	AO_LIGHT_AFFECT = 0.35;
 	EMISSION = 3.0 * lens_light(ALBEDO, mix(0.3, 1.0, open_), smooth_normal, VIEW);
 }

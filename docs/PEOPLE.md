@@ -188,7 +188,7 @@ Residents p103, p082, p110, p054, p062, p086. p039 is built and spare. Every per
 | `tools/people/studio/groom.py` | Our own strips of hair on their skull. The studio's hair needs a thousand lines of shader, and Phong's four cuts of the menu have to be ours |
 | `tools/people/studio/found.py` | Checks the packs and names the people |
 
-A pack lies in `novino/<id>/`: the head, its lashes and brows, the hair (four for the player), the picture of the face and its relief. All 28 together take 36 MB on disk.
+A pack lies in `novino/<id>/`: the head, its lashes and brows, the hair (four for the player), the picture of the face and its relief. All 28 together take 38 MB on disk.
 The hands are ours, in the colour of the performer's skin. `cast.json` and the builds are not touched: a performer takes the height and shape of the role.
 
 Head size, place and the reading of the studio's sheets follow Veil's `tools/workshop/cast32` and `people/v32`, same owner.
@@ -205,7 +205,31 @@ $py tools/people/studio/fit.py $work linh                    # a role or a numbe
 NOVINO_PRIVATE=1 sh tools/mac.sh draw $work/pictures/x tests/look_people.gd -- --ids linh,student:::1 --shots near,side,back
 ```
 
-A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"style": "bob", "back": -3, "grey": 0.4, "dark": 0.5}}`.
+A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"style": "bob", "back": -3, "grey": 0.4, "dark": 0.5}}`. `mend` there takes something that the camera saw and that is no part of the face, such as a loose
+lock on the forehead, out of the picture: an outline in shares of the sheet, and either `from`, where the grain comes from, or nothing, and then the other half of the face takes its place.
+
+### What they cost
+
+`tests/time_people.gd` on the MacBook, with `-- --private` and without, by turns and while other programs ran. Milliseconds that the frame takes longer, 1920 x 1080. Least and most of three
+runs each. Runs of the same cast differ by more than the two casts do, so no difference can be told. On a quiet machine it should be measured again.
+
+| Scene | Private | Public |
+| --- | --- | --- |
+| Close-up, one person at 1.5 m | 1.8 to 3.0 | 3.3 to 6.0 |
+| Scene, three people at 2.5 m | 3.9 to 6.2 | 3.5 to 4.6 |
+| Fight, sixteen people at 6 m | 5.4 to 6.2 | 4.8 to 6.6 |
+| Crowd, twenty people at 15 m | 2.7 to 6.0 | 2.9 to 4.5 |
+| Crowd, twenty people at 40 m | 0 to 2.8 | 3.7 to 5.2 |
+| Graphics memory, twenty people | 534 MB (pictures 304, shapes 212) | 472 MB (pictures 358, shapes 96) |
+| Ordinary memory, twenty people | 113 MB | 8 MB |
+| Dressing twenty, files read for the first time | 1.8 s, 3.5 s on a busy machine | 1.3 s, 2.9 s |
+
+### Not good enough yet
+
+- The bobs of My, Trang and Cô Lan have a boxy outline and too heavy an edge along the forehead. In the shade they look like one black shape.
+- Forehead and cheeks do not crease when a mood moves them. The public heads do that in `skin.gdshader`, whose lines are laid out for their own sheet.
+- The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. p034 has a small dark line under the nose, which `mend` could take out.
+- Hands are ours, in the colour of the performer and without their own veins and lines.
 
 ## What they cost
 

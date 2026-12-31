@@ -15,7 +15,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
@@ -160,13 +160,40 @@ def thinned(at, index, share, attributes=None, weights=None, lock=None, fault=0.
     return keep, new.reshape(-1, 3)
 
 
-def picture(app, who, metres):
+def mended(a, spots):
+    """Takes what the camera saw and does not belong to the face, such as a loose lock on the forehead, out of a picture. Each spot has an outline `at` and,
+    both in shares of the picture, how far off (`from`) the fine grain comes from. Without `from` the other half of the face takes its place."""
+    size = np.array(a.shape[1::-1])
+    for spot in spots:
+        mask = Image.new("L", tuple(int(v) for v in size))
+        ImageDraw.Draw(mask).polygon([tuple(p * size) for p in np.array(spot["at"], float)], fill=255)
+        hard = np.asarray(mask) > 0
+        soft = np.clip(gaussian_filter(hard.astype(float), size[0] * 0.006) * 2, 0, 1)[..., None]
+        if "from" in spot:
+            # The large tones are those round the spot, spread into it from coarse to fine.
+            low = a.copy()
+            for wide in (0.05, 0.025, 0.012, 0.006, 0.004):
+                for _ in range(12 if wide < 0.05 else 1):
+                    near = ~hard if wide == 0.05 else np.ones_like(hard)
+                    weight = gaussian_filter(near.astype(float), size[0] * wide)[..., None] + 1e-6
+                    low[hard] = (gaussian_filter(low * near[..., None], (size[0] * wide,) * 2 + (0,)) / weight)[hard]
+            grain = a - gaussian_filter(a, (size[0] * 0.006,) * 2 + (0,))
+            x, y = (np.array(spot["from"]) * size).astype(int)
+            new = low + np.roll(grain, (-y, -x), (0, 1))
+        else: new = a[:, ::-1]
+        a = a * (1 - soft) + new * soft
+    return a
+
+
+def picture(app, who, metres, spots=()):
     """Colour with the depth of folds in alpha, and a relief: slope in R and G, gloss in B. `metres` is how long a unit of the sheet is across and down."""
     raw = (app / f"dermis25/{who.id}.skin").read_bytes()
     kind, w, h, n, _ = struct.unpack("<5I", raw[:20])
     assert kind == 26, "an older sheet: " + who.id
     colour = np.asarray(Image.open(io.BytesIO(raw[20:20 + n])).convert("RGB")).astype(float) * who.facts["gain"]
-    gloss, height, access, cavity = np.frombuffer(zlib.decompress(raw[20 + n:]), np.uint8).reshape(h // 2, w // 2, 4).astype(float).transpose(2, 0, 1) / 255
+    rest = np.frombuffer(zlib.decompress(raw[20 + n:]), np.uint8).reshape(h // 2, w // 2, 4).astype(float) / 255
+    colour = mended(colour, spots)
+    gloss, height, access, cavity = mended(rest, spots).transpose(2, 0, 1)
     fold = np.clip(0.48 * cavity + 0.22 * access, 0, 0.62)
     high = 0.000047 * 1.47 * (height - 0.5) - 0.000147 * fold
     dy, dx = np.gradient(high)
@@ -283,6 +310,7 @@ def head(who, app, back, covered):
     seam = (step(d.min(1), 0.010, 0.0) * step(whole[i[:, 0], 1], -0.45, -0.10))[:, None]
     n = unit(n * (1 - seam) + whole[i[:, 0]] * seam)
     m.add(at, index, PLAIN, around(at), j, w, sway, n)
+    fillet = filleted(m.rows[0], m.rows[-1], eyes["L"]["middle"][2])
     # Eyes: balls of our own, so that they turn in their place and are drawn like everybody's.
     for side in SIDES:
         eye = eyes[side]
@@ -324,6 +352,14 @@ def head(who, app, back, covered):
         d, i = cKDTree(p[open_]).query(p[neck], 24)
         w = np.exp(-(d / 0.010) ** 2) + 1e-6
         lit[neck] = np.maximum((w * lit[open_][i]).sum(1) / w.sum(1), 0.30)
+    # Along the fillet both take the same light.
+    first = [0, sum(len(r["at"]) for r in m.rows[:3])]
+    on = np.concatenate([np.flatnonzero(h > 0) + b for h, b in zip(fillet, first)])
+    much = np.concatenate([h[h > 0] for h in fillet])
+    if len(on):
+        d, i = cKDTree(p[on]).query(p[on], 32)
+        w = np.exp(-(d / 0.008) ** 2) * np.clip(lit[on][i], 0.02, 1)       # what is buried in the other counts for little
+        lit[on] += ((w * lit[on][i]).sum(1) / w.sum(1) - lit[on]) * step(much, 0.0, 0.6)
     out["sky"] = np.clip(lit, 0, 1)
     out["bend"] = np.clip(curvature(out["at"], out["normal"], out["index"]) / 200, 0, 1)
     k = 0
@@ -332,6 +368,30 @@ def head(who, app, back, covered):
         on = np.flatnonzero(out["kind"] == EYE)[k:k + n]
         out["bend"][on] = np.clip(eyes[side]["low"] / 8, 0, 1)
         k += n
+    return out
+
+
+def filleted(skull, neck, eye, wide=0.016):
+    """Behind the ears the neck only stands in the skull, and where the two cross a ring would run round the nape. Both give way toward each other there, as
+    a sculptor would fill it: each point goes out by how near the other surface is, and its light turns to that of the other. Returns where, from 0 to 1."""
+    old = [(r["at"].copy(), r["normal"].copy(), r["index"]) for r in (skull, neck)]
+    out = []
+    for row, (at, normal, index) in ((skull, old[1]), (neck, old[0])):
+        used = np.unique(index)
+        d, i = cKDTree(at[used]).query(row["at"], 6)
+        w = 1 / (d + 1e-3)
+        w = (w / w.sum(1, keepdims=True))[..., None]
+        near, turn = (at[used][i] * w).sum(1), unit((normal[used][i] * w).sum(1))
+        far = np.abs(((row["at"] - near) * turn).sum(1))
+        far = np.maximum(far, np.sqrt(np.maximum(d[:, 0] ** 2 - far ** 2, 0)) - 0.006)
+        h = np.clip(1 - far / wide, 0, 1) * step(row["at"][:, 2], eye - 0.055, eye - 0.085)
+        both = unit(row["normal"] * (1 - h / 2)[:, None] + turn * (h / 2)[:, None])
+        push = both * (h * h * wide / 4)[:, None]
+        for k in ACTS:
+            row["acts"][k] = row["acts"][k] + push
+            row["turned"][k] = unit(row["turned"][k] + both - row["normal"])
+        row["at"], row["normal"] = row["at"] + push, both
+        out.append(h)
     return out
 
 
@@ -416,7 +476,7 @@ def pack(work, id):
     front = (np.abs(p[e[:, 0], 0]) < 0.05) & (p[e[:, 0], 2] > np.quantile(p[:, 2], 0.8)) & (np.abs(np.linalg.det(s)) > 1e-9)
     jac = np.linalg.norm(np.linalg.solve(s[front], q[front]), axis=2)
     metres = np.median(jac, 0)
-    colour, relief = picture(app, who, metres)
+    colour, relief = picture(app, who, metres, said.get("mend", []))
     folder = work / "novino" / id
     folder.mkdir(parents=True, exist_ok=True)
     Image.fromarray(colour).save(folder / f"{id}_face.webp.bin", "WEBP", quality=93, method=6, exact=True)
