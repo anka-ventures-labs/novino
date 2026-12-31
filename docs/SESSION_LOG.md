@@ -103,3 +103,8 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Story staging replaces files whole, so that tests may start side by side.
 - Merged the Wing Chun, bat and broom lane. On the MacBook: flags, outfits, books, faults, styles, props, menu and Chú Tám pass. Open: one bat of six was not counted on the ground in `vincom6`, and two timing limits fail while another project loads that machine.
 - `docs/HOST_CONTRACTS.md` divides the rest of the build: actor and motion, guards, wheels, activities, scenes and missions. `game/place/actor.gd` is the first small version of the shared actor.
+
+## 2026-12-31 · Motion: planted feet, wrists, gestures, the player on foot (branch `t3/motion-natural-hands-and-planted-feet`)
+
+- `game/place/{feet,wrists,gestures,shoulder}.gd` are new and `actor.gd` is rewritten to the same contract. The player on foot in the town has a dressed body and a camera over the shoulder. C changes to first person, and the save keeps that.
+- `tests/test_actor.gd` measures feet and wrists on both figures from the drawn shoes and joints. All rows pass. `docs/MOTION.md` has the numbers and the commands.

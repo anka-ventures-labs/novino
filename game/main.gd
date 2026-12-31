@@ -26,7 +26,7 @@ const Panel_ := preload("res://addons/anka_world/display/panel.gd")
 const Frame := preload("res://addons/anka_world/lab/frame.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const Hud := preload("place/hud.gd")
-const PARTS := ["finish", "ground", "landmarks", "furniture", "life", "driving", "sound"]
+const PARTS := ["finish", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "sound"]
 const WALK := 1.35
 const RUN := 3.4
 # Saves of the first days, before interface/keep.gd.
@@ -59,7 +59,7 @@ var keep: Keep
 var saves := "user://hanoi"
 # The last save as it was read, with what this place has no use for today.
 var kept := {}
-## What a test holds down instead of keys: {"move": Vector2, "brake": bool}.
+## What a test holds down instead of keys: {"move": Vector2, "run": bool, "brake": bool}.
 var hands := {}
 var _sky := 0.0
 var sandbox
@@ -243,6 +243,9 @@ func state() -> String:
 ## What a key does, by its name in place/hud.gd. What the parts do themselves they are asked for first.
 func act(id: String) -> void:
 	if sandbox and sandbox.act(id): return
+	if id == "view" and state() == "foot":
+		if parts.has("shoulder"): parts.shoulder.first = not parts.shoulder.first
+		return
 	for part in parts.values():
 		if part.has_method("act") and part.act(id): return
 	match id:
@@ -308,12 +311,20 @@ func think(dt: float) -> void:
 		traffic.step(dt, on_the_road())
 	if ride: ride.step(dt, wish if ride.seated else Vector2.ZERO, ride.seated and (hands.get("brake", false) if hands else hud.keys.held("brake", "car")), rain, walker.body, on_the_road())
 	if sandbox and parts.has("driving"): parts.driving.after_motion(dt)
-	if state() == "foot" and not (sandbox and sandbox.falling()): walker.step(dt, wish, yaw, RUN if not hands and hud.keys.held("run", "foot") else WALK)
+	if state() == "foot" and not (sandbox and sandbox.falling()): walker.step(dt, wish, yaw, RUN if (hands.get("run", false) if hands else hud.keys.held("run", "foot")) else WALK)
+	if parts.has("shoulder"): parts.shoulder.walk(dt)
 
 
 ## The camera where the eye is.
 func look_out(dt: float) -> void:
 	if sandbox and sandbox.falling(): return
+	if parts.has("shoulder") and parts.shoulder.sees():
+		var over: Transform3D = parts.shoulder.eye(dt)
+		# Out of a car the view comes over to the shoulder, not to the eyes.
+		if ride and ride._out < 0.75 and parts.has("driving"): over = ride.walk_out(dt, parts.driving._seen, over)
+		camera.global_transform = over
+		camera.fov = 62.0
+		return
 	if parts.has("driving") and parts.driving.look(dt): return
 	camera.position = walker.eye(yaw)
 	camera.rotation = Vector3(pitch, yaw, 0)
@@ -341,6 +352,7 @@ func snapshot() -> Dictionary:
 	var save := kept.merged({"hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {}),
 		"trip": parts.driving.trip() if parts.has("driving") else kept.get("trip", {})}, true)
 	if sandbox: save.novino = sandbox.snapshot()
+	if parts.has("shoulder"): save.first_person = parts.shoulder.first
 	return save
 
 
@@ -357,6 +369,7 @@ func restore(from: Dictionary) -> void:
 		var at: Vector3 = from.at if town.footing.room(from.at) else town.footing.standing(from.at)
 		if at.is_finite(): walker.place(at)
 	if parts.has("driving"): parts.driving.resume(from.get("trip", {}))
+	if parts.has("shoulder"): parts.shoulder.first = from.get("first_person", false)
 	if sandbox: sandbox.restore(from.get("novino", {}))
 	light()
 
