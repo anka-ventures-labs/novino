@@ -348,6 +348,7 @@ func _stand(row: Dictionary, at: Transform3D) -> void:
 		var with := {}
 		if row.has("pigment"): with.pigment = "#" + Color(row.pigment[0], row.pigment[1], row.pigment[2]).to_html(false)
 		one = Things.car("res://assets/" + row.car, with)
+		if one and row.id == "evo": sandbox.workshop.dress(one)
 	else:
 		var more: Dictionary = row.get("more", {}).duplicate()
 		if more.has("artifact"): more.reader = sandbox.artifact

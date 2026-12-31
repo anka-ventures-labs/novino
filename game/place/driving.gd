@@ -213,6 +213,7 @@ func step(dt: float, _eye: Vector3) -> void:
 		ride.car.lights.beam.light_energy *= data.beams.strength
 		ride.car.lights.beam.spot_attenuation = data.beams.fall
 	ride.car.light(main.rig)
+	if wrecks: main.sandbox.workshop.sync()
 
 
 ## The name of the street, looked up twice a second.
@@ -238,6 +239,7 @@ func resume(from: Dictionary) -> void:
 	if wrecks:
 		_dashboard()
 		wrecks.restore(from.get("damage", {}), ride.folder)
+		main.sandbox.workshop.sync()
 		_safe_car()
 	for i in data.destinations.size():
 		if data.destinations[i].id == from.get("to"): destination = i
@@ -420,6 +422,7 @@ func borrow(at: Vector3) -> bool:
 		_safe_car()
 		ride.enter(main.camera)
 		face(0.0)
+		main.sandbox.workshop.sync()
 		borrowed.emit(donor)
 		if not donor.get("returned", false):
 			main.sandbox.offence("jack_scooter" if ride.bike else "jack_car", at, occupied, ride.folder)

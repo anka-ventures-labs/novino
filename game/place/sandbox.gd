@@ -47,6 +47,7 @@ var missions := Missions.new()
 ## Story vehicles, and lessons, jobs and dates, where those parts are there.
 var wheels
 var activities
+var workshop := preload("workshop.gd").new()
 var now_s := 0.0
 var started := false
 var _initial := {}
@@ -152,6 +153,8 @@ func setup(place) -> void:
 		set(part, load("res://place/%s.gd" % part).new())
 		add_child(get(part))
 		get(part).setup(self)
+	add_child(workshop)
+	workshop.setup(self)
 	add_child(missions)
 	missions.setup(self)
 	add_child(knocks)
@@ -247,7 +250,7 @@ func layout() -> void:
 
 
 func blocked() -> bool:
-	return not started or menu.visible or artifact.visible or card.visible or choice.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or not story.pending.is_empty()
+	return not started or menu.visible or artifact.visible or card.visible or choice.visible or workshop.screen.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or not story.pending.is_empty()
 
 
 func _input(event: InputEvent) -> void:
@@ -260,7 +263,7 @@ func _input(event: InputEvent) -> void:
 	elif street.state and not menu.visible:
 		street._unhandled_input(event)
 		if event is InputEventKey: get_viewport().set_input_as_handled()
-	elif choice.visible: pass
+	elif choice.visible or workshop.screen.visible: pass
 	elif cinema and cinema.playing() and main.hud.keys.pressed(event, "scene") == "skip":
 		cinema.request_skip()
 		get_viewport().set_input_as_handled()
@@ -310,7 +313,7 @@ func _read(objective_only := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair}
+	return {"story": story.snapshot(), "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
 
 
 func restore(data: Dictionary) -> void:
@@ -332,6 +335,7 @@ func restore(data: Dictionary) -> void:
 	hud.hush()
 	while card.showing(): card.dismiss()
 	story.restore(data.story)
+	workshop.restore(data.get("scooter", {}))
 	guards.clear()
 	knocks.clear()
 	_zone = "-"
@@ -386,6 +390,7 @@ func tick(dt: float) -> void:
 	if _asked <= 0.0:
 		_asked = 0.25
 		_look_round()
+	workshop.tick(dt)
 	_prompts()
 
 
@@ -631,6 +636,7 @@ func _subtitles() -> void:
 
 
 func present(dt: float) -> void:
+	if workshop.screen.visible: return
 	if menu.visible and not arena.state:
 		if menu.showing() == "custom": vista.step(dt, "custom")
 		elif not _been: vista.step(dt, "title")

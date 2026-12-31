@@ -18,3 +18,35 @@ Add one child from `res://place/wheels.gd`. Call `setup(sandbox)` once after Dri
 Run `NOVINO_LIMIT=90 sh tools/mac.sh test tests/test_wheels.gd` with optional `-- --only race|traffic|van|chase|ram|scooters|throw|handover` (choose one; `handover` checks what missions leave behind). Draw with `sh tools/mac.sh draw OUT tests/test_wheels.gd -- --only draw --cheap`. Scripted Ride inputs in the furnished town took 86.8 s for 1,344 m, with 23.6 m left for Tú. He took 93.25 s against a stationary rider. The chase stopped at 22.4 s and parked at 146.9 s. Traffic is tested separately. A blocked rival waits for clearance.
 
 **Long can be caught again after a mistake.** Both cars take corners at the same speed, so ground lost in one bend would be lost for good. While the player is 22 to 110 m behind, Long drives at 78 % of the usual speed. Closer than 22 m Long flees at full speed, and the 45 seconds of close driving still have to be earned.
+
+## Chú Tám's workshop
+
+After M1 grants `village.unlocked`, approach the shack from the lane on foot
+or on the original Evo. E at the customization prompt opens the workshop.
+The training mat and the garage shift keep their own prompts. The workshop
+is always usable. Chú Tám is there during the garage shift (09:00–20:00)
+and responds only to an actual change. F8 swaps languages in the open menu.
+Use the arrows and Enter, click, or use the D-pad and A. Back, Esc or B
+discards the preview. The yellow Evo200 swatch restores the original finish.
+
+English/Art opens the decals. The crew sticker also requires `race.m8.won`.
+The six colours require the M8 reward `garage.custom_paint`. Two
+`shown.custom.*.unlocked` facts remember the first free HUD line after each
+unlock. A save predating the workshop gets the original finish, no sticker
+and the unlocks earned by that campaign.
+
+`novino.scooter` holds only two ids. `place/workshop.gd` also updates Ride's
+paint record for the original `ride 0` (active or parked), leaving other
+Evos alone. A fresh full model gets its sticker when Driving resumes,
+borrows or draws. Atum's distant traffic batches only take a pigment.
+`place/scooter.gd` draws the six SVGs into mipmapped textures and sets the
+vehicle's own paint parameters. The overlay on `body_paint` follows the
+panel's triangles and damage and faces its letters out on either flank.
+The plaza handoff uses this same finish. The preview uses its own lit Evo.
+
+On the MacBook run `sh tools/mac.sh test tests/test_workshop.gd` and
+`sh tools/mac.sh draw OUT tests/look_workshop.gd -- --play --cheap`.
+The latter uses the Wheels town fixture with Novino's lighting and draws
+both languages and both sides of three finishes. The combined Wheels test
+restores its initial scooter before the handover case, since a previous
+case leaves the player in a getaway car.
