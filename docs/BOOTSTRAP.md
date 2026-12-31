@@ -158,9 +158,115 @@ Keep the immutable packs on the external store. Never use `--over` to resolve
 a mismatch. Record peak disk consumption, frame results and a clean restore
 before relying on the manifest.
 
-## External P0 attempt · 2026-12-31
+## Milestone 0.3 · external build, 2026-12-31
 
-**Stopped before Godot import.** The locked play tree is detached at
+The 8 GiB M2 Mac mini completed the build in `/Volumes/NovinoBuild/play`
+at detached commit `af5c87f55e771e33383ff4d2855f00cf97dd926b`.
+Only this guide and the launch guard had changed since the interrupted
+build. Both pins passed again (164 Hanoi and 1,202 Atum files), all nine
+staged files matched and the staged story validator passed.
+
+The unfinished directory contained just the 36-byte ownership marker and
+an empty `fronts/`. After verifying that inventory, we removed only
+`game/data/finish`, reused the filled assets and existing town through
+furniture, and ran the remaining steps of `tools/all.sh` from dressing
+onward under the lock. The bus route covers 39 stops and 29.6 km, with
+five stops omitted. Parking covers 301 streets. Dressing reported 100
+cars and 8 climbers against reference counts of 110 and 9. The placement
+check passed with eight exceptions in 75,671 objects (one coconut, one
+hedge and six drains), excluding 2,028 high kerbs.
+
+### Immutable packs
+
+The [manifest](../store.json) names two files in
+`/Volumes/My Book/mac-mini-rolling-offload/novino/store`. The recipe
+above produced `cd59edb843e4` with Python 3.13.14 (venv), Python 3.14.7
+(host), Node v24.18.0, npm 11.16.0, Godot 4.7.2.stable.official.ed1daf0bf
+and the requested `forward_plus middle 1920x1080` setting.
+
+| Pack | Files | Original bytes | Archive bytes |
+| --- | ---: | ---: | ---: |
+| `ocp1-town-cd59edb843e4` | 2,140 | 75,925,778 | 37,899,044 |
+| `ocp1-pictures-cd59edb843e4` | 63 | 88,198,777 | 84,913,504 |
+
+Godot packed 62 pictures in 195 seconds. The 63rd file is `packed.json`.
+Both packs passed `store.py check` in the play tree. In a fresh directory
+with the verified assets and Git's tracked `game/data`, `store.py get`
+verified both archives and restored 2,203 files without overwriting.
+Both checks passed there too, as did `packed.py` and a recursive byte
+comparison of all `game/data` paths. The manifest applies to these build
+inputs. Recompute the digest before reusing it on a different revision.
+
+### M2 frame measurements
+
+`sh tools/try.sh numbers middle` completed all 13 views on Metal 4.0
+Forward+ at 14:22:58 ICT. The actual window was **1920 × 933** despite
+the 1920 × 1080 request. Each view settled for 90 frames before a sample
+of at least two seconds and five frames. The stock `numbers.txt` reports
+rounded FPS and p95. Its GPU column read 0 ms throughout, so GPU time
+is unavailable. Godot warned of seven leaked texture RIDs at exit.
+
+| View | FPS | p95 ms | Draw calls, picture + shadows | VRAM GB |
+| --- | ---: | ---: | ---: | ---: |
+| Sapphire, the start | 6 | 366 | 791 + 466 | 1.3 |
+| avenue | 10 | 186 | 867 + 445 | 1.4 |
+| avenue, night | 8 | 192 | 829 + 131 | 1.4 |
+| TechnoPark | 33 | 34 | 457 + 364 | 1.5 |
+| TechnoPark, night | 29 | 41 | 481 + 106 | 1.5 |
+| San Hô | 30 | 34 | 658 + 363 | 1.5 |
+| San Hô, night | 29 | 36 | 780 + 102 | 1.5 |
+| Hải Âu 2 | 28 | 34 | 597 + 401 | 1.5 |
+| Hải Âu 2, night | 20 | 72 | 631 + 123 | 1.5 |
+| mall | 28 | 36 | 943 + 548 | 1.5 |
+| mall, night | 25 | 41 | 1,054 + 122 | 1.5 |
+| salt lagoon | 30 | 35 | 755 + 476 | 1.5 |
+| salt lagoon, last light | 30 | 35 | 739 + 72 | 1.5 |
+
+The stock run's **worst p95 was 366 ms** at Sapphire. Its individual
+maximum is unknown. A second pass at 14:28:17 ICT used an external
+copy of `numbers.gd` that also printed `times[-1]` after sorting, with
+the same settings and all 13 views. The slowest measured frames in that
+pass were **222.740 ms by day and 106.549 ms by night**, both at San Hô.
+The samples varied considerably. Sapphire rose from 6 to 20 FPS and
+the daytime avenue from 10 to 30 FPS. The second pass also warned of
+seven leaked texture RIDs. Repeat on an idle host before budgeting.
+
+### Checks and disk use
+
+`python3 atum/tools/play/check.py tests/checks.json` ran serially on a
+temporary copy with its own save directory. **15 passed, 0 failed,
+0 skipped** including both destination groups, the 27-vehicle pass,
+both VF 7 routes and traffic. The two additional Novino tests passed
+for EN/VI localization and the isolated Jolt rig described in
+[Runtime core](RUNTIME_CORE.md). These were headless checks. The GPU
+passes measured the drive views without a visual quality review.
+
+| Final play tree allocation | KiB (`du -sk`) | GiB |
+| --- | ---: | ---: |
+| `build` | 390,616 | 0.372520 |
+| `game/.godot` | 4,236 | 0.004040 |
+| `game/assets` | 246,564 | 0.235142 |
+| `game/data` | 165,336 | 0.157677 |
+
+The startup guard passed. The external monitor sampled every two seconds
+during work and would stop after five consecutive readings below 1.8 GiB
+on `/`. Its minimum was 2,561,612 KiB (2.442944 GiB). Free space on `/`
+rose from 5,521,176 KiB at resume to 7,156,108 KiB after checks
+(**+1.559193 GiB**, or +0.255093 GiB from before the original fill).
+Peak sampled NovinoBuild growth was 0.982941 GiB since resume, with
+61.811348 GiB free at the low point. These are whole-volume changes,
+including concurrent work, swap on the internal drive and the external
+restore fixture. Godot logs went to the external home. No Novino user
+directory appeared in the internal Godot app data.
+
+Evidence remains under the external play tree in `numbers.txt`,
+`build/m03/` (logs and `disk.tsv`) and `out/m03/` (inputs, second
+sample, restore and final disk readings). No generated assets or Godot
+caches belong in the light checkout.
+
+## Earlier interrupted P0 attempt · 2026-12-31
+
+**Stopped before Godot import.** The locked play tree was detached at
 `f66eeae25adcb294ad101e4f23e7ece9b9187503`. The 8 GiB Apple M2 Mac mini
 verified 164 Hanoi files, brought in 467 assets and verified all 1,202
 Atum files at `b4833ce8eb19c8c16b999f84d1c2cb5ab59a56b0`. All nine staged
@@ -172,7 +278,7 @@ The Godot 4.7.2 probe put user data, cache and logs under the external
 `home/Library`. Its OS temp query still reported macOS's per-user
 `/var/folders` path. Python temp and npm cache resolved externally. No
 files changed under the internal Godot user or cache directories during
-this attempt. Shader and import cache placement still needs a full run.
+this attempt.
 
 The one-second monitor stopped the process group during `tools/dress.py`
 at 14:13:08 ICT (07:13:08 UTC). Both `/` and Data had **3,144,032 KiB**
@@ -197,12 +303,12 @@ The generator counted 1,431 streets, 2,840 lanes, 5,701 buildings and
 completed. Only the ownership marker and an empty fronts directory were
 present in the finish folder. The launcher fixture rejected the real
 marker with missing or empty late outputs and accepted both fresh and
-complete fixtures. The detached original still uses the old launcher.
+complete fixtures. This first attempt used the old launcher.
 
 The 15 Hanoi runtime rows had **0 passed, 0 failed, 15 unrun**. The two
 Novino Godot unit scripts were also unrun. No `numbers.txt`, town pack,
 picture pack or `store.json` was produced. FPS, p95, GPU time, draws and
-VRAM remain unmeasured. Stock `numbers.gd` records p95 frame time. A
+VRAM were unmeasured. Stock `numbers.gd` records p95 frame time. A
 maximum requires a separate instrumented sample. Build output and disk
 samples remain under `/Volumes/NovinoBuild/out/{build.log,disk.tsv}`.
 

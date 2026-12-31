@@ -1,0 +1,35 @@
+{
+ "packs": {
+  "ocp1-pictures-cd59edb843e4": {
+   "bytes": 84913504,
+   "contents": "a7beda6cf777806f1375f82dbc5e118ca843678502947f0172a03a8e28fe6ff3",
+   "file": "ocp1-pictures-cd59edb843e4-6f0cf9802c83.tar.xz",
+   "files": 63,
+   "holds": [
+    "game/data/pictures"
+   ],
+   "leave": [],
+   "sha256": "6f0cf9802c83aa403abe61a5af78529bb86f101ef55b4451ba1b7b820fdcfb94",
+   "size": 88198777
+  },
+  "ocp1-town-cd59edb843e4": {
+   "bytes": 37899044,
+   "contents": "72150b60720f066bfd147b732d6d76ba625f214802c775a12f7ca33fad11de43",
+   "file": "ocp1-town-cd59edb843e4-f67291525ea0.tar.xz",
+   "files": 2140,
+   "holds": [
+    "game/data/buses.json",
+    "game/data/finish",
+    "game/data/furniture_solids.json",
+    "game/data/ground",
+    "game/data/paths.json",
+    "game/data/plates",
+    "game/data/town"
+   ],
+   "leave": [],
+   "sha256": "f67291525ea06db3b0eb030778e0872b284abc84386f4e8a0f1ff4e8e53c17b1",
+   "size": 75925778
+  }
+ },
+ "version": 1
+}
