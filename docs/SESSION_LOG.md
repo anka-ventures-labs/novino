@@ -155,3 +155,6 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Added the three gestures that the script needed and nobody had: `raise_fist`, `stand_easy` and `punch`.
 - The body steps aside while a street fight shows its own figure, appears in the closing circle of a mission even in first person, and carries the bat in M6 (`sandbox.player_holds`).
 - Checked on the MacBook: `test_sandbox_host` and the robot through M4 to M7 without failures. `test_actor` first found the hand of the new `punch` too fast (9.1 m/s, 9.0 allowed); it is slower now and was measured again.
+
+### Final Bilingual Interface Strings (2026-12-31, Gemini Neon)
+- Added the remaining 71 EN/VI interface keys (`key.*`, `group.*`, `car.*`, `world.*`, `hud.prompt.{shop,deliver}`, and 6 destination `place.*` entries) to `story/loc/ui_en.json` and `story/loc/ui_vi.json`, and allowlisted the new `{key}` and `{n}` placeholders in `tests/check_story.py`. Verified JSON parity, key order, additions-only diff on UI files, and `python3 tests/check_story.py`.
