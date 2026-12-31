@@ -76,7 +76,9 @@ func scene() -> void:
 	check(host.speech.who == phong.figure and not nam.figure.says and phong.figure.says.words[0][0] == "Không", "the next line")
 	host.cinema.skip()
 	picture()
-	check(host.speech.who == null and host.speech.line == null and not host.hud.speaks(), "a skip ends it")
+	# The purpose of the mission may stand there already. Nobody says that.
+	check(host.speech.who == null and not host.hud.speaks().get("line", {}).get("line", {}).get("who", ""), "a skip ends it")
+	check(get_nodes_in_group("figures").all(func(figure): return figure.says == null), "and no mouth goes on")
 	host.present(DT)
 	while host.scenes.playing(): host.cinema.skip()
 	host.story.pending.clear()
