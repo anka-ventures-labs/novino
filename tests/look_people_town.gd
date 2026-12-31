@@ -1,11 +1,12 @@
 extends SceneTree
 ## People of the cast in the real town, in its own light: a scene for three from 2.6 m, and one face, at two places and hours.
-##   sh tools/mac.sh draw OUT tests/look_people_town.gd -- [--open-sky]
+##   sh tools/mac.sh draw OUT tests/look_people_town.gd -- [--open-sky] [--only lagoon_night,sapphire]
 ## --open-sky leaves the town's shade of walls off them, to compare.
 
 const Wardrobe := preload("res://place/wardrobe.gd")
 ## name, where they stand, which way they look, hour, who
-const SHOTS := [["sapphire", Vector2(-447, 52), -1.9, 9.5, ["linh", "player", "nam"]], ["sapphire_evening", Vector2(-447, 52), -1.9, 19.2, ["linh", "player", "bql_guard"]], ["lagoon", Vector2(835, 177), 2.4, 16.4, ["my", "player", "chu_tam"]]]
+const SHOTS := [["sapphire", Vector2(-447, 52), -1.9, 9.5, ["linh", "player", "nam"]], ["sapphire_evening", Vector2(-447, 52), -1.9, 19.2, ["linh", "player", "bql_guard"]], ["lagoon", Vector2(835, 177), 2.4, 16.4, ["my", "player", "chu_tam"]],
+	["lagoon_night", Vector2(835, 177), 2.4, 22.5, ["my", "player", "chu_tam"]], ["sapphire_night", Vector2(-447, 52), -1.9, 23.0, ["linh", "player", "nam"]]]
 
 
 func _initialize() -> void: run.call_deferred()
@@ -18,9 +19,12 @@ func run() -> void:
 	root.add_child(scene)
 	scene.set_process(false)
 	scene.hud.hide()
+	if scene.sandbox: scene.sandbox.menu.hide()
 	var wardrobe := Wardrobe.new("")
 	if not OS.get_cmdline_user_args().has("--open-sky"): wardrobe.lit = scene.parts.finish.finish.still.bind
+	var args := OS.get_cmdline_user_args()
 	for shot in SHOTS:
+		if args.has("--only") and not shot[0] in args[args.find("--only") + 1].split(","): continue
 		var people := []
 		var way := Vector3(sin(shot[2]), 0, cos(shot[2]))
 		var side := Vector3.UP.cross(way)

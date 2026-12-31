@@ -1,6 +1,7 @@
 extends SceneTree
 ## What one person of the cast costs, in milliseconds a frame, near and far. A window is needed, because only then does the graphics card work.
 ##   sh tools/mac.sh draw OUT tests/time_people.gd -- [--plain]
+##   NOVINO_PRIVATE=1 sh tools/mac.sh draw OUT tests/time_people.gd -- --private		the private cast, where there is one
 ## --plain measures the older stand-ins instead, to compare. Each row draws the empty ground first, then the same people, and prints the difference over
 ## how many they are: how much longer a whole frame takes, and how much of that the processor needs to give the orders.
 ## The twenty are twenty different heads, so nothing is saved by equal ones.
@@ -16,7 +17,7 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var plain := OS.get_cmdline_user_args().has("--plain")
-	var wardrobe := Wardrobe.new("")
+	var wardrobe := Wardrobe.new() if OS.get_cmdline_user_args().has("--private") else Wardrobe.new("")
 	wardrobe.stocked = not plain
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var view := SubViewport.new()
@@ -43,6 +44,9 @@ func run() -> void:
 	world.add_child(camera)
 	var ids: Array = wardrobe.cast.keys()
 	var people: Array[Node3D] = []
+	# The picture, its four samples and the shadow need room of their own, which is there only after a few frames.
+	for i in 8: await process_frame
+	var before := _held()
 	var began := Time.get_ticks_usec()
 	for id: String in ids:
 		var who: Node3D = wardrobe.dress(id)
@@ -52,6 +56,10 @@ func run() -> void:
 	began = Time.get_ticks_usec()
 	for id: String in ids: wardrobe.dress(id).free()
 	print("and once their files are in memory in %.1f ms" % ((Time.get_ticks_usec() - began) / 1000.0))
+	for i in 3: await process_frame
+	var full := _held()
+	print("all twenty hold %.0f MB on the graphics card: pictures %.0f, shapes %.0f. And %.0f MB of ordinary memory" % [full[0] - before[0], full[1] - before[1], full[2] - before[2], full[3] - before[3]])
+	print("%d of them are performers of the private studio" % people.filter(func(p): return p.source == "studio").size())
 	print("%s, 1920 x 1080, 4x MSAA, sun with shadow" % ("stand-ins" if plain else "cast"))
 	for row in ROWS:
 		var wide := ceili(sqrt(float(row[2])))
@@ -101,3 +109,9 @@ func run() -> void:
 func _middle(all: Array) -> float:
 	all.sort()
 	return all[all.size() / 4]
+
+
+## Megabytes in use: the graphics card, its pictures, its shapes, and ordinary memory (nought in a release build).
+func _held() -> Array:
+	return [RenderingServer.RENDERING_INFO_VIDEO_MEM_USED, RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED, RenderingServer.RENDERING_INFO_BUFFER_MEM_USED].map(
+		func(what: int) -> float: return RenderingServer.get_rendering_info(what) / 1048576.0) + [OS.get_static_memory_usage() / 1048576.0]

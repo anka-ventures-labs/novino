@@ -1,11 +1,14 @@
 extends SceneTree
 ## Draws the cast one by one in the town's own light, without the town.
-##   sh tools/mac.sh draw OUT tests/look_people.gd -- [--ids player,linh] [--shots face,side,full] [--at day,night] [--tag before] [--size 960x1080] [--walkers]
+##   sh tools/mac.sh draw OUT tests/look_people.gd -- [--ids player,linh] [--shots face,side,full] [--at day,night] [--moods smile,angry|all] [--talk 12] [--tag before] [--size 960x1080] [--walkers]
+## --line dialogues_act1/scenes/open_eighteen/8/vi [--step 0.1] [--seconds 6] draws somebody who says that line of the story, and prints what is said in each picture.
 ## The camera is that of a cutscene: 30 degrees across the face at 1.5 m, 34 degrees for the whole figure.
 
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Main := preload("res://main.gd")
+const Words := preload("res://place/people/words.gd")
+const Scenes := preload("res://place/scenes.gd")
 const HOURS := {"day": 15.2, "dusk": 17.0, "night": 21.0, "noon": 11.5}
 
 var args := OS.get_cmdline_user_args()
@@ -77,19 +80,18 @@ func run() -> void:
 	var wardrobe := Wardrobe.new("") if args.has("--public") else Wardrobe.new()
 	var ids: Array = Array(said("ids", "player,linh").split(",")) if said("ids", "") != "all" else wardrobe.cast.keys()
 	for id: String in ids:
-		# player:haiau:quiff asks for other clothes and hair.
+		# player:haiau:quiff asks for other clothes and hair, and student:::2 for the third of those who come in numbers.
 		var part := id.split(":")
 		var config := {}
-		if part.size() > 1: config.outfit = part[1]
-		if part.size() > 2: config.hair = part[2]
-		var who := wardrobe.dress(part[0], config)
+		if part.size() > 1 and part[1]: config.outfit = part[1]
+		if part.size() > 2 and part[2]: config.hair = part[2]
+		var who := wardrobe.dress(part[0], config, int(part[3]) if part.size() > 3 else 0)
 		world.add_child(who)
 		_relax(who.skeleton)
 		# A picture of the cast has open eyes. --life 1,0.1,0,0.5 asks for lids, eyes to the left, eyes down and jaw.
-		if who.life:
-			who.life.set_process(false)
-			var how := said("life", "0,0,0,0").split_floats(",")
-			who.life.pose(how[0], Vector2(how[1], how[2]), how[3])
+		var how := said("life", "0,0,0,0").split_floats(",")
+		if who.life: who.life.set_process(false)
+		var moods: Array = [""] if not args.has("--moods") else Wardrobe.Life.MOODS.keys() if said("moods", "") == "all" else Array(said("moods", "").split(","))
 		var head := who.skeleton.get_bone_global_pose(who.skeleton.find_bone("Head")).origin
 		for when in said("at", "day,night").split(","):
 			clock.hour = HOURS[when]
@@ -113,16 +115,58 @@ func run() -> void:
 					"rear": _aim(camera, Vector3(-0.9, 1.25, -3.3), Vector3(0, 0.90, 0), 34.0)
 					"feet": _aim(camera, Vector3(0.5, 0.55, 1.1), Vector3(0, 0.12, 0), 34.0)
 					"hands": _aim(camera, Vector3(0.75, 1.0, 0.95), Vector3(0.24, 0.80, 0.05), 24.0)
-				# The sky needs a few frames before it lights what it should.
-				for i in 4 if shot != said("shots", "face,full").split(",")[0] else 14: await process_frame
-				await RenderingServer.frame_post_draw
-				var name := "%s_%s_%s%s.jpg" % [id.replace(":", "-"), shot, when, "_" + said("tag", "") if said("tag", "") else ""]
-				view.get_texture().get_image().save_jpg(out.path_join(name), 0.93)
+					# A number of degrees round the head, as the studio takes its portraits: 0 in front, 180 behind.
+					var turn when turn.is_valid_int(): _aim(camera, eye + Vector3(sin(deg_to_rad(float(turn))), 0.0, cos(deg_to_rad(float(turn)))) * 1.3, eye + Vector3(0, -0.05, 0), 16.5)
+				for mood: String in moods:
+					if who.life: who.life.pose(how[0], Vector2(how[1], how[2]), how[3], mood if mood else "neutral")
+					# The sky needs a few frames before it lights what it should.
+					for i in 4 if shot != said("shots", "face,full").split(",")[0] or mood != moods[0] else 14: await process_frame
+					await RenderingServer.frame_post_draw
+					var name := "_".join([id.replace(":", "-"), shot, when, mood, said("tag", "")].filter(func(word): return word != ""))
+					view.get_texture().get_image().save_jpg(out.path_join(name + ".jpg"), 0.93)
+					# --talk 12: that many pictures of somebody who speaks, a fifteenth of a second apart.
+					for k in int(said("talk", "0")):
+						for i in 4:
+							who.life._now += 1.0 / 60
+							who.life._express(1.0 / 60, true)
+						for i in 2: await process_frame
+						await RenderingServer.frame_post_draw
+						view.get_texture().get_image().save_jpg(out.path_join("%s_talk%02d.jpg" % [name, k]), 0.93)
+					if args.has("--line"): await _says(who, view, out.path_join(name), mood)
 		who.free()
 	print("LOOK PEOPLE OK ", ids.size())
 	Wardrobe.forget()
 	main.free()
 	quit()
+
+
+# Sixty steps a second as in the game, and a picture every --step.
+func _says(who, view: SubViewport, file: String, mood: String) -> void:
+	var path := said("line", "").split("/")
+	var row = JSON.parse_string(FileAccess.get_file_as_string("res://story/%s.json" % path[0]))
+	for part in path.slice(1, -1): row = row[int(part)] if row is Array else row[part]
+	var language := path[-1]
+	var text: String = row[language].replace("{player}", "Phong")
+	var line := Words.line(text, language, Scenes.reading(row))
+	print("SAYS %s\t%.2f\t%s" % [language, line.ends, text])
+	who.says = line
+	if mood: who.mood(mood)
+	var step := float(said("step", "0.1"))
+	var k := 0
+	for i in int(minf(line.ends + 0.3, float(said("seconds", "99"))) * 60.0):
+		line.at(i / 60.0)
+		who.life._now += 1.0 / 60
+		who.life._express(1.0 / 60, who.life._talks())
+		if i / 60.0 < k * step: continue
+		for n in 2: await process_frame
+		await RenderingServer.frame_post_draw
+		var here := ""
+		for word in line.words: if word[1] <= i / 60.0 and word[2] > i / 60.0: here = word[0]
+		var name := "%s_%s%03d.jpg" % [file, language, k]
+		view.get_texture().get_image().save_jpg(name, 0.93)
+		print("PICTURE %s\t%.2f\t%s\t%s" % [name.get_file(), i / 60.0, here if here else "·", " ".join(range(6).map(func(j): return "%.2f" % line.mouth[j]))])
+		k += 1
+	who.says = null
 
 
 func _aim(camera: Camera3D, from: Vector3, to: Vector3, fov: float) -> void:

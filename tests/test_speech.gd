@@ -1,0 +1,170 @@
+extends "res://tests/test_sandbox_host.gd"
+## Who moves whose mouth: scenes, people met on the way, guards who shout, fights. On the one-lane street of test_sandbox_host.gd.
+##   sh tools/mac.sh test tests/test_speech.gd
+const Words := preload("res://place/people/words.gd")
+
+
+func run() -> void:
+	create_timer(60.0).timeout.connect(func(): push_error("Speech timeout"); quit(1))
+	game = Fixture.new()
+	root.add_child(game)
+	host = game.sandbox
+	await process_frame
+	host.loc.language = "en"
+	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
+	host.set_process(false)
+	scene()
+	street()
+	fight()
+	game.free()
+	await process_frame
+	OS.remove_logger(watch)
+	failures += watch.errors
+	if not failures: print("SPEECH OK")
+	quit(int(failures > 0))
+
+
+# One picture of the game, in the order in which the engine goes through it.
+func picture(dt := DT) -> void:
+	if host.scenes.playing(): host.present(dt)
+	host.hud._process(dt)
+	host.speech.tick()
+	for figure in get_nodes_in_group("figures"): if figure.life and figure.is_visible_in_tree(): figure.life._process(dt)
+
+
+func moving(figure) -> float:
+	var out := 0.0
+	for i in figure.life._names.size(): if figure.life._names[i] in Words.SHAPES: out = maxf(out, figure.life._shown[i])
+	return out
+
+
+func scene() -> void:
+	host.story.pending.clear()
+	host.converse([{"who": "nam", "en": "Morning! Hop on quickly now, we are really very late.", "vi": "Chào buổi sáng! Lên xe, muộn rồi."}, {"who": "player", "en": "No. You are late.", "vi": "Không. Ông muộn."}, {"who": "nam", "en": "Fine by me.", "vi": "Tùy ông."}])
+	check(host.scenes.playing(), "a talk")
+	var nam = host.cinema.cast.nam
+	var phong = host.cinema.cast.player
+	var most := 0.0
+	while host.cinema._line < 0: picture()
+	for i in 20:
+		picture()
+		most = maxf(most, moving(nam.figure))
+	check(host.speech.who == nam.figure and nam.figure.says == host.speech.line and most > 0.2, "Nam speaks, %.2f" % most)
+	check(host.speech.line.words[0][0] == "Morning" and nam.talking, "the words of the screen")
+	check(absf(nam.figure.says.t - (host.cinema._time - host.cinema._ends[0])) < 0.05, "in time with the scene, %.3f" % (nam.figure.says.t - host.cinema._time + host.cinema._ends[0]))
+	check(not phong.figure.says and not phong.talking and moving(phong.figure) < 0.01, "a listener keeps their mouth shut")
+	host.loc.language = "vi"
+	picture()
+	check(host.speech.line.words[0][0] == "Chào" and nam.figure.says == host.speech.line and nam.figure.says.t > 0.2, "the other language from the same moment")
+	# A scene that stands still.
+	var t: float = nam.figure.says.t
+	for i in 5:
+		host.speech.tick()
+		nam.figure.life._process(DT)
+	check(nam.figure.says.t == t, "no words without time")
+	while not nam.figure.says.over(): picture()
+	var left := 0
+	most = 0.0
+	while host.cinema._line == 0:
+		picture()
+		left += 1
+		if host.cinema._line == 0 and left > 12:
+			most = maxf(most, moving(nam.figure))
+			check(not nam.talking, "hands rest after the last word")
+	check(left > 12 and most < 0.02, "the mouth rests while the words still stand there, %d pictures, %.2f" % [left, most])
+	for i in 8: picture()
+	check(host.speech.who == phong.figure and not nam.figure.says and phong.figure.says.words[0][0] == "Không", "the next line")
+	host.cinema.skip()
+	picture()
+	# The purpose of the mission may stand there already. Nobody says that.
+	check(host.speech.who == null and not host.hud.speaks().get("line", {}).get("line", {}).get("who", ""), "a skip ends it")
+	check(get_nodes_in_group("figures").all(func(figure): return figure.says == null), "and no mouth goes on")
+	host.present(DT)
+	while host.scenes.playing(): host.cinema.skip()
+	host.story.pending.clear()
+	# Two people on the last photograph.
+	for id in ["linh", "my", "chi", "trang"]: host.story.counters["regard." + id] = 3
+	host.scenes.play({"id": "epilogue"})
+	host._filmed()
+	while host.scenes.playing() and host.scenes._shots[host.scenes._shot].id != "graduation_polaroid": picture(0.05)
+	var said := {}
+	while host.scenes.playing() and host.scenes._shots[host.scenes._shot].id == "graduation_polaroid":
+		picture(0.05)
+		if host.speech.who and host.speech.line.words and not said.has(host.speech.who.id): said[host.speech.who.id] = host.speech.line.words[0][0]
+	check(said.get("linh") == "Khoan" and said.get("chi") == "Cười", "each says their own half of it: %s" % said)
+	if host.scenes.playing(): host.cinema.skip()
+	host._after = Callable()
+	host.story.pending.clear()
+
+
+func street() -> void:
+	host.hud.hush()
+	host.hud.visible = true
+	host.card.hide()
+	host.menu.hide()
+	game.camera.make_current()
+	game.camera.global_position = Vector3(0, 1.6, 0)
+	var near: Dictionary = host.guards._add("", Vector3(1, 0, -3))
+	var far: Dictionary = host.guards._add("", Vector3(1, 0, -9))
+	host._guard_bark("bql_security", "star_1_spot", "bql_guard")
+	for i in 25: picture()
+	check(host.speech.who == near.actor.figure and near.actor.talking and moving(near.actor.figure) > 0.05, "the nearest guard shouts")
+	check(not far.actor.figure.says, "and the other one does not")
+	host.menu.show()
+	picture()
+	check(near.actor.figure.says == null and not near.actor.talking, "a menu stops the mouth")
+	host.menu.hide()
+	picture()
+	check(host.speech.who == near.actor.figure and near.actor.figure.says.t > 0.3, "and it goes on where the words are")
+	host.hud.hush()
+	for i in 20: picture()
+	check(not near.actor.figure.says and moving(near.actor.figure) < 0.02, "nothing to say")
+	host.hud.bark({"who": "bql_guard", "from": far.actor.figure, "en": "Over here!", "vi": "Bên này!"})
+	picture()
+	check(host.speech.who == far.actor.figure, "this very guard")
+	host.guards.clear()
+	picture()
+	host.hud.hush()
+	host.hud.bark({"who": "adult_resident", "en": "My cup holder!", "vi": "Cái để cốc của tôi!"})
+	host.hud.bark({"en": "Nobody says this.", "vi": "Không ai nói câu này."})
+	for i in 400: picture()
+	check(host.speech.who == null, "nobody there to say it")
+	# Somebody who talks without a line does as before.
+	var who = host.missions.person("nam", Vector3(0, 0, -2), Vector3.ZERO)
+	who.talking = true
+	var most := 0.0
+	for i in 60:
+		picture()
+		most = maxf(most, moving(who.figure))
+	check(most > 0.2 and not who.figure.says, "syllables of no language")
+	who.talking = false
+	host.hud.say({"who": "nam", "en": "Mission line.", "vi": "Lời của nhiệm vụ."})
+	for i in 10: picture()
+	check(host.speech.who == who.figure and who.talking, "somebody of a mission")
+	var began := Time.get_ticks_usec()
+	for i in 2000: host.speech.tick()
+	print("speech.tick: %.1f us" % ((Time.get_ticks_usec() - began) / 2000.0))
+	var cost := []
+	for speaks in [false, true]:
+		who.figure.says = host.speech.line if speaks else null
+		who.talking = false
+		began = Time.get_ticks_usec()
+		for i in 2000:
+			if speaks: who.figure.says.at(fmod(i * DT, who.figure.says.ends))
+			who.figure.life._process(DT)
+		cost.append((Time.get_ticks_usec() - began) / 2000.0)
+	print("a face near by: %.1f us silent, %.1f us speaking" % cost)
+	host.missions.clear()
+	host.hud.hush()
+
+
+func fight() -> void:
+	game.walker.place(Vector3(0, 0, -30))
+	check(host.street.fight({"ground": [0, -30, 6.0], "waves": [2], "who": "haiau_rider"}), "a fight")
+	var fighter = host.street.host.rivals[1]
+	host.hud.hush()
+	host.street.host.say("combat_barks", "rival_knockout", fighter.role, fighter.figure)
+	for i in 12: picture()
+	check(host.speech.who == fighter.figure and fighter.figure.says != null, "whoever was beaten says so")
+	host.street._end(false)
+	picture()

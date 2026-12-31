@@ -143,6 +143,16 @@
    "tone": "55595c",
    "from": "estimate"
   },
+  "lamp_alley": {
+   "make": "lamp",
+   "height": 5.6,
+   "arm": 1.0,
+   "rise": 0.3,
+   "foot": 0.1,
+   "top": 0.07,
+   "tone": "8d8a82",
+   "from": "a round concrete pole with a short arm, as electric poles in the villages of Gia Lâm carry them: estimate. Set by tools/more_lamps.py"
+  },
   "lamp_park": {
    "make": "lamp",
    "height": 3.5,
@@ -300,6 +310,7 @@
   "rope": 120,
   "lamp": 900,
   "lamp_low": 500,
+  "lamp_alley": 300,
   "lamp_park": 300,
   "signal": 500,
   "post": 220,

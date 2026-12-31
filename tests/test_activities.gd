@@ -3,6 +3,7 @@ extends SceneTree
 ## exchange, and drive the same choice buttons, spots and street as the game.
 const Fixture := preload("res://tests/test_sandbox_host.gd").Fixture
 const DT := 1.0 / 60.0
+const LASTING := {"pe": ["wind_multiplier", "flow_multiplier"], "civic": ["patience_seconds"], "physics": ["impact_multiplier", "handling_multiplier"], "english_art": ["tip_multiplier"]}
 var game
 var host
 var story
@@ -95,6 +96,8 @@ func barista() -> void:
 
 
 func classes() -> void:
+	for id in LASTING:
+		for what in LASTING[id]: check(story.trained(id, what) == 1.0, "nothing before the lesson: " + what)
 	use("physics")
 	check(not life.busy and "10:15" in host.hud.spoken_text.text, "closed")
 	for id in ["civic", "physics", "english_art"]:
@@ -122,6 +125,10 @@ func classes() -> void:
 	check(not street.state, "six timed slips and counters")
 	skip()
 	check(story.counters.get("class.pe") == 1, "PE attendance")
+	var kept: Dictionary = story.snapshot()
+	story.restore(kept)
+	for id in LASTING:
+		for what in LASTING[id]: check(story.trained(id, what) == story.life.classes[id][what] and story.trained(id, what) > 1.0, "lasts, and is saved: " + what)
 
 
 func jobs() -> void:
@@ -131,9 +138,17 @@ func jobs() -> void:
 		use(id)
 		skip()
 		for i in (3 if id == "courier" else 5):
+			var label: String = host._resolve(host.spots.rows["life.goal"].label)
+			check(label.begins_with("[E] "), "the key stands before: " + label)
 			if id == "courier" and i == 1:
 				life.tick(DT)
 				check(":" in life.ticket.text, "courier clock")
+				# Past the door on the road, and back again.
+				for x in [5.5, 60.0]:
+					game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to + Vector3.RIGHT * x))
+					game.ride.enter()
+					life.tick(DT)
+				check(life.busy and not life.route.is_empty(), "riding past does not end the shift")
 				game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to))
 				game.ride.enter()
 				life.tick(DT)
@@ -145,6 +160,11 @@ func jobs() -> void:
 		skip()
 		var tips := 37500 if id == "courier" else 0
 		check(story.trip.cash == before + story.life.jobs[id].pay_vnd + tips and story.counters["job." + id] == 1, id)
+	var purse: int = story.trip.cash
+	story.perform(("take cash %d" % purse).split(" "))
+	use("noodles")
+	check(not story.counters.get("noodles", 0) and host.hud.spoken_text.text == loc.t("train.short_of_cash"), "an empty purse is told")
+	story.perform(("give cash %d" % purse).split(" "))
 	use("noodles")
 	use("rest")
 	check(story.counters.noodles == 1 and story.counters.rest == 1 and story.trip.hour == 15.25, "rest")
@@ -171,7 +191,7 @@ func dates() -> void:
 		skip()
 		choice.answer(choice._now.answers.find_custom(func(row): return row.good))
 		skip()
-		check(story.counters["regard." + id] == (3 if id == "linh" else 1), id)
+		check(story.counters["regard." + id] == (4 if id == "linh" else 2), id + ": Civic Ed adds its share")
 		use("friend." + id)
 		choice.answer(1)
 		skip()
@@ -236,18 +256,22 @@ func interruptions() -> void:
 	var saved: Dictionary = host.snapshot()
 	host.restore(saved)
 	check(not life.busy and not life.route and not host.spots.rows.has("life.goal"), "route cancelled on load")
-	check(story.trip.cash == before and story.counters["regard.linh"] == 3, "regard saved")
+	check(story.trip.cash == before and story.counters["regard.linh"] == 4, "regard saved")
 	life.tick(DT)
 	host.missions.people.linh = Node3D.new()
 	host.missions.ticked.emit()
 	check(not life.dates.people.has("linh") and not host.spots.rows.has("life.friend.linh"), "mission owns Linh")
 	host.missions.people.linh.free()
 	host.missions.people.erase("linh")
+	# My stands beside them in the yard and has been out with the player as well.
+	story.trip.hour = 8.5
 	story.perform("hours 24".split(" "))
+	life.dates.tick(DT)
 	use("friend.linh")
 	choice.answer(1)
 	choice.answer(0)
 	skip()
+	check(host.hud._lines.any(func(row): return row.line.en.begins_with("Relax, I'm not fighting") and row.line.who == "my"), "My has seen it")
 	game.walker.place(life.route.to + Vector3.RIGHT * 1000)
 	life.tick(DT)
 	check(not life.busy and story.counters["date.linh"] != story.trip.day, "walk away without spending a date")

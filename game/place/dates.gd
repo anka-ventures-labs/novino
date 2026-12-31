@@ -95,6 +95,17 @@ func _regard(id: String, points: int) -> void:
 		if story.counters.get(key, 0) < 4: story.increment(key)
 
 
+# Flirting in front of somebody else who has been charmed. She only says so: it costs nothing.
+func _caught(id: String) -> void:
+	for row in host._guard_lines.romance_jealousy.caught_two:
+		var other: String = row.speaker
+		if other == id or not people.has(other) or story.counters.get("regard." + other, 0) < 1: continue
+		var at: Vector3 = people[other].global_position
+		if at.distance_to(host.position()) > 12.0 or host.main.town.footing.hit(at, host.position(), 0.02) >= 0: continue
+		host.hud.bark(row.merged({"who": other}))
+		return
+
+
 func _visit(token: int, friend: Dictionary) -> void:
 	var id: String = friend.id
 	var rows: Dictionary = life.words.dates[id]
@@ -117,12 +128,12 @@ func _visit(token: int, friend: Dictionary) -> void:
 			if group:
 				groups.append(group)
 				choices.append({"text": "place." + place})
-	var pick: int = await life._ask(stage.title, choices)
+	var pick: int = await life._ask(stage.title, choices, {"over": friend.role})
 	if token != life.run or pick < 0: return
 	if pick >= 2 and groups:
 		gifts = groups[pick - 2]
 		choices = gifts.map(func(item): return {"text": "hud.prompt.gift", "vars": {"item": "item." + item, "who": friend.name}})
-		pick = await life._ask(stage.title, choices)
+		pick = await life._ask(stage.title, choices, {"over": friend.role})
 		if pick < 0: return
 		pick += 2
 	if token != life.run or pick < 0: return
@@ -134,6 +145,7 @@ func _visit(token: int, friend: Dictionary) -> void:
 		var liked: bool = gift in friend.favorite_gifts
 		_regard(id, 2 if liked else 1)
 		await host.converse([(rows.gift.liked if liked else rows.gift.fine).pick_random()])
+		if token == life.run: _caught(id)
 	elif story.counters.get("date." + id, -1) == story.trip.day:
 		await host.converse([rows.busy.pick_random()])
 	else:
@@ -147,10 +159,11 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	if token != life.run or pick < 0: return
 	await host.converse(rows.ask)
 	if token != life.run: return
+	_caught(id)
 	var place: String = friend.date_spots[pick]
 	var at: Vector3 = life._at(place)
 	meeting = {"id": id, "place": place, "at": at}
-	var arrival: int = await life.travel(at, "hud.prompt.sit_with", {"who": friend.name}, 160.0)
+	var arrival: int = await life.travel(at, "hud.prompt.sit_with", {"who": friend.name}, 160.0, INF, 0, place)
 	if token != life.run: return
 	meeting = {}
 	if arrival < 0:
@@ -168,7 +181,8 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	await _sit([response.reply, rows.bye.pick_random()], place)
 	if token != life.run: return
 	story.counters["date." + id] = story.trip.day
-	if response.good: _regard(id, 1)
+	# Civic Ed: whoever has learned to talk is liked a little sooner.
+	if response.good: _regard(id, 1 + int(story.trained("civic", "charm", 0.0)))
 
 
 func _sit(rows: Array, place: String) -> void:

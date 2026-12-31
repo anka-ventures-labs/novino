@@ -12,7 +12,7 @@ const Foot := preload("res://addons/anka_world/lighting/foot.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const DATA := "res://data/ground/"
 ## What takes the sky from the ground at its foot and is round enough, or thin enough, to pass for a post.
-const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_scroll", "lamp_park", "post", "signal", "bollard", "cable_pole", "bin", "planter", "hut", "parasol"]
+const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_alley", "lamp_scroll", "lamp_park", "post", "signal", "bollard", "cable_pole", "bin", "planter", "hut", "parasol"]
 ## And what stands square on it, or on several feet.
 const STANDS := ["bench", "booth", "cabin", "gate", "shelter", "charger", "scooter_box", "lounger", "stakes"]
 ## Metres to which things throw a shadow.
@@ -27,6 +27,7 @@ var _clock := 0.0
 var _main: Node
 var _halo := ShaderMaterial.new()
 var _halos: Array[Node3D] = []
+var heads := PackedVector3Array()
 ## Lamp heads by blocks of 50 m, to count those near the eye.
 var _near := {}
 var _stood := Vector3.INF
@@ -36,6 +37,13 @@ func setup(main) -> void:
 	_main = main
 	book = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture.json"))
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA + "set.json"))
+	var more: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lamps.json"))
+	# Lamps for lanes that the plan of the town leaves dark.
+	var added := []
+	for kind: String in ["lamp_low", "lamp_alley"]:
+		plan.set[kind] = plan.set.get(kind, []) + more[kind]
+		for row in more[kind]: added.append([row[0], row[2], 0.09])
+	main.town.footing.furnish([], added)
 	ware.shader = preload("ware.gdshader")
 	plates.shader = preload("res://addons/anka_world/roadside/plate.gdshader")
 	plates.set_shader_parameter("map", Grove.picture(DATA + "signs.bin"))
@@ -71,12 +79,13 @@ func setup(main) -> void:
 	add_child(lamps)
 	add_child(foot)
 	var lit_ := []
-	for kind in ["lamp", "lamp_double", "lamp_low", "lamp_scroll", "lamp_park"]:
+	for kind in ["lamp", "lamp_double", "lamp_low", "lamp_scroll", "lamp_park", "lamp_alley"]:
 		var style: Dictionary = book.styles[kind]
 		for row in plan.set.get(kind, []):
 			for arm in int(style.get("arms", 1)): lit_.append([pose(row) * Kit.lamp_at(style, arm), style.height])
 	lamps.setup(lit_, book.get("night", {}))
 	halos(lit_, book.night)
+	if main.parts.has("ground") and main.parts.has("finish"): main.parts.ground.skyline.hang(heads, "res://data/finish/lies.bin", main.parts.finish.finish.book.maps.town)
 	var walls: Array = main.parts.finish.fronts.materials() if main.parts.has("finish") else []
 	var leaves: Array = main.parts.finish.finish.grove.materials() if main.parts.has("finish") else []
 	lamps.reach([ware] + walls + leaves + ([main.parts.ground.beach] if main.parts.has("ground") else []))
@@ -167,15 +176,16 @@ func signal_lights() -> void:
 
 
 ## A glow in the damp air round each lamp, one draw for each 250 m of town.
-func halos(heads: Array, how: Dictionary) -> void:
+func halos(rows: Array, how: Dictionary) -> void:
 	_halo.shader = preload("halo.gdshader")
 	_halo.set_shader_parameter("tone", Color(how.tone))
-	for row in heads:
+	for row in rows:
+		heads.append(row[0])
 		var block := Vector2i((Vector2(row[0].x, row[0].z) / 50.0).floor())
 		if not _near.has(block): _near[block] = PackedVector3Array()
 		_near[block].append(row[0])
 	var blocks := {}
-	for row in heads:
+	for row in rows:
 		var key := Vector2i((Vector2(row[0].x, row[0].z) / 250.0).floor())
 		if not blocks.has(key): blocks[key] = []
 		blocks[key].append(row[0])

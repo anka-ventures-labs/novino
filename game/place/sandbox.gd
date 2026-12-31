@@ -5,9 +5,9 @@ const Story := preload("story.gd")
 const Heat := preload("heat.gd")
 const Arena := preload("arena.gd")
 const Wardrobe := preload("wardrobe.gd")
-const Bears := preload("bears.gd")
 const Scenes := preload("scenes.gd")
 const Street := preload("street.gd")
+const Knocks := preload("knocks.gd")
 const Missions := preload("missions.gd")
 const CLIPS := "res://assets/walkers/rocketbox/clips.res"
 const Keys := preload("res://addons/anka_world/interface/keys.gd")
@@ -42,10 +42,13 @@ var cinema
 var spots := preload("spots.gd").new()
 var choice := preload("res://ui/choice.gd").new()
 var street := Street.new()
+var knocks := Knocks.new()
 var missions := Missions.new()
+var speech := preload("speech.gd").new()
 ## Story vehicles, and lessons, jobs and dates, where those parts are there.
 var wheels
 var activities
+var workshop := preload("workshop.gd").new()
 var now_s := 0.0
 var started := false
 var _initial := {}
@@ -59,6 +62,8 @@ var _mission := ""
 var _target := ""
 var _last_read := ""
 var _grab := 0.0
+var _excuse := -1
+var _last_pair := -1
 var _practice := SubViewportContainer.new()
 var _stage := SubViewport.new()
 var _fallen: CharacterBody3D
@@ -66,6 +71,11 @@ var _body
 var _down := 0.0
 var _wardrobe := Wardrobe.new()
 var _unread: Array = []
+var _asked := 0.0
+var _zone := ""
+var _been_at := {}
+var _to_borrow := {}
+var _bus := -INF
 var vista: Node3D
 # Whether the player has been in the town since the game was opened. Until then the title has its own view of it.
 var _been := false
@@ -144,8 +154,15 @@ func setup(place) -> void:
 		set(part, load("res://place/%s.gd" % part).new())
 		add_child(get(part))
 		get(part).setup(self)
+	add_child(workshop)
+	workshop.setup(self)
 	add_child(missions)
 	missions.setup(self)
+	add_child(knocks)
+	knocks.setup(self)
+	if main.parts.has("driving"): main.parts.driving.bus_wanted.connect(_bus_wanted)
+	add_child(speech)
+	speech.setup(self)
 	loc.changed.connect(_language)
 	var prefs: Dictionary = main.keep.read("settings")
 	menu.apply_settings(prefs)
@@ -217,23 +234,38 @@ func _left() -> void:
 
 
 func layout() -> void:
-	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "walk")
+	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "ask" if choice.visible else "walk")
 	# Hanoi recalculates these positions whenever the gear or viewport changes.
 	hud.visible = not main.hud.guide.visible
 	main.hud.gauge.position.y = 200
 	main.hud.dial.position.y = 280
-	if street.state: main.hud.gauge.visible = false
-	main.hud.hint.visible = street.state == "" and not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
+	# Nobody on foot has a speed to read, and nobody in a fight or before a question can get on anything.
+	if street.state or main.state() != "car": main.hud.gauge.visible = false
+	if street.state: _to_borrow = {}
+	if choice.visible: hud.clear_prompts()
+	main.hud.hint.visible = not street.state and not choice.visible and not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
 	var marks := []
 	var goal: Vector3 = missions.goal() if started else Vector3.INF
 	if not goal.is_finite() and _target: goal = _frame(_target).origin
 	if goal.is_finite() and not blocked():
-		marks.append({"at": goal + Vector3.UP * 2.0, "label": "%d m" % roundi(position().distance_to(goal)), "key": "•", "near": 1.0})
+		var label := "%d m" % roundi(position().distance_to(goal))
+		var place := place_at(goal, 25.0)
+		if place: label = loc.t(place) + "  ·  " + label
+		marks.append({"at": goal + Vector3.UP * 2.0, "label": label, "key": "•", "near": 1.0})
+	main.hud.marks.taken = taken() + (activities.marks.marks.map(activities.marks.plate_of) if activities and activities.marks.visible else [])
 	main.hud.marks.show_marks(main.camera, marks)
 
 
+## What stands on the screen, in its pixels, for the marks over places in the town.
+func taken() -> Array:
+	var out: Array = hud.taken()
+	for part in [main.hud.gauge, main.hud.dial, main.hud.hint, main.hud.credit]: if part.is_visible_in_tree(): out.append(part.get_global_rect())
+	if activities and activities.marks.visible and activities.ticket.visible: out.append(activities.ticket.get_global_rect())
+	return out
+
+
 func blocked() -> bool:
-	return not started or menu.visible or artifact.visible or card.visible or choice.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or not story.pending.is_empty()
+	return not started or menu.visible or artifact.visible or card.visible or choice.visible or workshop.screen.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or not story.pending.is_empty()
 
 
 func _input(event: InputEvent) -> void:
@@ -246,7 +278,7 @@ func _input(event: InputEvent) -> void:
 	elif street.state and not menu.visible:
 		street._unhandled_input(event)
 		if event is InputEventKey: get_viewport().set_input_as_handled()
-	elif choice.visible: pass
+	elif choice.visible or workshop.screen.visible: pass
 	elif cinema and cinema.playing() and main.hud.keys.pressed(event, "scene") == "skip":
 		cinema.request_skip()
 		get_viewport().set_input_as_handled()
@@ -296,7 +328,7 @@ func _read(objective_only := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "heat": heat.snapshot(), "now_s": now_s, "grab": _grab}
+	return {"story": story.snapshot(), "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
 
 
 func restore(data: Dictionary) -> void:
@@ -318,10 +350,15 @@ func restore(data: Dictionary) -> void:
 	hud.hush()
 	while card.showing(): card.dismiss()
 	story.restore(data.story)
+	workshop.restore(data.get("scooter", {}))
 	guards.clear()
+	knocks.clear()
+	_zone = "-"
 	heat.restore(data.heat)
 	now_s = data.now_s
 	_grab = data.get("grab", 0.0)
+	_excuse = data.get("excuse", -1)
+	_last_pair = data.get("last_pair", -1)
 	arena.senior = {"player_name": loc.player_name, "hair": story.hair, "outfit": story.outfit}
 	if started and not menu.visible:
 		_resume()
@@ -353,16 +390,112 @@ func tick(dt: float) -> void:
 		var seen: bool = patrol.seen and heat.search.evaluate(story.outfit, []).score > 0.0
 		heat.tick(dt, seen, story.outfit, story.position, false, story.line.facts, "open" if patrol.seen else "unseen")
 		_grab = _grab + dt if seen and patrol.gap < 2.0 and main.state() == "foot" else 0.0
-		if _grab >= heat.rules.grab_seconds:
+		if _grab >= _patience():
 			bust()
 			return
+	_warning(patrol.gap)
 	if main.parts.has("driving") and main.parts.driving.with_nam(): story.set_fact("m0.rode")
 	if wheels: wheels.tick(dt)
 	if activities: activities.tick(dt)
+	knocks.tick(dt)
 	missions.tick(dt)
 	story.look()
 	_draw()
+	_asked -= dt
+	if _asked <= 0.0:
+		_asked = 0.25
+		_look_round()
+	workshop.tick(dt)
 	_prompts()
+
+
+# Civic Ed: a guard hears out whoever has learned how to talk to one, as long as it is no more than a warning.
+func _patience() -> float: return heat.rules.grab_seconds if heat.level() > 1 else story.trained("civic", "patience_seconds", heat.rules.grab_seconds)
+
+
+func _warning(gap: float) -> void:
+	if heat.level() == 0: _excuse = -1
+	var guard = guards.after() if heat.level() == 1 and gap < 5.0 and main.state() == "foot" and story.line.has_fact("class.civic.1") and guards.has_method("after") else null
+	if guard: spots.offer("talk.bql", guard, 5.0, "hud.prompt.talk", _talk_over, {"who": "speaker.bql_guard"}, {"first": true})
+	else: spots.drop("talk.bql")
+
+
+# Rows 1 and 3 are about grass and speed. The other two work for any warning.
+func _talk_over() -> void:
+	spots.drop("talk.bql")
+	guards.calm()
+	heat.search.capture()
+	heat._sync(story.outfit)
+	_grab = 0.0
+	hud.set_heat(0)
+	var n := _excuse
+	if n < 0 or n == _last_pair:
+		n = 2 if _last_pair == 0 else 0 if _last_pair == 2 else [0, 2].pick_random()
+	_last_pair = n
+	_excuse = -1
+	hud.say(_guard_lines.bql_security.talked_over_player[n].merged({"who": "player"}))
+	hud.bark(_guard_lines.bql_security.talked_over_guard[n].merged({"who": "bql_guard"}))
+
+
+# What need not be known every tick: which quarter this is and what stands there to be borrowed.
+func _look_round() -> void:
+	if heat.level() == 1 and main.state() == "car" and story.line.has_fact("class.civic.1"):
+		# Remember what happened before the rider got off. Neither adds a new offence.
+		var at := position()
+		if main.parts.has("ground") and main.parts.ground.on_grass(at):
+			_excuse = 1
+		elif _excuse != 1:
+			var road: Dictionary = main.traffic.net.nearest(at)
+			if road and absf(main.ride.driver.speed()) > main.traffic.net.lanes[road.lane].speed: _excuse = 3
+	_to_borrow = {}
+	if main.state() == "foot" and main.parts.has("driving") and main.parts.driving.wrecks:
+		var driving = main.parts.driving
+		var folder: String = main.ride.folder if main.ride.near(main.walker.body) else ""
+		if not folder:
+			for row in driving.donors(main.walker.body):
+				if row.v.get("locked", false): continue
+				folder = row.folder
+				break
+		var model: String = driving.called_by_maker(folder)
+		if model: _to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": model}}
+	var zone: String = heat.zone_at(story.position).get("id", "")
+	var place := place_at(position(), 14.0) if main.state() == "foot" else ""
+	# Whoever loads a game knows where they are.
+	if zone and zone != _zone:
+		if _zone != "-": main.hud.tell("district." + zone)
+		_zone = zone
+	elif place and not _been_at.has(place):
+		if _been_at: main.hud.tell(place)
+		_been_at[place] = true
+
+
+## The text key of the place that a point belongs to, or nothing.
+func place_at(at: Vector3, reach: float) -> String:
+	var name_of := ""
+	for id in story.anchors:
+		var there: Array = story.anchors[id].at
+		var gap := Vector2(at.x - there[0], at.z - there[1]).length()
+		if gap >= reach or not loc._ui.en.has("place." + id): continue
+		reach = gap
+		name_of = "place." + id
+	return name_of
+
+
+func _bus_wanted(at: Vector3) -> void:
+	if now_s - _bus < 12.0: return
+	_bus = now_s
+	sound("wrong", at)
+	hud.bark(_guard_lines.combat_barks.vehicle_jack_owner[3].merged({"who": "adult_resident"}))
+
+
+## Who of the cast somebody of the crowd is.
+func role_of(one: Dictionary) -> String:
+	var role := "adult_resident"
+	var people: Array = main.parts.life.crowd.people
+	if one.who >= people.size(): return role
+	for id in heat.offences.rivals.roles + ["student"]:
+		if _wardrobe.cast[id].crowd == people[one.who].person: role = id
+	return role
 
 
 # One place decides what stands at the bottom of the picture: what can be done here, and what waits to be read.
@@ -374,7 +507,11 @@ func _prompts() -> void:
 	for condition: String in story.current_step().get("done", []):
 		if not condition.begins_with("artifact "): continue
 		var item := condition.get_slice(" ", 1)
-		if story.acquired.has(item): rows.append({"key": {"en": "[J] " + story.artifacts[item].title.en, "vi": "[J] " + story.artifacts[item].title.vi}})
+		if not story.acquired.has(item): continue
+		# E reads it wherever nothing else is to be done.
+		if not near and main.state() == "foot": rows.append({"key": "hud.prompt.artifact", "vars": {"item": story.artifacts[item].title}})
+		else: rows.append({"key": {"en": "[J] " + story.artifacts[item].title.en, "vi": "[J] " + story.artifacts[item].title.vi}})
+	if _to_borrow: rows.append(_to_borrow)
 	hud.show_prompts(rows + missions.progress())
 
 
@@ -386,25 +523,51 @@ func _draw() -> void:
 	var step := story.current_step()
 	var id: String = step.get("id", "")
 	if id != _mission:
+		if id and _mission != "-": main.hud.tell("hud.goal.marker_new")
 		_mission = id
 		_target = step.get("mark", {}).get("place", "")
-		if id: hud.set_mission(story.line.current_stop(), id)
+		if id:
+			hud.set_mission(story.line.current_stop(), id)
+			_opens(story.line.current_stop())
 		else: hud.clear_mission()
 
 
+# The first time that a mission is played: what the act is about, if it is the first of one, and why the player does this.
+func _opens(stop: Dictionary) -> void:
+	if story.line.has_fact("shown." + stop.id): return
+	story.line.set_fact("shown." + stop.id)
+	for act in story.acts:
+		if act.id != stop.act or story.line.has_fact("shown.act%d" % act.id): continue
+		story.line.set_fact("shown.act%d" % act.id)
+		card.show_act(act)
+	hud.bark(stop.why.merged({"who": ""}))
+
+
 func _guard_bark(group: String, kind: String, who: String) -> void:
+	hud.bark(shout(group, kind, who))
+
+
+## The next of Neon's shouts of one kind, or of the first few of them.
+func shout(group: String, kind: String, who: String, first := 99) -> Dictionary:
 	var lines: Array = _guard_lines[group][kind]
 	var n: int = _guard_next.get(kind, 0)
 	_guard_next[kind] = n + 1
-	hud.bark(lines[n % lines.size()].merged({"who": who}))
+	return lines[n % mini(lines.size(), first)].merged({"who": who})
 
 
-func offence(event: String, at: Vector3, occupied: bool) -> void:
+## `folder` is the vehicle it happened to: some shouts name one.
+func offence(event: String, at: Vector3, occupied: bool, folder := "") -> void:
 	var witnessed := occupied or guards.sees(at)
+	var model := folder.get_file()
+	if occupied and event in ["jack_scooter", "jack_car"]:
+		# A cup holder is no part of a scooter.
+		var mine: int = {"vinfast_evo200": 0, "vinfast_vf7": 1}.get(model, 2 if event == "jack_car" else -1)
+		if mine >= 0: hud.bark(_guard_lines.combat_barks.vehicle_jack_owner[mine].merged({"who": "adult_resident"}))
 	if not witnessed and main.parts.has("life"):
 		for person in main.parts.life.strollers.people:
 			if person.body.distance_to(at) < 15.0 and main.town.footing.hit(at, person.body, 0.01) < 0:
 				witnessed = true
+				if event in ["smash_car", "wreck_car"]: hud.bark(_guard_lines.combat_barks.vehicle_smash_bystander[0 if model == "vinfast_vf9" else 1].merged({"who": "adult_resident"}))
 				break
 	heat.report_offence("vehicles." + event, at, witnessed, story.outfit, now_s)
 	hud.set_heat(heat.level())
@@ -435,24 +598,12 @@ func fell(at: Vector3, kick: Vector3) -> void:
 	var spot: Vector3 = main.town.footing.standing(at)
 	if spot.is_finite(): main.walker.place(spot)
 	if falling() or not ResourceLoader.exists(CLIPS): return
-	_fallen = CharacterBody3D.new()
-	var capsule := CollisionShape3D.new()
-	capsule.shape = CapsuleShape3D.new()
-	capsule.shape.radius = 0.26
-	capsule.shape.height = 1.74
-	capsule.position.y = 0.87
-	_fallen.add_child(capsule)
-	var figure := _wardrobe.dress("player", arena.senior)
-	_fallen.add_child(figure)
-	add_child(_fallen)
-	_fallen.global_position = main.walker.body
-	_body = load("res://addons/anka_world/reacting/body.gd").new(_fallen, figure.skeleton, load(CLIPS))
-	_body.bears = Bears.new()
-	_fallen.add_child(_body)
+	var row := Knocks.fallen(self, _wardrobe.dress("player", arena.senior), main.walker.body)
+	_fallen = row.who
+	_body = row.body
 	_down = 0.0
 	_body.stood_up.connect(_recover)
-	_body.struck({"kind": "car", "at": at, "push": kick.length() * _body.mass(), "way": kick.normalized()})
-	if _body.state == _body.STANDS: _body.fall()
+	Knocks.strike(_body, at, kick)
 
 
 func _recover() -> void:
@@ -494,12 +645,15 @@ func _subtitles() -> void:
 			# Both pages of a long line share the time that it really has.
 			var says: Array = cinema._shot.get("says", [])
 			hud.say({"who": cinema.speaker, "en": words, "vi": words}, says[cinema._line][2] if cinema._line >= 0 and cinema._line < says.size() else cinema.reading(words))
+			# In another language it goes on where it was.
+			if cinema.words: hud._said = maxf(0.0, cinema._time - cinema._ends[cinema._line])
 		else: hud.hush()
 	if cinema.asks(): hud.show_prompt("hud.skip_cutscene")
 	else: hud.clear_prompts()
 
 
 func present(dt: float) -> void:
+	if workshop.screen.visible: return
 	if menu.visible and not arena.state:
 		if menu.showing() == "custom": vista.step(dt, "custom")
 		elif not _been: vista.step(dt, "title")
@@ -510,6 +664,7 @@ func present(dt: float) -> void:
 		main.seen_from(dt, street.camera)
 		return
 	if choice.visible:
+		layout()
 		main.seen_from(dt, main.camera)
 		return
 	if scenes.playing():
@@ -527,6 +682,7 @@ func present(dt: float) -> void:
 	if event.kind == "card":
 		var mission: Dictionary = story.line.stop_by_id(event.id)
 		card.show_mission_complete(mission, mission.rewards)
+		_closes(mission)
 		return
 	if event.kind == "stinger":
 		var line: Dictionary = story.line.stop_by_id(event.id).stinger
@@ -536,6 +692,15 @@ func present(dt: float) -> void:
 		return
 	if scenes.play(event) or scenes.talk(story.dialogue(event.id), _where(event)): _filmed()
 	else: _finished(false)
+
+
+# The last mission of an act: a second card, which waits for the first. The last act has three ends with words of their own.
+func _closes(mission: Dictionary) -> void:
+	for act in story.acts:
+		if act.boss.mission != mission.id: continue
+		var ending := {}
+		for one in act.boss.get("ends", []): if story.line.holds(one.when): ending = one
+		card.show_act_complete(act, 6.0, ending)
 
 
 # After a mission the town is seen once round the player, with Neon's last line under it.

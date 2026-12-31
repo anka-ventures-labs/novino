@@ -95,6 +95,14 @@ func gap(to: Vector3) -> float: return ((sandbox.position() - to) * FLAT).length
 func seated() -> bool: return sandbox.main.state() == "car"
 
 
+## Off the scooter or out of the car, beside it. Whoever arrives at speed stops first, or they would have to stay in the seat.
+func on_foot() -> void:
+	if not seated() or sandbox.main.ride.in_flight(): return
+	sandbox.main.ride.driver.drive.stop()
+	var beside: Vector3 = sandbox.main.ride.leave()
+	if beside.is_finite(): sandbox.main.walker.place(beside)
+
+
 func person(id: String, spot: Vector3, faces: Vector3, role := "", gesture := "") -> Actor:
 	if people.has(id): return people[id]
 	var who := Actor.new()
@@ -168,15 +176,24 @@ func barks(run: int, rows: Array, pause := 1.5) -> void:
 		if not await rest(run, sandbox.scenes.reading(row) + pause): return
 
 
-## Fights until it is won. Whoever gives up finds everybody there again.
+## Fights until it is won. Whoever gives up finds everybody there again: those whom the step has hidden for the fight stand at their place until the next try.
 func fight(run: int, how: Dictionary) -> bool:
 	how.title = story.line.current_stop().title
+	if how.has("lead"):
+		for act in story.acts:
+			var boss: Dictionary = act.boss
+			if boss.mission == story.line.current_stop().id: how.boss = {"who": "", "en": boss.name + " · " + boss.what.en, "vi": boss.name + " · " + boss.what.vi}
+	var gone := people.values().filter(func(who): return not who.visible)
 	while true:
-		if not sandbox.street.fight(how): return false
+		for who in gone: who.hide()
+		if not sandbox.street.fight(how):
+			for who in gone: who.show()
+			return false
 		var won: bool = await sandbox.street.over
 		await ticked
 		if run != _run: return false
 		if won: return true
+		for who in gone: who.show()
 		if not await press(run, "again", Vector3(how.ground[0], 0, how.ground[1]), how.ground[2] + 4.0, "hud.prompt.retry"): return false
 	return false
 
@@ -246,7 +263,7 @@ func _chase_snitch() -> void:
 			var step := way.normalized() * speed * _dt
 			ran += step.length()
 			kid.global_transform = Transform3D(Basis.looking_at(way), sandbox.scenes._ground(kid.global_position + step))
-		if seated(): sandbox.main.ride.leave()
+		on_foot()
 		if not await talk(run, says("m1/snitch/cornered"), Transform3D(Basis(Vector3.UP, sandbox.main.yaw), kid.global_position)): return
 		story.increment("m1.snitch")
 		stars(1, 45.0)
@@ -300,7 +317,8 @@ func _patio_brawl() -> void:
 	if not await near(run, stage, 9.0): return
 	if not await talk(run, says("m2/patio/arrive"), "haiau_cafe"): return
 	for i in 3: people["jock%d" % i].hide()
-	if not await fight(run, {"ground": sandbox.ground("haiau_cafe"), "who": "varsity_jock", "waves": [3], "wind": 190.0, "lies": {"stick": [1.6, 1.2]}}): return
+	if not await fight(run, {"ground": sandbox.ground("haiau_cafe"), "who": "varsity_jock", "waves": [3], "wind": 190.0, "lies": {"stick": [1.6, 1.2]},
+		"barks": [sandbox._guard_lines.combat_barks.rival_taunt[3].merged({"who": "varsity_jock"})]}): return
 	if not await talk(run, says("m2/patio/after"), "haiau_cafe"): return
 	stars(1, 60.0)
 	story.set_fact("fight.m2_patio.won")
@@ -348,7 +366,7 @@ func _scrap_ringers() -> void:
 	if not await press(run, "bag", spot, 2.4, "hud.prompt.take_bag"): return
 	things.bag.hide()
 	if not await talk(run, says("m3/ringers/before"), "brighton_gate"): return
-	if not await fight(run, {"ground": sandbox.ground("brighton_gate"), "who": "varsity_jock", "waves": [4], "wind": 200.0}): return
+	if not await fight(run, {"ground": sandbox.ground("brighton_gate"), "who": "varsity_jock", "waves": [4], "wind": 200.0, "lies": {"brick": [1.8, 1.4]}}): return
 	if not await talk(run, says("m3/ringers/after"), "brighton_gate"): return
 	story.set_fact("fight.m3_brighton.won")
 
@@ -521,11 +539,19 @@ func _race_tu() -> void:
 		if run != _run: return
 		people.tu.show()
 		if won:
-			sandbox.hud.say(says("m8/start/win")[0])
+			# Or Tú would stand frozen on the road until the next chase, and once more at the plaza.
+			sandbox.wheels.stop()
+			var beaten: Dictionary = says("m8/start/win")[0]
+			sandbox.hud.clear_prompts()
+			# Long enough to be read when the card is gone.
+			sandbox.hud.say(beaten, 4.0 + sandbox.scenes.reading(beaten))
+			sandbox.card.show_bout(true, story.line.current_stop().title, "race.won", null, 4.0)
 			story.set_fact("race.m8.won")
 			return
+		_progress = [{"key": "race.lost"}]
 		sandbox.hud.say(says("m8/start/loss")[0])
 		if not await rest(run, 4.0): return
+		_progress = []
 		fails("race")
 		sandbox.wheels.stop()
 
@@ -543,7 +569,7 @@ func _race(run: int) -> bool:
 		var now: Dictionary = sandbox.wheels.state()
 		if not now: break
 		if now.countdown > 0.0: last = ceili(now.countdown)
-		_progress = [{"key": "race.count.%d" % clampi(last, 1, 3)}] if now.countdown > 0.0 else [
+		_progress = [{"key": "race.count.%d" % clampi(last, 1, 3)}] if now.countdown > 0.0 else [{"key": "race.go"}] if now.time < 1.5 else [
 			{"key": "race.ahead" if now.progress > now.metres else "race.behind", "vars": {"who": "Tú"}}, {"key": "hud.goal.gates", "vars": {"done": now.n, "of": now.of}}]
 		_goal = now.get("next", _goal)
 		if rows and now.time > 6.0 + 25.0 * (3 - rows.size()): sandbox.hud.say(rows.pop_front())
@@ -566,7 +592,7 @@ func _brawl_crew() -> void:
 	for i in 5: person("rider%d" % i, at("vincom_plaza", -3.0 + 1.5 * i, -2.4), at("vincom_plaza", 0, 4), "haiau_rider")
 	_goal = spot
 	if not await near(run, spot, 11.0): return
-	if seated(): sandbox.main.ride.leave()
+	on_foot()
 	if not await talk(run, says("m8/brawl"), "vincom_plaza"): return
 	for who in people.values(): who.hide()
 	if not await fight(run, {"ground": sandbox.ground("vincom_plaza"), "who": "haiau_rider", "waves": [["tu", "haiau_rider", "haiau_rider"], 3], "wind": 190.0,
@@ -693,7 +719,7 @@ func _brawl_fountain() -> void:
 	for i in 4: person("bro%d" % i, at("technopark_fountain", -2.4 + 1.6 * i, -2.2), at("technopark_fountain", 0, 4), "vinuni_bro")
 	_goal = spot
 	if not await near(run, spot, 12.0): return
-	if seated(): sandbox.main.ride.leave()
+	on_foot()
 	if not await later(run): return
 	for who in people.values(): who.hide()
 	if not await fight(run, {"ground": sandbox.ground("technopark_fountain"), "who": "vinuni_bro", "waves": [["long", "vinuni_bro", "vinuni_bro"], 3], "wind": 240.0,
@@ -703,6 +729,7 @@ func _brawl_fountain() -> void:
 
 # Long's car stands where the chase ended. Whoever loads the game later finds it there too.
 func _star_car() -> String:
+	if sandbox.wheels: sandbox.wheels.arrive()
 	if _parked and sandbox.wheels._rows.has(_parked): return _parked
 	return stand("res://assets/cars/vinfast_vf9", at("technopark_fountain", 5.0, 3.0), sandbox.scenes.frame("technopark_fountain").basis.get_euler().y + PI / 2, {"id": "m.vf9", "locked": true})
 
@@ -845,7 +872,7 @@ func _clear_gate() -> void:
 	for i in 4: person("bouncer%d" % i, at("lagoon_gate", -1.8 + 1.2 * i, -0.8), at("lagoon_gate", 0, 4), "villa_prefect", "arms_crossed" if i % 2 else "")
 	_goal = spot
 	if not await near(run, spot, 20.0): return
-	if seated(): sandbox.main.ride.leave()
+	on_foot()
 	if not await talk(run, says("m15/gate/bouncers") + says("m15/gate/player"), "lagoon_gate"): return
 	for who in people.values(): who.hide()
 	if not await fight(run, {"ground": sandbox.ground("lagoon_gate"), "who": "villa_prefect", "waves": [4], "wind": 240.0}): return
@@ -858,7 +885,7 @@ func _sand_brawl() -> void:
 	for i in 4: person("clique%d" % i, at("lagoon_beach", -2.4 + 1.6 * i, -1.5), at("lagoon_beach", 0, 4), "villa_prefect")
 	_goal = spot
 	if not await near(run, spot, 12.0): return
-	if seated(): sandbox.main.ride.leave()
+	on_foot()
 	if not await later(run): return
 	for who in people.values(): who.hide()
 	var friends: Dictionary = says("m16/sand/allies")

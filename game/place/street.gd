@@ -18,6 +18,10 @@ var _begins := Vector3.INF
 var _barks := []
 var _bark := 0.0
 var _good := 0
+var _flow := 0
+var _more := 0.0
+var _tips := []
+var _shown := 0.0
 var _heard := 0
 
 
@@ -74,15 +78,16 @@ func _challenge() -> bool:
 	var role: String = target.who if guard else "adult_resident"
 	var offence := "bql_guards.attack"
 	if not guard:
-		var model: String = life.crowd.people[target.who].person
-		for id in sandbox.heat.offences.rivals.roles + ["student"]:
-			if sandbox._wardrobe.cast[id].crowd == model: role = id
+		role = sandbox.role_of(target)
 		match role:
 			"adult_resident": offence = "adult_residents.strike"
 			"student": offence = "students.prefect_or_guard"
 			_: offence = "rivals.guard_or_boulevard"
 	var middle := at.lerp(there, 0.5)
-	if not fight({"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard}): return false
+	var how := {"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard, "lies": {"brick": [2.2, 1.6]}}
+	# The last taunt counts three of them, and here is only one.
+	if not guard: how.barks = [sandbox.shout("combat_barks", {"student": "student_react", "adult_resident": "adult_resident_react"}.get(role, "rival_taunt"), role, 3)]
+	if not fight(how): return false
 	if guard: sandbox.guards.take(target)
 	else: life.hush(there, 0.8)
 	var seen: bool = guard or role == "adult_resident" or sandbox.guards.sees(at)
@@ -119,10 +124,13 @@ func fight(how: Dictionary) -> bool:
 	var at := _down(_middle + out.limit_length(maxf(ground[2] - 2.0, 1.0)))
 	var way := (_middle - at) * Vector3(1, 0, 1)
 	var facing := atan2(way.x, way.z) if way.length() > 0.5 else 0.0
-	host.enter("player", at, facing, 0, {"config": sandbox.senior()})
+	# What the lessons in the yard are good for: more breath, a combo that fills sooner and a heavier bat.
+	host.enter("player", at, facing, 0, {"config": sandbox.senior(), "wind": Host.PLAYER_WIND * sandbox.story.trained("pe", "wind_multiplier")})
+	host.impact = sandbox.story.trained("physics", "impact_multiplier")
 	host.beaten.connect(func(_who): _count())
 	host.player_down.connect(_lost)
 	hud.mode("fight")
+	hud.aside(true)
 	hud.visible = true
 	hud.set_slot(1)
 	hud.set_flow(0)
@@ -138,6 +146,11 @@ func fight(how: Dictionary) -> bool:
 	_bark = 1.2
 	_good = 0
 	_heard = 0
+	_flow = 0
+	_more = 0.0
+	_shown = 0.0
+	_tips = [] if how.has("drill") else _new_keys()
+	if how.has("boss"): hud.say(how.boss, 4.0)
 	if how.has("drill"):
 		host.ai = false
 		hud.say(how.drill.jab)
@@ -197,7 +210,7 @@ func _floor() -> void:
 	var reach: float = ground[2]
 	for i in 20:
 		var turn := TAU * i / 20.0
-		_solid(Vector3(TAU * reach / 20.0 + 0.4, 5, 0.4), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + 0.2) + Vector3.UP * 1.5, Host.EDGE)
+		_solid(Vector3(TAU * (reach + Host.THICK) / 20.0 + 0.4, 5, Host.THICK), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + Host.THICK * 0.5) + Vector3.UP * 1.5, Host.EDGE)
 		_cut.get_child(-1).rotation.y = turn
 
 
@@ -273,6 +286,45 @@ func _assist(dt: float) -> void:
 		who.step(dt)
 
 
+# Combos count the engine's points. PE adds its share on top, in whole points.
+func _count_flow() -> void:
+	var combo = host.fight.combo
+	if combo.flow > _flow:
+		_more += (combo.flow - _flow) * (sandbox.story.trained("pe", "flow_multiplier") - 1.0)
+		combo.flow = mini(host.fight.FULL, combo.flow + int(_more))
+		_more -= int(_more)
+		if combo.flow != hud._flow: hud.set_flow(combo.flow)
+	elif combo.flow < _flow: _more = 0.0
+	_flow = combo.flow
+
+
+# The keys of a first fight, and that of the styles once there is a second one. Each is shown for one fight only.
+func _new_keys() -> Array:
+	var line = sandbox.story.line
+	var keys := []
+	if not line.has_fact("shown.fight"):
+		line.set_fact("shown.fight")
+		keys = ["strike", "counter", "dodge", "heavy", "prop"]
+	elif not line.has_fact("shown.styles") and STYLES.filter(sandbox.knows_style).size() > 1:
+		line.set_fact("shown.styles")
+		keys = ["styles"]
+	return keys.map(func(id): return {"key": _pair("help." + id, "[%s] " % cap({"styles": "style", "prop": "grab"}.get(id, id)))})
+
+
+# What lies in reach, and one lesson. How the fight stands is said at the top.
+func _show_reach() -> void:
+	var there = host.within_reach()
+	var rows := [{"key": _pair("prop." + there.get_meta("prop"), "[%s] " % cap("grab"))}] if there else []
+	if host.player.prop and host.player.prop.kind == "brick":
+		hud.show_prompts([{"key": _pair("help.prop", "[%s] " % cap("grab"))}])
+		return
+	# One key at a time, or they would hide the fight.
+	hud.show_prompts(rows + _tips.slice(int(_shown / 3.0), int(_shown / 3.0) + 1))
+
+
+func _standing() -> String: return "" if retry.has("drill") else super()
+
+
 func _won() -> void:
 	state = "won"
 	host.finish()
@@ -286,6 +338,7 @@ func _lost() -> void:
 	host.finish()
 	hud.hush()
 	card.show_bout(false, retry.get("title", "arena.title"), "fail.fight.title", "fail.fight.text", 3600.0)
+	hud.aside(false)
 	hud.show_prompts([{"key": "fail.retry"}, {"key": {"en": "[Esc] " + _words.en["hud.prompt.leave"].trim_prefix("[E] "), "vi": "[Esc] " + _words.vi["hud.prompt.leave"].trim_prefix("[E] ")}}])
 
 
@@ -340,10 +393,13 @@ func _physics_process(dt: float) -> void:
 	if not host: return
 	super(dt)
 	if state != "fight": return
+	_shown += dt
+	_count_flow()
 	if retry.has("drill"): _teach()
 	_assist(dt)
 	_bark -= dt
-	if _bark <= 0.0 and _barks:
+	# The story's own line waits while others are still shouting: a full queue would drop it.
+	if _bark <= 0.0 and _barks and hud._lines.size() < hud.QUEUE:
 		hud.bark(_barks.pop_front())
 		_bark = 7.0
 

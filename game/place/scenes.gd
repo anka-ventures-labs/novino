@@ -338,6 +338,16 @@ func _cut(i: int) -> void:
 		cinema.cast[tag].hold(null, "right")
 		cinema.cast[tag].hold(null, "left")
 		cinema.cast[tag].talking = false
+		cinema.cast[tag].mood("neutral")
+		if cinema.cast[tag].figure.life: cinema.cast[tag].figure.life.at_once = true
+		# Clothes for one picture alone, such as the white shirt and the tie of the last photograph.
+		var figure = cinema.cast[tag].figure
+		if figure.has_meta("usual"):
+			sandbox._wardrobe.wear(figure, {"outfit": figure.get_meta("usual")})
+			figure.remove_meta("usual")
+		if now.extra.get("wears", {}).has(tag):
+			figure.set_meta("usual", figure.outfit)
+			sandbox._wardrobe.wear(figure, {"outfit": now.extra.wears[tag]})
 
 
 func _stand(row: Dictionary, at: Transform3D) -> void:
@@ -346,6 +356,7 @@ func _stand(row: Dictionary, at: Transform3D) -> void:
 		var with := {}
 		if row.has("pigment"): with.pigment = "#" + Color(row.pigment[0], row.pigment[1], row.pigment[2]).to_html(false)
 		one = Things.car("res://assets/" + row.car, with)
+		if one and row.id == "evo": sandbox.workshop.dress(one)
 	else:
 		var more: Dictionary = row.get("more", {}).duplicate()
 		if more.has("artifact"): more.reader = sandbox.artifact
@@ -433,14 +444,20 @@ func _focus() -> void:
 
 
 func _light(now: Dictionary) -> void:
-	_key.visible = cinema._scene.get("night", false) and _fire < 0.0 and not now.extra.get("unlit", false)
-	var eye: Transform3D = cinema.camera.global_transform
-	_key.global_position = eye * Vector3(1.1, 0.7, 0.2)
-	_key.light_energy = 0.3
+	# A shot in the shade or at dusk may bring a reflector of its own: "key": [x, y, z, strength] in the frame of the shot.
+	var own: Array = now.extra.get("key", [])
+	_key.visible = (not own.is_empty() or cinema._scene.get("night", false)) and _fire < 0.0 and not now.extra.get("unlit", false)
+	if own.is_empty():
+		_key.global_position = cinema.camera.global_transform * Vector3(1.1, 0.7, 0.2)
+		_key.light_energy = 0.3
+	else:
+		_key.global_position = now.at * _vector(own)
+		_key.light_energy = own[3]
 
 
-# Whoever speaks moves their hands and mouth, and everybody else looks there.
-func _faces() -> void:
+## Who of the cast says the line that stands there now, or "".
+func talker() -> String:
+	if not playing(): return ""
 	var who := ""
 	var says: Array = cinema._shot.get("says", [])
 	if cinema._line >= 0 and cinema._line < says.size(): who = says[cinema._line][0]
@@ -450,11 +467,23 @@ func _faces() -> void:
 		elif who == "multi_jealous":
 			var share: float = float(cinema.words.find(" · ")) / cinema.words.length()
 			who = "linh" if cinema._time < cinema._ends[0] + says[0][2] * share else "chi"
+	return who
+
+
+# Whoever speaks moves their hands and mouth, and everybody else looks there.
+func _faces() -> void:
+	var who := talker()
+	var says: Array = cinema._shot.get("says", [])
+	if who and _done.get("said") != cinema._line:
+		_done["said"] = cinema._line
+		# In a scene without a word about faces, a line says itself how it is meant.
+		if cinema.cast.has(who) and not _shots[_shot].beats.any(func(b): return b[1] == "mood"): cinema.cast[who].mood(tone(says[cinema._line][1]), 0.0, 0.6)
 	for tag in cinema.cast:
 		var actor = cinema.cast[tag]
-		actor.talking = tag == who
+		# When all is said the hands rest too, however long the words stay on the screen.
+		actor.talking = tag == who and not (actor.figure.says and actor.figure.says.over())
 		if _done.has("look " + tag): continue
-		if tag != who: actor.look(cinema.cast[who].global_position + Vector3.UP * 1.55 if cinema.cast.has(who) else null)
+		if tag != who: actor.look(cinema.cast[who].global_position + Vector3.UP * (1.55 + cinema.cast[who].figure.lift) if cinema.cast.has(who) else null)
 		else:
 			var near: Variant = null
 			var least := 6.0
@@ -462,8 +491,18 @@ func _faces() -> void:
 				var gap: float = cinema.cast[other].global_position.distance_to(actor.global_position)
 				if other != tag and cinema.cast[other].visible and gap < least:
 					least = gap
-					near = cinema.cast[other].global_position + Vector3.UP * 1.55
+					near = cinema.cast[other].global_position + Vector3.UP * (1.55 + cinema.cast[other].figure.lift)
 			actor.look(near)
+
+
+## A mood of people/life.gd from the marks of a line, the English one. Rough on purpose, and weak where it is used.
+static func tone(line: Variant) -> String:
+	var text: String = line.get("en", "") if line is Dictionary else str(line)
+	if "haha" in text.to_lower(): return "grin"
+	if "?!" in text or "!?" in text: return "surprised"
+	if "!!" in text: return "angry"
+	if text.begins_with("..."): return "worried"
+	return "smile" if text.ends_with("!") else "neutral"
 
 
 # Three beats of four seconds: each speaker has the picture alone.
@@ -512,6 +551,7 @@ func _beat(beat: Array, now: Dictionary) -> void:
 			if more.has("artifact"): more.reader = sandbox.artifact
 			if actor: actor.hold(Things.make(beat[3], more), beat[4])
 		"drop": if actor: actor.hold(null, beat[3])
+		"mood": if actor: actor.mood(beat[3], 0.0, beat[4] if beat.size() > 4 else 1.0)
 		"out":
 			if actor and actor.held.has(beat[3]):
 				for part in ["Flame", "Glow"]: for node in actor.held[beat[3]].find_children(part, "", true, false): node.hide()

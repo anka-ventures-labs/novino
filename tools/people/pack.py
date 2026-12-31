@@ -59,7 +59,18 @@ def fine(v, step):
     return np.round(np.asarray(v, float) / step) * step
 
 
-def save(path, facts, at, normal, uv, index, bones, weights, names, color, uv2=None, tangent=None, lods=()):
+def zstd(blob):
+    """Shapes of a face repeat most of their numbers, and only this finds repeats that lie far apart."""
+    try:
+        from compression import zstd as z       # Python 3.14
+        return z.compress(blob, options={z.CompressionParameter.compression_level: 19, z.CompressionParameter.window_log: 24})
+    except ImportError:
+        import zstandard
+        return zstandard.ZstdCompressor(compression_params=zstandard.ZstdCompressionParameters.from_level(19, window_log=24)).compress(blob)
+
+
+def save(path, facts, at, normal, uv, index, bones, weights, names, color, uv2=None, tangent=None, lods=(), acts=None):
+    """`acts` is what moods.py gives: {name: (where every point is in it, its normals)}."""
     keep = sorted({int(b) for b in np.unique(bones[weights > 0])})
     to = np.zeros(len(names), int)
     to[keep] = np.arange(len(keep))
@@ -75,6 +86,8 @@ def save(path, facts, at, normal, uv, index, bones, weights, names, color, uv2=N
              "color": fine(np.clip(color, 0, 1), 1 / 255).astype("<f4"), "bones": b.astype("<i4"), "weights": w.astype("<f4"), "index": turned(index)}
     if uv2 is not None: parts["uv2"] = fine(uv2, 2 ** -12).astype("<f4")
     for k, (edge, i) in enumerate(lods): parts[f"lod{k}"] = turned(i)
+    for k, (there, way) in enumerate((acts or {}).values()): parts |= {f"act{k}": fine(there, 2 ** -15).astype("<f4"), f"bent{k}": fine(way, 2 ** -7).astype("<f4")}
+    if acts: facts = dict(facts, acts=list(acts), packed="zstd")
     facts = dict(facts, bones=[BODY.get(names[k], names[k]) for k in keep], edges=[round(e, 5) for e, _ in lods], points=len(at), faces=len(np.asarray(index).reshape(-1, 3)), parts={})
     blob, start = b"", 0
     for k, v in parts.items():
@@ -83,6 +96,6 @@ def save(path, facts, at, normal, uv, index, bones, weights, names, color, uv2=N
         blob += v
         start += len(v)
     head = json.dumps(facts, separators=(",", ":")).encode()
-    packed = zlib.compress(blob, 9)
+    packed = zstd(blob) if acts else zlib.compress(blob, 9)
     Path(path).write_bytes(struct.pack("<4sII", b"NVC1", len(head), len(blob)) + head + packed)
     return len(packed)

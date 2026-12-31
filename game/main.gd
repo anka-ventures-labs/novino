@@ -19,6 +19,7 @@ const Rain := preload("res://addons/anka_world/weather/rain.gd")
 const Wet := preload("res://addons/anka_world/weather/wet.gd")
 const Walker := preload("res://addons/anka_world/walking/walker.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
+const Threads := preload("res://addons/anka_world/threads.gd")
 const Traffic := preload("res://addons/anka_world/streets/traffic.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Keep := preload("res://addons/anka_world/interface/keep.gd")
@@ -26,7 +27,7 @@ const Panel_ := preload("res://addons/anka_world/display/panel.gd")
 const Frame := preload("res://addons/anka_world/lab/frame.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const Hud := preload("place/hud.gd")
-const PARTS := ["finish", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "sound"]
+const PARTS := ["finish", "garage", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "faces", "sound"]
 const WALK := 1.35
 const RUN := 3.4
 # Saves of the first days, before interface/keep.gd.
@@ -63,6 +64,7 @@ var kept := {}
 var hands := {}
 var _sky := 0.0
 var sandbox
+var _timing := OS.get_cmdline_user_args().has("--timing")
 const Arena := preload("res://place/arena.gd")
 const Sandbox := preload("res://place/sandbox.gd")
 
@@ -71,7 +73,12 @@ static func practice(args: PackedStringArray) -> String:
 	return "" if args.has("--capture") else Arena.wanted(args)
 
 
+func _mark(stage: String) -> void:
+	if _timing: print("boot ", stage, " ", Time.get_ticks_msec(), " ms")
+
+
 func _ready() -> void:
+	_mark("main")
 	var args := OS.get_cmdline_user_args()
 	var room := practice(args)
 	if room:
@@ -89,6 +96,11 @@ func _ready() -> void:
 	if not capturing and (args.has("--play") or get_tree().current_scene == self) and Sandbox.available():
 		sandbox = Sandbox.new()
 		saves = "user://novino"
+	var title: bool = sandbox != null and DisplayServer.get_name() != "headless"
+	# Read the lanes alongside the sky, walls and footing.
+	var roads := Town.Network.new()
+	var reading := WorkerThreadPool.add_task(roads.open.bind("res://data/town"))
+	if title: sandbox._wardrobe.expect(["player", "nam"])
 	rig = preload("res://place/rig.gd").new()
 	drops = Rain.new()
 	town = Town.new()
@@ -120,16 +132,25 @@ func _ready() -> void:
 	rig.environment.ssr_fade_out = 1.0
 	add_child(world)
 	add_child(drops)
-	drops.setup()
+	# More drops than usual, and longer ones: drawn with half of the lines, most thin ones were lost.
+	drops.setup(null, 4200)
+	drops.drops.set_shader_parameter("shutter", 0.032)
 	add_child(town)
+	_mark("light")
 	# Four sections by four are one mesh for each finish, and all level ground is one: see place/ground.gd.
 	town.block = 256.0
 	town.reach = 900.0
 	town.open("res://data/town")
+	_mark("town")
 	# Lamp posts, benches, signs and trunks, for feet and wheels: tools/furniture.py.
 	var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
 	town.footing.furnish(solids.boxes, solids.rounds)
-	traffic.setup(town.network(), int(place.get("seed", 7)))
+	_mark("solids")
+	Threads.finish(reading)
+	# Newer Footing can reuse the same network to find the nearest street.
+	if town.footing.has_method("set_network"): town.footing.call("set_network", roads)
+	traffic.setup(roads, int(place.get("seed", 7)))
+	_mark("traffic")
 	traffic.ground = town.footing
 	traffic.unseen = unseen
 	walker.setup(town.footing)
@@ -146,17 +167,26 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	var wanted: PackedStringArray = args[args.find("--parts") + 1].split(",") if args.has("--parts") else PackedStringArray(PARTS)
+	# Life builds its crowd and fleet off the tree. Join before attaching either.
+	var life: Node3D
+	var bringing := -1
+	if title and wanted.has("life") and ResourceLoader.exists("res://place/life.gd"):
+		life = load("res://place/life.gd").new()
+		bringing = Threads.loading(life.read.bind(traffic))
 	for name in PARTS:
 		if not wanted.has(name) or not ResourceLoader.exists("res://place/%s.gd" % name): continue
-		var part: Node3D = load("res://place/%s.gd" % name).new()
+		if name == "life" and bringing >= 0: Threads.finish(bringing)
+		var part: Node3D = life if name == "life" and life else load("res://place/%s.gd" % name).new()
 		part.name = name
 		parts[name] = part
 		add_child(part)
 		part.setup(self)
+		_mark(name)
 		# The ground was the last to say what the town leaves out: from here on its sections can be read.
-		if name == "ground": town.ahead(start)
+		if name == "ground": town.ahead(vector(preload("res://place/vista.gd").VIEWS.title.from) if title else start)
 	if sandbox: sandbox.bind_keys(hud)
 	hud.setup(self)
+	_mark("hud")
 	light()
 	if capturing:
 		# A picture stands still. Nothing else may stop the game: it can also be played where no window draws it.
@@ -170,36 +200,58 @@ func _ready() -> void:
 	if sandbox:
 		add_child(sandbox)
 		sandbox.setup(self)
+	_mark("sandbox")
 	var last := keep.read("auto", {} if sandbox else snapshot())
-	if keep.trouble: hud.say(keep.trouble)
+	if keep.trouble: hud.say(hud.loc.saving(keep.trouble))
 	if last or not sandbox: restore(last if last else older())
 	look_out(0.0)
-	fill(camera.position)
+	_mark("restore")
+	# The title opens at the pier. Keep the same first traffic and pedestrians, but build the street meshes only where the camera is.
+	if not title: fill(camera.position)
+	elif parts.has("life"): parts.life.fill(camera.position)
+	_mark("fill")
 	Panel_.fit(get_window(), Vector2i(1280, 720))
 	get_window().size_changed.connect(lines)
 	lines()
-	if sandbox: sandbox.title(not last.is_empty())
+	if sandbox:
+		sandbox.title(not last.is_empty())
+		if title:
+			sandbox.present(0.0)
+			_mark("pier")
+			if _timing: RenderingServer.frame_post_draw.connect(_mark.bind("drawn"), CONNECT_ONE_SHOT)
 	else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## What the sky and the distance are made of, from data/place.json.
 ## A Mac's window has four times the pixels that one thinks. In middle and cheap quality the town is drawn with at most so many lines and made larger, the
 ## writing over it is not. `-- --middle --every-line` draws every line of the window.
+##
+## Making one picture of 720 lines larger can only guess at edges: windows and lettering across the street came out as if painted. Where the machine has MetalFX,
+## each frame is drawn a fraction of a point aside instead, and the last frames together give the finer one. That smooths edges too, so nothing else has to.
+## `-- --one-picture` guesses as before, to compare.
 func lines() -> void:
 	var finish = parts.finish.finish if parts.has("finish") else null
-	var most := 0.0 if not finish else 900.0 if finish.cheap else 1080.0 if finish.middle else 0.0
-	if most <= 0.0 or OS.get_cmdline_user_args().has("--every-line"): return
+	if not finish or OS.get_cmdline_user_args().has("--every-line"): return
 	# Seen in a browser elsewhere, the place is drawn into a view that has a size of its own, and not into this window.
 	if get_viewport() != get_window(): return
 	# On a dense screen Panel_.fit() may already draw fewer lines than that. A level for weaker hardware must never draw more than the full one.
 	var window := get_window()
 	if not window.has_meta("panel"): window.set_meta("panel", {"mode": window.scaling_3d_mode, "scale": window.scaling_3d_scale})
 	var panel: Dictionary = window.get_meta("panel")
+	var most := 900.0 if finish.cheap else 1080.0 if finish.middle else INF
 	var share := clampf(most / maxf(window.size.y, 1.0), 0.5, 1.0)
 	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if share < panel.scale else panel.mode
 	window.scaling_3d_scale = minf(share, panel.scale)
+	var device := RenderingServer.get_rendering_device()
+	if finish.cheap or window.scaling_3d_scale >= 1.0 or OS.get_cmdline_user_args().has("--one-picture") or not device or not device.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL): return
+	window.msaa_3d = Viewport.MSAA_DISABLED
+	window.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
+	# After that everything has all points of the window. A lens' spill is soft and needs no fine drawing.
+	RenderingServer.environment_glow_set_use_bicubic_upscale(false)
+	# Fewer lines than half would pay for it, but MetalFX then leaves a row of dots along every edge.
 
 
+## What the sky and the distance are made of, from data/place.json.
 func air() -> Dictionary:
 	var said: Dictionary = place.air
 	var over: Vector3 = vector(said.glow.value)
@@ -256,11 +308,11 @@ func act(id: String) -> void:
 		"later", "hour_later":
 			clock.hour = fmod(clock.hour + (0.25 if id == "later" else 1.0), 24.0)
 			light()
-		"save": hud.say(hud.loc.t("car.saved") if keep.write("hand", snapshot()) else keep.trouble)
+		"save": hud.say(hud.loc.t("car.saved") if keep.write("hand", snapshot()) else hud.loc.saving(keep.trouble))
 		"load":
 			var from := keep.read("hand", {} if sandbox else snapshot())
 			if from: restore(from)
-			hud.say(hud.loc.t("car.loaded") if from else keep.trouble if keep.trouble else "Nothing saved")
+			hud.say(hud.loc.saving(keep.trouble) if keep.trouble else hud.loc.t("car.loaded" if from else "car.nothing_saved"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -298,7 +350,7 @@ func advance(dt: float) -> void:
 	seen_from(dt, camera)
 	hud.show_now(dt)
 	if sandbox: sandbox.layout()
-	if keep and hands.is_empty() and not keep.tick(dt, snapshot): hud.say(keep.trouble)
+	if keep and hands.is_empty() and not keep.tick(dt, snapshot): hud.say(hud.loc.saving(keep.trouble))
 
 
 ## The place as it is seen by the player's camera, or by that of a scene or a fight.
@@ -308,7 +360,7 @@ func seen_from(dt: float, eye: Camera3D) -> void:
 	town.follow(eye.global_position)
 	for part in parts.values():
 		if part.has_method("step"): part.step(dt, eye.global_position)
-	drops.sync(dt, eye.global_position, rain, rig.day)
+	drops.sync(dt, eye.global_position, rain, maxf(rig.day, 0.5))
 
 
 ## Whoever walks and drives, without any picture.
@@ -434,7 +486,7 @@ func capture(folder: String, only: PackedStringArray) -> void:
 		for i in 12:
 			for node: Node3D in [town] + parts.values(): node.visible = i > 8 or view.has("car")
 			light()
-			drops.sync(1 / 60.0, camera.global_position, rain, rig.day)
+			drops.sync(1 / 60.0, camera.global_position, rain, maxf(rig.day, 0.5))
 			await Capture.draw(get_tree())
 		# What paint mirrors is taken face by face, and until all of it is there cars mirror the sky alone.
 		var mirror = parts.finish.finish.mirror if parts.has("finish") else null

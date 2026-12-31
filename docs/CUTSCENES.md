@@ -6,7 +6,7 @@ line. Three files turn them into a picture:
 | File | What it holds |
 |---|---|
 | `game/data/novino/stages.json` | For each of the 39 anchors, where in the town a scene stands (`stage`: x, z, yaw) and where a fight has room (`fight`: x, z, radius). Made by `tests/find_stages.gd`. |
-| `game/data/novino/staging.json` | For each shot, `"<cutscene>/<shot>"`: the props that stand there (`sets`) and who does what when (`beats`: `[second, what, who, …]`). |
+| `game/data/novino/staging.json` | For each shot, `"<cutscene>/<shot>"`: the props that stand there (`sets`) and who does what when (`beats`: `[second, what, who, …]`). `mood` is one of them: see `docs/PEOPLE.md`. |
 | `game/place/scenes.gd` | Reads both and Neon's shot, puts everything into town coordinates, and gives it to Atum World's `staging/cinema.gd`. |
 
 `game/place/things.gd` makes the props (cupcake, polaroid, cones, standee, stage screen, foam and so on) and `game/place/actor.gd` the people.
@@ -41,5 +41,7 @@ Neon's script decides who stands where. When a person hides another from the cam
 - `"put": {"nam": [x, y, z, yaw]}` replaces where a person stands. Only people whom the script already places in the shot can be moved.
 - `"go": {"chu_hung": [x, y, z]}` replaces where a person walks to.
 - `"sharp": true` switches off the blur of the background, for shots in which the background carries the story, such as the invoice on the big screen.
+- `"key": [x, y, z, strength]` puts a reflector into the shot, in the frame of its stage, for faces that stand in the shade. Night scenes have a weak one beside the lens anyway, which this one
+  replaces.
 
 The finale is played on the round pier of `game/place/pier.gd`. Its middle is at (930.6, 118); the anchors `lagoon_pier` and `lagoon_dusk_pier` stand on its planks.

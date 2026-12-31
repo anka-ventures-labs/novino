@@ -73,7 +73,7 @@ Packed by `tools/green_scans.sh`. The colours on screen are not the scans' own: 
 | Fallback bus and scooter | `tools/stand_ins.py`, invented shapes at published sizes | | own | stand-in |
 | Number plates | `sources/plates/`. Sizes and colours from Circular 79/2024. All numbers are invented, in series that are not given out | | own | published sizes, estimated lettering |
 | People | see `game/assets/people/CREDITS.md` | | | stand-in |
-| The twenty people of the cast: heads, clothes, hands and shoes | Microsoft Rocketbox, 25 adult avatars, mixed, reshaped and cut by `tools/people` | https://github.com/microsoft/Microsoft-Rocketbox | MIT, see below and `game/assets/cast/CREDITS.md` | Final until better public bodies exist. Nobody is a portrait of a real person |
+| The twenty people of the cast: heads, clothes, hands and shoes | Microsoft Rocketbox, about thirty adult avatars, mixed, reshaped and cut by `tools/people` | https://github.com/microsoft/Microsoft-Rocketbox | MIT, see below and `game/assets/cast/CREDITS.md` | Final until better public bodies exist. Nobody is a portrait of a real person |
 | Hair, lashes, brows and weaves of the cast | made by `tools/people/hair.py` and `tools/people/weave.py` | | own | drawn from numbers |
 | Sounds | see `game/assets/sounds/everyday/CREDITS.md`. None was recorded in Hanoi | | CC0 1.0 | stand-in |
 

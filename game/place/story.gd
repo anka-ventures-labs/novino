@@ -323,16 +323,19 @@ func complete_activity(kind: String, id: String, tips := 0) -> bool:
 		if increment("attendance") >= int(life.probation_classes):
 			line.set_fact("probation.attended")
 	elif kind == "job" and life.jobs.has(id):
-		var rate := 1.0
-		if line.has_fact("class.english_art.1"):
-			rate = life.classes.english_art.tip_multiplier
-		var pay := int(life.jobs[id].pay_vnd) + roundi(maxi(0, tips) * rate)
+		var pay := int(life.jobs[id].pay_vnd) + roundi(maxi(0, tips) * trained("english_art", "tip_multiplier"))
 		line.apply(["give cash %d" % pay])
 	else:
 		return false
 	var key := kind + "." + id
 	line.set_fact("%s.%d" % [key, increment(key)])
 	return true
+
+
+## What a finished lesson changes for good: a number of data/novino/life.json, or `plain` for whoever has not sat through it yet. The fact that
+## complete_activity() leaves is all that is saved.
+func trained(id: String, what: String, plain := 1.0) -> float:
+	return float(life.classes[id][what]) if line.has_fact("class.%s.1" % id) else plain
 
 
 func _queue(kind: String, id: String) -> void:

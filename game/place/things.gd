@@ -9,6 +9,8 @@ extends Node3D
 const Prop := preload("res://place/prop.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const PINK := Color("ff7fb2")
+## Half the breadth, the height and half the length of the helmet.
+const SHELL := Vector3(0.120, 0.138, 0.143)
 
 static var _paints := {}
 
@@ -238,14 +240,25 @@ func _micstand(_more: Dictionary) -> void:
 func _helmet(more: Dictionary) -> void:
 	# A half shell as everybody rides with: open below, a dark rim, a short peak and the strap.
 	var shell := SphereMesh.new()
-	shell.radius = 0.128
-	shell.height = 0.128
+	shell.radius = 1.0
+	shell.height = 1.0
 	shell.is_hemisphere = true
 	var one := solid(shell, paint(more.get("color", Color("e0b93c")), 0.22))
-	one.scale = Vector3(0.94, 1.08, 1.12)
-	solid(round_(0.128, 0.126, 0.018), paint(Color("17181b"), 0.8), Vector3(0, 0.002, 0)).scale = Vector3(0.95, 1, 1.13)
-	solid(box(0.17, 0.008, 0.07), paint(Color("17181b"), 0.5), Vector3(0, 0.012, -0.155), Vector3(-12, 0, 0))
-	for x in [-0.115, 0.115]: solid(box(0.004, 0.11, 0.016), paint(Color("1e1f22"), 0.9), Vector3(x, -0.05, 0.0), Vector3(0, 0, 14 * signf(x)))
+	one.scale = SHELL
+	var dark := paint(Color("17181b"), 0.7)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.94
+	rim.outer_radius = 1.03
+	solid(rim, dark).scale = Vector3(SHELL.x, 0.14, SHELL.z)
+	# The peak is a rounded tongue, most of it inside the shell.
+	solid(round_(0.09, 0.09, 0.006), dark, Vector3(0, 0.014, -0.108), Vector3(-10, 0, 0)).scale = Vector3(1.08, 1, 1.0)
+	# The strap comes down before the ears and closes under the chin.
+	for x: float in [-1.0, 1.0]:
+		var from := Vector3(x * 0.108, 0.0, -0.01)
+		for to: Vector3 in [Vector3(x * 0.074, -0.10, -0.035), Vector3(x * 0.045, -0.148, -0.06), Vector3(0, -0.160, -0.07)]:
+			var piece := solid(box(0.003, 0.016, from.distance_to(to) + 0.003), dark)
+			piece.transform = Transform3D(Basis.looking_at(to - from, Vector3.BACK), (from + to) * 0.5)
+			from = to
 
 
 func _stone(_more: Dictionary) -> void: solid(ball(0.045, 0.7), paint(Color("8c867b"), 0.95))

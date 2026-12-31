@@ -62,7 +62,7 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var only := args[args.find("--only") + 1] if args.has("--only") else ""
 	if only == "draw": await pictures()
-	var parts := ["grab", "parked", "village", "lure", "sight", "escape", "sapphire", "haiau", "ngoctrai"]
+	var parts := ["grab", "parked", "stuck", "village", "lure", "sight", "escape", "sapphire", "haiau", "ngoctrai"]
 	check(not only or only == "draw" or only in parts, "unknown test " + only)
 	for part in parts:
 		if only and only != part: continue
@@ -120,6 +120,29 @@ func parked() -> void:
 				check(false, "walked through parked car")
 				return
 	feet.blocks.erase("test car")
+
+
+## Walled in on all sides. Nobody vanishes while the player looks, and nobody stands there for good once they do not.
+func stuck() -> void:
+	var row := post()
+	alert("jack_scooter")
+	for i in 60: guards.tick(DT)
+	var walls := []
+	for i in 4:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, i * PI / 2)
+		walls.append("wall %d" % i)
+		feet.blocks[walls[i]] = {"at": row.at + way * 0.75 + Vector3.UP, "size": Vector3(1.6, 0.4, 0.3), "rotation": i * PI / 2}
+	game.camera.look_at_from_position(row.at + Vector3(0, 4, 5), row.at)
+	check(not guards._hidden(row.at), "in plain sight")
+	for i in 720:
+		guards.tick(DT)
+		if row not in guards.people:
+			check(false, "vanished before the player's eyes after %.1f s" % (i * DT))
+			break
+	game.camera.rotate_y(PI)
+	for i in 360: guards.tick(DT)
+	check(row not in guards.people, "gone once nobody looks")
+	for id in walls: feet.blocks.erase(id)
 
 
 func place(at: Vector3) -> void:

@@ -1,6 +1,8 @@
 config_version=5
 [application]
 config/name="Novino"
+boot_splash/image="res://ui/pier.png"
+boot_splash/bg_color=Color(0.043, 0.071, 0.125, 1)
 run/main_scene="res://main.tscn"
 [display]
 window/size/viewport_width=1280
@@ -19,6 +21,7 @@ reflections/reflection_atlas/reflection_count=2
 
 [shader_globals]
 anka_cloud_clock={"type": "float", "value": 0.0}
+novino_turn={"type": "float", "value": 0.0}
 
 [threading]
 ; On a first start Godot's workers, one a processor, can all wait for shaders whose compiling needs a free one, and then nothing ever moves again.

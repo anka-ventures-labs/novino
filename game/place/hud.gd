@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const Keys := preload("res://addons/anka_world/interface/keys.gd")
 const Legend := preload("res://addons/anka_world/interface/legend.gd")
-const Marks := preload("res://addons/anka_world/interface/marks.gd")
+const Marks := preload("res://place/marks.gd")
 const Photo := preload("res://addons/anka_world/interface/photo.gd")
 const Dial := preload("res://addons/anka_world/interface/dial.gd")
 const Curtain := preload("res://addons/anka_world/interface/curtain.gd")

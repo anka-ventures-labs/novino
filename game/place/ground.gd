@@ -6,17 +6,25 @@ const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const Lagoon := preload("res://addons/anka_world/lagoon/lagoon.gd")
 const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
 const Mirror := preload("mirror.gd")
+const Skyline := preload("skyline.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const SCANS := "res://assets/scans"
 const DATA := "res://data/ground/"
 const FINISH := "res://data/finish/"
+## The mean colour of its houses and crowns of trees, linear, and what lamps and windows add to it at night. By eye beside the mirror of the full level.
+const TOWN := Vector3(0.34, 0.33, 0.30)
+const WINDOWS := Vector3(0.085, 0.06, 0.04)
 var paving: Paving
 var lakes := Lagoon.new()
 var surfaces: Dictionary
 var relief := Relief.new()
 var beach := ShaderMaterial.new()
+var _lawn := Image.new()
+var _bounds: Rect2
 ## On the full level only: what the lagoon, the lakes and wet streets give back.
 var mirror: Mirror
+## The town's outline for water that has no mirror.
+var skyline := Skyline.new()
 var _rim := MeshInstance3D.new()
 var _main
 
@@ -51,7 +59,10 @@ func sand(finish: Node3D) -> void:
 	beach.set_shader_parameter("high", Paving.linear(surfaces.rows.sand.high))
 	var tones: Dictionary = finish.how.ground.rows.grass
 	var at: Array = JSON.parse_string(FileAccess.get_file_as_string(DATA + "plants.json")).town.near
-	beach.set_shader_parameter("lawn", Paving.map(DATA + "lawn.bin"))
+	_bounds = Rect2(at[0], at[1], at[2], at[3])
+	_lawn.load_webp_from_buffer(FileAccess.get_file_as_bytes(DATA + "lawn.bin"))
+	beach.set_shader_parameter("lawn", ImageTexture.create_from_image(_lawn))
+	_lawn.convert(Image.FORMAT_R8)
 	beach.set_shader_parameter("lawn_town", Vector4(at[0], at[1], at[2], at[3]))
 	beach.set_shader_parameter("grass_low", Paving.linear(tones.low))
 	beach.set_shader_parameter("grass_high", Paving.linear(tones.high))
@@ -62,10 +73,23 @@ func sand(finish: Node3D) -> void:
 	_main.town.materials["sand"] = beach
 
 
+## All the street finishes share a collider. Read the same map the turf uses,
+## whose red channel is the distance inside the grass in centimetres.
+func on_grass(at: Vector3) -> bool:
+	var p := Vector2(at.x, at.z)
+	if not _bounds.has_point(p): return false
+	var uv := (p - _bounds.position) / _bounds.size
+	return _lawn.get_pixelv(Vector2i(uv * Vector2(_lawn.get_size()))).r8 >= 25
+
+
 ## Water and shore of this place in place of the engine's: place/water.gdshader and place/shore.gdshader read the same numbers and some more.
 func waters(finish: Node3D) -> void:
+	skyline.open("res://data/town/buildings.json")
 	for key: String in surfaces.water:
 		lakes.materials[key].shader = preload("water.gdshader")
+		lakes.materials[key].set_shader_parameter("skyline", skyline.picture)
+		lakes.materials[key].set_shader_parameter("lamps", skyline.lamps)
+		_main.rig.bind(lakes.materials[key])
 		var shore: ShaderMaterial = lakes.materials[key + " shore"]
 		shore.shader = preload("shore.gdshader")
 		if surfaces.water[key].shore.scan != "sand": continue
@@ -112,13 +136,18 @@ func lit(_sun: float) -> void:
 	beach.set_shader_parameter("sun", rig.sun_direction)
 	var by_moon: bool = rig.moon.visible
 	var shines: Vector3 = rig.sun_light() if not by_moon else Vector3(rig.moon.light_color.r, rig.moon.light_color.g, rig.moon.light_color.b) * rig.moon.light_energy
+	# What the walls of the town send back: half of the sky's light and what the street throws up, the sun where it reaches them, and by night their windows.
+	var sky: Vector3 = rig.sky_light() * rig.balance
+	var walls: Vector3 = TOWN * (sky * 0.62 + rig.sun_light() * 0.08) + WINDOWS * (1.0 - rig.day)
+	var in_sun: Vector3 = TOWN * rig.sun_light() * 0.55 * sqrt(maxf(1.0 - rig.sun_direction.y * rig.sun_direction.y, 0.0))
 	for key: String in surfaces.water:
 		if not lakes.materials.has(key): continue
 		lakes.materials[key].set_shader_parameter("shines_from", rig.sun_direction if not by_moon else (rig.profile.moon_direction as Vector3).normalized())
 		lakes.materials[key].set_shader_parameter("shines", shines)
 		lakes.materials[key].set_shader_parameter("day", rig.day * (1.0 - rig.cover))
-		lakes.materials[key].set_shader_parameter("sky_low", rig.sky_over(0.0))
-		lakes.materials[key].set_shader_parameter("sky_high", rig.sky_over(0.7))
+		rig.tell_air(lakes.materials[key])
+		lakes.materials[key].set_shader_parameter("town", walls)
+		lakes.materials[key].set_shader_parameter("town_in_sun", in_sun)
 		lakes.materials[key].set_shader_parameter("night", 1.0 - rig.day)
 		lakes.materials[key + " shore"].set_shader_parameter("sun", rig.sun_direction)
 	# The wind drops in the evening, and the lakes draw the towers out into long lights.
@@ -263,11 +292,30 @@ func around(main, finish: Node3D) -> void:
 func step(_dt: float, eye: Vector3) -> void:
 	beach.set_shader_parameter("wet", _main.wet.amount)
 	if mirror: mirror.step(_main.wet.amount)
+	# Without the mirror, what is mirrored on the screen pays for finer lines (main.lines). Only a wet street shows the difference.
+	else: _main.rig.environment.ssr_enabled = _main.wet.amount > 0.01
+	skyline.step(eye, _dt <= 0.0)
+	_shaded()
 	_rim.position = Vector3(eye.x, eye.y * 0.5, eye.z)
 	_rim.scale.y = maxf(eye.y, 0.1)
 
 
+## The picture that paint and glass of vehicles mirror is taken without shadows, for these are dear. In a street that lies in shade every wall in it was lit by the
+## sun, and in the morning wheels and windows there looked like copper. So where houses hide the sun, that picture is taken without it.
+func _shaded() -> void:
+	var probe: ReflectionProbe = _main.parts.finish.finish.mirror
+	if probe == null: return
+	var layer: int = 1 if skyline.open_to(_main.rig.sun_direction) else Surroundings.LAYER
+	if _main.rig.sun.layers == layer: return
+	_main.rig.sun.layers = layer
+	# Another light, so a new picture.
+	probe._light = -1.0
+
+
 func fill(eye: Vector3) -> void: step(0.0, eye)
+
+
+func _exit_tree() -> void: skyline.close()
 
 
 ## Low houses with their trees, as villages of the delta lie: every kilometre or so, 200 to 500 m across. Invented, but for the way they lie.

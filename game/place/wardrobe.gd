@@ -6,7 +6,8 @@ extends RefCounted
 ##   var phong := wardrobe.dress("player")
 ##   wardrobe.wear(phong, {"player_name": "Phong", "hair": "quiff", "outfit": "haiau"})     # what ui/menu.gd sends
 ##
-## Four sources, in this order. `source` on the figure says which it was.
+## Five sources, in this order. `source` on the figure says which it was.
+##   studio     performers of the private studio in our own clothes, if ATUM_HUMANS names a folder with their packs, see people/studio.gd
 ##   humans     the local library that ATUM_HUMANS names, if it has the look the cast asks for. Nothing about it is written down here
 ##   cast       the public cast of assets/cast: a head, hair and clothes of their own for each, see people/stock.gd and docs/PEOPLE.md
 ##   walker     the public Rocketbox figures of assets/walkers, once their pack is there
@@ -16,12 +17,15 @@ const Picture := preload("res://ui/picture.gd")
 const CAST := "res://data/novino/cast.json"
 const Stock := preload("people/stock.gd")
 const Life := preload("people/life.gd")
+const Studio := preload("people/studio.gd")
+const StudioLife := preload("people/studio_life.gd")
 const PEOPLE := "res://addons/anka_world/people/people.gd"
 
 ## Cloth and trim of the player's four are those of the portrait in the menu. `print` is what is drawn on the chest, see PRINTS. Long legs and sleeves also
 ## dye the skin that the public figure shows there.
 const OUTFITS := {
-	"uniform": {"legs": "26324a", "shoes": "f1f1ee", "print": "tie", "long_legs": true},
+	"uniform": {"legs": "cdb287", "shoes": "f1f1ee", "print": "polo", "long_legs": true},
+	"formal": {"top": "f4f6fa", "trim": "11204a", "legs": "cdb287", "shoes": "f1f1ee", "print": "tie", "long_legs": true},
 	"sapphire": {"legs": "20242c", "shoes": "f4f6fa", "print": "hood", "long_legs": true, "long_sleeves": true},
 	"haiau": {"legs": "39414f", "shoes": "17181b", "print": "zip", "long_legs": true, "long_sleeves": true},
 	"lagoon": {"legs": "e9dcc0", "shoes": "f4f6fa", "print": "dots"},
@@ -30,7 +34,7 @@ const OUTFITS := {
 	"haiau_black": {"top": "191b20", "trim": "e5484d", "legs": "2a2d34", "shoes": "0f1012", "print": "zip", "long_legs": true, "long_sleeves": true},
 	"villa_white": {"top": "f5f1e8", "trim": "c9a24a", "legs": "c8bda6", "shoes": "6b4b33", "print": "placket", "long_legs": true},
 	"master_grey": {"top": "8d8f8a", "trim": "f2ead8", "legs": "23262b", "shoes": "1a1a1a", "print": "placket", "long_legs": true, "hair": "8d8c88"}}
-const PRINTS := ["plain", "tie", "hood", "zip", "dots", "bands", "number", "placket"]
+const PRINTS := ["plain", "tie", "hood", "zip", "dots", "bands", "number", "placket", "polo"]
 const PLAYER := ["uniform", "sapphire", "haiau", "lagoon"]
 ## Everybody the cast names and what they come in. Whoever is missing wears the uniform.
 const WEARS := {"player": "uniform", "nam": "uniform", "linh": "uniform", "student": "uniform", "chu_tam": "master_grey", "my": "lagoon", "chi": "haiau",
@@ -41,7 +45,8 @@ const WEARS := {"player": "uniform", "nam": "uniform", "linh": "uniform", "stude
 ## What each outfit is cut from: the garment for men and for women, the stuffs of top, legs and shoes (the order of tools/people/weave.py), and
 ## colours that the plain figures have no place for.
 const CUTS := {
-	"uniform": {"m": "m_uniform", "f": "f_uniform", "stuffs": [0, 2, 8]},
+	"uniform": {"m": "m_polo", "f": "f_polo", "stuffs": [5, 2, 12]},
+	"formal": {"m": "m_formal", "f": "f_formal", "stuffs": [0, 2, 12]},
 	"sapphire": {"m": "m_hoodie", "f": "f_hoodie", "stuffs": [4, 2, 8]},
 	"haiau": {"m": "m_jacket", "f": "f_jacket", "stuffs": [6, 3, 8]},
 	"lagoon": {"m": "m_lagoon", "f": "f_summer", "stuffs": [0, 12, 8]},
@@ -54,8 +59,6 @@ const CUTS := {
 ## People who come in numbers lend each other their heads, so that two of a kind who stand together are not twins. The named cast is never lent.
 const ALIKE := {"bql_guard": ["bql_guard", "varsity_jock"], "varsity_jock": ["varsity_jock", "haiau_rider", "vinuni_bro"], "haiau_rider": ["haiau_rider", "varsity_jock", "vinuni_bro"],
 	"vinuni_bro": ["vinuni_bro", "villa_prefect", "haiau_rider"], "villa_prefect": ["villa_prefect", "vinuni_bro"], "student": ["student", "vinuni_bro"], "adult_resident": ["adult_resident"]}
-## Metres of belly on top of what the clothes were cut for.
-const STOUT := {"chu_hung": 0.026, "nam": 0.034, "chu_tam": 0.006}
 
 ## Hair is blended up to this many metres away, and cut out beyond.
 const SOFT_HAIR := 4.5
@@ -118,6 +121,7 @@ vec3 chest(vec3 p) {
 		return mix(top, trim, max(number > 0.5 ? max(ring, bar) : ring, inside(abs(p.x) - 0.185, 0.02)));
 	}
 	if (print == 7) return mix(top, trim, max(ahead * inside(p.x, 0.007) * step(1.2, p.y), smoothstep(1.455, 1.465, p.y)));
+	if (print == 8) return mix(top, trim, max(ahead * inside(length(p.xy - vec2(0.085, 1.33)) - 0.014, 0.003), inside(p.y - 1.452, 0.003)));	// polo with an emblem
 	return top;
 }
 
@@ -155,6 +159,8 @@ var stocked := true
 ## `wardrobe.lit = main.parts.finish.finish.still.bind`. Without it people stand under an open sky everywhere.
 var lit := Callable()
 var humans: RefCounted
+## Null without packs.
+var studio: Studio
 
 
 ## Somebody dressed. Free it like any node.
@@ -168,16 +174,35 @@ class Figure extends Node3D:
 	var person: Node3D
 	## The public cast: whose head it is, the mesh of the clothes and that of the hair.
 	var face := ""
+	## The name of that head's files for stock.gd: the same, or that of a performer of the studio, who then has the build of `face`.
+	var shape := ""
 	var clothes: MeshInstance3D
 	var locks: Array[MeshInstance3D] = []
-	## Blinks, and speaks when the figure's parent is `talking`.
+	## Blinks, and speaks what the figure `says`, or anything while its parent is `talking`.
 	var life: Life
+	## A line of people/words.gd, or null. place/speech.gd puts it here and moves its time on.
+	var says: RefCounted
+	## Metres that the head is higher than on the plain body, or lower.
+	var lift := 0.0
+	## Somebody with a build of their own moves by clips that were made for the plain body: "m" or "f" says which, "" is for the plain body itself. `legs` is
+	## the height of their hips as a share of its.
+	var form := ""
+	var legs := 1.0
+
+	## An expression, one of Life.MOODS. It stays, or goes back after `seconds`. Nothing happens to the plainer figures, which have no such faces.
+	func mood(id: String, seconds := 0.0, much := 1.0) -> void:
+		if life: life.mood(id, seconds, much)
 
 
 func _init(library := OS.get_environment("ATUM_HUMANS")) -> void:
 	var read = JSON.parse_string(FileAccess.get_file_as_string(CAST))
 	if read is Dictionary: cast = read
 	else: push_error("No cast at " + CAST)
+	var found := Studio.new(library)
+	if found.people:
+		studio = found
+		# The ten looks of the older library are for places that have none of these.
+		return
 	# As place/life.gd takes it: an absolute folder that really holds a library, or nothing.
 	if library.is_absolute_path() and FileAccess.file_exists(library.path_join("library/looks.json")) and ResourceLoader.exists(PEOPLE):
 		humans = load(PEOPLE).new(library.path_join("library"))
@@ -190,16 +215,24 @@ func dress(id: String, config := {}, nth := 0) -> Figure:
 		return null
 	var out := _human(id)
 	if not out: out = _stocked(id, nth)
-	if out and out.source == "cast" and ALIKE.has(id): expect([id])
+	if out and out.clothes == null and out.shape and ALIKE.has(id): expect([id])
 	if not out: out = _public(id)
 	out.id = id
 	out.name = id.to_pascal_case()
+	out.add_to_group("figures")	# speech.gd looks here for whoever says a line
 	var hairs: Array = Picture.HAIRS
 	wear(out, {"outfit": WEARS.get(id, "uniform"), "hair": hairs[nth % hairs.size()]}.merged(config, true))
+	# A partial studio can supply a borrowed head even when it has nobody for the role itself.
+	var turn := nth
+	if out.source == "studio":
+		var players := studio.players(id)
+		if not players: players = studio.players(out.face)
+		@warning_ignore("integer_division")
+		turn = nth / players.size()
 	for paint in out.paints:
 		# The heads of the public cast differ by themselves, and a named one must look the same wherever they are met.
-		var tones: Array = [1.0, 0.86, 0.94, 0.78] if out.source != "cast" else [1.0, 0.94, 1.03, 0.90] if ALIKE.has(id) else [1.0]
-		paint.set_shader_parameter("tone", tones[nth % tones.size()])
+		var tones: Array = [1.0, 0.86, 0.94, 0.78] if not out.shape else [1.0, 0.94, 1.03, 0.90] if ALIKE.has(id) else [1.0]
+		paint.set_shader_parameter("tone", tones[turn % tones.size()])
 		paint.set_shader_parameter("number", float(nth % 2))
 	return out
 
@@ -212,12 +245,16 @@ func expect(ids: Array) -> void:
 	var pictures := {}
 	for id: String in ids:
 		if humans and cast.has(id) and cast[id].get("atum_humans_id") is String and humans.offers(cast[id].atum_humans_id): continue
-		for face: String in ALIKE.get(id, [id]):
+		var heads: Array = ALIKE.get(id, [id])
+		var ours: Array = range(heads.size() * 3).map(func(nth): return studio.fitting(id, heads[nth % heads.size()], nth, heads)) if studio else []
+		var wanted := {}
+		for i in maxi(heads.size(), ours.size()): wanted[ours[i] if i < ours.size() and ours[i] else heads[i % heads.size()]] = true
+		for face: String in wanted:
 			if not cast.has(id) or not Stock.has(face): continue
 			var garment: String = CUTS[WEARS.get(id, "uniform")][Stock.facts(face).sex]
 			for name: String in [face, face + "_brow", face + "_hair", garment]:
 				if Stock.has(name): shapes[name] = true
-			for name: String in ["face_" + face, "face_" + face + "_relief", garment, garment + "_relief"]: pictures[name] = true
+			for name: String in [Stock.portrait(face), Stock.portrait(face) + "_relief", garment, garment + "_relief"]: pictures[name] = true
 	Stock.expect(shapes.keys(), pictures.keys())
 
 
@@ -226,12 +263,17 @@ func wear(who: Figure, config: Dictionary) -> void:
 	if config.get("outfit") in OUTFITS: who.outfit = config.outfit
 	if config.get("hair") in Picture.HAIRS: who.hair = config.hair
 	var cloth := colours(who.outfit)
-	if who.source == "cast": _change(who)
+	if who.shape: _change(who)
 	for paint in who.paints:
 		for part in ["top", "trim", "legs", "shoes", "hair"]: paint.set_shader_parameter(part, cloth[part])
 		for part in ["long_legs", "long_sleeves"]: paint.set_shader_parameter(part, cloth[part])
 		paint.set_shader_parameter("print", PRINTS.find(cloth.print))
 		paint.set_shader_parameter("style", Picture.HAIRS.find(who.hair))
+	if who.source == "studio":
+		# A performer's hair, eyes and skin are their own, whatever they put on.
+		var facts := Stock.facts(who.shape)
+		for key: String in facts.paint: who.paints[1].set_shader_parameter(key, _value(facts.paint[key]))
+		for paint in who.paints: for key: String in facts.hair: paint.set_shader_parameter(key, _value(facts.hair[key]))
 	# A captured person keeps their own garments and takes the colours of what they wear.
 	if who.person and humans:
 		var dye := {}
@@ -277,36 +319,47 @@ func _stocked(id: String, nth: int) -> Figure:
 	var face: String = heads[nth % heads.size()]
 	if not Stock.has(face): return null
 	var out := Figure.new()
-	out.source = "cast"
+	# The build and the clothes stay those of the role. So a boy among the students is one of the performers for the head that he would borrow.
+	if studio: out.shape = studio.fitting(id, face, nth, heads)
+	out.source = "studio" if out.shape else "cast"
+	if not out.shape: out.shape = face
 	out.face = face
 	var body := Node3D.new()
 	body.name = "Person"
 	out.add_child(body)
-	var facts := Stock.facts(face)
-	out.skeleton = Stock.rig(facts.sex)
+	var facts := Stock.facts(out.shape)
+	out.skeleton = Stock.rig(facts.sex, face)
 	body.add_child(out.skeleton)
 	var cloth := Stock.paint("cloth", {})
-	var skin := Stock.paint("skin", {"picture": "face_" + face, "relief": "face_" + face + "_relief"})
+	var skin := Stock.paint("skin" if out.source == "cast" else "studio_skin", {"picture": Stock.portrait(out.shape), "relief": Stock.portrait(out.shape) + "_relief"})
 	var strands := Stock.paint("hair", {"strands": "strands"})
-	var cut := Stock.paint("hair_far", {"strands": "strands"})
+	var cut := Stock.paint("hair_far", {"strands": "strands"}) if out.source == "cast" else Stock.paint("studio_hair", {})
 	out.paints = [cloth, skin, strands, cut]
 	skin.set_shader_parameter("iris", Vector2(facts.iris[0], facts.iris[1]))
+	# Whoever has grey hair has had time for deeper creases as well.
+	skin.set_shader_parameter("lined", 0.7 + 0.5 * smoothstep(0.0, 0.15, facts.grey))
 	skin.set_shader_parameter("lips", 0.60 if facts.sex == "f" else 0.22)
 	cloth.set_shader_parameter("skin", Color8(facts.tone[0], facts.tone[1], facts.tone[2]))
 	for paint in out.paints:
 		paint.set_shader_parameter("grey", facts.grey)
 		paint.set_shader_parameter("seed", float(hash(id) % 97) + nth)
 		if lit.is_valid(): lit.call(paint)
-	cloth.set_shader_parameter("stout", STOUT.get(id, 0.0))
-	Stock.hang(out.skeleton, face, skin)
+	cloth.set_shader_parameter("stout", Stock.belly(facts.sex, face))
+	var head := Stock.hang(out.skeleton, out.shape, skin, face)
 	# Lashes and single hairs of the brow are only there for somebody near.
-	var brow := Stock.hang(out.skeleton, face + "_brow", strands)
+	var brow := Stock.hang(out.skeleton, out.shape + "_brow", strands, face)
 	brow.visibility_range_end = 7.0
 	brow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	out.life = Life.new()
-	out.life.setup(out.skeleton, facts.eyes, hash(id) + nth)
+	out.lift = Stock.lifted(facts.sex, face).y
+	out.legs = Stock.legs(facts.sex, face)
+	out.form = "" if Stock.plain(face) else facts.sex
+	out.life = Life.new() if out.source == "cast" else StudioLife.new()
+	out.life.setup(out.skeleton, facts.eyes, Stock.lifted(facts.sex, face), [head, brow], hash(id) + nth, skin)
 	out.add_child(out.life)
 	return out
+
+
+static func _value(said: Variant) -> Variant: return Vector3(said[0], said[1], said[2]) if said is Array else said
 
 
 # Clothes and hair are shapes of their own here, not only colours.
@@ -315,21 +368,25 @@ func _change(who: Figure) -> void:
 	var garment: String = cut[Stock.facts(who.face).sex]
 	if not who.clothes or who.clothes.get_meta("garment") != garment:
 		if who.clothes: who.clothes.free()
-		who.clothes = Stock.hang(who.skeleton, garment, who.paints[0])
+		who.clothes = Stock.hang(who.skeleton, garment, who.paints[0], who.face)
 		who.clothes.set_meta("garment", garment)
 		who.skeleton.move_child(who.clothes, 0)
-		who.paints[0].set_shader_parameter("picture", Stock.picture(garment))
-		who.paints[0].set_shader_parameter("relief", Stock.picture(garment + "_relief"))
+		Stock.put(who.paints[0], "picture", garment)
+		Stock.put(who.paints[0], "relief", garment + "_relief")
 	who.paints[0].set_shader_parameter("tie", Color(cut.tie) if cut.has("tie") else colours(who.outfit).trim)
-	# Neon's "Vinschool Uniform (Untucked)" is how the player wears it.
-	who.paints[0].set_shader_parameter("untucked", float(who.id == "player" and who.outfit == "uniform"))
+	var badge: Array = Stock.facts(garment).get("badge", [0, 0])
+	who.paints[0].set_shader_parameter("badge", Vector2(badge[0], badge[1]))
 	for i in 3: who.paints[0].set_shader_parameter(["stuff_top", "stuff_legs", "stuff_shoes"][i], cut.stuffs[i])
-	var hair := "%s_hair_%s" % [who.face, who.hair]
-	if not Stock.has(hair): hair = who.face + "_hair"
+	var hair := "%s_hair_%s" % [who.shape, who.hair]
+	if not Stock.has(hair): hair = who.shape + "_hair"
 	if who.locks.is_empty() or who.locks[0].get_meta("hair") != hair:
 		for old in who.locks: old.free()
-		who.locks.assign([Stock.hang(who.skeleton, hair, who.paints[2]), Stock.hang(who.skeleton, hair, who.paints[3])])
+		# The strips of a performer turn to the eye themselves and look the same near and far.
+		var own: Dictionary = Stock.facts(hair).get("shown", {})
+		who.locks.assign(([3] if own else [2, 3]).map(func(i): return Stock.hang(who.skeleton, hair, who.paints[i], who.face)))
 		who.locks[0].set_meta("hair", hair)
+		for key: String in own: who.paints[3].set_shader_parameter(key, _value(own[key]))
+		if own: return
 		who.locks[0].visibility_range_end = SOFT_HAIR
 		who.locks[1].visibility_range_begin = SOFT_HAIR
 

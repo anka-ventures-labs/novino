@@ -1,25 +1,35 @@
 extends RefCounted
 ## The shapes and pictures of the public cast (assets/cast, made by tools/people), read once and shared by everybody who wears them.
 ##
-##   var rig := Stock.rig("m")                     a Skeleton3D, unrotated at rest, facing +Z, feet at the origin
-##   Stock.hang(rig, "player", paint)              a mesh on it, or null if there is no such shape
+##   var rig := Stock.rig("m", "nam")              a Skeleton3D of that person's build (build.gd), unrotated at rest, facing +Z, feet at the origin
+##   Stock.hang(rig, "player", paint, "nam")       a mesh on it, or null if there is no such shape
 ##   Stock.paint("skin", {"picture": "face_player"})
 ##
 ## Every file ends in .bin so that Godot neither imports it nor leaves it out of an exported game. A .cast file is a small header and plain numbers, deflated. tools/people/pack.py writes it and says what lies where.
 
+const Build := preload("build.gd")
 const FOLDER := "res://assets/cast/"
-const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "hair_far": preload("hair_far.gdshader"), "cloth": preload("cloth.gdshader")}
+const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "hair_far": preload("hair_far.gdshader"), "cloth": preload("cloth.gdshader"), "studio_skin": preload("studio_skin.gdshader"), "studio_hair": preload("studio_hair.gdshader")}
 const WEAVES := 13
 
 static var _facts := {}
 static var _meshes := {}
+const GLOSS := " gloss"
 static var _pictures := {}
 static var _skins := {}
 static var _rigs := {}
 static var _early := {}	# file: [task, where the task puts what it read]
 
 
-static func has(name: String) -> bool: return FileAccess.file_exists(FOLDER + name + ".cast.bin")
+static func has(name: String) -> bool: return FileAccess.file_exists(_at(name) + ".cast.bin")
+
+
+# A performer of the private studio is named by the whole path of the pack, see studio.gd. Everybody else lies in FOLDER.
+static func _at(name: String) -> String: return name if name.is_absolute_path() and not name.begins_with("res:") else FOLDER + name
+
+
+## The name of the picture of a face.
+static func portrait(name: String) -> String: return name + "_face" if name.is_absolute_path() else "face_" + name
 
 
 ## What the header of a shape says: its sex, and for a head also tone, iris, grey and the middle of each eye.
@@ -28,21 +38,44 @@ static func facts(name: String) -> Dictionary:
 	return _facts.get(name, {})
 
 
-static func rig(sex: String) -> Skeleton3D:
+static func rig(sex: String, who := "") -> Skeleton3D:
 	_rigs = _bones()
 	var out := Skeleton3D.new()
 	out.name = "Skeleton3D"
-	var at: Array = _rigs.at[sex]
+	var at := _places(sex, who)
 	for i in _rigs.names.size():
 		out.add_bone(_rigs.names[i])
 		var up := int(_rigs.parents[i])
 		if up >= 0: out.set_bone_parent(i, up)
-		out.set_bone_rest(i, Transform3D(Basis(), _point(at[i]) - (_point(at[up]) if up >= 0 else Vector3.ZERO)))
+		out.set_bone_rest(i, Transform3D(Basis(), at[i] - (at[up] if up >= 0 else Vector3.ZERO)))
 	out.reset_bone_poses()
 	return out
 
 
-static func hang(on: Skeleton3D, name: String, material: Material) -> MeshInstance3D:
+static func _places(sex: String, who: String) -> Array[Vector3]:
+	var build := Build.of(who, sex, _bones())
+	if build: return build.at
+	var out: Array[Vector3] = []
+	for p: Array in _bones().at[sex]: out.append(_point(p))
+	return out
+
+
+## How far the head of that build is from where it was cut.
+static func lifted(sex: String, who: String) -> Vector3:
+	var i: int = _bones().names.find("Head")
+	return _places(sex, who)[i] - _point(_bones().at[sex][i])
+
+
+static func legs(sex: String, who: String) -> float: return _places(sex, who)[0].y / float(_bones().at[sex][0][1])
+static func plain(who: String) -> bool: return not Build.BUILDS.has(who)
+
+
+static func belly(sex: String, who: String) -> float:
+	var build := Build.of(who, sex, _bones())
+	return build.belly if build else 0.0
+
+
+static func hang(on: Skeleton3D, name: String, material: Material, who := "") -> MeshInstance3D:
 	var shape := mesh(name)
 	if not shape: return null
 	var out := MeshInstance3D.new()
@@ -51,9 +84,26 @@ static func hang(on: Skeleton3D, name: String, material: Material) -> MeshInstan
 	out.material_override = null
 	out.set_surface_override_material(0, material)
 	on.add_child(out)
-	out.skin = _skins[name]
+	out.skin = _skin(name, who)
 	out.skeleton = NodePath("..")
 	return out
+
+
+# One for each shape and build. The shape is stretched round each bone and then goes where that bone went.
+static func _skin(name: String, who: String) -> Skin:
+	var fact := facts(name)
+	var build := Build.of(who, fact.sex, _bones())
+	if not build: who = ""
+	var key := name + " " + who
+	if not _skins.has(key):
+		var out := Skin.new()
+		for bone: String in fact.bones:
+			var i: int = _bones().names.find(bone)
+			var at := _point(_bones().at[fact.sex][i])
+			var grown: Basis = build.grown[i] if build else Basis()
+			out.add_named_bind(bone, Transform3D(grown, -(grown * at)))
+		_skins[key] = out
+	return _skins[key]
 
 
 static func mesh(name: String) -> ArrayMesh:
@@ -63,16 +113,18 @@ static func mesh(name: String) -> ArrayMesh:
 		# Only the main thread allocates renderer handles. The dummy renderer
 		# can otherwise assign one mesh id to a prop and an arriving person.
 		var out := ArrayMesh.new()
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, got[0], [], got[3], got[4])
+		if got[2]:
+			out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+			for act: String in got[1].acts: out.add_blend_shape(act)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, got[0], got[2], got[3], got[4])
 		_meshes[name] = out
 		_facts[name] = got[1]
-		_skins[name] = got[2]
 	return _meshes[name]
 
 
 # The file behind its header, and what the header says.
 static func _opened(name: String) -> Array:
-	var file := FileAccess.open(FOLDER + name + ".cast.bin", FileAccess.READ)
+	var file := FileAccess.open(_at(name) + ".cast.bin", FileAccess.READ)
 	if not file or file.get_buffer(4).get_string_from_ascii() != "NVC1":
 		push_error("Not a shape of the cast: " + name)
 		return [null, {}, 0]
@@ -81,17 +133,17 @@ static func _opened(name: String) -> Array:
 	return [file, JSON.parse_string(file.get_buffer(head).get_string_from_utf8()), size]
 
 
-# Decode mesh arrays, facts, skin and detail levels beside the game.
+# Mesh arrays, facts, face shapes and detail levels. It touches nothing that is shared, so it may run beside the game.
 static func _read(name: String) -> Array:
-	if not has(name): return [null, {}, null]
+	if not has(name): return [null, {}]
 	var opened := _opened(name)
 	var file: FileAccess = opened[0]
-	if not file: return [null, {}, null]
+	if not file: return [null, {}]
 	var fact: Dictionary = opened[1]
-	var blob := file.get_buffer(file.get_length() - file.get_position()).decompress(opened[2], FileAccess.COMPRESSION_DEFLATE)
+	var blob := file.get_buffer(file.get_length() - file.get_position()).decompress(opened[2], FileAccess.COMPRESSION_ZSTD if fact.get("packed") == "zstd" else FileAccess.COMPRESSION_DEFLATE)
 	if blob.size() != opened[2]:
 		push_error("Broken shape of the cast: " + name)
-		return [null, {}, null]
+		return [null, {}]
 	var part := func(what: String) -> PackedByteArray: return blob.slice(int(fact.parts[what][0]), int(fact.parts[what][0]) + int(fact.parts[what][1]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -113,10 +165,16 @@ static func _read(name: String) -> Array:
 		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	var coarse := {}
 	for k in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()
-	var skin := Skin.new()
-	var bones := _bones()
-	for bone: String in fact.bones: skin.add_named_bind(bone, Transform3D(Basis(), -_point(bones.at[fact.sex][bones.names.find(bone)])))
-	return [arrays, fact, skin, coarse, flags]
+	# What the face can do, see life.gd.
+	var acts := []
+	for k in fact.get("acts", []).size():
+		var act := []
+		act.resize(Mesh.ARRAY_MAX)
+		act[Mesh.ARRAY_VERTEX] = part.call("act%d" % k).to_vector3_array()
+		act[Mesh.ARRAY_NORMAL] = part.call("bent%d" % k).to_vector3_array()
+		act[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
+		acts.append(act)
+	return [arrays, fact, acts, coarse, flags]
 
 
 static func _bones() -> Dictionary:
@@ -130,12 +188,23 @@ static func paint(kind: String, pictures: Dictionary) -> ShaderMaterial:
 	out.shader = SHADERS[kind]
 	out.set_shader_parameter("dots", _chance())
 	if not kind.begins_with("hair"): out.set_shader_parameter("weave", _weave())
-	for key: String in pictures: out.set_shader_parameter(key, picture(pictures[key]))
+	for key: String in pictures: put(out, key, pictures[key])
 	return out
 
 
+## Gives a material one of its pictures. A relief brings its gloss along.
+static func put(paint_: ShaderMaterial, key: String, name: String) -> void:
+	paint_.set_shader_parameter(key, picture(name))
+	if key == "relief": paint_.set_shader_parameter("gloss", _pictures[name + GLOSS])
+
+
 static func picture(name: String) -> Texture2D:
-	if not _pictures.has(name): _pictures[name] = ImageTexture.create_from_image(_fetched(name) if _early.has(name) else _small(name))
+	if not _pictures.has(name):
+		var one: Image = _fetched(name) if _early.has(name) else _small(name)
+		if one.has_meta("gloss"):
+			_pictures[name + GLOSS] = ImageTexture.create_from_image(one.get_meta("gloss"))
+			one.remove_meta("gloss")
+		_pictures[name] = ImageTexture.create_from_image(one)
 	return _pictures[name]
 
 
@@ -160,10 +229,22 @@ static func _fetched(key: String) -> Variant:
 	return got
 
 
-# Ready for the graphics card. The picture of a garment says only two things about a point, so it needs half of the memory.
+# Ready for the graphics card, which has no format for three values and would keep a fourth byte for nothing. The picture of a garment says only two things
+# about a point. A relief says three, and the third, the gloss, becomes a picture of its own at half the size: that changes it by one part in a hundred.
 static func _small(name: String) -> Image:
 	var image := _image(name)
-	if has(name): image.convert(Image.FORMAT_RG8)
+	if name.ends_with("_relief"):
+		image.convert(Image.FORMAT_RGB8)
+		# Every third byte: a row of bytes three times as long, moved by one, and of each three the engine keeps the middle one.
+		var size := image.get_size()
+		var bytes := image.get_data().slice(1)
+		bytes.append(0)
+		var gloss := Image.create_from_data(size.x * 3, size.y, false, Image.FORMAT_R8, bytes)
+		gloss.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
+		gloss.shrink_x2()
+		gloss.generate_mipmaps()
+		image.set_meta("gloss", gloss)
+	if has(name) or name.ends_with("_relief"): image.convert(Image.FORMAT_RG8)
 	image.generate_mipmaps()
 	return image
 
@@ -172,12 +253,13 @@ static func _small(name: String) -> Image:
 static func forget() -> void:
 	for name: String in _early: WorkerThreadPool.wait_for_task_completion(_early[name][0])
 	_early.clear()
+	Build.forget()
 	for kept: Dictionary in [_facts, _meshes, _pictures, _skins, _rigs]: kept.clear()
 
 
 static func _image(name: String) -> Image:
 	var image := Image.new()
-	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(FOLDER + name + ".webp.bin")) != OK:
+	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(_at(name) + ".webp.bin")) != OK:
 		push_error("No picture of the cast: " + name)
 		image = Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
 	return image

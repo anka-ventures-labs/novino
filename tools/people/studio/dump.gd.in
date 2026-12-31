@@ -1,0 +1,154 @@
+# Writes down one performer of the private studio as plain numbers. It runs inside a restored studio on a machine that may run Godot, never inside this
+# game; tools/people/studio/bake.sh takes it there. The order in which the studio builds a person is that of Veil's tools/workshop/cast32/fit.gd.in, same
+# owner. Nothing is fitted here: fit.py does that, and can be run again without Godot.
+#
+#   godot --headless --path STUDIO --script dump.gd -- OUT p078 ...
+#
+# OUT/p078.studio: "NVS1", the length of a header of JSON, the header, then one block that is packed with zstd.
+# OUT/p078.hair is written the same way and holds the hair as the studio puts it on: its strips at each of its three levels, the name of the shader that
+# bends them, and all that the shader is told. strands.py bends them. `--hair` writes nothing else.
+extends SceneTree
+const WANTED := ["Head", "Pinna_L", "Pinna_R", "Sclera_L", "Sclera_R", "Iris_L", "Iris_R", "Brow_L", "Brow_R", "Cilia_L", "Cilia_R", "Lid upper_L", "Lid upper_R", "Lid lower_L", "Lid lower_R", "Tear duct_L", "Tear duct_R", "Vestibule", "Tongue", "Body"]
+const JAW := [0.0, 0.25, 0.5, 0.75, 1.0]
+
+var blob := StreamPeerBuffer.new()
+
+
+func _initialize() -> void: work.call_deferred()
+
+
+func put(array) -> Array:
+	var start := blob.get_position()
+	blob.put_data(array if array is PackedByteArray else array.to_byte_array())
+	return [start, blob.get_position() - start]
+
+
+func work() -> void:
+	var args := OS.get_cmdline_user_args()
+	var people: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://people25.json"))
+	for who: String in args.slice(1):
+		if who == "--hair": continue
+		await _hair(args[0], who)
+		if args.has("--hair"): continue
+		blob = StreamPeerBuffer.new()
+		var spec: Dictionary = people[who]
+		var o = load("res://studio.tscn").instantiate()
+		root.add_child(o)
+		o.select_tab(1); o.select_outfit(1)
+		o.set_process(false); o.set_process_input(false); o.set_process_unhandled_input(false)
+		o.layer.hide(); o._process(0.0); o.ap.active = false; o.backdrop.hide(); o.sunlight(); o.groom_override = 0
+		o.set_meta("person25", who); o.set_meta("spec25", spec); o.set_meta("physique_id", spec.base)
+		load("res://cast.gd").new().apply(o, spec.base)
+		load("res://sculpt.gd").apply(o, spec.base)
+		load("res://dermis25/follicles.gd").dress(o, who, spec)
+		var jaw = load("res://cranial.gd").new().assemble(o, spec.base)
+		var parts := []
+		var labels: Array = o.meshes.keys().filter(func(n): return n in WANTED or String(n).begins_with("Incisor"))
+		for label in labels:
+			var m: MeshInstance3D = o.meshes[label]
+			for s in m.mesh.get_surface_count():
+				var a := m.mesh.surface_get_arrays(s)
+				var row := {"name": String(label), "surface": s, "shown": m.visible, "count": a[0].size(), "at": put(a[0]), "normal": put(a[1]), "index": put(a[Mesh.ARRAY_INDEX])}
+				if a[Mesh.ARRAY_TEX_UV]: row.uv = put(a[Mesh.ARRAY_TEX_UV])
+				if a[Mesh.ARRAY_BONES]:
+					row.bones = put(PackedInt32Array(a[Mesh.ARRAY_BONES]))
+					row.weights = put(a[Mesh.ARRAY_WEIGHTS])
+				row.shapes = {}
+				var shapes := m.mesh.surface_get_blend_shape_arrays(s)
+				for k in shapes.size():
+					# Only the points that go anywhere: number of the point, then how far.
+					var which := PackedInt32Array()
+					var far := PackedVector3Array()
+					var turned := PackedVector3Array()
+					var there: PackedVector3Array = shapes[k][0]
+					var way: PackedVector3Array = shapes[k][1]
+					for j in there.size():
+						var d: Vector3 = there[j] - a[0][j]
+						if d.length_squared() > 4e-10:
+							which.append(j); far.append(d); turned.append(way[j] - a[1][j])
+					row.shapes[String(m.mesh.get_blend_shape_name(k))] = [put(which), put(far), put(turned), m.get_blend_shape_value(k)]
+				parts.append(row)
+		# How the hinge of the jaw goes, and what the studio adds to the lips and the throat on the way.
+		var hinge := []
+		for t: float in JAW:
+			jaw.move(t)
+			var values := {}
+			for label in labels:
+				var m: MeshInstance3D = o.meshes[label]
+				for k in m.mesh.get_blend_shape_count():
+					var v: float = m.get_blend_shape_value(k)
+					if v != 0.0: values["%s/%s" % [label, m.mesh.get_blend_shape_name(k)]] = v
+			hinge.append({"t": t, "values": values, "bones": jaw.joints.map(func(j): return _flat(o.sk.get_bone_global_pose(j) * o.sk.get_bone_global_rest(j).affine_inverse()))})
+		jaw.move(0.0)
+		var skin: Skin = o.meshes.Body.skin
+		var binds := []
+		for i in skin.get_bind_count():
+			var name := String(skin.get_bind_name(i))
+			binds.append([name if name else String(o.sk.get_bone_name(skin.get_bind_bone(i))), _flat(skin.get_bind_pose(i))])
+		var colours: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dermis25/colors.json"))
+		var gains: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dermis25/reflectance.json"))
+		var dyes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dermis25/pigment.json"))
+		var facts := {"id": who, "spec": spec, "parts": parts, "hinge": hinge, "binds": binds, "joints": jaw.joints.map(func(j): return String(o.sk.get_bone_name(j))),
+			"profile": jaw.profile, "colour": colours.get(who), "gain": gains.get(who, [1, 1, 1]), "dye": dyes.get(who), "size": blob.get_size()}
+		_store(args[0].path_join(who + ".studio"), facts)
+		print("DUMPED ", who, " ", parts.size(), " parts, ", blob.get_size() / 1048576, " MB")
+		o.free()
+		await process_frame
+	quit()
+
+
+func _store(path: String, facts: Dictionary) -> void:
+	var text := JSON.stringify(facts).to_utf8_buffer()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer("NVS1".to_ascii_buffer())
+	file.store_32(text.size())
+	file.store_buffer(text)
+	file.store_buffer(blob.data_array.compress(FileAccess.COMPRESSION_ZSTD))
+	file.close()
+
+
+# As dermis25/booth.gd dresses somebody for a portrait.
+func _hair(folder: String, who: String) -> void:
+	blob = StreamPeerBuffer.new()
+	var o = load("res://studio.tscn").instantiate()
+	root.add_child(o)
+	o.select_tab(1); o.select_outfit(1)
+	o.set_process(false); o.set_process_input(false); o.set_process_unhandled_input(false)
+	o.layer.hide(); o._process(0.0); o.ap.active = false; o.backdrop.hide(); o.sunlight(); o.groom_override = 0
+	var hair = load("res://company.gd").dress(o, who)
+	var levels := []
+	for k in 3:
+		o.groom_override = k
+		o.groom_apply()
+		hair.apply(0.0)
+		var parts := []
+		for m in [hair.shell, hair.veil, hair.silks26]:
+			if not m or not m.visible or not m.mesh: continue
+			var a: Array = m.mesh.surface_get_arrays(0)
+			parts.append({"name": String(m.name), "at": put(a[Mesh.ARRAY_VERTEX]), "way": put(a[Mesh.ARRAY_NORMAL]), "uv": put(a[Mesh.ARRAY_TEX_UV]), "uv2": put(a[Mesh.ARRAY_TEX_UV2]), "color": put(a[Mesh.ARRAY_COLOR]), "index": put(a[Mesh.ARRAY_INDEX])})
+		levels.append(parts)
+	# Whatever was ever told to the shader, and to that of the skin about its roots.
+	var said := func(paint: ShaderMaterial) -> Dictionary:
+		var out := {}
+		for row in paint.get_property_list():
+			if not String(row.name).begins_with("shader_parameter/"): continue
+			var v = paint.get(row.name)
+			if v is ImageTexture or v is CompressedTexture2D: v = {"size": [v.get_width(), v.get_height()], "format": v.get_image().get_format(), "data": put(v.get_image().get_data())}
+			elif v is Resource: continue
+			elif v != null: v = _plain(v)
+			out[String(row.name).trim_prefix("shader_parameter/")] = v
+		return out
+	_store(folder.path_join(who + ".hair"), {"id": who, "style": hair.name, "shader": hair.mat.shader.resource_path, "levels": levels, "told": said.call(hair.mat), "roots": said.call(o.tint), "frame": _flat(hair.shell.global_transform), "size": blob.get_size()})
+	print("DUMPED the hair of ", who, ": ", levels.map(func(l): return l.map(func(p): return p.index[1] / 12)), " faces, ", hair.mat.shader.resource_path)
+	o.free()
+	await process_frame
+
+
+func _plain(v) -> Variant:
+	if v is Vector2 or v is Vector3 or v is Vector4 or v is Color: return range(2 if v is Vector2 else 3 if v is Vector3 else 4).map(func(i): return v[i])
+	if v is Array or v is PackedVector3Array or v is PackedFloat32Array: return Array(v).map(_plain)
+	if v is Transform3D: return _flat(v)
+	return v
+
+
+func _flat(t: Transform3D) -> Array: return [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z, t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]

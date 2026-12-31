@@ -36,6 +36,15 @@ func _init() -> void:
 	loc.set_language("fr")
 	loc.set_language("en")
 	check(changes == ["vi", "en"] and loc.language == "en", "live change signal")
+	# Whatever the engine can say about a save has words of the game in both languages.
+	var said := RegEx.create_from_string('(?:trouble = |why := |const (?:SHUT|NEWER) := )"([^"]{2,})"').search_all(FileAccess.get_file_as_string("res://addons/anka_world/interface/keep.gd"))
+	check(said.size() == Loc.SAVING.size(), "%d messages about saves" % said.size())
+	var other := Loc.new()
+	for lang in ["en", "vi"]:
+		other.language = lang
+		for found in said:
+			var words := other.saving(found.get_string(1))
+			check(words != found.get_string(1) and not words.begins_with("car."), lang + " " + found.get_string(1))
 	var prompt := {"en": "{job} {subject} {heavy} {item} {player}"}
 	check(loc.pick(prompt, {"job": "shift", "subject": "PE", "item": "[E]"}, cap)
 			== "shift PE RMB [E] Đỗ Mỹ", "only template actions resolve")

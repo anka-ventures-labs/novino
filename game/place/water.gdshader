@@ -9,6 +9,7 @@ render_mode world_vertex_coords, diffuse_lambert;
 #include "res://addons/anka_world/water/surface.gdshaderinc"
 #include "res://addons/anka_world/finite.gdshaderinc"
 #include "mirror.gdshaderinc"
+#include "air.gdshaderinc"
 
 // A packed scan of the bed (tools/scan_pack.py), its size in metres, and the bed's colour, linear.
 uniform sampler2D bed : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -23,16 +24,21 @@ uniform float tiles = 0.0;
 uniform float wind = 1.6;
 uniform vec2 blows = vec2(0.8, 0.6);
 uniform float lap = 0.008;
-global uniform float anka_cloud_clock;
 // Toward the sun or the moon, whichever shines, and its light on a white card that faces it.
 uniform vec3 shines_from = vec3(0.0, 1.0, 0.0);
 uniform vec3 shines = vec3(0.0);
 uniform float day = 1.0;
-// The sky over the horizon and overhead, for water that has no mirror.
-uniform vec3 sky_low = vec3(0.5);
-uniform vec3 sky_high = vec3(0.3);
+// For water that has no mirror: how high the town stands round the eye, as place/skyline.gd reckons it, and what its walls send back. Left to right all the way
+// round. Red: the tangent of the height. Green: how many metres off. Without a picture of it there is no town, only sky.
+uniform sampler2D skyline : filter_linear, repeat_enable, hint_default_black;
+uniform vec3 town = vec3(0.1);
+uniform vec3 town_in_sun = vec3(0.0);
 // 1 when the sun is gone. What little light then comes out of the water has hardly any colour for an eye or a camera.
 uniform float night = 0.0;
+// For water that has no mirror: the street lamps round the eye by the way they stand in, as place/skyline.gd reckons them. Where each is, and what it throws on a
+// white card one metre off.
+uniform sampler2D lamps : filter_nearest, repeat_disable, hint_default_black;
+uniform vec3 lamp_tone : source_color = vec3(1.0, 0.84, 0.63);
 varying vec3 at;
 
 // Slopes of many crossing waves of whole physics: long ones run faster. Each fades where a pixel cannot hold it.
@@ -58,6 +64,50 @@ vec3 ripples(vec2 p, float seconds, float span) {
 		lost += steep * steep * 0.5 * (1.0 - share * share);
 	}
 	return vec3(slope, sqrt(lost));
+}
+
+// What a ripple sends to the eye where nothing has drawn a mirror: the sky where the ray goes, and the town as a band under it. `hidden` as in mirror_seen().
+vec3 open_air(vec3 n, vec3 eye, float hidden) {
+	vec2 toward = normalize(eye.xz + 1e-5);
+	vec3 sum = vec3(0.0);
+	float all = 0.0;
+	for (int i = 0; i < 5; i++) {
+		float t = (float(i) + 0.5) / 5.0 * 2.0 - 1.0;
+		vec3 r = reflect(-eye, normalize(n + vec3(toward.x, 0.0, toward.y) * hidden * t * 2.2));
+		r.y = max(abs(r.y), 0.002);
+		vec3 c = anka_atmosphere(r);
+		// Clouds are wide: the middle ray stands for all.
+		if (i == 2) c = anka_sky(r, true);
+		c = (c + novino_air(r)) * balance;
+		vec2 there = textureLod(skyline, vec2(atan(r.z, r.x) / 6.2831853, 0.5), 0.0).rg;
+		float up = r.y / max(length(r.xz), 1e-3);
+		// Roofs and crowns of trees make no straight line.
+		float under = 1.0 - smoothstep(there.r * 0.75 - 0.004, there.r * 1.12 + 0.004 + hidden * 0.5, up);
+		vec4 air = anka_distance(r, there.g);
+		vec3 wall = town + town_in_sun * max(-dot(normalize(r.xz + 1e-5), normalize(anka_sun_dir.xz + 1e-5)), 0.0);
+		c = mix(c, mix(wall, air.rgb * balance, air.a), under * step(1e-4, there.r));
+		float weight = exp(-2.4 * t * t) * (i == 2 ? 1.5 : 1.0);
+		sum += c * weight;
+		all += weight;
+	}
+	return sum / all;
+}
+
+// Each lamp draws its streak toward the eye by the same law as the sun and the moon in fragment().
+float streaks(vec3 n, vec3 eye, vec3 here, float hidden) {
+	int all = textureSize(lamps, 0).x;
+	float turn = fract(atan(-eye.z, -eye.x) / 6.2831853) * float(all);
+	float rough = hidden * hidden + 0.0002;
+	float sum = 0.0;
+	for (int i = -2; i <= 2; i++) {
+		vec4 lamp = texelFetch(lamps, ivec2((int(turn) + i + all) % all, 0), 0);
+		vec3 to = lamp.xyz - here;
+		float far = dot(to, to);
+		float lean = max(dot(normalize(to * inversesqrt(far) + eye), n), 1e-3);
+		lean *= lean;
+		sum += lamp.w / far * exp(-(1.0 - lean) / lean / (2.0 * rough)) / (lean * lean) * smoothstep(2.0, 1.2, abs(float(i) + 0.5 - fract(turn)));
+	}
+	return min(sum / (8.0 * rough * max(dot(n, eye), 0.08)), 12.0);
 }
 
 void vertex() {
@@ -106,8 +156,8 @@ void fragment() {
 		float dice = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
 		seen = mirror_seen(n, eye, wave.z + 0.006, dice, VIEW_MATRIX, PROJECTION_MATRIX);
 	} else {
-		// Without the mirror water shows the sky, low where one looks along it and high where one looks down. A search on the screen finds only shreds of the far shore.
-		seen = mix(sky_low, sky_high, smoothstep(0.02, 0.6, abs(reflect(-eye, n).y) + wave.z * 0.5));
+		seen = open_air(n, eye, wave.z + 0.006);
+		seen += lamp_tone * streaks(n, eye, here, wave.z) * night;
 	}
 	// Ripples that lean toward the light send it here (Cox and Munk).
 	vec3 half_ = normalize(shines_from + eye);

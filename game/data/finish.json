@@ -29,6 +29,19 @@
    },
    "from": "estate of 2019 to 2022: Newone - first blue VinFast VF 9 Plus 6 seats 02, 03, 04 (27 March 2023) and Newone - VinBus 01 to 18 show whole asphalt with few patches. How many: estimate",
    "rows": {
+    "concrete": {
+     "grain": 1.0,
+     "contrast": 1.2,
+     "relief": 1.0,
+     "wide": 0.6,
+     "dirt": 0.7,
+     "patches": 0.24,
+     "joint": [3.2, 3.2, 0.014, 0.0],
+     "stone": [0.42, 0.4, 0.36, 0.14],
+     "broken": 0.1,
+     "second": {"scan": "asphalt_cracked", "metres": 3.0, "share": 0.12, "depth": 0.7},
+     "from": "village lanes of concrete poured in fields of some 3 m, stained and cracked here and there: estimate"
+    },
     "road": {
      "dirt": 0.45,
      "tracks": 0.2,
@@ -166,6 +179,12 @@
    }
   },
   "walls": {
+   "kinds": {
+    "n pillar": {"courses": 1.9, "flutes": 2.4, "from": "joints between fields of render, half a storey high, as the walls of the school have them: estimate"}
+   },
+   "palettes": {
+    "vinschool": {"age": 0.3, "from": "a school of some years, with faint streaks of rain: estimate"}
+   },
    "weather": 0.7,
    "bills": 0.0,
    "from": "Newone - first blue VinFast VF 9 Plus 6 seats 02, 03, 04 (27 March 2023): white fronts four years old, faint grey under sills, no bills, no mended render. One estate, painted alike: tins differ by 3 percent, estimate",
@@ -325,6 +344,306 @@
      "say": "ĐỒ GIA DỤNG",
      "look": "letters",
      "trade": "kitchen"
+    },
+    {
+     "say": "BÚN CHẢ CÔ NGA",
+     "look": "letters",
+     "trade": "restaurant"
+    },
+    {
+     "say": "CÀ PHÊ GÓC HỒ",
+     "look": "letters",
+     "trade": "cafe"
+    },
+    {
+     "say": "BÁNH MÌ BÀ NỤ",
+     "look": "letters",
+     "trade": "bakery"
+    },
+    {
+     "say": "TIỆM IN SAO BIỂN",
+     "look": "letters",
+     "trade": "books"
+    },
+    {
+     "say": "TÓC ANH QUÂN",
+     "look": "painted",
+     "trade": "salon"
+    },
+    {
+     "say": "VÁ XE CHÚ BÌNH",
+     "look": "painted",
+     "trade": "hardware"
+    },
+    {
+     "say": "SPA CHÓ MÈO",
+     "look": "letters",
+     "trade": "kitchen"
+    },
+    {
+     "say": "NHÀ THUỐC CÔ NHUNG",
+     "look": "painted",
+     "trade": "pharmacy"
+    },
+    {
+     "say": "GIẶT SẤY 24/7",
+     "look": "box",
+     "trade": "clothes"
+    },
+    {
+     "say": "HOA QUẢ CÔ CÚC",
+     "look": "letters",
+     "trade": "grocer"
+    },
+    {
+     "say": "SỬA ĐIỆN THOẠI KIÊN",
+     "look": "box",
+     "trade": "electronics"
+    },
+    {
+     "say": "NHA KHOA BS TÙNG",
+     "look": "box",
+     "trade": "clinic"
+    },
+    {
+     "say": "BÚN ĐẬU MẸ BÉO",
+     "look": "painted",
+     "trade": "restaurant"
+    },
+    {
+     "say": "TRÀ ĐÁ CHÚ SƠN",
+     "look": "painted",
+     "trade": "cafe"
+    },
+    {
+     "say": "TOÁN LÝ CÔ VÂN",
+     "look": "letters",
+     "trade": "books"
+    },
+    {
+     "say": "NAIL CÔ ĐÀO",
+     "look": "letters",
+     "trade": "salon"
+    },
+    {
+     "say": "GYM ĐẸP MÙA HÈ",
+     "look": "letters",
+     "trade": "clothes"
+    },
+    {
+     "say": "KARAOKE HÁT HAY",
+     "look": "box",
+     "trade": "restaurant"
+    },
+    {
+     "say": "ĐỒ CHƠI BÉ TÍ",
+     "look": "letters",
+     "trade": "kitchen"
+    },
+    {
+     "say": "NHÀ ĐẤT ĐA TỐN",
+     "look": "letters",
+     "trade": "books"
+    },
+    {
+     "say": "PHỞ GÀ CÔ THỦY",
+     "look": "box",
+     "trade": "restaurant"
+    },
+    {
+     "say": "TRÀ SỮA MÈO Ú",
+     "look": "letters",
+     "trade": "cafe"
+    },
+    {
+     "say": "BÁNH BAO CÔ HÀ",
+     "look": "box",
+     "trade": "bakery"
+    },
+    {
+     "say": "TẠP HÓA BÀ BẢY",
+     "look": "painted",
+     "trade": "grocer"
+    },
+    {
+     "say": "SỬA XE ANH TUẤN",
+     "look": "letters",
+     "trade": "hardware"
+    },
+    {
+     "say": "CẮT TÓC ĐẸP TRAI",
+     "look": "letters",
+     "trade": "salon"
+    },
+    {
+     "say": "ÉP KÍNH LẤY NGAY",
+     "look": "letters",
+     "trade": "electronics"
+    },
+    {
+     "say": "SÁCH VỞ CÔ THU",
+     "look": "letters",
+     "trade": "books"
+    },
+    {
+     "say": "ĐỒ BÉ NHÀ BÔNG",
+     "look": "letters",
+     "trade": "clothes"
+    },
+    {
+     "say": "QUẦY THUỐC CHỊ OANH",
+     "look": "letters",
+     "trade": "pharmacy"
+    },
+    {
+     "say": "XÔI XÉO CÔ LỤA",
+     "look": "painted",
+     "trade": "restaurant"
+    },
+    {
+     "say": "TÀO PHỚ CÔ HUỆ",
+     "look": "letters",
+     "trade": "cafe"
+    },
+    {
+     "say": "CÁM MÈO MẬP",
+     "look": "letters",
+     "trade": "kitchen"
+    },
+    {
+     "say": "KÍNH MẮT RÕ NÉT",
+     "look": "letters",
+     "trade": "clinic"
+    },
+    {
+     "say": "ĐỒ QUÊ BÀ HÒA",
+     "look": "letters",
+     "trade": "grocer"
+    },
+    {
+     "say": "MAY ĐO CÔ LIÊN",
+     "look": "painted",
+     "trade": "clothes"
+    },
+    {
+     "say": "CHO THUÊ HOMESTAY",
+     "look": "letters",
+     "trade": "books"
+    },
+    {
+     "say": "BÁNH NGỌT NHÀ NẤM",
+     "look": "letters",
+     "trade": "bakery"
+    },
+    {
+     "say": "PHỞ BÒ BÁC DŨNG",
+     "look": "box",
+     "trade": "restaurant"
+    },
+    {
+     "say": "CÀ PHÊ NGỒI LÂU",
+     "look": "letters",
+     "trade": "cafe"
+    },
+    {
+     "say": "SỬA KHÓA CHÚ TIẾN",
+     "look": "letters",
+     "trade": "hardware"
+    },
+    {
+     "say": "MI & NAIL CHỊ YẾN",
+     "look": "letters",
+     "trade": "salon"
+    },
+    {
+     "say": "BÚN RIÊU CÔ THẢO",
+     "look": "letters",
+     "trade": "restaurant"
+    },
+    {
+     "say": "ỐP LƯNG & SẠC",
+     "look": "letters",
+     "trade": "electronics"
+    },
+    {
+     "say": "HOA TƯƠI CÔ HUYỀN",
+     "look": "box",
+     "trade": "grocer"
+    },
+    {
+     "say": "GIÀY DÉP VNXK",
+     "look": "letters",
+     "trade": "clothes"
+    },
+    {
+     "say": "KÝ GỬI CĂN HỘ",
+     "look": "letters",
+     "trade": "books"
+    },
+    {
+     "say": "ĐÔNG Y BÁC KHOA",
+     "look": "painted",
+     "trade": "clinic"
+    },
+    {
+     "say": "CHĂN GA CÔ TUYẾT",
+     "look": "letters",
+     "trade": "kitchen"
+    },
+    {
+     "say": "BIA HƠI CHÚ THÀNH",
+     "look": "painted",
+     "trade": "restaurant"
+    },
+    {
+     "say": "CÀ PHÊ MUỐI CÔ HIỀN",
+     "look": "letters",
+     "trade": "cafe"
+    },
+    {
+     "say": "TIẾNG HÀN CÔ CHÂU",
+     "look": "letters",
+     "trade": "books"
+    },
+    {
+     "say": "SỮA BỈM CÔ PHƯỢNG",
+     "look": "letters",
+     "trade": "pharmacy"
+    },
+    {
+     "say": "GỘI ĐẦU CÔ AN",
+     "look": "letters",
+     "trade": "salon"
+    },
+    {
+     "say": "BÁNH MÌ CHẢO CÔ LOAN",
+     "look": "letters",
+     "trade": "bakery"
+    },
+    {
+     "say": "ĂN VẶT CỔNG TRƯỜNG",
+     "look": "letters",
+     "trade": "grocer"
+    },
+    {
+     "say": "SỬA LAPTOP 30 PHÚT",
+     "look": "letters",
+     "trade": "electronics"
+    },
+    {
+     "say": "GIẶT LÀ CÔ TƯƠI",
+     "look": "letters",
+     "trade": "clothes"
+    },
+    {
+     "say": "IN MÀU & PHOTO",
+     "look": "letters",
+     "trade": "books"
+    },
+    {
+     "say": "ĐIỆN LẠNH ANH ĐẠT",
+     "look": "letters",
+     "trade": "hardware"
     }
    ],
    "signs_from": "Which trades and how many of each: a guess. What stands behind the panes is the nearest kind that Atum World has pictures of, so a kindergarten and an estate agent have books. trades that live under Hanoi apartment houses, chosen. No real firm. Newone - first blue VinFast VF 9 Plus 6 seats 02, 03, 04 (27 March 2023) show one blue board with white letters on the first floor and lit orange letters over a ground floor, most fronts bare: nothing more could be read. Four of the five that one can make out are single letters on the wall or on a dark board, one is a small blue board: hence the looks. By day under a closed sky, linear luminance beside a wall of 0.49: orange letters on the wall 0.24 to 0.47 with peaks of 0.74 to 0.78, white and yellow ones before a dark room up to 0.97 to 0.99, the shops inside 0.025 to 0.096",

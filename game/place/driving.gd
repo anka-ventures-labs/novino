@@ -13,6 +13,8 @@ const LAMPS := ["car.lights_auto", "car.lights_on", "car.lights_off"]
 
 signal borrowed(row: Dictionary)
 signal struck_story(id: String)
+## The player wants to be off with a bus of the line.
+signal bus_wanted(at: Vector3)
 
 # Story vehicle footprints for other drivers, owned and cleared by Wheels.
 var story_road := {}
@@ -28,6 +30,9 @@ var passenger
 var waiting: Actor
 const EVO := "res://assets/bikes/vinfast_evo200"
 const Blow := preload("res://addons/anka_world/blow.gd")
+## What the makers call them. The same in every language.
+const NAMES := {"vf3": "VF 3", "vf5": "VF 5", "vf6": "VF 6", "vf7": "VF 7", "vf8": "VF 8", "vf9": "VF 9", "vfe34": "VF e34", "ecvan": "EC Van", "herio": "Herio Green",
+	"limo": "Limo Green", "minio": "Minio Green", "evo200": "Evo200", "evo_grand": "Evo Grand", "klara_s": "Klara S", "theon_s": "Theon S", "vento_s": "Vento S"}
 var dash := Dash.new()
 var destination := 0
 var lamps := 0
@@ -36,6 +41,8 @@ var _seen := Transform3D()
 var _name := ""
 var _asked := 0.0
 var _settled := 0
+var _tuned
+var _better := 1.0
 
 
 func setup(place) -> void:
@@ -110,6 +117,8 @@ func act(id: String) -> bool:
 			if ride.near(main.walker.body):
 				ride.enter(main.camera)
 				face(0.0)
+			elif wrecks and donors(main.walker.body, 1.2, true): bus_wanted.emit(main.walker.body)
+			elif wrecks and (ride.folder and ride.away(main.walker.body) < 6.0 or donors(main.walker.body, 4.0)): main.hud.tell("car.too_far")
 			else: main.hud.tell("car.back_hint", {"key": main.hud.keys.cap("back_to_car")})
 		"leave":
 			_seen = main.camera.global_transform
@@ -127,6 +136,7 @@ func act(id: String) -> bool:
 		"view":
 			if wrecks: ride.next_view()
 			else: sit(SEATS[(SEATS.find(seat()) + 1) % SEATS.size()])
+			main.hud.tell("car.view")
 		"where":
 			destination = (destination + 1) % data.destinations.size()
 			if ride.driver.driving_itself(): go(destination)
@@ -203,6 +213,7 @@ func step(dt: float, _eye: Vector3) -> void:
 		ride.car.lights.beam.light_energy *= data.beams.strength
 		ride.car.lights.beam.spot_attenuation = data.beams.fall
 	ride.car.light(main.rig)
+	if wrecks: main.sandbox.workshop.sync()
 
 
 ## The name of the street, looked up twice a second.
@@ -228,6 +239,7 @@ func resume(from: Dictionary) -> void:
 	if wrecks:
 		_dashboard()
 		wrecks.restore(from.get("damage", {}), ride.folder)
+		main.sandbox.workshop.sync()
 		_safe_car()
 	for i in data.destinations.size():
 		if data.destinations[i].id == from.get("to"): destination = i
@@ -298,8 +310,18 @@ func _safe_car() -> void:
 	wrecks.of("own", ride.folder).mortal = false
 
 
+# Physics: whoever knows why a wheel holds takes a bend better and stops sooner. Every vehicle that is opened comes with a new sheet.
+func _handling() -> void:
+	var better: float = main.sandbox.story.trained("physics", "handling_multiplier")
+	if is_same(ride.driver.drive, _tuned) and better == _better: return
+	_tuned = ride.driver.drive
+	_better = better
+	for what in ["authority", "bite", "brake"]: _tuned.car[what] *= better
+
+
 func after_motion(dt: float) -> void:
 	if not wrecks: return
+	_handling()
 	wrecks.sync(ride)
 	var eye: Vector3 = ride.car.position if ride.seated else main.walker.body
 	var rows: Array = ride.hull_rows()
@@ -363,22 +385,26 @@ func _nam_comes() -> bool:
 	return story.presentation().get("id") == "open_eighteen" or story.current_step().get("id") == "ride_school"
 
 
-# Measure to the body, so the far side of the bonnet is also reachable.
-func donors(at: Vector3) -> Array:
+func called_by_maker(folder: String) -> String: return NAMES.get(folder.get_file().trim_prefix("vinfast_").trim_suffix("_taxi"), "")
+
+
+# Measure to the body, so the far side of the bonnet is also reachable. Buses are nobody's to take, and only asked for by themselves.
+func donors(at: Vector3, reach := 0.0, buses := false) -> Array:
 	var near := []
+	if reach <= 0.0: reach = ride.arm
 	if not wrecks or ride.seated: return near
 	for v in ride.traffic.vehicles + ride.fleet.standing:
 		if v.get("away", false) or v.has("gone") or absf(v.get("v", 0.0)) > 0.6: continue
 		var model: int = v.get("kind", v).get("model", -1)
 		if model < 0 or model >= ride.models.size(): continue
 		var spec: Dictionary = ride.models[model]
-		if spec.get("as") == "bus" or not spec.folder.get_file().begins_with("vinfast_"): continue
+		if (spec.get("as") == "bus") != buses or not spec.folder.get_file().begins_with("vinfast_"): continue
 		var pose: Transform3D = ride.traffic.pose(v) if v.has("kind") else v.at
-		if pose.origin.distance_squared_to(at) > 25.0: continue
+		if pose.origin.distance_to(at) > (9.0 if buses else 4.0) + reach: continue
 		var size: Array = Ride.Car.sheet_of(spec.folder).size
 		var p: Vector3 = (pose.affine_inverse() * at).abs()
 		var gap := Vector2(maxf(0, p.x - size[1] * 0.5), maxf(0, p.z - size[0] * 0.5)).length()
-		if p.y < 2.5 and gap < ride.arm and main.town.footing.hit(at, pose.origin, 0.01) < 0:
+		if p.y < 2.5 and gap < reach and main.town.footing.hit(at, pose.origin, 0.01) < 0:
 			near.append({"v": v, "gap": gap, "folder": spec.folder})
 	near.sort_custom(func(a, b): return a.gap < b.gap)
 	return near
@@ -396,9 +422,10 @@ func borrow(at: Vector3) -> bool:
 		_safe_car()
 		ride.enter(main.camera)
 		face(0.0)
+		main.sandbox.workshop.sync()
 		borrowed.emit(donor)
 		if not donor.get("returned", false):
-			main.sandbox.offence("jack_scooter" if ride.bike else "jack_car", at, occupied)
+			main.sandbox.offence("jack_scooter" if ride.bike else "jack_car", at, occupied, ride.folder)
 		return true
 	return false
 
@@ -441,9 +468,10 @@ func strike(at: Vector3) -> bool:
 	var pose: Transform3D = hulls.bodies[id].global_transform
 	var way := (pose.origin - at).slide(Vector3.UP).normalized()
 	wrecks.place(id, pose)
-	wrecks.hit(id, folder, Blow.of(at + Vector3.UP * 0.6 + way * nearest, way, 150, 12))
+	var hard: float = main.sandbox.story.trained("physics", "impact_multiplier")
+	wrecks.hit(id, folder, Blow.of(at + Vector3.UP * 0.6 + way * nearest, way, 150.0 * hard, 12.0 * hard))
 	if story_vehicle: struck_story.emit(id)
-	main.sandbox.offence("wreck_car" if car.stalled else "smash_car", at, id is int)
+	main.sandbox.offence("wreck_car" if car.stalled else "smash_car", at, id is int, folder)
 	return true
 
 

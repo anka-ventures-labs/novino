@@ -13,6 +13,8 @@ const STYLES := {"boxing": Color("ff6b57"), "muay_thai": Color("b48cff"), "wing_
 const SLOTS := ["hands", "bat", "stick", "brick"]
 const FLOW := 8
 const EDGE := 20
+## The makers of the map stand in one small line under everything at the bottom.
+const FOOT := 30
 const SPOKEN_WIDTH := 570.0
 const SPOKEN_SIZE := 18
 const QUEUE := 3
@@ -36,6 +38,7 @@ var flow_bar: Picture
 var slots: Array[PanelContainer] = []
 var counter: Picture
 var dodge: Picture
+var cues := Kit.box(true, 26)
 var prompt_box := Kit.box(false, 6)
 var spoken := Kit.panel(Kit.plate(Color(Kit.PLATE, 0.94)))
 var spoken_name := Kit.label(14, Kit.GOLD)
@@ -81,20 +84,51 @@ func setup(for_loc, cap_of := Callable()) -> void:
 
 # --- what the host says
 
-## What the picture needs: "film" shows only who speaks, "walk" leaves out the fighting corner, "fight" the mission. Everything without a mode.
+## What the picture needs: "film" shows only who speaks, "walk" leaves out the fighting corner, "fight" the mission, "ask" both, for a question stands in the
+## middle, and whoever speaks waits with the rest of it. Everything without a mode.
 func mode(id: String) -> void:
 	if id == _mode: return
 	_mode = id
 	_corners.state.visible = id != "film"
-	_corners.mission.visible = id not in ["film", "fight"]
-	_corners.fight.visible = id not in ["film", "walk"]
+	_corners.mission.visible = id not in ["film", "fight", "ask"]
+	_corners.fight.visible = id not in ["film", "walk", "ask"]
+	_corners.middle.visible = id != "ask"
+	heat_text.visible = id != "ask"
 	# A film has no plates: white words with a dark edge, on the black under the picture.
-	_corners.middle.offset_bottom = -3.0 if id == "film" else -float(EDGE)
+	_corners.middle.offset_bottom = -3.0 if id == "film" else -float(FOOT)
 	if id == "film": spoken.add_theme_stylebox_override("panel", Kit.plate(Color(0, 0, 0, 0)))
 	else: spoken.add_theme_stylebox_override("panel", Kit.plate(Color(Kit.PLATE, 0.94)))
 	for label in [spoken_name, spoken_text]:
 		label.add_theme_constant_override("outline_size", 7 if id == "film" else 0)
 		label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.9))
+
+
+## In a fight the keys stand on the right, and the middle belongs to the fighters.
+func aside(on: bool) -> void:
+	var to: Control = _corners.side if on else _corners.middle
+	if prompt_box.get_parent() == to: return
+	prompt_box.reparent(to, false)
+	if not on: to.move_child(prompt_box, 0)
+	_draw_prompts()
+
+
+## The parts that can be seen now, in pixels of the screen.
+func taken() -> Array:
+	if not visible: return []
+	var out := []
+	for id in _corners:
+		if not _corners[id].visible: continue
+		for part in _corners[id].get_children():
+			for plate in part.get_children() if part == prompt_box else [part]:
+				if plate.is_visible_in_tree() and plate.size.x > 0.0: out.append(plate.get_global_rect())
+	return out
+
+
+## The middle of the rings for counter and dodge. The host sets it beside whoever strikes, see place/arena.gd.
+func cues_at(middle: Vector2) -> void:
+	cues.reset_size()
+	cues.global_position = (middle - cues.size * 0.5).round()
+
 
 func set_clock(hour: float, day: int, days := 10) -> void:
 	var same := _minutes(hour) == _minutes(_hour) and day == _day and days == _days
@@ -221,6 +255,16 @@ func bark(line: Dictionary, seconds := 0.0, vars := {}) -> void:
 	_draw_spoken()
 
 
+## What stands there now, for whoever moves a mouth to it: the line, the text as it is shown, for how many seconds this page of it stays and since when it is
+## there. Empty when nothing is said.
+func speaks() -> Dictionary:
+	if _lines.is_empty() or _pages.is_empty(): return {}
+	var now: Dictionary = _lines[0]
+	var long: float = now.seconds / _pages.size()
+	var page := mini(int(_said / long), _pages.size() - 1)
+	return {"line": now, "page": page, "text": _pages[page], "seconds": long, "since": _said - page * long}
+
+
 func hush() -> void:
 	_lines.clear()
 	_said = 0.0
@@ -239,6 +283,9 @@ func _corner(preset: int, across: int, down: int, gap := 8) -> BoxContainer:
 	out.grow_horizontal = across as Control.GrowDirection
 	out.grow_vertical = down as Control.GrowDirection
 	out.set_anchors_and_offsets_preset(preset as Control.LayoutPreset, Control.PRESET_MODE_MINSIZE, EDGE)
+	if down == Control.GROW_DIRECTION_BEGIN:
+		out.offset_top -= FOOT - EDGE
+		out.offset_bottom -= FOOT - EDGE
 	return out
 
 
@@ -322,11 +369,13 @@ func _build_fight() -> void:
 func _build_middle() -> void:
 	var at := _corner(Control.PRESET_CENTER_BOTTOM, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN, 10)
 	_corners.middle = at
-	var cues := Kit.box(true, 26)
-	cues.alignment = BoxContainer.ALIGNMENT_CENTER
-	at.add_child(cues)
-	counter = _cue_picture(Vector2(92, 92), 28, func(size): return Picture.ring(size, counter.amount))
-	dodge = _cue_picture(Vector2(112, 112), 17, func(size): return Picture.diamond(size, dodge.amount))
+	_corners.side = _corner(Control.PRESET_BOTTOM_RIGHT, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BEGIN)
+	root.add_child(cues)
+	cues.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cues.grow_vertical = Control.GROW_DIRECTION_BOTH
+	cues.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	counter = _cue_picture(Vector2(76, 76), 24, func(size): return Picture.ring(size, counter.amount))
+	dodge = _cue_picture(Vector2(92, 92), 15, func(size): return Picture.diamond(size, dodge.amount))
 	cues.add_child(counter)
 	cues.add_child(dodge)
 	prompt_box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -374,7 +423,7 @@ func _process(dt: float) -> void:
 	if flow_full():
 		_glow = fmod(_glow + dt, 1.0)
 		flow_bar.amount = 0.5 + 0.5 * sin(_glow * TAU)
-	if _lines.is_empty(): return
+	if _lines.is_empty() or _mode == "ask": return
 	_said += dt
 	if _said >= _lines[0].seconds:
 		_lines.pop_front()
@@ -424,7 +473,7 @@ func _draw_prompts() -> void:
 	for prompt in _prompts:
 		var text := Kit.words(loc, prompt.key, prompt.get("vars", {}), caps)
 		var plate := Kit.panel(Kit.plate(Kit.PLATE, 10, Vector2(10, 6)))
-		plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		plate.size_flags_horizontal = Control.SIZE_SHRINK_END if prompt_box.get_parent() == _corners.side else Control.SIZE_SHRINK_CENTER
 		var row := Kit.box(true, 10)
 		plate.add_child(row)
 		var end := text.find("] ")

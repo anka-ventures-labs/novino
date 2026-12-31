@@ -68,7 +68,7 @@ func check(ok: bool, message: String) -> void:
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var part := args[args.find("--only") + 1] if args.has("--only") else "all"
-	if part not in ["draw", "all", "race", "traffic", "van", "chase", "ram", "scooters", "throw"]:
+	if part not in ["draw", "all", "race", "traffic", "van", "chase", "ram", "scooters", "throw", "handover"]:
 		push_error("Unknown test " + part)
 		quit(1)
 		return
@@ -89,6 +89,7 @@ func run() -> void:
 	if part in ["scooters", "all"]: scooters()
 	if part in ["ram", "all"]: ram()
 	if part in ["throw", "all"]: await throwing()
+	if part in ["handover", "all"]: handover()
 	if part == "draw": await pictures()
 	wheels.stop()
 	game.free()
@@ -313,6 +314,62 @@ func scooters() -> void:
 	check(not drive.hulls.bodies.has(car) and not drive.wrecks.all.has(car), "remove story wrecks")
 
 
+## What the missions leave behind when they are done with a vehicle.
+func handover() -> void:
+	# In a combined run the previous test leaves a getaway car in Ride.
+	# Start this mission sequence with the same Evo as --only handover.
+	game.restore(game.sandbox._initial.duplicate(true))
+	var host = game.sandbox
+	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
+	host.story.pending.clear()
+	var missions = host.missions
+	missions.tick(DT) # The step stays the first one, so nothing below is cut short.
+	# Caught from the saddle, far from where the player got on.
+	ride.seated = false
+	game.walker.place(wheels.point("sapphire_s1"))
+	missions._chase_snitch()
+	var kid = missions.people.snitch
+	for i in 6:
+		if host.scenes.playing(): break
+		ride.set_down(Transform3D(Basis(), kid.global_position))
+		ride.seated = true
+		ride.driver.drive.speed = 9.0
+		missions.tick(DT)
+	check(host.scenes.playing(), "snitch cornered")
+	host.scenes.skip()
+	missions.tick(DT)
+	check(not ride.seated and game.walker.body.distance_to(kid.global_position) < 6.0, "get off where the snitch was caught, not %.0f m away" % game.walker.body.distance_to(kid.global_position))
+	missions.clear()
+	missions.tick(DT)
+	# Tú must not stay frozen on the road after losing the race.
+	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+	ride.seated = true
+	missions._race_tu()
+	missions.tick(DT)
+	host.scenes.skip()
+	for i in 3: missions.tick(DT)
+	check(host.spots.rows.has("m.race"), "seated scooter offers the race")
+	host.spots.rows["m.race"].does.call()
+	missions.tick(DT)
+	check(wheels.rival != null, "race began")
+	wheels._finish()
+	for i in 2: missions.tick(DT)
+	check(wheels.rival == null and wheels.rider == null and not drive.story_road and not game.town.footing.blocks.has(Wheels.RIVAL) and ride.seated, "the race is cleared after a win")
+	missions.clear()
+	missions.tick(DT)
+	# At the fountain before Long: there is still only one white VF 9.
+	wheels.chase()
+	wheels._s.phase = "plaza"
+	var car: String = missions._star_car()
+	for i in 1500:
+		wheels.tick(0.25)
+		if wheels.state().phase == "parked": break
+	var standing: Array = ride.fleet.standing.filter(func(row): return row.folder == Wheels.VF9)
+	check(standing.size() == 1 and wheels.rival == null and missions._star_car() == car, "%d cars of Long at the fountain" % standing.size())
+	missions.clear()
+	wheels.stop()
+
+
 func throwing() -> void:
 	events.clear()
 	wheels.landed.connect(func(at, kind, on): events.append([at, kind, on]))
@@ -338,7 +395,7 @@ func pictures() -> void:
 	for node in game.find_children("*", "CanvasLayer", true, false): node.hide()
 	game.place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
 	game.clock = Fixture.Clock.new(game.place.latitude.value, game.place.declination.value, 0)
-	game.rig = Fixture.Rig.new()
+	game.rig = preload("res://place/rig.gd").new()
 	game.add_child(game.rig)
 	game.rig.setup(game.air())
 	game.rig.sun.shadow_enabled = true

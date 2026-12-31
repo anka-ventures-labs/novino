@@ -28,7 +28,7 @@ var feet: Feet
 var wrists: Wrists
 ## func(world: Vector3) -> float, the height of the floor there or NAN.
 var floor_at := Callable()
-## Whether the mouth and hands go with words.
+## Whether the mouth and hands go with words. Which words, speech.gd tells the figure.
 var talking := false
 var held := {}
 ## Off the ground: the feet hang as the clip has them. Whoever lets an actor jump says so.
@@ -42,6 +42,7 @@ var _facing := 0.0
 var _lag := 0.0
 var _velocity := Vector3.ZERO
 var _phase := 0.0
+var _cut := false
 var _gaits := {}
 var _plays: Array[Gestures.Play] = []
 var _look: Variant = null
@@ -89,7 +90,10 @@ func setup(who: Wardrobe.Figure, ground := Callable()) -> void:
 	var arms: Array = ["left", "right"].map(func(s): return skeleton.get_bone_global_rest(wrists.hands[s].upper).origin)
 	_fit = {"chest": (arms[0] + arms[1]) * 0.5, "head": _rest("Head").origin, "hips": _rest("Hips").origin.y / Gestures.WROTE.hips,
 		"arm": (wrists.hands.right.to_elbow.length() + wrists.hands.right.to_wrist.length()) / Gestures.WROTE.arm}
+	_fit.short = maxf(0.0, Gestures.WROTE.chest.y - _fit.chest.y + Gestures.WROTE.arm * (1.0 - _fit.arm))
 	_faces()
+	# A person of the library gets new meshes with new clothes, the face among them.
+	if figure.person: figure.person.dressed.connect(_faces)
 	for i in 2: _shades.append(_shade())
 
 
@@ -108,6 +112,10 @@ func act(id: String, seconds := 0.0) -> bool:
 ## What they are doing, or "".
 func doing() -> String:
 	return "" if _plays.is_empty() or _plays[-1].ends else _plays[-1].id
+
+
+## An expression, one of people/life.gd MOODS: neutral, smile, grin, angry, worried, surprised, hurt, tired, smug. It stays, or passes after `seconds`.
+func mood(id: String, seconds := 0.0, much := 1.0) -> void: figure.mood(id, seconds, much)
 
 
 ## Lets go of a gesture that is held.
@@ -179,6 +187,7 @@ func _move(dt: float) -> void:
 	var went := (at - _last) * FLAT if _last.is_finite() else Vector3.ZERO
 	var jumped := not _last.is_finite() or went.length() > maxf(0.8, 12.0 * dt)
 	if jumped:
+		_cut = true
 		went = Vector3.ZERO
 		_velocity = Vector3.ZERO
 		_lag = 0.0
@@ -217,7 +226,9 @@ func _advance(dt: float) -> void:
 			var front := figure.global_basis.z
 			var soles := feet.legs.map(func(leg): return (leg.ankle as Vector3).z + leg.offset.dot(front))
 			_phase = 0.24 if soles[0] >= soles[1] else 0.74
-		player.play(clip, 0.22 if clip != "Idle" else 0.30)
+		# After a cut they stand as they stand. Feet that were set down out of half a step would have to sort themselves out first.
+		player.play(clip, 0.0 if _cut else 0.22 if clip != "Idle" else 0.30)
+	_cut = false
 	if player.current_animation in _gaits:
 		var long := player.current_animation_length
 		player.seek(fposmod(_shown() * long - dt, long))
@@ -270,6 +281,8 @@ func _body(poses: Array) -> Dictionary:
 			var behind := figure.global_transform * Vector3(0, 0, -0.32)
 			high = clampf(floor_at.call(behind) - global_position.y, 0.0, 0.6) if floor_at.is_valid() and is_finite(floor_at.call(behind)) else 0.0
 		hip.y += (high + 0.115 - _rest("Hips").origin.y) * _plays[i].share() * _seated(_plays[i])
+	# The bar hangs where it hangs. Whoever is shorter jumps higher to it.
+	for i in poses.size(): if _plays[i].one.get("to") == "root" and poses[i].has("hip"): hip.y += clampf(poses[i].hip.y / 0.10, 0.0, 1.0) * _fit.short * _plays[i].share()
 	if hip != Vector3.ZERO:
 		var i: int = _bones.Hips
 		skeleton.set_bone_pose_position(i, skeleton.get_bone_pose_position(i) + (skeleton.get_bone_global_pose(skeleton.get_bone_parent(i)).basis.inverse() * hip if skeleton.get_bone_parent(i) >= 0 else hip))
@@ -316,7 +329,7 @@ func _head(dt: float, poses: Array) -> void:
 	_gazing += ((want - _gaze) * PULL * PULL - _gazing * 2.0 * PULL) * dt
 	_gazing = _gazing.limit_length(5.0)
 	_gaze += _gazing * dt
-	var by := _gaze + Vector2(_sum(poses, "turn", 0.0), _sum(poses, "nod", 0.0))
+	var by := _gaze + Vector2(_sum(poses, "turn", 0.0), _sum(poses, "nod", 0.0) + (figure.says.nod if figure.says else 0.0))
 	var tilt: float = _sum(poses, "tilt", 0.0)
 	if absf(by.x) > 0.35: _spin("UpperChest", Basis(Vector3.UP, (absf(by.x) - 0.35) * signf(by.x) * 0.22))
 	by.x -= maxf(absf(by.x) - 0.35, 0.0) * signf(by.x) * 0.22
@@ -384,6 +397,8 @@ func _aim(side: String) -> Basis:
 
 # The public figures have neither lids nor a mouth that opens. Whoever has them uses them.
 func _faces() -> void:
+	_lids.clear()
+	_mouths.clear()
 	for mesh: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
 		if not mesh.mesh: continue
 		for i in mesh.get_blend_shape_count():
@@ -399,7 +414,8 @@ func _face(dt: float) -> void:
 		var shut := 1.0 - absf(clampf(-_blink / 0.16, 0.0, 1.0) * 2.0 - 1.0)
 		for lid in _lids: lid[0].set_blend_shape_value(lid[1], shut)
 	for mouth in _mouths:
-		var open := (0.32 + 0.30 * sin(_time * 21.0) * sin(_time * 7.3)) if talking else 0.0
+		var line = figure.says
+		var open: float = 0.0 if line and line.over() else 1.6 * line.mouth[0] + 0.25 * line.mouth[1] + 0.2 * line.mouth[2] if line else (0.32 + 0.30 * sin(_time * 21.0) * sin(_time * 7.3)) if talking else 0.0
 		mouth[0].set_blend_shape_value(mouth[1], lerpf(mouth[0].get_blend_shape_value(mouth[1]), open, 1.0 - exp(-20.0 * dt)))
 
 

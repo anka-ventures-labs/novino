@@ -61,8 +61,15 @@ func show_mission_complete(mission: Dictionary, gained: Dictionary, seconds := 6
 	_add({"kind": "mission", "accent": Kit.GOLD, "kicker": "hud.mission_complete", "title": mission.title, "note": mission.get("stinger"), "chips": chips, "seconds": seconds})
 
 
-func show_act_complete(act: Dictionary, seconds := 6.0) -> void:
-	_add({"kind": "act", "accent": Kit.TEAL, "kicker": "hud.act_complete", "over": act.name, "title": act.title, "note": act.get("place"), "chips": [], "seconds": seconds})
+## `ending` is one of the ways in which the last act can end. It has a head and a text of its own.
+func show_act_complete(act: Dictionary, seconds := 6.0, ending := {}) -> void:
+	_add({"kind": "act", "accent": Kit.TEAL, "kicker": "hud.act_complete", "over": act.name, "title": ending.get("head", act.title), "note": ending.get("text", act.get("place")), "chips": [],
+		"seconds": seconds})
+
+
+## What the act that begins now is about.
+func show_act(act: Dictionary, seconds := 9.0) -> void:
+	_add({"kind": "act", "accent": Kit.TEAL, "kicker": act.name, "title": act.title, "note": act.line, "chips": [], "seconds": seconds})
 
 
 ## `kind` is bql or school. Only the guards take money, and the host has already kept the fine to what is in the pocket.
@@ -70,7 +77,8 @@ func show_busted(kind: String, fine_vnd := 0, seconds := 5.0) -> void:
 	if kind not in BUSTED:
 		push_error("Nobody busts for " + kind)
 		return
-	_add({"kind": "busted", "accent": Kit.RED, "title": "hud.busted." + kind, "vars": {"fine": fine_vnd}, "chips": [], "seconds": seconds})
+	_add({"kind": "busted", "accent": Kit.RED, "title": "hud.busted." + kind, "vars": {"fine": fine_vnd}, "note": Kit.story("barks").bql_security.busted_office[BUSTED.find(kind)],
+		"chips": [], "seconds": seconds})
 
 
 ## The end of a bout: where it was, how it went and one line under it. Pairs or keys.
