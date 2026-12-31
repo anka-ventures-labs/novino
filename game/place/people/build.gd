@@ -10,10 +10,12 @@ extends RefCounted
 ## the head keep their size, and the shoes stay exactly where they were: grips, soles and eyes know nothing of all this.
 
 ## Shares of the body as it was cut. legs, back, reach: lengths. chest, waist, hips: breadth. deep: from front to back. arm, thigh, neck: how thick.
+## shoulders: how far apart the arms begin, as broad as the chest if nothing is said.
 ## belly: metres that weight settles in front, in cloth.gdshader. Whoever is missing has the plain body.
-## Everybody at school is slim for eighteen. The player keeps the plain lengths, because the camera, the scooter and the fights were set for them.
+## Everybody at school is slim for eighteen. The player keeps the plain lengths and arms that begin at the
+## plain place, because the camera, the scooter and the fights were set for them: with narrower shoulders the left fist is 4 cm off a bat.
 const BUILDS := {
-	"player": {"legs": 1.0, "back": 1.0, "reach": 1.0, "chest": 0.905, "waist": 0.90, "hips": 0.925, "deep": 0.885, "arm": 0.88, "thigh": 0.90, "neck": 0.90},
+	"player": {"legs": 1.0, "back": 1.0, "reach": 1.0, "shoulders": 1.0, "chest": 0.905, "waist": 0.90, "hips": 0.925, "deep": 0.955, "arm": 0.88, "thigh": 0.90, "neck": 0.90},
 	"nam": {"legs": 0.945, "back": 0.975, "reach": 0.955, "chest": 0.952, "waist": 0.968, "hips": 0.975, "deep": 0.95, "arm": 0.965, "thigh": 0.975, "neck": 0.955},
 	"khanh": {"legs": 1.025, "back": 1.01, "reach": 1.01, "chest": 0.915, "waist": 0.895, "hips": 0.915, "deep": 0.88, "arm": 0.875, "thigh": 0.90, "neck": 0.895},
 	"duc": {"legs": 1.015, "back": 1.02, "reach": 1.01, "chest": 0.985, "waist": 0.915, "hips": 0.94, "deep": 0.94, "arm": 0.985, "thigh": 0.965, "neck": 0.975},
@@ -30,7 +32,7 @@ const BUILDS := {
 	"my": {"legs": 0.98, "back": 0.985, "reach": 0.98, "chest": 1.0, "waist": 0.955, "hips": 1.067, "deep": 1.03, "arm": 1.0, "thigh": 1.075, "neck": 0.97},
 	"chi": {"legs": 1.025, "back": 0.99, "reach": 1.01, "chest": 1.014, "waist": 0.937, "hips": 0.965, "deep": 0.93, "arm": 0.958, "thigh": 0.944, "neck": 0.958},
 	"trang": {"legs": 0.905, "back": 0.945, "reach": 0.93, "chest": 0.955, "waist": 0.985, "hips": 1.0, "deep": 0.975, "arm": 0.96, "thigh": 1.0, "neck": 0.965},
-	"student": {"legs": 0.93, "back": 0.94, "reach": 0.94, "chest": 0.935, "waist": 0.95, "hips": 0.965, "deep": 0.935, "arm": 0.91, "thigh": 0.955, "neck": 0.935},
+	"student": {"legs": 0.93, "back": 0.94, "reach": 0.94, "chest": 0.935, "waist": 0.95, "hips": 0.965, "deep": 0.96, "arm": 0.91, "thigh": 0.955, "neck": 0.935},
 	"co_lan": {"legs": 0.95, "back": 0.97, "reach": 0.96, "chest": 1.028, "waist": 1.084, "hips": 1.084, "deep": 1.098, "arm": 1.056, "thigh": 1.07, "neck": 1.0, "belly": 0.006},
 	"adult_resident": {"legs": 0.935, "back": 0.96, "reach": 0.95, "chest": 1.078, "waist": 1.182, "hips": 1.149, "deep": 1.169, "arm": 1.195, "thigh": 1.169, "neck": 1.104, "belly": 0.014}}
 
@@ -66,7 +68,11 @@ func _init(who: String, sex: String, bones: Dictionary) -> void:
 			"Hips": grown.append(Basis.from_scale(Vector3(b.hips, b.back, lerpf(1.0, b.deep, 0.7))))
 			"Spine": grown.append(Basis.from_scale(Vector3(b.waist, b.back, b.deep)))
 			"Chest": grown.append(Basis.from_scale(Vector3((b.waist + b.chest) * 0.5, b.back, b.deep)))
-			"UpperChest", "Shoulder": grown.append(Basis.from_scale(Vector3(b.chest, b.back, b.deep)))
+			"UpperChest": grown.append(Basis.from_scale(Vector3(b.chest, b.back, b.deep)))
+			"Shoulder":
+				# From where the chest leaves off to where the arm begins.
+				var arm: float = to.call(side + "UpperArm").x
+				grown.append(Basis.from_scale(Vector3((arm * b.get("shoulders", b.chest) - was[i].x * b.chest) / (arm - was[i].x), b.back, b.deep)))
 			"Neck": grown.append(Basis.from_scale(Vector3(b.neck, b.back, b.neck)))
 			"UpperArm": grown.append(_along(to.call(side + "LowerArm") - was[i], b.reach, b.arm))
 			"LowerArm": grown.append(_along(to.call(side + "Hand") - was[i], b.reach, lerpf(1.0, b.arm, 0.55)))
