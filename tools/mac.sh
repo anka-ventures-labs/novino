@@ -9,6 +9,7 @@
 #
 # Every checkout gets its own project folder there, so several can test at the same time. Only one at a time may draw.
 # NOVINO_ATUM_LOCAL names another Atum World tree than the usual one. NOVINO_LIMIT is how many seconds a run may take (240).
+# NOVINO_SYNCED=1 runs what is there already without copying: `sh tools/mac.sh sync` once, then several tests of one checkout at the same time.
 set -eu
 cd "$(dirname "$0")/.."
 host=${NOVINO_MAC:-nm-macbook}
@@ -17,10 +18,12 @@ engine=${NOVINO_ATUM_LOCAL:-/Volumes/NovinoBuild/atum-integrate}
 lane=$(pwd | shasum | cut -c1-8)
 far=novino-run
 limit=${NOVINO_LIMIT:-240}
-copy() { rsync -a --delete -e "ssh -o BatchMode=yes -o ConnectTimeout=15" "$@"; }
+# One connection is kept for ten minutes: a busy MacBook takes long to answer each new one.
+wire="-o BatchMode=yes -o ConnectTimeout=60 -o ControlMaster=auto -o ControlPath=/tmp/novino-%C -o ControlPersist=600"
+copy() { rsync -a --delete -e "ssh $wire" "$@"; }
 
 if [ "${1:-}" = base ]; then
-    ssh "$host" "mkdir -p $far/base/assets $far/lanes && [ \$(df -k / | awk 'END {print \$4}') -gt 900000 ]" || { echo "Less than 0.9 GB free on the MacBook." >&2; exit 1; }
+    ssh $wire "$host" "mkdir -p $far/base/assets $far/lanes && [ \$(df -k / | awk 'END {print \$4}') -gt 900000 ]" || { echo "Less than 0.9 GB free on the MacBook." >&2; exit 1; }
     copy "$play/game/data" "$host:$far/base/"
     copy --exclude /people/players "$play/game/assets/" "$host:$far/base/assets/"
     copy "$play/game/.godot/" "$host:$far/base/godot/"
@@ -29,28 +32,31 @@ if [ "${1:-}" = base ]; then
     exit 0
 fi
 
-what=${1:?base, test, play or draw}
+what=${1:?base, sync, test, play or draw}
 shift
 out=""
 if [ "$what" = draw ]; then out=$1; shift; fi
+if [ -z "${NOVINO_SYNCED:-}" ]; then
 python3 tools/stage_story.py >/dev/null
-ssh "$host" "mkdir -p $far/lanes/$lane/addons $far/lanes/$lane/data $far/lanes/$lane/assets $far/lanes/$lane/.godot $far/lanes/$lane/out"
+ssh $wire "$host" "mkdir -p $far/lanes/$lane/addons $far/lanes/$lane/data $far/lanes/$lane/assets $far/lanes/$lane/.godot $far/lanes/$lane/out"
 copy --exclude '*.uid' game/place game/ui game/story tests game/main.gd game/main.tscn game/project.godot "$host:$far/lanes/$lane/"
 copy --exclude '*.uid' "$engine/addons/anka_world" "$host:$far/lanes/$lane/addons/"
 copy game/data/ "$host:$far/lanes/$lane/data/"
+fi
 case $what in
+    sync) run="--version" ;;
     test) run="--headless --audio-driver Dummy --path . --script res://$1"; shift ;;
     draw) run="--audio-driver Dummy --path . --script res://$1"; shift ;;
     play) run="--path . --"  ;;
-    *) echo "base, test, play or draw" >&2; exit 1 ;;
+    *) echo "base, sync, test, play or draw" >&2; exit 1 ;;
 esac
 code=0
-ssh "$host" "cd $far/lanes/$lane && LIMIT=$limit KIND=$what sh -s -- $run $*" <<'FAR' || code=$?
+ssh $wire "$host" "cd $far/lanes/$lane && LIMIT=$limit KIND=$what sh -s -- $run $*" <<'FAR' || code=$?
 set -eu
 for one in ../../base/data/*; do name=${one##*/}; [ -e "data/$name" ] || ln -s "../../../base/data/$name" "data/$name"; done
 for one in ../../base/assets/*; do name=${one##*/}; [ -e "assets/$name" ] || ln -s "../../../base/assets/$name" "assets/$name"; done
 [ -e .godot/imported ] || ln -s ../../../base/godot/imported .godot/imported
-if [ "$KIND" != test ]; then
+if [ "$KIND" = play ] || [ "$KIND" = draw ]; then
     # One window at a time. A lock whose owner is gone is taken over.
     lock=/tmp/novino-draw.lock
     n=0

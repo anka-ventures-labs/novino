@@ -29,12 +29,14 @@ var _run := 0
 var _goal := Vector3.INF
 var _progress := []
 var _dt := 0.0
+var _parked := ""
 
 
 func setup(host) -> void:
 	sandbox = host
 	story = host.story
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://story/activities.json")).missions
+	if sandbox.wheels: sandbox.wheels.parked.connect(func(id): _parked = id)
 
 
 func clear() -> void:
@@ -482,13 +484,16 @@ func _race_tu() -> void:
 	var run := _run
 	var line := point("haiau_start")
 	person("tu", at("haiau_start", 1.2, 0), at("haiau_start", 0, 4), "", "arms_crossed")
-	stand(EVO, at("haiau_start", -3.0, 1.0), 0.0, {"id": "m.evo", "locked": false})
+	var evo := stand(EVO, at("haiau_start", -3.0, 1.0), 0.0, {"id": "m.evo", "locked": false})
 	if not await near(run, line, 14.0): return
 	_until(23.8)
 	if not await talk(run, says("m8/start/line"), "haiau_start"): return
 	while run == _run:
 		while not (seated() and sandbox.main.ride.bike):
 			_progress = [{"key": "help.ride"}]
+			# The race has taken the scooter away again: here is another.
+			if evo and not sandbox.wheels._rows.has(evo): evo = stand(EVO, at("haiau_start", -3.0, 1.0), 0.0, {"id": "m.evo", "locked": false})
+			if evo: _goal = sandbox.wheels.vehicle(evo).origin
 			await ticked
 			if run != _run: return
 		_progress = []
@@ -600,7 +605,8 @@ func _swap_usb() -> void:
 
 func _exit_plaza() -> void:
 	_goal = point("technopark_fountain")
-	barks(_run, says("m10/reel"), 0.8)
+	# All three at once into the queue: they are heard on the way out, and after it if the player runs.
+	for row in says("m10/reel"): sandbox.hud.bark(row)
 
 
 func _chase_vf9() -> void:
@@ -623,7 +629,7 @@ func _chase_vf9() -> void:
 		sandbox.wheels.chase("m11")
 		stars(3, 120.0)
 		var chase: Dictionary = says("m11/chase")
-		barks(run, [chase.nam[0], chase.long[0], chase.chu_hung[0], chase.long[1], chase.nam[1], chase.chu_hung[1], chase.long[2], chase.nam[2]], 2.5)
+		barks(run, [chase.nam[0], chase.long[0], chase.chu_hung[0], chase.long[1], chase.nam[1], chase.chu_hung[1], chase.long[2], chase.nam[2]], 0.9)
 		while run == _run and not end[0]:
 			var now: Dictionary = sandbox.wheels.state()
 			_goal = now.get("at", _goal)
@@ -675,7 +681,9 @@ func _brawl_fountain() -> void:
 	story.set_fact("boss.long.beaten")
 
 
+# Long's car stands where the chase ended. Whoever loads the game later finds it there too.
 func _star_car() -> String:
+	if _parked and sandbox.wheels._rows.has(_parked): return _parked
 	return stand("res://assets/cars/vinfast_vf9", at("technopark_fountain", 5.0, 3.0), sandbox.scenes.frame("technopark_fountain").basis.get_euler().y + PI / 2, {"id": "m.vf9", "locked": true})
 
 

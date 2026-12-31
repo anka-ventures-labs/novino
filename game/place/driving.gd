@@ -349,6 +349,7 @@ func donors(at: Vector3) -> Array:
 
 func borrow(at: Vector3) -> bool:
 	if not ride.has_method("take") or ride.seated: return false
+	if ride.folder and ride.away(at) > 40.0 and not ride._can_release(): _clear_own()
 	for row in donors(at):
 		if ride.near(at) and ride.away(at) <= row.gap: break
 		var donor: Dictionary = row.v
@@ -363,6 +364,21 @@ func borrow(at: Vector3) -> bool:
 			main.sandbox.offence("jack_scooter" if ride.bike else "jack_car", at, occupied)
 		return true
 	return false
+
+
+# Ride gives the last vehicle back where it stands, and refuses every other one while that spot is taken. Out of sight it moves to the next free spot,
+# so that a van left against a wall on the other side of the town never keeps the player from a scooter here.
+func _clear_own() -> void:
+	var from: Vector3 = ride.driver.pose.origin
+	var yaw: float = ride.driver.pose.basis.get_euler().y
+	for radius in range(0, 40, 2):
+		for i in (12 if radius else 1):
+			var spot := from + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 6) * radius
+			ride.driver.place(spot, yaw)
+			if ride._can_release():
+				ride.car.transform = ride.driver.stand(0.0)
+				return
+	ride.driver.place(from, yaw)
 
 
 ## An on-foot blow at the nearest reachable car. A stall can only count once.

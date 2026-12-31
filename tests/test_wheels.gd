@@ -74,9 +74,7 @@ func run() -> void:
 	root.add_child(game)
 	drive = game.parts.driving
 	ride = game.ride
-	wheels = Wheels.new()
-	game.add_child(wheels)
-	wheels.setup(game.sandbox)
+	wheels = game.sandbox.wheels
 	wheels.marked.connect(func(id, n, of): events.append([id, n, of]))
 	wheels.won.connect(func(id): events.append([id, "won"]))
 	wheels.lost.connect(func(id, why): events.append([id, why]))
@@ -227,7 +225,7 @@ func chase() -> void:
 		follow(path, s, minf(path.limit[int(s)], maxf(0, target)))
 		if events: break
 	print("Pursuit ", wheels.state())
-	check(events == [["m11", "cornered"]] and wheels.state().speed == 0, "caught after 20 s, stopped")
+	check(events == [["m11", "cornered"]] and wheels.state().speed == 0, "caught after 40 s, stopped")
 	for i in 850:
 		wheels.tick(0.25)
 		if wheels.state().phase == "parked": break
