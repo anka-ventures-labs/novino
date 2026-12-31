@@ -450,3 +450,28 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Passed on the merged code on the MacBook: `test_workshop`, `test_guard_pairs`, `test_guards`, `test_words`, `test_wheels`, `test_story_runtime`, `test_speech`, `test_activities`, the robot through M0 to M16 (no failure, every line said) and the static checks. The icon smoothing came after the last look at the screen, before the tests. Looked at: the menu open and locked, in both languages, and three decals on both sides of the scooter in the street.
 - Known limits: a gamepad was only simulated, and a scooter far away shows its paint but no decal until it is near.
 - Next lane, now that a slot is free: a faster start and an app to open with a double click (Astra).
+
+### Opening the town and the MacBook app (2026-12-31, Astra)
+
+- Godot now shows the public pier frame during startup. While the sky and footing are built, a worker reads the street network. Another builds the detached crowd and fleet alongside the town finishes. The public riders are requested early. The title asks for sections at the pier first and keeps the original street traffic and pedestrian setup for the same random sequence. No new disk cache, graphics changes or addon changes.
+- See [Playable draft](PLAYABLE_DRAFT.md) for installation, updating and the timing flag. The installer makes a 41 MB project in the bundle, with links only to the shared base. Finder uses installed Godot 4.7.2, windowed, at the MacBook's usual middle level. The icon comes from the public still. The small change to `play_cast.sh` lets the installer copy the exact library that passed its check. It stays outside the game.
+- Paired MacBook Air M2 runs of `tests/startup.gd -- --play --middle --timing` at 2560 × 1440. Times in seconds from spawning Godot, with Dummy audio and the public cast. Each cell gives elapsed / Godot process CPU, sampled on each print with macOS proc_pidinfo and the Mach timebase. CPU includes workers and excludes Metal compiler services. One-minute load went from 65.9 to 46.7 before and 41.4 to 37.9 after. The finish interval now overlaps work formerly in Life.
+
+| Phase | Before | After |
+| --- | ---: | ---: |
+| Engine to script | 0.90 / 0.54 | 0.84 / 0.56 |
+| Main scene scripts and nodes | 1.59 / 1.40 | 1.73 / 1.39 |
+| Light, town, solids and roads | 1.25 / 1.09 | 0.66 / 1.19 |
+| Finish | 6.13 / 3.90 | 7.42 / 5.69 |
+| Ground through furniture | 2.47 / 2.45 | 2.52 / 2.20 |
+| Life | 3.49 / 2.76 | 1.15 / 0.80 |
+| Driving through restore | 2.61 / 2.05 | 2.41 / 2.02 |
+| First street setup | 1.54 / 1.28 | 0.56 / 0.43 |
+| Pier and live menu | 1.63 / 1.37 | 1.57 / 1.17 |
+| First draw | 0.64 / 0.48 | 0.68 / 0.51 |
+| **Through title** | **22.23 / 17.31** | **19.52 / 15.95** |
+| Leaving the pier, measured separately | 1.25 / 1.10 | 1.41 / 1.33 |
+
+- Timing varies widely. An earlier pair with load jumping from 9.4 to 50.6 took 20.10 / 14.90 before and 20.23 / 16.07 after. A lighter trial reached 9.90 / 10.48 at load 10.6. The first full-level baseline at load 34.3 took 31.39 elapsed, 11.79 of it on first draw while Metal compiled. No idle or controlled cold run, no fixed speedup claimed. The original 55 seconds did not reproduce. Returning to the street still calls the existing synchronous fill. The town RGB frames in the table's pair matched exactly. On the title the largest channel difference was 4/255, mean below 0.00009. Both builds reported the existing seven leaked texture RIDs at exit.
+- Installed public, wrote an isolated Keep slot, updated to private, reread the same slot and removed the probe. Opened via macOS `open`, matched the on-screen window to the app PID and stopped only that PID. The private build took 27.20 s on Godot's clock at load 102.5 and 21.94 s at load 40.1. A trial of asynchronous People.prepare during synchronous setup stalled on a mutex before driving and was removed. Reinstalled and opened again at load 17.7. The window was present by 1.62 s from open and Godot logged the live menu frame at 16.27 s. Screen recording access was off, so the first visible splash pixel was not timed. The private build remains installed.
+- MacBook checks passed for story runtime, sandbox host, Wheels, workshop and `play_missions.gd -- --play` (M0–M16, zero failures and no missing lines). All static workflow checks passed. No manual playthrough, template download, export, signing or upload.
