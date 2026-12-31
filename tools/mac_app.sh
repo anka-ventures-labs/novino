@@ -7,7 +7,11 @@ test -x "/Applications/Godot 4.7.2.app/Contents/MacOS/Godot"
 test -s data/town/town.json && test -s data/finish/finish.json && test -s assets/bikes/vinfast_evo200/body.glb.bin || {
     echo "Incomplete town. Run sh tools/mac.sh base first." >&2; exit 1
 }
-if [ -e "$app" ] && [ ! -f "$app/Contents/Resources/game/project.godot" ]; then
+for dir in "$HOME/novino-run" "$HOME/Applications" "$app" "$app/Contents"; do
+    [ ! -L "$dir" ] || { echo "Refusing linked directory $dir" >&2; exit 1; }
+done
+if [ -e "$app" ] && { [ ! -f "$app/Contents/Resources/game/project.godot" ] ||
+    ! grep -Fq '<string>world.atum.novino</string>' "$app/Contents/Info.plist"; }; then
     echo "Another application already has the name $app." >&2; exit 1
 fi
 if pgrep -f "Godot --path $app/Contents/Resources/game " >/dev/null; then
@@ -66,6 +70,16 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$icons" -o "$resources/Novino.icns"
 mkdir -p "$app"
-rsync -a --delete "$contents/" "$app/Contents/"
+# Keep everything the owner may have added. Only the new bundle is disposable.
+previous=""
+if [ -d "$app/Contents" ]; then
+    previous=$(mktemp -d "$HOME/novino-run/previous.XXXXXX")
+    mv "$app/Contents" "$previous/"
+    echo "Previous contents kept in $previous"
+fi
+if ! mv "$contents" "$app/Contents"; then
+    if [ -n "$previous" ]; then mv "$previous/Contents" "$app/"; fi
+    exit 1
+fi
 touch "$app"
 echo "Installed $app"

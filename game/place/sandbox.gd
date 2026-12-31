@@ -664,6 +664,7 @@ func present(dt: float) -> void:
 		main.seen_from(dt, street.camera)
 		return
 	if choice.visible:
+		layout()
 		main.seen_from(dt, main.camera)
 		return
 	if scenes.playing():

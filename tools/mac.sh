@@ -30,12 +30,30 @@ limit=${NOVINO_LIMIT:-240}
 wire="-o BatchMode=yes -o ConnectTimeout=60 -o ControlMaster=auto -o ControlPath=/tmp/novino-%C -o ControlPersist=600"
 copy() { rsync -a --delete -e "ssh $wire" "$@"; }
 
+# rsync follows links in the destination path, even with --delete. Check every
+# component before creating a directory or writing through it.
+prepare() {
+    ssh $wire "$host" "sh -s -- $*" <<'DIRS'
+set -eu
+for dir do
+    path=$dir
+    while [ "$path" != . ]; do
+        [ ! -L "$path" ] || { echo "Refusing linked directory $path" >&2; exit 1; }
+        path=$(dirname "$path")
+    done
+done
+mkdir -p "$@"
+DIRS
+}
+
 if [ "${1:-}" = base ]; then
-    ssh $wire "$host" "mkdir -p $far/base/assets $far/lanes && [ \$(df -k / | awk 'END {print \$4}') -gt 900000 ]" || { echo "Less than 0.9 GB free on the MacBook." >&2; exit 1; }
+    prepare "$far/base/assets" "$far/base/godot" "$far/lanes"
+    ssh $wire "$host" "[ \$(df -k / | awk 'END {print \$4}') -gt 900000 ]" || { echo "Less than 0.9 GB free on the MacBook." >&2; exit 1; }
     copy "$play/game/data" "$host:$far/base/"
     copy --exclude /people/players "$play/game/assets/" "$host:$far/base/assets/"
     copy "$play/game/.godot/" "$host:$far/base/godot/"
     copy "$engine/assets/walkers" "$host:$far/base/assets/"
+    prepare "$far/base/assets/people"
     copy "$engine/assets/people/players" "$host:$far/base/assets/people/"
     exit 0
 fi
@@ -44,9 +62,9 @@ what=${1:?base, sync, app, test, play or draw}
 shift
 out=""
 if [ "$what" = draw ]; then out=$1; shift; fi
+prepare "$far/lanes/$lane/addons" "$far/lanes/$lane/data" "$far/lanes/$lane/assets" "$far/lanes/$lane/.godot" "$far/lanes/$lane/out"
 if [ -z "${NOVINO_SYNCED:-}" ]; then
 python3 tools/stage_story.py >/dev/null
-ssh $wire "$host" "mkdir -p $far/lanes/$lane/addons $far/lanes/$lane/data $far/lanes/$lane/assets $far/lanes/$lane/.godot $far/lanes/$lane/out"
 copy --exclude '*.uid' game/place game/ui game/story tests game/main.gd game/main.tscn game/project.godot "$host:$far/lanes/$lane/"
 copy --exclude '*.uid' "$engine/addons/anka_world" "$host:$far/lanes/$lane/addons/"
 copy game/assets/cast "$host:$far/lanes/$lane/assets/"
@@ -64,12 +82,12 @@ humans=""
 if [ -n "${NOVINO_PRIVATE:-}" ]; then
     root=$(sh tools/play_cast.sh --root)
     if [ -f "$root/novino/people.json" ]; then
-        ssh $wire "$host" "mkdir -p $far/private-studio"
-        [ -n "${NOVINO_SYNCED:-}" ] || copy --exclude looks.json "$root/novino/" "$host:$far/private-studio/novino/"
+        prepare "$far/private-studio/novino"
+        [ -n "${NOVINO_SYNCED:-}" ] || rsync -a -e "ssh $wire" --exclude looks.json "$root/novino/" "$host:$far/private-studio/novino/"
         humans="ATUM_HUMANS=\$HOME/$far/private-studio"
     else
-        ssh $wire "$host" "mkdir -p $far/private-cast"
-        copy "$root/library/" "$host:$far/private-cast/library/"
+        prepare "$far/private-cast/library"
+        rsync -a -e "ssh $wire" "$root/library/" "$host:$far/private-cast/library/"
         humans="ATUM_HUMANS=\$HOME/$far/private-cast"
     fi
 fi
@@ -85,6 +103,7 @@ if [ "$KIND" = play ] || [ "$KIND" = draw ]; then
     lock=/tmp/novino-draw.lock
     n=0
     while ! mkdir "$lock" 2>/dev/null; do
+        [ ! -L "$lock" ] || { echo "Refusing linked lock $lock" >&2; exit 1; }
         kill -0 "$(cat $lock/pid 2>/dev/null || echo 0)" 2>/dev/null || { rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null || true; continue; }
         n=$((n + 1)); [ $n -lt 300 ] || { echo "Somebody else has been drawing for ten minutes." >&2; exit 1; }
         sleep 2
@@ -92,10 +111,9 @@ if [ "$KIND" = play ] || [ "$KIND" = draw ]; then
     echo $$ > "$lock/pid"
     trap 'rm -f "$lock/pid"; rmdir "$lock"' EXIT
 fi
-# Each run saves into its own folder, for the next one may begin before this one's pictures are fetched. Yesterday's are not kept.
+# Never reuse or sweep the output of another run, even after a failed transfer.
 if [ "$KIND" = draw ]; then
-    mkdir -p "out/$TAG"
-    find out -type f -mtime +0 -delete
+    mkdir "out/$TAG"
     export OUT="$PWD/out/$TAG"
 fi
 godot="/Applications/Godot 4.7.2.app/Contents/MacOS/Godot"
@@ -112,5 +130,9 @@ done
 wait $pid || code=$?
 exit $code
 FAR
-if [ -n "$out" ]; then mkdir -p "$out"; rsync -a -e "ssh $wire" "$host:$far/lanes/$lane/out/$$/" "$out/" && ssh $wire "$host" "find $far/lanes/$lane/out/$$ -depth -delete"; fi
+if [ -n "$out" ] && [ "$code" -eq 0 ]; then
+    mkdir -p "$out"
+    rsync -a --remove-source-files -e "ssh $wire" "$host:$far/lanes/$lane/out/$$/" "$out/"
+    ssh $wire "$host" "find $far/lanes/$lane/out/$$ -depth -type d -empty -delete"
+fi
 exit $code

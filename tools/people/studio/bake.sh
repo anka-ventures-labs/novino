@@ -11,7 +11,38 @@ set -eu
 cd "$(dirname "$0")/../../.."
 host=${NOVINO_MAC:-nm-macbook}
 far=novino-run/studio-cast
-if [ "${1:-}" = --clean ]; then ssh -o BatchMode=yes "$host" "[ ! -d $far ] || rm -r $far"; exit; fi
+# Keep a receipt outside the project. Refuse to reuse or erase a folder that
+# predates the receipt, has changed since the last bake or contains links.
+scratch() {
+    ssh -o BatchMode=yes "$host" "sh -s -- $far $1" <<'SCRATCH'
+set -eu
+dir=$1
+action=$2
+[ ! -L novino-run ] && [ ! -L "$dir" ] || { echo "Refusing linked studio folder." >&2; exit 1; }
+if [ ! -e "$dir" ]; then
+    [ "$action" != clean ] || exit 0
+    [ "$action" = begin ] || exit 1
+    mkdir -p novino-run
+    mkdir "$dir"
+    mkdir "$dir/app" "$dir/out"
+    exit 0
+fi
+cd "$dir"
+[ -z "$(find . -type l -print -quit)" ] || { echo "Link in studio folder." >&2; exit 1; }
+receipt() { find -s . -type f ! -path './.receipt' -exec cksum {} +; }
+if [ "$action" = end ]; then receipt >.receipt; exit 0; fi
+if [ ! -f .receipt ] || ! receipt | cmp -s - .receipt; then
+    echo "Unrecognised or changed $dir. Keep it for inspection." >&2
+    exit 1
+fi
+if [ "$action" = clean ]; then
+    find . -depth -delete
+    cd ..
+    rmdir studio-cast
+fi
+SCRATCH
+}
+if [ "${1:-}" = --clean ]; then scratch clean; exit; fi
 work=$1; shift
 app=$work/studio/restored/v34/app
 [ -f "$app/people25.json" ] || { echo "No studio at $app. Run tools/people/studio/restore.py first." >&2; exit 1; }
@@ -20,12 +51,14 @@ free=$(ssh -o BatchMode=yes "$host" "df -m /System/Volumes/Data | tail -1 | awk 
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
 python3 tools/people/studio/needed.py "$app" "$@" > "$list"
-ssh -o BatchMode=yes "$host" "mkdir -p $far/app $far/out"
+scratch begin
 rsync -a --files-from="$list" "$app/" "$host:$far/app/"
 rsync -a tools/people/studio/dump.gd.in "$host:$far/app/dump.gd"
-ssh -o BatchMode=yes "$host" "cd $far && G='/Applications/Godot 4.7.2.app/Contents/MacOS/Godot'
+ssh -o BatchMode=yes "$host" "cd $far || exit 1
+G='/Applications/Godot 4.7.2.app/Contents/MacOS/Godot'
 [ -f app/.godot/done ] || { nice -n 10 \"\$G\" --headless --path app --import > import.log 2>&1; touch app/.godot/done; }
 nice -n 10 \"\$G\" --headless --audio-driver Dummy --path app --script res://dump.gd -- \$PWD/out $* > dump.log 2>&1 || true; grep -E 'DUMPED|SCRIPT ERROR|Failed|ERROR' dump.log | grep -v 'motor.gdext' | sort | uniq -c | sort -rn | head -40; du -sm app; df -m /System/Volumes/Data | tail -1"
 mkdir -p "$work/dump"
 rsync -a --remove-source-files --include='*.studio' --include='*.hair' --exclude='*' "$host:$far/out/" "$work/dump/"
+scratch end
 ls -la "$work/dump"

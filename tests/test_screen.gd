@@ -89,7 +89,9 @@ func look(what: String, must := []) -> Array:
 	for i in 3:
 		game.hud._since = 1.0
 		game.hud.show_now(DT)
-		host.layout()
+		# main.gd comes here by another way while a question is open.
+		if host.choice.visible: host.present(DT)
+		else: host.layout()
 		if host.activities.route: host.activities._travel(0.0)
 		await process_frame
 	var seen := parts(root)

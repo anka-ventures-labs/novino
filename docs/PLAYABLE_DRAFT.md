@@ -56,6 +56,13 @@ cast. Neither command moves saves. Godot keeps the same `user://novino`
 slots as regular play under
 `~/Library/Application Support/Godot/app_userdata/Novino/`.
 
+Each update moves the previous bundle contents into a fresh
+`~/novino-run/previous.XXXXXX` folder and prints its path. Allow about 41 MB
+per retained version. Inspect it for local additions before removing it.
+Keep personal files out of `~/novino-run/base` and the project mirrors in
+`~/novino-run/lanes`, which sync with deletion. A failed drawing transfer
+leaves its remaining output in the lane's `out` folder.
+
 To trace opening times in milliseconds, run
 `sh tools/mac.sh play --play --middle --timing`. The first picture is a
 still from the pier. The `drawn` line marks the first live menu frame.

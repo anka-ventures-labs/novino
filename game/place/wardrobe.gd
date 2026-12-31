@@ -222,12 +222,16 @@ func dress(id: String, config := {}, nth := 0) -> Figure:
 	out.add_to_group("figures")	# speech.gd looks here for whoever says a line
 	var hairs: Array = Picture.HAIRS
 	wear(out, {"outfit": WEARS.get(id, "uniform"), "hair": hairs[nth % hairs.size()]}.merged(config, true))
+	# A partial studio can supply a borrowed head even when it has nobody for the role itself.
+	var turn := nth
+	if out.source == "studio":
+		var players := studio.players(id)
+		if not players: players = studio.players(out.face)
+		@warning_ignore("integer_division")
+		turn = nth / players.size()
 	for paint in out.paints:
 		# The heads of the public cast differ by themselves, and a named one must look the same wherever they are met.
 		var tones: Array = [1.0, 0.86, 0.94, 0.78] if not out.shape else [1.0, 0.94, 1.03, 0.90] if ALIKE.has(id) else [1.0]
-		# Where every next one is another performer, only their second round needs another tone.
-		@warning_ignore("integer_division")
-		var turn := nth if out.source != "studio" else nth / studio.players(id).size()
 		paint.set_shader_parameter("tone", tones[turn % tones.size()])
 		paint.set_shader_parameter("number", float(nth % 2))
 	return out

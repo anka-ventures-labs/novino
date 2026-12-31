@@ -150,6 +150,13 @@ func outfits() -> void:
 		who.free()
 	cast_clothes(public)
 	plain_player.free()
+	# A small studio can supply the boy's head without having anybody cast as a student.
+	var partial := Wardrobe.new()
+	if partial.studio and partial.studio.people.has("p034"):
+		partial.studio.people = {"p034": true}
+		var boy := partial.dress("student", {}, 1)
+		check(boy != null and boy.source == "studio", "a student can borrow the only available VinUni performer")
+		if boy: boy.free()
 
 
 # What the menu can choose has to change the shapes, on the same person and the same bones.
