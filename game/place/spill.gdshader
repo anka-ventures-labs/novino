@@ -20,7 +20,7 @@ void vertex() {
 	float share = pane ? anka_front_lit * lit * texelFetch(anka_front_paint, ivec2(15, palette), 0).r : max(anka_front_lit * lit, 0.0) + step(0.02, anka_front_lit) * 0.6;
 	if (pane && lit > 1.35) share = max(share, anka_front_trading);
 	bool on = anka_dice(vec2(seed * 613.0, seed * 271.0 + 1.0)) < share && (pane || anka_dice(vec2(seed * 431.0, 6.0)) < anka_front_open);
-	int said = anka_front_word_rows > 0.0 ? anka_front_trade[min(anka_row(seed), 47)] : -1;
+	int said = anka_front_word_rows > 0.0 ? anka_front_trade[min(anka_row(seed), anka_front_trade.length() - 1)] : -1;
 	wide = length(MODEL_MATRIX[0].xyz);
 	VERTEX.z *= REACH;
 	lie = vec2(VERTEX.x * wide, VERTEX.z * length(MODEL_MATRIX[2].xyz));

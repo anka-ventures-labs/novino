@@ -41,7 +41,7 @@ func setup(to: Node) -> void:
 	var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/finish.json"))
 	# What this place says of the night counts at once, without dressing the whole town again.
 	finish.how.night.merge(said.over.night, true)
-	# So do the names of the shops. The engine takes the first 48 of them (fronts.gd, signs()).
+	# So do the names of the shops. The engine takes 96 at the most (fronts/boards.gd, MOST).
 	finish.how.walls.signs = said.over.walls.signs
 	# So do the finishes of the ground, and how the parts of fronts are built. Which part stands where is baked.
 	_over(finish.how.ground.rows, said.over.ground.rows)

@@ -31,7 +31,8 @@ The last column says which are being worked on and what the others wait for. The
 
 | Fault | Belongs to | Waits on |
 |---|---|---|
-| Five to eight slow seconds at the S1 plaza right after the title (about 44 ms a picture and not 25), once in a game. Cause found by picture pass five: the engine's `fleet.gd` reads the finer forms of all makes of car at the start | OR-14 | Even start, running. The change is made in our local copy of the engine, which the app already runs on. Only publishing it needs the owner's answer (OR-02) |
+| Five to eight slow seconds at the S1 plaza right after the title, once in a game | OR-14 | Mended by the even start lane in our local engine (`bf10d98d`): built, not live. Waits for the review of this batch. One picture of about a tenth of a second is left, a second after the start |
+| Tables, parasols and carts before shops were placed with an older list of 30 names, so a pharmacy can have café tables before it | OR-14 | Not started. The town has to be dressed again with the 90 names |
 | Fence bars break up in motion; lawns are a drawn surface from about 9 m on and too yellow under street lamps at night; leaves close to the eye are flat cards; no spray behind wheels; no lamp streaks on `full` | OR-14 | Picture pass seven, running. Two trials to mend the fence changed next to nothing. The other faults of this row (paving in the lawn, red streaks, dots in the wet road, dry pavements) are mended by picture pass six: built, not live |
 | The place of a rival is worked out twice in a frame while a counter cue shows (`arena.gd`, review note P2, no effect in play shown) | OR-03 | The same |
 | The menu's small drawing of the haircut `crop` still shows the older, shorter cut | OR-15 | Mended by living people two: built, not live. Waits for the review of this batch |
@@ -39,5 +40,5 @@ The last column says which are being worked on and what the others wait for. The
 | Seen from 22 m, the clothes of somebody who becomes a figure change their cut a little; eating and drinking at tables never end; people behind shop windows and on scooters have no faces | OR-14 | Not started. After this batch |
 | Under the canopy of Vincom at night the lamps shine, but the ground and the people below stay nearly dark | OR-14 | Picture pass seven, running |
 | Linh's hair stands off the back when sitting bent forward, and kinks at the nape when the head bows | OR-15 | Mended by living people two: built, not live. Waits for the review of this batch. Single strands can still go through the collar in a fall |
-| 42 of Neon's 60 new shop names cannot be shown, because the engine holds 48 | OR-14 | Even start, running (the limit is raised in our local copy of the engine) |
+| 42 of Neon's 60 new shop names could not be shown, because the engine held 48, and some accents were missing on the boards | OR-14 | Mended by the even start lane in our local engine (`bf10d98d`): all 90 names hang in the town with whole accents. Built, not live. Waits for the review of this batch |
 | Closing `Novino.app` from its own menu was not tried on the newest version | OR-07 | The next update of the app |
