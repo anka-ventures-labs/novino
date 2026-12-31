@@ -185,9 +185,11 @@
    "palettes": {
     "vinschool": {"age": 0.3, "from": "a school of some years, with faint streaks of rain: estimate"}
    },
-   "weather": 0.7,
+   "weather": 1.1,
+   "years": 0.25,
+   "years_from": "The film of 2023 shows the white fronts four years old. The game plays some years on, and each monsoon leaves more under sills, at feet and on blank walls. By eye: subtle from the road",
    "bills": 0.0,
-   "from": "Newone - first blue VinFast VF 9 Plus 6 seats 02, 03, 04 (27 March 2023): white fronts four years old, faint grey under sills, no bills, no mended render. One estate, painted alike: tins differ by 3 percent, estimate",
+   "from": "Newone - first blue VinFast VF 9 Plus 6 seats 02, 03, 04 (27 March 2023): white fronts four years old, faint grey under sills, no bills, no mended render then. One estate, painted alike: tins differ by 3 percent, estimate",
    "across": {
     "far": 28.5,
     "high": 11.2,
@@ -763,7 +765,7 @@
     "hue": 0.004,
     "age": 0.1
    },
-   "mended": 0.0
+   "mended": 0.45
   },
   "things": {
    "stakes": {
