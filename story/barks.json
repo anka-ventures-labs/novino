@@ -24,6 +24,18 @@
     "busted_office": [
       { "en": "Chú Hùng: 'Sit down, drink some water, pay the flowerpot fine, and get back to class before I actually call your mom.'", "vi": "Chú Hùng: 'Ngồi xuống uống cốc nước, nộp tiền đền chậu hoa rồi về lớp ngay trước khi chú bấm số mẹ cháu thật đấy.'" },
       { "en": "Cô Lan: 'Twenty minutes wiping the whiteboard, {player}. And stay away from the drop-off cones.'", "vi": "Cô Lan: 'Lau sạch cái bảng hai mươi phút cho cô, {player}. Và tránh xa mấy cái cọc tiêu ngoài cổng ra.'" }
+    ],
+    "talked_over_player": [
+      { "en": "My fault, Uncle — got carried away. I'll keep it quiet now.", "vi": "Cháu xin lỗi chú, nãy hơi nóng. Từ giờ cháu đi đứng đàng hoàng ạ." },
+      { "en": "Sorry, Uncle — didn't mean to cut the grass. Back on the path now.", "vi": "Cháu xin lỗi chú, lỡ cắt qua cỏ. Cháu dắt ra mặt đường ngay ạ." },
+      { "en": "My bad, Uncle. Heading straight back to S1, no more trouble.", "vi": "Lỗi cháu chú ơi. Cháu về thẳng tòa S1 ngay, không quậy nữa đâu ạ." },
+      { "en": "You're right, Uncle, I went too fast. Nobody's hurt — my bad.", "vi": "Chú nói phải, cháu đi hơi ẩu. May không va ai — cháu nhớ rồi ạ." }
+    ],
+    "talked_over_guard": [
+      { "en": "Good that you owned up. Keep it calm here — warning only.", "vi": "Biết nhận lỗi là tốt. Giữ trật tự quanh đây nhé — chú nhắc nhở thôi." },
+      { "en": "Alright. Watch the flowerbeds — Chú Hùng won't go this easy.", "vi": "Được rồi. Tránh mấy bồn hoa ra — chú Hùng tới là không nhẹ tay đâu." },
+      { "en": "Go on then. Graduation's soon — stay out of my logbook.", "vi": "Ừ, về đi. Sắp lễ trưởng thành rồi — đừng để chú phải ghi sổ nhé." },
+      { "en": "Fair enough, kid. Just a warning — don't make me blow this whistle.", "vi": "Biết điều đấy. Chú bỏ qua — đừng để chú phải thổi còi lần nữa." }
     ]
   },
   "combat_barks": {
@@ -97,6 +109,13 @@
         "en": "Hold still — I'm getting this exact guilty face on 35mm. Best frame all week.",
         "vi": "Đứng yên nào — tớ chụp đúng cái bản mặt chột dạ này lên phim 35mm. Khung hình đẹp nhất tuần luôn."
       }
+    ]
+  },
+  "chu_tam_workshop": {
+    "new_look": [
+      { "en": "Fresh coat's dry. Hùng's patrol won't recognize it for a week.", "vi": "Sơn khô rồi đấy. Tổ chú Hùng nhìn cả tuần cũng chẳng nhận ra." },
+      { "en": "Sharp look, kid. Try not to scrape it on a Sapphire curb today.", "vi": "Trông bảnh đấy cháu. Hôm nay cố đừng cạ vào vỉa hè Sapphire nhé." },
+      { "en": "Clean work. Best-looking Evo in the whole Old Village alley.", "vi": "Gọn mắt lắm. Con Evo đẹp nhất cả con ngõ làng cũ này luôn." }
     ]
   }
 }

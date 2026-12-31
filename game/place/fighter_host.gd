@@ -98,6 +98,8 @@ var loose: Array[RigidBody3D] = []
 var ai := true
 ## World direction the player wants to go, up to a length of 1.
 var wish := Vector3.ZERO
+## How much harder than others the player hits with what they hold.
+var impact := 1.0
 var tally := {"blows": 0, "surrenders": 0, "deaths": 0, "falls": 0}
 var history: Array[Dictionary] = []
 
@@ -772,6 +774,7 @@ func _take() -> void:
 func landed(blow: Dictionary, form: String, on: Node3D) -> void:
 	var who := on as Fighter
 	if not who or who.beaten: return
+	if impact != 1.0 and blow.by == player and player.prop: blow = blow.merged({"energy": blow.energy * impact, "push": blow.push * impact}, true)
 	tally.blows += 1
 	history.append({"form": form, "on": who, "by": blow.by, "at": now(), "kind": blow.kind, "energy": blow.energy})
 	who.wind -= blow.energy
@@ -826,19 +829,20 @@ func _surrendered(who: Fighter) -> void:
 		return
 	tally.surrenders += 1
 	if turns.active != null and is_same(turns.active.actor, who): _parried()
-	if who.role == "chu_tam": say("chu_tam_sparring", style, "chu_tam")
-	else: say("combat_barks", "rival_knockout", who.role)
+	if who.role == "chu_tam": say("chu_tam_sparring", style, "chu_tam", who.figure)
+	else: say("combat_barks", "rival_knockout", who.role, who.figure)
 	beaten.emit(who)
 
 
 ## The next line of a group of story/barks.json, in turn, so that nobody says the same twice running.
-func say(group: String, kind: String, who := "") -> Dictionary:
+## `from` is the very person where several share a role.
+func say(group: String, kind: String, who := "", from: Node3D = null) -> Dictionary:
 	var lines: Array = _barks.get(group, {}).get(kind, [])
 	if lines.is_empty(): return {}
 	var n: int = _said.get(kind, 0)
 	_said[kind] = n + 1
 	var line: Dictionary = lines[n % lines.size()].merged({"who": who})
-	hud.bark(line)
+	hud.bark(line.merged({"from": from}) if from else line)
 	return line
 
 

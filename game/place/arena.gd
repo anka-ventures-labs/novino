@@ -436,7 +436,9 @@ func _process(dt: float) -> void:
 	if not host or not host.player: return
 	var real := dt / maxf(Engine.time_scale, 0.01)
 	_look(real)
-	_breath.size.x = 286.0 * clampf(host.player.wind / host.player.full, 0.0, 1.0)
+	# Whoever has more breath than others has a longer bar.
+	_breath.get_parent().custom_minimum_size.x = 286.0 * host.player.full / Host.PLAYER_WIND
+	_breath.size.x = 286.0 * clampf(host.player.wind, 0.0, host.player.full) / Host.PLAYER_WIND
 	_breath.color = Kit.TEAL if host.player.wind > 35.0 else Kit.RED
 	_strip.visible = hud.visible and state == "fight"
 	if _voices: _voices.listener = camera.global_position

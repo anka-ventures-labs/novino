@@ -221,6 +221,16 @@ func bark(line: Dictionary, seconds := 0.0, vars := {}) -> void:
 	_draw_spoken()
 
 
+## What stands there now, for whoever moves a mouth to it: the line, the text as it is shown, for how many seconds this page of it stays and since when it is
+## there. Empty when nothing is said.
+func speaks() -> Dictionary:
+	if _lines.is_empty() or _pages.is_empty(): return {}
+	var now: Dictionary = _lines[0]
+	var long: float = now.seconds / _pages.size()
+	var page := mini(int(_said / long), _pages.size() - 1)
+	return {"line": now, "page": page, "text": _pages[page], "seconds": long, "since": _said - page * long}
+
+
 func hush() -> void:
 	_lines.clear()
 	_said = 0.0

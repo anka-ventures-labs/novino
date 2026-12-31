@@ -1,11 +1,14 @@
 extends SceneTree
 ## Draws the cast one by one in the town's own light, without the town.
 ##   sh tools/mac.sh draw OUT tests/look_people.gd -- [--ids player,linh] [--shots face,side,full] [--at day,night] [--moods smile,angry|all] [--talk 12] [--tag before] [--size 960x1080] [--walkers]
+## --line dialogues_act1/scenes/open_eighteen/8/vi [--step 0.1] [--seconds 6] draws somebody who says that line of the story, and prints what is said in each picture.
 ## The camera is that of a cutscene: 30 degrees across the face at 1.5 m, 34 degrees for the whole figure.
 
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Main := preload("res://main.gd")
+const Words := preload("res://place/people/words.gd")
+const Scenes := preload("res://place/scenes.gd")
 const HOURS := {"day": 15.2, "dusk": 17.0, "night": 21.0, "noon": 11.5}
 
 var args := OS.get_cmdline_user_args()
@@ -127,11 +130,41 @@ func run() -> void:
 						for i in 2: await process_frame
 						await RenderingServer.frame_post_draw
 						view.get_texture().get_image().save_jpg(out.path_join("%s_talk%02d.jpg" % [name, k]), 0.93)
+					if args.has("--line"): await _says(who, view, out.path_join(name), mood)
 		who.free()
 	print("LOOK PEOPLE OK ", ids.size())
 	Wardrobe.forget()
 	main.free()
 	quit()
+
+
+# Sixty steps a second as in the game, and a picture every --step.
+func _says(who, view: SubViewport, file: String, mood: String) -> void:
+	var path := said("line", "").split("/")
+	var row = JSON.parse_string(FileAccess.get_file_as_string("res://story/%s.json" % path[0]))
+	for part in path.slice(1, -1): row = row[int(part)] if row is Array else row[part]
+	var language := path[-1]
+	var text: String = row[language].replace("{player}", "Phong")
+	var line := Words.line(text, language, Scenes.reading(row))
+	print("SAYS %s\t%.2f\t%s" % [language, line.ends, text])
+	who.says = line
+	if mood: who.mood(mood)
+	var step := float(said("step", "0.1"))
+	var k := 0
+	for i in int(minf(line.ends + 0.3, float(said("seconds", "99"))) * 60.0):
+		line.at(i / 60.0)
+		who.life._now += 1.0 / 60
+		who.life._express(1.0 / 60, who.life._talks())
+		if i / 60.0 < k * step: continue
+		for n in 2: await process_frame
+		await RenderingServer.frame_post_draw
+		var here := ""
+		for word in line.words: if word[1] <= i / 60.0 and word[2] > i / 60.0: here = word[0]
+		var name := "%s_%s%03d.jpg" % [file, language, k]
+		view.get_texture().get_image().save_jpg(name, 0.93)
+		print("PICTURE %s\t%.2f\t%s\t%s" % [name.get_file(), i / 60.0, here if here else "·", " ".join(range(6).map(func(j): return "%.2f" % line.mouth[j]))])
+		k += 1
+	who.says = null
 
 
 func _aim(camera: Camera3D, from: Vector3, to: Vector3, fov: float) -> void:

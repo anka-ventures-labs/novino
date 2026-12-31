@@ -21,7 +21,9 @@ and the jaw. The player's bones also rest in the same places. The other nineteen
 | --- | --- |
 | `game/place/people/stock.gd` | Reads meshes and pictures once and shares them. Everybody has materials of their own |
 | `game/place/people/build.gd` | Who is tall, round, lean or strong, and where their bones lie because of it |
-| `game/place/people/life.gd` | Blinks, moves the eyes, shows a mood, and forms syllables while the figure's parent is `talking`, as `actor.gd` says |
+| `game/place/people/life.gd` | Blinks, moves the eyes, shows a mood, and moves the mouth to the line that the figure `says` |
+| `game/place/people/words.gd` | Turns a line, Vietnamese or English, into timed shapes of a mouth. Pure, without a node |
+| `game/place/speech.gd` | Finds whoever says the line on the screen and gives it to them |
 | `game/place/people/skin.gdshader` | Skin, lips, pores and eyes |
 | `game/place/people/hair.gdshader`, `hair_far.gdshader` | Hair, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
 | `game/place/people/cloth.gdshader` | Clothes, shoes and hands, with one of thirteen weaves for each part, prints, seams and hems |
@@ -46,6 +48,11 @@ actor.mood("smile", 0.0, 0.6)    # weaker
 
 A figure without an actor has the same call: `figure.mood(...)`. Moods blend into each other. A figure from another source ignores them.
 
+Skin creases where a mood pushes it together: lines over a raised brow (each side on its own), two between knit brows, crow's feet and a line under narrowed eyes, the fold from the nose to the
+mouth, and one below corners that are pulled down. `creases()` in `skin.gdshader` draws them as slopes and a little shade, `_crease()` in `life.gd` sets how much from the shapes that show at
+that moment. There is no picture behind them, so they take no memory, and a face at rest skips them. Whoever has grey hair has deeper ones (`lined`). When a crease gets thinner than a pixel,
+it fades.
+
 In a cutscene a mood is one more beat of a shot in `game/data/novino/staging.json`: `[second, "mood", who, mood]`, with an optional strength from 0 to 1 at the end. All 28 shots have
 some. Every shot begins neutral, and a beat at second 0 is there from the first picture. If a shot has no `mood` beat at all, its speakers get a weak mood that is guessed from the
 punctuation of their line (`tone` in `scenes.gd`).
@@ -53,8 +60,35 @@ punctuation of their line (`tone` in `scenes.gd`).
 In a fight nobody has to ask (`fighter_host.gd`). Fighters look cross, and whoever is hit flinches for 0.7 s. The beaten look hurt and then tired. The player smiles when nobody is left
 standing, and rivals look smug when the player is beaten.
 
-A mood is a mix of seventeen shapes of the face, written down in `MOODS` in `life.gd`. While somebody talks, `GIVES_WAY` says how much of the mood stays in the mouth. The syllables go by
-at about five a second, with breaths between them. They are not the syllables of the very words.
+A mood is a mix of seventeen shapes of the face, written down in `MOODS` in `life.gd`. While somebody talks, `GIVES_WAY` says how much of the mood stays in the mouth. Lips that
+close on m, b or p close on a grinning face too.
+
+## Talking
+
+There is no recorded speech. The mouth follows the text on the screen, in the language that is shown. [These strips](pictures/people/words.jpg) show one line in both, a tenth of a second apart.
+
+- **What is read.** `words.gd` turns words into syllables and syllables into sounds. A Vietnamese word is one syllable, and its letters say how it sounds. English is read by rules, and `EXTRA`
+  lists the words that break them. Numbers, times and names such as `500k`, `S1.02`, `7:22` and `BQL` are read as somebody would say them. `SOUNDS` says how lips and jaw stand for each sound,
+  in six of the seventeen shapes: `open`, `oh`, `eh`, `ff`, `shut` and `teeth`. Sounds that look alike are one, so b, m and p are all `M`.
+- **How fast.** About 4.7 syllables a second in Vietnamese and 5 in English, with a pause at each mark. Only a line with too little time is said faster. When it is said, mouth and hands rest, however
+  long the words stay there.
+- **Who.** `speech.gd` looks at `hud.speaks()` in every frame. In a scene the speaker is `scenes.talker()`, elsewhere the nearest visible figure whose id is the line's `who`. Where several share a role,
+  a line can name one: `hud.bark({"who": "haiau_rider", "from": figure, "en": …, "vi": …})`. Nothing else has to be called. A new line that goes through `hud.say` or `hud.bark` moves a mouth.
+- **When it stops.** The subtitle is the clock. A skip, the next line, a menu, a card or a paused fight stops the mouth, and a change of language goes on in the other one.
+- **Beside the mouth.** At most one word of a sentence lifts the brows, most often in a question, and some statements have a small nod (1.5 to 3 degrees). The same line always looks the same.
+- An actor who is `talking` without a line shapes syllables of no language, as before.
+
+To see how every word of the story is read, and to draw somebody who says a line:
+
+```sh
+sh tools/mac.sh test tests/test_words.gd -- --read
+sh tools/mac.sh draw OUT tests/look_people.gd -- --public --ids linh --shots near --at day --line dialogues_acts2_to_4/scenes/m6_chi_bat/0/vi --step 0.1
+```
+
+`tests/test_words.gd` reads the whole story in both languages. `tests/test_speech.gd` checks who speaks and when they stop.
+
+The inside of a mouth was blue because it mirrored the sky. `skin.gdshader` keeps the sky and most of the sun out of it. Where its lining has gaps, the inside of the head is drawn dark instead of the
+street behind it. [Here](pictures/people/mouths.jpg) it is by day and by night.
 
 ## Builds
 
@@ -64,7 +98,8 @@ breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are
 - No bone is scaled. Joints move, and the skin of clothes, neck and hair is bound to them through a stretch. Hands, shoes and head keep their size, so grips and soles still fit.
 - The player keeps the plain body, because the camera, the scooter and the fights were set for it.
 - All builds of one sex share the fight clips of its plain body. `footwork.gd` sets their hips as high as their legs are long. Teaching the clips anew would take 355 ms and 10 MB a build.
-- After a change, run `test_actor.gd` with and without `-- --fight`. `-- --rig nam` (or several ids, or `all`) walks, climbs and sits with these people instead of the usual two.
+- After a change, run `test_actor.gd` with and without `-- --fight`. `-- --rig nam` (or several ids) walks, climbs and sits with these people only. Without it all twenty are
+  measured; `-- --part 1/4` to `4/4` split that into parts of less than a minute.
 
 ## Where they come from
 
@@ -97,6 +132,11 @@ python3 tools/people/hair.py $work $art linh            # always after the head 
 ```
 
 Two short ways save time. `faces.py $work $art bare linh` makes only the shapes and leaves the pictures alone. `hair.py $work $art bald linh` packs only the head, with its lashes and brows.
+A folder with `fbx`, `tex` and `tree.json` of `fetch.py` is enough to begin with: `faces.py ... bare` puts into it what `hair.py` needs.
+
+Two rules keep the outline of hair clean. A strip that lies on the head all along is laid with `close=True`, and the shader then never shows its inside: beyond the horizon of the head the insides
+of strips were what made the outline of tied-back hair blocky. And a strip must not be as wide as it is long, or it looks like a scale. Any change in how many strips a style begins with moves all
+later ones, because they share one row of chance, so look at everybody who wears it.
 
 To change somebody, edit their line in `PEOPLE` (`faces.py`) or their style in `MEN` and `WOMEN` (`hair.py`), run the last two commands for them, and look at the result:
 
@@ -180,8 +220,12 @@ takes longer than the same frame without people. The first column is from the ca
 | Crowd, twenty people at 15 m | 2.0 ms | 0.10 ms | 0.19 ms |
 | Crowd, twenty people at 40 m | 0.9 ms | 0.05 ms | 0.07 ms |
 
-All twenty at once hold 542 MB on the graphics card: 431 for pictures, 90 for shapes, the rest for smaller things. The first pass had reckoned with about 480 MB and never measured it.
+All twenty at once hold 472 MB on the graphics card: 358 for pictures, 96 for shapes, the rest for smaller things. It was 542 MB until the gloss of each relief became a small picture of its
+own: a graphics card has no format for three values and kept a fourth byte for nothing (`_small` in `stock.gd`). The gloss at half its size differs by 1 in 100, the relief itself by nothing.
 The shapes of the face are about 34 MB of it by calculation. A scene with five people uses roughly a quarter.
+
+Somebody who speaks near by costs the processor about 0.02 to 0.03 ms a frame, where a silent face costs 0.01 ms. Reading a new line takes 0.2 to 0.4 ms once. Drawing the inside of heads costs
+about 0.3 ms in a close-up and nothing that could be told from noise farther away.
 
 Dressing all twenty for the first time takes 1.3 s, or 2.9 s on a busy machine, because their files are read then. Once the files are in memory it takes 8 ms for all twenty. The first fighter
 of each build costs 12 ms more. A scene or a fight should therefore call `wardrobe.expect(ids)` a few seconds before new people appear, which reads the files beside the game.
@@ -195,15 +239,14 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 
 ## What is not good enough yet
 
-- An expression brings no wrinkles. The shape of the face moves, but its picture stays the same. One shared picture of creases, faded in by the mood, would be the next step.
-- A talking mouth does not follow the words.
+- A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
+- Lines of the plain walkers of the town (owners of cars, passers-by) and voices on the radio move no mouth, because those people have none or are not there.
+- The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth does not move by itself. Its folds are part of its shape and picture.
-- From less than about half a metre, the strips that hair is made of can be told apart. Hair that is tied back (`linh`, `co_lan`) has a blocky outline, and the hair edge of `chu_tam` and
-  `chu_hung` is speckled.
+- From less than about half a metre, the strips that hair is made of can be told apart. The side of `khanh` shows pale flecks where wide short strips catch the sun, and a few strands of
+  `co_lan` and `trang` lie across the top of the ear.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
 - The girls' tie lies over the collar like a ribbon.
-- `test_actor.gd -- --rig all` asks more than the usual run, which passes, and still fails in 22 places. On stairs the feet of `duc`, `varsity_jock` and `vinuni_bro` slide up to 28 mm where
-  20 are allowed. With the plain body it was about 10, so that is a price of the builds. `khanh`, `long`, `vinuni_bro` and `villa_prefect` slide up to 22 mm across a slope. Leather soles go up
-  to 13 mm into the ground, in a run or on stairs, where 10 are allowed, and `co_lan` walks about 1 mm too high.
+- All twenty people pass `test_actor.gd` with their feet, on stairs and slopes too. What is still not perfect at other speeds than those of the test is written down in `docs/MOTION.md`.
 - Pictures are kept uncompressed on the graphics card, because an exported Godot cannot compress them.
 - Faces can be read at night away from lamps, because the shaders add a faint light at the lens (`LENS_LIGHT` in `light.gdshaderinc`). It is flat, and no substitute for real light there.

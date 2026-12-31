@@ -14,6 +14,7 @@ const WEAVES := 13
 
 static var _facts := {}
 static var _meshes := {}
+const GLOSS := " gloss"
 static var _pictures := {}
 static var _skins := {}
 static var _rigs := {}
@@ -187,12 +188,23 @@ static func paint(kind: String, pictures: Dictionary) -> ShaderMaterial:
 	out.shader = SHADERS[kind]
 	out.set_shader_parameter("dots", _chance())
 	if not kind.begins_with("hair"): out.set_shader_parameter("weave", _weave())
-	for key: String in pictures: out.set_shader_parameter(key, picture(pictures[key]))
+	for key: String in pictures: put(out, key, pictures[key])
 	return out
 
 
+## Gives a material one of its pictures. A relief brings its gloss along.
+static func put(paint_: ShaderMaterial, key: String, name: String) -> void:
+	paint_.set_shader_parameter(key, picture(name))
+	if key == "relief": paint_.set_shader_parameter("gloss", _pictures[name + GLOSS])
+
+
 static func picture(name: String) -> Texture2D:
-	if not _pictures.has(name): _pictures[name] = ImageTexture.create_from_image(_fetched(name) if _early.has(name) else _small(name))
+	if not _pictures.has(name):
+		var one: Image = _fetched(name) if _early.has(name) else _small(name)
+		if one.has_meta("gloss"):
+			_pictures[name + GLOSS] = ImageTexture.create_from_image(one.get_meta("gloss"))
+			one.remove_meta("gloss")
+		_pictures[name] = ImageTexture.create_from_image(one)
 	return _pictures[name]
 
 
@@ -217,10 +229,22 @@ static func _fetched(key: String) -> Variant:
 	return got
 
 
-# Ready for the graphics card. The picture of a garment says only two things about a point, so it needs half of the memory.
+# Ready for the graphics card, which has no format for three values and would keep a fourth byte for nothing. The picture of a garment says only two things
+# about a point. A relief says three, and the third, the gloss, becomes a picture of its own at half the size: that changes it by one part in a hundred.
 static func _small(name: String) -> Image:
 	var image := _image(name)
-	if has(name): image.convert(Image.FORMAT_RG8)
+	if name.ends_with("_relief"):
+		image.convert(Image.FORMAT_RGB8)
+		# Every third byte: a row of bytes three times as long, moved by one, and of each three the engine keeps the middle one.
+		var size := image.get_size()
+		var bytes := image.get_data().slice(1)
+		bytes.append(0)
+		var gloss := Image.create_from_data(size.x * 3, size.y, false, Image.FORMAT_R8, bytes)
+		gloss.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
+		gloss.shrink_x2()
+		gloss.generate_mipmaps()
+		image.set_meta("gloss", gloss)
+	if has(name) or name.ends_with("_relief"): image.convert(Image.FORMAT_RG8)
 	image.generate_mipmaps()
 	return image
 

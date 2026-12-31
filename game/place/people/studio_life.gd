@@ -5,8 +5,8 @@ extends "life.gd"
 var _lid := [-1, -1, -1]
 
 
-func setup(skeleton: Skeleton3D, eyes: Array, lifted: Vector3, faces: Array, own: int) -> void:
-	super(skeleton, eyes, lifted, faces, own)
+func setup(skeleton: Skeleton3D, eyes: Array, lifted: Vector3, faces: Array, own: int, _paint: ShaderMaterial = null) -> void:
+	super(skeleton, eyes, lifted, faces, own)	# without the paint: the creases of skin.gdshader are drawn for the sheet of the public heads
 	for i in 3: _lid[i] = _names.find(["lid_half", "lid", "wide"][i])
 
 

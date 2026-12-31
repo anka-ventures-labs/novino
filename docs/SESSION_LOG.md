@@ -314,7 +314,118 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - The first scene with it crashed: `actor.gd` held on to a face that the engine had exchanged with the clothes. It now looks for the face again whenever a person has been dressed.
 - **Correction, 20:50.** This entry first said that few private people suit the story. That was judged from the ten looks of the prebuilt library alone, and the owner corrected it. The studio branches (`studio/restore-v32` to `studio/street-v36` of the private asset repository) hold 110 performers, 41 of them Asian by their written briefs. Seen on the studio's own contact sheets, many suit our roles well.
 - The ten-look library has no uniforms and none of our nine expressions, so it stays a stopgap. The way forward is Veil's converter (`tools/workshop/cast32` there), which turns a performer into head, eyes, neck and hands on a game skeleton while the game keeps its own clothes. The estimate of one to two weeks for a converter did not take that into account and is withdrawn.
-- The two pictures scenes that had crashed (`act1_start`, `act3_start`) now draw with the private library, without an error.
+- The lane *Studio cast* (Claude Opus) started at 20:45. It adapts Veil's converter, beginning with Phong and Linh from end to end, then the other eleven, then the crowd. The conversion runs on the MacBook in small groups, because only 1.7 GB are free there.
+- The two picture scenes that had crashed (`act1_start`, `act3_start`) now draw with the private library, without an error.
+
+### Planted feet for the whole cast (2026-12-31, Opus 5.6)
+- `test_actor.gd` failed in 22 rows since people have builds, and the builds were not the cause but the shoes and four faults of `feet.gd`. No limit was changed, and nobody is treated by name.
+  - The sole was a line from heel to ball to tip. Leather soles, sneakers and high heels touch elsewhere: at the outer edge beside the toe joint (toes 10 to 13 mm in the ground), or not at the back of the heel (Cô Lan stood 11 mm high). `feet.gd` now reads the real sole of each pair and holds the very point that touches.
+  - On a side slope the shoe stopped leaning whenever its ball was within 2 mm of the height of the body, and jumped 24 mm in one picture.
+  - A swinging shoe looked only at its tip, and its middle scraped along the next stair (27 mm).
+  - On the way down the heel cleared the edge last of all. Then the foot fell a whole stair and the hips 16 cm in one picture. The foot now goes out first and comes down after that.
+- Also found: a walk that began in the middle of a swing lifted the shoe to the height of a stair at once, toes of high heels were bent up for good, and after a cut the feet were set down out of half a step.
+- `test_actor.gd` measures all twenty people now, in four parts of 40 to 50 s (`-- --part 1/4`). `docs/MOTION.md` has the commands and the numbers. `look_actor.gd -- --only shoes` draws a run, stairs and a side slope at the height of the shoes.
+- Checked on the MacBook: `test_actor` parts 1 to 4 and `--fight`, `test_guards`, `test_story_runtime`, `test_arena -- --only outfits,menu,flags`, `test_sandbox_host -- --spar --court --finish`.
+
+### Two shots mended (2026-12-31, Opus 5.6)
+- `act2_start/scooter_crescent_roll`: Nam stood nearest to the path of the camera and slid out of the picture on the left while he spoke. He and Phong now stand two steps further in, side by side,
+  and stay in the picture from first to last. Where a head falls was worked out along the whole path of the camera first.
+- `busted_bql/bql_desk_lecture`: the stage lies in the shade of a tower, and the shot had no light of its own because it plays by day. Phong and Chief Hùng also swapped depth, so that both faces
+  are turned to the camera. A shot can bring a reflector now (`"key"` in `staging.json`, see `docs/CUTSCENES.md`). Nothing under `story/` was touched.
+- Looked at: both scenes with `look_scenes.gd -- --play --middle --scenes act2_start,busted_bql`.
+
+### Creases that come with a mood, and less memory (2026-12-31, Opus 5.6)
+- `skin.gdshader` draws creases at the brow, the eyes and the mouth from the same weights that move the face (`life.gd`). They need no picture. See `docs/PEOPLE.md`.
+- The twenty hold 466 MB instead of 542 (`tests/time_people.gd`), because the gloss of the 34 relief pictures is kept apart at half its size. A first try took the wrong byte of three and made all skin
+  shine; the engine keeps the middle one of three when it shrinks to the nearest. Checked against the file at 500 points: no difference beyond rounding.
+- A neutral face looks the same as before. Looked at: all nine moods of `chi`, `nam` and `chu_hung` at 1.5 m.
+
+### Hair without corners and specks (2026-12-31, Opus 5.6)
+- The blocky outline of tied-back hair (`co_lan`, `trang`, `linh`) was made of strips beyond the horizon of the head that were seen from their inside. A trial that painted insides red showed it.
+  Hair that lies on the head shows only its outside now (`close` in `tools/people/hair.py`, the sign of the tangent in the file), the strips are half as wide and lie flat, and some loose hairs stand off.
+- The specks of `chu_tam` and `chu_hung` had three causes. The short hair of the sides was strips of 8.5 mm by 10 mm, which look like scales. Whether a strip was grey was decided once for the whole
+  strip, so black ones stayed in white hair. And Godot turns the normal of a surface that is seen from behind, so tufts on the far side took their light from the ground and went black.
+- Clipped hair begins thinner as well as sparser, and hairs thinner than a pixel show their share of grey instead of dashes.
+- Tried and dropped: fading strips that are seen from their edge (the outline broke up), and narrow strips for sides of middle length (it moved the locks over the brow of `khanh` and `haiau_rider`).
+- Rebuilt: all hair but that of `my`, `chi`, `student` and `adult_resident`. The tool gave the old files bit by bit before it was changed. The twenty hold 472 MB, 70 less than this morning.
+
+### What planted feet cost (2026-12-31, Opus 5.6)
+- `test_guards` missed its time budget once on the busy MacBook. The old code did so too under the same load, but a comparison in one process showed that the new feet were indeed up to 55 % dearer.
+  Most of that was asking for the height of the floor. A shoe that stands now remembers the ground round its ball, and a shoe in the air asks only for points that could be in the floor.
+- One step of a guard over the ground of the town, old / first version / now: standing 235 / 298 / 233 µs, walking 338 / 526 / 398 µs, running 400 / 534 / 430 µs.
+- `look_actor.gd -- --only fight` draws faces in a fight from near by as well (`fight_faces.jpg`).
+
+### State at the end (31 December 2026)
+
+- `docs/pictures/people/faces.jpg` and `moods.jpg` are drawn anew, nearer and in three-quarter view, with the new hair and creases.
+- `test_guards` fails its time budget (1.0 ms) when another program keeps the MacBook busy: two runs next to another Godot gave 1.46 and 1.57 ms, 3 errors each. Run straight after that in turn with the code from before this branch: old 0.67, 0.92, 0.75 ms and new 0.94, 0.60, 0.79 ms, no error in either. No other check of it ever failed. The budget is not loosened.
+- Every other test passed after the last change of code: `test_actor` in four parts and `--fight`, `test_arena -- --only outfits,menu,flags`, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`.
+- Still to do: the outline of Cô Lan's hair is a little like a comb at the back of the head, a few strands lie over the top of the ear (Cô Lan, Trang), pale flecks on the side of Khánh's hair, a bluish tint inside an open mouth, a talking mouth does not follow the words. At walking speeds outside the test rows, a few pictures in several hundred still show a shoe up to 40 mm off a stair.
+- Next step: assemble with the work on the place, then review and one pull request.
+
+### Planted feet merged (2026-12-31 20:45 ICT, coordinator, Claude Opus)
+- Merged `ca8bc06` into `feat/people-and-place-second-pass`. On the merged code all twenty people pass `test_actor` in its four parts, and `test_actor -- --fight`, `test_story_runtime` and `test_guards` pass, on the MacBook. Shoes, fight faces and the two mended shots were looked at.
+- In the first shot of `act2_start` Phong praises Tú's matte-black Theon S, but Tú stood right in front of it, so only a red and a blue scooter could be seen. The Theon now stands beside Tú, and the red one a little further out. Looked at from first to last.
+- Also passed on the merged code: `test_arena -- --only outfits,menu,flags`, `test_sandbox_host -- --spar --court --finish`, `test_pier` and the static checks of CI. Started afterwards: a lane for mouths that follow the words (`novino-mouths-words-opus-r1`), since the people lane has set the face files free. It uses the seventeen existing face shapes, because the studio cast lane fits its faces to them.
+
+### Promises kept: unseen texts, lessons that count, two offences, small faults (2026-12-31 20:49 +07, novino-promises-kept-opus-r1, Claude Opus)
+- `tests/check_texts.py` finds texts that nothing shows, and `check_story.py` fails on them. On the code before this work it counts 105 beyond those excused. Now 1207 of 1256 are shown and 49 are excused with a reason in the file. No word of Neon's was changed.
+- Now shown: GO!, the winner's card and "outraced" in the race of M8; a card when an act begins and when it ends, with the three endings; why a mission matters, when it begins; the name of a district and, on foot, of a place; the place beside the marker; "new marker"; the keys in the first fight, one at a time; waves and rivals left in a fight; the boss's name; verdicts and the count of orders at work; what a friend is to the player; the vehicle that can be ridden; "too far away" and "camera view"; what Chú Hùng or the school says after an arrest; and the VinBus line, when somebody presses F beside a bus that stands.
+- Lessons have lasting effects, see DAILY_LIFE.md. The amounts are estimates and need playing.
+- `ram_bql` and `hit_pedestrian` are reported once per event, see STORY_AND_HEAT.md. Guards' buggies are solid now; one could drive through them before.
+- A stuck guard no longer vanishes in sight. Noodles without money say so. After a mission's fight is given up its rivals stand there again at once.
+- Seen in pictures and mended: seven rows of hints covered the first fight, and "GO!" stayed behind the winner's card. `tests/look_race.gd` draws the race in both languages.
+- Checks that failed with the old behaviour put back: stuck guard, walker reported once and up again, rivals after giving up, noodles. A misspelt `race.go` fails the text check.
+- Passed on the MacBook, one run at a time: `test_activities`, every part of `test_guards`, `test_heat`, all eight parts of `test_wheels`, `test_sandbox_host` with and without `-- --spar --court --finish`, `test_story_runtime`, `test_ui`, `test_loc`, `test_bears`, and the robot through M0 to M16 with all three endings and both ways over the bridge. Here: `check_story.py --staged`, `ocp1.py check`, `engine.py`.
+- `test_arena`: flags, outfits, faults, court, styles, props, menu, chutam, lagoon16 and lost pass. The limit on tick time in `court` fails now and then under load, also with the old arena files. `books` has five failures about touches and necks, the same five with the old files. In `vincom6` one check failed once ("each bat falls out of the hand") and passed alone, before and after. The four rooms with a bat or a stick from the start were not run. The cost limit in `test_guards` failed at a load of 69 and passed at 9.
+- Open: nobody has played this by hand. A thrown brick gets nothing from Physics. English/Art was also meant to unlock scooter decals, and `garage.custom_paint` from M8 is never read: both need a screen and texts from Neon. Talking to a guard borrows lines from the lesson; two lines of their own, for the player and the guard, would be better.
+
+### Promises kept merged (2026-12-31 21:00 ICT, coordinator, Claude Opus)
+- Merged `73ab741` into `feat/people-and-place-second-pass`: 105 texts of Neon's that nobody saw are shown or excused with a reason, lessons have lasting effects, two offences are reported, buggies are solid.
+- On the merged code `test_sandbox_host -- --spar --court --finish`, `test_activities`, `test_story_runtime`, `test_guards`, the static checks and the robot through all 17 missions (failures 0, lines not said 0) pass, on the MacBook.
+- Two things are not good enough and go to a lane. In a fight the counters, the key prompt, the subtitle and the hints lie on top of each other and on the fighters, and the speedometer hides behind the clock. `test_arena -- --only books` fails in five rows since people have bodies of their own: `bat_heavy` stops 20 cm short, and `stick_knock`, `wc_pak_chop`, `wc_tan_chop` and `wc_elbow_in` come closer than 5 cm to neck or head.
+- Neon is asked for the words that are missing: two lines when a guard is talked round, and the texts of a screen for scooter decals and paint, which English/Art and M8 promise.
+- Neon's lane stopped at 21:03 with "User location is not supported for the API use", before any work. The same account wrote the save messages at 19:45. It is asked once more. If that fails too, the words wait for the owner: no other model writes them, and the location block is not worked around. Nothing else depends on them. The guard keeps borrowing lines of the Civic Ed lesson until then.
+- The lane for the fight screen, the five blows and thrown bricks runs (`novino-fight-screen-blows-opus-r1`).
+- The second try failed with the same message. **Waiting for the owner:** Neon's access from this location. Waiting on it: `talked_over_player` and `talked_over_guard` in `story/barks.json`, and the texts of the decal and paint screen. The full brief is in the thread `novino-neon-decals-guard-r1` and can be sent again as it is.
+
+
+### Guard talk-down barks and Chú Tám's scooter workshop texts (2026-12-31, Gemini Neon)
+- Added paired EN/VI guard talk-down barks (`bql_security.talked_over_player` and `bql_security.talked_over_guard`, four matching pairs) and three Chú Tám workshop reactions (`chu_tam_workshop.new_look`) in `story/barks.json`. Note: `chu_tam_workshop` uses the nested group shape (`chu_tam_workshop.new_look`) required by `tests/check_story.py`'s `check_barks`.
+- Added 23 bilingual EN/VI scooter customization keys next to the `car.*` block in `story/loc/ui_en.json` and `story/loc/ui_vi.json` (all names ≤ 22 chars, all lines ≤ 70 chars). Because `custom.title` is already used by character creation in `game/ui/menu.gd` ("Meet Your Senior" / "Tạo Hình Nam Sinh Lớp 12"), the existing key was left untouched and the workshop screen heading was added as `custom.workshop.title`.
+- Excused only the 34 new texts in `tests/check_texts.py` with `"screen is being built"`. Staged into `game/story/` with `python3 tools/stage_story.py`; verified with `python3 tools/stage_story.py --check` and `python3 tests/check_story.py --staged` (351 EN/VI UI keys; 1207 of 1290 texts shown, 83 excused). No game code touched and no Godot run.
+
+### Neon is back, the words merged (2026-12-31 21:10 ICT, coordinator, Claude Opus)
+- The owner changed the exit location of the VPN, and Neon could be reached again. Merged `4a58b4b`: eight lines for talking a guard round and the texts of the workshop screen. No existing text was changed. A lane builds the screen and puts the lines in the guards' mouths.
+
+
+### Mouths that follow the words (2026-12-31, Opus 5.6)
+- A mouth says the line on the screen, in the language that is shown, in scenes, missions, meetings, guards' shouts and fights. New: `game/place/people/words.gd` (text to timed shapes, pure) and
+  `game/place/speech.gd` (who says it). `docs/PEOPLE.md`, "Talking", explains both. Nothing under `story/` and no face file was changed, and only shapes that exist are used.
+- Decided: the subtitle is the only clock, so nobody has to stop a mouth. A changed language used to start the subtitle's time again in a scene; now it goes on where it was (`_subtitles` in `sandbox.gd`).
+- The blue inside of mouths was the sky, mirrored in wet flesh. Lamps also made the cheeks inside glint like gold, and gaps in the lining showed the street. All three are mended in `skin.gdshader`.
+- `tests/test_words.gd`: 1,848 lines (924 in each language), 55,662 checks, no failure. Every line has shapes and ends before it disappears, and lips close on every m, b and p. Middle speed 4.2 syllables a second
+  in Vietnamese and 4.6 in English with pauses, the fastest line 7.4.
+- Passed on the MacBook: `test_words`, `test_speech` (new), `test_actor` in four parts and `--fight`, `test_story_runtime`, `test_sandbox_host` with and without `--spar --court --finish`, `test_guards`,
+  `test_arena -- --only outfits,menu,flags`. Looked at: one line in both languages, open mouths of three people by day and night, four moods while speaking, and scenes of Chi, Phong and Khánh.
+- Not checked: the private library, whose people move only their jaw by the line, the rest of `test_arena`, and a whole game played by hand.
+- After the last change of code, which only reads the *'s* of Vietnamese names in English (Tú's), `test_words`, `test_speech`, `test_story_runtime` and `test_sandbox_host` were run again and the others not.
+
+### Mouths that follow the words merged (2026-12-31 21:20 ICT, coordinator, Claude Opus)
+- Merged `3c97f75` into `feat/people-and-place-second-pass`. In `sandbox.gd` two lanes had added a helper at the same place; both are kept.
+- On the merged code `test_words`, `test_guards`, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`, `test_actor` (part 1 and `--fight`), `test_arena -- --only outfits,menu,flags`, the static checks and the robot through all missions pass on the MacBook. The word strips of both languages and the close-ups of two scenes were looked at.
+- Nobody has watched the mouths, nods and brows in motion yet. That needs an eye on the running game.
+- **Correction.** The first version of this entry said that `test_speech` passed on the merged code. It had failed in one row, "a skip ends it", and the coordinator overlooked it. The cause was the test: since the lane before, the purpose of a mission appears as soon as a scene is skipped, and the test expected an empty screen. It now checks that nobody of the scene speaks on and no mouth moves. It passes. All other results of the evening were searched for overlooked errors, and there are none.
+
+### 90-minute sweep (2026-12-31 21:18 ICT / 14:18 UTC)
+- Merged since the last sweep into `feat/people-and-place-second-pass`, head `9b294b4` with green CI: the place (`01ece2e`), Claude's review of Astra's parts (`cf5fa40`), planted feet and creases (`ca8bc06`), unseen texts and lessons that count (`73ab741`), Neon's words for the guard and the workshop (`4a58b4b`), mouths that follow the words (`3c97f75`). No pull request is open. `main` is still `46131ce`, so none of this is live.
+- Active, all working, none waits for an answer or an approval: `novino-studio-cast-opus-r1`, `novino-fight-screen-blows-opus-r1`, `novino-workshop-screen-astra-r1`.
+- Routing checked: words by Neon, people, faces and fights by Opus. One drift, by the coordinator: the workshop has a screen, screens belong to Opus, and it went to Astra. Astra keeps the mechanics, saving and the guard. Opus makes the last pass on the look of the screen when it returns, and reads Astra's code as the other family.
+- Idle, with the reason: a faster start (55 s today) and an app to open with a double click. The MacBook now has the disk for it (7.4 GB), but three workers and another project already share its processor (load 17 to 30), and a start cannot be timed honestly on it. It is the next lane when one of the three ends. Also waiting for that: moving mouths for passers-by, streaks of lamps in water without a mirror, light on people beyond 26 m.
+- Quota (T3 cache, 21:13 to 21:18 ICT): Codex weekly 70% used, resets 2027-01-06 08:48 ICT. Claude weekly 63%, Fable 75%, reset 2027-01-02 08:00 ICT. Gemini 5h 7%, weekly 24%. Antigravity's other pool: weekly 24%. No limit binds. Codex Resets announces a reset for 2027-01-01 15:00 ICT. Nothing is planned on it.
+- Disk: Mac mini 17 GB free, NovinoBuild 57 GB, My Book 1.5 TB, MacBook 7.4 GB (it was 1.2 GB at 20:58). Nothing pruned. Our folder on the MacBook holds 1.2 GB.
+- No paid machine runs for this project. No finished top-level thread to archive.
+- Next sweep: 22:44 ICT (15:44 UTC). Queue: take in the three lanes, look at Phong and Linh with their studio faces, Opus on the workshop screen, one review of the whole batch by Astra, one pull request.
 
 ### The private studio cast plays the people of the story (2026-12-31, Claude Opus)
 - With their packs on the machine, performers of the owner's private studio play Phong, Nam, Linh, My, Chi, Trang, Khánh, Đức, Tú, Long, Cô Lan, Chú Tám and Chú Hùng, and fifteen more the guards, students, riders and residents. They wear our clothes on our skeleton and builds, and have our moods, blinks and syllables. `docs/PEOPLE.md`, "The private studio cast", says who plays whom and how packs are made.
@@ -322,3 +433,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Decisions. Our own hair strips on their skulls, because the studio's hair hangs on a thousand lines of its own shader, costs more, and could not offer Phong's four cuts. Our own hands in the colour of their skin, because every sleeve is cut round them. Lids are shapes of the face, because the studio has no bone for them. The neck runs into ours below the jaw, so that every collar fits.
 - `tools/play_cast.sh` looks for packs first and says whom it found. `tools/mac.sh` copies them beside the lanes on the MacBook when `NOVINO_PRIVATE=1`.
 - Found by looking and mended: a scalp that showed at the parting and the temples, hair that flew off behind the crown, a fold at the corner of a one-sided smile, ragged necks in low collars, dark notches under the jaw, and clipped hair that cost 80,000 triangles for one man.
+- Merged with the second pass over people and place (e386238). Their faces speak through the same six shapes of `words.gd`; `studio_skin.gdshader` reads the gloss from its own small picture as the public heads do now. The moving creases of `skin.gdshader` are not drawn on them, because they are laid out for the sheet of the public heads.
+- Verified on the MacBook, with the public cast and again with the private one: `test_actor`, `test_actor -- --fight`, `test_arena -- --only outfits,menu,flags`, `test_story_runtime`, `test_sandbox_host -- --spar --court --finish`, `test_words`, `test_speech`: all fourteen runs passed. Here: `engine.py`, `tools/ocp1.py check`, `tools/stage_story.py --check`, `tests/check_story.py --staged`, `tests/check_texts.py`.

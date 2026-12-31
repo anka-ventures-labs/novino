@@ -1,10 +1,11 @@
 shader_type spatial;
 // The head of a performer of the private studio, on our skeleton and in our light (tools/people/studio/fit.py). Their sheet holds only the face. Its alpha
-// is how deep a fold lies, the relief holds the slope in R and G and the gloss in B. On the vertices: R open sky, G how sharply the surface curves, B eye,
+// is how deep a fold lies, the relief holds the slope, the gloss is a smaller picture. On the vertices: R open sky, G how sharply the surface curves, B eye,
 // A mouth. UV2: what it is, and how far inside the hairline. After skin.gdshader; how the sheet is read follows Veil's people/v32/skin.gdshader, same owner.
 #include "light.gdshaderinc"
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D gloss : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2DArray weave : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 hair = vec3(0.012, 0.008, 0.006);
 uniform float grey = 0.0;
@@ -30,7 +31,7 @@ void fragment() {
 	bool pictured = kind == 0;
 	float mask = pictured ? 1.0 - smoothstep(0.970, 0.995, UV.x) : 0.0;
 	vec4 base = texture(picture, UV);
-	vec3 r = texture(relief, UV).rgb;
+	vec3 r = vec3(texture(relief, UV).rg, texture(gloss, UV).r);
 	float eye = kind == 2 ? 1.0 : 0.0;
 	float tooth = kind == 5 ? 1.0 : 0.0;
 	float skin = 1.0 - eye - tooth;
@@ -40,6 +41,9 @@ void fragment() {
 	vec3 c = mix(flesh, base.rgb, mask) * tone * (1.0 - 0.45 * fold);
 	vec2 metres = pictured ? UV * sheet.xy : UV * 0.30;
 	float shine = mix(0.35, r.b, mask);
+	// The brows of the sheet. Hair does not shine as skin does.
+	const vec3 SEEN = vec3(0.30, 0.59, 0.11);
+	float drawn = mask * smoothstep(0.62, 0.30, dot(base.rgb, SEEN) / dot(flesh, SEEN));
 	float pore = 0.5;
 	float wet = 0.0;
 	float locks = 0.0;
@@ -98,13 +102,13 @@ void fragment() {
 	ALBEDO = c * mix(0.90, 1.0, eye);
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * 0.2);
-	part = vec4(skin, locks, eye, tooth);
+	part = vec4(skin * (1.0 - 0.7 * drawn), locks, eye, tooth);
 	float open_ = COLOR.r;
 	misc = vec4(mix(open_, 1.0, eye) * 0.25, 0.0, 0.0, 0.0);
 	wrap = clamp(FREE_PATH * max(COLOR.g * 200.0 * (1.0 - eye), 14.0), vec3(0.0), vec3(0.55));
 	LIGHT_VERTEX = VERTEX + smooth_normal * 0.010;
-	SPECULAR = 0.418 * skin + 0.08 * locks + 0.395 * eye + 0.42 * tooth;
-	ROUGHNESS = clamp(mix(0.62, 0.36, shine) + 0.15 * fold + (pore - 0.5) * 0.14 - sweat * 0.16, 0.2, 0.8) * skin + 0.5 * locks + 0.09 * eye + 0.24 * tooth;
+	SPECULAR = 0.418 * skin * (1.0 - 0.8 * drawn) + 0.08 * locks + 0.395 * eye + 0.42 * tooth;
+	ROUGHNESS = clamp(mix(0.62, 0.36, shine) + 0.15 * fold + (pore - 0.5) * 0.14 + 0.25 * drawn - sweat * 0.16, 0.2, 0.8) * skin + 0.5 * locks + 0.09 * eye + 0.24 * tooth;
 	vec4 bounced;
 	vec3 town = surroundings((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, bounced);
 	IRRADIANCE = bounced;
