@@ -214,3 +214,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Shorter people jump higher to the pull-up bar.
 - Checked on the MacBook: `test_actor` with and without `--fight`.
 - Fringes end in narrow wisps (`ends` in `hair.py`). The pale specks on clipped sides were stray cards that shone under the stubble; they are as dull as the stubble now.
+- Teaching the fight clips takes 355 ms and 10 MB for each new skeleton, which would freeze the picture when a street fight begins. All builds of one sex share the clips of its plain body, and `footwork.gd` sets their hips as high as their legs are long: 12 ms for a new build.
+- Checked on the MacBook: `test_actor` (also `--fight`), `test_arena -- --only outfits,menu,flags`, `test_guards`, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`.

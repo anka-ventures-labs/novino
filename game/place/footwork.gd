@@ -19,6 +19,7 @@ var wrists: Wrists
 var _velocity := Vector3.ZERO
 var _was := Vector3.INF
 var _rested := true
+var _lower := 0.0
 
 
 func _init(fighter) -> void:
@@ -49,6 +50,12 @@ func _process_modification_with_delta(dt: float) -> void: apply(dt)
 func apply(dt: float) -> void:
 	if dt <= 0.0 or not who.figure: return
 	var stands: bool = who.state in [who.FIGHTS, who.LEAVES] and not (who.body and who.body.ragdoll.is_running())
+	var made: bool = who.figure.legs != 1.0 and String(who.player.current_animation).begins_with("fight/") and not (who.body and who.body.ragdoll.is_running())
+	_lower = move_toward(_lower, float(made), dt * 7.0)
+	if _lower > 0.0:
+		# The clips of the fight were made for the plain body, see fighter_host.gd _animate().
+		var hips := get_skeleton().find_bone("Hips")
+		get_skeleton().set_bone_pose_position(hips, get_skeleton().get_bone_pose_position(hips) * lerpf(1.0, who.figure.legs, _lower))
 	if stands: _legs(dt)
 	elif not _rested: feet.reset()
 	_rested = not stands

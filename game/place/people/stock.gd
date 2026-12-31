@@ -57,6 +57,10 @@ static func lifted(sex: String, who: String) -> Vector3:
 	return _places(sex, who)[i] - _point(_bones().at[sex][i])
 
 
+static func legs(sex: String, who: String) -> float: return _places(sex, who)[0].y / float(_bones().at[sex][0][1])
+static func plain(who: String) -> bool: return not Build.BUILDS.has(who)
+
+
 static func belly(sex: String, who: String) -> float:
 	var build := Build.of(who, sex, _bones())
 	return build.belly if build else 0.0

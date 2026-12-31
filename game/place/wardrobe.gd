@@ -172,6 +172,10 @@ class Figure extends Node3D:
 	var life: Life
 	## Metres that the head is higher than on the plain body, or lower.
 	var lift := 0.0
+	## Somebody with a build of their own moves by clips that were made for the plain body: "m" or "f" says which, "" is for the plain body itself. `legs` is
+	## the height of their hips as a share of its.
+	var form := ""
+	var legs := 1.0
 
 	## An expression, one of Life.MOODS. It stays, or goes back after `seconds`. Nothing happens to the plainer figures, which have no such faces.
 	func mood(id: String, seconds := 0.0, much := 1.0) -> void:
@@ -308,6 +312,8 @@ func _stocked(id: String, nth: int) -> Figure:
 	brow.visibility_range_end = 7.0
 	brow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	out.lift = Stock.lifted(facts.sex, face).y
+	out.legs = Stock.legs(facts.sex, face)
+	out.form = "" if Stock.plain(face) else facts.sex
 	out.life = Life.new()
 	out.life.setup(out.skeleton, facts.eyes, Stock.lifted(facts.sex, face), [head, brow], hash(id) + nth)
 	out.add_child(out.life)

@@ -466,7 +466,13 @@ func _animate(who: Fighter) -> void:
 		who.player = AnimationPlayer.new()
 		who.add_child(who.player)
 		who.player.root_node = who.player.get_path_to(rig.get_parent())
-	# Taught once for each kind of skeleton.
+	# Taught once for each kind of skeleton. It takes a third of a second, so all builds of one sex share the clips of its plain body, and footwork.gd has
+	# their hips as high as their legs are long.
+	var drawn := rig
+	var mould := Node3D.new()
+	if who.figure.form:
+		rig = Wardrobe.Stock.rig(who.figure.form)
+		mould.add_child(rig)
 	var root := rig.get_parent()
 	var key := "%s %s %d" % [who.figure.source, rig.name, hash(range(rig.get_bone_count()).map(func(i): return rig.get_bone_rest(i)))]
 	if not _taught.has(key):
@@ -481,6 +487,8 @@ func _animate(who: Fighter) -> void:
 		Forms.grip(library, rig, moves, root)
 		Forms.thumbs(library, rig, moves)
 		_taught[key] = library
+	mould.free()
+	rig = drawn
 	who.player.add_animation_library("fight", _taught[key])
 	# The last of all modifiers, so it sees what is drawn.
 	who.footwork = Footwork.new(who)
