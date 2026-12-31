@@ -4,6 +4,7 @@ extends Node3D
 ##
 ##   pier.setup(main)     once, after the town is there
 
+const Mirror := preload("res://place/mirror.gd")
 const MIDDLE := Vector3(930.6, 0.2, 118.0)
 const R := 8.8
 const SHORE := 140.2        # z where the boardwalk meets the sand
@@ -62,7 +63,7 @@ func _part(mesh: Mesh, look: Material, at: Vector3, turn := Vector3.ZERO) -> Mes
 	return out
 
 
-func _many(mesh: Mesh, look: Material, rows: Array, tint := false) -> void:
+func _many(mesh: Mesh, look: Material, rows: Array, tint := false) -> MultiMeshInstance3D:
 	var all := MultiMesh.new()
 	all.transform_format = MultiMesh.TRANSFORM_3D
 	all.use_colors = tint
@@ -75,6 +76,7 @@ func _many(mesh: Mesh, look: Material, rows: Array, tint := false) -> void:
 	out.multimesh = all
 	out.material_override = look
 	add_child(out)
+	return out
 
 
 # Every board is one of its own, a little lighter or darker and never quite level with the next.
@@ -118,7 +120,8 @@ func _planks() -> void:
 	look.uv1_triplanar = true
 	look.uv1_world_triplanar = true
 	look.uv1_scale = Vector3(0.35, 3.0, 7.0)
-	_many(board, look, rows, true)
+	# From under the water the mirror would see the bottom of the deck that the player stands on.
+	_many(board, look, rows, true).layers = Mirror.SELF
 
 
 func _frame() -> void:
@@ -132,7 +135,7 @@ func _frame() -> void:
 	for side in [-1.0, 1.0]:
 		var long: float = SHORE - MIDDLE.z - R + 0.4
 		ring.append([Transform3D(Basis(Vector3.UP, PI / 2) * Basis.from_scale(Vector3(long, 1, 1)), Vector3(side * (WIDE * 0.5 - 0.02), -0.125, R + long * 0.5 - 0.4))])
-	_many(beam, dark, ring)
+	_many(beam, dark, ring).layers = Mirror.SELF
 	var pile := CylinderMesh.new()
 	pile.top_radius = 0.13
 	pile.bottom_radius = 0.15
@@ -143,7 +146,8 @@ func _frame() -> void:
 		var turn := TAU * i / 14.0
 		piles.append([Transform3D(Basis(), Vector3(sin(turn), 0, cos(turn)) * (R - 0.45) + Vector3.DOWN * 1.34)])
 	for z in [11.5, 15.0, 18.5]: for x in [-0.95, 0.95]: piles.append([Transform3D(Basis(), Vector3(x, -1.34, z))])
-	_many(pile, dark, piles)
+	# They go down into the lake, where the eye of the mirror is, and would stand before everything that it shows.
+	_many(pile, dark, piles).layers = Mirror.SELF
 
 
 # Posts and two ropes that hang a little, round the deck and along both sides of the boardwalk.

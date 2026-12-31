@@ -44,6 +44,7 @@ var _shot := -1
 var _fire := -1.0
 var _title := -1.0
 var _settling := 0
+var _key := OmniLight3D.new()
 
 
 func setup(host) -> void:
@@ -51,6 +52,14 @@ func setup(host) -> void:
 	cinema = load(CINEMA).new()
 	add_child(cinema)
 	cinema.finished.connect(_ended)
+	# At night a weak lamp goes beside the camera, as on a film set, or people away from the street lamps are black shapes.
+	_key.light_color = Color("ffe2c4")
+	_key.omni_range = 9.0
+	_key.omni_attenuation = 0.8
+	_key.light_specular = 0.3
+	_key.light_volumetric_fog_energy = 0.0
+	_key.hide()
+	add_child(_key)
 	for scene in _read("res://story/cutscenes.json").cutscenes: written[scene.id] = scene
 	staging = _read("res://data/novino/staging.json")
 	stages = _read("res://data/novino/stages.json")
@@ -325,6 +334,8 @@ func _cut(i: int) -> void:
 		page.hide()
 		_things["_page"] = page
 	for tag in cinema.cast:
+		# The last shot may have ended on a page, with everybody out of the picture.
+		cinema.cast[tag].visible = true
 		cinema.cast[tag].hold(null, "right")
 		cinema.cast[tag].hold(null, "left")
 		cinema.cast[tag].talking = false
@@ -394,6 +405,7 @@ func tick(dt: float) -> void:
 		drive.what.global_position = drive.from.lerp(drive.to, k)
 		if drive.what.has_method("move"): drive.what.move(dt, drive.from.distance_to(drive.to) / drive.long * 6.0 * drive.t * (1.0 - drive.t), 0.0)
 	_focus()
+	_light(now)
 	_faces()
 	for actor in cinema.cast.values(): actor.step(dt)
 	if now.id == "township_vignettes": _one_at_a_time(now)
@@ -419,6 +431,13 @@ func _focus() -> void:
 	var gap: float = cinema.camera.global_position.distance_to(look)
 	lens.dof_blur_far_distance = gap + (0.15 if _done.get("hidden", false) else 1.6 + gap * 0.5)
 	lens.dof_blur_far_transition = gap * 2.5
+
+
+func _light(now: Dictionary) -> void:
+	_key.visible = cinema._scene.get("night", false) and _fire < 0.0 and not now.extra.get("unlit", false)
+	var eye: Transform3D = cinema.camera.global_transform
+	_key.global_position = eye * Vector3(1.1, 0.7, 0.2)
+	_key.light_energy = 0.3
 
 
 # Whoever speaks moves their hands and mouth, and everybody else looks there.
@@ -590,6 +609,7 @@ func _ended(skipped: bool) -> void:
 
 
 func _clear() -> void:
+	_key.hide()
 	if is_instance_valid(_set): _set.queue_free()
 	_set = null
 	_things.clear()

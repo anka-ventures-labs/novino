@@ -195,3 +195,13 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `sandbox.gd` reads the whole cast beside the game, one person a second, so that nobody's entrance waits for a file. All twenty together take about 480 MB.
 - `CREDITS.md` is now registered as Novino's own file in `tools/ocp1.py`.
 - Checked on the MacBook: `test_actor` with and without `--fight`, both without a failure.
+
+### All cutscenes seen again, the mirror under the pier, and the whole test round (2026-12-31, Opus 5.6)
+- All 28 shots, the riders, the menus and a street fight were drawn with the new cast and light and looked at.
+- A shot that followed a page in close-up could begin with nobody in it, because the page had hidden everybody (Khánh was missing from "khanh_villa_panic"). Every cut now shows them again.
+- At night a weak lamp stands beside the film camera, so that people far from the street lamps are no longer black shapes.
+- Helmets are a little larger, because the real hair stuck out of them.
+- The lagoon mirrored the piles and the underside of the round pier, as dark stripes across the title. The mirror leaves them out now.
+- `test_guards` judges the cost of the guards by the quieter stretches of its run. The plain figures cost as much as the new cast, so only the busy machine had made it fail.
+- Passed on the MacBook: actor (also `--fight`), guards, heat, activities, sandbox host (`--spar --court --finish`), story runtime, interface, languages, pier, all parts of wheels, all parts of the arena, `live.gd`, and the robot through M0 to M16 with all three endings. The arena's limit on tick time fails when three fights run at once on the shared MacBook and passes when each runs alone.
+- On the lighter levels (`--middle`, `--cheap`) water has no mirror and looks too pink in the evening light of the title.

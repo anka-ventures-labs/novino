@@ -127,4 +127,5 @@ func _cover(color) -> void:
 	_helmet = Things.make("helmet", {"color": color})
 	on.add_child(_helmet)
 	var rest := rig.get_bone_global_rest(rig.find_bone("Head"))
-	_helmet.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.05), rest.origin + Vector3(0, 0.102, 0.012))
+	# Wide enough for the real hair of the cast.
+	_helmet.transform = rest.affine_inverse() * Transform3D((Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.05)).scaled(Vector3(1.05, 1.09, 1.09)), rest.origin + Vector3(0, 0.094, 0.008))
