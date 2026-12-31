@@ -21,7 +21,7 @@ HELP
 }
 case ${1:-} in
     --help|-h) usage; exit 0 ;;
-    --check|--prepare) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
+    --check|--prepare|--root) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
     '') set -- --play ;;
 esac
 
@@ -76,6 +76,7 @@ PY
 fi
 export ATUM_HUMANS
 case $1 in
+    --root) printf '%s\n' "$ATUM_HUMANS"; exit 0 ;;
     --check|--prepare) exit 0 ;;
     *) exec sh tools/try.sh "$@" ;;
 esac

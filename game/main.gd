@@ -19,6 +19,7 @@ const Rain := preload("res://addons/anka_world/weather/rain.gd")
 const Wet := preload("res://addons/anka_world/weather/wet.gd")
 const Walker := preload("res://addons/anka_world/walking/walker.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
+const Threads := preload("res://addons/anka_world/threads.gd")
 const Traffic := preload("res://addons/anka_world/streets/traffic.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Keep := preload("res://addons/anka_world/interface/keep.gd")
@@ -63,6 +64,7 @@ var kept := {}
 var hands := {}
 var _sky := 0.0
 var sandbox
+var _timing := OS.get_cmdline_user_args().has("--timing")
 const Arena := preload("res://place/arena.gd")
 const Sandbox := preload("res://place/sandbox.gd")
 
@@ -71,7 +73,12 @@ static func practice(args: PackedStringArray) -> String:
 	return "" if args.has("--capture") else Arena.wanted(args)
 
 
+func _mark(stage: String) -> void:
+	if _timing: print("boot ", stage, " ", Time.get_ticks_msec(), " ms")
+
+
 func _ready() -> void:
+	_mark("main")
 	var args := OS.get_cmdline_user_args()
 	var room := practice(args)
 	if room:
@@ -89,6 +96,11 @@ func _ready() -> void:
 	if not capturing and (args.has("--play") or get_tree().current_scene == self) and Sandbox.available():
 		sandbox = Sandbox.new()
 		saves = "user://novino"
+	var title: bool = sandbox != null and DisplayServer.get_name() != "headless"
+	# Read the lanes alongside the sky, walls and footing.
+	var roads := Town.Network.new()
+	var reading := WorkerThreadPool.add_task(roads.open.bind("res://data/town"))
+	if title: sandbox._wardrobe.expect(["player", "nam"])
 	rig = preload("res://place/rig.gd").new()
 	drops = Rain.new()
 	town = Town.new()
@@ -122,14 +134,21 @@ func _ready() -> void:
 	add_child(drops)
 	drops.setup()
 	add_child(town)
+	_mark("light")
 	# Four sections by four are one mesh for each finish, and all level ground is one: see place/ground.gd.
 	town.block = 256.0
 	town.reach = 900.0
 	town.open("res://data/town")
+	_mark("town")
 	# Lamp posts, benches, signs and trunks, for feet and wheels: tools/furniture.py.
 	var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
 	town.footing.furnish(solids.boxes, solids.rounds)
-	traffic.setup(town.network(), int(place.get("seed", 7)))
+	_mark("solids")
+	Threads.finish(reading)
+	# Newer Footing can reuse the same network to find the nearest street.
+	if town.footing.has_method("set_network"): town.footing.call("set_network", roads)
+	traffic.setup(roads, int(place.get("seed", 7)))
+	_mark("traffic")
 	traffic.ground = town.footing
 	traffic.unseen = unseen
 	walker.setup(town.footing)
@@ -146,17 +165,26 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	var wanted: PackedStringArray = args[args.find("--parts") + 1].split(",") if args.has("--parts") else PackedStringArray(PARTS)
+	# Life builds its crowd and fleet off the tree. Join before attaching either.
+	var life: Node3D
+	var bringing := -1
+	if title and wanted.has("life") and ResourceLoader.exists("res://place/life.gd"):
+		life = load("res://place/life.gd").new()
+		bringing = Threads.loading(life.read.bind(traffic))
 	for name in PARTS:
 		if not wanted.has(name) or not ResourceLoader.exists("res://place/%s.gd" % name): continue
-		var part: Node3D = load("res://place/%s.gd" % name).new()
+		if name == "life" and bringing >= 0: Threads.finish(bringing)
+		var part: Node3D = life if name == "life" and life else load("res://place/%s.gd" % name).new()
 		part.name = name
 		parts[name] = part
 		add_child(part)
 		part.setup(self)
+		_mark(name)
 		# The ground was the last to say what the town leaves out: from here on its sections can be read.
-		if name == "ground": town.ahead(start)
+		if name == "ground": town.ahead(vector(preload("res://place/vista.gd").VIEWS.title.from) if title else start)
 	if sandbox: sandbox.bind_keys(hud)
 	hud.setup(self)
+	_mark("hud")
 	light()
 	if capturing:
 		# A picture stands still. Nothing else may stop the game: it can also be played where no window draws it.
@@ -170,15 +198,25 @@ func _ready() -> void:
 	if sandbox:
 		add_child(sandbox)
 		sandbox.setup(self)
+	_mark("sandbox")
 	var last := keep.read("auto", {} if sandbox else snapshot())
 	if keep.trouble: hud.say(hud.loc.saving(keep.trouble))
 	if last or not sandbox: restore(last if last else older())
 	look_out(0.0)
-	fill(camera.position)
+	_mark("restore")
+	# The title opens at the pier. Keep the same first traffic and pedestrians, but build the street meshes only where the camera is.
+	if not title: fill(camera.position)
+	elif parts.has("life"): parts.life.fill(camera.position)
+	_mark("fill")
 	Panel_.fit(get_window(), Vector2i(1280, 720))
 	get_window().size_changed.connect(lines)
 	lines()
-	if sandbox: sandbox.title(not last.is_empty())
+	if sandbox:
+		sandbox.title(not last.is_empty())
+		if title:
+			sandbox.present(0.0)
+			_mark("pier")
+			if _timing: RenderingServer.frame_post_draw.connect(_mark.bind("drawn"), CONNECT_ONE_SHOT)
 	else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

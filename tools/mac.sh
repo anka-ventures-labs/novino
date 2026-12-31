@@ -2,6 +2,7 @@
 # Runs this checkout with Godot on the MacBook, never on the Mac mini (owner request OR-11).
 #
 #   sh tools/mac.sh base                                  once, and again after a new town build: copies the town, cars and people over
+#   sh tools/mac.sh app                                   install or update ~/Applications/Novino.app there
 #   sh tools/mac.sh test tests/test_story_runtime.gd      one headless test of this checkout
 #   sh tools/mac.sh test tests/test_sandbox_host.gd -- --spar --court --finish
 #   sh tools/mac.sh play --play --cheap                   opens the game in a window there
@@ -9,7 +10,7 @@
 #
 # Every checkout gets its own project folder there, so several can test at the same time. Only one at a time may draw.
 # NOVINO_ATUM_LOCAL names another Atum World tree than the usual one. NOVINO_LIMIT is how many seconds a run may take (240).
-# NOVINO_PRIVATE=1 plays, draws or tests with the private people library that tools/play_cast.sh finds here. It is copied beside the lanes there, never into one.
+# NOVINO_PRIVATE=1 installs, plays, draws or tests with the private people library that tools/play_cast.sh finds here. It is copied beside the lanes there, never into one.
 # NOVINO_SYNCED=1 runs what is there already without copying: `sh tools/mac.sh sync` once, then several tests of one checkout at the same time.
 set -eu
 cd "$(dirname "$0")/.."
@@ -38,7 +39,7 @@ if [ "${1:-}" = base ]; then
     exit 0
 fi
 
-what=${1:?base, sync, test, play or draw}
+what=${1:?base, sync, app, test, play or draw}
 shift
 out=""
 if [ "$what" = draw ]; then out=$1; shift; fi
@@ -51,16 +52,16 @@ copy game/assets/cast "$host:$far/lanes/$lane/assets/"
 copy game/data/ "$host:$far/lanes/$lane/data/"
 fi
 case $what in
+    app) copy tools/mac_app.sh "$host:$far/lanes/$lane/"; run="" ;;
     sync) run="--version" ;;
     test) run="--headless --audio-driver Dummy --path . --script res://$1"; shift ;;
     draw) run="--audio-driver Dummy --path . --script res://$1"; shift ;;
     play) run="--path . --"  ;;
-    *) echo "base, sync, test, play or draw" >&2; exit 1 ;;
+    *) echo "base, sync, app, test, play or draw" >&2; exit 1 ;;
 esac
 humans=""
 if [ -n "${NOVINO_PRIVATE:-}" ]; then
-    root=${ATUM_HUMANS:-/Volumes/NovinoBuild/cast32}
-    sh tools/play_cast.sh --check
+    root=$(sh tools/play_cast.sh --root)
     ssh $wire "$host" "mkdir -p $far/private-cast"
     copy "$root/library/" "$host:$far/private-cast/library/"
     humans="ATUM_HUMANS=\$HOME/$far/private-cast"
@@ -71,6 +72,7 @@ set -eu
 for one in ../../base/data/*; do name=${one##*/}; [ -e "data/$name" ] || ln -s "../../../base/data/$name" "data/$name"; done
 for one in ../../base/assets/*; do name=${one##*/}; [ -e "assets/$name" ] || ln -s "../../../base/assets/$name" "assets/$name"; done
 [ -e .godot/imported ] || ln -s ../../../base/godot/imported .godot/imported
+if [ "$KIND" = app ]; then exec sh mac_app.sh; fi
 if [ "$KIND" = play ] || [ "$KIND" = draw ]; then
     # One window at a time. A lock whose owner is gone is taken over.
     lock=/tmp/novino-draw.lock
@@ -103,5 +105,5 @@ done
 wait $pid || code=$?
 exit $code
 FAR
-if [ -n "$out" ]; then mkdir -p "$out"; rsync -a -e "ssh -o BatchMode=yes" "$host:$far/lanes/$lane/out/$$/" "$out/" && ssh $wire "$host" "rm -rf $far/lanes/$lane/out/$$"; fi
+if [ -n "$out" ]; then mkdir -p "$out"; rsync -a -e "ssh $wire" "$host:$far/lanes/$lane/out/$$/" "$out/" && ssh $wire "$host" "find $far/lanes/$lane/out/$$ -depth -delete"; fi
 exit $code

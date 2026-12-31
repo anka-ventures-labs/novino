@@ -34,6 +34,36 @@ Neither engine pin changed. The Hanoi importer keeps the original hashes
 of driving and life as host seeds so future place refreshes preserve the
 shared fleet, parking and vehicle changes.
 
+## Install on the MacBook
+
+From the Mac mini checkout with the prepared packs and the integrated addon,
+run `sh tools/mac.sh base` once per town build. Then run one of these.
+
+```sh
+sh tools/mac.sh app
+NOVINO_PRIVATE=1 sh tools/mac.sh app
+```
+
+On the MacBook, open the home folder in Finder, open Applications and
+double-click **Novino**. Quit before running the install command again to
+update. It uses the existing Godot 4.7.2 Standard installation in
+`/Applications`, in a window at the same level as `play --play --middle`.
+The bundle holds the game's own project and links to `~/novino-run/base`.
+Keep that folder. No checkout or test lane is needed. The private option
+uses the library verified by `tools/play_cast.sh` and keeps it beside the
+base, outside the bundle. Run the plain command to return to the public
+cast. Neither command moves saves. Godot keeps the same `user://novino`
+slots as regular play under
+`~/Library/Application Support/Godot/app_userdata/Novino/`.
+
+To trace opening times in milliseconds, run
+`sh tools/mac.sh play --play --middle --timing`. The first picture is a
+still from the pier. The `drawn` line marks the first live menu frame.
+For a repeatable comparison of the menu and street, use
+`sh tools/mac.sh draw out/start tests/startup.gd -- --play --middle --timing`.
+Add `--cover` on a public run to draw the unlettered 1280 × 720 frame for
+`game/ui/pier.png`. The installer crops its icon from that frame.
+
 ## First ride
 
 Choose New Story, set the name, hair and outfit, and start. After the opening
