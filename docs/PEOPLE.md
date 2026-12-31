@@ -4,11 +4,12 @@ This page explains how the twenty people of the cast are made, how the game puts
 
 ## What the game does
 
-`game/place/wardrobe.gd` turns an id of `game/data/novino/cast.json` into a figure. It tries four sources in this order, and `figure.source` says which one it used.
+`game/place/wardrobe.gd` turns an id of `game/data/novino/cast.json` into a figure. It tries five sources in this order, and `figure.source` says which one it used.
 
 | Source | What it is |
 | --- | --- |
-| `humans` | The private library that `ATUM_HUMANS` names, if it is on this machine. Nothing of it is in this repository |
+| `studio` | Performers of the owner's private studio in our clothes, if `ATUM_HUMANS` names a folder with their packs. See "The private studio cast". Nothing of them is in this repository |
+| `humans` | The older private library of ten looks, if there are no such packs |
 | `cast` | The public cast in `game/assets/cast`, described on this page |
 | `walker` | The plain Rocketbox walkers that were used before |
 | `mannequin` | Simple limbs, so that a tree without any assets can still fight |
@@ -106,6 +107,65 @@ sh tools/mac.sh draw OUT tests/look_people.gd -- --public --ids linh --shots nea
 `--moods all` draws the nine moods instead, and `--talk 16` adds sixteen pictures of somebody who speaks. `tests/look_people_town.gd` draws people in the town, by day and by night.
 
 A new outfit needs a line in `OUTFITS` of `dress.py`, and one each in `OUTFITS` and `CUTS` of `wardrobe.gd`.
+
+## The private studio cast
+
+The owner's studio has 110 finished performers. With their packs on the machine they play our people: their head, eyes, teeth, ears and neck, on our own skeleton and builds, in our
+own clothes, with our moods, blinks and syllables. Whoever has no pack is played by the public cast, one by one. Without the packs nothing here does anything, and the game is as it was.
+
+```sh
+sh tools/play_cast.sh --check                                    # says which people it found
+NOVINO_PRIVATE=1 sh tools/mac.sh play --play --middle            # copies the packs to the MacBook and plays with them
+```
+
+**Privacy.** This repository is public. Meshes, pictures, screenshots and descriptions of the performers stay outside it, in `/Volumes/NovinoBuild/cast32`. Only their numbers appear here.
+
+### Who plays whom
+
+`CASTING` in `game/place/people/studio.gd` is the only place that says so.
+
+| Role | Performer | Role | Performer |
+| --- | --- | --- | --- |
+| Phong (`player`) | lead | Linh | p078 |
+| Nam | p067 | My | p056 |
+| Khánh | p028 | Chi | p037 |
+| Đức | p095 | Trang | p016 |
+| Tú | p051 | Cô Lan | p107 |
+| Long | p071 | Chú Tám | p024 |
+| Chú Hùng | p100 | | |
+
+Those who come in numbers: guards p102, p031, p106. Jocks, riders, VinUni boys and the prefect p034, p102, p106, p031. Students p101, p105, p109, p042, and boys from the row before.
+Residents p103, p082, p110, p054, p062, p086. p039 is built and spare. Every person of the story is 18 or older, and so is every performer.
+
+### How it works
+
+| File | What it does |
+| --- | --- |
+| `game/place/people/studio.gd` | The casting, and which packs are there |
+| `game/place/people/studio_life.gd` | `life.gd` with lids that are shapes of the face and no bones: `lid_half`, `lid` and `wide` |
+| `game/place/people/studio_skin.gdshader` | Their skin, the drawn eye, teeth, gums, and dark roots on the scalp, in our light |
+| `tools/people/studio/fit.py` | Fits the head to our skeleton, bakes twenty shapes of the face, thins it to about 25,000 triangles, and runs the neck into ours so that every collar fits |
+| `tools/people/studio/groom.py` | Our own strips of hair on their skull. The studio's hair needs a thousand lines of shader, and Phong's four cuts of the menu have to be ours |
+| `tools/people/studio/found.py` | Checks the packs and names the people |
+
+A pack lies in `novino/<id>/`: the head, its lashes and brows, the hair (four for the player), the picture of the face and its relief. All 28 together take 36 MB on disk.
+The hands are ours, in the colour of the performer's skin. `cast.json` and the builds are not touched: a performer takes the height and shape of the role.
+
+Head size, place and the reading of the studio's sheets follow Veil's `tools/workshop/cast32` and `people/v32`, same owner.
+
+### Building the packs again
+
+```sh
+work=/Volumes/NovinoBuild/cast32
+py=/Volumes/NovinoBuild/people/venv/bin/python
+$py tools/people/studio/restore.py $work                     # once: fetches the studio of the pinned commit. Needs access to the private repository
+sh tools/people/studio/bake.sh $work p078 p037               # opens the studio on the MacBook and brings the bare numbers back. Five or six at a time
+sh tools/people/studio/bake.sh --clean                       # and removes the studio from the MacBook. It takes 560 MB there
+$py tools/people/studio/fit.py $work linh                    # a role or a number, about 15 s each. No name builds all of the casting
+NOVINO_PRIVATE=1 sh tools/mac.sh draw $work/pictures/x tests/look_people.gd -- --ids linh,student:::1 --shots near,side,back
+```
+
+A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"style": "bob", "back": -3, "grey": 0.4, "dark": 0.5}}`.
 
 ## What they cost
 

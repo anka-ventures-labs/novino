@@ -77,12 +77,12 @@ func run() -> void:
 	var wardrobe := Wardrobe.new("") if args.has("--public") else Wardrobe.new()
 	var ids: Array = Array(said("ids", "player,linh").split(",")) if said("ids", "") != "all" else wardrobe.cast.keys()
 	for id: String in ids:
-		# player:haiau:quiff asks for other clothes and hair.
+		# player:haiau:quiff asks for other clothes and hair, and student:::2 for the third of those who come in numbers.
 		var part := id.split(":")
 		var config := {}
-		if part.size() > 1: config.outfit = part[1]
-		if part.size() > 2: config.hair = part[2]
-		var who := wardrobe.dress(part[0], config)
+		if part.size() > 1 and part[1]: config.outfit = part[1]
+		if part.size() > 2 and part[2]: config.hair = part[2]
+		var who := wardrobe.dress(part[0], config, int(part[3]) if part.size() > 3 else 0)
 		world.add_child(who)
 		_relax(who.skeleton)
 		# A picture of the cast has open eyes. --life 1,0.1,0,0.5 asks for lids, eyes to the left, eyes down and jaw.

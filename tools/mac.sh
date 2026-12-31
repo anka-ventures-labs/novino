@@ -9,7 +9,8 @@
 #
 # Every checkout gets its own project folder there, so several can test at the same time. Only one at a time may draw.
 # NOVINO_ATUM_LOCAL names another Atum World tree than the usual one. NOVINO_LIMIT is how many seconds a run may take (240).
-# NOVINO_PRIVATE=1 plays, draws or tests with the private people library that tools/play_cast.sh finds here. It is copied beside the lanes there, never into one.
+# NOVINO_PRIVATE=1 plays, draws or tests with the private cast that tools/play_cast.sh finds here, and says who that is. It is copied beside the lanes there,
+# never into one: the packs of the studio's performers (novino/) if there are any, or else the older library.
 # NOVINO_SYNCED=1 runs what is there already without copying: `sh tools/mac.sh sync` once, then several tests of one checkout at the same time.
 set -eu
 cd "$(dirname "$0")/.."
@@ -59,11 +60,16 @@ case $what in
 esac
 humans=""
 if [ -n "${NOVINO_PRIVATE:-}" ]; then
-    root=${ATUM_HUMANS:-/Volumes/NovinoBuild/cast32}
-    sh tools/play_cast.sh --check
-    ssh $wire "$host" "mkdir -p $far/private-cast"
-    copy "$root/library/" "$host:$far/private-cast/library/"
-    humans="ATUM_HUMANS=\$HOME/$far/private-cast"
+    root=$(NOVINO_CAST_SAY=1 sh tools/play_cast.sh --check)
+    if [ -f "$root/novino/people.json" ]; then
+        ssh $wire "$host" "mkdir -p $far/private-studio"
+        [ -n "${NOVINO_SYNCED:-}" ] || copy --exclude looks.json "$root/novino/" "$host:$far/private-studio/novino/"
+        humans="ATUM_HUMANS=\$HOME/$far/private-studio"
+    else
+        ssh $wire "$host" "mkdir -p $far/private-cast"
+        copy "$root/library/" "$host:$far/private-cast/library/"
+        humans="ATUM_HUMANS=\$HOME/$far/private-cast"
+    fi
 fi
 code=0
 ssh $wire "$host" "cd $far/lanes/$lane && $humans LIMIT=$limit KIND=$what TAG=$$ sh -s -- $run $*" <<'FAR' || code=$?
