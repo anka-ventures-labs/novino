@@ -1,9 +1,10 @@
 shader_type spatial;
-// A head. The picture's alpha is the share of hair, the relief holds the normal in R and G and the gloss in B. On the vertices: R open sky, G how
+// A head. The picture's alpha is the share of hair, the relief holds the normal, the gloss is a smaller picture. On the vertices: R open sky, G how
 // sharply the surface curves, B eye, A mouth. After Veil's people/skin.gdshader, same owner.
 #include "light.gdshaderinc"
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic;
+uniform sampler2D gloss : filter_linear_mipmap_anisotropic;
 uniform sampler2DArray weave : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 hair : source_color = vec3(0.09, 0.075, 0.07);
 uniform float grey = 0.0;
@@ -15,12 +16,59 @@ uniform float seed = 0.0;
 uniform float tone = 1.0;	// lighter or darker, for people who share a face
 uniform float sweat = 0.0;
 uniform float shaved = 0.0;	// how far the painted hair gives way to scalp
+// Creases that come and go with the face, from 0 to 1, set by life.gd together with the shapes.
+uniform vec4 brows = vec4(0.0);	// middle of the brow raised, its left end, its right end, knit
+uniform vec4 folds = vec4(0.0);	// eyes narrowed, fold beside the mouth left and right, corners of the mouth down
+uniform float lined = 0.7;	// more with age
+
+// One crease. `d` is how far the point lies from its middle line and `way` where to, `w` its breadth, `a` how steep. Adds slope in x and y, and depth in z.
+void crease(inout vec3 sum, float d, vec2 way, float w, float a) {
+	float q = d / w;
+	float e = a * exp(-q * q);
+	sum += vec3(way * (2.0 * q * e), e);
+}
+
+// All creases at a point of the sheet. Both halves of a face are the same but for a little waver, so one half is described.
+vec3 creases(vec2 uv, float px) {
+	float side = uv.x > 0.5 ? 1.0 : -1.0;
+	vec2 p = vec2(abs(uv.x - 0.5), uv.y);
+	float waver = noise(uv * vec2(26.0, 60.0) + seed) - 0.5;
+	float broken = 0.45 + 0.9 * noise(uv * vec2(44.0, 90.0) + seed * 3.0);
+	float fine = smoothstep(0.0032, 0.0010, px) * broken;	// thinner than a pixel is no crease but noise
+	vec3 sum = vec3(0.0);
+	// Three lines over the forehead. They dip in the middle, and each brow lifts its own end.
+	float up = brows.x * smoothstep(0.110, 0.030, p.x) + (side > 0.0 ? brows.y : brows.z) * smoothstep(0.020, 0.075, p.x) * smoothstep(0.155, 0.110, p.x);
+	float row = (p.y + 0.006 * cos(p.x * 48.0) + waver * 0.009 - 0.212) / 0.026;
+	float nth = clamp(floor(row + 0.5), 0.0, 2.0);
+	crease(sum, (row - nth) * 0.026, vec2(0.0, 1.0), 0.0042, up * fine * (nth == 1.0 ? 0.62 : 0.46));
+	// Two upright ones between the brows, and one across the root of the nose.
+	float d = p.x - 0.0155 - 0.10 * (0.335 - p.y) + waver * 0.005;
+	crease(sum, d, vec2(1.0, 0.10), 0.0040, brows.w * 0.75 * smoothstep(0.268, 0.292, p.y) * smoothstep(0.345, 0.322, p.y) * smoothstep(0.0034, 0.0012, px));
+	crease(sum, p.y - 0.347 - 6.0 * p.x * p.x, vec2(0.0, 1.0), 0.0040, brows.w * 0.40 * smoothstep(0.030, 0.012, p.x));
+	// Crow's feet: three rays from the outer corner of the eye. And the lower lid pushed up.
+	vec2 c = p - vec2(0.104, 0.374);
+	float r = length(c);
+	float turn = atan(c.y, c.x) - 0.10 + waver * 0.12;
+	float ray = clamp(floor(turn / 0.42 + 0.5), -1.0, 1.0);
+	crease(sum, (turn - ray * 0.42) * r, vec2(-c.y, c.x) / max(r, 1e-4), 0.0030, folds.x * fine * 0.62 * smoothstep(0.030, 0.042, r) * smoothstep(0.072, 0.050, r) * step(0.0, c.x));
+	d = p.y - 0.4065 + 2.6 * (p.x - 0.088) * (p.x - 0.088) + waver * 0.004;
+	crease(sum, d, vec2(0.0, 1.0), 0.0042, folds.x * 0.40 * broken * smoothstep(0.040, 0.066, p.x) * smoothstep(0.130, 0.105, p.x) * smoothstep(0.0034, 0.0012, px));
+	// From the wing of the nose past the corner of the mouth: broad, and the cheek stands over it.
+	d = (p.x - 0.0520 - 0.34 * (p.y - 0.462) + waver * 0.004) * 0.947;
+	float long_ = smoothstep(0.452, 0.480, p.y) * smoothstep(0.606, 0.560, p.y);
+	crease(sum, d, vec2(0.947, -0.322), d > 0.0 ? 0.0075 : 0.0110, (side > 0.0 ? folds.y : folds.z) * 0.52 * long_ * smoothstep(0.0090, 0.0030, px));
+	// Below the corners of the mouth, when they are pulled down.
+	d = p.x - 0.0800 - 0.16 * (p.y - 0.570) + waver * 0.004;
+	crease(sum, d, vec2(0.987, -0.160), 0.0060, folds.w * 0.50 * smoothstep(0.566, 0.580, p.y) * smoothstep(0.622, 0.596, p.y) * smoothstep(0.0060, 0.0020, px));
+	sum.x *= side;
+	return sum * lined;
+}
 
 void vertex() { place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	vec4 base = texture(picture, UV);
-	vec3 r = texture(relief, UV).rgb;
+	vec3 r = vec3(texture(relief, UV).rg, texture(gloss, UV).r);
 	float eye = smoothstep(0.4, 0.6, COLOR.b);
 	float locks = base.a * (1.0 - eye) * (1.0 - COLOR.a) * (1.0 - shaved);
 	vec3 n = vec3(r.rg * 2.0 - 1.0, 0.0);
@@ -49,6 +97,12 @@ void fragment() {
 		NORMAL = normalize(NORMAL + (TANGENT * dents.x + BINORMAL * dents.y) * skin);
 		c *= 1.0 + (a.a - 0.5) * 0.16 * skin;
 		pore = a.a;
+	}
+	if (dot(brows + folds, vec4(1.0)) > 0.02 && skin > 0.001 && UV.y < 0.64) {
+		vec3 bent = creases(UV, fwidth(UV.x)) * skin;
+		NORMAL = normalize(NORMAL - TANGENT * bent.x + BINORMAL * bent.y);
+		// Less sky reaches the bottom, and blood is pressed out beside it.
+		c *= vec3(1.0) - vec3(0.30, 0.40, 0.44) * min(bent.z, 1.0);
 	}
 	if (stubble > 0.0) {
 		// Roots just under the skin, one by one near by and a cool shade from farther off.

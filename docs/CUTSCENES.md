@@ -41,5 +41,7 @@ Neon's script decides who stands where. When a person hides another from the cam
 - `"put": {"nam": [x, y, z, yaw]}` replaces where a person stands. Only people whom the script already places in the shot can be moved.
 - `"go": {"chu_hung": [x, y, z]}` replaces where a person walks to.
 - `"sharp": true` switches off the blur of the background, for shots in which the background carries the story, such as the invoice on the big screen.
+- `"key": [x, y, z, strength]` puts a reflector into the shot, in the frame of its stage, for faces that stand in the shade. Night scenes have a weak one beside the lens anyway, which this one
+  replaces.
 
 The finale is played on the round pier of `game/place/pier.gd`. Its middle is at (930.6, 118); the anchors `lagoon_pier` and `lagoon_dusk_pier` stand on its planks.

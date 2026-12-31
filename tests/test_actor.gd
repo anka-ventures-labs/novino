@@ -1,6 +1,7 @@
 extends SceneTree
-## The contract of game/place/actor.gd, and what its feet and wrists measure on both public figures: docs/MOTION.md has the numbers.
-##   sh tools/mac.sh test tests/test_actor.gd                    everything but the fight
+## The contract of game/place/actor.gd, and what the feet and wrists of all twenty people measure: docs/MOTION.md has the numbers.
+##   sh tools/mac.sh test tests/test_actor.gd -- --part 1/4      a quarter of the cast, about a minute. 2/4, 3/4 and 4/4 are the rest
+##   sh tools/mac.sh test tests/test_actor.gd                    all four at once, three minutes and more
 ##   ... -- --rig nam --only stairs,pull_up                      some rows of one figure or several, or of `all`
 ##   sh tools/mac.sh test tests/test_actor.gd -- --fight         every clip of the fight, frame by frame, and fighters that move
 const Actor := preload("res://place/actor.gd")
@@ -34,15 +35,20 @@ func run() -> void:
 		print("FIGHT FAILED: %d" % bad if bad else "FIGHT OK")
 		quit(1 if bad else 0)
 		return
-	contract()
-	var ids := ["nam", "linh"]
-	if "--rig" in args: ids = Array(args[args.find("--rig") + 1].split(",")) if args[args.find("--rig") + 1] != "all" else Wardrobe.new().cast.keys()
+	# Whoever is new in the cast is in it without being named here. Neighbours in the list wear different shoes, so every part sees most of them.
+	var ids: Array = Wardrobe.new().cast.keys()
+	var part := [1, 1]
+	if "--part" in args: part = Array(args[args.find("--part") + 1].split("/")).map(func(n): return int(n))
+	if "--rig" in args and args[args.find("--rig") + 1] != "all": ids = Array(args[args.find("--rig") + 1].split(","))
+	ids = range(ids.size()).filter(func(i): return i % part[1] == part[0] - 1).map(func(i): return ids[i])
+	check(not ids.is_empty(), "somebody is in part %s" % [part])
+	if part[0] == 1: contract()
 	for id: String in ids:
 		feet(id)
 		hands(id)
 	Wardrobe.forget()
-	check(only or "--rig" in args or measured == 2 * (14 + 3 + Gestures.table().size()), "everything was measured, not %d" % measured)
-	print("ACTOR FAILED: %d" % bad if bad else "ACTOR OK")
+	check(only or measured == ids.size() * (14 + 3 + Gestures.table().size()), "everything was measured, not %d" % measured)
+	print("%s: " % ", ".join(ids), "ACTOR FAILED: %d" % bad if bad else "ACTOR OK")
 	quit(1 if bad else 0)
 
 

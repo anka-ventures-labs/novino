@@ -316,3 +316,53 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - The ten-look library has no uniforms and none of our nine expressions, so it stays a stopgap. The way forward is Veil's converter (`tools/workshop/cast32` there), which turns a performer into head, eyes, neck and hands on a game skeleton while the game keeps its own clothes. The estimate of one to two weeks for a converter did not take that into account and is withdrawn.
 - The lane *Studio cast* (Claude Opus) started at 20:45. It adapts Veil's converter, beginning with Phong and Linh from end to end, then the other eleven, then the crowd. The conversion runs on the MacBook in small groups, because only 1.7 GB are free there.
 - The two picture scenes that had crashed (`act1_start`, `act3_start`) now draw with the private library, without an error.
+
+### Planted feet for the whole cast (2026-12-31, Opus 5.6)
+- `test_actor.gd` failed in 22 rows since people have builds, and the builds were not the cause but the shoes and four faults of `feet.gd`. No limit was changed, and nobody is treated by name.
+  - The sole was a line from heel to ball to tip. Leather soles, sneakers and high heels touch elsewhere: at the outer edge beside the toe joint (toes 10 to 13 mm in the ground), or not at the back of the heel (Cô Lan stood 11 mm high). `feet.gd` now reads the real sole of each pair and holds the very point that touches.
+  - On a side slope the shoe stopped leaning whenever its ball was within 2 mm of the height of the body, and jumped 24 mm in one picture.
+  - A swinging shoe looked only at its tip, and its middle scraped along the next stair (27 mm).
+  - On the way down the heel cleared the edge last of all. Then the foot fell a whole stair and the hips 16 cm in one picture. The foot now goes out first and comes down after that.
+- Also found: a walk that began in the middle of a swing lifted the shoe to the height of a stair at once, toes of high heels were bent up for good, and after a cut the feet were set down out of half a step.
+- `test_actor.gd` measures all twenty people now, in four parts of 40 to 50 s (`-- --part 1/4`). `docs/MOTION.md` has the commands and the numbers. `look_actor.gd -- --only shoes` draws a run, stairs and a side slope at the height of the shoes.
+- Checked on the MacBook: `test_actor` parts 1 to 4 and `--fight`, `test_guards`, `test_story_runtime`, `test_arena -- --only outfits,menu,flags`, `test_sandbox_host -- --spar --court --finish`.
+
+### Two shots mended (2026-12-31, Opus 5.6)
+- `act2_start/scooter_crescent_roll`: Nam stood nearest to the path of the camera and slid out of the picture on the left while he spoke. He and Phong now stand two steps further in, side by side,
+  and stay in the picture from first to last. Where a head falls was worked out along the whole path of the camera first.
+- `busted_bql/bql_desk_lecture`: the stage lies in the shade of a tower, and the shot had no light of its own because it plays by day. Phong and Chief Hùng also swapped depth, so that both faces
+  are turned to the camera. A shot can bring a reflector now (`"key"` in `staging.json`, see `docs/CUTSCENES.md`). Nothing under `story/` was touched.
+- Looked at: both scenes with `look_scenes.gd -- --play --middle --scenes act2_start,busted_bql`.
+
+### Creases that come with a mood, and less memory (2026-12-31, Opus 5.6)
+- `skin.gdshader` draws creases at the brow, the eyes and the mouth from the same weights that move the face (`life.gd`). They need no picture. See `docs/PEOPLE.md`.
+- The twenty hold 466 MB instead of 542 (`tests/time_people.gd`), because the gloss of the 34 relief pictures is kept apart at half its size. A first try took the wrong byte of three and made all skin
+  shine; the engine keeps the middle one of three when it shrinks to the nearest. Checked against the file at 500 points: no difference beyond rounding.
+- A neutral face looks the same as before. Looked at: all nine moods of `chi`, `nam` and `chu_hung` at 1.5 m.
+
+### Hair without corners and specks (2026-12-31, Opus 5.6)
+- The blocky outline of tied-back hair (`co_lan`, `trang`, `linh`) was made of strips beyond the horizon of the head that were seen from their inside. A trial that painted insides red showed it.
+  Hair that lies on the head shows only its outside now (`close` in `tools/people/hair.py`, the sign of the tangent in the file), the strips are half as wide and lie flat, and some loose hairs stand off.
+- The specks of `chu_tam` and `chu_hung` had three causes. The short hair of the sides was strips of 8.5 mm by 10 mm, which look like scales. Whether a strip was grey was decided once for the whole
+  strip, so black ones stayed in white hair. And Godot turns the normal of a surface that is seen from behind, so tufts on the far side took their light from the ground and went black.
+- Clipped hair begins thinner as well as sparser, and hairs thinner than a pixel show their share of grey instead of dashes.
+- Tried and dropped: fading strips that are seen from their edge (the outline broke up), and narrow strips for sides of middle length (it moved the locks over the brow of `khanh` and `haiau_rider`).
+- Rebuilt: all hair but that of `my`, `chi`, `student` and `adult_resident`. The tool gave the old files bit by bit before it was changed. The twenty hold 472 MB, 70 less than this morning.
+
+### What planted feet cost (2026-12-31, Opus 5.6)
+- `test_guards` missed its time budget once on the busy MacBook. The old code did so too under the same load, but a comparison in one process showed that the new feet were indeed up to 55 % dearer.
+  Most of that was asking for the height of the floor. A shoe that stands now remembers the ground round its ball, and a shoe in the air asks only for points that could be in the floor.
+- One step of a guard over the ground of the town, old / first version / now: standing 235 / 298 / 233 µs, walking 338 / 526 / 398 µs, running 400 / 534 / 430 µs.
+- `look_actor.gd -- --only fight` draws faces in a fight from near by as well (`fight_faces.jpg`).
+
+### State at the end (31 December 2026)
+
+- `docs/pictures/people/faces.jpg` and `moods.jpg` are drawn anew, nearer and in three-quarter view, with the new hair and creases.
+- `test_guards` fails its time budget (1.0 ms) when another program keeps the MacBook busy: two runs next to another Godot gave 1.46 and 1.57 ms, 3 errors each. Run straight after that in turn with the code from before this branch: old 0.67, 0.92, 0.75 ms and new 0.94, 0.60, 0.79 ms, no error in either. No other check of it ever failed. The budget is not loosened.
+- Every other test passed after the last change of code: `test_actor` in four parts and `--fight`, `test_arena -- --only outfits,menu,flags`, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`.
+- Still to do: the outline of Cô Lan's hair is a little like a comb at the back of the head, a few strands lie over the top of the ear (Cô Lan, Trang), pale flecks on the side of Khánh's hair, a bluish tint inside an open mouth, a talking mouth does not follow the words. At walking speeds outside the test rows, a few pictures in several hundred still show a shoe up to 40 mm off a stair.
+- Next step: assemble with the work on the place, then review and one pull request.
+
+### Planted feet merged (2026-12-31 20:45 ICT, coordinator, Claude Opus)
+- Merged `ca8bc06` into `feat/people-and-place-second-pass`. On the merged code all twenty people pass `test_actor` in its four parts, and `test_actor -- --fight`, `test_story_runtime` and `test_guards` pass, on the MacBook. Shoes, fight faces and the two mended shots were looked at.
+- In the first shot of `act2_start` Phong praises Tú's matte-black Theon S, but Tú stood right in front of it, so only a red and a blue scooter could be seen. The Theon now stands beside Tú, and the red one a little further out. Looked at from first to last.

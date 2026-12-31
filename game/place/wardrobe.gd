@@ -299,6 +299,8 @@ func _stocked(id: String, nth: int) -> Figure:
 	var cut := Stock.paint("hair_far", {"strands": "strands"})
 	out.paints = [cloth, skin, strands, cut]
 	skin.set_shader_parameter("iris", Vector2(facts.iris[0], facts.iris[1]))
+	# Whoever has grey hair has had time for deeper creases as well.
+	skin.set_shader_parameter("lined", 0.7 + 0.5 * smoothstep(0.0, 0.15, facts.grey))
 	skin.set_shader_parameter("lips", 0.60 if facts.sex == "f" else 0.22)
 	cloth.set_shader_parameter("skin", Color8(facts.tone[0], facts.tone[1], facts.tone[2]))
 	for paint in out.paints:
@@ -315,7 +317,7 @@ func _stocked(id: String, nth: int) -> Figure:
 	out.legs = Stock.legs(facts.sex, face)
 	out.form = "" if Stock.plain(face) else facts.sex
 	out.life = Life.new()
-	out.life.setup(out.skeleton, facts.eyes, Stock.lifted(facts.sex, face), [head, brow], hash(id) + nth)
+	out.life.setup(out.skeleton, facts.eyes, Stock.lifted(facts.sex, face), [head, brow], hash(id) + nth, skin)
 	out.add_child(out.life)
 	return out
 
@@ -329,8 +331,8 @@ func _change(who: Figure) -> void:
 		who.clothes = Stock.hang(who.skeleton, garment, who.paints[0], who.face)
 		who.clothes.set_meta("garment", garment)
 		who.skeleton.move_child(who.clothes, 0)
-		who.paints[0].set_shader_parameter("picture", Stock.picture(garment))
-		who.paints[0].set_shader_parameter("relief", Stock.picture(garment + "_relief"))
+		Stock.put(who.paints[0], "picture", garment)
+		Stock.put(who.paints[0], "relief", garment + "_relief")
 	who.paints[0].set_shader_parameter("tie", Color(cut.tie) if cut.has("tie") else colours(who.outfit).trim)
 	# Neon's "Vinschool Uniform (Untucked)" is how the player wears it.
 	who.paints[0].set_shader_parameter("untucked", float(who.id == "player" and who.outfit == "uniform"))
