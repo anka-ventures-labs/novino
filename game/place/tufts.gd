@@ -1,5 +1,5 @@
 extends Node3D
-## Tufts on lawns from 4 to 26 metres off, beyond the blades at one's feet: tufts.gdshader. Sixteen meshes, of which those behind the eye are not drawn. They move by nothing but
+## Tufts on lawns from 4 to 23 metres off, beyond the blades at one's feet: tufts.gdshader. Sixteen meshes, of which those behind the eye are not drawn. They move by nothing but
 ## the place of the eye, so nothing is built in play.
 
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
@@ -14,7 +14,7 @@ var _asked := Vector2.INF
 
 
 ## `like`: the material of the blades, planting/lawn.gd, whose maps and colours these take.
-func setup(like: ShaderMaterial, reach := 26.0, spacing := 0.22) -> void:
+func setup(like: ShaderMaterial, reach := 23.0, spacing := 0.24) -> void:
 	look.shader = preload("tufts.gdshader")
 	for key in ["lawn", "town", "ground", "low", "high", "tinge", "drifts", "drifts_town"]:
 		var value = like.get_shader_parameter(key)
@@ -75,11 +75,10 @@ func update(eye: Vector3) -> void:
 	var here := Vector2(eye.x, eye.z)
 	if here.distance_to(_asked) > STEP:
 		_asked = here
-		for node in _tiles: node.visible = _any(Rect2(here + node.get_meta("low"), Vector2.ONE * node.get_meta("wide")).grow(STEP + 1.0))
-	for node in _tiles:
-		var low: Vector2 = node.get_meta("low")
-		var wide: float = node.get_meta("wide")
-		node.custom_aabb = AABB(Vector3(eye.x + low.x - 0.8, -0.1, eye.z + low.y - 0.8), Vector3(wide + 1.6, 0.6, wide + 1.6))
+		for node in _tiles:
+			var over := Rect2(here + node.get_meta("low"), Vector2.ONE * node.get_meta("wide")).grow(STEP + 1.0)
+			node.visible = _any(over)
+			node.custom_aabb = AABB(Vector3(over.position.x, -0.1, over.position.y), Vector3(over.size.x, 0.6, over.size.y))
 
 
 func _any(at: Rect2) -> bool:

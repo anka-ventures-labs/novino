@@ -20,7 +20,7 @@ var porch := Porch.new()
 func setup(to: Node) -> void:
 	main = to
 	add_child(porch)
-	porch.rich = not OS.get_cmdline_user_args().has("--cheap")
+	porch.on = not OS.get_cmdline_user_args().has("--cheap")
 	ware.shader = preload("ware.gdshader")
 	plaster = ware.duplicate()
 	plaster.set_shader_parameter("joints", Vector2(2.4, 1.2))

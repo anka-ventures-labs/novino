@@ -2,14 +2,16 @@ extends MultiMeshInstance3D
 ## Spray behind the wheels of whatever drives on a wet road near the eye: the more the faster it goes and the more water lies. One draw for all, and none while the road is dry
 ## or nobody is fast enough. All of its movement is in spray.gdshader. Here a wheel only gets its place, its speed and its water. beams.gd says where lamps shine.
 
-const REACH := 70.0
-const MOST := 12
+const REACH := 50.0
+const MOST := 8
 ## Squares behind one wheel: mist, then drops.
-const MIST := 26
-const DROPS := 16
+const MIST := 16
+const DROPS := 9
 const SLOW := 3.5
 var look := ShaderMaterial.new()
 var _seconds := 0.0
+## Pictures after the start in which one wheel without water is drawn: nothing can be seen of it, and the first rain has nothing left to compile.
+var _early := 20
 
 
 func _init() -> void:
@@ -48,6 +50,11 @@ func step(dt: float, eye: Vector3, movers: Array, water: float, light: Vector3) 
 					multimesh.set_instance_transform(n, Transform3D(at.basis, at.origin + at.basis.z * (half * (-1.0 if front else 1.0) + 0.25) + at.basis.x * aside * s))
 					multimesh.set_instance_custom_data(n, Color(pace, share * (0.4 if front else 1.0), -s, fposmod(i * 0.317 + n * 0.173, 1.0)))
 					n += 1
+	if n == 0 and _early > 0:
+		multimesh.set_instance_transform(0, Transform3D(Basis(), eye))
+		multimesh.set_instance_custom_data(0, Color(0, 0, 0, 0))
+		n = 1
+	_early = maxi(_early - 1, 0)
 	visible = n > 0
 	if not visible: return
 	multimesh.visible_instance_count = n

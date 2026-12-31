@@ -24,11 +24,12 @@ float dice(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 void vertex() {
 	float speed = INSTANCE_CUSTOM.x, water = INSTANCE_CUSTOM.y, side = INSTANCE_CUSTOM.z;
 	float own = UV2.x + INSTANCE_CUSTOM.w * 7.0;
-	float turn = seconds / LIFE + dice(own);
+	// One after the other and only a little by chance: ages thrown by dice gathered in puffs, like smoke from an exhaust.
+	bool drops = UV2.y > 0.5;
+	float turn = seconds / LIFE + (UV2.x + 0.8 * dice(own)) / (drops ? 9.0 : 16.0) + INSTANCE_CUSTOM.w;
 	float age = fract(turn);
 	own += floor(turn) * 0.37;
 	vec4 d = vec4(dice(own + 1.3), dice(own + 2.7), dice(own + 4.1), dice(own + 5.9));
-	bool drops = UV2.y > 0.5;
 	float t = age * LIFE * (drops ? 0.6 : 1.0);
 	// It leaves the tyre with some of the vehicle's own speed, which the air takes from it. So it stays behind more and more.
 	float back = speed * t * mix(0.45, 0.95, smoothstep(0.0, 0.5, t)) + d.x * 0.35;
@@ -43,7 +44,7 @@ void vertex() {
 	vec3 from = CAMERA_POSITION_WORLD - at;
 	float away = length(from);
 	from /= away;
-	float thick = water * smoothstep(0.0, 0.06, age) * pow(1.0 - age, 1.4) * smoothstep(3.0, 14.0, speed) * smoothstep(0.7, 2.2, away) * smoothstep(75.0, 45.0, away);
+	float thick = water * smoothstep(0.0, 0.06, age) * pow(1.0 - age, 1.4) * smoothstep(3.0, 14.0, speed) * smoothstep(0.7, 2.2, away) * smoothstep(52.0, 35.0, away);
 	// Mist throws light on more than back: a lamp behind it makes it shine.
 	vec3 light = day + 1.6 * anka_lamplight(at, CAMERA_POSITION_WORLD);
 	for (int i = 0; i < cars; i++) {
@@ -53,7 +54,7 @@ void vertex() {
 		light += car_tones[i] * car_lamps[i].w / (far + 1.5) * smoothstep(0.1, 0.85, dot(to, car_ways[i])) * (0.35 + 2.6 * pow(max(dot(to, from), 0.0), 5.0));
 	}
 	// Young mist lies close together behind the tyre and would be a ball there.
-	tone = vec4(light, thick * (drops ? 0.9 : 0.19 * mix(0.35, 1.0, smoothstep(0.0, 0.4, age))));
+	tone = vec4(light, thick * (drops ? 0.9 : 0.22 * mix(0.35, 1.0, smoothstep(0.0, 0.4, age))));
 	if (thick < 0.004) VERTEX = vec3(0.0);
 }
 

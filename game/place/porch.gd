@@ -6,22 +6,20 @@ extends Node3D
 
 const FADE := 75.0
 ## One light for so many metres of glass.
-const PANE := 8.0
-const BEHIND := 5.0
-## False leaves out what weaker hardware does without: every other pool, and what the ground throws back.
-var rich := true
+const PANE := 13.0
+const BEHIND := 6.0
+## False on the cheap level, which may not get slower: it has none of this.
+var on := true
 var _lamps: Array[SpotLight3D] = []
 
 
-## A round roof with a ring of lamps: `at` is the foot of its trunk. Every other lamp has a pool, wide enough to reach the trunk and people beside it.
+## A round roof with a ring of lamps: `at` is the foot of its trunk. Every third lamp has a pool, wide enough to reach the trunk and people beside it.
 func roof(at: Vector3, high: float, reach: float, lamps: int, tone: Color, strength: float) -> void:
-	var every := 2 if rich else 4
-	for i in range(0, lamps, every):
+	for i in range(0, lamps, 3):
 		var a := TAU * (i + 0.5) / lamps
-		_down(at + Vector3(cos(a) * reach * 0.7, high - 0.1, sin(a) * reach * 0.7), 56.0, 1.5, high * 2.2, tone, 1.9 * every * strength)
-	if not rich: return
+		_down(at + Vector3(cos(a) * reach * 0.7, high - 0.1, sin(a) * reach * 0.7), 56.0, 1.5, high * 1.7, tone, 8.4 * strength)
 	# What comes back from the paving lights the ribs, the underside and chins.
-	_add(Transform3D(Basis(Vector3.RIGHT, PI / 2), at + Vector3.DOWN * 5.0), rad_to_deg(atan(reach * 1.3 / (high + 5.0))), 0.8, high * 2.0 + 5.0, 0.0, tone.lerp(Color("ffdfb8"), 0.5), 0.32 * strength)
+	_add(Transform3D(Basis(Vector3.RIGHT, PI / 2), at + Vector3.DOWN * 5.0), rad_to_deg(atan(reach * 1.3 / (high + 5.0))), 0.8, high * 2.0 + 5.0, 0.0, tone.lerp(Color("ffdfb8"), 0.5), 0.45 * strength)
 
 
 ## A row of lamps in a flat roof, `at` its middle.
@@ -35,7 +33,7 @@ func window(at: Transform3D, size: Vector2, tone: Color, strength: float) -> voi
 	var many := maxi(roundi(size.x / PANE), 1)
 	for i in many:
 		var x := ((i + 0.5) / many - 0.5) * size.x
-		_add(at * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.3), Vector3(x, size.y * 0.25, -BEHIND)), 62.0, 0.8, 26.0, 1.0, tone, strength, true)
+		_add(at * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.3), Vector3(x, size.y * 0.25, -BEHIND)), 64.0, 0.8, 21.0, 1.0, tone, strength, true)
 
 
 func _down(at: Vector3, angle: float, soft: float, reach: float, tone: Color, strength: float) -> void:
@@ -43,6 +41,7 @@ func _down(at: Vector3, angle: float, soft: float, reach: float, tone: Color, st
 
 
 func _add(at: Transform3D, angle: float, soft: float, reach: float, falls: float, tone: Color, strength: float, shop := false, lamp := false) -> void:
+	if not on: return
 	var light := SpotLight3D.new()
 	light.transform = at
 	light.spot_angle = angle

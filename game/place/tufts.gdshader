@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords, diffuse_lambert, specular_disabled;
-// A lawn from where the blades of planting/lawn.gd end to twenty-six metres off: low tufts that stand up before each other. Without them it is a drawn surface there. A fixed grid
+// A lawn from where the blades of planting/lawn.gd end to twenty-three metres off: low tufts that stand up before each other. Without them it is a drawn surface there. A fixed grid
 // travels with the eye, as the blades do, but each corner knows its own cell (UV2), so nothing is drawn once for each tuft. The scan of the blades near by is nine tenths
 // empty and nothing is left of it from ten metres. So these blades are reckoned here, and each as softly as a pixel is wide.
 #include "res://addons/anka_world/vegetation/vegetation.gdshaderinc"
@@ -11,9 +11,9 @@ uniform vec4 town;
 uniform sampler2D drifts : hint_default_white, filter_linear, repeat_disable;
 uniform vec4 drifts_town = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec4 tinge = vec4(0.0);
-uniform float spacing = 0.22;
+uniform float spacing = 0.24;
 // Where they come, are all there, begin to go and are gone, metres.
-uniform vec4 span = vec4(4.0, 9.0, 16.0, 26.0);
+uniform vec4 span = vec4(4.0, 9.0, 14.0, 23.0);
 uniform float ground = 0.125;
 uniform vec3 low : source_color;
 uniform vec3 high : source_color;
@@ -38,23 +38,27 @@ void vertex() {
 	float share = smoothstep(span.x, span.y, away) * smoothstep(span.w, span.z, away);
 	// Those with a high throw come last and go first, and every one grows out of the ground.
 	float there = step(0.35, told.r * 2.55) * smoothstep(h.z, h.z + 0.15, share * 1.15);
-	float size = mix(tall.x, tall.y, h.w * h.w) * there;
-	// Turned to the eye by and large: seen from its end a tuft was a leaf that lay there.
-	vec2 to = normalize(way.xz + vec2(1e-4));
-	float a = atan(to.x, -to.y) + 1.5 * (k.x - 0.5), wide = spacing * mix(1.2, 2.0, k.y);
-	up = 1.0 - UV.y;
-	side = UV.x * 2.0 - 1.0;
-	across = UV.x * wide / blade + floor(k.w * 900.0);
-	vec2 along = vec2(cos(a), sin(a)) * wide * VERTEX.x, aside = vec2(-sin(a), cos(a)) * (k.z - 0.5) * size * up;
-	VERTEX = there < 0.02 ? vec3(0.0) : vec3(root.x + along.x + aside.x, (told.g > 0.5 ? ground : 0.0) + size * up, root.y + along.y + aside.y);
-	NORMAL = normalize(vec3((h.x - 0.5) * 0.9, 1.0, (h.y - 0.5) * 0.9));
-	// The colour of the ground there, as turf.gd draws it.
-	float worn = anka_patch(root, 2.9, 83u) * 0.6 + anka_patch(root, 0.9, 81u) * 0.4;
-	colour = mix(low, high, 0.5) * anka_lawn_tint(root, tinge, textureLod(drifts, (root - drifts_town.xy) / drifts_town.zw, 0.0).r);
-	colour *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, worn)) * mix(0.9, 1.25, 1.0 - way.y / away) * mix(0.9, 1.12, k.y);
-	// As the ground under them looks from there, by day and under lamps.
-	colour *= mix(vec3(1.02, 1.0, 0.62), vec3(0.56, 0.68, 1.35), lamplit);
-	sees = anka_field(VERTEX).x;
+	NORMAL = vec3(0.0, 1.0, 0.0);
+	if (there < 0.02) VERTEX = vec3(0.0);
+	else {
+		float size = mix(tall.x, tall.y, h.w * h.w) * there;
+		// Turned to the eye by and large: seen from its end a tuft was a leaf that lay there.
+		vec2 to = normalize(way.xz + vec2(1e-4));
+		float a = atan(to.x, -to.y) + 1.5 * (k.x - 0.5), wide = spacing * mix(1.2, 2.0, k.y);
+		up = 1.0 - UV.y;
+		side = UV.x * 2.0 - 1.0;
+		across = UV.x * wide / blade + floor(k.w * 900.0);
+		vec2 along = vec2(cos(a), sin(a)) * wide * VERTEX.x, aside = vec2(-sin(a), cos(a)) * (k.z - 0.5) * size * up;
+		VERTEX = vec3(root.x + along.x + aside.x, (told.g > 0.5 ? ground : 0.0) + size * up, root.y + along.y + aside.y);
+		NORMAL = normalize(vec3((h.x - 0.5) * 0.9, 1.0, (h.y - 0.5) * 0.9));
+		// The colour of the ground there, as turf.gd draws it.
+		float worn = anka_patch(root, 2.9, 83u) * 0.6 + anka_patch(root, 0.9, 81u) * 0.4;
+		colour = mix(low, high, 0.5) * anka_lawn_tint(root, tinge, textureLod(drifts, (root - drifts_town.xy) / drifts_town.zw, 0.0).r);
+		colour *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, worn)) * mix(0.9, 1.25, 1.0 - way.y / away) * mix(0.9, 1.12, k.y);
+		// As the ground under them looks from there, by day and under lamps.
+		colour *= mix(vec3(1.02, 1.0, 0.62), vec3(0.56, 0.68, 1.35), lamplit);
+		sees = anka_field(VERTEX).x;
+	}
 }
 
 float throw(float n) { return fract(sin(n * 78.233) * 43758.5453); }
