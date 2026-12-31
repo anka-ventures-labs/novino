@@ -87,6 +87,11 @@ var _glass := CanvasLayer.new()
 var _strip := CanvasLayer.new()
 var _breath := ColorRect.new()
 var _pips := HBoxContainer.new()
+## In words what the pips show: waves done, rivals left.
+var _stands := Kit.label(15)
+var _rows := Kit.box(false, 7)
+## At which side of the one who strikes the rings are.
+var _side := 0
 var _crowd
 var _onlookers := []
 var _voices
@@ -188,6 +193,7 @@ func play(id: String) -> bool:
 	host.beaten.connect(func(_who): _count())
 	host.player_down.connect(_lost)
 	hud.visible = true
+	hud.aside(true)
 	hud.clear_prompts()
 	hud.clear_mission()
 	hud.set_slot(1)
@@ -229,6 +235,7 @@ func clear() -> void:
 	hud.hide_counter()
 	hud.hide_dodge()
 	hud.clear_prompts()
+	hud.aside(false)
 	while card.showing(): card.dismiss()
 	hud.visible = false
 	_strip.visible = false
@@ -321,6 +328,7 @@ func _lost() -> void:
 
 # What Enter and Esc do. The story has both in one line, "[Enter] … · [Esc] …", and each gets its own key cap.
 func _offer() -> void:
+	hud.aside(false)
 	var rows := []
 	for i in _words.en["arena.lost.retry"].split("  ·  ").size():
 		rows.append({"key": {"en": _words.en["arena.lost.retry"].split("  ·  ")[i], "vi": _words.vi["arena.lost.retry"].split("  ·  ")[i]}})
@@ -441,6 +449,11 @@ func _process(dt: float) -> void:
 	_breath.size.x = 286.0 * clampf(host.player.wind, 0.0, host.player.full) / Host.PLAYER_WIND
 	_breath.color = Kit.TEAL if host.player.wind > 35.0 else Kit.RED
 	_strip.visible = hud.visible and state == "fight"
+	if _strip.visible:
+		var says := _standing()
+		if says != _stands.text: _stands.text = says
+		_stands.get_parent().visible = says != ""
+		_place_cues()
 	if _voices: _voices.listener = camera.global_position
 	if _crowd:
 		for one in _onlookers: one.phase += dt / one.long
@@ -470,6 +483,82 @@ func _look(real: float) -> void:
 	_wave.set_shader_parameter("shock", Vector2(feel.shock.x, feel.shock.y * float(host.setting("shockwave"))))
 
 
+# How the fight stands, where there is more than one to beat.
+func _standing() -> String:
+	var says := PackedStringArray()
+	if rules.waves.size() > 1: says.append(loc.t("hud.goal.waves", {"done": wave, "of": rules.waves.size()}))
+	if rules.waves.max() > 1: says.append(loc.t("hud.goal.standing", {"left": host.standing().size()}))
+	return "   ·   ".join(says)
+
+
+const PARTS := ["Head", "Hips", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot"]
+
+
+## Where somebody is on the screen, all of them. Nothing of them there, or behind the camera, is an empty rectangle.
+func seen(who: Host.Fighter) -> Rect2:
+	var out := Rect2()
+	if not is_instance_valid(who) or not who.figure: return out
+	var rig: Skeleton3D = who.figure.skeleton
+	var full: Vector2 = camera.get_viewport().get_visible_rect().size
+	var scale_: Vector2 = hud.root.get_viewport_rect().size / full
+	for part in PARTS:
+		var at: Vector3 = rig.global_transform * rig.get_bone_global_pose(rig.find_bone(part)).origin
+		# The joint of the head is at the neck.
+		var thick := 0.10
+		if part == "Head":
+			at += Vector3.UP * 0.11
+			thick = 0.15
+		if camera.is_position_behind(at): return Rect2()
+		var p := camera.unproject_position(at)
+		var half := Vector2.ONE * p.distance_to(camera.unproject_position(at + camera.global_basis.x * thick))
+		var here := Rect2((p - half) * scale_, half * 2.0 * scale_)
+		out = here if out.size == Vector2.ZERO else out.merge(here)
+	return out
+
+
+# The ring says who is to be answered, so it stands at their head or beside them, but never over them, nor over anything else on the screen.
+func _place_cues() -> void:
+	if not hud.counter.visible and not hud.dodge.visible:
+		_side = 0
+		return
+	var him := seen(host.turns.active.actor if host.turns.active != null else host.fight.target)
+	var me := seen(host.player)
+	var on := him if him.size.x > 0.0 else me
+	var size: Vector2 = hud.cues.get_combined_minimum_size()
+	var room: Rect2 = hud.root.get_viewport_rect().grow(-12.0)
+	var others: Array = hud.taken()
+	for row in _rows.get_children(): if row.visible: others.append(row.get_global_rect())
+	var rest := host.standing().filter(func(g): return seen(g) != him).map(seen)
+	var way := signf(on.get_center().x - me.get_center().x + 0.01)
+	var best := INF
+	var spot := on.get_center()
+	var side := 0
+	var n := 0
+	for by: Vector2 in [Vector2(0, -1), Vector2(way, -0.6), Vector2(-way, -0.6), Vector2(way, 0), Vector2(-way, 0), Vector2(way, 0.6), Vector2(-way, 0.6)]:
+		n += 1
+		var middle := on.get_center() + by * (on.size + size) * 0.5
+		# Above is above, beside is beside, however far.
+		if by.x == 0.0: middle.y -= 14.0
+		else: middle.x += by.x * 8.0
+		var here := Rect2(middle - size * 0.5, size)
+		here.position = here.position.clamp(room.position, room.end - size)
+		var cost := n * 0.05 + (0.0 if n == _side else 0.3) + _over(here, me) * 2.0 + _over(here, him) * 40.0
+		for one in others: cost += _over(here, one.grow(4.0)) * 60.0
+		for one in rest: cost += _over(here, one) * 0.5
+		if cost >= best: continue
+		best = cost
+		spot = here.get_center()
+		side = n
+	_side = side
+	hud.cues_at(spot)
+
+
+# The share of one that lies under the other, and a little more for touching at all.
+static func _over(one: Rect2, other: Rect2) -> float:
+	var both := one.intersection(other).get_area()
+	return 0.1 + both / one.get_area() if both > 0.0 else 0.0
+
+
 func _open(at: Vector3) -> bool:
 	if at.y < 0.15: return false
 	var query := PhysicsPointQueryParameters3D.new()
@@ -490,14 +579,14 @@ func _build_glass() -> void:
 	_glass.add_child(Kit.full(pane))
 
 
-# The player's wind and how many are left, without a word. The HUD has no place for them yet.
+# The player's wind and how many are left, together at the top.
 func _build_strip() -> void:
 	_strip.layer = 9
 	_strip.visible = false
 	add_child(_strip)
-	var rows := Kit.box(false, 7)
+	var rows := _rows
 	_strip.add_child(rows)
-	rows.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 24)
+	rows.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 20)
 	rows.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var trough := ColorRect.new()
 	trough.color = Color(Kit.NIGHT, 0.6)
@@ -509,6 +598,10 @@ func _build_strip() -> void:
 	_pips.alignment = BoxContainer.ALIGNMENT_CENTER
 	_pips.add_theme_constant_override("separation", 5)
 	rows.add_child(_pips)
+	var plate := Kit.panel(Kit.plate(Kit.PLATE, 10, Vector2(12, 4)))
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	plate.add_child(_stands)
+	rows.add_child(plate)
 	for node in [trough, _breath, _pips, rows]: node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 

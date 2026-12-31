@@ -130,6 +130,7 @@ func fight(how: Dictionary) -> bool:
 	host.beaten.connect(func(_who): _count())
 	host.player_down.connect(_lost)
 	hud.mode("fight")
+	hud.aside(true)
 	hud.visible = true
 	hud.set_slot(1)
 	hud.set_flow(0)
@@ -310,15 +311,15 @@ func _new_keys() -> Array:
 	return keys.map(func(id): return {"key": _pair("help." + id, "[%s] " % cap({"styles": "style", "prop": "grab"}.get(id, id)))})
 
 
-# Under what lies in reach: how the fight stands, where there is more than one to beat.
+# What lies in reach, and one lesson. How the fight stands is said at the top.
 func _show_reach() -> void:
 	var there = host.within_reach()
 	var rows := [{"key": _pair("prop." + there.get_meta("prop"), "[%s] " % cap("grab"))}] if there else []
-	if not retry.has("drill"):
-		if rules.waves.size() > 1: rows.append({"key": "hud.goal.waves", "vars": {"done": wave, "of": rules.waves.size()}})
-		if rules.waves.max() > 1: rows.append({"key": "hud.goal.standing", "vars": {"left": host.standing().size()}})
 	# One key at a time, or they would hide the fight.
 	hud.show_prompts(rows + _tips.slice(int(_shown / 3.0), int(_shown / 3.0) + 1))
+
+
+func _standing() -> String: return "" if retry.has("drill") else super()
 
 
 func _won() -> void:
@@ -334,6 +335,7 @@ func _lost() -> void:
 	host.finish()
 	hud.hush()
 	card.show_bout(false, retry.get("title", "arena.title"), "fail.fight.title", "fail.fight.text", 3600.0)
+	hud.aside(false)
 	hud.show_prompts([{"key": "fail.retry"}, {"key": {"en": "[Esc] " + _words.en["hud.prompt.leave"].trim_prefix("[E] "), "vi": "[Esc] " + _words.vi["hud.prompt.leave"].trim_prefix("[E] ")}}])
 
 

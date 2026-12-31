@@ -226,13 +226,16 @@ func _left() -> void:
 
 
 func layout() -> void:
-	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "walk")
+	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "ask" if choice.visible else "walk")
 	# Hanoi recalculates these positions whenever the gear or viewport changes.
 	hud.visible = not main.hud.guide.visible
 	main.hud.gauge.position.y = 200
 	main.hud.dial.position.y = 280
-	if street.state: main.hud.gauge.visible = false
-	main.hud.hint.visible = street.state == "" and not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
+	# Nobody on foot has a speed to read, and nobody in a fight or before a question can get on anything.
+	if street.state or main.state() != "car": main.hud.gauge.visible = false
+	if street.state: _to_borrow = {}
+	if choice.visible: hud.clear_prompts()
+	main.hud.hint.visible = not street.state and not choice.visible and not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
 	var marks := []
 	var goal: Vector3 = missions.goal() if started else Vector3.INF
 	if not goal.is_finite() and _target: goal = _frame(_target).origin
@@ -241,7 +244,16 @@ func layout() -> void:
 		var place := place_at(goal, 25.0)
 		if place: label = loc.t(place) + "  ·  " + label
 		marks.append({"at": goal + Vector3.UP * 2.0, "label": label, "key": "•", "near": 1.0})
+	main.hud.marks.taken = taken() + (activities.marks.marks.map(activities.marks.plate_of) if activities and activities.marks.visible else [])
 	main.hud.marks.show_marks(main.camera, marks)
+
+
+## What stands on the screen, in its pixels, for the marks over places in the town.
+func taken() -> Array:
+	var out: Array = hud.taken()
+	for part in [main.hud.gauge, main.hud.dial, main.hud.hint, main.hud.credit]: if part.is_visible_in_tree(): out.append(part.get_global_rect())
+	if activities and activities.marks.visible and activities.ticket.visible: out.append(activities.ticket.get_global_rect())
+	return out
 
 
 func blocked() -> bool:

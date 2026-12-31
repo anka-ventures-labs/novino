@@ -396,3 +396,12 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - New parts `bodies1` to `bodies4`: all sixteen blows on fifteen bodies and what five rivals do to the player. `test_actor -- --fight` lets both aim at each other.
 - `feet.gd` takes `raised`: hips moved up by us are no lifted foot, or the shoes slid by 29 mm in two of Atum's hooks.
 - Passed on the MacBook: every part of `test_arena` including the four rooms with a bat or a stick, `test_actor -- --fight`; here `verify_poses.py` (3438 of 3438, 17 of 17 faults). Looked at: strips of `wc_pak_chop`, `bat_heavy`, `stick_knock`, `wc_elbow_in`.
+
+### A clear screen in fights (2026-12-31, novino-clear-fights-opus-r1, Claude Opus)
+- Before, a pile of up to three rows and a subtitle stood in the lower middle, over the legs of the fighters, and the counter ring over their bodies. Now waves and rivals stand at the top under the breath, one lesson at the bottom right, the subtitle alone in the
+  middle, and the ring at the head of whoever strikes. The table is in UI_DRAFT.md.
+- No speed on foot, no words for riding in a fight or before a question.
+- New `tests/test_screen.gd`: walking, riding, fight with lesson and three rows of subtitle, race, date, job, in both languages at 1280x720, 1920x1080 and 2560x1080, as the game scales itself and unscaled. 1308 pictures looked through.
+  It found besides: questions of dates and jobs over the stars, the mission and the subtitle. Mended.
+- `look_street.gd` takes `--lang`, `--size` and `--first`, and lays the screen out as the game does.
+- Passed on the MacBook: `test_screen`, `test_ui`, `test_sandbox_host` both ways, `test_activities`, `test_arena -- --only menu,props,lost`. Looked at: the fight on `sapphire_court` in both languages, 1280x720 and 2560x1080, and the race.

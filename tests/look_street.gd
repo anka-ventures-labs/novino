@@ -1,7 +1,8 @@
 extends SceneTree
 ## Draws a fight in the middle of the town, played by a simple robot with the player's own keys.
 ##
-##   sh tools/mac.sh draw OUT tests/look_street.gd -- --play --middle --at sapphire_court --waves 3,2 --who varsity_jock [--hour 17.4] [--helpers nam] [--style wing_chun] [--every 1.6] [--many 9]
+##   sh tools/mac.sh draw OUT tests/look_street.gd -- --play --middle --at sapphire_court --waves 3,2 --who varsity_jock [--hour 17.4] [--helpers nam] [--style wing_chun] [--every 1.6] [--many 9] [--lang vi] [--size 1920x1080] [--first]
+##   --first: as if it were the first fight, with the lessons on the keys
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const DT := 1.0 / 60
 var game
@@ -16,7 +17,8 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var said := func(flag: String, other: String) -> String: return args[args.find(flag) + 1] if args.has(flag) else other
 	view = Capture.attach(root)
-	view.size = Vector2i(1280, 720)
+	var size: PackedStringArray = said.call("--size", "1280x720").split("x")
+	view.size = Vector2i(int(size[0]), int(size[1]))
 	view.handle_input_locally = true
 	game = load("res://main.tscn").instantiate()
 	view.add_child(game)
@@ -28,6 +30,8 @@ func run() -> void:
 		one.set_process(false)
 		one.set_physics_process(false)
 	host.story.pending.clear()
+	host.loc.set_language(said.call("--lang", "en"))
+	if not args.has("--first"): for fact in ["shown.fight", "shown.styles"]: host.story.line.set_fact(fact)
 	for fact in ["training.muay_thai.open", "training.wing_chun_1.open"]: host.story.line.set_fact(fact)
 	game.hour = float(said.call("--hour", "17.0"))
 	for place in said.call("--at", "sapphire_court").split(","):
@@ -79,6 +83,9 @@ func film(place: String, every: float, many: int) -> void:
 		await physics_frame
 		if fight.now() < shown: continue
 		shown = fight.now() + every
+		# What the rest of the game puts on the screen by itself.
+		game.hud.show_now(0.2)
+		host.layout()
 		for k in 4:
 			host.present(0.03)
 			game.light()
