@@ -79,7 +79,7 @@ The engine draws an open storey as an empty white box. `garage.gd` reads the sam
 
 ## Shop signs
 
-Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the 30 that were in `data/finish.json` before, so the same shop name returns often. More names would have to be written.
+Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the first 48 of the 90 in `data/finish.json`, for the engine takes no more; `finish.gd` reads them there at the start, so a new name needs no new dressing of the town.
 
 ## People at night: `game/place/faces.gd`
 

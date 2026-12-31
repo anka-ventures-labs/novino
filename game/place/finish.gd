@@ -35,6 +35,8 @@ func setup(to: Node) -> void:
 	var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/finish.json"))
 	# What this place says of the night counts at once, without dressing the whole town again.
 	finish.how.night.merge(said.over.night, true)
+	# So do the names of the shops. The engine takes the first 48 of them (fronts.gd, signs()).
+	finish.how.walls.signs = said.over.walls.signs
 	# A board without a word on it looks unfinished, so each says what is sold there, in the words of data/finish.json.
 	for kind: Dictionary in finish.how.walls.kinds.values(): if kind.get("hood_slot", "") == "sign": kind.signs = 1.0
 	Garage.opened(finish.how.walls.kinds)
