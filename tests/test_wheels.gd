@@ -316,6 +316,9 @@ func scooters() -> void:
 
 ## What the missions leave behind when they are done with a vehicle.
 func handover() -> void:
+	# In a combined run the previous test leaves a getaway car in Ride.
+	# Start this mission sequence with the same Evo as --only handover.
+	game.restore(game.sandbox._initial.duplicate(true))
 	var host = game.sandbox
 	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
 	host.story.pending.clear()
@@ -345,6 +348,7 @@ func handover() -> void:
 	missions.tick(DT)
 	host.scenes.skip()
 	for i in 3: missions.tick(DT)
+	check(host.spots.rows.has("m.race"), "seated scooter offers the race")
 	host.spots.rows["m.race"].does.call()
 	missions.tick(DT)
 	check(wheels.rival != null, "race began")
@@ -391,7 +395,7 @@ func pictures() -> void:
 	for node in game.find_children("*", "CanvasLayer", true, false): node.hide()
 	game.place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
 	game.clock = Fixture.Clock.new(game.place.latitude.value, game.place.declination.value, 0)
-	game.rig = Fixture.Rig.new()
+	game.rig = preload("res://place/rig.gd").new()
 	game.add_child(game.rig)
 	game.rig.setup(game.air())
 	game.rig.sun.shadow_enabled = true

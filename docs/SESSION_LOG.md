@@ -398,6 +398,22 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### Neon is back, the words merged (2026-12-31 21:10 ICT, coordinator, Claude Opus)
 - The owner changed the exit location of the VPN, and Neon could be reached again. Merged `4a58b4b`: eight lines for talking a guard round and the texts of the workshop screen. No existing text was changed. A lane builds the screen and puts the lines in the guards' mouths.
 
+### Civic Ed guard exchanges (2026-12-31)
+- One-star warnings now use Neon's matching player and BQL rows. The last pair and current reason survive a save. The game has no grass or speeding charge, so during a warning the host samples the surface under the rider and compares speed with the nearest lane. No new penalty.
+- MacBook Godot 4.7.2 passed test_guard_pairs on the sandbox fixture with a grass collider and a lane speed. The text check now counts the eight guard lines. The workshop follows separately.
+
+### Grass in the dressed town (2026-12-31)
+- The finished town combines road and grass into one collision shape. Ground now keeps the red channel of the existing lawn map for the Civic Ed exchange. A point 25 cm inside the grass counts. The MacBook guard pairs test passes with the map and real lane speeds. The ten guard tests passed, including their timing checks.
+
+### Chú Tám's workshop (2026-12-31)
+- The Old Village lane now offers a live Evo preview on foot or on the original scooter after M1. English/Art opens decals, the race opens the crew design for art students and the M8 payout opens paint. Both notices wait for a free HUD line and survive a save. Chú Tám is in during the existing garage shift and speaks after an actual change. The original yellow swatch uses the existing model name because there is no separate original-paint label.
+- See WHEELS.md for controls, saves, parking, the filmed scooter, the two-sided print and the distant traffic limit. The workshop uses the shared menu kit. No changes to the story or the engine. The text check accounts for all 34 new texts, with 49 unrelated exceptions left.
+- The MacBook workshop test passed with key presses, clicks, D-pad, A/B, F8, class and race gates, one-time notices, active and parked saves, a pre-workshop save, borrowing another Evo, taking the original back, the plaza prop and returning to stock after hours. The guard, activity, UI, language, story and full sandbox host tests passed. So did all static checks.
+- Inspected 17 workshop frames on the MacBook lane. The initial print met a footrest. Raised and narrowed it, then checked both languages at 1280×720 and 2560×1080 and each flank at 1.2 and 5 m with Class 12A1 on matte black, Lagoon Wave on red and Hải Âu Crew on teal. No reversed lettering or clipped text. The light road fixture uses Novino's current rig.
+- The combined Wheels test ran its last case in a getaway car, then reported zero failures despite aborting at the missing race prompt. It now resets to the same initial scooter the isolated case uses and explicitly checks that prompt. The combined test passed without script errors.
+- The MacBook robot then played M0–M16 on the assembled workshop and guard code in 53 seconds with zero failures and no missing mission lines. The Wheels drawings also use Novino's lighting rig because the older test rig lacks the town's white point.
+- All eight Wheels drawings passed and were inspected, including both riders at midnight, the show bikes and the loaded van. Physical gamepad hardware and the final look after the UI pass remain unverified.
+
 
 ### Mouths that follow the words (2026-12-31, Opus 5.6)
 - A mouth says the line on the screen, in the language that is shown, in scenes, missions, meetings, guards' shouts and fights. New: `game/place/people/words.gd` (text to timed shapes, pure) and
@@ -426,3 +442,11 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Disk: Mac mini 17 GB free, NovinoBuild 57 GB, My Book 1.5 TB, MacBook 7.4 GB (it was 1.2 GB at 20:58). Nothing pruned. Our folder on the MacBook holds 1.2 GB.
 - No paid machine runs for this project. No finished top-level thread to archive.
 - Next sweep: 22:44 ICT (15:44 UTC). Queue: take in the three lanes, look at Phong and Linh with their studio faces, Opus on the workshop screen, one review of the whole batch by Astra, one pull request.
+
+### Chú Tám's workshop merged, and its look finished (2026-12-31 21:29 ICT, coordinator, Claude Opus)
+- Merged `765f6b1` (Astra): six decals and seven paints for the player's own Evo, unlocked by the art lesson and the race against Tú, saved, kept across rides, parking and scenes, and Neon's pairs for talking a guard round that fit what was done.
+- Opus read all of its game code (the read by another model family that the plan asks for) and found nothing to mend in the rules, saving or unlocking.
+- Opus finished the screen, because screens belong to Opus: `game/ui/workshop.gd` has a lit garage in place of a flat blue room with a hard horizon, true paint colours, rounded picture corners, a picture that stays in place when the lines about locked choices appear, and smooth small decals.
+- Passed on the merged code on the MacBook: `test_workshop`, `test_guard_pairs`, `test_guards`, `test_words`, `test_wheels`, `test_story_runtime`, `test_speech`, `test_activities`, the robot through M0 to M16 (no failure, every line said) and the static checks. The icon smoothing came after the last look at the screen, before the tests. Looked at: the menu open and locked, in both languages, and three decals on both sides of the scooter in the street.
+- Known limits: a gamepad was only simulated, and a scooter far away shows its paint but no decal until it is near.
+- Next lane, now that a slot is free: a faster start and an app to open with a double click (Astra).

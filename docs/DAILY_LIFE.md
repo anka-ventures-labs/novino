@@ -44,11 +44,13 @@ saved, so an older save with the lesson has the effect too.
 | PE | 25 % more breath in a street fight, and a longer bar for it. Combos fill half as fast again. |
 | Civic Ed | At one star a guard holds the player for 3.5 s rather than 1.2 s before the arrest. Within 5 m of a guard in pursuit, E talks the warning away. Two stars cannot be talked away. A good answer on a date gives one more point of regard. |
 | Physics | A bat, stick or brick in the hand hits 30 % harder, on people and on cars. Every vehicle steers, grips and brakes 12 % better. |
-| English/Art | Tips are multiplied, as before. |
+| English/Art | Tips are multiplied. Scooter decals open at [Chú Tám’s workshop](WHEELS.md#chú-táms-workshop). |
 
-No text announces these effects. What the player says to the guard is the
-right answer to the first question of the Civic Ed lesson, followed by
-Cô Lan's reply to it. A lesson only counts in the town, not in the
+Civic Ed opens four paired apologies and answers. During a one-star
+warning, riding over grass or exceeding the nearest lane's speed picks
+the corresponding exchange. Neither adds heat. Other warnings use the
+two general apologies, as does a repeat of the previous offence. The save
+remembers the last exchange and any current reason. A lesson only counts in the town, not in the
 practice arena from the menu.
 
 ## Friends and training
