@@ -382,3 +382,11 @@ func strike(at: Vector3) -> bool:
 	wrecks.hit(id, folder, Blow.of(at + Vector3.UP * 0.6 + way * nearest, way, 150, 12))
 	main.sandbox.offence("wreck_car" if car.stalled else "smash_car", at, id is int)
 	return true
+
+
+# The rival's footprint for other drivers, owned and cleared by Wheels.
+var story_road := []
+
+
+func in_the_way() -> Array:
+	return story_road

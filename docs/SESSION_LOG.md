@@ -103,3 +103,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Story staging replaces files whole, so that tests may start side by side.
 - Merged the Wing Chun, bat and broom lane. On the MacBook: flags, outfits, books, faults, styles, props, menu and Chú Tám pass. Open: one bat of six was not counted on the ground in `vincom6`, and two timing limits fail while another project loads that machine.
 - `docs/HOST_CONTRACTS.md` divides the rest of the build: actor and motion, guards, wheels, activities, scenes and missions. `game/place/actor.gd` is the first small version of the shared actor.
+
+- Wheels checkpoint · M8 runs on the real lane graph. MacBook test_wheels --only race passed both outcomes (86.8 s player, 93.25 s unopposed rival). See docs/WHEELS.md. Van, chase, props and drawings follow.
