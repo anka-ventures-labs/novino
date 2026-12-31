@@ -38,3 +38,9 @@ node_modules/
 /game/data/furniture_solids.json
 /game/data/paths.json
 /game/data/buses.json
+
+# Optional private cast installation and local receipts
+/build/cast32/
+.novino-cast*
+/game/people/v32/installed.json
+/people/v32/installed.json

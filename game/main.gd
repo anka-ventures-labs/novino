@@ -42,12 +42,12 @@ var pitch := 0.0
 var rain := 0.0
 ## A closed sky without rain, 0 to 1, as Hanoi has it for weeks in winter.
 var grey := 0.0
-var rig := Rig.new()
-var drops := Rain.new()
+var rig: Rig
+var drops: Rain
 var wet := Wet.new()
 var walker := Walker.new()
-var camera := Camera3D.new()
-var town := Town.new()
+var camera: Camera3D
+var town: Town
 ## Everybody who drives. The part `life` puts them there, and the player's car is one of them while it drives itself.
 var traffic := Traffic.new()
 ## The player's car, made by the part `driving`, or null.
@@ -62,11 +62,39 @@ var kept := {}
 ## What a test holds down instead of keys: {"move": Vector2, "brake": bool}.
 var hands := {}
 var _sky := 0.0
+var sandbox
+const Arena := preload("res://place/arena.gd")
+const Sandbox := preload("res://place/sandbox.gd")
+
+
+static func practice(args: PackedStringArray) -> String:
+	return "" if args.has("--capture") else Arena.wanted(args)
 
 
 func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	var room := practice(args)
+	if room:
+		set_process(false)
+		set_physics_process(false)
+		set_process_unhandled_input(false)
+		var arena := Arena.new()
+		add_child(arena)
+		arena.setup()
+		arena.full_bar = args.has("--finish")
+		arena.play(room)
+		return
+	capturing = args.has("--capture")
+	# Hanoi test scenes and the pinned P0 tree keep their own controls and saves.
+	if not capturing and (args.has("--play") or get_tree().current_scene == self) and Sandbox.available():
+		sandbox = Sandbox.new()
+		saves = "user://novino"
+	rig = Rig.new()
+	drops = Rain.new()
+	town = Town.new()
+	camera = Camera3D.new()
 	# The car that the player sits in is the largest thing to read. It is read beside all that follows.
-	Ride.Car.ahead("res://assets/cars/" + JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json")).car)
+	if not sandbox: Ride.Car.ahead("res://assets/cars/" + JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json")).car)
 	place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
 	clock = Clock.new(place.latitude.value, place.declination.value, place.hour)
 	add_child(rig)
@@ -104,8 +132,6 @@ func _ready() -> void:
 	traffic.setup(town.network(), int(place.get("seed", 7)))
 	traffic.ground = town.footing
 	traffic.unseen = unseen
-	var args := OS.get_cmdline_user_args()
-	capturing = args.has("--capture")
 	walker.setup(town.footing)
 	var start: Vector3 = town.footing.standing(vector(place.start.at))
 	if not start.is_finite():
@@ -129,6 +155,7 @@ func _ready() -> void:
 		part.setup(self)
 		# The ground was the last to say what the town leaves out: from here on its sections can be read.
 		if name == "ground": town.ahead(start)
+	if sandbox: sandbox.bind_keys(hud)
 	hud.setup(self)
 	light()
 	if capturing:
@@ -140,15 +167,19 @@ func _ready() -> void:
 		return
 	keep = Keep.new(saves)
 	keep.every = 20.0
-	var last := keep.read("auto", snapshot())
+	if sandbox:
+		add_child(sandbox)
+		sandbox.setup(self)
+	var last := keep.read("auto", {} if sandbox else snapshot())
 	if keep.trouble: hud.say(keep.trouble)
-	restore(last if last else older())
+	if last or not sandbox: restore(last if last else older())
 	look_out(0.0)
 	fill(camera.position)
 	Panel_.fit(get_window(), Vector2i(1280, 720))
 	get_window().size_changed.connect(lines)
 	lines()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if sandbox: sandbox.title(not last.is_empty())
+	else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 ## What the sky and the distance are made of, from data/place.json.
@@ -211,6 +242,7 @@ func state() -> String:
 
 ## What a key does, by its name in place/hud.gd. What the parts do themselves they are asked for first.
 func act(id: String) -> void:
+	if sandbox and sandbox.act(id): return
 	for part in parts.values():
 		if part.has_method("act") and part.act(id): return
 	match id:
@@ -219,12 +251,13 @@ func act(id: String) -> void:
 			light()
 		"save": hud.say("Saved" if keep.write("hand", snapshot()) else keep.trouble)
 		"load":
-			var from := keep.read("hand", snapshot())
+			var from := keep.read("hand", {} if sandbox else snapshot())
 			if from: restore(from)
 			hud.say("Loaded" if from else keep.trouble if keep.trouble else "Nothing saved")
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if sandbox and sandbox.blocked(): return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * 0.0025
 		pitch = clampf(pitch - event.relative.y * 0.0025, -1.4, 1.4)
@@ -232,19 +265,28 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"): Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+func _physics_process(dt: float) -> void:
+	if sandbox and not sandbox.blocked():
+		think(dt)
+		sandbox.tick(dt)
+
+
 func _process(dt: float) -> void:
+	if sandbox and sandbox.blocked():
+		sandbox.present(dt)
+		return
 	advance(dt)
 
 
 ## One frame of the whole place. Tests call it with their own time.
 func advance(dt: float) -> void:
-	clock.step(dt)
+	if not sandbox: clock.step(dt)
 	_sky += dt
 	wet.step(dt, rain)
 	if _sky > 0.25:
 		_sky = 0.0
 		light()
-	think(dt)
+	if not sandbox: think(dt)
 	look_out(dt)
 	rig.toward = -camera.global_basis.z
 	rig.update_light()
@@ -253,6 +295,7 @@ func advance(dt: float) -> void:
 		if part.has_method("step"): part.step(dt, camera.position)
 	drops.sync(dt, camera.global_position, rain, rig.day)
 	hud.show_now(dt)
+	if sandbox: sandbox.layout()
 	if keep and hands.is_empty() and not keep.tick(dt, snapshot): hud.say(keep.trouble)
 
 
@@ -264,11 +307,13 @@ func think(dt: float) -> void:
 	if not ride:
 		traffic.step(dt, on_the_road())
 	if ride: ride.step(dt, wish if ride.seated else Vector2.ZERO, ride.seated and (hands.get("brake", false) if hands else hud.keys.held("brake", "car")), rain, walker.body, on_the_road())
-	if state() == "foot": walker.step(dt, wish, yaw, RUN if not hands and hud.keys.held("run", "foot") else WALK)
+	if sandbox and parts.has("driving"): parts.driving.after_motion(dt)
+	if state() == "foot" and not (sandbox and sandbox.falling()): walker.step(dt, wish, yaw, RUN if not hands and hud.keys.held("run", "foot") else WALK)
 
 
 ## The camera where the eye is.
 func look_out(dt: float) -> void:
+	if sandbox and sandbox.falling(): return
 	if parts.has("driving") and parts.driving.look(dt): return
 	camera.position = walker.eye(yaw)
 	camera.rotation = Vector3(pitch, yaw, 0)
@@ -285,12 +330,18 @@ func on_the_road() -> Array:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and keep: keep.write("auto", snapshot())
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: autosave()
+
+
+func autosave() -> void:
+	if keep and (not sandbox or sandbox.started): keep.write("auto", snapshot())
 
 
 func snapshot() -> Dictionary:
-	return kept.merged({"hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {}),
+	var save := kept.merged({"hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {}),
 		"trip": parts.driving.trip() if parts.has("driving") else kept.get("trip", {})}, true)
+	if sandbox: save.novino = sandbox.snapshot()
+	return save
 
 
 func restore(from: Dictionary) -> void:
@@ -306,6 +357,7 @@ func restore(from: Dictionary) -> void:
 		var at: Vector3 = from.at if town.footing.room(from.at) else town.footing.standing(from.at)
 		if at.is_finite(): walker.place(at)
 	if parts.has("driving"): parts.driving.resume(from.get("trip", {}))
+	if sandbox: sandbox.restore(from.get("novino", {}))
 	light()
 
 

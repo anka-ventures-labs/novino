@@ -1,0 +1,258 @@
+extends SceneTree
+## Use an isolated user directory. Run once with -- --spar --court --finish
+## and once with no flags. The latter uses a one-lane street and real vehicles.
+const Main := preload("res://main.gd")
+const Driving := preload("res://place/driving.gd")
+const Arena := preload("res://place/arena.gd")
+const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
+const Keep := preload("res://addons/anka_world/interface/keep.gd")
+const CAR := "res://assets/cars/vinfast_vf7"
+const BIKE := "res://assets/bikes/vinfast_klara_s"
+const DT := 1.0 / 60
+var failures := 0
+var game
+var host
+var drive
+var ride
+
+class Watch extends Logger:
+	var errors := 0
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _reason: String,
+			_editor: bool, _type: int, _traces: Array[ScriptBacktrace]) -> void:
+		errors += 1
+
+
+var watch := Watch.new()
+
+
+class Flat extends "res://addons/anka_world/streets/footing.gd":
+	func kind(_x: float, _z: float) -> int: return FLUSH
+	func gets_out(_from: Vector3, _radius: float, _step: float, _known: Dictionary) -> bool: return true
+
+
+class Fixture extends "res://main.gd":
+	func _ready() -> void:
+		set_process(false)
+		set_physics_process(false)
+		clock = Clock.new()
+		camera = Camera3D.new()
+		add_child(camera)
+		town = Town.new()
+		town.plan = {"map": {"credit": "Test"}}
+		town.footing = Flat.new()
+		add_child(town)
+		walker.setup(town.footing)
+		var net := Traffic.Network.new()
+		net.setup({"side": "right", "lanes": [{"name": "Test", "points": [0, 0, 100, 0, 0, -100],
+			"speed": 20.0, "width": 4.0, "clear": 4.0, "leave": true, "next": []}]})
+		traffic.setup(net)
+		traffic.unseen = func(_at): return false
+		hud = Hud.new()
+		add_child(hud)
+		sandbox = Sandbox.new()
+		sandbox.bind_keys(hud)
+		hud.setup(self)
+		keep = Keep.new("user://test-sandbox")
+		parts.driving = Driving.new()
+		add_child(parts.driving)
+		var d = parts.driving
+		d.main = self
+		d.data = JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json"))
+		ride = d.ride
+		d.add_child(ride)
+		var fleet := Fleet.new()
+		add_child(fleet)
+		fleet.setup(traffic, [{"folder": CAR}, {"folder": BIKE, "as": "motorcycle"}, {"folder": Driving.EVO, "as": "motorcycle"}])
+		ride.setup(town, {"own": Driving.EVO, "traffic": traffic, "fleet": fleet, "with": {"probe": false}})
+		d._dashboard()
+		d._join()
+		ride.set_down(Transform3D.IDENTITY)
+		ride.enter()
+		add_child(sandbox)
+		sandbox.setup(self)
+		sandbox.title(false)
+
+	func light() -> void: pass
+
+
+func _initialize() -> void:
+	OS.add_logger(watch)
+	run.call_deferred()
+
+
+func check(ok: bool, why: String) -> void:
+	if ok: return
+	failures += 1
+	push_error(why)
+
+
+func key(code: int) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = true
+	return event
+
+
+func bound(keys) -> bool:
+	for row in [["foot", KEY_F, "ride"], ["car", KEY_F, "leave"], ["car", KEY_B, "lamps"],
+			["foot", KEY_B, "arena"], ["scene", KEY_ESCAPE, "skip"], ["foot", KEY_ESCAPE, "menu"],
+			["foot", KEY_E, "use"], ["car", KEY_E, "right"], ["foot", KEY_J, "artifacts"],
+			["scene", KEY_F8, "lang"], ["fight", KEY_C, "counter"], ["fight", KEY_SPACE, "dodge"],
+			["car", KEY_C, "view"], ["car", KEY_SPACE, "brake"]]:
+		if keys.pressed(key(row[1]), row[0]) != row[2]: return false
+	return keys.clashes().is_empty()
+
+
+func run() -> void:
+	create_timer(30.0).timeout.connect(func(): push_error("Sandbox timeout"); quit(1))
+	for flag in Arena.FLAGS:
+		check(Main.practice(["--spar", flag]) == Arena.FLAGS[flag], flag)
+	check(Main.practice(["--spar"]) == "sapphire4" and not Main.practice(["--court"]), "arena opt-in")
+	check(not Main.practice(["--capture", "here", "--spar"]), "capture takes priority")
+	var args := OS.get_cmdline_user_args()
+	if args.has("--spar"):
+		game = Main.new()
+		root.add_child(game)
+		var arena = game.get_child(0)
+		check(arena is Arena and arena.room == Arena.wanted(args) and arena.host != null, "arena boot")
+		check(arena.full_bar == args.has("--finish") and game.town == null and not game.keep, "no town or save")
+	else:
+		game = Fixture.new()
+		root.add_child(game)
+		host = game.sandbox
+		drive = game.parts.driving
+		ride = game.ride
+		await process_frame
+		check(host.menu.visible and not host.started and game.hud.trip.visible == false, "title")
+		check(bound(game.hud.keys), "bindings")
+		for id in ["lang", "ride", "arena", "skip"]:
+			var broken = Main.Hud.Keys.new(game.hud.keys.rows)
+			for row in broken.rows:
+				if row.id == id: row["keys"] = [KEY_F12]
+			check(not bound(broken), "undetected broken key " + id)
+		campaign()
+		await process_frame
+		check(game.hud.gauge.position.y > host.hud.tongues.en.get_global_rect().end.y, "gauge below HUD")
+		vehicles()
+		pursuit()
+		host.title(true)
+		host.menu.launch_arena.emit("sapphire4")
+		check(host.arena.room == "sapphire4" and host.blocked() and not host.menu.visible, "embedded practice")
+		root.push_input(key(KEY_ESCAPE))
+		check(host.arena.state == "" and host.menu.visible, "arena Esc")
+		host.menu.continue_game.emit()
+		check(not host.blocked() and game.camera.current and host.hud.visible, "return to town")
+	game.free()
+	await process_frame
+	OS.remove_logger(watch)
+	failures += watch.errors
+	if not failures: print("SANDBOX HOST OK")
+	quit(int(failures > 0))
+
+
+func campaign() -> void:
+	host.loc.language = "en"
+	host.menu.start_new_game.emit({"player_name": "Minh Đức", "outfit": "haiau", "hair": "quiff"})
+	var story = host.story
+	check(host.started and not host.menu.visible and story.hair == "quiff" and story.outfit == "haiau", "new game")
+	check(story.loc == host.loc and story.loc.player_name == "Minh Đức", "shared name")
+	check(story.trip.format_money(500000) == "500.000 ₫", "grouped VND")
+	host.present(DT)
+	host.present(0.5)
+	var english: String = host.cinema.words
+	check("Minh Đức" in english, "cinema resolves player")
+	root.push_input(key(KEY_F8))
+	check(host.loc.language == "vi" and host.cinema.words != english and "Minh Đức" in host.cinema.words, "live F8")
+	root.push_input(key(KEY_ESCAPE))
+	check(host.cinema.asks(), "first Esc")
+	root.push_input(key(KEY_ESCAPE))
+	host.cinema.skip()
+	check(story.current_step().id == "ride_school" and not host.cinema.playing(), "single finish")
+	game.think(DT)
+	check(drive.rider.visible and drive.passenger.visible and drive.with_nam(), "astride and pillion")
+	game.hud.show_now(DT)
+	host.layout()
+	ride.set_down(Transform3D(Basis(), Vector3(-1076.5, 0, 92.7)))
+	host.tick(DT)
+	host.present(DT)
+	host.cinema.skip()
+	game.act("artifacts")
+	check(host.artifact.showing() == "probation_notice" and story.inspected.has("probation_notice"), "read probation")
+	root.push_input(key(KEY_F8))
+	check(host.loc.language == "en" and host.artifact.loc == host.loc, "reader F8")
+	host.artifact.close()
+	host.tick(DT)
+	host.present(DT)
+	host.cinema.skip()
+	host.present(DT)
+	check(host.card.showing() == "mission" and story.trip.cash == 1000000, "one allowance")
+	host.card.dismiss()
+	host.present(DT)
+	host.present(100.0)
+	check(story.current_step().id == "check_cam" and story.line.current_stop().id == "m1_first_bell", "M00 to M01")
+	check(host.play_cutscene({"cast": {"nam": {}}, "shots": [{"lead": 0, "says": [["nam", "menu.new_game", 2]]}]}), "custom cutscene")
+	check(host.cinema.words == host.loc.t("menu.new_game"), "resolve key")
+	host.cinema.skip()
+
+
+func vehicles() -> void:
+	ride.set_down(Transform3D.IDENTITY)
+	game.act("leave")
+	var parked := {"id": "parked scooter 77", "model": 1, "at": Transform3D(Basis(), Vector3(0, 0, 10)), "empty": true, "awake": false}
+	ride.fleet.standing.append(parked)
+	game.walker.place(Vector3(0.8, 0, 10))
+	game.act("ride")
+	check(ride.folder == BIKE and ride.seated and ride.fleet.claimed.has(parked.id), "standing scooter")
+	check(host.heat.level() == 0, "no witness")
+	ride.unseat(Vector3(4, 0, 0))
+	game.think(DT)
+	check(host.falling() and host._body.bears.reaction == "fall", "nonlethal handoff")
+	host.tick(7.1)
+	check(not host.falling() and not ride.seated, "recover to foot")
+	var kinds := Fleet.kinds(ride.models)
+	var donor: Dictionary = game.traffic.add_loose(kinds[0], Transform3D(Basis(), Vector3(0, 0, 22)))
+	game.walker.place(Vector3(1.45, 0, 22))
+	donor.v = 2.0
+	check(not drive.borrow(game.walker.body) and not donor.has("gone"), "refuse moving donor")
+	donor.v = 0.2
+	game.act("ride")
+	check(ride.folder == CAR and ride.seated and donor.has("gone") and host.heat.level() == 2, "witnessed car")
+	if ride.folder != CAR: return
+	var wrecks = drive.wrecks
+	check(wrecks.living and wrecks.blunt_stall_joules == 450, "living wrecks")
+	game.act("leave")
+	game.think(DT)
+	for i in 3: check(drive.strike(game.walker.body), "hit %d" % i)
+	game.think(DT)
+	check(wrecks.all.own.stalled and not wrecks.all.own.mortal and wrecks.cooling.own.failed == "blunt", "450 J stall")
+	check(wrecks.steam.has("own"), "steam")
+	if wrecks.steam.has("own"):
+		var puff = wrecks.steam.own
+		check(puff.emitting and not puff.mesh.material.emission_enabled and not puff.one_shot and puff.get_child_count() == 0, "no fire or explosion")
+		for color in puff.color_ramp.colors: check(color.r == 1 and color.g == 1 and color.b == 1, "white")
+	var wanted: Dictionary = host.heat.search.state()
+	var saved: bool = game.keep.write("roundtrip", game.snapshot())
+	check(saved, "Keep write")
+	wrecks.heal("own")
+	host.heat.search.capture()
+	game.restore(game.keep.read("roundtrip"))
+	check(host.heat.search.state() == wanted and wrecks.all.own.stalled and ride.folder == CAR, "Ride then Wrecks and pursuit")
+
+
+func pursuit() -> void:
+	var heat = host.heat
+	var before: float = heat.search.state().left
+	game.walker.place(Vector3(-1285, 0, 696))
+	host.tick(1.0)
+	check(not heat.allows_buggy(host.story.position) and heat.zone_at(host.story.position).alley_width_m == 2, "2 m blind alley")
+	check(is_equal_approx(before - heat.search.state().left, 6.0), "village cooling")
+	game.walker.place(Vector3(-471, 0, 32))
+	var cash: int = host.story.trip.cash
+	host.tick(1.3)
+	check(host.card.showing() == "busted" and heat.level() == 0 and host.story.trip.cash == cash - 100000, "BQL fine")
+	host.card.dismiss()
+	game.walker.place(Vector3(-1077, 0, 93.1))
+	host.offence("jack_scooter", game.walker.body, true)
+	host.tick(1.3)
+	check(host.card.showing() == "busted" and host.card._left == 15 and host.story.trip.cash == cash - 100000, "school detention")
+	host.card.dismiss()

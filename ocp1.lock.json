@@ -300,11 +300,6 @@
       "sha256": "e3163d1ca9de577234556a806451dca3fbb05fa8a899187322fa88c873eb38ba",
       "source": "hanoi/game/place/delta.gdshader"
     },
-    "game/place/driving.gd": {
-      "mode": "100644",
-      "sha256": "4bc493b90bca8ed73142911f55a2e801640617ef80c26ac6c58b47dd69c153e7",
-      "source": "hanoi/game/place/driving.gd"
-    },
     "game/place/finish.gd": {
       "mode": "100644",
       "sha256": "2bd92ec23f1d6019cc7c2d74cb36bc61c1b3211c5a91a684422cddf0adef7161",
@@ -329,11 +324,6 @@
       "mode": "100644",
       "sha256": "a50cccaf5c2b438654f315fda43c6e9e790a6fee62c88ab0ad52ca6aa3acbcc6",
       "source": "hanoi/game/place/landmarks.gd"
-    },
-    "game/place/life.gd": {
-      "mode": "100644",
-      "sha256": "695136102e9d76386175c7e0fc346a0d5e8866435d0905a3f6aa2ab63d049501",
-      "source": "hanoi/game/place/life.gd"
     },
     "game/place/rim.gdshader": {
       "mode": "100644",
@@ -855,6 +845,16 @@
       "mode": "100644",
       "sha256": "88b067351c54d76f0a4d9aef56c12fe5d70f6a792dd229851b8e67b30125b818",
       "source": "hanoi/game/main.tscn"
+    },
+    "game/place/driving.gd": {
+      "mode": "100644",
+      "sha256": "4bc493b90bca8ed73142911f55a2e801640617ef80c26ac6c58b47dd69c153e7",
+      "source": "hanoi/game/place/driving.gd"
+    },
+    "game/place/life.gd": {
+      "mode": "100644",
+      "sha256": "695136102e9d76386175c7e0fc346a0d5e8866435d0905a3f6aa2ab63d049501",
+      "source": "hanoi/game/place/life.gd"
     },
     "game/project.godot": {
       "mode": "100644",
