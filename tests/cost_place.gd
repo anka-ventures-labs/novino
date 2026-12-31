@@ -1,0 +1,280 @@
+extends SceneTree
+# What a frame of one place costs, and which part of it. Everything is timed in one run and in turns, since the machine is never quiet: each round draws the
+# usual picture and every switch once, in another order each time, and what counts is the median of the rounds.
+#   sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --list                          what there is before the camera, by group
+#   sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --off "sun shade,grove,fronts"  each of these left out by itself. A + between two leaves out both
+#   A name of two words is written with an underscore: every_cell
+#   ... --script                             what the parts' own work takes
+#   ... --rounds 6 --frames 12 --middle       A switch is one of those in switches() below, or a part of the name of groups that --list prints,
+#                                             or `shade:` before such a name, which keeps the things and takes away only their shadows
+
+const Capture := preload("res://addons/anka_world/lab/capture.gd")
+const Pace := preload("res://addons/anka_world/lab/pace.gd")
+var main: Node
+var target: SubViewport
+var groups := {}
+var stepped := 0
+var idle := false
+var _plain: Shader
+
+
+func _initialize() -> void: run.call_deferred()
+
+
+func said(name: String, usual := "") -> String:
+	var args := OS.get_cmdline_user_args()
+	var i := args.find(name)
+	return args[i + 1] if i >= 0 and i + 1 < args.size() else usual
+
+
+func run() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.keep = null
+	main.hud.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	target = Capture.attach(root)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	target.size = root.size
+	target.scaling_3d_mode = root.scaling_3d_mode
+	target.scaling_3d_scale = root.scaling_3d_scale
+	main.remove_child(main.camera)
+	target.add_child(main.camera)
+	main.camera.current = true
+	RenderingServer.viewport_set_measure_render_time(target.get_viewport_rid(), true)
+	var views: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/place_views.json")).views
+	for id in said("--view", "s1-plaza").split(","):
+		var view: Dictionary = views.filter(func(v): return v.id == id)[0]
+		if said("--hour"): view.hour = float(said("--hour"))
+		main.show_view(view)
+		for i in 30:
+			# Grass, litter and plants come round the eye over some frames.
+			step()
+			await Capture.draw(self)
+		group()
+		print("cost %s, window %s drawn at %.2f" % [id, root.size, root.scaling_3d_scale])
+		if OS.get_cmdline_user_args().has("--list"): await listed()
+		if OS.get_cmdline_user_args().has("--script"): await scripts()
+		if said("--off"): await turns(said("--off").replace("_", " ").split(","))
+	quit()
+
+
+# The name of a group: the scripts over a thing, and its own name if somebody gave it one.
+func group() -> void:
+	groups = {}
+	for node: GeometryInstance3D in main.find_children("*", "GeometryInstance3D", true, false) + target.find_children("*", "GeometryInstance3D", true, false):
+		var words := PackedStringArray()
+		var up: Node = node
+		while up and up != main:
+			var name := str(up.name)
+			if up.get_script() and up.get_script().resource_path: words.append(up.get_script().resource_path.get_file().get_basename())
+			elif up == node and not name.begins_with("@"): words.append(name.rstrip("0123456789"))
+			up = up.get_parent()
+		words.reverse()
+		var key := "/".join(words)
+		if not groups.has(key): groups[key] = []
+		groups[key].append(node)
+
+
+func info(kind: int) -> Array:
+	var id := target.get_viewport_rid()
+	return [RenderingServer.viewport_get_render_info(id, kind, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(id, kind, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)]
+
+
+func counts() -> Array: return info(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE) + info(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW)
+
+
+# Each group taken away in turn, and what the picture and its shadows are short of then: draws and triangles.
+func listed() -> void:
+	for i in 3: await Capture.draw(self)
+	var all := counts()
+	print("list all: seen %d draws %d triangles, shade %d draws %d triangles" % all)
+	var rows := []
+	for key in groups:
+		var back := without(groups[key])
+		for i in 2: await Capture.draw(self)
+		var now := counts()
+		back.call()
+		var short := [all[0] - now[0], all[1] - now[1], all[2] - now[2], all[3] - now[3], key, groups[key].size()]
+		if short[0] or short[2]: rows.append(short)
+	rows.sort_custom(func(a, b): return a[1] + a[3] > b[1] + b[3])
+	for row in rows: print("list %5d draws %8d tri | shade %5d draws %8d tri | %s (%d)" % row)
+
+
+# A thing on no layer is seen by no camera and throws nothing. Its own script may go on showing and hiding it.
+func without(nodes: Array) -> Callable:
+	var was := nodes.map(func(n): return n.layers)
+	for n in nodes: n.layers = 0
+	return func(): for i in nodes.size(): if is_instance_valid(nodes[i]): nodes[i].layers = was[i]
+
+
+func unshaded(nodes: Array) -> Callable:
+	var only := nodes.filter(func(n): return n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	var both := nodes.filter(func(n): return n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	var back := without(only)
+	for n in both: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return func():
+		back.call()
+		for n in both: if is_instance_valid(n): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+# What each part's own work takes in a frame, the middle of 60, in milliseconds.
+func scripts() -> void:
+	var finish = main.parts.finish.finish
+	var parts := {"first of all": main.rig.update_light, "light": main.light, "light again": main.light, "rig": main.rig.update_light, "town": func(): main.town.follow(main.camera.global_position), "drops": func(): main.drops.sync(1 / 60.0, main.camera.global_position, main.rain, main.rig.day)}
+	for name in main.parts: if main.parts[name].has_method("step"): parts[name] = main.parts[name].step.bind(1 / 60.0, main.camera.global_position)
+	for name in ["fronts", "grove", "near", "lamps", "foot", "lawn"]:
+		var part = finish.get(name)
+		parts["finish " + name] = (part.follow if part.has_method("follow") else part.update).bind(main.camera.global_position)
+	var life = main.parts.life
+	var eye: Vector3 = main.camera.global_position
+	parts["life visitors"] = life.visitors.step.bind(1 / 60.0, eye)
+	parts["life fleet"] = life.fleet.show_at.bind(1 / 60.0, main.camera, {"daylight": main.rig.day, "rain": main.rain})
+	parts["life crowd"] = func(): life.crowd.show_people(eye, life.strollers.people + life.fleet.riders + life._guests)
+	parts["life seated"] = life._seated.bind(1 / 60.0, eye)
+	parts["light sky"] = main.rig.update_sky
+	for name in main.parts: if main.parts[name].has_method("lit"): parts["light " + name] = main.parts[name].lit.bind(main.rig.sun_direction.y)
+	parts["light grove"] = finish.grove.light.bind(Vector3.ONE)
+	parts["light fronts"] = finish.fronts.light.bind(Vector3.ONE, main.rig.sun_direction, 0.1, 0.0)
+	# Chosen anew only when the eye has turned by five degrees or gone a step and a half.
+	if finish.fronts.has_method("_gather"): parts["walls chosen anew"] = finish.fronts._gather
+	var took := {}
+	for name in parts: took[name] = []
+	for i in 60:
+		for name in parts:
+			var began := Time.get_ticks_usec()
+			parts[name].call()
+			took[name].append((Time.get_ticks_usec() - began) / 1000.0)
+		await Capture.draw(self)
+	for name in parts:
+		took[name].sort()
+		print("script %-16s %6.2f ms, worst %6.2f" % [name, took[name][30], took[name][59]])
+
+
+func put(object: Object, key: String, value: Variant) -> Callable:
+	var was = object.get(key)
+	object.set(key, value)
+	return func(): object.set(key, was)
+
+
+# Takes something away and returns what gives it back.
+func switches() -> Dictionary:
+	var env: Environment = main.rig.environment
+	return {
+		"nothing": func(): return func(): pass,
+		"all things": func(): return without(groups.values().reduce(func(a, b): return a + b, [])),
+		"sun shade": func(): return put(main.rig.sun, "shadow_enabled", false),
+		"one shade map": func(): return put(main.rig.sun, "directional_shadow_mode", DirectionalLight3D.SHADOW_ORTHOGONAL),
+		"shade to 130": func(): return put(main.rig.sun, "directional_shadow_max_distance", 130.0),
+		"ssao": func(): return put(env, "ssao_enabled", false),
+		"ssil": func(): return put(env, "ssil_enabled", false),
+		"ssr": func(): return put(env, "ssr_enabled", false),
+		"glow": func(): return put(env, "glow_enabled", false),
+		"curve": func(): return put(env, "adjustment_enabled", false),
+		"msaa": func(): return put(target, "msaa_3d", Viewport.MSAA_DISABLED),
+		"smaa": func(): return put(target, "screen_space_aa", Viewport.SCREEN_SPACE_AA_DISABLED),
+		"half the lines": func(): return put(target, "scaling_3d_scale", target.scaling_3d_scale * 0.5),
+		"mirror": func(): return put(main.parts.ground.mirror, "on", false) if main.parts.ground.mirror else func(): pass,
+		"probe": func(): return put(main.parts.finish.finish.mirror, "visible", false) if main.parts.finish.finish.mirror else func(): pass,
+		"all but the script": func(): return put(self, "idle", true),
+		"every cell": func(): return put(main.parts.finish.fronts, "sparing", false),
+		"walls to 46": func(): return walls_to(46.0),
+		"walls to 30": func(): return walls_to(30.0),
+		"sky in water": func(): return sky_in_water(),
+		"faces": func(): return put(main.parts.faces, "on", false),
+		"lod 4": func(): return put(target, "mesh_lod_threshold", 4.0),
+	}
+
+
+# Water without a mirror sends one plain colour instead of the sky and the town.
+func sky_in_water() -> Callable:
+	var looks: Array = main.parts.ground.lakes.materials.values().filter(func(m): return m.shader.code.contains("vec3 open_air("))
+	var was: Array = looks.map(func(m): return m.shader)
+	if _plain == null:
+		_plain = Shader.new()
+		var code: String = was[0].code.replace("seen = open_air(n, eye, wave.z + 0.006);", "seen = vec3(0.1);")
+		if code == was[0].code: push_error("The water has changed.")
+		_plain.code = code.replace("#include \"mirror", "#include \"res://place/mirror").replace("#include \"air", "#include \"res://place/air")
+	for m in looks: m.shader = _plain
+	return func(): for i in looks.size(): looks[i].shader = was[i]
+
+
+# How far the walls are real geometry. They are chosen anew at once, which otherwise waits for a step of the eye.
+func walls_to(metres: float) -> Callable:
+	var fronts = main.parts.finish.fronts
+	var was: float = fronts.near
+	fronts.near = metres
+	fronts._stale[0] = true
+	return func():
+		fronts.near = was
+		fronts._stale[0] = true
+
+
+func off(name: String) -> Callable:
+	var backs := []
+	for one in name.split("+"):
+		var known := switches()
+		if known.has(one): backs.append(known[one].call())
+		else:
+			var word := one.trim_prefix("shade:")
+			var some := []
+			for key: String in groups: if key.contains(word): some.append_array(groups[key])
+			if some.is_empty(): push_error("Nothing is called " + one)
+			backs.append(unshaded(some) if one.begins_with("shade:") else without(some))
+	backs.reverse()
+	return func(): for back in backs: back.call()
+
+
+func step() -> void:
+	var began := Time.get_ticks_usec()
+	_step()
+	stepped += Time.get_ticks_usec() - began
+
+
+func _step() -> void:
+	if idle: return
+	main._sky += 1 / 60.0
+	if main._sky > 0.25:
+		main._sky = 0.0
+		main.light()
+	main.seen_from(1 / 60.0, main.camera)
+
+
+func turns(names: PackedStringArray) -> void:
+	var list := Array(names)
+	list.push_front("nothing")
+	var took := {}
+	var script := {}
+	var sent := {}
+	var drew := {}
+	for name in list:
+		took[name] = []
+		script[name] = []
+		sent[name] = []
+	for i in int(said("--rounds", "5")):
+		list.shuffle()
+		for name: String in list:
+			var back := off(name)
+			var frames := int(said("--frames", "12"))
+			stepped = 0
+			var t: Dictionary = await Pace.measure(self, step, frames, 4)
+			took[name].append(t.mean)
+			script[name].append(stepped / 1000.0 / (frames + 5))
+			sent[name].append(RenderingServer.viewport_get_measured_render_time_cpu(target.get_viewport_rid()))
+			drew[name] = counts()
+			back.call()
+	var usual := middle(took.nothing)
+	for name in ["nothing"] + Array(names):
+		var saves := []
+		for i in took[name].size(): saves.append(took.nothing[i] - took[name][i])
+		saves.sort()
+		print("cost %-34s %6.1f ms, saves %6.1f (%5.1f to %5.1f) | script %4.1f, sending %4.1f | seen %4d draws %8d tri, shade %4d draws %8d tri" % ([name, middle(took[name]), usual - middle(took[name]), saves[0], saves[-1], middle(script[name]), middle(sent[name])] + drew[name]))
+
+
+static func middle(of: Array) -> float:
+	var row := of.duplicate()
+	row.sort()
+	return (row[(row.size() - 1) / 2] + row[row.size() / 2]) * 0.5

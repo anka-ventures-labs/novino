@@ -89,17 +89,14 @@ func update_light() -> void:
 
 func update_sky() -> void:
 	super.update_sky()
-	sky_material.set_shader_parameter("balance", balance)
-	var city: Vector3 = now.city
-	sky_material.set_shader_parameter("city", city * lerpf(1.0, 1.7, cover))
-	sky_material.set_shader_parameter("dusk", (now.dusk as Vector3) * (1.0 - 0.75 * cover))
+	tell_air(sky_material)
 
 
-## About how bright the sky is so high over the horizon, 0 to 1, the mean of all sides. For what mirrors it without looking.
-func sky_over(high: float) -> Vector3:
-	var far := environment.fog_light_color.srgb_to_linear()
-	var ours: Vector3 = (now.city as Vector3) * (exp(-high * 5.5) * 0.55 + 0.07) + (now.dusk as Vector3) * (0.75 + 0.75 * exp(-high * 2.5)) * 0.8 * (1.0 - 0.75 * cover)
-	return Vector3(far.r, far.g, far.b).lerp(sky_light() * balance, clampf(high * 1.5, 0.0, 1.0)) + ours * balance
+## What place/air.gdshaderinc adds to the engine's sky, for the sky itself and for what mirrors it. A material that asks for this has to be bound too: bind().
+func tell_air(material: ShaderMaterial) -> void:
+	material.set_shader_parameter("balance", balance)
+	material.set_shader_parameter("city", (now.city as Vector3) * lerpf(1.0, 1.7, cover))
+	material.set_shader_parameter("dusk", (now.dusk as Vector3) * (1.0 - 0.75 * cover))
 
 
 # The last curve, for each colour its own, made anew when the hour has moved on.

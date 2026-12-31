@@ -29,7 +29,7 @@ Each lamp has a soft glow in the damp air round it. It is stronger in rain. The 
 
 ## Looking at it
 
-`tests/look_place.gd` always draws from the thirteen cameras in `tests/place_views.json`.
+`tests/look_place.gd` always draws from the fourteen cameras in `tests/place_views.json`.
 
 ```sh
 sh tools/mac.sh draw OUT tests/look_place.gd -- --only s1-plaza,lagoon-pier
@@ -42,6 +42,27 @@ The second line tries two gradings without changing a file. The third prints fra
 ## Light of the shops: `game/place/spill.gdshader`
 
 This is the engine's `fronts/spill.gdshader`, reaching a little more than twice as far. In the Old Village, where no street lamp stands, the open shops are the only light in the alley.
+
+## Walls near the eye: `game/place/walls.gd`
+
+It takes the place of the engine's `fronts/fronts.gd` object and extends it. The engine sends every window and balcony of each section of the town within reach, also those behind the camera and on the far side of a house. At the foot of the S1 towers that is 16,900 cells, of which about 1,200 are in the picture.
+
+- Each section is cut into stretches of wall, 24 m long and looking one way. Only those that are near, face the eye and lie inside a somewhat wider view are sent. The choice is made anew after 5 degrees or 1.5 m and takes 0.7 ms.
+- The last cell before a corner is always kept, because its posts and rooms reach round the corner. Without this rule a window post at Technopark was missing.
+- Stretches that were left out are drawn as the engine's flat strip. Only car mirrors, paint and the water's mirror see that.
+- `-- --all-walls` gives the engine's way, to compare.
+
+## Water without a mirror: `air.gdshaderinc`, `skyline.gd`
+
+On `--middle` and `--cheap` the lagoon used one colour from the horizon and one from above, which was far too pink in the evening. It now asks the same functions as the sky itself (`air.gdshaderinc`) for five rays, and puts the town under them as a band. `skyline.gd` keeps the outline of the houses round the eye in a picture of 256 points, reckoned on another thread every ten metres. The colours of that band (`TOWN`, `WINDOWS` in `ground.gd`) were set by eye beside the mirror of the full level. Lamps and single houses are not in it.
+
+## People at night: `game/place/faces.gd`
+
+Two weak lights without shadows go with the camera, one beside it and one from behind the people. They fall on a layer of their own that only people wear, so ground and walls get nothing of them. They are stronger where few lamps stand near, reach 26 m, and are off by day and in films, which bring their own lamp. `DARK` and `LIT` are their strengths.
+
+```sh
+sh tools/mac.sh draw OUT tests/look_night.gd -- --play --at sapphire,beach
+```
 
 ## Painted, plastered and played on: `game/place/ware.gdshader`
 
@@ -62,6 +83,30 @@ Nothing in Atum World was changed. These parts are useful for every place and wo
 4. **Moonlight as a real light with shadows.** The engine has a moon in the sky but nothing it shines on.
 5. **The ripples' path of sun and moon** in `lagoon/still.gdshader`, and no net of sunlight on the bed at night.
 6. **The reach of `fronts/spill.gdshader`** as a number of the material instead of a constant.
+7. **Only the walls that the eye can see** (`walls.gd`) in `fronts/fronts.gd`. Every town gains from it.
+
+## What a frame costs
+
+`tests/cost_place.gd` leaves out one thing after another in a single run, in another order each round, and prints the median and the range of what each saves. A name of two words is written with an underscore.
+
+```sh
+sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --middle --list
+sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --script --off "every_cell,ssr,lawn,walls,half_the_lines"
+```
+
+S1 plaza, MacBook Air M2, window 2560 × 1440, 2026-12-31, on a quiet machine. "Old" and "new" are the walls sent the engine's way and ours, alternating in one run of nine rounds (the range is over the rounds):
+
+| Level | Old | New | Saved | Triangles seen |
+|---|---|---|---|---|
+| full | 31.6 | 25.0 | 6.6 (4.7 to 6.8) | 4.01 M to 2.36 M |
+| `--middle` | 30.2 | 24.5 | 5.8 (0.0 to 6.3) | 3.63 M to 2.21 M |
+| `--cheap` | 20.2 | 19.6 | nothing beyond the noise | 2.22 M to 2.01 M |
+
+The table under "Frame times" shows 48 to 51 ms for the old plaza because other work ran on the machine. While it was busy, `--middle` took 28.6 to 49.1 ms with the new walls and 35.1 to 60.4 ms with the old.
+
+What is left on full, each left out by itself: half the lines 8.3 ms, all walls 6.4, the lawn 2.5, walkers 1.4, cars 1.3, reflections on the screen (SSR) 1.2, contact shade 0.3. The sky in the water costs 2.3 ms at the pier on `--middle`, the light on people 0.4 ms at most.
+
+On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
 

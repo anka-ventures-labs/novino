@@ -2,6 +2,7 @@
  "about": "The cameras by which the place is judged, always the same ones. Hours are those of the story (story/missions.json). `play` marks the three places at which frames are timed.",
  "views": [
   {"id": "s1-plaza", "at": [-640, 1.65, 44], "look": [-596, 9, 14], "hour": 7.33, "fov": 60, "play": true},
+  {"id": "s1-night", "at": [-640, 1.65, 44], "look": [-596, 9, 14], "hour": 20.5, "fov": 60},
   {"id": "vinschool-gate", "at": [-1076, 1.65, 112], "look": [-1072, 5, 78], "hour": 11.33, "fov": 62},
   {"id": "sapphire-court", "at": [-764, 1.65, 55], "look": [-745, 6, 30], "hour": 16.83, "fov": 62},
   {"id": "vincom-dusk", "at": [1190, 1.65, 104], "look": [1199, 7, 58], "hour": 18.17, "fov": 62, "play": true},

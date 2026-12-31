@@ -228,3 +228,13 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Run again on the merged code: `test_sandbox_host`, `test_story_runtime` and `test_guards` on the MacBook, and the four static checks here. All pass. The epilogue was drawn and looked at: the photograph now shows Neon's line with its own "Trang:" as written.
 - Searched the full history that the push makes public for secrets and private files. None found. The names of the private asset repository and of its cast ids appear in `tools/play_cast.sh`, `docs/PLAYABLE_DRAFT.md` and `cast.json`. The public Veil and Wanderlust repositories already name them.
 - Next: green CI on the exact head, merge through the pull request, then the plaza and water lane, then the second pass on people in a pull request of its own.
+
+### A faster S1 plaza, true water on the lighter levels, readable people at night (2026-12-31, Opus 5.6)
+- The plaza was dear because the engine sent every wall cell within reach: 16,900, of which 1,200 were in the picture. `walls.gd` sends only what the eye can see. On a quiet MacBook, old and new alternating in one run: full 31.6 to 25.0 ms, `--middle` 30.2 to 24.5 ms, `--cheap` 20.2 to 19.6 ms, which is no gain beyond the noise. Found and timed with the new `tests/cost_place.gd`.
+- All 14 cameras were drawn both ways. Twelve differ in less than 0.001 % of their points. Technopark differs in 0.1 % (one more light fin at a corner) and the driver's view in 0.06 % (flat walls in the wing mirror).
+- A first version left out the last cell before a corner and lost a window post at Technopark. Four cameras did not show it, all fourteen did.
+- Water on `--middle` and `--cheap` now mirrors the real sky and the town's outline. On the title it lies within 12 of 255 of the full level in each colour, where red had been up to 41 too high. The full level is unchanged.
+- `faces.gd` puts a weak light on people at night, and on nothing else. A face on the dark lawn at Sapphire went from 41 to 79 of 255 in red, the ground stayed at 6.
+- `tests/look_night.gd` first drew the story's own morning. It now sets the story's clock and gets the player off the scooter.
+- Still open: no streaks of lamps in the water without a mirror; the light on people ends at 26 m; the outline has no single houses or lamps in it.
+- Checked: `test_sandbox_host`, `test_pier`, `test_story_runtime` on the MacBook, `tools/ocp1.py check` and `engine.py` here. The volume NovinoBuild came and went during the work, so the engine was read through `NOVINO_ATUM_LOCAL` from a copy of the commit that `tools/mac.sh` usually takes there (`integrate/ocean-park`, `89b9273e`).
