@@ -96,3 +96,10 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Checked without Godot.** `verify_poses.py` 3438 of 3438, `--selftest` 17 of 17, `runtime.py --check`, `check_story.py`, `gdparse` over all changed scripts.
 - **Changed in the checker.** The gap to a thigh may be 0.34 m, for the front thigh is that far ahead on the body. The planted flared elbow moved to a moment at which the arm is bent; the rule is the same.
 - **Next.** Run the commands in `docs/PLAYABLE_ARENA.md` on the MacBook, mend what fails, look at the plaza and the cards, and have a person play it.
+
+## 2026-12-31 · Finishing the game to Neon's script (branch `feat/finish-the-game`)
+
+- Every Godot run now goes to the MacBook with `tools/mac.sh` (`base`, `test`, `draw`, `play`). Each checkout has its own folder there.
+- Story staging replaces files whole, so that tests may start side by side.
+- Merged the Wing Chun, bat and broom lane. On the MacBook: flags, outfits, books, faults, styles, props, menu and Chú Tám pass. Open: one bat of six was not counted on the ground in `vincom6`, and two timing limits fail while another project loads that machine.
+- `docs/HOST_CONTRACTS.md` divides the rest of the build: actor and motion, guards, wheels, activities, scenes and missions. `game/place/actor.gd` is the first small version of the shared actor.
