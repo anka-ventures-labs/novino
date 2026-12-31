@@ -393,18 +393,30 @@ func _draw() -> void:
 
 
 func _guard_bark(group: String, kind: String, who: String) -> void:
+	hud.bark(shout(group, kind, who))
+
+
+## The next of Neon's shouts of one kind, or of the first few of them.
+func shout(group: String, kind: String, who: String, first := 99) -> Dictionary:
 	var lines: Array = _guard_lines[group][kind]
 	var n: int = _guard_next.get(kind, 0)
 	_guard_next[kind] = n + 1
-	hud.bark(lines[n % lines.size()].merged({"who": who}))
+	return lines[n % mini(lines.size(), first)].merged({"who": who})
 
 
-func offence(event: String, at: Vector3, occupied: bool) -> void:
+## `folder` is the vehicle it happened to: some shouts name one.
+func offence(event: String, at: Vector3, occupied: bool, folder := "") -> void:
 	var witnessed := occupied or guards.sees(at)
+	var model := folder.get_file()
+	if occupied and event in ["jack_scooter", "jack_car"]:
+		# A cup holder is no part of a scooter.
+		var mine: int = {"vinfast_evo200": 0, "vinfast_vf7": 1}.get(model, 2 if event == "jack_car" else -1)
+		if mine >= 0: hud.bark(_guard_lines.combat_barks.vehicle_jack_owner[mine].merged({"who": "adult_resident"}))
 	if not witnessed and main.parts.has("life"):
 		for person in main.parts.life.strollers.people:
 			if person.body.distance_to(at) < 15.0 and main.town.footing.hit(at, person.body, 0.01) < 0:
 				witnessed = true
+				if event in ["smash_car", "wreck_car"]: hud.bark(_guard_lines.combat_barks.vehicle_smash_bystander[0 if model == "vinfast_vf9" else 1].merged({"who": "adult_resident"}))
 				break
 	heat.report_offence("vehicles." + event, at, witnessed, story.outfit, now_s)
 	hud.set_heat(heat.level())

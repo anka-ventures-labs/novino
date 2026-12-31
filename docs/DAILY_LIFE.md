@@ -26,7 +26,9 @@ tips. The receipt uses the actual wallet change.
 
 Walking more than 20 metres back from a local task or 160 metres away
 from the closest approach to a distant meeting or delivery ends it.
-Once within six metres the allowance drops to fourteen metres. A delivery
+Once the player has come within six metres on foot the allowance drops to
+fourteen metres. Riding past a door does not count, so a scooter may turn
+round and come back. A delivery
 also expires two minutes after its tip deadline. These distances and the
 tip amounts are playtest estimates.
 
@@ -40,7 +42,10 @@ gifts. Each purchase adds one item to the inventory. A favourite gives
 two points and another gift gives one. A good answer adds one point.
 Regard stops at four. The first stage covers zero and one, and the ending
 photograph includes friends at three. A completed conversation uses that
-friend's date for the day. Walking away costs nothing.
+friend's date for the day. Walking away costs nothing. A gift or an
+invitation in sight of another friend with at least one point, within
+twelve metres, makes her say her line of `romance_jealousy` in barks.json.
+It costs no regard.
 
 Chú Tám offers the ten moves by discipline. Mission one owns the first
 hook. Practice previews a move in the street ring. Landing it ends the

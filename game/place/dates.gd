@@ -95,6 +95,17 @@ func _regard(id: String, points: int) -> void:
 		if story.counters.get(key, 0) < 4: story.increment(key)
 
 
+# Flirting in front of somebody else who has been charmed. She only says so: it costs nothing.
+func _caught(id: String) -> void:
+	for row in host._guard_lines.romance_jealousy.caught_two:
+		var other: String = row.speaker
+		if other == id or not people.has(other) or story.counters.get("regard." + other, 0) < 1: continue
+		var at: Vector3 = people[other].global_position
+		if at.distance_to(host.position()) > 12.0 or host.main.town.footing.hit(at, host.position(), 0.02) >= 0: continue
+		host.hud.bark(row.merged({"who": other}))
+		return
+
+
 func _visit(token: int, friend: Dictionary) -> void:
 	var id: String = friend.id
 	var rows: Dictionary = life.words.dates[id]
@@ -134,6 +145,7 @@ func _visit(token: int, friend: Dictionary) -> void:
 		var liked: bool = gift in friend.favorite_gifts
 		_regard(id, 2 if liked else 1)
 		await host.converse([(rows.gift.liked if liked else rows.gift.fine).pick_random()])
+		if token == life.run: _caught(id)
 	elif story.counters.get("date." + id, -1) == story.trip.day:
 		await host.converse([rows.busy.pick_random()])
 	else:
@@ -147,6 +159,7 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	if token != life.run or pick < 0: return
 	await host.converse(rows.ask)
 	if token != life.run: return
+	_caught(id)
 	var place: String = friend.date_spots[pick]
 	var at: Vector3 = life._at(place)
 	meeting = {"id": id, "place": place, "at": at}

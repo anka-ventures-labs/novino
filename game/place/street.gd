@@ -82,7 +82,10 @@ func _challenge() -> bool:
 			"student": offence = "students.prefect_or_guard"
 			_: offence = "rivals.guard_or_boulevard"
 	var middle := at.lerp(there, 0.5)
-	if not fight({"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard}): return false
+	var how := {"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard}
+	# The last taunt counts three of them, and here is only one.
+	if not guard: how.barks = [sandbox.shout("combat_barks", {"student": "student_react", "adult_resident": "adult_resident_react"}.get(role, "rival_taunt"), role, 3)]
+	if not fight(how): return false
 	if guard: sandbox.guards.take(target)
 	else: life.hush(there, 0.8)
 	var seen: bool = guard or role == "adult_resident" or sandbox.guards.sees(at)
@@ -343,7 +346,8 @@ func _physics_process(dt: float) -> void:
 	if retry.has("drill"): _teach()
 	_assist(dt)
 	_bark -= dt
-	if _bark <= 0.0 and _barks:
+	# The story's own line waits while others are still shouting: a full queue would drop it.
+	if _bark <= 0.0 and _barks and hud._lines.size() < hud.QUEUE:
 		hud.bark(_barks.pop_front())
 		_bark = 7.0
 

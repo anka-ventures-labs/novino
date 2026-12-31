@@ -257,3 +257,15 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 
 ### The build volume attaches itself (2026-12-31 19:55 ICT, coordinator, Claude Opus)
 - `/Volumes/NovinoBuild` was gone twice within half an hour while My Book stayed attached. No script of ours or of the machine's timers detaches it, and the system log says nothing. `tools/mac.sh` now attaches the image itself when the engine folder is missing.
+
+### Guards, driving and daily life read by another model family (2026-12-31, Claude Opus)
+- Astra had built and reviewed these parts alone. One pass over all of them and over how missions, sandbox, street and story call them. Guards and heat needed no change. Each fix below has a check that failed before it.
+- Whoever caught the prefect of M1 from the saddle was put back where they had got on the scooter (484 m away in the test), because the mission left the vehicle without setting the walker beside it. `missions.on_foot()` stops the vehicle, gets off and stands the player there, at all five places.
+- After a won midnight race Tú and the scooter stayed frozen on Hải Âu 2 until the chase of M11, while a second Tú waited at the plaza. The race is cleared after a win as well.
+- Whoever reached the fountain before Long found two white VF 9. `wheels.arrive()` parks the one car there.
+- On a scooter, passing a door at 5 to 6 m and rolling on 14 m ended a courier shift without pay, or a date. Only coming close on foot tightens the limit now.
+- The tasks at the beach and the garage and all deliveries showed no key. Deliveries use Neon's `hud.prompt.deliver`; before the tasks stands only "[E]".
+- Neon's shouts of owners, bystanders, students, residents, rivals in the street and jealous friends were never heard in the town. They are said now, word for word. Decisions: a shout that names an Evo200, VF 7 or VF 9 belongs to that model; the taunt "three of us" is left out where one stands alone; jealousy needs one point of regard and 12 m in sight, and costs nothing. The VinBus line stays unheard, because a bus cannot be borrowed.
+- In a street fight a line of the story was thrown away when three shouts were already waiting. It showed as one line of Chi missing on the beach of M16 in 2 of 7 runs of the robot. The line waits now.
+- Passed on the MacBook, one run at a time: `test_guards`, `test_heat`, `test_activities`, all eight parts of `test_wheels`, `test_sandbox_host` with and without `-- --spar --court --finish`, `test_story_runtime`, and the robot through M0 to M16 with all three endings and both ways over the bridge. `tools/ocp1.py check`, `engine.py` and `check_story.py --staged` pass here. Nobody looked at pictures or played by hand in this pass.
+- Left for later: ramming a guard's buggy and hitting a walker are in the offence table but nothing reports them; lessons other than English/Art have no lasting effect, although the plan promises one; a guard who is stuck for 4 s vanishes even in sight; noodles without enough money do nothing and say nothing; "GO!", "YOU WON THE RACE!" and a few other finished texts are not shown.

@@ -131,9 +131,17 @@ func jobs() -> void:
 		use(id)
 		skip()
 		for i in (3 if id == "courier" else 5):
+			var label: String = host._resolve(host.spots.rows["life.goal"].label)
+			check(label.begins_with("[E] "), "the key stands before: " + label)
 			if id == "courier" and i == 1:
 				life.tick(DT)
 				check(":" in life.ticket.text, "courier clock")
+				# Past the door on the road, and back again.
+				for x in [5.5, 60.0]:
+					game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to + Vector3.RIGHT * x))
+					game.ride.enter()
+					life.tick(DT)
+				check(life.busy and not life.route.is_empty(), "riding past does not end the shift")
 				game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to))
 				game.ride.enter()
 				life.tick(DT)
@@ -243,11 +251,15 @@ func interruptions() -> void:
 	check(not life.dates.people.has("linh") and not host.spots.rows.has("life.friend.linh"), "mission owns Linh")
 	host.missions.people.linh.free()
 	host.missions.people.erase("linh")
+	# My stands beside them in the yard and has been out with the player as well.
+	story.trip.hour = 8.5
 	story.perform("hours 24".split(" "))
+	life.dates.tick(DT)
 	use("friend.linh")
 	choice.answer(1)
 	choice.answer(0)
 	skip()
+	check(host.hud._lines.any(func(row): return row.line.en.begins_with("Relax, I'm not fighting") and row.line.who == "my"), "My has seen it")
 	game.walker.place(life.route.to + Vector3.RIGHT * 1000)
 	life.tick(DT)
 	check(not life.busy and story.counters["date.linh"] != story.trip.day, "walk away without spending a date")
