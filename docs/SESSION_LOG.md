@@ -115,3 +115,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `game/place/missions.gd` hosts every step of the 17 missions, `street.gd` runs fights in the town with the arena's camera and keys, `spots.gd` and `ui/choice.gd` are the shared "what can be done here" and the question panel. `sandbox.gd` plays Neon's scenes through `scenes.gd`, ends each mission with a slow look round the player under Neon's last line, and films the two scenes of being caught. Merged the BQL patrols.
 - Checked: `test_story_runtime` (six walks through all 17 missions) and `test_sandbox_host`. The steps themselves have not been played yet.
 - The host test passes in full. Dispatched three lanes: photoreal people, photoreal place (OR-14), and lessons, jobs, dates and training. `docs/HOST_CONTRACTS.md` says who owns what.
+
+- Daily life checkpoint. The café offers four timed orders without replacement, pays through Story and reports actual tips. MacBook Godot 4.7.2 passed tests/test_activities.gd in EN and VI. Other activities follow.
