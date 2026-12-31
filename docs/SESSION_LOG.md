@@ -833,3 +833,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Tried and dropped:** lines on every strip of the studio's hair down to one pixel. They made a pattern like rope and now fade out before that.
 - **Looked at** by day, against a low sun and at night, five people of either cast from three sides, all 29 public heads by day, and a fall of one of either cast.
 - **Still visible:** tufts at the ends of short hair on top, Khanh's most.
+
+### Living people three, part two: riders, meals and the change at 22 m (2027-01-01, Claude Opus, people lane)
+- **Riders.** Up to four people on scooters near the player have a figure of the wardrobe, within the same eight (`RIDING` in `strangers.gd`), none on `--cheap`. `astride.gd` seats them: helmet in the colour that they had, both hands on the bar, a foot on the road below 0.7 m/s. Light copies in the street have no springs and a straight bar, so their sheet is enough. Every scooter whose sheet names hands and feet works, the Hondas too.
+- **Meals.** Five bites or two sips, then a pause of three rounds: chopsticks or glass are laid down and stay on the table, the hands rest on the knees, and they look at whoever sits across and at the street (`stool_pause`, `chair_pause`). It lasts whole rounds, so the crowd's clock goes on.
+- **At 22 m** bare arms stay bare (`no_sleeves` in `cloth.gdshader`), and rings and prints go with the figure (`print` 7 to 9).
+- **Checks** for riders and meals are new in `tests/test_speech.gd`. `tests/look_strangers.gd` has `--riders`, `--ride` and `--meal`.

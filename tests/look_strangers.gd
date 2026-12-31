@@ -7,6 +7,8 @@ extends "res://tests/look_motion.gd"
 ##             between crowd and figure where one can see it: two pictures before, that very one and three after it, as large as they can be made
 ##   --beat    a walker of the crowd and their figure from the side at eight moments of one step
 ##   --seats   whoever sits, eats, talks and sells near the view, first as the crowd draws them and then as figures, from two sides
+##   --meal    a guest who eats and one who drinks, from the last bite through a whole pause to the next, a picture a second
+##   --riders  the eye goes along beside people on scooters: as the crowd draws them, as figures, and from ahead. NAME_ride.jpg is one who comes past, seven pictures a second
 ##   --pace    times the same corner in turns with nobody, three and as many as there are now, and draws nothing
 ##   --stutter goes through the street and says how long the pictures take in which somebody gets a figure
 
@@ -39,7 +41,7 @@ func run() -> void:
 	var eye: Camera3D = main.camera
 	var faces = main.sandbox.strangers
 	await goes(60)
-	for mode in ["row", "beat", "walk", "seats", "stutter"]:
+	for mode in ["row", "beat", "walk", "seats", "meal", "riders", "ride", "stutter"]:
 		if OS.get_cmdline_user_args().has("--" + mode):
 			await call(mode, eye, faces)
 			return quit()
@@ -283,6 +285,113 @@ func seats(eye: Camera3D, faces) -> void:
 				cells.append(image)
 				if n: print(near.map(func(other): return [other.clip, other.who, faces.has(other)]))
 	sheet(cells, 2, name_ + "_seats%s.jpg" % said("--clip", ""), 0.75)
+
+
+func meal(eye: Camera3D, faces) -> void:
+	for clip in ["low_eat", "sit_eat"]:
+		var all: Array = main.parts.life._guests.filter(func(one): return one.clip == clip)
+		all.sort_custom(func(a, b): return a.at.origin.distance_to(eye.global_position) < b.at.origin.distance_to(eye.global_position))
+		print(clip, " ", all.size(), " near")
+		if not all: continue
+		var one: Dictionary = all[int(said("--which", "0")) % all.size()]
+		eye.global_position = one.at.origin + one.at.basis.orthonormalized() * Vector3(1.15, 1.25, -1.75)
+		eye.look_at(one.at.origin + one.at.basis.orthonormalized() * Vector3(0, 0.72 if clip == "low_eat" else 0.92, -0.2))
+		main.walker.body = eye.global_position - Vector3.UP * 1.6
+		faces.clear()
+		faces._eye = Vector3.INF
+		await goes(90)
+		if not faces.has(one):
+			print("no figure: ", faces.rows.keys(), " waits ", faces.waits().size())
+			continue
+		var how: Array = faces.MEALS[clip]
+		# The last bite before the pause.
+		var row: Dictionary = faces.rows[one.id]
+		row.round = int(how[0]) - 1 - hash(one.id) % int(how[0])
+		one.phase = 0.25
+		row.phase = 0.25
+		var cells: Array[Image] = []
+		for i in 21:
+			await Capture.draw(self)
+			cells.append(shot().get_region(Rect2i(400, 50, 800, 850)))
+			print("%.2f %s" % [row.get("pause", 0.0), row.actor.doing()])
+			for k in 5: await goes(12)
+		sheet(cells, 7, "%s_%s_meal.jpg" % [name_, clip], 0.5)
+
+
+# --- whoever rides
+
+func riders(eye: Camera3D, faces) -> void:
+	var from := eye.global_position
+	var most: int = faces.most
+	var cells: Array[Image] = []
+	var seen := []
+	# The first two are on their way, the others wait at a light.
+	for n in int(said("--tables", "4")):
+		var one := await _rider(eye, from, n >= 2, seen)
+		if not one: continue
+		seen.append(one.id)
+		for shot_ in [[0, Vector3(-2.6, 1.35, -1.5)], [most, Vector3(-2.6, 1.35, -1.5)], [most, Vector3(-0.9, 1.75, -1.5)], [most, Vector3(1.9, 1.5, 1.7)]]:
+			faces.most = shot_[0]
+			faces.clear()
+			faces._eye = Vector3.INF
+			for i in 24:
+				rolls(1)
+				eye.global_position = one.at.origin + one.at.basis * shot_[1]
+				eye.look_at(one.at.origin + Vector3.UP * (1.42 if shot_[1].x == -0.9 else 0.95))
+				main.seen_from(1 / 60.0, eye)
+				await process_frame
+			await Capture.draw(self)
+			cells.append(shot())
+			print(one.clip, " ", snappedf(one.get("pace", -1.0), 0.1), " m/s, a figure: ", faces.has(one))
+	sheet(cells, 4, name_ + "_riders.jpg", 0.5)
+
+
+# Beside the road, and somebody comes past.
+func ride(eye: Camera3D, faces) -> void:
+	var from := eye.global_position
+	faces.clear()
+	var one := await _rider(eye, from, false, [])
+	if not one: return
+	var ahead: Vector3 = -one.at.basis.z
+	eye.global_position = one.at.origin + ahead * 27.0 + ahead.cross(Vector3.UP).normalized() * 3.0 + Vector3.UP * 1.6
+	var strip: Array[Image] = []
+	for k in 400:
+		# Whoever stops at a light first is waited for.
+		var near: bool = one.at.origin.distance_to(eye.global_position) < 24.0
+		for i in 8:
+			rolls(1)
+			eye.look_at(one.at.origin + Vector3.UP * 1.1)
+			main.seen_from(1 / 60.0, eye)
+			if near: await process_frame
+		if not near: continue
+		await Capture.draw(self)
+		strip.append(cut([shot(), eye.global_transform, {0: one.at.origin}], 0))
+		if strip.size() == 28: break
+	sheet(strip, 14, name_ + "_ride.jpg")
+
+
+# Somebody who rides near there, or waits, once the street has gone on for a while.
+func _rider(eye: Camera3D, from: Vector3, waits: bool, seen: Array) -> Dictionary:
+	eye.global_position = from
+	for i in 60:
+		rolls(12)
+		main.seen_from(1 / 60.0, eye)
+		await process_frame
+		var near: Array = main.parts.life.fleet.riders.filter(func(who): return who.has("seat") and who.clip.begins_with("ride") and who.id not in seen and who.at.origin.distance_to(from) < 90.0)
+		# From two looks at them.
+		var fit := near.filter(func(who): return who.has("then") and (who.then.distance_to(who.at.origin) < 0.02 if waits else who.then.distance_to(who.at.origin) > 0.8))
+		for who in near: who.then = who.at.origin
+		fit.sort_custom(func(a, b): return a.at.origin.distance_to(from) < b.at.origin.distance_to(from))
+		if fit: return fit[0]
+	print("nobody ", "waits" if waits else "rides")
+	return {}
+
+
+# The street goes on, with all that drives in it.
+func rolls(n: int) -> void:
+	for i in n:
+		main.traffic.step(1 / 60.0, main.on_the_road())
+		main.parts.life.think(1 / 60.0, main.camera.global_position)
 
 
 # --- what it costs
