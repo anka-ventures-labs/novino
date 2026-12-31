@@ -1,8 +1,9 @@
 extends SceneTree
 ## The player on foot in Ocean Park, drawn over the shoulder: standing, walking, running, in every outfit, with a wall behind, getting off a scooter.
-##   NOVINO_LIMIT=150 sh tools/mac.sh draw build/shoulder tests/look_shoulder.gd -- --play --cheap
+##   NOVINO_LIMIT=150 sh tools/mac.sh draw build/shoulder tests/look_shoulder.gd -- --play --cheap [--short]
 const Main := preload("res://main.gd")
 const DT := 1.0 / 60.0
+var short := "--short" in OS.get_cmdline_user_args()   # only a walk, a wall behind and first person
 var out := OS.get_environment("OUT")
 var game
 
@@ -56,17 +57,18 @@ func run() -> void:
 	await shot("1_stands")
 	await go(1.6, Vector2(0, 1))
 	await shot("2_walks")
-	game.yaw += 0.8
-	await go(1.5, Vector2(0, 1), true)
-	await shot("3_runs")
-	host.story.outfit = "haiau"
-	host.story.hair = "quiff"
-	await go(1.0, Vector2(1, 0.2))
-	await shot("4_side_haiau")
-	game.pitch = -0.35
-	game.yaw += 2.4
-	await go(0.8)
-	await shot("5_turned")
+	if not short:
+		game.yaw += 0.8
+		await go(1.5, Vector2(0, 1), true)
+		await shot("3_runs")
+		host.story.outfit = "haiau"
+		host.story.hair = "quiff"
+		await go(1.0, Vector2(1, 0.2))
+		await shot("4_side_haiau")
+		game.pitch = -0.35
+		game.yaw += 2.4
+		await go(0.8)
+		await shot("5_turned")
 	# Back against whatever wall is near.
 	game.pitch = 0.0
 	var body: Vector3 = game.walker.body
@@ -89,6 +91,9 @@ func run() -> void:
 	game.act("view")
 	await go(0.2)
 	await shot("7_first_person")
+	if short:
+		quit()
+		return
 	game.act("view")
 	game.act("back_to_car")
 	await go(0.3)

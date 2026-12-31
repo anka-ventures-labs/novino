@@ -221,6 +221,7 @@ func fight() -> void:
 		var id: String = who.role
 		var worst := []
 		var mended := []
+		var costs := []
 		for clip in who.player.get_animation_list():
 			if not clip.begins_with("fight/") or clip.ends_with("_walk") or only and clip.trim_prefix("fight/") not in only: continue
 			who.global_transform = at
@@ -237,7 +238,9 @@ func fight() -> void:
 				var now := m.wrists(who.footwork.wrists)
 				for key in raw: raw[key] = maxf(raw[key], now[key])
 				var hand := palm(who)
+				var from := Time.get_ticks_usec()
 				who.footwork.apply(DT)
+				costs.append(Time.get_ticks_usec() - from)
 				now = m.wrists(who.footwork.wrists)
 				for key in kept: kept[key] = maxf(kept[key], now[key])
 				high = maxf(high, hand.distance_to(palm(who)))
@@ -253,6 +256,8 @@ func fight() -> void:
 		worst.sort_custom(func(a, b): return a[0] > b[0])
 		print("fight %s: beyond a wrist before place/wrists.gd, as palm/side/twist: %s" % [id, mended])
 		print("fight %s: worst feet: %s" % [id, worst.slice(0, 8).map(func(w): return w[1])])
+		costs.sort()
+		print("fight %s: feet and wrists take %d microseconds a picture, one in a hundred over %d" % [id, costs[costs.size() / 2], costs[costs.size() * 99 / 100]])
 		# name, way seen from the front, metres a second
 		for row in [["closes in", Vector3(0, 0, 1), 1.9], ["circles", Vector3(1, 0, 0), 1.9], ["circles fast", Vector3(-1, 0, 0), 2.56], ["backs off", Vector3(0, 0, -1), 1.9], ["jogs", Vector3(0, 0, 1), 3.0], ["sprints", Vector3(0, 0, 1), 4.6]]:
 			if only and row[0] not in only: continue

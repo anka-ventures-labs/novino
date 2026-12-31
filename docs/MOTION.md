@@ -63,7 +63,9 @@ Measured on 31 December 2026, both figures, worst of all rows:
 | A fighter who circles, closes in, backs off or jogs: slides | 4.7 mm | 20 mm |
 | A whole turn on one foot, and a sprint that stops dead: slides | 31 and 33 mm | 35 mm |
 
-One actor costs about 0.2 to 0.35 ms a picture on the MacBook.
+One actor costs about 0.2 to 0.35 ms a picture on the MacBook. Feet and wrists of a fighter cost 0.1 ms, and up to 1.1 ms with a bat in both hands.
+
+`tests/look_shoulder.gd -- --play --cheap --short` draws only a walk, a wall behind the player and first person.
 
 ## What it does not do
 
