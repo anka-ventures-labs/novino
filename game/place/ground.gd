@@ -19,6 +19,8 @@ var lakes := Lagoon.new()
 var surfaces: Dictionary
 var relief := Relief.new()
 var beach := ShaderMaterial.new()
+var _lawn := Image.new()
+var _bounds: Rect2
 ## On the full level only: what the lagoon, the lakes and wet streets give back.
 var mirror: Mirror
 ## The town's outline for water that has no mirror.
@@ -57,7 +59,10 @@ func sand(finish: Node3D) -> void:
 	beach.set_shader_parameter("high", Paving.linear(surfaces.rows.sand.high))
 	var tones: Dictionary = finish.how.ground.rows.grass
 	var at: Array = JSON.parse_string(FileAccess.get_file_as_string(DATA + "plants.json")).town.near
-	beach.set_shader_parameter("lawn", Paving.map(DATA + "lawn.bin"))
+	_bounds = Rect2(at[0], at[1], at[2], at[3])
+	_lawn.load_webp_from_buffer(FileAccess.get_file_as_bytes(DATA + "lawn.bin"))
+	beach.set_shader_parameter("lawn", ImageTexture.create_from_image(_lawn))
+	_lawn.convert(Image.FORMAT_R8)
 	beach.set_shader_parameter("lawn_town", Vector4(at[0], at[1], at[2], at[3]))
 	beach.set_shader_parameter("grass_low", Paving.linear(tones.low))
 	beach.set_shader_parameter("grass_high", Paving.linear(tones.high))
@@ -66,6 +71,15 @@ func sand(finish: Node3D) -> void:
 	finish.still.bind(beach)
 	_main.town.together.marks.erase("sand")
 	_main.town.materials["sand"] = beach
+
+
+## All the street finishes share a collider. Read the same map the turf uses,
+## whose red channel is the distance inside the grass in centimetres.
+func on_grass(at: Vector3) -> bool:
+	var p := Vector2(at.x, at.z)
+	if not _bounds.has_point(p): return false
+	var uv := (p - _bounds.position) / _bounds.size
+	return _lawn.get_pixelv(Vector2i(uv * Vector2(_lawn.get_size()))).r8 >= 25
 
 
 ## Water and shore of this place in place of the engine's: place/water.gdshader and place/shore.gdshader read the same numbers and some more.

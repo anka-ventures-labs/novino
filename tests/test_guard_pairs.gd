@@ -20,22 +20,16 @@ func run() -> void:
 	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
 	host.story.pending.clear()
 	host.story.line.set_fact("class.civic.1")
-	var lawn := StaticBody3D.new()
-	var patch := CollisionShape3D.new()
-	patch.shape = BoxShape3D.new()
-	patch.shape.size = Vector3(3, 0.1, 3)
-	lawn.set_meta("surfaces", ["grass"])
-	lawn.add_child(patch)
-	game.add_child(lawn)
-	lawn.position = game.ride.car.position - Vector3.UP * 0.05
-	await physics_frame
-	await physics_frame
+	var ground := preload("res://place/ground.gd").new()
+	game.add_child(ground)
+	game.parts.ground = ground
+	ground._bounds = Rect2(-5, -5, 10, 10)
+	ground._lawn = Image.create(10, 10, false, Image.FORMAT_R8)
 	var words: Dictionary = host._guard_lines.bql_security
 	var last := -1
 	for reason in [1, 1, 3, 3, -1, -1]:
 		host.heat.search.alert(1, 30, "", 0)
-		lawn.position.x = 0 if reason == 1 else 10
-		await physics_frame
+		ground._lawn.fill(Color.WHITE if reason == 1 else Color.BLACK)
 		game.ride.driver.drive.speed = 23.0 if reason == 3 else 0.0
 		host._look_round()
 		check(host._excuse == reason, "grass or speed remembered from the seat")
@@ -56,6 +50,9 @@ func run() -> void:
 		host.restore(host.snapshot())
 		check(host._last_pair == n and host.heat.level() == 0, "resolved warning survives load")
 		game.ride.enter()
+	ground.lakes.free()
+	ground.relief.free()
+	ground._rim.free()
 	game.free()
 	print("Guard pairs failures=", failures)
 	quit(int(failures > 0))

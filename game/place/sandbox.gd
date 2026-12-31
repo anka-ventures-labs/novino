@@ -422,9 +422,7 @@ func _look_round() -> void:
 	if heat.level() == 1 and main.state() == "car" and story.line.has_fact("class.civic.1"):
 		# Remember what happened before the rider got off. Neither adds a new offence.
 		var at := position()
-		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.18, at + Vector3.DOWN * 0.35, 1)
-		var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(ray)
-		if hit and hit.collider.has_meta("surfaces") and hit.collider.get_meta("surfaces")[hit.shape] == "grass":
+		if main.parts.has("ground") and main.parts.ground.on_grass(at):
 			_excuse = 1
 		elif _excuse != 1:
 			var road: Dictionary = main.traffic.net.nearest(at)

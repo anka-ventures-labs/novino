@@ -401,3 +401,6 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### Civic Ed guard exchanges (2026-12-31)
 - One-star warnings now use Neon's matching player and BQL rows. The last pair and current reason survive a save. The game has no grass or speeding charge, so during a warning the host samples the surface under the rider and compares speed with the nearest lane. No new penalty.
 - MacBook Godot 4.7.2 passed test_guard_pairs on the sandbox fixture with a grass collider and a lane speed. The text check now counts the eight guard lines. The workshop follows separately.
+
+### Grass in the dressed town (2026-12-31)
+- The finished town combines road and grass into one collision shape. Ground now keeps the red channel of the existing lawn map for the Civic Ed exchange. A point 25 cm inside the grass counts. The MacBook guard pairs test passes with the map and real lane speeds. The ten guard tests passed, including their timing checks.
