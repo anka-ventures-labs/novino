@@ -17,9 +17,13 @@ var _told := 0
 ## Which vehicles a house hides, by what traffic.gd made for them. Six of the near ones at most are looked at anew in a frame.
 var _hid := {}
 var _turn := 0
+## The vehicles within reach, nearest first: [metres, pose, vehicle]. Reckoned at night, and by day while the road is wet.
+var near := []
+## Another material that wants to know the lamps, and which way each shines: spray.gd.
+var spray: ShaderMaterial
 
 
-## `streets` are the materials that draw the lamps in the water, none if they have a mirror.
+## `streets` are the materials that draw the lamps in the water.
 func setup(main: Node, streets: Array) -> void:
 	_main = main
 	_streets = streets
@@ -38,18 +42,12 @@ func setup(main: Node, streets: Array) -> void:
 
 func step(eye: Vector3, night: float) -> void:
 	visible = night > 0.02
+	near = []
+	if visible or spray and _main.wet.amount > 0.05: _gather(eye)
 	if not visible:
 		_tell([])
 		return
 	_look.set_shader_parameter("damp", 1.0 + 0.9 * _main.rain)
-	var near := []
-	for v: Dictionary in _main.traffic.vehicles:
-		if v.away: continue
-		var at: Transform3D = _main.traffic.pose(v)
-		var far := at.origin.distance_to(eye)
-		if far < REACH: near.append([far, at, v])
-	near.sort_custom(func(a, b): return a[0] < b[0])
-	near.resize(mini(near.size(), MOST))
 	var n := 0
 	var seen := []
 	_turn += 1
@@ -77,7 +75,7 @@ func step(eye: Vector3, night: float) -> void:
 			for s in ([0.0] if bike else [-side, side]):
 				_put(n, Transform3D(Basis.from_scale(Vector3.ONE * (0.7 if back else 1.1)), middle + at.basis.x * s), (TAIL if back else HEAD) * power * faces * share, 0.0)
 				n += 1
-			if seen.size() < IN_WATER and not _hid.get(row[2].id, true): seen.append([middle, (9.0 if row[2].brake else 4.0) if back else 9.0 * faces, TAIL if back else HEAD])
+			if seen.size() < IN_WATER and not _hid.get(row[2].id, true): seen.append([middle, (9.0 if row[2].brake else 4.0) if back else 9.0 * faces, TAIL if back else HEAD, way])
 		# The beam on the road: a square on its back, its foot at the bumper.
 		var lying := Basis(at.basis.x * 9.0, ahead * -17.0, Vector3.UP)
 		_put(n, Transform3D(lying, at.origin + ahead * (half + 8.5) + Vector3.UP * 0.07), HEAD * (0.10 if bike else 0.2) * share * lerpf(1.0, 0.5, _main.wet.amount), 1.0)
@@ -85,6 +83,16 @@ func step(eye: Vector3, night: float) -> void:
 	_many.visible_instance_count = n
 	_many.custom_aabb = AABB(eye - Vector3(REACH, 20, REACH), Vector3(REACH, 20, REACH) * 2.0)
 	_tell(seen if _main.wet.amount > 0.01 else [])
+
+
+func _gather(eye: Vector3) -> void:
+	for v: Dictionary in _main.traffic.vehicles:
+		if v.away: continue
+		var at: Transform3D = _main.traffic.pose(v)
+		var far := at.origin.distance_to(eye)
+		if far < REACH: near.append([far, at, v])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	near.resize(mini(near.size(), MOST))
 
 
 func _put(i: int, at: Transform3D, tone: Vector3, lies: float) -> void:
@@ -98,12 +106,16 @@ func _tell(seen: Array) -> void:
 	_told = seen.size()
 	var lamps := PackedVector4Array()
 	var tones := PackedVector3Array()
+	var ways := PackedVector3Array()
 	for one in seen:
 		lamps.append(Vector4(one[0].x, one[0].y, one[0].z, one[1]))
 		tones.append(one[2])
+		ways.append(one[3])
 	lamps.resize(IN_WATER)
 	tones.resize(IN_WATER)
-	for mat: ShaderMaterial in _streets:
+	ways.resize(IN_WATER)
+	if spray: spray.set_shader_parameter("car_ways", ways)
+	for mat: ShaderMaterial in _streets + ([spray] if spray else []):
 		mat.set_shader_parameter("cars", _told)
 		mat.set_shader_parameter("car_lamps", lamps)
 		mat.set_shader_parameter("car_tones", tones)

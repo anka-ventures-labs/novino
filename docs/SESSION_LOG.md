@@ -840,3 +840,28 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Waits for the owner:** publishing the engine's nine commits (OR-02), and playing the new version by hand.
 - **Read again:** the playbook in full (unchanged since 2026-12-31 10:09), the ledger, the recent log, and the outline of the architecture plan (unchanged since 2026-12-31 13:11).
 - **Next:** merge the three lanes into `feat/living-town-2` as they come, full test with both casts, one review, one pull request, update the app. Next sweep 2027-01-01 06:14 ICT / 2026-12-31 23:14 UTC.
+
+### Picture pass seven: the mall's canopy, lawns at night, near leaves, spray (2027-01-01, Claude Opus)
+- **Vincom's canopy lights what stands below it.** The paving, the trunk, the ribs, cars and people were nearly dark under bright lamps. `porch.gd` gives such a roof pools of light and what the paving throws back, and the tall shop windows a light on the paving before them. The canopies of the TechnoPark have theirs too. How strong each is stands in `data/novino/porches.json`.
+- **Lawns.** Grass and leaves under lamps are green and no longer mustard. Low tufts stand from 4 to 23 m, where a lawn had been a drawn surface (`tufts.gd`).
+- **Leaves at 2 to 6 m** differ in light, tone and gloss from one to the next, and cards seen along their edge are gone (`CLOSE` in `turf.gd`).
+- **Spray** hangs behind the wheels of moving cars and scooters on wet roads, by day and in lamplight, by speed and wetness (`spray.gd`).
+- **On `full`** wet roads draw streaks of car lamps as well.
+- **Tried and dropped:** the scan of the near blades for the far tufts, because it is nine tenths empty and vanished at ten metres; tufts of half a metre at any angle, because those seen from the end lay on the lawn like leaves; a stronger gloss on all near leaves, because crowns turned grey and palm fronds seen from below white.
+- **Also dropped: lights with a large face** (`AreaLight3D`) for roof and windows. They were in the first commit of this pass and looked right, but the timing found 10 to 20 ms under the canopy. Narrow lights without shadows give the same picture for nothing that could be measured.
+- **A pinned file.** `data/landmarks.json` belongs to the Hanoi project and may not be changed here, which `tools/ocp1.py check` noticed; what was needed stands in a file of our own.
+- **Spray** came in puffs like smoke from an exhaust, because the age of each square was thrown by dice. The squares now follow one another at nearly even distances and are a little thinner. A still picture by day still shows it somewhat cloudy.
+- **Frame times on `--middle`** are in `docs/PLACE_LIGHT.md`: 0.9 ms at the S1 plaza by day, 0.5 under the canopy, and between nothing and 1.4 in the other views, where the control alone reads up to 0.5. The views that read more than 1 ms were drawn again with four times the points. The machine was busy (load 17 to 58 near the end), so no single number is good to better than half a millisecond.
+- **On `--cheap`** nothing new is lit, grown or thrown up. The canopy there is as dark as before.
+- **Fence bars were not tried.** An idea for them: beyond some metres draw each bay as one clear pane whose shader reckons how much of a point the bars cover. The bays are built in the engine (`roadside/grounds.gd`), so it belongs there.
+- **Passed on the MacBook with the public cast:** `test_sandbox_host -- --spar --court --finish`, `test_wheels`, `test_pier`, `test_story_runtime`. Here the static checks of `ci.yml`.
+- **No new hitches.** `tests/look_first.gd` counts the pipelines that are compiled while the game draws. The first spray had one of its own; it is now drawn unseen right after the start. Against `cacbd40` the first rain, spray, lawn and canopy compile the same number as before. The first street at night compiles 24, and before 23; which one is new was not traced. That many at once is an old fault of the game: 23 at the first street by night and 11 at the canopy can each make a picture wait.
+- **Not checked:** the private cast, and `--cheap` on a quiet machine.
+- **Still open, most noticeable first:** (1) people and cars cast no shadow from the canopy's lamps, and the front of a car that faces the road stays dark. (2) Lawns by day gained less than by night; near blades in shade still look like pale litter. (3) A hedge is a box with leaves on top, and its upper edge is pale. (4) Wet roads by day show a faint weave of dots on `--middle`. (5) The red streak under a tail lamp begins a little away from the car. (6) Fence bars break up in motion.
+
+### Picture pass seven merged into the batch (2027-01-01 05:20 ICT, coordinator)
+- **Merged** `dc6edec` into `feat/living-town-2`. The code was read in full, and eight pairs of pictures were looked at. The gain is clearest under Vincom's canopy and on lawns at night, and small on lawns by day.
+- **Conflicts** only in `docs/PLACE_LIGHT.md` and this log. The wish list for the engine lost "handing on what was read of a car in small pieces", which the even start has done.
+- **Passed on the merged code:** `test_sandbox_host -- --spar --court --finish` with both casts, `test_story_runtime` and missions M9 to M12 with the private cast, `test_wheels` with the public one. The worker had not tried the private cast.
+- **Started:** `novino-picture-pass-eight-opus-r1` (Claude Opus, own worktree from this commit): fence bars that stay whole in motion (engine copy `/Volumes/NovinoBuild/atum-fences`), the pipelines compiled at the first street at night, shadows under the canopy, hedges, near blades, dots in the wet road.
+- **Next:** living people three and shopfronts, then this pass; full test, one review, one pull request, update the app.

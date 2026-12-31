@@ -90,6 +90,8 @@ static func wet_street(from: Shader) -> Shader:
 		// The grain that stands out of a film hides half of it from a low eye.
 		back = mix(min(back, 0.45) * 0.8, back, still_) * smoothstep(0.05, 0.3, water.x);
 		EMISSION = mirror_seen(lies, way, mix(0.13, 0.012, still_), dice_, VIEW_MATRIX, PROJECTION_MATRIX) * back;
+		// The mirror has the lamps of vehicles as small as they are. What makes a wet road at night is how far the film draws them out: turf.gd.
+		if (cars > 0) EMISSION += novino_cars(normalize(vec3(slope.x * 0.25, 1.0, slope.y * 0.25)), way, at, CAMERA_POSITION_WORLD, mix(0.12, 0.018, still_)) * back * 0.6;
 		ALBEDO *= 1.0 - back;
 		SPECULAR = shine * 0.25;
 		ROUGHNESS = max(ROUGHNESS, 0.3);

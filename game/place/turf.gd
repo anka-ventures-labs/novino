@@ -9,6 +9,8 @@ const LAWNS := "res://data/lawns.bin"
 const GROUND := [
 	["uniform vec4 grain[ROWS];", """uniform vec4 grain[ROWS];
 uniform sampler2D lawns : filter_linear, repeat_disable;
+// How far the street lamps are up.
+uniform float lamplit = 0.0;
 // How far wet streets are drawn as below: 1, or 0 where place/mirror.gd does it. `street_lamps` is place/skyline.gd's picture of the lamps round the eye.
 uniform float film = 0.0;
 uniform sampler2D street_lamps : filter_nearest, repeat_disable, hint_default_black;
@@ -31,14 +33,19 @@ float novino_streak(vec4 lamp, vec3 n, vec3 eye, vec3 here, vec3 lens, float ste
 	return lamp.w / far * exp(-(1.0 - tilt) / tilt / (2.0 * rough) - off * off) / (tilt * tilt) / (8.0 * rough * max(dot(n, eye), 0.08));
 }
 
+// Those of the vehicles alone: on the full level the mirror has all others.
+vec3 novino_cars(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
+	vec3 light = vec3(0.0);
+	for (int i = 0; i < cars; i++) light += min(novino_streak(car_lamps[i], n, eye, here, lens, steep), 10.0) * car_tones[i];
+	return light;
+}
+
 vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 	int all = textureSize(street_lamps, 0).x;
 	float turn = fract(atan(-eye.z, -eye.x) / 6.2831853) * float(all);
 	float sum = 0.0;
 	for (int i = -2; i <= 2; i++) sum += novino_streak(texelFetch(street_lamps, ivec2((int(turn) + i + all) % all, 0), 0), n, eye, here, lens, steep);
-	vec3 light = street_tone * min(sum, 14.0);
-	for (int i = 0; i < cars; i++) light += min(novino_streak(car_lamps[i], n, eye, here, lens, steep), 10.0) * car_tones[i];
-	return light;
+	return street_tone * min(sum, 14.0) + novino_cars(n, eye, here, lens, steep);
 }"""],
 	# Lawn and paving are divided by one map, the same that the blades stand by, and not by a rule here and by squares of two metres there. It falls by four tenths a metre at the edge.
 	["	if (r > 254) {", "	if (r > 254 || own < 0 && (r == split_rows.x || r == split_rows.y)) {"],
@@ -90,6 +97,8 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 		// At a low angle one looks at the lit tips and no longer at the soil between them.
 		tuft *= mix(0.9, 1.25, 1.0 - way.y);
 		colour *= mix(vec3(0.82), tuft, smoothstep(2.5, 7.0, far));
+		// Under a warm lamp a lawn turned to mustard. Eye and camera give way to such a light, and grass keeps its green there.
+		colour *= mix(vec3(1.0), vec3(0.62, 0.9, 1.5), lamplit);
 	}
 	float rough = mix(look[r].x, look[r].y, t);"""]]
 ## Two forms of a plant share its pixels by a fixed pattern while one takes the other's place. MetalFX gathers many pictures, and if the pattern is another one in
@@ -121,8 +130,33 @@ const FINE := [["	ALPHA_SCISSOR_THRESHOLD = cutoff;", """	bool gathers = novino_
 const FINE_FAR := [["	ALPHA_SCISSOR_THRESHOLD = 0.4;", """	bool gathers = novino_turn > 0.0 && PROJECTION_MATRIX[3][3] < 0.5;
 	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.15 * smaller), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = gathers ? 0.12 + 0.76 * anka_dither(FRAGCOORD.xy + 41.0) : 0.4;"""]]
+## From fourteen metres on and nearer one sees leaves and not a crown. There each card shows how it lies itself: palms by the plane of each leaflet, all others by their picture of slopes, laid on
+## stronger. Each leaf has a tone and a gloss of its own. A card seen along its edge was a ribbon, and goes.
+const CLOSE := [["	float smaller = max(ANKA_SMALLER(map, UV), 0.0);", """	float smaller = max(ANKA_SMALLER(map, UV), 0.0);
+	float close = PROJECTION_MATRIX[3][3] < 0.5 ? smoothstep(14.0, 5.0, -VERTEX.z) : 0.0;
+	vec3 plane = cross(dFdx(VERTEX), dFdy(VERTEX));
+	plane = dot(plane, plane) > 1e-24 ? normalize(plane) : NORMAL;
+	float along = abs(dot(plane, normalize(VERTEX)));"""],
+	["	// NORMAL is already that of the crown.", "	ALPHA *= mix(1.0, smoothstep(0.06, 0.28, along), close);\n	// NORMAL is already that of the crown."],
+	["	float thin = 1.0;", """	float thin = 1.0;
+	if (!sloped && close > 0.0) {
+		NORMAL = normalize(NORMAL + (dot(plane, NORMAL) < 0.0 ? -plane : plane) * 1.4 * close);
+		colour *= mix(1.0, 0.75 + 0.5 * along, close);
+		ALBEDO = colour;
+	}"""],
+	["		vec2 lean = (slope.rg * 2.0 - 1.0) * tilt;", """		vec2 lean = (slope.rg * 2.0 - 1.0) * tilt * (1.0 + 1.1 * close);
+		colour *= 1.0 + clamp(1.1 * (slope.r - slope.g) + 0.7 * (slope.r + slope.g - 1.0), -0.4, 0.4) * close;
+		ALBEDO = colour;"""],
+	["	ROUGHNESS = rough;", """	ROUGHNESS = rough * mix(1.0, 0.72, close);
+	// A leaf whose upper side looks away from the eye shows its dull underside. Reckoned as if seen along it, it was as white as the sky.
+	float front = mix(1.0, smoothstep(0.05, 0.5, dot(NORMAL, VIEW)), close);"""],
+	["SPECULAR = shine * ", "SPECULAR = shine * (1.0 + 0.7 * close) * front * "], ["* open * open *", "* open * mix(open, 1.0, 0.25 * close) *"]]
+## Under a warm lamp all leaves were of one neon yellow. As with lawns.
+const NIGHT := [["	tint *= hue;", "	tint *= hue * mix(vec3(1.0), vec3(0.72, 0.86, 1.4), min(anka_lamp_tone.r, 1.0));"]]
 ## Blades of one lawn are not one green sheet: light at the tip, and each leans another way in the sun. With dark roots they lay on it as litter.
-const BLADES := [["vec3 green = colour * tips * got.rgb / max(mean, vec3(0.01));", "vec3 green = colour * tips * mix(vec3(1.0), got.rgb / max(mean, vec3(0.01)), 0.45) * mix(1.1, 1.7, sqrt(clamp(1.0 - fract(place.y * strip.y), 0.0, 1.0)));"],
+const BLADES := [["uniform float spacing = 0.14;", "uniform float spacing = 0.14;\nuniform float lamplit = 0.0;"],
+	["	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));\n	BACKLIGHT = green", "	green *= mix(vec3(1.0), vec3(0.62, 0.9, 1.5), lamplit);\n	ALBEDO = green;\n	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));\n	BACKLIGHT = green"],
+	["vec3 green = colour * tips * got.rgb / max(mean, vec3(0.01));", "vec3 green = colour * tips * mix(vec3(1.0), got.rgb / max(mean, vec3(0.01)), 0.45) * mix(0.9, 1.4, sqrt(clamp(1.0 - fract(place.y * strip.y), 0.0, 1.0)));"],
 	["	NORMAL = normalize(vec3(blade.x * 0.5, 1.0, blade.z * 0.5));", "	NORMAL = normalize(vec3(blade.x * 0.3 + (k.x - 0.5) * 0.5, 1.0, blade.z * 0.3 + (k.y - 0.5) * 0.5));"],
 	["colour = mix(colour, colour * vec3(1.5, 1.2, 1.1), dry * dry * left);", "colour = mix(colour, colour * vec3(1.3, 1.2, 1.1), dry * dry * left);"],
 	["	AO = sees;", "	AO = mix(sees, 1.0, 0.4);"]]
@@ -134,6 +168,7 @@ var _leaves := []
 var _blades: ShaderInclude
 var _map: Image           # until the blades are cut
 var _count := 0
+var _green: Array[ShaderMaterial] = []
 
 
 func setup() -> void:
@@ -149,6 +184,8 @@ func setup() -> void:
 	_change(_leaves[1], FINE_FAR, "crowns are flat clumps")
 	_change(_leaves[0], SUNLIT, "no sun comes through leaves")
 	_change(_leaves[1], SUNLIT_FAR, "no sun comes through leaves")
+	_change(_leaves[0], CLOSE, "leaves are cards from nearby")
+	for leaf in _leaves: _change(leaf, NIGHT, "leaves under a lamp are yellow")
 	_blades = load(LAWN)
 	_change(_blades, BLADES, "blades of grass are one flat green")
 
@@ -171,6 +208,16 @@ func lay(paving: Paving) -> void:
 	image.convert(Image.FORMAT_R8)
 	var map := ImageTexture.create_from_image(image)
 	for mat in paving.materials(): mat.set_shader_parameter("lawns", map)
+	night(paving.materials())
+
+
+## Materials that want to know how far the lamps are up: grass and its ground.
+func night(materials: Array) -> void: for mat: ShaderMaterial in materials: if mat: _green.append(mat)
+
+
+## `sun` is the sine of its height. As furniture.gd turns the lamps on.
+func lit(sun: float) -> void:
+	for mat in _green: mat.set_shader_parameter("lamplit", smoothstep(0.03, -0.06, sun))
 
 
 ## Takes the blades from where the plot is paved now. After `lay()`, and once.

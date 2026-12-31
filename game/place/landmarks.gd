@@ -4,6 +4,7 @@ extends Node3D
 
 const Shapes := preload("res://addons/anka_world/props/shapes.gd")
 const Boards := preload("res://addons/anka_world/fronts/boards.gd")
+const Porch := preload("porch.gd")
 const GOLD := 0.25
 
 var main: Node
@@ -13,14 +14,19 @@ var plaster: ShaderMaterial
 ## Bars and edges that shine at night, and pictures on screens.
 var glows: Array[StandardMaterial3D] = []
 var made := {}
+var porch := Porch.new()
 
 
 func setup(to: Node) -> void:
 	main = to
+	add_child(porch)
+	porch.on = not OS.get_cmdline_user_args().has("--cheap")
 	ware.shader = preload("ware.gdshader")
 	plaster = ware.duplicate()
 	plaster.set_shader_parameter("joints", Vector2(2.4, 1.2))
-	for row in JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json")).rows:
+	var ours: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/porches.json"))
+	for row in JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json")).rows + ours.rows:
+		if ours.throws.has(row.id): row.throws = ours.throws[row.id]
 		if row.has("show") and (not main.parts.has("finish") or row.show != main.parts.finish.show): continue
 		var s := Shapes.new()
 		var light := Shapes.new()
@@ -50,10 +56,11 @@ func glow(row: Dictionary) -> StandardMaterial3D:
 	return mat
 
 
-func lit(_sun: float) -> void:
+func lit(sun: float) -> void:
 	for look in [ware, plaster]: look.set_shader_parameter("wet", main.wet.amount)
 	var share: float = main.parts.finish.show_now() if main.parts.has("finish") else 0.0
 	for mat in glows: mat.emission_energy_multiplier = maxf(share, mat.get_meta("day", 0.0)) * mat.get_meta("full")
+	porch.lit(share, main.parts.finish.trading() if main.parts.has("finish") else 0.0, smoothstep(0.06, -0.06, sun))
 
 
 static func tone(row: Dictionary, key := "tone", usual := "d9d8d2", rough := 0.6) -> Color:
@@ -142,11 +149,18 @@ func canopy(row: Dictionary, s: Shapes, light: Shapes) -> void:
 		for i in count:
 			var p := Vector3(lamps.first + i * lamps.every, row.at - row.thick * 0.5 - 0.01, row.deep - lamps.inset)
 			light.bar(f * Transform3D(Basis(), p), Vector3(lamps.wide, 0.025, lamps.wide), Color.WHITE, 0.0)
+		if row.has("throws"): porch.row(f * Transform3D(Basis(), Vector3(w[1] * 0.5, row.at - row.thick * 0.5 - 0.05, row.deep - lamps.inset)), w[1], Color(row.light), row.throws)
 	# Ribs that carry it, a hand deeper at the wall than at the edge.
 	if row.has("ribs"):
 		for i in roundi(w[1] / row.ribs) + 1:
 			var x: float = w[1] * i / roundi(w[1] / row.ribs)
 			s.bar(f * Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(x, row.at - row.thick * 0.5 - 0.2, row.deep * 0.5)), Vector3(0.16, 0.42, row.deep), tone(row, "rib", row.get("tone", "50565c"), 0.45), 0.0)
+
+
+## What a hall of shops behind glass throws on the paving, on columns and on people. Nothing of it is drawn here.
+func window(row: Dictionary, _s: Shapes, _light: Shapes) -> void:
+	var w := wall(row)
+	porch.window(w[0] * Transform3D(Basis(), Vector3(w[1] * 0.5, (row.low + row.high) * 0.5, 0.0)), Vector2(w[1], row.high - row.low), Color(row.light), row.throws)
 
 
 ## Points of light over those that a front has, in another colour: a star, a band. tools/dress.py picks them out of the front's own (data/finish/points.json).
@@ -487,4 +501,5 @@ func parasol(row: Dictionary, s: Shapes, light: Shapes) -> void:
 		for i in 12:
 			var a := TAU * (i + 0.5) / 12
 			light.turned(Transform3D(Basis(Vector3.RIGHT, PI / 2), f * Vector3(cos(a) * row.reach * 0.7, row.high - 0.01, sin(a) * row.reach * 0.7)), PackedVector2Array([Vector2(0.22, 0.0), Vector2(0.2, 0.05), Vector2(0, 0.05)]), 12, Color.WHITE)
+		if row.has("throws"): porch.roof(f.origin, row.high, row.reach, 12, Color(row.light), row.throws)
 	solid(row.id, f.origin, Vector3(1.6, row.high, 1.6))
