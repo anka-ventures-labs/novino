@@ -54,11 +54,19 @@ set -eu
 vol=/Volumes/NovinoBuild
 export ENGINE=/Users/nmmacmini/anka-world
 export ATUM_STORE="/Volumes/My Book/mac-mini-rolling-offload/novino/store"
+export GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 sh tools/disk.sh "$vol"
+df -h / "$vol" "/Volumes/My Book"
+export TMPDIR="$vol/tmp" PIP_CACHE_DIR="$vol/pip" npm_config_cache="$vol/npm"
+export XDG_CACHE_HOME="$vol/xdg-cache" XDG_DATA_HOME="$vol/xdg-data" XDG_CONFIG_HOME="$vol/xdg-config"
+export HOME="$vol/home" CFFIXED_USER_HOME="$vol/home" TMP="$TMPDIR" TEMP="$TMPDIR"
+mkdir -p "$TMPDIR" "$PIP_CACHE_DIR" "$npm_config_cache" "$HOME" \
+  "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
+# First checkout only. For reuse, verify HEAD and the generated inputs first.
 git worktree add --detach --lock "$vol/play" "$(git rev-parse HEAD)"
 cd "$vol/play"
-export TMPDIR="$vol/tmp" PIP_CACHE_DIR="$vol/pip" npm_config_cache="$vol/npm"
-mkdir -p "$TMPDIR" "$PIP_CACHE_DIR" "$npm_config_cache"
+test ! -e build/atum-world
+test ! -e game/data/finish/finish.json
 sh tools/godot.sh --run sh -ec '
   python3 tools/ocp1.py check
   python3 engine.py fill "$ENGINE"
@@ -68,6 +76,9 @@ sh tools/godot.sh --run sh -ec '
   sh tools/try.sh numbers middle
 '
 du -sh build game/.godot game/assets game/data
+du -sk build game/.godot game/assets game/data
+sh tools/disk.sh "$vol"
+df -h / "$vol" "/Volumes/My Book"
 ```
 
 Godot 4.7.2 comes from `GODOT` or the installed macOS app. The wrapper
@@ -76,13 +87,55 @@ to the pinned helpers. A live PID blocks a second launch. A dead PID is
 reclaimed. Investigate an empty or damaged lock before clearing it. Probe
 Godot's user, cache and log paths before the first heavy run.
 
-## Town and picture packs
+Run this in a dedicated shell. The external home changes Git and package
+manager configuration too. With `ENGINE` set, the pinned helper reads the
+existing clone. A local `build/atum-world` can enable automatic cleaning.
+On a warm tree the presence of `finish.json` can skip generation even after
+an interrupted build. The Novino launcher now checks for three later outputs
+before handing off to Atum. Verify both packs before reusing a warm tree.
 
-After a successful build, set `DIGEST` to a hex digest covering both locks,
-tracked build inputs, tool versions and render settings. Keep current names
-in `store.json`. Run in the play tree with the same environment.
+### Recovery after an interrupted build
+
+Keep the detached tree and any user changes. Recheck mounts, disk, memory,
+HEAD and both pins. Inspect generated files before rebuilding. At P0 the
+dresser writes a 36-byte ownership marker to `game/data/finish/finish.json`
+before drawing any fronts. Removing just the marker can make the dresser
+refuse its own directory. For the same inputs and the verified partial
+tree below, use the existing virtual environment and run the whole build
+explicitly under the lock. This bypasses the launcher's file-existence
+shortcut. Reinstate continuous disk monitoring before starting.
 
 ```sh
+cd "$vol/play"
+sh tools/disk.sh "$vol"
+sh tools/godot.sh --run sh -ec '
+  python3 tools/ocp1.py check
+  python3 engine.py --full
+  PYTHON="$PWD/build/venv/bin/python" sh tools/all.sh
+  sh tools/try.sh numbers middle
+'
+```
+
+## Town and picture packs
+
+After a successful build, check for tracked changes and compute the pack
+suffix from the Git tree entries and the exact version and renderer lines
+below. Use the same build environment. Keep only the current names in
+`store.json`. The archive names also include a separate content hash.
+
+```sh
+git diff --quiet HEAD -- atum.lock.json ocp1.lock.json engine.py try.json atum game sources tools assets
+mkdir -p "$vol/out"
+{
+  git ls-tree -r HEAD -- atum.lock.json ocp1.lock.json engine.py try.json atum game sources tools assets
+  build/venv/bin/python --version
+  python3 --version
+  node --version
+  npm --version
+  sh tools/godot.sh --version
+  echo 'forward_plus middle 1920x1080'
+} > "$vol/out/inputs.txt"
+DIGEST=$(shasum -a 256 "$vol/out/inputs.txt" | cut -c1-12)
 TOWN="ocp1-town-${DIGEST:?set the build digest}"
 PICTURES="ocp1-pictures-$DIGEST"
 store() { sh tools/godot.sh --run python3 atum/tools/play/store.py "$@"; }
@@ -105,7 +158,55 @@ Keep the immutable packs on the external store. Never use `--over` to resolve
 a mismatch. Record peak disk consumption, frame results and a clean restore
 before relying on the manifest.
 
-## Local evidence · 2026-12-31
+## External P0 attempt · 2026-12-31
+
+**Stopped before Godot import.** The locked play tree is detached at
+`f66eeae25adcb294ad101e4f23e7ece9b9187503`. The 8 GiB Apple M2 Mac mini
+verified 164 Hanoi files, brought in 467 assets and verified all 1,202
+Atum files at `b4833ce8eb19c8c16b999f84d1c2cb5ab59a56b0`. All nine staged
+story files matched and the story validator passed. Python 3.13.14 passed
+`pip check`. Node 24.18.0 and npm 11.16.0 installed the pinned streets
+dependency. No second Atum clone was created.
+
+The Godot 4.7.2 probe put user data, cache and logs under the external
+`home/Library`. Its OS temp query still reported macOS's per-user
+`/var/folders` path. Python temp and npm cache resolved externally. No
+files changed under the internal Godot user or cache directories during
+this attempt. Shader and import cache placement still needs a full run.
+
+The one-second monitor stopped the process group during `tools/dress.py`
+at 14:13:08 ICT (07:13:08 UTC). Both `/` and Data had **3,144,032 KiB**
+free, below the 3,145,728 KiB floor. The post-stop guard also refused
+at 3,138,008 KiB. No worker or lock remained. Internal free space fell
+from 6,888,624 KiB before fill to 3,144,032 KiB at stop (−3.571121 GiB).
+This measures the whole host, including swap and concurrent activity.
+NovinoBuild had 62.794407 GiB free and My Book had 1,597.953369 GiB
+free at stop. Peak sampled NovinoBuild growth from preflight was
+0.897659 GiB including caches and the checkout.
+
+| Partial allocation at stop | KiB (`du -sk`) | GiB |
+| --- | ---: | ---: |
+| `build` | 390,508 | 0.372417 |
+| `game/.godot` | absent | — |
+| `game/assets` | 246,556 | 0.235134 |
+| `game/data` | 38,196 | 0.036427 |
+
+The generator counted 1,431 streets, 2,840 lanes, 5,701 buildings and
+2,977 footways (125 km). It reported 338 tight clearances, 11 corners,
+25 overlaps, 18 stuck cases and zero broken cases. Ground and furniture
+completed. Only the ownership marker and an empty fronts directory were
+present in the finish folder. The launcher fixture rejected the real
+marker with missing or empty late outputs and accepted both fresh and
+complete fixtures. The detached original still uses the old launcher.
+
+The 15 Hanoi runtime rows had **0 passed, 0 failed, 15 unrun**. The two
+Novino Godot unit scripts were also unrun. No `numbers.txt`, town pack,
+picture pack or `store.json` was produced. FPS, p95, GPU time, draws and
+VRAM remain unmeasured. Stock `numbers.gd` records p95 frame time. A
+maximum requires a separate instrumented sample. Build output and disk
+samples remain under `/Volumes/NovinoBuild/out/{build.log,disk.tsv}`.
+
+## Light checkout evidence · 2026-12-31
 
 - The 33 MiB checkout passed both pin checks and a repeat archive update.
   All 1,202 Atum blob hashes matched `b4833ce8eb19c8c16b999f84d1c2cb5ab59a56b0`
