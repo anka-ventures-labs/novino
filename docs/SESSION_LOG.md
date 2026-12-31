@@ -366,3 +366,6 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### Planted feet merged (2026-12-31 20:45 ICT, coordinator, Claude Opus)
 - Merged `ca8bc06` into `feat/people-and-place-second-pass`. On the merged code all twenty people pass `test_actor` in its four parts, and `test_actor -- --fight`, `test_story_runtime` and `test_guards` pass, on the MacBook. Shoes, fight faces and the two mended shots were looked at.
 - In the first shot of `act2_start` Phong praises Tú's matte-black Theon S, but Tú stood right in front of it, so only a red and a blue scooter could be seen. The Theon now stands beside Tú, and the red one a little further out. Looked at from first to last.
+
+### Mouths that follow the words (2026-12-31, Opus 5.6)
+- The blue inside of mouths was the sky, mirrored in wet flesh. Lamps also made the cheeks inside glint like gold, and gaps in the lining showed the street. All three are mended in `skin.gdshader`.
