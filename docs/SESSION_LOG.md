@@ -865,3 +865,19 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Passed on the merged code:** `test_sandbox_host -- --spar --court --finish` with both casts, `test_story_runtime` and missions M9 to M12 with the private cast, `test_wheels` with the public one. The worker had not tried the private cast.
 - **Started:** `novino-picture-pass-eight-opus-r1` (Claude Opus, own worktree from this commit): fence bars that stay whole in motion (engine copy `/Volumes/NovinoBuild/atum-fences`), the pipelines compiled at the first street at night, shadows under the canopy, hedges, near blades, dots in the wet road.
 - **Next:** living people three and shopfronts, then this pass; full test, one review, one pull request, update the app.
+
+### Coordination sweep (2027-01-01 06:14 ICT / 2026-12-31 23:14 UTC)
+- **Workers:** three run, all Claude Opus, none has a question or waits for an approval.
+  - `novino-living-people-three-opus-r1`: commits `75e57e6` (finer hair) and `9107ccb` (faces for riders, pauses in meals, clothes at 22 m). It times and draws the last pictures.
+  - `novino-shopfronts-opus-r1`: at work, nothing committed after 75 minutes. It was told to commit what works.
+  - `novino-picture-pass-eight-opus-r1`: game `01bf00c`, engine `06ed7f21` on `feat/novino-fences`. It times the result and will draw again with the final code.
+- **Merged since the last sweep:** picture pass seven (`80d0a6e`), pushed, CI green. Built, not live: it goes to `main` with the three lanes.
+- **Disk:** the MacBook is the narrow place. It had 2.4 GB free at 05:10, 0.6 GB at 06:16 and 1.2 GB at 06:17. Ours in it: 275 MB of lane copies, and Godot's cache of compiled shaders, 1.4 GB, which grows with every changed shader. Its older half (451 MB, last written 04:56) was open in no program. It was not deleted, for it is younger than the three days that may be cleared without asking, and other projects may use the same Godot. The large rest belongs to T3 Code (24 GB), Codex and other projects. All three lanes were told to look at the disk before each batch and to start nothing below 0.9 GB. Mac mini 7.2 GB, `/Volumes/NovinoBuild` 54 GB, My Book 1.5 TB.
+- **Quota:** Codex weekly 98 % used (read 23:11 UTC), resets 2027-01-06 01:48 UTC. Claude weekly 76 % (read 23:07 UTC), resets 2027-01-02 01:00 UTC. Gemini weekly 27 % and Antigravity's Claude and GPT pool 24 % (both read 19:28 UTC, so nearly four hours old).
+- **Resets:** Codex Resets lists a reset scheduled for 2027-01-01 01:00 UTC, which is 08:00 ICT. The last sweep wrote 08:00 UTC, which was wrong. It is not counted on. CostGoat shows none for Antigravity after 28 December.
+- **Routing:** right for this batch. Pictures and people are Opus's, and no new texts were needed. The one review of the batch is Codex Astra's. If Codex reads 99 % by then and no reset has come, the review runs on the approved console route (`console-openai`), as the playbook says.
+- **Pull requests and CI:** none open, the last five runs are green. **Cost:** no paid machine. **Threads:** no finished top-level thread of ours to archive.
+- **Not started and why:** a fourth lane would need the MacBook, whose disk cannot take one. Faces behind shop windows would also meet the shopfronts lane in the engine. The double work for a rival's place (`arena.gd`) has no effect that anybody could show.
+- **Waits for the owner:** publishing the engine's commits (OR-02), clearing the shader cache, and playing the new version by hand.
+- **Read again:** the playbook in full (unchanged), the ledger, the recent log, and the outline of the architecture plan (unchanged since 2026-12-31 13:11).
+- **Next:** merge each lane as it ends, then full test with both casts, one review, one pull request, update the app. Next sweep 2027-01-01 07:44 ICT / 00:44 UTC.
