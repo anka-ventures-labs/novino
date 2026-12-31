@@ -13,6 +13,9 @@ var target_view: SubViewport
 
 
 class Fixture extends "res://main.gd":
+	func light() -> void:
+		if rig: super()
+
 	func _ready() -> void:
 		set_process(false)
 		set_physics_process(false)
@@ -206,6 +209,27 @@ func van() -> void:
 	check(wheels.loaded(fresh) and wheels.vehicle(fresh).origin.distance_to(wheels.point("old_village_edge")) < 15, "fresh M15")
 	wheels.stop()
 	check(not game.town.footing.blocks.has(fresh) and not ride.fleet.standing.any(func(row): return row.get("story_vehicle", false)), "clean village")
+	reload_van(path.pose(0).basis.get_euler().y)
+
+
+func reload_van(yaw: float) -> void:
+	ride.seated = false
+	var id := wheels.stand(Wheels.VAN, "vincom_bay", yaw, {"id": "m.van"})
+	var at := wheels.vehicle(id) * Vector3(-1.42, 0, 0)
+	game.walker.place(at)
+	drive.after_motion(DT)
+	check(drive.borrow(at) and wheels.driving(id), "borrow before save")
+	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+	check(game.keep.write("van", game.snapshot()), "save borrowed van")
+	wheels.stop() # A fresh process has no mission rows.
+	game.restore(game.keep.read("van"))
+	ride.seated = false
+	id = wheels.stand(Wheels.VAN, "vincom_bay", yaw, {"id": "m.van"})
+	at = wheels.vehicle(id) * Vector3(-1.42, 0, 0)
+	game.walker.place(at)
+	drive.after_motion(DT)
+	check(drive.borrow(at) and wheels.driving(id), "borrow the restaged mission van after load")
+	wheels.stop()
 
 
 func chase() -> void:

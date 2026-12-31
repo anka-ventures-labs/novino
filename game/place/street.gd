@@ -40,6 +40,57 @@ func join(owner_) -> void:
 	_build_strip()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if state:
+		super(event)
+		return
+	if not event is InputEventMouseButton or not event.pressed or event.button_index != BINDINGS.strike: return
+	if sandbox.blocked() or sandbox.falling() or sandbox.main.state() != "foot": return
+	if not sandbox.story.line.has_fact("sandbox.open") or sandbox.main.hud.dial.visible or sandbox.main.hud.guide.visible: return
+	if DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return
+	if _challenge():
+		press("strike")
+		get_viewport().set_input_as_handled()
+
+
+# The same fight as a mission, with the nearest visible guard or walker in
+# front of the player. The town is paused, so the original can wait offstage.
+func _challenge() -> bool:
+	var at: Vector3 = sandbox.position()
+	var front := Vector3.FORWARD.rotated(Vector3.UP, sandbox.main.yaw)
+	var life = sandbox.main.parts.get("life")
+	var target := {}
+	var reach := 2.8
+	for row in sandbox.guards.nearby(at, reach) + (life.strollers.people if life else []):
+		var there: Vector3 = row.body if row.has("body") else row.at
+		var gap := at.distance_to(there)
+		if gap > reach or front.dot(there - at) < 0.3 * gap: continue
+		if sandbox.main.town.footing.hit(at + Vector3.UP, there + Vector3.UP, 0.02) >= 0: continue
+		target = row
+		reach = gap
+	if not target: return false
+	var guard := target.has("post")
+	var there: Vector3 = target.at if guard else target.body
+	var role: String = target.who if guard else "adult_resident"
+	var offence := "bql_guards.attack"
+	if not guard:
+		var model: String = life.crowd.people[target.who].person
+		for id in sandbox.heat.offences.rivals.roles + ["student"]:
+			if sandbox._wardrobe.cast[id].crowd == model: role = id
+		match role:
+			"adult_resident": offence = "adult_residents.strike"
+			"student": offence = "students.prefect_or_guard"
+			_: offence = "rivals.guard_or_boulevard"
+	var middle := at.lerp(there, 0.5)
+	if not fight({"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard}): return false
+	if guard: sandbox.guards.take(target)
+	else: life.hush(there, 0.8)
+	var seen: bool = guard or role == "adult_resident" or sandbox.guards.sees(at)
+	sandbox.heat.report_offence(offence, at, seen, sandbox.story.outfit, sandbox.now_s)
+	hud.set_heat(sandbox.heat.level())
+	return true
+
+
 ## `waves` are counts of `who`, or lists of ids for a mixed one. `lead` stands in the first wave with more wind and gets up `lead_rounds` times.
 func fight(how: Dictionary) -> bool:
 	clear()
@@ -71,6 +122,7 @@ func fight(how: Dictionary) -> bool:
 	host.enter("player", at, facing, 0, {"config": sandbox.senior()})
 	host.beaten.connect(func(_who): _count())
 	host.player_down.connect(_lost)
+	hud.mode("fight")
 	hud.visible = true
 	hud.set_slot(1)
 	hud.set_flow(0)
@@ -171,6 +223,7 @@ func _next_wave() -> void:
 		var turn := (float(i) - (many - 1) * 0.5) * (0.62 if many < 6 else 0.5)
 		var way := ahead.rotated(Vector3.UP, turn)
 		var spot := at + way * (2.8 if many == 1 else 3.6)
+		if retry.has("challenged"): spot = retry.challenged
 		if wave: spot = _middle + (_middle + way * float(ground[2]) * 0.8 - _middle)
 		var from := (spot - _middle) * Vector3(1, 0, 1)
 		spot = _down(_middle + from.limit_length(float(ground[2]) - 0.8))
@@ -238,6 +291,11 @@ func _lost() -> void:
 
 func _end(won: bool) -> void:
 	var at := stands()
+	if retry.has("challenged"):
+		if retry.guard:
+			sandbox.guards.give_back(retry.challenged, won)
+			if won: sandbox.heat.report_offence("bql_guards.guard_down", at, true, sandbox.story.outfit, sandbox.now_s)
+		else: sandbox.main.parts.life.hush()
 	stop()
 	sandbox.fought(at)
 	over.emit(won)

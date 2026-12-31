@@ -204,6 +204,7 @@ func _ui(open: bool) -> void:
 
 func _entered(_id: String) -> void:
 	vista.leave()
+	hud.mode("fight")
 	hud.visible = true
 	_practice.show()
 	_ui(true)
@@ -266,6 +267,9 @@ func act(id: String) -> bool:
 			title(true)
 			if id == "arena": menu.show_panel("practice")
 		"artifacts": _read()
+		"right":
+			# E is the right indicator in a vehicle, except at a seated E prompt.
+			return main.state() == "car" and spots.use(position(), true)
 		"use":
 			if not spots.use(position(), main.state() == "car") and not _read(true) and main.parts.has("driving"): main.parts.driving.strike(main.walker.body)
 		"later", "hour_later":
@@ -300,7 +304,9 @@ func restore(data: Dictionary) -> void:
 	_token = ""
 	_after = Callable()
 	_orbit = {}
+	show_player(false)
 	scenes.abort()
+	scenes.left_at = Vector3.INF
 	_scene_over()
 	street.stop()
 	choice.close()
@@ -317,8 +323,11 @@ func restore(data: Dictionary) -> void:
 	now_s = data.now_s
 	_grab = data.get("grab", 0.0)
 	arena.senior = {"player_name": loc.player_name, "hair": story.hair, "outfit": story.outfit}
-	_mission = "-"
-	_draw()
+	if started and not menu.visible:
+		_resume()
+	else:
+		_mission = "-"
+		_draw()
 
 
 func position() -> Vector3:
@@ -405,7 +414,7 @@ func bust() -> void:
 	var result := heat.bust(story.position, story)
 	if not result: return
 	guards.clear()
-	spots.clear("m")
+	# The same step resumes after detention. Its waiting prompts still belong to it.
 	_grab = 0.0
 	var at: Vector3 = main.town.footing.standing(_frame(result.drop_anchor).origin)
 	if at.is_finite(): main.walker.place(at)
@@ -413,7 +422,7 @@ func bust() -> void:
 	var says := func(): card.show_busted(result.kind, result.fine_vnd, heat.life.detention_seconds if result.kind == "school" else 5.0)
 	if scenes.play({"id": "busted_" + result.kind}, {"fine": result.fine_vnd}):
 		_filmed()
-		scenes.finished.connect(func(_skipped): says.call(), CONNECT_ONE_SHOT)
+		_after = says
 	else: says.call()
 	_draw()
 
@@ -657,6 +666,9 @@ func _finished(_skipped: bool) -> void:
 			main.walker.place(spot)
 			main.fill(spot)
 	if token: story.finish(token)
+	var after := _after
+	_after = Callable()
+	if after.is_valid(): after.call()
 	_draw()
 
 

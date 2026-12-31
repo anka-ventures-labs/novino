@@ -349,6 +349,9 @@ func stand(folder: String, at, yaw: float, more := {}) -> String:
 		"locked": more.get("locked", folder == VF9 or folder.contains("/bikes/"))}
 	if more.has("paint"): row.paint = more.paint
 	elif folder == VF9: row.paint = {"pigment": "#f6f5f1"}
+	# Ride saves claims on taken vehicles. This is a new mission spawn, even
+	# when it reuses the id of a van that was borrowed before a reload.
+	fleet.claimed.erase(id)
 	_rows[id] = row
 	fleet.standing.append(row)
 	main.town.footing.blocks[id] = {"at": pose.origin + Vector3.UP * size[2] * 0.5, "size": Vector3(size[1], size[2], size[0]), "rotation": yaw}
@@ -489,8 +492,12 @@ func showcase() -> Array:
 	for i in 5:
 		ids.append(stand(Driving.EVO, point("haiau_2") + Vector3((i - 2) * 1.85, 0, 0), PI,
 			{"paint": {"pigment": ["#cd2433", "#edb218", "#138883", "#f2f4e7", "#284481"][i]}}))
-	ids.append(stand(VF7, point("haiau_2") + Vector3(9, 0, 0), PI / 2))
+	ids.append(getaway())
 	return ids
+
+
+func getaway() -> String:
+	return stand(VF7, point("haiau_2") + Vector3(9, 0, 0), PI / 2, {"id": "m.getaway"})
 
 
 func _struck(id: String) -> void:

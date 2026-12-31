@@ -434,8 +434,16 @@ func _getaway_vf7() -> void:
 	var run := _run
 	stars(2, 60.0)
 	sandbox.player_holds("")
-	while run == _run and not seated(): await ticked
+	var car: String = sandbox.wheels.getaway()
+	while run == _run and not (seated() and sandbox.main.ride.folder == sandbox.wheels.VF7):
+		if not car:
+			if not await rest(run, 1.0): return
+			car = sandbox.wheels.getaway()
+			continue
+		_goal = sandbox.wheels.vehicle(car).origin
+		await ticked
 	if run != _run: return
+	_goal = Vector3.INF
 	barks(run, says("m6/crew/car"), 3.0)
 	escape(run, "m6.escaped", true)
 
@@ -465,11 +473,14 @@ func _deliver_village() -> void:
 	var run := _run
 	var edge := point("old_village_edge")
 	var van := _van("vincom_bay")
+	while not van:
+		if not await rest(run, 1.0): return
+		van = _van("vincom_bay")
 	while run == _run:
-		if van and not sandbox.wheels.driving(van): _goal = sandbox.wheels.vehicle(van).origin
+		if not sandbox.wheels.driving(van): _goal = sandbox.wheels.vehicle(van).origin
 		else: _goal = edge
 		_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
-		if gap(edge) < 15.0 and (not van or sandbox.wheels.driving(van)) and sandbox.heat.level() == 0:
+		if gap(edge) < 15.0 and sandbox.wheels.driving(van) and sandbox.heat.level() == 0:
 			_progress = []
 			if not await talk(run, says("m7/bay/arrival"), "old_village_edge"): return
 			story.set_fact("m7.delivered")
@@ -502,7 +513,9 @@ func _race_tu() -> void:
 			await ticked
 			if run != _run: return
 		_progress = []
+		_goal = line
 		if not await press(run, "race", line, 22.0, "hud.prompt.race", {}, {"car": "only"}): return
+		if not seated() or not sandbox.main.ride.bike: continue
 		people.tu.hide()
 		var won: bool = await _race(run)
 		if run != _run: return
@@ -535,7 +548,7 @@ func _race(run: int) -> bool:
 		_goal = now.get("next", _goal)
 		if rows and now.time > 6.0 + 25.0 * (3 - rows.size()): sandbox.hud.say(rows.pop_front())
 		await ticked
-	_progress = []
+	if run == _run: _progress = []
 	for pair in [[sandbox.wheels.won, won], [sandbox.wheels.lost, lost]]: if pair[0].is_connected(pair[1]): pair[0].disconnect(pair[1])
 	return end[0] == "won"
 
@@ -640,9 +653,9 @@ func _chase_vf9() -> void:
 			_goal = now.get("at", _goal)
 			_progress = [{"key": "hud.goal.too_far", "vars": {"seconds": ceili(12.0 - now.away)}}] if now.get("away", 0.0) > 0.0 else [{"key": "hud.goal.stay_close"}]
 			await ticked
-		_progress = []
 		for pair in [[sandbox.wheels.cornered, corner], [sandbox.wheels.lost, lost]]: if pair[0].is_connected(pair[1]): pair[0].disconnect(pair[1])
 		if run != _run: return
+		_progress = []
 		if end[0] == "won":
 			sandbox.hud.bark(chase.long[2])
 			story.set_fact("m11.cornered")
@@ -794,7 +807,9 @@ func _escort_van() -> void:
 	var end := point("lagoon_gate")
 	while run == _run:
 		if not sandbox.wheels: return
-		sandbox.wheels.escort("m15")
+		if not sandbox.wheels.escort("m15"):
+			if not await rest(run, 1.0): return
+			continue
 		var van: String = sandbox.wheels.state().get("vehicle", "")
 		var over := [""]
 		var won := func(_id): over[0] = "won"
@@ -812,10 +827,10 @@ func _escort_van() -> void:
 				sandbox.guards.roadblock(_blocks(["old_village_edge", "lagoon_gate"], [0.4, 0.62, 0.82]), true)
 				barks(run, says("m15/drive"), 6.0)
 			await ticked
-		_progress = []
 		for pair in [[sandbox.wheels.won, won], [sandbox.wheels.lost, lost]]: if pair[0].is_connected(pair[1]): pair[0].disconnect(pair[1])
-		sandbox.guards.roadblock([], false)
 		if run != _run: return
+		_progress = []
+		sandbox.guards.roadblock([], false)
 		if over[0] == "won":
 			sandbox.heat.search.capture()
 			sandbox.heat._sync(story.outfit)
@@ -860,7 +875,10 @@ func _confront_khanh() -> void:
 	_goal = spot
 	if not await near(run, spot, 9.0): return
 	if story.show("standoff"):
-		if not await later(run): return
+		# Already at the pier on entry? The first ticked signal can be emitted
+		# in this same tick, before the host has even started the film.
+		while story.pending:
+			if not await later(run): return
 	while run == _run:
 		var picked := [-2]
 		sandbox._ui(true)
