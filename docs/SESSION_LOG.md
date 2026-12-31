@@ -749,7 +749,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Passed on the MacBook:** after the merge `test_wheels` (public cast), `test_pier` (private cast); after the mend as well `test_sandbox_host -- --spar --court --finish` (public) and `test_story_runtime` (private). Here the static checks of `ci.yml`.
 - **Next:** wait for `novino-living-people-two-opus-r1`, then the full test with both casts, one review, one pull request.
 
-### Sweep (2027-01-01 03:25 ICT / 2026-12-31 20:25 UTC, coordinator, Claude Opus)
+### Sweep (2027-01-01 03:17 ICT / 2026-12-31 20:17 UTC, coordinator, Claude Opus)
 - **Done since the last sweep:** `novino-picture-pass-six-opus-r1` (`e67da29`) is merged into `feat/living-town` and pushed. Not on `main`, not in the app.
 - **Running, neither waits for an answer:** `novino-living-people-two-opus-r1` (more faces in the street, seated people, hair) and, new, `novino-even-start-opus-r1` (the slow seconds after the title, and the 42 shop names that are never seen).
 - **A wrong blocker taken off the ledger.** Both faults of the new lane stood under "waits for the owner's answer about publishing the engine". That was too strict: `tools/mac.sh` and `Novino.app` run on our local engine tree, so the engine can be changed there without publishing anything. The lane has a copy of its own, `/Volumes/NovinoBuild/atum-start`, branch `feat/novino-even-start` from `89b9273e`. Only publishing waits for the owner, and there will be more commits to publish.
