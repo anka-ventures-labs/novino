@@ -15,6 +15,11 @@ cd "$(dirname "$0")/.."
 host=${NOVINO_MAC:-nm-macbook}
 play=${NOVINO_PLAY_DIR:-/Volumes/NovinoBuild/play}
 engine=${NOVINO_ATUM_LOCAL:-/Volumes/NovinoBuild/atum-integrate}
+# The build volume is a disk image on My Book and sometimes detaches by itself. Without it there is nothing to copy.
+image="/Volumes/My Book/mac-mini-rolling-offload/novino/novino.sparsebundle"
+if [ ! -d "$engine" ] && [ -d "$image" ] && [ "${engine#/Volumes/NovinoBuild/}" != "$engine" ]; then
+    hdiutil attach "$image" -nobrowse -mountpoint /Volumes/NovinoBuild >/dev/null || { echo "Cannot attach $image" >&2; exit 1; }
+fi
 lane=$(pwd | shasum | cut -c1-8)
 far=novino-run
 limit=${NOVINO_LIMIT:-240}

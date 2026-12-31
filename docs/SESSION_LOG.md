@@ -254,3 +254,6 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - On the merged code `test_actor`, `test_story_runtime`, `test_sandbox_host -- --spar --court --finish`, `test_arena -- --only outfits,menu,flags` and the static checks pass. The opening, all act starts, the three endings and both arrest scenes were drawn and looked at.
 - Not ready for a pull request: `test_actor -- --rig all` fails in 22 rows (OR-13). Đức, the varsity player and the VinUni student slide up to 28 mm on stairs, four long builds up to 22 mm across a slope, some toes sink up to 13 mm and Cô Lan walks 1 to 2 mm too high.
 - Also seen: Nam speaks with his head outside the picture in the first shot of `act2_start`, and `busted_bql` is too dark. A lane of its own mends feet, those two shots, creases in the face and the speckled hair edges.
+
+### The build volume attaches itself (2026-12-31 19:55 ICT, coordinator, Claude Opus)
+- `/Volumes/NovinoBuild` was gone twice within half an hour while My Book stayed attached. No script of ours or of the machine's timers detaches it, and the system log says nothing. `tools/mac.sh` now attaches the image itself when the engine folder is missing.
