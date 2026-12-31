@@ -121,11 +121,11 @@ const FINE := [["	ALPHA_SCISSOR_THRESHOLD = cutoff;", """	bool gathers = novino_
 const FINE_FAR := [["	ALPHA_SCISSOR_THRESHOLD = 0.4;", """	bool gathers = novino_turn > 0.0 && PROJECTION_MATRIX[3][3] < 0.5;
 	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.15 * smaller), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = gathers ? 0.12 + 0.76 * anka_dither(FRAGCOORD.xy + 41.0) : 0.4;"""]]
-## Blades of one lawn are not one green sheet: light at the tip, and each leans another way in the sun. Their roots had the gloss of the sky and stood on the lawn as grey litter.
+## Blades of one lawn are not one green sheet: light at the tip, and each leans another way in the sun. With dark roots they lay on it as litter.
 const BLADES := [["vec3 green = colour * tips * got.rgb / max(mean, vec3(0.01));", "vec3 green = colour * tips * mix(vec3(1.0), got.rgb / max(mean, vec3(0.01)), 0.45) * mix(1.1, 1.7, sqrt(clamp(1.0 - fract(place.y * strip.y), 0.0, 1.0)));"],
 	["	NORMAL = normalize(vec3(blade.x * 0.5, 1.0, blade.z * 0.5));", "	NORMAL = normalize(vec3(blade.x * 0.3 + (k.x - 0.5) * 0.5, 1.0, blade.z * 0.3 + (k.y - 0.5) * 0.5));"],
 	["colour = mix(colour, colour * vec3(1.5, 1.2, 1.1), dry * dry * left);", "colour = mix(colour, colour * vec3(1.3, 1.2, 1.1), dry * dry * left);"],
-	["	AO = sees;", "	AO = mix(sees, 1.0, 0.4);\n	SPECULAR = 0.1;"]]
+	["	AO = sees;", "	AO = mix(sees, 1.0, 0.4);"]]
 const LAWN := "res://addons/anka_world/planting/lawn.gdshaderinc"
 const LEAVES := ["res://addons/anka_world/planting/leaf.gdshader", "res://addons/anka_world/planting/far.gdshaderinc"]
 

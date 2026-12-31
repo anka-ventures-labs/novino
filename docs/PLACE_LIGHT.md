@@ -68,7 +68,7 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 ## Lawns and plants: `game/place/turf.gd`, `tools/lawns.py`
 
 - **One map says where a lawn is.** The ground and the blades of grass used to ask two different ones. The engine's ground divided plots by a rule (so many metres from a kerb and a wall are paved) and by squares of two metres, while the blades stood where `data/ground/lawn.bin` has a lawn. Where the two disagreed, blades stood on white paving: on about 80,000 m² of the whole town, among them the island inside the hedge of the S1 plaza. `python3 tools/lawns.py PLAY/game` now makes `data/lawns.bin` out of `lawn.bin` and lets roads, paths, kerbs, water and houses cut into it. `turf.gd` gives that one map to both. Blades are still counted on 3,300 m² of paving, and about 22,000 m² along the edges of lawns have none. The tool also removes every lawn narrower than two metres and rounds the corners. It takes 20 seconds. Run it again after a new town build.
-- **Mown grass near and far.** Blades stand up to 9 m from the eye on `--middle`. Between 2.5 and 7 m the ground under them turns from the even, darker green that they need into a lawn of its own: two looks into the scan of the lawn at two heights make tufts that stand before each other, and clumps of 15 and 37 cm and soft worn places some metres wide follow until each is smaller than a point of the picture. Blades are lighter than the ground and lean differently in the sun. They no longer have the gloss of the sky, which had made dark grey litter of their roots.
+- **Mown grass near and far.** Blades stand up to 9 m from the eye on `--middle`. Between 2.5 and 7 m the ground under them turns from the even, darker green that they need into a lawn of its own: two looks into the scan of the lawn at two heights make tufts that stand before each other, and clumps of 15 and 37 cm and soft worn places some metres wide follow until each is smaller than a point of the picture. Blades are lighter than the ground and lean differently in the sun. Their roots are hardly darker than their tips, for dark roots lay on the lawn like litter.
 - **No yellow bands.** The built town tints its lawns by up to 3 to 1 in red. `over.ground.rows.grass.drift` in `data/finish.json` takes that down to 1.32 without a new build.
 - **Crowns with sun in them.** Leaves let through 2.6 times as much sun as in the engine, and more light of the sky reaches the inside of a crown, which was black. By night both stay as they were near lamps. Where MetalFX Temporal gathers, each point of a distant leaf has its own threshold in every frame, so a crown gets fine holes and soft tips in place of flat clumps. Shadows keep the fixed threshold.
 - **The map is read only where a plot is divided into lawn and paving.** Read for every point of the ground, it cost up to 0.8 ms at S1.
@@ -88,6 +88,8 @@ On `full` a wet street has a real mirror (`mirror.gd`). `--middle` and `--cheap`
 - **Lamps of the traffic:** see the next section.
 
 The engine's own lamps shine half as strongly in the wet, for the street draws them itself. All of it follows the hour at which the lamps come on, so it is there at dusk too. `tests/wet_views.json` has the views.
+
+On `full` the mirror smears its picture with another pattern in every frame (`novino_turn`), as the leaves do. The pattern used to stand still and lay on the road as a weave of dots.
 
 ## Lamps of the traffic: `game/place/beams.gd`, `beams.gdshader`
 
@@ -191,6 +193,19 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+After the pass over clean wet streets, whole lawns and crowns (1 January 2027), `--middle`, window 2560 × 1440, against commit `48ec5f0`. Whole runs of old and new in turn said nothing this time: with a load of 13 to 27 the same old build took 24 ms in one run and 43 in the next. So one run drew every place with the new and with the old shaders of ground, leaves and blades in turn, 14 rounds, and "control" is the new against itself. Milliseconds, middle of the rounds.
+
+| Place | New | New less old | Control |
+|---|---|---|---|
+| S1 plaza 7:20, dry | 41.7 | 0.0 | 0.4 |
+| Vincom 18:10, dry | 37.3 | 0.6 less | 0.4 |
+| Lagoon pier 19:50, dry | 33.6 | 0.1 more | 0.3 |
+| S1 at night, rain | 32.3 | 0.1 more | 0.3 |
+| Hải Âu at night, rain | 54.0 | 0.8 less | 0.1 |
+| Vincom at night, rain | 29.0 | 0.1 less | 0.5 |
+
+The absolute numbers are those of a busy machine. With four times the points (`--lines 1`) the new ground cost 0.6 ms, the leaves 1.3 and the blades 0.8 at the plaza by day, with a control of 1.3, and 0.2, 0.4 and 0.2 at S1 in the rain, with a control of 0.0. A quarter of that is what the game pays: at most 0.7 ms at the plaza and about 0.2 ms in the rain. The walk through `lies.bin` that hides the lamps of cars runs on the script's side and was not timed by itself: it is at most a few such walks in a frame, only in the wet.
 
 After the pass over wet streets, walls and greens (1 January 2027), `--middle`, window 2560 × 1440, against commit `2e7faee`. Old and new in turn, two runs each and every place twice in a run, after two turns at the plaza that do not count. Load of the machine 10 to 20. Median frame in milliseconds.
 
