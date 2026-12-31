@@ -666,3 +666,8 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### The review merged, and questions that stand free (2027-01-01 00:30 ICT, coordinator, Claude Opus)
 - Merged `906d17c` (verdict SHIP): a private folder with few people no longer stops a student from being dressed, and the scripts for the MacBook refuse links and keep what somebody else put into their folders. Each update of the app now keeps the contents before it in `~/novino-run/previous.*`, about 41 MB. Somebody has to clear these by hand now and then.
 - Mended the smaller finding too. While a question was open, `sandbox.gd` never laid the screen out, so a long Vietnamese question lay over the heat and a subtitle that went on running. `test_screen` had called `layout()` itself and could not see it; it now takes the way of the game.
+
+### The second pass is on `main` (2027-01-01 00:45 ICT, coordinator, Claude Opus)
+- Pull request #2 is merged as `83290cb`. CI was green on its exact head `de7b689`. Before the merge, `test_arena -- --only lagoon16_stick` and `chutam_bat` were repeated on the MacBook and both passed (longest tick 61.8 ms and 23.1 ms). They had each failed the timing limit once on a loaded machine.
+- `Novino.app` on the MacBook was updated from `83290cb` with the studio cast. It started and was still running after 47 s. The request to quit then hung, and the MacBook stopped accepting logins although it answered pings. The cause is not known yet, so a clean close of this version is not proven.
+- New work goes on `feat/living-town`. The ledger rows for the second pass now say live.
