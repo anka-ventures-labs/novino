@@ -271,7 +271,14 @@ func step(dt: float, eye: Vector3) -> void:
 	visitors.step(dt, eye)
 	fleet.eyes = main.ride.car.mirrors.eyes() if main.ride and main.ride.car.mirrors else []
 	fleet.show_at(dt, main.camera, {"daylight": main.rig.day, "rain": main.rain})
-	if crowd.people: crowd.show_people(eye, strollers.people.filter(func(one): return not _filmed(one.at.origin if one.at is Transform3D else one.at)) + fleet.riders + _seated(dt, eye))
+	if crowd.people:
+		var here: Array = strollers.people.filter(func(one): return not _filmed(one.at.origin)) + _seated(dt, eye)
+		# Whoever is near has a face of their own.
+		var faces = main.sandbox.strangers if main.sandbox else null
+		if faces:
+			faces.step(dt, eye, here)
+			here = here.filter(func(one): return not faces.has(one))
+		crowd.show_people(eye, here + fleet.riders)
 
 
 ## Passers-by and parked things leave this much room for a scene. Without a place all of them are back.
@@ -298,7 +305,7 @@ func _seated(dt: float, eye: Vector3) -> Array:
 			if at.distance_to(eye) > 70.0 or late and dice % 5 or _filmed(at): continue
 			var who := dice / 1000 % crowd.people.size()
 			if not crowd.people[who].clips.has(row[0]): continue
-			_guests.append({"who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": row[0], "phase": dice % 101 / 101.0, "helmet": false, "tint": strollers.tints[dice / 7 % strollers.tints.size()]})
+			_guests.append({"id": -1 - i, "who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": row[0], "phase": dice % 101 / 101.0, "helmet": false, "tint": strollers.tints[dice / 7 % strollers.tints.size()]})
 	for one in _guests: one.phase = fmod(one.phase + dt / maxf(crowd.people[one.who].clips[one.clip].seconds, 0.1), 1.0)
 	return _guests
 

@@ -84,8 +84,13 @@ func _knock(one: Dictionary, go: Vector3) -> void:
 	people.remove_at(people.find_custom(func(row): return is_same(row, one)))
 	var role: String = sandbox.role_of(one)
 	var at: Vector3 = one.body
+	var figure: Node3D = null
 	if ResourceLoader.exists(CLIPS):
-		var row := fallen(self, sandbox._wardrobe.dress(role, {}, one.get("id", 0)), at, one.get("yaw", 0.0) + PI)
+		# The same person as before the blow, if they had a face already.
+		figure = sandbox.strangers.dressed(one)
+		if not figure: figure = sandbox._wardrobe.dress(role, {}, one.get("id", 0))
+		figure.id = role
+		var row := fallen(self, figure, at, one.get("yaw", 0.0) + PI)
 		row.merge({"one": one, "time": 0.0, "up": false})
 		down.append(row)
 		row.body.stood_up.connect(func(): row.up = true)
@@ -93,7 +98,7 @@ func _knock(one: Dictionary, go: Vector3) -> void:
 	# Somebody on a scooter feels it more than somebody in a car.
 	main.ride.driver.drive.speed *= 0.6 if main.ride.bike else 0.9
 	sandbox.sound("stamp", at)
-	if role in ["adult_resident", "student"]: sandbox.hud.bark(sandbox.shout("combat_barks", role + "_react", role))
+	if role in ["adult_resident", "student"]: sandbox.hud.bark(sandbox.shout("combat_barks", role + "_react", role).merged({"from": figure}))
 	# Whoever was hit has seen who it was.
 	sandbox.offence("hit_pedestrian", at, true)
 
@@ -107,6 +112,7 @@ func _walks_on(row: Dictionary) -> void:
 	one.merge({"at": Transform3D(Basis(Vector3.UP, one.yaw), one.body), "speed": 0.0, "late": 0.0, "glide": Vector3.ZERO, "off": Vector3.ZERO, "slip": 0.0,
 		"stepped": one.get("phase", 0.0)}, true)
 	main.parts.life.strollers.people.append(one)
+	sandbox.strangers.join(one)
 	row.who.queue_free()
 
 
