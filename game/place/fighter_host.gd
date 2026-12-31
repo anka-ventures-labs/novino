@@ -403,6 +403,8 @@ func enter(id: String, at: Vector3, yaw: float, side := 0, more := {}) -> Fighte
 		_crowd.append(fight.record(who))
 		fight.record(who).reload = 0.6 + 0.35 * rivals.size()
 	who.hold(Prop.make(more.prop) if more.has("prop") else null)
+	# Whoever only teaches is not cross.
+	who.figure.mood("angry", 0.0, 0.2 if id == "chu_tam" else 0.6)
 	return who
 
 
@@ -624,6 +626,7 @@ func _hurt(by: Fighter, harm: float, blocked: bool) -> void:
 	eye.jolt(0.25 if blocked else 0.9)
 	cue(by.next_blow.get("clip", "") if by.prop else "guard" if blocked else "light", at)
 	flash(at - (player.global_position - by.global_position).normalized() * 0.2, 0.5 if blocked else 1.0, Color("ffd27a") if blocked else Color.WHITE)
+	if not blocked: player.figure.mood("hurt", 0.7)
 	if not blocked: player.act(fight.book.hits[by.next_blow.clip].receive)
 	if player.wind > 0.0 or player.beaten: return
 	# The player is as mortal as the rest: they sit down.
@@ -764,6 +767,7 @@ func landed(blow: Dictionary, form: String, on: Node3D) -> void:
 	tally.blows += 1
 	history.append({"form": form, "on": who, "by": blow.by, "at": now(), "kind": blow.kind, "energy": blow.energy})
 	who.wind -= blow.energy
+	who.figure.mood("hurt", 0.7)
 	var hit: Dictionary = fight.book.hits.get(form, {})
 	# One's own wind-up is lost to anything heavier than a jab.
 	if turns.active != null and is_same(turns.active.actor, who) and (blow.energy >= Bears.STAGGER_J or hit.get("interrupts", false)): _parried()
@@ -803,6 +807,10 @@ func _surrendered(who: Fighter) -> void:
 	if who.beaten: return
 	who.beaten = true
 	who.wind = 0.0
+	who.figure.mood("tired")
+	who.figure.mood("hurt", 3.5)
+	if who == player: for one in standing(): one.figure.mood("smug")
+	elif standing().is_empty(): player.figure.mood("smile")
 	lay_down(who, -who.heading() * 0.6 + Vector3.UP * 1.2)
 	if who == player:
 		_calm()

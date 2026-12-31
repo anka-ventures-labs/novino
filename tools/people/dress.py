@@ -301,7 +301,7 @@ def ribbon(mesh, slots, bones, high, low, wide, knot):
     return dict(at=at, uv=np.concatenate(uv), index=np.concatenate(index), bones=mesh["bones"][of], weights=mesh["weights"][of])
 
 
-# How much of the belly of the man who lent the shirt is taken in again. Whoever has one of his own gets it from STOUT in wardrobe.gd.
+# How much of the belly of the man who lent the shirt is taken in again. Whoever has one of his own gets it from belly in game/place/people/build.gd.
 SLIM = {"m_uniform": 1.0, "m_guard": 0.55}
 
 

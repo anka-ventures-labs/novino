@@ -16,6 +16,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
+import moods
 import shape
 from fbx import Avatar
 from out import curvature, normals, open_sky, write
@@ -422,7 +423,28 @@ def face_of(work, name, src, bases, moves):
     mesh = shape.lids(mesh, sex, want, who.get("old", 0))
     mesh = shape.longer(mesh, bases["names"][sex])
     eyelids(mesh, bases["names"][sex])
+    mesh["acts"] = moods.settled(mesh)
     return sex, mesh
+
+
+IRIS = (0.2796, 0.9150)      # where the drawn iris has its middle on the sheet
+
+
+def straight(uv, at, eye):
+    """Both eyes look at the same point, a metre and a half ahead. The sheets of the two balls do not lie alike: one iris for both squints by 11 to 15 degrees."""
+    uv = uv.copy()
+    for side in (1, -1):
+        k = np.where(eye & (np.sign(at[:, 0]) == side))[0]
+        p = at[k]
+        middle = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p ** 2).sum(1), rcond=None)[0][:3]
+        d = p - middle
+        d /= np.linalg.norm(d, axis=1, keepdims=True)
+        near = d[:, 2] > 0.8
+        x, y = d[near, 0], d[near, 1]
+        fit = np.linalg.lstsq(np.c_[x, y, x * x, y * y, np.ones(len(x))], uv[k][near], rcond=None)[0]
+        ahead = -middle[0] / 1.5
+        uv[k] += np.array(IRIS) - (fit[4] + ahead * fit[0] + ahead * ahead * fit[2])
+    return uv
 
 
 def main():
@@ -436,6 +458,7 @@ def main():
     src = {k: Source(work, k) for k in FILES if k in need}
     EYES = src["m008"].color
     bases = {"m": base_mesh(src["m015"]), "f": base_mesh(src["f011"]), "names": {"m": src["m015"].names, "f": src["f011"].names}}
+    for sex, k in (("m", "m015"), ("f", "f011")): bases[sex]["acts"] = moods.acts(work, sex, bases[sex]["at"], src[k].kind >= 0)
     for sex in "mf": shape.find(sex, bases[sex]["at"], bases[sex]["kind"])
     moves = {}
     for name in only:
@@ -461,9 +484,9 @@ def main():
         sky = np.maximum(sky, 0.8 * mesh["shut"])
         bend = np.where(eye, np.clip(mesh["under"] / 8, 0, 1) * 200, bend)
         uv = remap(mesh["uv"], mesh["kind"])
-        front = np.where(eye)[0][np.argmax(at[eye][:, 2])]
-        write(work / "out" / f"face_{name}", {"sex": sex, "iris": [float(uv[front][0]), float(uv[front][1])], "grey": how.get("grey", 0.0), "tone": tone, "bones": bases["names"][sex]},
-              at=at, normal=n, uv=uv, index=mesh["index"], joint=mesh["bones"], weight=mesh["weights"], kind=mesh["kind"], top=np.array(mesh["rims"]["top"]), low=np.array(mesh["rims"]["low"]),
+        uv = straight(uv, at, eye)
+        write(work / "out" / f"face_{name}", {"sex": sex, "iris": list(IRIS), "grey": how.get("grey", 0.0), "tone": tone, "bones": bases["names"][sex]},
+              at=at, normal=n, uv=uv, index=mesh["index"], joint=mesh["bones"], weight=mesh["weights"], kind=mesh["kind"], acts=mesh["acts"], top=np.array(mesh["rims"]["top"]), low=np.array(mesh["rims"]["low"]),
               color=np.stack([sky, np.clip(bend / 200, 0, 1), eye.astype(float), (mesh["kind"] == 1).astype(float)], 1))
         print(name, len(at), len(mesh["index"]), flush=True)
 

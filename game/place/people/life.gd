@@ -1,13 +1,34 @@
 extends Node
-## What keeps a face of the public cast from standing still: lids that shut now and then, eyes that never rest on one point, and a jaw that goes with
-## words. It moves only the five bones of the face, which no clip, gesture or fight touches, and only for somebody near enough to be seen.
+## What keeps a face of the public cast from standing still: lids that shut now and then, eyes that never rest on one point, an expression, and a mouth
+## that goes with words. Lids and eyes are bones that no clip, gesture or fight touches. All else is a mix of the seventeen shapes that every head brings
+## with it (tools/people/moods.py). It works only for somebody near enough to be seen.
 ##
-## A mouth moves while whoever carries the figure says `talking`, as place/actor.gd does. There are no lip shapes for single sounds.
+##   life.mood("worried")           until the next one
+##   life.mood("hurt", 0.8)         for that many seconds, then back to the one before
+##
+## A mouth moves while whoever carries the figure says `talking`, as place/actor.gd does. It shapes syllables, but not those of the very words.
 
-const NEAR := 7.0	# metres, as far as the lashes are drawn
+const NEAR := 8.0	# metres, a little farther than the lashes are drawn
+const SEEN := 22.0	# as far as an expression changes the look of a face at all
 const SHUT := 0.66	# radians from an open lid to a shut one
 const LIDS := ["LEyeBlinkTop", "REyeBlinkTop"]
 const EYES := ["LEye", "REye"]
+## Shares of each shape. `lid` lets the upper lids down (up below nought), `down` lowers the eyes, in radians.
+const MOODS := {
+	"neutral": {},
+	"smile": {"smile_l": 1.0, "smile_r": 0.9, "squint": 0.35, "lid": 0.04},
+	"grin": {"smile_l": 0.7, "smile_r": 0.75, "grin": 0.8, "squint": 0.65, "outer_l": 0.2, "outer_r": 0.2, "lid": 0.06},
+	"angry": {"frown": 0.85, "sneer": 0.40, "press": 0.55, "sad": 0.25, "squint": 0.25, "lid": 0.02},
+	"worried": {"inner": 0.95, "frown": 0.30, "sad": 0.50, "teeth": 0.12, "lid": -0.10},
+	"surprised": {"inner": 0.80, "outer_l": 0.75, "outer_r": 0.75, "open": 0.30, "lid": -0.28},
+	"hurt": {"frown": 0.70, "inner": 0.60, "squint": 0.85, "sneer": 0.45, "teeth": 0.55, "open": 0.10, "lid": 0.20},
+	"tired": {"inner": 0.45, "sad": 0.35, "squint": 0.10, "open": 0.07, "lid": 0.24, "down": 0.10},
+	"smug": {"smile_l": 1.0, "smile_r": 0.10, "press": 0.15, "outer_l": 0.70, "squint": 0.25, "frown": 0.12, "lid": 0.15}}
+## What words leave of a mood's mouth.
+const GIVES_WAY := {"grin": 0.35, "teeth": 0.35, "press": 0.15, "open": 0.4, "sad": 0.7, "smile_l": 0.75, "smile_r": 0.75}
+## Mouths of a syllable, open and then half shut, as [shape, how much].
+const VOWELS := [[["open", 0.34]], [["open", 0.22], ["eh", 0.4]], [["oh", 0.75]], [["eh", 0.8]], [["open", 0.14], ["oh", 0.5]], [["open", 0.42], ["eh", 0.2]]]
+const CONSONANTS := [[["shut", 0.9]], [["ff", 0.7]], [["eh", 0.25]], [["shut", 0.4], ["oh", 0.2]], [["eh", 0.35], ["open", 0.05]], []]
 
 var rig: Skeleton3D
 var _middles: Array[Vector3] = []	# of the eyes, left and right
@@ -19,28 +40,67 @@ var _again := false
 var _turn := 0.0
 var _gaze := Vector2.ZERO
 var _aim := Vector2.ZERO
-var _jaw := 0.0
 var _awake := true
+## Set it to have the next picture show the mood at once, as after a cut.
+var at_once := false
+var _rests := ["neutral", 1.0]	# the mood that stays and how strong
+var _brief := ["", 1.0]
+var _until := 0.0
+var _faces: Array[MeshInstance3D] = []
+var _names := PackedStringArray()
+var _wants := PackedFloat32Array()
+var _shown := PackedFloat32Array()
+var _drawn := PackedFloat32Array()
+var _eased := Vector2.ZERO	# lid and down of the mood
+var _mouth := {}
+var _next := 0.0	# when the mouth goes on to the next shape
+var _vowel := false
+var _left := 0	# syllables until the next breath
+var _stress := 0.0
+var _speaks := false
 
 
-func setup(skeleton: Skeleton3D, eyes: Array, own: int) -> void:
+## `eyes` are where the head was cut, `lifted` is how far it stands from there on this build, `faces` are the meshes that have the shapes.
+func setup(skeleton: Skeleton3D, eyes: Array, lifted: Vector3, faces: Array, own: int) -> void:
 	rig = skeleton
 	name = "Life"
-	for p: Array in eyes: _middles.append(Vector3(p[0], p[1], p[2]))
-	for bone: String in LIDS + EYES + ["MJaw"]: _bones[bone] = rig.find_bone(bone)
+	for p: Array in eyes: _middles.append(Vector3(p[0], p[1], p[2]) + lifted)
+	for bone: String in LIDS + EYES: _bones[bone] = rig.find_bone(bone)
+	_faces.assign(faces.filter(func(f): return f and f.mesh.get_blend_shape_count() > 0))
+	if _faces: for i in _faces[0].mesh.get_blend_shape_count(): _names.append(_faces[0].mesh.get_blend_shape_name(i))
+	for all in [_wants, _shown, _drawn]: all.resize(_names.size())
 	_rng.seed = own
 	_blink = _rng.randf_range(0.5, 4.0)
 
 
+## One of MOODS. With `seconds` it passes, without it stays. `much` from 0 to 1 is how strong.
+func mood(id: String, seconds := 0.0, much := 1.0) -> void:
+	if not MOODS.has(id):
+		push_warning("No such mood: " + id)
+		return
+	if seconds > 0.0:
+		_brief = [id, much]
+		_until = _now + seconds
+	else:
+		_rests = [id, much]
+		_brief = ["", 1.0]
+
+
+## What the face shows now, or is about to.
+func feels() -> String: return _brief[0] if _brief[0] else _rests[0]
+
+
 func _process(delta: float) -> void:
+	_now += delta
+	if _brief[0] and _now > _until: _brief = ["", 1.0]
 	var camera := get_viewport().get_camera_3d()
-	var close := camera and camera.global_position.distance_squared_to(rig.global_position + Vector3.UP * 1.6) < NEAR * NEAR
-	if not close:
-		if _awake: pose(0.0, Vector2.ZERO, 0.0)
+	var far := camera.global_position.distance_squared_to(rig.global_position + Vector3.UP * 1.6) if camera else INF
+	if far > NEAR * NEAR:
+		if _awake: _lids(0.0, Vector2.ZERO)
 		_awake = false
+		if far < SEEN * SEEN: _express(delta, false)
 		return
 	_awake = true
-	_now += delta
 	# Down in 0.07 s and up in 0.15 s, every few seconds and at times twice.
 	var t := _now - _blink
 	var lid := 0.0
@@ -54,19 +114,78 @@ func _process(delta: float) -> void:
 		_turn = _now + _rng.randf_range(0.4, 2.2)
 		_aim = Vector2(_rng.randfn(0.0, 0.035), _rng.randfn(0.0, 0.018)).clampf(-0.12, 0.12)
 	_gaze = _gaze.lerp(_aim, 1.0 - exp(-delta * 45.0))
-	var speaks: bool = get_parent().get_parent() != null and get_parent().get_parent().get("talking") == true
-	# Syllables come about five in a second, not all alike.
-	var wide := (0.35 + 0.65 * absf(sin(_now * 15.0 + 1.7 * sin(_now * 4.1)))) * (0.6 + 0.4 * sin(_now * 2.7)) if speaks else 0.0
-	_jaw = lerpf(_jaw, wide, 1.0 - exp(-delta * 22.0))
-	pose(lid, _gaze, _jaw)
+	_express(delta, get_parent().get_parent() != null and get_parent().get_parent().get("talking") == true)
+	_lids(maxf(lid, _eased.x + lid * (1.0 - _eased.x)), _gaze + Vector2(0.0, _eased.y))
 
 
-## Lids from 0 open to 1 shut, eyes in radians to the left and down, jaw from 0 to 1.
-func pose(lid: float, gaze: Vector2, jaw: float) -> void:
+## Lids from 0 open to 1 shut, eyes in radians to the left and down, jaw from 0 to 1. For a picture: `life.set_process(false)` first.
+func pose(lid: float, gaze: Vector2, jaw: float, id := "neutral") -> void:
+	var row: Dictionary = MOODS[id]
+	for i in _names.size(): _shown[i] = row.get(_names[i], 0.0) + (jaw * 0.8 if _names[i] == "open" else 0.0)
+	_draw()
+	_lids(maxf(lid, row.get("lid", 0.0)), gaze + Vector2(0.0, row.get("down", 0.0)))
+
+
+func _express(delta: float, speaks: bool) -> void:
+	if _names.is_empty(): return
+	var now: Array = _brief if _brief[0] else _rests
+	var row: Dictionary = MOODS[now[0]]
+	# Nobody holds a face quite still.
+	var much: float = now[1] * (1.0 + 0.07 * sin(_now * 0.9 + _blink))
+	if speaks: _speak()
+	elif _speaks: _mouth = {}
+	_speaks = speaks
+	_stress = move_toward(_stress, 0.0, delta * 1.6)
+	for i in _names.size():
+		var shape := _names[i]
+		var want: float = row.get(shape, 0.0) * much
+		if speaks: want = want * GIVES_WAY.get(shape, 1.0) + _mouth.get(shape, 0.0)
+		if _stress > 0.0 and shape in ["inner", "outer_l", "outer_r"]: want += _stress * 0.45
+		_wants[i] = want
+	# A mood comes over a face in a quarter of a second, pain at once, and lips are quicker than all of it.
+	var soft := 1.0 if at_once else 1.0 - exp(-delta * (16.0 if _brief[0] else 6.5))
+	at_once = false
+	var quick := 1.0 - exp(-delta * 24.0)
+	for i in _names.size(): _shown[i] = lerpf(_shown[i], _wants[i], quick if _names[i] in ["open", "oh", "eh", "ff", "shut"] else soft)
+	_eased = _eased.lerp(Vector2(row.get("lid", 0.0), row.get("down", 0.0)) * now[1], soft)
+	_draw()
+
+
+# Vowels and what is between them take turns, about five syllables in a second, with a breath after some.
+func _speak() -> void:
+	if not _speaks:
+		_next = _now
+		_left = _rng.randi_range(4, 9)
+		_vowel = false
+	if _now < _next: return
+	_mouth = {}
+	if _left <= 0:
+		_left = _rng.randi_range(4, 11)
+		_next = _now + _rng.randf_range(0.14, 0.34)
+		_vowel = false
+		return
+	_vowel = not _vowel
+	var loud := _rng.randf_range(0.55, 1.15)
+	var from: Array = VOWELS if _vowel else CONSONANTS
+	for part: Array in from[_rng.randi() % from.size()]: _mouth[part[0]] = part[1] * loud
+	_next = _now + (_rng.randf_range(0.09, 0.19) if _vowel else _rng.randf_range(0.05, 0.09))
+	if _vowel:
+		_left -= 1
+		# Brows go up on the word that matters.
+		if _rng.randf() < 0.10: _stress = _rng.randf_range(0.5, 1.0)
+
+
+func _draw() -> void:
+	for i in _names.size():
+		if absf(_shown[i] - _drawn[i]) < 0.004 and not (_shown[i] < 0.004 and _drawn[i] != 0.0): continue
+		_drawn[i] = _shown[i] if _shown[i] >= 0.004 else 0.0
+		for face in _faces: face.set_blend_shape_value(i, _drawn[i])
+
+
+func _lids(lid: float, gaze: Vector2) -> void:
 	for i in 2:
-		_around(LIDS[i], _middles[i], Basis(Vector3.RIGHT, clampf(lid + gaze.y * 0.9, -0.10, 1.0) * SHUT))
+		_around(LIDS[i], _middles[i], Basis(Vector3.RIGHT, clampf(lid + gaze.y * 0.9, -0.30, 1.0) * SHUT))
 		_around(EYES[i], _middles[i], Basis.from_euler(Vector3(gaze.y, gaze.x, 0.0)))
-	rig.set_bone_pose_rotation(_bones.MJaw, Quaternion(Vector3.RIGHT, jaw * 0.13))
 
 
 # The bones of the library lie a little beside the eyes of a head that was reshaped, and a lid has to slide on its own eye.

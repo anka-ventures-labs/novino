@@ -54,8 +54,6 @@ const CUTS := {
 ## People who come in numbers lend each other their heads, so that two of a kind who stand together are not twins. The named cast is never lent.
 const ALIKE := {"bql_guard": ["bql_guard", "varsity_jock"], "varsity_jock": ["varsity_jock", "haiau_rider", "vinuni_bro"], "haiau_rider": ["haiau_rider", "varsity_jock", "vinuni_bro"],
 	"vinuni_bro": ["vinuni_bro", "villa_prefect", "haiau_rider"], "villa_prefect": ["villa_prefect", "vinuni_bro"], "student": ["student", "vinuni_bro"], "adult_resident": ["adult_resident"]}
-## Metres of belly on top of what the clothes were cut for.
-const STOUT := {"chu_hung": 0.026, "nam": 0.034, "chu_tam": 0.006}
 
 ## Hair is blended up to this many metres away, and cut out beyond.
 const SOFT_HAIR := 4.5
@@ -172,6 +170,12 @@ class Figure extends Node3D:
 	var locks: Array[MeshInstance3D] = []
 	## Blinks, and speaks when the figure's parent is `talking`.
 	var life: Life
+	## Metres that the head is higher than on the plain body, or lower.
+	var lift := 0.0
+
+	## An expression, one of Life.MOODS. It stays, or goes back after `seconds`. Nothing happens to the plainer figures, which have no such faces.
+	func mood(id: String, seconds := 0.0, much := 1.0) -> void:
+		if life: life.mood(id, seconds, much)
 
 
 func _init(library := OS.get_environment("ATUM_HUMANS")) -> void:
@@ -283,7 +287,7 @@ func _stocked(id: String, nth: int) -> Figure:
 	body.name = "Person"
 	out.add_child(body)
 	var facts := Stock.facts(face)
-	out.skeleton = Stock.rig(facts.sex)
+	out.skeleton = Stock.rig(facts.sex, face)
 	body.add_child(out.skeleton)
 	var cloth := Stock.paint("cloth", {})
 	var skin := Stock.paint("skin", {"picture": "face_" + face, "relief": "face_" + face + "_relief"})
@@ -297,14 +301,15 @@ func _stocked(id: String, nth: int) -> Figure:
 		paint.set_shader_parameter("grey", facts.grey)
 		paint.set_shader_parameter("seed", float(hash(id) % 97) + nth)
 		if lit.is_valid(): lit.call(paint)
-	cloth.set_shader_parameter("stout", STOUT.get(id, 0.0))
-	Stock.hang(out.skeleton, face, skin)
+	cloth.set_shader_parameter("stout", Stock.belly(facts.sex, face))
+	var head := Stock.hang(out.skeleton, face, skin, face)
 	# Lashes and single hairs of the brow are only there for somebody near.
-	var brow := Stock.hang(out.skeleton, face + "_brow", strands)
+	var brow := Stock.hang(out.skeleton, face + "_brow", strands, face)
 	brow.visibility_range_end = 7.0
 	brow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.lift = Stock.lifted(facts.sex, face).y
 	out.life = Life.new()
-	out.life.setup(out.skeleton, facts.eyes, hash(id) + nth)
+	out.life.setup(out.skeleton, facts.eyes, Stock.lifted(facts.sex, face), [head, brow], hash(id) + nth)
 	out.add_child(out.life)
 	return out
 
@@ -315,7 +320,7 @@ func _change(who: Figure) -> void:
 	var garment: String = cut[Stock.facts(who.face).sex]
 	if not who.clothes or who.clothes.get_meta("garment") != garment:
 		if who.clothes: who.clothes.free()
-		who.clothes = Stock.hang(who.skeleton, garment, who.paints[0])
+		who.clothes = Stock.hang(who.skeleton, garment, who.paints[0], who.face)
 		who.clothes.set_meta("garment", garment)
 		who.skeleton.move_child(who.clothes, 0)
 		who.paints[0].set_shader_parameter("picture", Stock.picture(garment))
@@ -328,7 +333,7 @@ func _change(who: Figure) -> void:
 	if not Stock.has(hair): hair = who.face + "_hair"
 	if who.locks.is_empty() or who.locks[0].get_meta("hair") != hair:
 		for old in who.locks: old.free()
-		who.locks.assign([Stock.hang(who.skeleton, hair, who.paints[2]), Stock.hang(who.skeleton, hair, who.paints[3])])
+		who.locks.assign([Stock.hang(who.skeleton, hair, who.paints[2], who.face), Stock.hang(who.skeleton, hair, who.paints[3], who.face)])
 		who.locks[0].set_meta("hair", hair)
 		who.locks[0].visibility_range_end = SOFT_HAIR
 		who.locks[1].visibility_range_begin = SOFT_HAIR

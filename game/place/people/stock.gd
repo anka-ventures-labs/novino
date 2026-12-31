@@ -1,12 +1,13 @@
 extends RefCounted
 ## The shapes and pictures of the public cast (assets/cast, made by tools/people), read once and shared by everybody who wears them.
 ##
-##   var rig := Stock.rig("m")                     a Skeleton3D, unrotated at rest, facing +Z, feet at the origin
-##   Stock.hang(rig, "player", paint)              a mesh on it, or null if there is no such shape
+##   var rig := Stock.rig("m", "nam")              a Skeleton3D of that person's build (build.gd), unrotated at rest, facing +Z, feet at the origin
+##   Stock.hang(rig, "player", paint, "nam")       a mesh on it, or null if there is no such shape
 ##   Stock.paint("skin", {"picture": "face_player"})
 ##
 ## Every file ends in .bin so that Godot neither imports it nor leaves it out of an exported game. A .cast file is a small header and plain numbers, deflated. tools/people/pack.py writes it and says what lies where.
 
+const Build := preload("build.gd")
 const FOLDER := "res://assets/cast/"
 const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "hair_far": preload("hair_far.gdshader"), "cloth": preload("cloth.gdshader")}
 const WEAVES := 13
@@ -28,21 +29,40 @@ static func facts(name: String) -> Dictionary:
 	return _facts.get(name, {})
 
 
-static func rig(sex: String) -> Skeleton3D:
+static func rig(sex: String, who := "") -> Skeleton3D:
 	_rigs = _bones()
 	var out := Skeleton3D.new()
 	out.name = "Skeleton3D"
-	var at: Array = _rigs.at[sex]
+	var at := _places(sex, who)
 	for i in _rigs.names.size():
 		out.add_bone(_rigs.names[i])
 		var up := int(_rigs.parents[i])
 		if up >= 0: out.set_bone_parent(i, up)
-		out.set_bone_rest(i, Transform3D(Basis(), _point(at[i]) - (_point(at[up]) if up >= 0 else Vector3.ZERO)))
+		out.set_bone_rest(i, Transform3D(Basis(), at[i] - (at[up] if up >= 0 else Vector3.ZERO)))
 	out.reset_bone_poses()
 	return out
 
 
-static func hang(on: Skeleton3D, name: String, material: Material) -> MeshInstance3D:
+static func _places(sex: String, who: String) -> Array[Vector3]:
+	var build := Build.of(who, sex, _bones())
+	if build: return build.at
+	var out: Array[Vector3] = []
+	for p: Array in _bones().at[sex]: out.append(_point(p))
+	return out
+
+
+## How far the head of that build is from where it was cut.
+static func lifted(sex: String, who: String) -> Vector3:
+	var i: int = _bones().names.find("Head")
+	return _places(sex, who)[i] - _point(_bones().at[sex][i])
+
+
+static func belly(sex: String, who: String) -> float:
+	var build := Build.of(who, sex, _bones())
+	return build.belly if build else 0.0
+
+
+static func hang(on: Skeleton3D, name: String, material: Material, who := "") -> MeshInstance3D:
 	var shape := mesh(name)
 	if not shape: return null
 	var out := MeshInstance3D.new()
@@ -51,9 +71,26 @@ static func hang(on: Skeleton3D, name: String, material: Material) -> MeshInstan
 	out.material_override = null
 	out.set_surface_override_material(0, material)
 	on.add_child(out)
-	out.skin = _skins[name]
+	out.skin = _skin(name, who)
 	out.skeleton = NodePath("..")
 	return out
+
+
+# One for each shape and build. The shape is stretched round each bone and then goes where that bone went.
+static func _skin(name: String, who: String) -> Skin:
+	var fact := facts(name)
+	var build := Build.of(who, fact.sex, _bones())
+	if not build: who = ""
+	var key := name + " " + who
+	if not _skins.has(key):
+		var out := Skin.new()
+		for bone: String in fact.bones:
+			var i: int = _bones().names.find(bone)
+			var at := _point(_bones().at[fact.sex][i])
+			var grown: Basis = build.grown[i] if build else Basis()
+			out.add_named_bind(bone, Transform3D(grown, -(grown * at)))
+		_skins[key] = out
+	return _skins[key]
 
 
 static func mesh(name: String) -> ArrayMesh:
@@ -61,7 +98,6 @@ static func mesh(name: String) -> ArrayMesh:
 		var got: Array = _fetched(name + ".cast") if _early.has(name + ".cast") else _read(name)
 		_meshes[name] = got[0]
 		if got[0]: _facts[name] = got[1]
-		if got[0]: _skins[name] = got[2]
 	return _meshes[name]
 
 
@@ -76,17 +112,17 @@ static func _opened(name: String) -> Array:
 	return [file, JSON.parse_string(file.get_buffer(head).get_string_from_utf8()), size]
 
 
-# Mesh, facts and skin. It touches nothing that is shared, so it may run beside the game.
+# Mesh and facts. It touches nothing that is shared, so it may run beside the game.
 static func _read(name: String) -> Array:
-	if not has(name): return [null, {}, null]
+	if not has(name): return [null, {}]
 	var opened := _opened(name)
 	var file: FileAccess = opened[0]
-	if not file: return [null, {}, null]
+	if not file: return [null, {}]
 	var fact: Dictionary = opened[1]
-	var blob := file.get_buffer(file.get_length() - file.get_position()).decompress(opened[2], FileAccess.COMPRESSION_DEFLATE)
+	var blob := file.get_buffer(file.get_length() - file.get_position()).decompress(opened[2], FileAccess.COMPRESSION_ZSTD if fact.get("packed") == "zstd" else FileAccess.COMPRESSION_DEFLATE)
 	if blob.size() != opened[2]:
 		push_error("Broken shape of the cast: " + name)
-		return [null, {}, null]
+		return [null, {}]
 	var part := func(what: String) -> PackedByteArray: return blob.slice(int(fact.parts[what][0]), int(fact.parts[what][0]) + int(fact.parts[what][1]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -109,11 +145,19 @@ static func _read(name: String) -> Array:
 	var coarse := {}
 	for k in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()
 	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], coarse, flags)
-	var skin := Skin.new()
-	var bones := _bones()
-	for bone: String in fact.bones: skin.add_named_bind(bone, Transform3D(Basis(), -_point(bones.at[fact.sex][bones.names.find(bone)])))
-	return [out, fact, skin]
+	# What the face can do, see life.gd.
+	var acts := []
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	for k in fact.get("acts", []).size():
+		out.add_blend_shape(fact.acts[k])
+		var act := []
+		act.resize(Mesh.ARRAY_MAX)
+		act[Mesh.ARRAY_VERTEX] = part.call("act%d" % k).to_vector3_array()
+		act[Mesh.ARRAY_NORMAL] = part.call("bent%d" % k).to_vector3_array()
+		act[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
+		acts.append(act)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, acts, coarse, flags)
+	return [out, fact]
 
 
 static func _bones() -> Dictionary:
@@ -169,6 +213,7 @@ static func _small(name: String) -> Image:
 static func forget() -> void:
 	for name: String in _early: WorkerThreadPool.wait_for_task_completion(_early[name][0])
 	_early.clear()
+	Build.forget()
 	for kept: Dictionary in [_facts, _meshes, _pictures, _skins, _rigs]: kept.clear()
 
 

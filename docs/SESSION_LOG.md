@@ -205,3 +205,11 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `test_guards` judges the cost of the guards by the quieter stretches of its run. The plain figures cost as much as the new cast, so only the busy machine had made it fail.
 - Passed on the MacBook: actor (also `--fight`), guards, heat, activities, sandbox host (`--spar --court --finish`), story runtime, interface, languages, pier, all parts of wheels, all parts of the arena, `live.gd`, and the robot through M0 to M16 with all three endings. The arena's limit on tick time fails when three fights run at once on the shared MacBook and passes when each runs alone.
 - On the lighter levels (`--middle`, `--cheap`) water has no mirror and looks too pink in the evening light of the title.
+
+### People, second pass: faces that feel something, and bodies of their own (2026-12-31, Opus 5.6)
+- Every head carries seventeen shapes of the face now, taken from the `_facial` files of the same MIT avatars (`tools/people/moods.py`). `actor.mood("worried")` shows one of nine expressions, and a talking mouth forms syllables. The moods of all 28 shots are `mood` beats in `staging.json`. Fighters are cross, flinch when hit, and look beaten or pleased at the end.
+- Nineteen people have a build of their own (`game/place/people/build.gd`). No bone is scaled: joints move, and the skins are bound through a stretch, so hands, shoes and head keep their size.
+- In everybody one eye looked 11 to 15 degrees past the other, because both eyes shared one place for the iris and their sheets do not lie alike. `faces.py` now turns both to a point 1.5 m ahead.
+- `feet.gd`: the toes leave the ground as soon as the foot lets go, and a foot that is in the air when a walk begins lands before it holds. The women's shoes slid up to 73 mm on a kerb in one picture; now it is 9 mm.
+- Shorter people jump higher to the pull-up bar.
+- Checked on the MacBook: `test_actor` with and without `--fight`.

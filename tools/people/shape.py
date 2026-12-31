@@ -227,6 +227,7 @@ def finer(mesh, longer, where):
     out["at"] = np.concatenate([at, m])
     out["uv"] = np.concatenate([mesh["uv"], (mesh["uv"][a] + mesh["uv"][b]) / 2])
     out["kind"] = np.concatenate([mesh["kind"], mesh["kind"][a]])
+    if "acts" in mesh: out["acts"] = np.concatenate([mesh["acts"], (mesh["acts"][a] + mesh["acts"][b]) / 2])      # moods.py
     # Bones of both ends, the four heaviest.
     j = np.concatenate([mesh["bones"][a], mesh["bones"][b]], 1)
     v = np.concatenate([mesh["weights"][a], mesh["weights"][b]], 1) / 2
