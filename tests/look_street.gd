@@ -40,6 +40,7 @@ func run() -> void:
 		if not street.fight(how):
 			push_error("No fight at " + place)
 			continue
+		host.layout()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		await film(place, float(said.call("--every", "1.6")), int(said.call("--many", "9")))
 		street.stop()

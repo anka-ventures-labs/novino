@@ -566,9 +566,14 @@ func _scene_over() -> void:
 	_hour_before = NAN
 
 
-## The player's own body, where the town draws one.
+## The player's own body belongs in the picture, also in first person: the town is seen from outside.
 func show_player(shown: bool) -> void:
-	if main.has_method("show_player"): main.show_player(shown)
+	if main.parts.has("shoulder"): main.parts.shoulder.filmed = shown
+
+
+## What the player carries through the town: "bat", "stick" or "".
+func player_holds(kind: String) -> void:
+	if main.parts.has("shoulder"): main.parts.shoulder.carries = kind
 
 
 func senior() -> Dictionary: return arena.senior.merged({"outfit": story.outfit, "hair": story.hair}, true)

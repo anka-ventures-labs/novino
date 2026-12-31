@@ -44,6 +44,7 @@ func clear() -> void:
 	_key = ""
 	_goal = Vector3.INF
 	_progress = []
+	sandbox.player_holds("")
 	for one in people.values(): one.queue_free()
 	for one in things.values(): one.queue_free()
 	people.clear()
@@ -405,7 +406,7 @@ func _smash_scooters() -> void:
 	var run := _run
 	person("chi", at("haiau_2", 3.2, 1.5), at("haiau_2", 0, 0), "", "laugh")
 	for i in 3: person("rider%d" % i, at("haiau_2", -5.0 + i * 4.5, -3.5), at("haiau_2", 0, 0), "haiau_rider", "hands_up")
-	if sandbox.has_method("player_holds"): sandbox.player_holds("bat")
+	sandbox.player_holds("bat")
 	var row: Array = says("m6/crew/panic")
 	var ids: Array = sandbox.wheels.showcase() if sandbox.wheels else []
 	var done := [int(story.counters.get("m6.smashed", 0))]
@@ -432,7 +433,7 @@ func _smash_scooters() -> void:
 func _getaway_vf7() -> void:
 	var run := _run
 	stars(2, 60.0)
-	if sandbox.has_method("player_holds"): sandbox.player_holds("")
+	sandbox.player_holds("")
 	while run == _run and not seated(): await ticked
 	if run != _run: return
 	barks(run, says("m6/crew/car"), 3.0)

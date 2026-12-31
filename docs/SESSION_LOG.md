@@ -139,3 +139,19 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Checked on the MacBook: `test_pier`, `test_story_runtime`, `test_wheels --only chase` and `--only race`, and the robot through M11 (every line spoken) all pass. The endings and the opening gate scene were drawn and looked at.
 - Open: gestures still wait for the motion lane; everybody still looks like one mannequin until the people lane is merged.
 - `tests/look_street.gd` draws a street fight that a simple robot plays with the player's keys. The first pictures on the Sapphire court show readable fights. The arena test now waits for slow motion on the real clock, because frames without a window are too short to count.
+
+## 2026-12-31 · Motion: planted feet, wrists, gestures, the player on foot (branch `t3/motion-natural-hands-and-planted-feet`)
+
+- `game/place/{feet,wrists,gestures,shoulder}.gd` are new and `actor.gd` is rewritten to the same contract. The player on foot in the town has a dressed body and a camera over the shoulder. C changes to first person, and the save keeps that.
+- `tests/test_actor.gd` measures feet and wrists on both figures from the drawn shoes and joints. All rows pass. `docs/MOTION.md` has the numbers and the commands.
+- Fighters use the same feet and wrists through `game/place/footwork.gd`. The baked fight clips had the shoes in the floor, and seven clips with bat or broom bent a wrist by up to 167 degrees. Both are mended after the clip, not in it, and blows land when and where they did.
+- `tests/test_sandbox_host.gd` fails at "cinema resolves player" and "live F8". It did so before this work too (`c5721de`): they are about the opening line of the story.
+- State at hand-over: `tests/test_actor.gd` passes, with and without `--fight`. So does `tests/test_sandbox_host.gd -- --spar --court --finish`, and in `tests/test_arena.gd` flags, outfits, books, faults, styles, props and menu. All played fights end as before. Only limits on time failed there, now and then, while other projects held the MacBook at a load of 27 to 80: "no tick takes long", and once "time stops and goes on" in `court`. They need a run on a quiet machine.
+- What a clip does with its feet is worked out when a fighter is made ready, not at the first step (17 ms for walk and run together).
+- Open: her long trousers touch the ground at the hem; no jump sets `Actor.air` but the walker's; the rider on a scooter is still another figure than the dressed player.
+
+### Natural hands and planted feet are in the game (2026-12-31, Opus 5.6)
+- Merged the motion lane (`docs/MOTION.md`): feet hold their place on level ground, kerbs, stairs and slopes, wrists stay within what a person can do, and the player on foot now has a body, seen over the shoulder. C switches to first person.
+- Added the three gestures that the script needed and nobody had: `raise_fist`, `stand_easy` and `punch`.
+- The body steps aside while a street fight shows its own figure, appears in the closing circle of a mission even in first person, and carries the bat in M6 (`sandbox.player_holds`).
+- Checked on the MacBook: `test_actor`, `test_sandbox_host` and the robot through M4 to M7, all without failures.
