@@ -340,6 +340,14 @@ func _cut(i: int) -> void:
 		cinema.cast[tag].talking = false
 		cinema.cast[tag].mood("neutral")
 		if cinema.cast[tag].figure.life: cinema.cast[tag].figure.life.at_once = true
+		# Clothes for one picture alone, such as the white shirt and the tie of the last photograph.
+		var figure = cinema.cast[tag].figure
+		if figure.has_meta("usual"):
+			sandbox._wardrobe.wear(figure, {"outfit": figure.get_meta("usual")})
+			figure.remove_meta("usual")
+		if now.extra.get("wears", {}).has(tag):
+			figure.set_meta("usual", figure.outfit)
+			sandbox._wardrobe.wear(figure, {"outfit": now.extra.wears[tag]})
 
 
 func _stand(row: Dictionary, at: Transform3D) -> void:

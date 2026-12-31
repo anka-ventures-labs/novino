@@ -113,12 +113,21 @@ func _sit(dt: float, at: Transform3D, road: Transform3D, seat: Dictionary, bars:
 	who.speed = speed
 	who._head(dt, [])
 	who._face(dt)
+	if _helmet:
+		var head := rig.get_bone_global_pose(who._bones.Head) * _helmet.transform
+		_tell_hair("shell", (head * Transform3D(Basis.from_scale(Things.SHELL), Vector3.ZERO)).affine_inverse())
+
+
+# The studio's hair is high. Its shader presses it under the shell.
+func _tell_hair(what: String, value) -> void:
+	if who.figure.paints.size() > 3: who.figure.paints[3].set_shader_parameter(what, value)
 
 
 func _cover(color) -> void:
 	if (color != null) == (_helmet != null): return
 	if _helmet: _helmet.get_parent().queue_free()
 	_helmet = null
+	_tell_hair("covered", float(color != null))
 	if color == null: return
 	var rig: Skeleton3D = who.skeleton
 	var on := BoneAttachment3D.new()
@@ -127,5 +136,5 @@ func _cover(color) -> void:
 	_helmet = Things.make("helmet", {"color": color})
 	on.add_child(_helmet)
 	var rest := rig.get_bone_global_rest(rig.find_bone("Head"))
-	# Wide enough for the real hair of the cast.
-	_helmet.transform = rest.affine_inverse() * Transform3D((Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.05)).scaled(Vector3(1.05, 1.09, 1.09)), rest.origin + Vector3(0, 0.094, 0.008))
+	# Wide enough for the real hair of the cast, and with the rim above the eyebrows.
+	_helmet.transform = rest.affine_inverse() * Transform3D((Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.14)).scaled(Vector3(1.05, 1.09, 1.09)), rest.origin + Vector3(0, 0.118, 0.004))

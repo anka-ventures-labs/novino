@@ -12,9 +12,11 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy.interpolate import LinearNDInterpolator
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
+import sew
 import shape
 from faces import islands
 from fbx import Avatar
@@ -22,7 +24,7 @@ from out import normals, open_sky
 from pack import coarser, save
 
 SRC, ATLAS, PAD, BLANK = 2048, 2048, 10, 72
-SLOTS = ["top", "legs", "shoes", "skin", "trim", "shirt", "leather", "sole", "sock"]
+SLOTS = ["top", "legs", "shoes", "skin", "trim", "shirt", "leather", "sole", "sock", "rib"]
 
 
 def r(a, b): return list(range(a, b + 1))
@@ -35,11 +37,11 @@ PIECES = {
     "Male_Adult_20": {"hoodie": {"top": [0, 1, 3, 5, 8], "trim": [2, 4]}, "trousers": {"legs": [6, 7]}, "hands": {"skin": [9, 12]}, "shoes": {"shoes": [10, 11], "sole": r(13, 16)}},
     "Male_Adult_10": {"jacket": {"top": [0, 1, 2, 3, 4, 6, 7], "shirt": [5]}, "trousers": {"legs": [8, 9, 12, 13]}, "hands": {"skin": [11, 15]}, "shoes": {"shoes": [10, 14], "sole": [16, 17]}},
     "Male_Adult_11": {"shirt": {"top": [0, 1, 2, 3, 4, 6, 7, 8, 9, 17]}, "hands": {"skin": [5, 16]}, "trousers": {"legs": [10, 11]}, "shoes": {"shoes": [12, 13], "sole": [14, 15]}},
-    "Male_Adult_01": {"shorts": {"legs": [0, 9], "skin": [8, 12]}, "shoes": {"sock": [35, 45], "shoes": r(36, 43) + r(46, 53), "sole": [44, 54]}},
+    "Male_Adult_01": {"polo": {"top": [13, 19, 26]}, "hands": {"skin": [22, 27]}, "shorts": {"legs": [0, 9], "skin": [8, 12]}, "shoes": {"sock": [35, 45], "shoes": r(36, 43) + r(46, 53), "sole": [44, 54]}},
     "Sports_Male_04": {"vest": {"top": [1, 4, 8], "skin": [0, 7]}, "shorts": {"legs": [3, 5, 6, 10], "skin": [11, 13]}, "hands": {"skin": [2, 9]}, "shoes": {"sock": [12, 14], "shoes": [15, 17], "sole": [16, 18]}},
     "Business_Male_02": {"blazer": {"top": [0, 1, 2, 4, 5, 6, 8, 14, 15, 17, 23, 25, 27, 28, 29, 30], "shirt": [3, 7, 9, 11, 16, 20, 21, 22, 24, 26, 37, 38, 39], "trim": [10, 40]}, "trousers": {"legs": [12, 19]}, "hands": {"skin": [31, 32]},
                          "shoes": {"shoes": [33, 34], "sole": [35, 36]}},
-    "Male_Adult_14": {"shirt": {"top": [0, 1, 4, 9, 10, 15, 16, 17, 18]}, "trousers": {"legs": [6, 7, 12, 13], "leather": [2, 3]}, "hands": {"skin": [5, 11]}, "shoes": {"shoes": [8, 14], "sole": [19, 20]}},
+    "Male_Adult_14": {"shirt": {"top": [0, 1, 4, 9, 10, 15, 16, 17, 18]}, "trousers": {"legs": [6, 7, 12, 13], "leather": [2, 3]}, "khaki": {"legs": [6, 7, 12, 13]}, "hands": {"skin": [5, 11]}, "shoes": {"shoes": [8, 14], "sole": [19, 20]}},
     "Female_Adult_01": {"shirt": {"top": [0, 2, 4, 12] + r(19, 28), "shirt": [1]}, "hands": {"skin": [3, 11] + r(5, 10) + r(13, 18)}, "trousers": {"legs": [29, 30]}, "shoes": {"shoes": [32, 33], "sole": [31, 34]}},
     "Female_Adult_12": {"jacket": {"top": [0, 1, 2, 3], "shirt": [5, 6, 7, 9]}, "shorts": {"legs": [8, 11, 12, 13, 15, 16], "skin": [14, 17]}, "hands": {"skin": [4, 10] + r(26, 36)},
                         "shoes": {"shoes": [18, 20, 22, 24], "sole": [21, 25], "sock": [19, 23]}},
@@ -47,19 +49,24 @@ PIECES = {
     "Female_Adult_17": {"tee": {"top": [1, 3, 4, 8], "skin": [6]}, "hands": {"skin": [5, 7] + r(9, 19) + [32]}, "trousers": {"legs": [0, 2]}, "shoes": {"shoes": [20, 22, 23, 24, 26, 27], "sole": [21, 25]}},
     "Business_Female_01": {"blazer": {"top": [0, 1, 2, 4, 5, 6, 8, 11, 12, 14, 15, 17, 18, 19, 20, 21, 23, 25, 26, 27, 30], "shirt": [3, 9, 13, 16, 22, 28, 29, 31, 33, 34]}, "trousers": {"legs": [7, 24, 35, 40]}, "hands": {"skin": [10, 32] + r(85, 95)},
                            "shoes": {"skin": [36, 43], "shoes": [37, 38, 39, 41, 42, 44] + r(45, 84)}},
-    "Pilot_Female_01": {"shirt": {"top": [2, 5]}, "hands": {"skin": r(14, 25)}, "trousers": {"legs": [0, 1]}, "shoes": {"shoes": [3, 4], "sole": r(8, 13)}},
+    "Pilot_Female_02": {"body": {"top": [2]}, "hands": {"skin": r(10, 23)}},
+    "Sports_Female_01": {"legs": {"skin": [14, 15]}},
 }
 # Rocketbox's own cloth is drawn with its wear and prints. How much of that stays (light and dark of the whole piece, then of folds and seams), and
 # what is trim: "stripe" pale lines on a red jacket, "green" the piping of a jacket. "patch" makes flaps and straps of another cloth like the rest.
 # An outfit's own rule goes before that of the avatar.
-KEEP = {("m_uniform", "shirt"): (0.45, 0.85, "patch"), ("Business_Male_02", "trousers"): (0.25, 0.65, ""), ("Pilot_Female_01", "shirt"): (0.4, 0.8, "even"), ("Male_Adult_10", "jacket"): (0.15, 0.9, "stripe"), ("Female_Adult_12", "jacket"): (0.1, 0.55, "green"), ("Male_Adult_01", "shorts"): (0.5, 0.9, ""), ("Business_Male_07", "tie"): (0.35, 0.5, ""),
+KEEP = {("m_guard", "shirt"): (0.55, 0.9, ""), ("Male_Adult_01", "polo"): (0, 0, "knit"), ("f_polo", "body"): (0, 0, "knit"), ("f_polo", "shoes"): (0.1, 0.35, ""), ("f_formal", "shoes"): (0.1, 0.35, ""), ("Business_Male_02", "trousers"): (0.25, 0.65, ""), ("Male_Adult_10", "jacket"): (0.15, 0.9, "stripe"), ("Female_Adult_12", "jacket"): (0.1, 0.55, "green"), ("Male_Adult_01", "shorts"): (0.5, 0.9, ""), ("Business_Male_07", "tie"): (0.35, 0.5, ""),
         ("Sports_Male_04", "vest"): (0.0, 0.8, "panel"), ("Female_Adult_12", "shorts"): (0.1, 0.5, ""), ("Female_Adult_14", "trousers"): (0.2, 0.5, ""), ("Female_Adult_01", "trousers"): (0.35, 0.8, ""), ("Female_Adult_17", "trousers"): (0.35, 0.8, "")}
-# Badges in English and a maker's stitching: (middle, half size) on the picture as shares, smoothed over.
-ERASE = {"Security_Male_01": [((0.5582, 0.4609), (0.027, 0.013)), ((0.1536, 0.5218), (0.031, 0.031)), ((0.8582, 0.5218), (0.031, 0.031))], "Female_Adult_01": [((0.108, 0.657), (0.028, 0.018)), ((0.884, 0.652), (0.028, 0.018))]}
-SNEAKERS = ("Male_Adult_10", "shoes")
+# Badges in English, a maker's stitching and the pockets of a pilot: (middle, half size) on the picture as shares, smoothed over.
+ERASE = {"Security_Male_01": [((0.5582, 0.4609), (0.027, 0.013)), ((0.1536, 0.5218), (0.031, 0.031)), ((0.8582, 0.5218), (0.031, 0.031))], "Female_Adult_01": [((0.108, 0.657), (0.028, 0.018)), ((0.884, 0.652), (0.028, 0.018))],
+         "Pilot_Female_02": [((0.437, 0.586), (0.042, 0.044)), ((0.563, 0.586), (0.042, 0.044))]}
+# A polo is buttoned only as far as the chest.
+SHUT = {("f_polo", "Pilot_Female_02"): [((0.509, 0.655), (0.016, 0.075))]}
+SNEAKERS, CANVAS = ("Male_Adult_10", "shoes"), ("Male_Adult_01", "shoes")
 OUTFITS = {
     # sex, pieces, how fine the fold may be cut, whether a tie is laid on
-    "m_uniform": ("m", [("Security_Male_01", "shirt"), ("Security_Male_01", "tie"), ("Security_Male_01", "hands"), ("Security_Male_01", "trousers"), SNEAKERS]),
+    "m_polo": ("m", [("Male_Adult_01", "polo"), ("Male_Adult_01", "hands"), ("Male_Adult_14", "khaki"), CANVAS]),
+    "m_formal": ("m", [("Male_Adult_01", "polo"), ("Male_Adult_01", "hands"), ("Male_Adult_14", "khaki"), CANVAS]),
     "m_hoodie": ("m", [("Male_Adult_20", "hoodie"), ("Male_Adult_20", "hands"), ("Male_Adult_20", "trousers"), ("Male_Adult_20", "shoes")]),
     "m_jacket": ("m", [("Male_Adult_10", "jacket"), ("Male_Adult_10", "hands"), ("Male_Adult_10", "trousers"), SNEAKERS]),
     "m_lagoon": ("m", [("Male_Adult_11", "shirt"), ("Male_Adult_11", "hands"), ("Male_Adult_01", "shorts"), ("Male_Adult_01", "shoes")]),
@@ -67,7 +74,8 @@ OUTFITS = {
     "m_vest": ("m", [("Sports_Male_04", "vest"), ("Sports_Male_04", "shorts"), ("Sports_Male_04", "hands"), ("Sports_Male_04", "shoes")]),
     "m_blazer": ("m", [("Business_Male_02", "blazer"), ("Business_Male_02", "trousers"), ("Business_Male_02", "hands"), ("Business_Male_02", "shoes")]),
     "m_master": ("m", [("Male_Adult_14", "shirt"), ("Male_Adult_14", "trousers"), ("Male_Adult_14", "hands"), ("Male_Adult_14", "shoes")]),
-    "f_uniform": ("f", [("Pilot_Female_01", "shirt"), ("Pilot_Female_01", "hands"), ("Pilot_Female_01", "trousers"), ("Female_Adult_12", "shoes")]),
+    "f_polo": ("f", [("Pilot_Female_02", "body"), ("Pilot_Female_02", "hands"), ("Sports_Female_01", "legs"), ("Female_Adult_12", "shoes")]),
+    "f_formal": ("f", [("Pilot_Female_02", "body"), ("Pilot_Female_02", "hands"), ("Sports_Female_01", "legs"), ("Female_Adult_12", "shoes")]),
     "f_summer": ("f", [("Female_Adult_01", "shirt"), ("Female_Adult_01", "hands"), ("Female_Adult_01", "trousers"), ("Female_Adult_12", "shoes")]),
     "f_hoodie": ("f", [("Female_Adult_12", "jacket"), ("Female_Adult_12", "shorts"), ("Female_Adult_12", "hands"), ("Female_Adult_12", "shoes")]),
     "f_jacket": ("f", [("Female_Adult_12", "jacket"), ("Female_Adult_14", "trousers"), ("Female_Adult_12", "hands"), ("Female_Adult_14", "shoes")]),
@@ -83,13 +91,13 @@ def unit(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e
 class Cloth:
     """One avatar's body with its pictures, read once."""
 
-    def __init__(self, work, name):
+    def __init__(self, work, name, erase=()):
         self.avatar = Avatar(work / "fbx" / f"{name}.fbx")
         self.part = self.avatar.parts["body"]
         self.island = islands(self.part)
         pick = lambda p: np.asarray(Image.open(work / "tex" / f"{name}_body_{p}.webp").convert("RGB").resize((SRC, SRC), Image.LANCZOS)).astype(np.float32) / 255
         self.color, self.normal, self.gloss = pick("color"), pick("normal"), pick("specular").max(-1)
-        for (x, y), (w, h) in ERASE.get(name, []):
+        for (x, y), (w, h) in [*ERASE.get(name, []), *erase]:
             y0, y1, x0, x1 = (int(v * SRC) for v in (y - 2 * h, y + 2 * h, x - 2 * w, x + 2 * w))
             yy, xx = np.mgrid[y0:y1, x0:x1] / SRC
             hole = (np.maximum(np.abs(xx - x) / w, np.abs(yy - y) / h) < 1).astype(np.float32)
@@ -129,6 +137,14 @@ def drawn(cloth, box, keep, skin):
         dark = step(soft, 0.20, 0.15)
         near = lambda m: gaussian_filter(light * m, 9) / (gaussian_filter(m, 9) + 1e-3)
         light = light * (1 + dark * (np.median(light[dark < 0.1]) / np.maximum(near(dark), 0.02) - 1)) if (dark < 0.1).any() else light
+    elif rule == "knit":
+        # A striped shirt: nothing of its colours stays, and light and dark come from how high its folds stand.
+        nx, ny = gaussian_filter(n[..., 0], 1.5) * 2 - 1, gaussian_filter(n[..., 1], 1.5) * 2 - 1
+        bend = np.fft.fft2(np.gradient(ny, axis=0) - np.gradient(nx, axis=1))
+        wave = (np.fft.fftfreq(light.shape[0])[:, None] ** 2 + np.fft.fftfreq(light.shape[1])[None] ** 2) * 4 * np.pi ** 2
+        wave[0, 0] = 1
+        high = np.real(np.fft.ifft2(-bend / wave))
+        return np.stack([np.clip(0.5 + 0.018 * (gaussian_filter(high, 2) - gaussian_filter(high, 45)), 0.36, 0.60), trim, trim], -1), np.concatenate([n[..., :2], 0 * light[..., None] + 0.25], -1)
     light = np.maximum(light, 0.012) ** (0.75 if np.median(light) < 0.2 else 1.0)
     middle = np.median(light)
     broad = gaussian_filter(light, 40, mode="nearest")
@@ -139,8 +155,8 @@ def drawn(cloth, box, keep, skin):
     return np.stack([np.clip(ratio * 0.5, 0, 1), trim, np.zeros_like(trim)], -1), np.concatenate([n[..., :2], g[..., None]], -1)
 
 
-def cut(outfit, cloths, sex, pieces, bones):
-    """The pieces as one mesh whose picture is laid out anew."""
+def cut(outfit, cloths, sex, pieces, bones, room=(BLANK, BLANK)):
+    """The pieces as one mesh whose picture is laid out anew. `room` is what stays free in the first corner."""
     rects, meshes = [], []
     for name, what in pieces:
         cloth = cloths[name]
@@ -161,7 +177,7 @@ def cut(outfit, cloths, sex, pieces, bones):
     order = sorted(range(len(rects)), key=lambda k: -(rects[k][4] - rects[k][3])[1])
 
     def lay(scale):
-        spots, x, y, high = {}, BLANK, 0, BLANK  # the first corner stays plain, for a tie
+        spots, x, y, high = {}, room[0], 0, room[1]
         for k in order:
             w, h = np.ceil((rects[k][4] - rects[k][3]) * scale).astype(int)
             if x + w > ATLAS: x, y, high = 0, y + high, 0
@@ -248,7 +264,7 @@ def closed(mesh, most=0.16):
     return {k: np.concatenate([v, np.array(faces if k == "index" else new[k])]) for k, v in mesh.items()}
 
 
-def ribbon(mesh, slots, bones, high, low, wide, knot):
+def ribbon(mesh, slots, sex, high, low, wide, knot):
     """A tie on a shirt that has none: the blade down the front, a knot over it, and the band that goes from the knot under the collar on both sides."""
     top = np.isin(mesh["kind"], [k for k, s in enumerate(slots) if s == "top"])
     front = top & (mesh["at"][:, 2] > 0) & (np.abs(mesh["at"][:, 0]) < 0.12)
@@ -281,12 +297,14 @@ def ribbon(mesh, slots, bones, high, low, wide, knot):
     ball = strip(mid, one([1, 0, 0], 7), one([0, 0, 1], 7), knot * (0.60 + 0.34 * tall) * np.array([0.90, 0.97, 1, 1, 1, 1, 0.95]), round_, 0.0045 * np.sqrt(1 - round_ ** 2) - 0.0055 * round_ ** 8)
     parts = [blade, ball]
     for side in (1, -1):
-        # Inside the collar and all the way round, so that no end shows from any side.
-        way = np.array([[0.006, high - 0.006, kz[2] - 0.002], [0.019, high + 0.000, 0.0335], [0.033, high + 0.008, 0.0225], [0.045, high + 0.018, 0.0095], [0.053, high + 0.030, -0.008], [0.058, high + 0.042, -0.030], [0.056, high + 0.050, -0.058],
-                        [0.040, high + 0.056, -0.084], [0.000, high + 0.058, -0.096]])
-        way[:, 0] *= side
+        # Between the leaf of the collar and its stand, all the way round, so that no end shows from any side.
+        t = np.linspace(1, 0, 15)
+        fold, leaf = sew.round_neck(sex, True, t)
+        way = fold * 0.62 + leaf * 0.38
+        way = np.concatenate([[[0.006, high - 0.010, kz[2] - 0.002]], way])
+        way[:, 0] = np.abs(way[:, 0]) * side
         along = unit(np.gradient(way, axis=0))
-        out = unit(np.stack([way[:, 0], 0 * way[:, 0] + 0.012, way[:, 2] + 0.045], 1))
+        out = unit(np.stack([way[:, 0], 0 * way[:, 0] + 0.012, way[:, 2] - way[-1, 2] - 0.05], 1))
         out = unit(out - along * (out * along).sum(1, keepdims=True))
         across = np.cross(out, along)
         parts.append(strip(way, across, out, np.full(len(way), 0.0085), np.array([-1, -0.8, 0.8, 1.0]), [-0.002, 0.0, 0.0, -0.002]))
@@ -302,13 +320,106 @@ def ribbon(mesh, slots, bones, high, low, wide, knot):
 
 
 # How much of the belly of the man who lent the shirt is taken in again. Whoever has one of his own gets it from belly in game/place/people/build.gd.
-SLIM = {"m_uniform": 1.0, "m_guard": 0.55}
+SLIM = {"m_guard": 0.55, "m_formal": 0.9, "m_polo": 0.75}
 
 
 def slimmer(at, much):
     y = at[:, 1]
-    a = much * step(y, 0.89, 1.01) * (1 - step(y, 1.20, 1.36)) * (1 - step(np.abs(at[:, 0]), 0.195, 0.225))
+    a = much * step(y, 0.86, 1.01) * (1 - step(y, 1.20, 1.36)) * (1 - step(np.abs(at[:, 0]), 0.195, 0.225))
     return at * np.stack([1 - 0.095 * a, np.ones(len(at)), 1 - 0.145 * a], 1)
+
+
+def thinner(at, line, much):
+    """Draws a limb in toward a line of joints. `much` is how thick it stays at each of them."""
+    a, b = line[:-1], line[1:]
+    way = b - a
+    t = np.clip(np.einsum("nkc,kc->nk", at[:, None] - a, way) / (way ** 2).sum(1), 0, 1)
+    on = a + t[..., None] * way
+    k = np.linalg.norm(at[:, None] - on, axis=2).argmin(1)
+    r = np.arange(len(at))
+    share = np.asarray(much)[k] * (1 - t[r, k]) + np.asarray(much)[k + 1] * t[r, k]
+    return on[r, k] + (at[r] - on[r, k]) * share[:, None]
+
+
+def school(name, mesh, slots, bones, joint):
+    """The body of a pupil inside the uniform: thin arms, legs that fill no trousers, and nothing that shows through."""
+    slot = np.array([SLOTS.index(k) for k in slots])[mesh["kind"]]
+    is_ = lambda *names: np.isin(slot, [SLOTS.index(k) for k in names])
+    at = mesh["at"]
+    for side, s in (("L", 1), ("R", -1)):
+        own = at[:, 0] * s > 0
+        arm = np.array([joint(f"{side} {b}") for b in ("UpperArm", "Forearm", "Hand")])
+        m = is_("skin") & (at[:, 0] * s > 0.20)
+        at[m] = thinner(at[m], arm, (0.84, 0.88, 1.0))
+        leg = np.array([joint(f"{side} {b}") for b in ("Thigh", "Calf", "Foot")])
+        if name[0] == "m":
+            m = is_("legs") & own
+            at[m] = thinner(at[m], leg, (0.95, 0.88, 0.90))
+    if name == "m_polo":
+        under = is_("legs") * step(at[:, 1], 0.86, 0.93)
+        at[:, [0, 2]] *= (1 - 0.07 * under)[:, None]
+    if name[0] == "f":
+        # The bottom of the shirt is in the skirt.
+        at = sew.tucked(at, is_("top"), sew.waist())
+        # What a pilot carries on the chest leaves no edge behind.
+        much = is_("top") * step(at[:, 2], -0.03, 0.02) * step(np.abs(at[:, 0]), 0.022, 0.035) * step(np.abs(at[:, 0]), 0.165, 0.145) * step(at[:, 1], 1.07, 1.12) * step(at[:, 1], 1.345, 1.31)
+        mesh = shape.relax(dict(mesh, at=at), much, 40)
+        # Of the legs only what the shorts leave free is needed.
+        legs = is_("skin") & (np.abs(at[:, 0]) < 0.25) & (at[:, 1] < 1.1)
+        # In a stride the insides of the thighs would come through the skirt.
+        near = legs * step(np.abs(at[:, 0]), 0.075, 0.030) * step(at[:, 1], 0.50, 0.63)
+        mesh["at"][:, 0] += np.sign(at[:, 0]) * 0.014 * near
+        mesh = joined(dict(mesh, edge=np.full(len(at), 0.08)), slots, "legs", [sew.shorts(mesh, legs)])
+        legs = np.r_[legs, np.zeros(len(mesh["at"]) - len(legs), bool)]
+        mesh["index"] = mesh["index"][~(legs[mesh["index"]].all(1) & (mesh["at"][mesh["index"]][..., 1].min(1) > 0.70))]
+        mesh.pop("edge")
+    return mesh
+
+
+def joined(mesh, slots, slot, parts):
+    """Puts sewn parts on a mesh, each as a piece of its own."""
+    for one in parts:
+        slots.append(slot)
+        one = dict(one, index=one["index"] + len(mesh["at"]), kind=np.full(len(one["at"]), len(slots) - 1))
+        mesh = {k: np.concatenate([v, one[k]]) for k, v in mesh.items()}
+    return mesh
+
+
+def sewn(name, mesh, slots, joint):
+    """Collar and cuffs, on a shirt that is ready for them."""
+    slot = np.array([SLOTS.index(k) for k in slots])[mesh["kind"]]
+    top = slot == SLOTS.index("top")
+    polo = name.endswith("polo")
+    parts = []
+    if name == "m_formal":
+        # The same shirt as the polo, tucked in: below the belt it is in the trousers.
+        waist = max(sew.loops(mesh, slot == SLOTS.index("legs")), key=lambda loop: loop[:, 1].mean())
+        mesh["at"] = sew.tucked(mesh["at"], top, waist)
+        mesh["index"] = mesh["index"][~(top[mesh["index"]].all(1) & (mesh["at"][mesh["index"]][..., 1].max(1) < waist[:, 1].min() - 0.03))]
+    # The rim of the neck goes under the collar. What turns over on the way would be a dark spot in the opening.
+    i, was = mesh["index"], mesh["at"].copy()
+    neck = max(sew.loops(mesh, top), key=lambda loop: loop[:, 1].mean())
+    mesh["at"][top] = sew.sunk(mesh["at"][top], name[0], not polo, neck)
+    faces = [np.cross(at[i[:, 1]] - at[i[:, 0]], at[i[:, 2]] - at[i[:, 0]]) for at in (was, mesh["at"])]
+    mesh["index"] = i[(faces[0] * faces[1]).sum(1) > 0]
+    for loop in sew.loops(mesh, top):
+        middle = loop.mean(0)
+        if np.abs(middle[0]) > 0.2:
+            side = "L" if middle[0] > 0 else "R"
+            parts.append(sew.cuff(mesh, top, loop, unit(joint(f"{side} UpperArm") - joint(f"{side} Forearm")), room=0.003 if polo else 0.0008, deep=0.012 if name[0] == "m" else 0.005))
+    parts.append(sew.collar(mesh, top, name[0], not polo))
+    return joined(mesh, slots, "rib" if polo else "top", parts)
+
+
+def on_skirt(mesh, on, y):
+    """Where the wrap ends in front at that height."""
+    p = mesh["at"][on & (mesh["at"][:, 2] > 0)]
+    x = sew.WRAP - 0.018
+    return np.array([x, y, float(LinearNDInterpolator(p[:, :2], p[:, 2])(x, y))])
+
+
+# The middle of the emblem, on the left of the chest: across and high.
+BADGE = {"m_polo": (0.088, 1.340), "f_polo": (0.076, 1.285)}
 
 
 REST = {}
@@ -346,13 +457,18 @@ def main():
     for s, a in base.items(): REST[s] = a.bind[a.at["Pelvis"], :3, 3]
     for name in sys.argv[3:] or OUTFITS:
         sex, pieces = OUTFITS[name]
-        cloths = {a: Cloth(work, a) for a in {a for a, _ in pieces}}
+        cloths = {a: Cloth(work, a, SHUT.get((name, a), ())) for a in {a for a, _ in pieces}}
         bones = base[sex].names
-        mesh, slots, tone, relief = cut(name, cloths, sex, pieces, bones)
+        pupil = name.endswith(("polo", "formal"))
+        room = (1100, 520 + BLANK) if pupil and sex == "f" else (BLANK, BLANK)
+        mesh, slots, tone, relief = cut(name, cloths, sex, pieces, bones, room)
         mesh = closed(mesh)
         if name in SLIM: mesh["at"] = slimmer(mesh["at"], SLIM[name])
-        if name == "f_uniform":
-            tie = ribbon(mesh, slots, bones, 1.438, 1.09, 0.031, 0.019)
+        if pupil:
+            joint = lambda b: base[sex].bind[base[sex].at[b], :3, 3]
+            mesh = school(name, mesh, slots, bones, joint)
+        if name.endswith("formal"):
+            tie = ribbon(mesh, slots, sex, *((1.492, 1.075, 0.032, 0.020) if sex == "m" else (1.424, 1.09, 0.029, 0.018)))
             tie["uv"] = (tie["uv"] * 0.6 + 0.2) * BLANK / ATLAS
             tie["index"] = tie["index"] + len(mesh["at"])
             tie["kind"] = np.full(len(tie["at"]), len(slots))
@@ -362,22 +478,35 @@ def main():
         tree = cKDTree(mesh["at"][~hands])
         coarse = lambda mid: tree.query(mid)[0] < 0.05
         mesh = shape.finer(mesh, 0.034, coarse)
+        # Both sides of a seam go with the same bones, or light shines through it.
+        first, w = shape.welded(mesh["at"])
+        mesh["bones"], mesh["weights"] = mesh["bones"][first][w], mesh["weights"][first][w]
+        mesh["edge"] = np.minimum(rims(mesh), 0.08)
+        if pupil:
+            tone[BLANK // 2:BLANK, :BLANK // 2] = [0.36, 0, 0]
+            mesh = sewn(name, mesh, slots, joint)
+            if sex == "f":
+                w, h = room[0], room[1] - BLANK
+                tone[BLANK:BLANK + h, :w], relief[BLANK:BLANK + h, :w] = sew.skirt_drawn(w, h)
+                mesh = joined(mesh, slots, "legs", [sew.skirt(bones, np.array([1, BLANK + 1, w - 2, h - 2]) / ATLAS)])
+                on = mesh["kind"] == len(slots) - 1
+                mesh = joined(mesh, slots, "legs", [sew.button(mesh, on, on_skirt(mesh, on, y), 0.0085, np.array([0.25, 0.75]) * BLANK / ATLAS) for y in (1.042, 0.955)])
         slot = np.array([SLOTS.index(slots[k]) for k in mesh["kind"]])
         at = mesh["at"]
         n = normals(at, mesh["index"])
         # A tie is flat and lies on the shirt. It takes the shirt's own direction, or a belly would push its two edges apart.
-        tie = np.isin(mesh["kind"], [k for k in range(len(slots)) if slots[k] == "trim"]) if name in ("m_uniform", "m_guard", "f_uniform") else np.zeros(len(at), bool)
+        tie = np.isin(mesh["kind"], [k for k in range(len(slots)) if slots[k] == "trim"]) if name.endswith(("guard", "formal")) else np.zeros(len(at), bool)
         if tie.any():
             on = np.flatnonzero((slot == SLOTS.index("top")) & (at[:, 2] > 0))
             d, i = cKDTree(at[on]).query(at[tie], 24)
             n[tie] = unit(0.35 * n[tie] + 0.65 * unit((n[on][i] / (d[..., None] + 0.01)).sum(1)))
         sky = open_sky(at, n, [(at, mesh["index"])], reach=0.20, cell=0.005, bias=0.007)
-        edge = np.clip(rims(mesh) / 0.08, 0, 1)
         heavy = belly(at, sex, slot)
         if tie.any(): heavy[tie] = heavy[on][i].max(1)
-        color = np.stack([sky, edge, slot / 10, heavy], 1)
-        size = save(art / f"{name}.cast.bin", {"kind": "outfit", "sex": sex}, at, n, mesh["uv"], mesh["index"], mesh["bones"], mesh["weights"], bones, color, uv2=metres(mesh, len(slots)), lods=coarser(at, mesh["index"], (0.45, 0.18, 0.06), 1.8))
-        Image.fromarray((tone * 255).round().astype(np.uint8)).save(art / f"{name}.webp.bin", "WEBP", quality=82, method=6)
+        color = np.stack([sky, mesh["edge"] / 0.08, slot / 10, heavy], 1)
+        facts = {"kind": "outfit", "sex": sex} | ({"badge": BADGE[name]} if name in BADGE else {})
+        size = save(art / f"{name}.cast.bin", facts, at, n, mesh["uv"], mesh["index"], mesh["bones"], mesh["weights"], bones, color, uv2=metres(mesh, len(slots)), lods=coarser(at, mesh["index"], (0.45, 0.18, 0.06), 1.8))
+        Image.fromarray((tone * 255).round().astype(np.uint8)).save(art / f"{name}.webp.bin", "WEBP", quality=91 if pupil else 82, method=6)
         # The weave comes from elsewhere, so folds and seams are content with half the size and a quarter of the memory.
         Image.fromarray((relief * 255).round().astype(np.uint8)).resize((ATLAS // 2, ATLAS // 2), Image.LANCZOS).save(art / f"{name}_relief.webp.bin", "WEBP", quality=88, method=6)
         print(name, len(at), "points", len(mesh["index"]), "faces", size // 1024, "KB", [(art / f"{name}{e}.webp.bin").stat().st_size // 1024 for e in ("", "_relief")], flush=True)

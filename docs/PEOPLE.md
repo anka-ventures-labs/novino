@@ -15,7 +15,7 @@ This page explains how the twenty people of the cast are made, how the game puts
 | `mannequin` | Simple limbs, so that a tree without any assets can still fight |
 
 A figure of the cast has the same bones as the plain walker, with the same names, facing +Z, unscaled, feet at the origin. It carries five more under the head, for two lids, two eyes
-and the jaw. The player's bones also rest in the same places. The other nineteen have a build of their own, so their joints lie a little elsewhere (see "Builds").
+and the jaw. Everybody has a build of their own, so their joints lie a little elsewhere (see "Builds").
 
 | File | What it does |
 | --- | --- |
@@ -96,20 +96,37 @@ street behind it. [Here](pictures/people/mouths.jpg) it is by day and by night.
 breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are. `belly` is in metres. To change somebody, change their numbers. Nothing has to be built again.
 
 - No bone is scaled. Joints move, and the skin of clothes, neck and hair is bound to them through a stretch. Hands, shoes and head keep their size, so grips and soles still fit.
-- The player keeps the plain body, because the camera, the scooter and the fights were set for it.
+- The bodies of the avatars are those of men and women of about thirty. Pupils are therefore narrower in shoulders and chest, with thinner arms and necks and no belly.
+- The player keeps the plain lengths of legs, back and arms, because the camera, the scooter and the fights were set for them. Only breadth and depth differ.
 - All builds of one sex share the fight clips of its plain body. `motion_scale` sets their hips as high as their legs are long, and `footwork.gd` aims a blow at the height of whoever takes it, see [MOTION.md](MOTION.md#fighters). Teaching the clips anew would take 355 ms and 10 MB a build.
 - After a change, run `test_actor.gd` with and without `-- --fight`. `-- --rig nam` (or several ids) walks, climbs and sits with these people only. Without it all twenty are
   measured; `-- --part 1/4` to `4/4` split that into parts of less than a minute.
 
+## The uniform of the school
+
+[Here](pictures/people/uniform.jpg) it is. It follows photographs of the school, by eye. No picture and no logo of the school is in the repository.
+
+| Outfit | What it is | Garments |
+| --- | --- | --- |
+| `uniform` | A navy polo with ribbed collar and cuffs, each with a thin white line, and a small emblem of our own on the left of the chest: an open book in a ring. Boys wear it over beige khaki trousers, girls tucked into a beige khaki skirt with a wrap and two buttons. White canvas shoes | `m_polo`, `f_polo` |
+| `formal` | A white shirt with short sleeves and a navy tie, tucked into the same trousers or skirt | `m_formal`, `f_formal` |
+
+- Everybody at school wears `uniform` unless the cast says otherwise. The player cannot choose `formal`. A picture of a cutscene asks for it with `"wears": {"linh": "formal"}` in
+  `staging.json`, and the next picture has the usual clothes again. The last photograph of the epilogue does that.
+- `tools/people/sew.py` makes what no avatar has: collar, cuffs, skirt, the shorts under it, and buttons. The skirt goes with both thighs, so it opens in a stride and lies on the lap of
+  somebody who sits. The shorts are of the same cloth, and the upper legs under them are cut away.
+- Colours are in `OUTFITS` of `wardrobe.gd`, the emblem is drawn by `cloth.gdshader`, and its place comes with the garment (`BADGE` in `dress.py`).
+
 ## Where they come from
 
-Heads, clothes, hands and shoes start from 25 adults of the Microsoft Rocketbox Avatar Library (MIT). The shapes of the face come from the `_facial` files of two of them.
+Heads, clothes, hands and shoes start from about thirty adults of the Microsoft Rocketbox Avatar Library (MIT). The shapes of the face come from the `_facial` files of two of them.
 `game/assets/cast/CREDITS.md` has the licence and the exact revision. The method
 was first written for *Veil* and *Atum World*, which belong to the same owner. No asset of theirs is used.
 
 1. `tools/people/faces.py` mixes two heads into one and reshapes it by numbers for width, jaw, nose, lids and so on. It then paints one picture and one relief for it.
 2. `tools/people/hair.py` lays strips of strands on the skull, along a direction that each style describes, and adds clipped sides, lashes and brows.
 3. `tools/people/dress.py` cuts garments out of several avatars, joins them into one mesh with one picture, removes badges and old colours, and marks which part is shirt, tie, belt or sole.
+   `tools/people/sew.py` adds collars, cuffs and the skirt of the school uniform.
 4. `tools/people/weave.py` draws the thirteen weaves.
 5. `tools/people/moods.py` makes the seventeen shapes of the face. `faces.py` calls it. All heads of one sex share the points of one skull, so what fits one fits all.
 
@@ -126,7 +143,7 @@ python3 tools/people/fetch.py $work                     # downloads the avatars 
 python3 tools/people/weave.py $art
 python3 tools/people/hair.py $work $art strands         # the picture of the strands
 python3 tools/people/dress.py $work $art rig            # both skeletons
-python3 tools/people/dress.py $work $art                # all outfits. Name one to build only that: f_uniform
+python3 tools/people/dress.py $work $art                # all outfits. Name one to build only that: f_polo
 python3 tools/people/faces.py $work $art linh           # one head
 python3 tools/people/hair.py $work $art linh            # always after the head and the outfit, because hair lies on both
 ```
@@ -143,6 +160,8 @@ To change somebody, edit their line in `PEOPLE` (`faces.py`) or their style in `
 ```sh
 sh tools/mac.sh draw OUT tests/look_people.gd -- --public --ids linh --shots near,face,side,full --at day,night
 ```
+
+`--ids linh:formal` puts another outfit on. `tests/look_rider.gd` draws riders, with Nam and with Linh behind the player.
 
 `--moods all` draws the nine moods instead, and `--talk 16` adds sixteen pictures of somebody who speaks. `tests/look_people_town.gd` draws people in the town, by day and by night.
 
@@ -299,7 +318,8 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 - From less than about half a metre, the strips that hair is made of can be told apart. The side of `khanh` shows pale flecks where wide short strips catch the sun, and a few strands of
   `co_lan` and `trang` lie across the top of the ear.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
-- The girls' tie lies over the collar like a ribbon.
+- The skirt follows the legs and does not swing. When somebody sits astride, its front hem stands a few centimetres off the thigh.
+- The boys' polo follows the hips. In a high kick its hem goes up with the thigh and does not fold.
 - All twenty people pass `test_actor.gd` with their feet, on stairs and slopes too. What is still not perfect at other speeds than those of the test is written down in `docs/MOTION.md`.
 - Pictures are kept uncompressed on the graphics card, because an exported Godot cannot compress them.
 - Faces can be read at night away from lamps, because the shaders add a faint light at the lens (`LENS_LIGHT` in `light.gdshaderinc`). It is flat, and no substitute for real light there.

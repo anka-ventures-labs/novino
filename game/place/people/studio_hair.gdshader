@@ -7,6 +7,8 @@ render_mode cull_disabled, alpha_to_coverage;
 #include "light.gdshaderinc"
 uniform vec3 gain = vec3(1.0);	// farther off fewer hairs are drawn: how much wider each is then
 uniform float loose = 0.0;	// how far the ends move in the wind, for the lengths that hang
+uniform float covered = 0.0;	// under a helmet, whose shell is the upper half of a ball of one metre in the space of `shell`
+uniform mat4 shell;
 varying vec4 room;
 varying float roof;
 varying float cover;
@@ -16,6 +18,12 @@ varying float unlike;	// how much hairs differ in what they throw back: far away
 void vertex() {
 	float fall = loose * UV.y * UV.y;
 	if (fall > 0.0001) VERTEX += (inverse(MODEL_MATRIX) * vec4(1.0, 0.0, 0.4, 0.0)).xyz * 0.006 * sin(TIME * 1.7 + VERTEX.y * 9.0 + UV2.y * 0.7) * fall;
+	if (covered > 0.5) {
+		// It presses the hair flat, and lets it out again below the rim.
+		vec3 q = (shell * vec4(VERTEX, 1.0)).xyz;
+		float most = 0.9 + 3.0 * max(-q.y - 0.08, 0.0);
+		VERTEX = (inverse(shell) * vec4(q * most / max(length(q), most), 1.0)).xyz;
+	}
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 eye = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz : INV_VIEW_MATRIX[3].xyz - place;
 	vec3 along = normalize((MODEL_MATRIX * vec4(TANGENT, 0.0)).xyz);
