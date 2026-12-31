@@ -29,6 +29,11 @@ func _init(fighter) -> void:
 func _ready() -> void:
 	feet = Feet.new(get_skeleton())
 	wrists = Wrists.new(get_skeleton())
+	# What a clip does with its feet is found out now and not at the first step of a fight. The same bodies share it.
+	for clip in who.player.get_animation_list():
+		var film: Animation = who.player.get_animation(clip)
+		if clip in ["Walk", "Run"]: Feet.gait(film, get_skeleton())
+		elif who.player.has_animation(clip + "_walk"): Feet.standing(film, get_skeleton())
 
 
 ## Once each physics tick, after everybody was moved. Between two of them the body does not move, so a drawn frame cannot say how fast it is.
