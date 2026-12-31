@@ -20,6 +20,8 @@ const DROP := 0.24
 const STEP_MOST := 0.55
 ## Two heights under one shoe that differ by more than this are an edge, and by less a slope.
 const EDGE := 0.055
+## Metres a second that a foot comes down at most in a walk.
+const DOWN := 2.6
 
 static var _soles := {}
 static var _gaits := {}
@@ -50,6 +52,12 @@ class Leg:
 	var side := 1.0
 	## From the ankle to the heel, the ball and the outside of the ball, and from the toe joint to the tip, on the ground and as at rest.
 	var points: Array[Vector3] = []
+	## The real sole, read from the drawn shoe: the points that can touch a floor however the shoe is tilted, as ankle and toe joint see them, and lowest
+	## places on a grid under it for a floor with an edge in it.
+	var sole_foot := PackedVector3Array()
+	var sole_toes := PackedVector3Array()
+	var grid_foot := PackedVector3Array()
+	var grid_toes := PackedVector3Array()
 	var tip := Vector3.ZERO
 	var joint := Vector3.ZERO
 	var rests := []
@@ -59,6 +67,13 @@ class Leg:
 	var down := false
 	var on := 0
 	var anchor := Vector3.INF
+	## Which point of the real sole that is, or -1, and where all of them were in the last picture and how high over the ground.
+	var holds := -1
+	var prints := PackedVector3Array()
+	var airs := PackedFloat32Array()
+	var last := Vector3.INF
+	## How far the toes have gone flat on the ground, from 0 to 1.
+	var spread := 0.0
 	## The way the shoe points in the world while it is down.
 	var yaw := 0.0
 	## From where the clip has the ankle to where it is, level, and how far the shoe is turned from the clip.
@@ -66,6 +81,8 @@ class Leg:
 	var turn := 0.0
 	## Height of the sole over the ground.
 	var gap := 0.0
+	## How far through its swing the clip was when this foot left the ground. The first step of a walk begins in the middle of one.
+	var began := 0.0
 	var falls := 0.0
 	var over := 0.0
 	var ease_y := 0.0
@@ -78,6 +95,7 @@ class Leg:
 	var left_ground := 0.0
 	var land := Vector3.INF
 	var shift := 0.0
+	var aside := Vector3.ZERO
 	## What was worked out this frame.
 	var ankle := Vector3.ZERO
 	var sole := []
@@ -104,6 +122,17 @@ func _init(on: Skeleton3D) -> void:
 		var low: float = under.low
 		leg.points.assign([Vector3(ankle.x, low, under.heel) - ankle, Vector3(toes.x, low, toes.z) - ankle])
 		leg.tip = Vector3(toes.x, low, under.tip) - toes
+		if under.has(side):
+			leg.sole_foot = under[side][0]
+			leg.sole_toes = under[side][1]
+			leg.grid_foot = under[side][2]
+			leg.grid_toes = under[side][3]
+		else:
+			for x: float in [-0.04, 0.04]:
+				for share: float in [0.0, 0.33, 0.67, 1.0]: leg.grid_foot.append(leg.points[0].lerp(leg.points[1], share) + Vector3(x, 0, 0))
+				for share: float in [0.4, 1.0]: leg.grid_toes.append(leg.tip * Vector3(1, 1, share) + Vector3(x, 0, 0))
+			leg.sole_foot = leg.grid_foot
+			leg.sole_toes = leg.grid_toes
 		legs.append(leg)
 
 
@@ -124,6 +153,12 @@ static func _sole_of(on: Skeleton3D) -> Dictionary:
 static func _scan(who: MeshInstance3D, on: Skeleton3D) -> Dictionary:
 	var box := AABB()
 	var any := false
+	# Every shoe as its two bones see it at rest: bone -> points, and triangles that lie wholly on one of them.
+	var shoes := {}
+	var faces := {}
+	for bone in ["LeftFoot", "LeftToes", "RightFoot", "RightToes"]:
+		shoes[bone] = PackedVector3Array()
+		faces[bone] = PackedVector3Array()
 	for s in who.mesh.get_surface_count():
 		var arrays := who.mesh.surface_get_arrays(s)
 		var places: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -138,16 +173,80 @@ static func _scan(who: MeshInstance3D, on: Skeleton3D) -> Dictionary:
 		for i in who.skin.get_bind_count():
 			var bone := who.skin.get_bind_bone(i)
 			if bone < 0: bone = on.find_bone(who.skin.get_bind_name(i))
-			if bone >= 0 and on.get_bone_name(bone) in ["LeftFoot", "LeftToes"]: binds[i] = on.get_bone_global_rest(bone) * who.skin.get_bind_pose(i)
+			if bone >= 0 and shoes.has(on.get_bone_name(bone)): binds[i] = [on.get_bone_name(bone), on.get_bone_global_rest(bone) * who.skin.get_bind_pose(i), on.get_bone_global_rest(bone).origin]
+		# Which bone has most of a point, and where that is.
+		var whose := {}
 		for v in places.size():
 			if parts and roundi(parts[v].b * 10.0) not in [2, 7]: continue
-			for k in range(v * each, v * each + each):
-				if weights[k] < 0.5 or not binds.has(bones[k]): continue
-				var at: Vector3 = binds[bones[k]] * places[v]
-				box = box.expand(at) if any else AABB(at, Vector3.ZERO)
-				any = true
+			var best := v * each
+			for k in range(v * each + 1, v * each + each): if weights[k] > weights[best]: best = k
+			if not binds.has(bones[best]): continue
+			var bind: Array = binds[bones[best]]
+			var at: Vector3 = bind[1] * places[v]
+			whose[v] = [bind[0], at - bind[2]]
+			if at.y < 0.06: shoes[bind[0]].append(at - bind[2])
+			if weights[best] < 0.5 or not bind[0].begins_with("Left"): continue
+			box = box.expand(at) if any else AABB(at, Vector3.ZERO)
+			any = true
+		if arrays[Mesh.ARRAY_INDEX] == null: continue
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for t in range(0, index.size(), 3):
+			if not (whose.has(index[t]) and whose.has(index[t + 1]) and whose.has(index[t + 2])): continue
+			var a: Array = whose[index[t]]
+			if whose[index[t + 1]][0] == a[0] and whose[index[t + 2]][0] == a[0]: faces[a[0]].append_array([a[1], whose[index[t + 1]][1], whose[index[t + 2]][1]])
 	if not any or box.size.z < 0.12: return {}
-	return {"low": box.position.y, "heel": box.position.z + 0.003, "tip": box.end.z - 0.006}
+	var out := {"low": box.position.y, "heel": box.position.z + 0.003, "tip": box.end.z - 0.006}
+	for side in ["Left", "Right"]:
+		var row := []
+		for part in ["Foot", "Toes"]: row.append(_touches(shoes[side + part]))
+		for part in ["Foot", "Toes"]: row.append(_under(faces[side + part], row[0 if part == "Foot" else 1]))
+		if not row[0].is_empty() and not row[1].is_empty(): out[side] = row
+	return out
+
+
+# The few points of a shoe that a level floor can meet when the shoe is pitched or tipped by up to 60 degrees any way.
+static func _touches(of: PackedVector3Array) -> PackedVector3Array:
+	var best := {}
+	for tilt: float in [0.0, 5.0, 14.0, 32.0, 60.0]:
+		for turn in (1 if tilt == 0.0 else 10):
+			var down := Basis(Vector3.UP, turn * TAU / 10.0) * Vector3(sin(deg_to_rad(tilt)), -cos(deg_to_rad(tilt)), 0.0)
+			var most := -INF
+			var which := -1
+			for i in of.size():
+				var far := down.dot(of[i])
+				if far > most:
+					most = far
+					which = i
+			if which >= 0: best[of[which]] = true
+	return PackedVector3Array(best.keys())
+
+
+# How low a shoe is at places 1.6 cm apart along it and at a quarter, half and three quarters of its breadth, arch and all. An edge can lie under any of them.
+static func _under(faces: PackedVector3Array, rim: PackedVector3Array) -> PackedVector3Array:
+	var out := PackedVector3Array(rim)
+	if faces.is_empty(): return out
+	var box := AABB(faces[0], Vector3.ZERO)
+	for p in faces: box = box.expand(p)
+	var long := maxi(2, ceili(box.size.z / 0.016))
+	var lows := {}
+	for t in range(0, faces.size(), 3):
+		var a := Vector2(faces[t].x, faces[t].z)
+		var b := Vector2(faces[t + 1].x, faces[t + 1].z) - a
+		var c := Vector2(faces[t + 2].x, faces[t + 2].z) - a
+		var area := b.cross(c)
+		if absf(area) < 1e-9: continue
+		var from := ceili((a.y + minf(0.0, minf(b.y, c.y)) - box.position.z) / box.size.z * long)
+		var to := floori((a.y + maxf(0.0, maxf(b.y, c.y)) - box.position.z) / box.size.z * long)
+		for n in range(from, to + 1):
+			for lane in 3:
+				var p := Vector2(box.position.x + box.size.x * (0.25 + 0.25 * lane), box.position.z + box.size.z * n / long) - a
+				var u := p.cross(c) / area
+				var v := b.cross(p) / area
+				if u < -0.001 or v < -0.001 or u + v > 1.001: continue
+				var y := faces[t].y * (1.0 - u - v) + faces[t + 1].y * u + faces[t + 2].y * v
+				if not lows.has([n, lane]) or lows[[n, lane]].y > y: lows[[n, lane]] = Vector3(p.x + a.x, y, p.y + a.y)
+	for p: Vector3 in lows.values(): out.append(p)
+	return out
 
 
 ## Forgets where the shoes stood: after a jump in place, a car, a chair.
@@ -162,11 +261,16 @@ func reset() -> void:
 		leg.offset = Vector3.ZERO
 		leg.turn = 0.0
 		leg.ease_y = 0.0
-		leg.shift = 0.0
+		_aside(leg, Vector3.ZERO, 0.0)
 		leg.gap = 0.0
 		leg.falls = 0.0
 		leg.lifts = 0.0
 		leg.over = 0.0
+		leg.began = 0.0
+		leg.holds = -1
+		leg.prints.clear()
+		leg.last = Vector3.INF
+		leg.spread = 0.0
 
 
 # --- what a walk does
@@ -295,6 +399,7 @@ func step(dt: float, at: Transform3D, floor_at := Callable(), velocity := Vector
 			leg.ankle = Vector3(how.stand[i].x, foot.origin.y if how.stand[i].y < 0.0 else how.stand[i].y, how.stand[i].z)
 		worlds.append([(to_world.basis * foot.basis).orthonormalized() * leg.rests[2], (to_world.basis * toe.basis).orthonormalized() * leg.rests[3]])
 	var shows := []
+	var hangs := false
 	var lowest := INF
 	for i in 2:
 		var leg := legs[i]
@@ -311,23 +416,29 @@ func step(dt: float, at: Transform3D, floor_at := Callable(), velocity := Vector
 			leg.offset = Vector3.ZERO
 			leg.turn = 0.0
 			leg.gap = low
-			shows.append([goal, turned, worlds[i][1], false])
+			leg.holds = -1
+			leg.prints.clear()
+			leg.last = goal
+			hangs = true
+			shows.append([goal, turned, worlds[i][1]])
 			continue
 		var flat := _flat(leg, goal, turned, floor_at, at.origin.y)
 		turned = flat * turned
-		if walks: _walk(leg, dt, at, to_world, goal, turned, low, floor_at, velocity, walks.legs[i], how, stretch, way)
+		if walks: _walk(leg, legs[1 - i], dt, at, to_world, goal, turned, low, floor_at, velocity, walks.legs[i], how, stretch, way)
 		else: _stand(leg, legs[1 - i], dt, goal, turned, low, at, floor_at, velocity)
 		shows.append(_place(leg, dt, goal, turned, flat * (worlds[i][1] as Basis), low, at, floor_at, how.phase if walks else -1.0, walks.legs[i] if walks else {}))
 	var deep := clampf(-lowest, 0.0, sunk_most)
 	sunk = deep if fresh else sunk + (deep - sunk) * (1.0 - exp(-(9.0 if deep > sunk else 0.8) * dt))
 	# The hips come down for whichever leg would be too short, and go up again slowly.
 	var need := 0.0
-	for i in 2:
-		if not shows[i][3]: continue
+	for i in (0 if hangs else 2):
+		# They begin to before that foot is down, or they would fall by half a stair in one picture.
+		var share := 1.0 if legs[i].down else maxf(1.0 - smoothstep(0.02, 0.16, legs[i].gap), smoothstep(0.55, 0.95, carries(walks.legs[i], how.phase)) if walks else 0.0)
+		if share <= 0.0: continue
 		var from := to_world * rig.get_bone_global_pose(legs[i].hip).origin + Vector3.UP * (_lag + sunk)
 		var d: Vector3 = from - shows[i][0]
 		var reach := (legs[i].upper + legs[i].lower) * STRAIGHT
-		need = maxf(need, d.y - sqrt(maxf(0.0, reach * reach - d.x * d.x - d.z * d.z)))
+		need = maxf(need, share * (d.y - sqrt(maxf(0.0, reach * reach - d.x * d.x - d.z * d.z))))
 	drop = clampf(need, maxf(0.0, drop - dt * 0.9), drop_most) if not fresh else clampf(need, 0.0, drop_most)
 	var moved := to_rig.basis * Vector3.UP * (_lag + sunk - drop)
 	var parent := rig.get_bone_parent(hips)
@@ -354,15 +465,18 @@ static func _yaw(of: Basis) -> float: return atan2(of.z.x, of.z.z)
 
 
 # While a walk carries a foot, that foot is held where it came down.
-func _walk(leg: Leg, dt: float, at: Transform3D, to_world: Transform3D, goal: Vector3, turned: Basis, low: float, floor_at: Callable, velocity: Vector3, row: Dictionary, how: Dictionary, stretch: float, way: Basis) -> void:
+func _walk(leg: Leg, other: Leg, dt: float, at: Transform3D, to_world: Transform3D, goal: Vector3, turned: Basis, low: float, floor_at: Callable, velocity: Vector3, row: Dictionary, how: Dictionary, stretch: float, way: Basis) -> void:
 	var swing := carries(row, how.phase)
 	leg.going = -1.0
+	leg.aside = Vector3.ZERO
+	# On stairs a foot may have to look for its place a moment longer. Whoever walks waits for it on the other one.
+	if leg.down and swing >= 0.0 and swing < 0.13 and not other.down and row.to - row.from > 0.5: swing = -1.0
 	# It has come down as soon as it touches, even if the clip would carry it a little farther.
 	# Half a shoe on a stair is no stand: such a foot stays up for a moment more and goes to where all of it has room.
-	var late := swing < 0.0 and not leg.down and low < 0.05 and fposmod(how.phase - row.from, 1.0) < 0.12 and not _level(leg, goal, turned, floor_at, at.origin.y)
+	var late := swing < 0.0 and not leg.down and low < 0.05 and fposmod(how.phase - row.from, 1.0) < 0.35 and not _level(leg, goal, turned, floor_at, at.origin.y)
 	# A foot that was still in the air when the walk began has to come down first.
 	if swing < 0.0 and not late and (leg.down or low < 0.05 and leg.gap < 0.03) or swing > 0.82 and (leg.down or leg.gap + leg.falls < 0.010 and _level(leg, goal, turned, floor_at, at.origin.y)):
-		if not leg.down: _set_down(leg, goal, turned)
+		if not leg.down: _set_down(leg, turned)
 		_hold(leg, goal, turned)
 		return
 	if leg.down:
@@ -370,6 +484,7 @@ func _walk(leg: Leg, dt: float, at: Transform3D, to_world: Transform3D, goal: Ve
 		leg.left_ground = leg.ground
 		leg.shift = 0.0
 		leg.land = Vector3.INF
+		leg.began = minf(maxf(0.0, swing), 0.8)
 	if swing < 0.0: swing = 1.0
 	# Where it will come down, and how high the ground is there. A shoe goes wholly up onto a kerb or stays wholly below it.
 	var ahead := velocity.normalized()
@@ -377,15 +492,24 @@ func _walk(leg: Leg, dt: float, at: Transform3D, to_world: Transform3D, goal: Ve
 	var spot: Vector3 = goal if late else to_world * _drawn(row.land, under, stretch, way) + ahead * (1.0 - swing) * (1.0 - (row.to - row.from)) * how.gait.stride * stretch
 	leg.land = spot
 	if late: leg.shift = leg.offset.dot(ahead)
-	leg.shift = _whole(leg, spot + ahead * (_lies(leg, turned) if late else float(row.rolls)), turned, ahead, floor_at, at.origin.y, leg.shift, leg.shift if late else 0.0)
+	# The body will be over this ground then, and the next foot goes one stair down and not two.
+	var least := _height(floor_at, at.origin + ahead * (1.0 - swing) * (1.0 - (row.to - row.from)) * how.gait.stride * stretch, at.origin.y) - 0.24
+	leg.shift = _whole(leg, spot + ahead * (_lies(leg, turned) if late else float(row.rolls)), turned, ahead, floor_at, at.origin.y, leg.shift, leg.shift if late else 0.0, least)
 	var there := _height(floor_at, spot + ahead * leg.shift, at.origin.y)
 	var rises := there > leg.left_ground
-	leg.ground = lerpf(leg.left_ground, there, smoothstep(0.0, 0.55, swing) if rises else smoothstep(0.35, 1.0, swing))
-	if absf(there - leg.left_ground) > 0.05: leg.ground += 0.045 * sin(PI * swing)
-	var want := ahead * leg.shift * smoothstep(0.0, 0.8, swing)
-	leg.offset = want + (leg.offset - want) * exp(-9.0 * dt)
-	leg.offset = leg.offset.move_toward(want, dt * (1.4 if late else 0.25))
-	leg.turn = move_toward(leg.turn * exp(-9.0 * dt), 0.0, dt * 0.3)
+	var done := clampf((swing - leg.began) / (1.0 - leg.began), 0.0, 1.0)
+	leg.ground = lerpf(leg.left_ground, there, smoothstep(0.0, 0.55, done) if rises else smoothstep(0.35, 1.0, done))
+	if absf(there - leg.left_ground) > 0.05: leg.ground += 0.045 * sin(PI * done)
+	var want := ahead * leg.shift * smoothstep(0.0, 0.8, done)
+	var quick := 9.0 if absf(there - leg.left_ground) < EDGE else 28.0
+	if there < leg.left_ground - EDGE and not late:
+		# Down a stair the shoe is out over its place before it comes down, or the heel would still be over the edge.
+		want += ahead * (spot - goal).dot(ahead) * smoothstep(0.25, 0.72, done)
+	# As long as it still brushes the ground it does not slip sideways to where the clip has it.
+	var clear := smoothstep(0.0, 0.10, done)
+	leg.offset = want + (leg.offset - want) * exp(-quick * clear * dt)
+	leg.offset = leg.offset.move_toward(want, dt * (1.4 if late else 0.25) * clear)
+	leg.turn = move_toward(leg.turn * exp(-9.0 * clear * dt), 0.0, dt * 0.3 * clear)
 
 
 # With an edge under it a shoe comes down flat and not heel first, or the middle of it would be in the edge.
@@ -410,22 +534,28 @@ func _level(leg: Leg, goal: Vector3, turned: Basis, floor_at: Callable, usual: f
 	return not floor_at.is_valid() or _fits(leg, goal + leg.offset + (Basis(Vector3.UP, leg.turn) * turned.z * Vector3(1, 0, 1)).normalized() * _lies(leg, turned), Basis(Vector3.UP, leg.turn + _yaw(turned)), floor_at, usual, 0.014)
 
 
-# The middle of a shoe has to be on the highest of what is under it. A heel over the edge of a stair is how people climb, and toes over it how they come
+# The arch and the ball of a shoe have to be on the highest of what is under it. A heel over the edge of a stair is how people climb, and toes over it how they come
 # down, but no part may be in the next one. `room` is left before and behind.
 static func _fits(leg: Leg, ankle: Vector3, flat: Basis, floor_at: Callable, usual: float, room: float) -> bool:
-	var mid := EDGE + minf(_height(floor_at, ankle + flat * leg.points[0].lerp(leg.points[1], 0.45), usual), _height(floor_at, ankle + flat * leg.points[0].lerp(leg.points[1], 0.7), usual))
+	var mid := EDGE + minf(_height(floor_at, ankle + flat * leg.points[0].lerp(leg.points[1], 0.45), usual), _height(floor_at, ankle + flat * leg.points[0].lerp(leg.points[1], 1.07), usual))
 	return _height(floor_at, ankle + flat * (leg.points[0] - Vector3(0, 0, room + 0.015)), usual) < mid and _height(floor_at, ankle + flat * (leg.joint + Vector3(0, 0, leg.tip.z + room)), usual) < mid
 
 
-# How far along `ahead` a shoe has to land beside `spot` to have one height under all of it.
-func _whole(leg: Leg, spot: Vector3, turned: Basis, ahead: Vector3, floor_at: Callable, usual: float, last: float, near := 0.0) -> float:
+# How far along `ahead` a shoe has to land beside `spot` to have one height under all of it, no lower than `least`.
+func _whole(leg: Leg, spot: Vector3, turned: Basis, ahead: Vector3, floor_at: Callable, usual: float, last: float, near := 0.0, least := -INF) -> float:
 	if not floor_at.is_valid() or ahead == Vector3.ZERO: return 0.0
 	var flat := Basis(Vector3.UP, _yaw(turned))
-	if _fits(leg, spot + ahead * last, flat, floor_at, usual, 0.018): return last
-	for n in 10:
+	var good := func(by: float, room: float) -> bool: return _height(floor_at, spot + ahead * by, usual) > least and _fits(leg, spot + ahead * by, flat, floor_at, usual, room)
+	if good.call(last, 0.018): return last
+	for n in 18:
 		for by: float in [near + n * 0.018, near - n * 0.018]:
-			if _fits(leg, spot + ahead * by, flat, floor_at, usual, 0.024): return by
+			if good.call(by, 0.024): return by
 	return last
+
+
+static func _aside(leg: Leg, ahead: Vector3, by: float) -> void:
+	leg.shift = by
+	leg.aside = ahead * Vector3(1, 0, 1) * by
 
 
 # Standing, the feet stay where they are until the body is no longer over them. Then the worse one goes after it, one at a time.
@@ -439,7 +569,7 @@ func _stand(leg: Leg, other: Leg, dt: float, goal: Vector3, turned: Basis, low: 
 		var lead := velocity * long * (1.0 - leg.going + 0.55)
 		var ahead := lead.normalized() if fast > 0.1 else at.basis.z
 		var spot := goal + lead
-		leg.shift = _whole(leg, spot, turned, ahead, floor_at, at.origin.y, leg.shift)
+		_aside(leg, ahead, _whole(leg, spot, turned, ahead, floor_at, at.origin.y, leg.shift))
 		var to := spot + ahead * leg.shift
 		var share := smoothstep(0.0, 1.0, leg.going)
 		var now := leg.from.lerp(to, share)
@@ -452,7 +582,7 @@ func _stand(leg: Leg, other: Leg, dt: float, goal: Vector3, turned: Basis, low: 
 		leg.ground += leg.lifts
 		if leg.going < 1.0: return
 		leg.going = -1.0
-		_set_down(leg, goal, turned)
+		_set_down(leg, turned)
 		return
 	# A knee or a kick, or a leap that no step could follow: the clip has the foot.
 	if low > (0.05 if leg.down else 0.03) or fast > 4.6:
@@ -462,13 +592,18 @@ func _stand(leg: Leg, other: Leg, dt: float, goal: Vector3, turned: Basis, low: 
 		leg.offset *= exp(-10.0 * dt)
 		leg.turn *= exp(-10.0 * dt)
 		return
-	if not leg.down: _set_down(leg, goal, turned)
+	if not leg.down:
+		# Nobody stands with half a shoe on a kerb.
+		if not leg.last.is_finite(): _aside(leg, at.basis.z, _whole(leg, goal, turned, at.basis.z, floor_at, at.origin.y, 0.0))
+		leg.offset += leg.aside if not leg.last.is_finite() else Vector3.ZERO
+		_set_down(leg, turned)
 	_hold(leg, goal, turned)
-	var off := leg.offset.length()
+	# Beside its place because of an edge it is where it should be.
+	var off := (leg.offset - leg.aside).length()
 	var twist := absf(leg.turn)
 	var calm := smoothstep(0.15, 0.5, _still)
 	var bad := maxf(off / lerpf(0.11, 0.035, calm), twist / lerpf(0.5, 0.16, calm))
-	var worse := maxf(other.offset.length() / 0.11, absf(other.turn) / 0.5)
+	var worse := maxf((other.offset - other.aside).length() / 0.11, absf(other.turn) / 0.5)
 	if bad > 1.0 and (other.going < 0.0 or bad > 3.0 and other.going > 0.88) and (other.down or bad > 3.0 and fast > 2.0) and (off / 0.11 + twist / 0.5 >= worse * 0.98):
 		leg.going = 0.0
 		leg.down = false
@@ -480,27 +615,19 @@ func _stand(leg: Leg, other: Leg, dt: float, goal: Vector3, turned: Basis, low: 
 		leg.lifts = 0.02 * smoothstep(0.5, 0.62, off)
 
 
-func _set_down(leg: Leg, goal: Vector3, turned: Basis) -> void:
+func _set_down(leg: Leg, turned: Basis) -> void:
 	leg.down = true
 	leg.yaw = _yaw(turned) + leg.turn
-	var now := Basis(Vector3.UP, leg.turn) * turned
-	leg.on = 0 if (now * leg.points[0]).y < (now * leg.points[1]).y else 1
-	leg.anchor = goal + leg.offset + now * leg.points[leg.on]
+	leg.holds = -1
 
 
+# The shoe stays as it was turned and about where it was. _place() then holds the very point of the sole that touches.
 func _hold(leg: Leg, goal: Vector3, turned: Basis) -> void:
 	leg.turn = clampf(wrapf(leg.yaw - _yaw(turned), -PI, PI), -1.15, 1.15)
-	var now := Basis(Vector3.UP, leg.turn) * turned
-	# The weight goes over from the heel to the ball. Each is held where it is at that moment.
-	var next := 1 - leg.on
-	if (now * leg.points[next]).y < (now * leg.points[leg.on]).y - 0.006:
-		var ankle := leg.anchor - now * leg.points[leg.on]
-		leg.on = next
-		leg.anchor = ankle + now * leg.points[next]
-	leg.offset = (leg.anchor - now * leg.points[leg.on] - goal) * Vector3(1, 0, 1)
+	if leg.holds >= 0: leg.offset = (leg.last - goal) * Vector3(1, 0, 1)
 
 
-# Height and tilt: [ankle, turn of the shoe, turn of the toes, whether it carries], all in the world.
+# Height and tilt: [ankle, turn of the shoe, turn of the toes], all in the world.
 func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low: float, at: Transform3D, floor_at: Callable, phase: float, row: Dictionary) -> Array:
 	var spun := Basis(Vector3.UP, leg.turn)
 	var foot := spun * turned
@@ -508,34 +635,45 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 	var ankle := goal + leg.offset
 	var usual := at.origin.y
 	var heel := _height(floor_at, ankle + foot * (leg.points[0] - Vector3(0, 0, 0.012)), usual)
-	var ball := _height(floor_at, ankle + foot * leg.points[1], usual)
+	var ball_at := ankle + foot * leg.points[1]
+	var ball := _height(floor_at, ball_at, usual)
 	# The back of a shoe is behind its heel while the toes are up.
 	if not leg.down: heel = maxf(heel, _height(floor_at, ankle + foot * (leg.points[0] + Vector3(0, 0.05, -0.015)), usual))
+	var step_ := absf(ball - heel) > EDGE
+	# There may be one under the toes alone.
+	var edge := step_ or floor_at.is_valid() and absf(_height(floor_at, ball_at + toes * (leg.tip + Vector3(0, 0, 0.018)), usual) - ball) > EDGE
 	# A slope turns the shoe, as far as it is near the ground. An edge does not: the shoe lies on the higher part.
 	var near := 1.0 - smoothstep(0.02, 0.12, leg.gap)
+	# Metres that the ground rises for each metre along x and z.
+	var rises := Vector3.ZERO
 	var up := Vector3.UP
-	if absf(heel - ball) > 0.002 or absf(ball - usual) > 0.002:
+	if floor_at.is_valid():
 		var ahead := (foot * (leg.points[1] - leg.points[0])) * Vector3(1, 0, 1)
 		var long := maxf(ahead.length(), 0.05)
 		ahead = ahead.normalized() if ahead.length() > 0.001 else at.basis.z
 		var side := ahead.cross(Vector3.UP)
-		var beside := _height(floor_at, ankle + foot * leg.points[1] + side * 0.06, usual) - _height(floor_at, ankle + foot * leg.points[1] - side * 0.06, usual)
+		var beside := _height(floor_at, ball_at + side * 0.06, usual) - _height(floor_at, ball_at - side * 0.06, usual)
 		var pitch := atan((ball - heel) / long) if absf(ball - heel) < EDGE + long * 0.35 and absf(ball - heel) < 0.09 else 0.0
 		var roll := atan(beside / 0.12) if absf(beside) < 0.06 else 0.0
-		var lean := Basis(side, clampf(pitch, -0.5, 0.5) * near) * Basis(ahead, -clampf(roll, -0.35, 0.35) * near)
-		foot = lean * foot
-		toes = lean * toes
-		up = lean * up
+		pitch = clampf(pitch, -0.5, 0.5)
+		roll = clampf(roll, -0.35, 0.35)
+		if pitch != 0.0 or roll != 0.0:
+			var lean := Basis(side, pitch * near) * Basis(ahead, -roll * near)
+			foot = lean * foot
+			toes = lean * toes
+			up = Basis(side, pitch) * Basis(ahead, -roll) * Vector3.UP
+		if not step_: rises = ahead * tan(pitch) + side * tan(roll)
+	# The clip tips a shoe onto its side as it was recorded, on another shoe. Whoever puts weight on it lays it flat across.
+	foot = Basis(Quaternion.IDENTITY.slerp(Quaternion(foot.x, foot.x.slide(up).normalized()), near)) * foot
+	toes = Basis(Quaternion.IDENTITY.slerp(Quaternion(toes.x, toes.x.slide(up).normalized()), near)) * toes
+	# Toes lie on the ground while the heel comes up.
+	leg.spread = move_toward(leg.spread, 1.0 if leg.down and leg.on == 1 else 0.0, dt * 12.0)
+	toes = Basis(Quaternion.IDENTITY.slerp(Quaternion(toes.z, toes.z.slide(up).normalized()), leg.spread)) * toes
+	# How high the ankle has to be for the sole to be on the ground.
 	var least := -INF
-	# A shoe that is tipped onto its side touches with its edge.
-	var edge := 0.036 * absf((foot * Vector3.RIGHT).normalized().dot(up))
-	for k in 2: least = maxf(least, [heel, ball][k] + AIR + edge - (foot * leg.points[k]).y)
-	if absf(ball - heel) > EDGE:
-		# An edge is somewhere under the shoe, which lies on it.
-		for share: float in [0.12, 0.25, 0.38, 0.5, 0.6, 0.7, 0.8, 0.9]:
-			for wide: float in [-0.035, 0.052]:
-				var p := foot * (leg.points[0].lerp(leg.points[1], share) + Vector3(wide * leg.side, 0, 0))
-				least = maxf(least, _height(floor_at, ankle + p, usual) + AIR - p.y)
+	for p in Transform3D(foot, Vector3.ZERO) * (leg.grid_foot if edge else leg.sole_foot):
+		least = maxf(least, AIR - p.y + (_height(floor_at, ankle + p, usual) if edge else ball + rises.dot(ankle + p - ball_at)))
+	if edge: for p in Transform3D(toes, foot * leg.joint) * leg.grid_toes: least = maxf(least, AIR - p.y + _height(floor_at, ankle + p, usual))
 	var want: float
 	var was := leg.gap
 	if leg.down:
@@ -551,33 +689,77 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 			# A swing leaves the ground and comes back to it, however the clip carries the shoe over its own floor, and never scrapes along.
 			var swing := maxf(0.0, carries(row, phase))
 			var lifts := free - least
-			free = least + maxf(lifts, (0.020 if absf(ball - heel) < EDGE else 0.036) * smoothstep(0.0, 0.12, swing)) * (1.0 - smoothstep(0.74, 1.0, swing))
+			free = least + maxf(lifts, (0.036 if step_ else 0.020) * smoothstep(0.0, 0.12, swing)) * (1.0 - smoothstep(0.74, 1.0, swing))
 			free = maxf(free, before + AIR - (tip_at.y - ankle.y) + 0.014 * smoothstep(-0.03, 0.03, swing) * (1.0 - smoothstep(0.7, 0.85, swing)))
 		# The toes clear an edge before they come to it.
 		var ahead := ((foot * Vector3.BACK) * Vector3(1, 0, 1)).normalized()
 		for d: float in [0.0, 0.03, 0.07, 0.13]:
 			var there := before if d == 0.0 else _height(floor_at, tip_at + ahead * d, usual)
 			if there > leg.left_ground + EDGE and there > maxf(heel, ball): free = maxf(free, lerpf(leg.left_ground, there, 1.0 - maxf(0.0, d - 0.03) / 0.17) + 0.02 - (tip_at.y - ankle.y))
+		if edge and before > ball + EDGE: free = maxf(free, least + 0.012)
 		free = maxf(free, least + (0.004 + 0.7 * leg.lifts if leg.going >= 0.0 else 0.0))
 		if leg.going >= 0.0: free = maxf(free, before + AIR + 0.5 * leg.lifts - (tip_at.y - ankle.y))
 		if row and not _level(leg, goal, turned, floor_at, usual): free = maxf(free, least + 0.0065)
+		# Once the heel is past the edge of a stair the next one is far below. A leg lets a foot down, it does not drop it.
+		if row and leg.last.is_finite(): free = maxf(free, leg.last.y - DOWN * dt)
 		want = free
 		leg.gap = want - least
 	leg.falls = minf(0.0, leg.gap - was)
 	ankle.y = want
-	# The toes stay on the ground while the heel comes up, and never go into it.
+	# The toes never go into the ground: they bend up, and if that is not enough the shoe comes up.
 	var joint := ankle + foot * leg.joint
-	var point := joint + toes * leg.tip
-	var under := _height(floor_at, point, usual) + AIR
-	if absf(under - ball) > EDGE: under = ball + AIR
-	var reach := leg.tip.length()
-	var flat := toes * leg.tip
-	if point.y < under or (leg.down and leg.on == 1 and point.y > under):
-		var sink := clampf((under - joint.y) / reach, -0.95, 0.95)
-		var level := Vector3(flat.x, 0, flat.z).normalized()
-		var should := level * sqrt(1.0 - sink * sink) + Vector3.UP * sink
-		toes = Basis(Quaternion(flat.normalized(), should)) * toes
-	return [ankle, foot, toes, leg.down or leg.gap < 0.02]
+	var under := 0.0
+	for n in 4:
+		under = 0.0
+		# Of what lies in front of the joint. Bending lifts nothing else.
+		var ahead := 0.0
+		var far := 0.05
+		for p in Transform3D(toes, joint) * leg.sole_toes:
+			var floor_ := ball + rises.dot(p - ball_at)
+			if edge or not leg.down:
+				var there := _height(floor_at, p, usual)
+				if absf(there - ball) <= EDGE: floor_ = there
+			var lacks := floor_ + AIR - p.y
+			under = maxf(under, lacks)
+			var off := (p - joint).dot(toes.z)
+			if off > 0.02 and lacks > ahead:
+				ahead = lacks
+				far = off
+		if ahead < 0.0003 or n == 3: break
+		var across := toes.x.slide(Vector3.UP).normalized()
+		toes = Basis(across, -minf(ahead / far, 0.35)) * toes
+	if under > 0.0003: ankle.y += under
+	# The point of the sole that carries stays where it is.
+	var spots := Transform3D(foot, Vector3.ZERO) * leg.sole_foot
+	var first := spots.size()
+	spots.append_array(Transform3D(toes, foot * leg.joint) * leg.sole_toes)
+	var airs := PackedFloat32Array()
+	var lowest := 0
+	for i in spots.size():
+		var p := ankle + spots[i]
+		airs.append(p.y - (_height(floor_at, p, usual) if edge else ball + rises.dot(p - ball_at)))
+		if airs[i] < airs[lowest]: lowest = i
+	# In the picture in which a step begins the toes still brush the ground, so they are held once more.
+	if leg.down or leg.going == 0.0:
+		if leg.holds < 0 or airs[leg.holds] > airs[lowest] + 0.002:
+			# Where that point touched already in the last picture it stays, and else where it is now.
+			var touched := leg.prints.size() == spots.size() and leg.airs[lowest] < 0.0065
+			leg.anchor = leg.prints[lowest] if touched else (leg.anchor - spots[leg.holds] + spots[lowest] if leg.holds >= 0 else ankle + spots[lowest])
+			leg.holds = lowest
+			leg.on = 1 if lowest >= first or (leg.sole_foot[lowest].z > lerpf(leg.points[0].z, leg.points[1].z, 0.6)) else 0
+		var off := (leg.anchor - ankle - spots[leg.holds]) * Vector3(1, 0, 1)
+		ankle += off + Vector3.UP * rises.dot(off)
+		if edge and off.length() > 0.0005:
+			# Going back to its place it may have come over an edge again. It stays on top of that.
+			var lacks := 0.0
+			for p in spots: lacks = maxf(lacks, _height(floor_at, ankle + p, usual) + AIR - ankle.y - p.y)
+			ankle.y += lacks
+		leg.offset = (ankle - goal) * Vector3(1, 0, 1)
+		if leg.going == 0.0: leg.from = ankle
+	leg.last = ankle
+	leg.airs = airs
+	leg.prints = Transform3D(Basis.IDENTITY, ankle) * spots
+	return [ankle, foot, toes]
 
 
 # Two links from the hip to the ankle, the knee on the side where the clip has it.

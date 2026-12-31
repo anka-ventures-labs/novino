@@ -254,3 +254,13 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - On the merged code `test_actor`, `test_story_runtime`, `test_sandbox_host -- --spar --court --finish`, `test_arena -- --only outfits,menu,flags` and the static checks pass. The opening, all act starts, the three endings and both arrest scenes were drawn and looked at.
 - Not ready for a pull request: `test_actor -- --rig all` fails in 22 rows (OR-13). Đức, the varsity player and the VinUni student slide up to 28 mm on stairs, four long builds up to 22 mm across a slope, some toes sink up to 13 mm and Cô Lan walks 1 to 2 mm too high.
 - Also seen: Nam speaks with his head outside the picture in the first shot of `act2_start`, and `busted_bql` is too dark. A lane of its own mends feet, those two shots, creases in the face and the speckled hair edges.
+
+### Planted feet for the whole cast (2026-12-31, Opus 5.6)
+- `test_actor.gd` failed in 22 rows since people have builds, and the builds were not the cause but the shoes and four faults of `feet.gd`. No limit was changed, and nobody is treated by name.
+  - The sole was a line from heel to ball to tip. Leather soles, sneakers and high heels touch elsewhere: at the outer edge beside the toe joint (toes 10 to 13 mm in the ground), or not at the back of the heel (Cô Lan stood 11 mm high). `feet.gd` now reads the real sole of each pair and holds the very point that touches.
+  - On a side slope the shoe stopped leaning whenever its ball was within 2 mm of the height of the body, and jumped 24 mm in one picture.
+  - A swinging shoe looked only at its tip, and its middle scraped along the next stair (27 mm).
+  - On the way down the heel cleared the edge last of all. Then the foot fell a whole stair and the hips 16 cm in one picture. The foot now goes out first and comes down after that.
+- Also found: a walk that began in the middle of a swing lifted the shoe to the height of a stair at once, toes of high heels were bent up for good, and after a cut the feet were set down out of half a step.
+- `test_actor.gd` measures all twenty people now, in four parts of 40 to 50 s (`-- --part 1/4`). `docs/MOTION.md` has the commands and the numbers. `look_actor.gd -- --only shoes` draws a run, stairs and a side slope at the height of the shoes.
+- Checked on the MacBook: `test_actor` parts 1 to 4 and `--fight`, `test_guards`, `test_story_runtime`, `test_arena -- --only outfits,menu,flags`, `test_sandbox_host -- --spar --court --finish`.

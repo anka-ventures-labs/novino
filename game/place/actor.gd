@@ -42,6 +42,7 @@ var _facing := 0.0
 var _lag := 0.0
 var _velocity := Vector3.ZERO
 var _phase := 0.0
+var _cut := false
 var _gaits := {}
 var _plays: Array[Gestures.Play] = []
 var _look: Variant = null
@@ -184,6 +185,7 @@ func _move(dt: float) -> void:
 	var went := (at - _last) * FLAT if _last.is_finite() else Vector3.ZERO
 	var jumped := not _last.is_finite() or went.length() > maxf(0.8, 12.0 * dt)
 	if jumped:
+		_cut = true
 		went = Vector3.ZERO
 		_velocity = Vector3.ZERO
 		_lag = 0.0
@@ -222,7 +224,9 @@ func _advance(dt: float) -> void:
 			var front := figure.global_basis.z
 			var soles := feet.legs.map(func(leg): return (leg.ankle as Vector3).z + leg.offset.dot(front))
 			_phase = 0.24 if soles[0] >= soles[1] else 0.74
-		player.play(clip, 0.22 if clip != "Idle" else 0.30)
+		# After a cut they stand as they stand. Feet that were set down out of half a step would have to sort themselves out first.
+		player.play(clip, 0.0 if _cut else 0.22 if clip != "Idle" else 0.30)
+	_cut = false
 	if player.current_animation in _gaits:
 		var long := player.current_animation_length
 		player.seek(fposmod(_shown() * long - dt, long))

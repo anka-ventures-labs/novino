@@ -19,7 +19,12 @@ The clip, then what a gesture does with back and hips, then the feet, the head, 
 
 - The recorded walk and run put the soles 2 to 3 cm under their own floor. That was the sinking. `Feet.sunk` lifts the hips by as much.
 - `Feet.gait(clip, rig)` finds out once for each clip when a foot carries. While it does, heel or ball are held to one place in the world. The rest of the clip is only the swing.
-- The place of the next step is known in advance. A shoe that would lie half on a stair lands a little sooner or later. The heel may hang over an edge, and so may the toes on the way down, but nothing goes into the next step.
+- `feet.gd` reads the real sole of every pair of shoes once: the points that can touch a floor however the shoe is tilted, and a grid of how low it is along its length, arch and all. The heights come from those points and not from a line between heel and ball, so a high heel, a leather sole and a sneaker all stand on what they really have.
+- While a foot carries, the very point of the sole that touches is held to its place in the world. When the weight rolls on to another point, that one is held where it was in the last picture.
+- A foot that carries lies flat across, even where the clip tips it onto its side. Its toes lie on the ground while the heel comes up.
+- Down a stair the foot first goes out over its place and then comes down, at 2.6 m/s at most. The hips begin to give before it lands. The other foot waits until it is down.
+- After a cut (`reset()`, a jump in place) people stand at once as they stand, without a blend out of the last walk.
+- The place of the next step is known in advance. A shoe that would lie half on a stair lands a little sooner or later. The heel may hang over an edge, and so may the toes on the way down, but the ball stands on the step and nothing goes into the next one.
 - Standing, the feet stay until the body has left them by 11 cm or half a radian, and then follow one at a time. That is the small steps of a turn.
 - The hips come down by up to `drop_most` when a leg would be too short, and follow a step in the floor in about a tenth of a second.
 
@@ -42,28 +47,37 @@ The clips themselves are still as they were. Whoever writes them anew will find 
 
 ## Measuring and looking
 
-    NOVINO_LIMIT=100 sh tools/mac.sh test tests/test_actor.gd
+    NOVINO_LIMIT=170 sh tools/mac.sh test tests/test_actor.gd -- --part 1/4      # player, my, duc, chu_hung, vinuni_bro
+    NOVINO_LIMIT=170 sh tools/mac.sh test tests/test_actor.gd -- --part 2/4      # nam, chi, tu, bql_guard, villa_prefect
+    NOVINO_LIMIT=170 sh tools/mac.sh test tests/test_actor.gd -- --part 3/4      # chu_tam, trang, long, varsity_jock, student
+    NOVINO_LIMIT=170 sh tools/mac.sh test tests/test_actor.gd -- --part 4/4      # linh, khanh, co_lan, haiau_rider, adult_resident
     NOVINO_LIMIT=100 sh tools/mac.sh test tests/test_actor.gd -- --fight
     NOVINO_LIMIT=100 sh tools/mac.sh test tests/test_actor.gd -- --rig nam --only stairs,pull_up
     NOVINO_LIMIT=90  sh tools/mac.sh draw build/actor tests/look_actor.gd -- --only stand,walk --rig nam
+    NOVINO_LIMIT=90  sh tools/mac.sh draw build/actor tests/look_actor.gd -- --only shoes --rig co_lan
     NOVINO_LIMIT=90  sh tools/mac.sh draw build/town tests/look_shoulder.gd -- --play --cheap
 
+The four parts together are the whole cast. A part takes 40 to 50 s, and two may run at the same time: `sh tools/mac.sh sync` once, then `NOVINO_SYNCED=1` before each. Without `--part` all twenty run
+one after the other, which takes about three minutes and needs `NOVINO_LIMIT=300`. `--only shoes` draws a run, stairs both ways and a side slope with the lens at the height of the shoes.
+
 `tests/measure.gd` reads the soles from the skinned shoes and the wrists from where the joints are. It does not ask `feet.gd` or `wrists.gd`.
-Measured on 31 December 2026, both figures, worst of all rows:
+Measured on 31 December 2026, all twenty people, worst of all rows:
 
 | | Most | Allowed |
 |---|---|---|
-| Lower sole over the floor, standing, walking, stopping, turning, kerb, slope | 9.1 mm | 10 mm |
-| The same on stairs | 11.8 mm | 13 mm |
-| Any sole under the floor | 7.8 mm | 10 mm |
-| A foot that carries slides, on the level | 4.9 mm | 20 mm |
-| The same on stairs and slopes | 17.5 mm | 20 mm |
+| Lower sole over the floor, standing, walking, stopping, turning, kerb, slope | 3.7 mm | 10 mm |
+| The same on stairs | 8.7 mm | 13 mm |
+| Any sole under the floor | none: 0.9 mm of air at least | 10 mm |
+| A foot that carries slides, on the level | 1.3 mm | 20 mm |
+| The same on stairs and slopes | 8.8 mm | 20 mm |
 | Wrist to the palm or back, to the side, about its length, every gesture | 61, 26, 34 degrees | 75, 35, 60 |
 | The same in every clip of the fight | 66, 29, 41 degrees | 75, 35, 60 |
-| A fighter who circles, closes in, backs off or jogs: slides | 4.7 mm | 20 mm |
-| A whole turn on one foot, and a sprint that stops dead: slides | 31 and 33 mm | 35 mm |
+| A fighter who circles, closes in, backs off or jogs: slides | 1.2 mm | 20 mm |
+| A whole turn on one foot, and a sprint that stops dead: slides | 13 and 1 mm | 35 mm |
 
-One actor costs about 0.2 to 0.35 ms a picture on the MacBook. Feet and wrists of a fighter cost 0.1 ms, and up to 1.1 ms with a bat in both hands.
+One actor costs about 0.2 to 0.35 ms a picture on the MacBook. Feet and wrists of a fighter cost 0.14 ms, and up to 0.8 ms with a bat in both hands.
+
+At other speeds and starts than those of the test (0.6 to 1.2 m/s on stairs of 16 by 32 cm) three walks in several hundred still have a bad picture: a shoe through an edge as it lands, or both feet up to 2 cm in the air when somebody hurries down at 1.2 m/s. Before, about every third walk on stairs had one, up to 9 cm deep.
 
 `tests/look_shoulder.gd -- --play --cheap --short` draws only a walk, a wall behind the player and first person.
 

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Draws place/actor.gd so that somebody can judge it. Several pictures go on one sheet.
 ##   sh tools/mac.sh draw build/look tests/look_actor.gd                          all sheets
-##   sh tools/mac.sh draw build/look tests/look_actor.gd -- --only walk,hands     some of: stand walk run turn kerb slope gestures hands fight
+##   sh tools/mac.sh draw build/look tests/look_actor.gd -- --only walk,hands     some of: stand walk run turn kerb slope shoes gestures hands fight
 ##   ... -- --rig linh                                                            one rig, nam (m01) or linh (f01)
 const Actor := preload("res://place/actor.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
@@ -55,7 +55,7 @@ func run() -> void:
 	view.add_child(ground)
 	var args := OS.get_cmdline_user_args()
 	for id in [args[args.find("--rig") + 1]] if args.has("--rig") else ["nam", "linh"]:
-		for part in ["stand", "walk", "run", "turn", "kerb", "slope", "gestures", "hands"]:
+		for part in ["stand", "walk", "run", "turn", "kerb", "slope", "shoes", "gestures", "hands"]:
 			if wants(part): await call("draw_" + part, id)
 	if wants("fight") and has_method("draw_fight"): await call("draw_fight")
 	Wardrobe.forget()
@@ -94,6 +94,8 @@ func clear() -> void: for one in ground.get_children(): one.free()
 
 
 func level(_p: Vector3) -> float: return 0.0
+func up(p: Vector3) -> float: return clampf(floorf(-p.z / 0.32), 0.0, 12.0) * 0.16
+func down(p: Vector3) -> float: return -up(p)
 func kerb(p: Vector3) -> float: return 0.15 if p.z < 0.0 else 0.0
 func slope(p: Vector3) -> float: return -p.z * 0.2
 
@@ -171,6 +173,27 @@ func draw_run(id: String) -> void:
 	block(Vector3(0, -0.05, 0), Vector3(12, 0.1, 30))
 	await gait(id, "run", 3.4, level, Vector3(0, 0, 6), 0.092)
 	sheet("run_" + id, 8)
+
+
+# A run, stairs both ways and a side slope from the side, with the lens at the height of the shoes.
+func draw_shoes(id: String) -> void:
+	var usual := size
+	size = Vector2i(480, 360)
+	for row in [["run", level, 3.4, 0.055], ["up", up, 0.9, 0.13], ["down", down, 0.9, 0.13], ["across", func(p: Vector3) -> float: return p.x * 0.15, 1.35, 0.1]]:
+		clear()
+		if row[0] in ["up", "down"]: for n in range(-6, 13): block(Vector3(0, row[1].call(Vector3(0, 0, -n * 0.32 - 0.16)) - 0.5, -n * 0.32 - 0.16), Vector3(3.0, 1.0, 0.32))
+		elif row[0] == "run": block(Vector3(0, -0.05, 0), Vector3(3, 0.1, 30))
+		else: block(Vector3(0, -0.05, 0), Vector3(3, 0.1, 30), Vector3(0, 0, atan(0.15)))
+		var who := made(id, row[1])
+		who.position = Vector3(0, 0, 0.5)
+		go(who, row[2], 1.3 if row[0] != "run" else 1.8)
+		for i in 8:
+			go(who, row[2], row[3])
+			var at := who.position
+			await shot(at + Vector3(-2.1 if row[0] == "across" else 2.1, 0.22, -0.1), at + Vector3(0, 0.20, -0.05))
+		who.free()
+	sheet("shoes_" + id, 4)
+	size = usual
 
 
 func draw_turn(id: String) -> void:
