@@ -439,3 +439,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Seen with the private cast: `act1_start` (with Linh), `act3_start`, `chi.bat`, `trang.card`, `my.hire`, and Linh speaking a line of `open_eighteen` near by. No errors. Pictures are in `/Volumes/NovinoBuild/cast32/pictures`.
 - A frame costs the same with either cast, as far as can be told on a busy machine. The private one holds 534 MB on the graphics card for twenty people, the public one 472. The table is in `docs/PEOPLE.md`.
 - The seven runs with the private cast were repeated with the final packs and passed.
+- Found by putting both casts beside each other on the same words: the studio's jaw ends at 12 mm, half of what `words.gd` expects, so its people mumbled. `open`, `oh`, `eh` and `teeth` now move the chin as far as on the public heads (`went` in `fit.py` goes on past the end of the hinge). The lining of the lips is red like the mouth, and the lips keep the sun out of it. All packs were built once more.
+- The seven runs with the private cast passed again with these packs.

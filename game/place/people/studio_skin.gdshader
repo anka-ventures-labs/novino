@@ -102,13 +102,15 @@ void fragment() {
 	ALBEDO = c * mix(0.90, 1.0, eye);
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * 0.2);
-	part = vec4(skin * (1.0 - 0.7 * drawn), locks, eye, tooth);
+	// The lips keep sun and lamps out of the mouth, as in skin.gdshader.
+	float inside = kind == 3 || kind == 4 ? 1.0 : 0.0;
+	part = vec4(skin * (1.0 - 0.7 * drawn) * (1.0 - 0.65 * inside), locks, eye, tooth * 0.8);
 	// Light goes through teeth and from one to the next, so the gaps between them are not black.
 	float open_ = mix(COLOR.r, max(COLOR.r, 0.55), tooth);
 	misc = vec4(mix(open_, 1.0, eye) * 0.25, 0.0, 0.0, 0.0);
 	wrap = clamp(FREE_PATH * max(COLOR.g * 200.0 * (1.0 - eye), 14.0), vec3(0.0), vec3(0.55));
 	LIGHT_VERTEX = VERTEX + smooth_normal * 0.010;
-	SPECULAR = 0.418 * skin * (1.0 - 0.8 * drawn) + 0.08 * locks + 0.395 * eye + 0.42 * tooth;
+	SPECULAR = 0.418 * skin * (1.0 - 0.8 * drawn) * (1.0 - 0.9 * inside) + 0.08 * locks + 0.395 * eye + 0.42 * tooth;
 	ROUGHNESS = clamp(mix(0.62, 0.36, shine) + 0.15 * fold + (pore - 0.5) * 0.14 + 0.25 * drawn - sweat * 0.16, 0.2, 0.8) * skin + 0.5 * locks + 0.09 * eye + 0.24 * tooth;
 	vec4 bounced;
 	vec3 town = surroundings((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, bounced);

@@ -47,9 +47,9 @@ both = lambda name, v: {f"{name}.{s}": v for s in SIDES}
 # What the face does for each shape that life.gd mixes: shapes of the studio, and `jaw` for how far its hinge opens. With `side` only that half of the face does it: the
 # studio's own one-sided pull folds the corner of the mouth over. L is the person's own left, +X.
 ACTS = {
-    "open": {"jaw": 0.90, "Lower lip drop": 0.45, "Upper lip lift": 0.22},
-    "oh": {"jaw": 0.42, "Lip purse": 0.50, "Funnel": 0.70},
-    "eh": {"jaw": 0.24, "Lower lip drop": 0.50, "Upper lip lift": 0.30} | both("Stretch", 0.40),
+    "open": {"jaw": 1.70, "Lower lip drop": 0.45, "Upper lip lift": 0.22},
+    "oh": {"jaw": 0.90, "Lip purse": 0.50, "Funnel": 0.70},
+    "eh": {"jaw": 0.38, "Lower lip drop": 0.50, "Upper lip lift": 0.30} | both("Stretch", 0.40),
     "ff": {"jaw": 0.05, "Lower roll": 0.75, "Upper lip lift": 0.35},
     "shut": {"Lip press": 0.70, "Upper roll": 0.25, "Lower roll": 0.25},
     "frown": both("Brow pinch", 0.95),
@@ -62,7 +62,7 @@ ACTS = {
     "smile_r": {"side": -1, "Smile": 0.90, "Cheek lift.R": 0.35},
     "grin": {"jaw": 0.10, "Smile": 0.25, "Upper lip lift": 0.50, "Lower lip drop": 0.35} | both("Stretch", 0.30) | both("Cheek lift", 0.30),
     "sad": both("Frown", 0.80) | {"Chin raise": 0.30},
-    "teeth": {"jaw": 0.08, "Upper lip lift": 0.45, "Lower lip drop": 0.55} | both("Stretch", 0.55),
+    "teeth": {"jaw": 0.18, "Upper lip lift": 0.45, "Lower lip drop": 0.55} | both("Stretch", 0.55),
     "press": {"Lip press": 0.95},
     "lid_half": both("Blink", 0.5),
     "lid": both("Blink", 1.0),
@@ -90,7 +90,10 @@ def values_for(part, act):
 
 
 def went(who, part, act, sex):
-    out = who.where(part, values_for(part, act), ACTS[act].get("jaw", 0.0) if act else 0.0)
+    jaw = ACTS[act].get("jaw", 0.0) if act else 0.0
+    out = who.where(part, values_for(part, act), min(jaw, 1.0))
+    # Their hinge ends at half of what our words expect. The rest of the way goes on in the same direction.
+    if jaw > 1: out = out + (who.where(part, {}, 1.0) - who.where(part)) * (jaw - 1)
     if act and "side" in ACTS[act]:
         rest = who.where(part)
         out = rest + (out - rest) * step(rest[:, 0] * ACTS[act]["side"], -0.012, 0.012)[:, None]
@@ -335,6 +338,10 @@ def head(who, app, back, covered):
         moved = {a: went(who, part, a, sex)[keep] for a in ACTS}
         m.add(at[keep], index, kind, around(at[keep]) + [4, 0], j, w, moved, n[keep], mouth=float(kind in (MOUTH, TONGUE, TOOTH)))
     out = m.joined()
+    # The inside of the lips has no picture. The studio lays it at this corner of the sheet, and it is as red as the rest of the mouth.
+    lining = (out["kind"] == SKIN) & (out["uv"][:, 0] > 1.895) & (out["uv"][:, 1] > 0.985)
+    out["kind"] = np.where(lining, MOUTH, out["kind"])
+    out["mouth"] = np.where(lining, 1.0, out["mouth"])
     out["eyes"] = eyes
     # Clipped hair is the scalp again and again, and needs far fewer faces than a face.
     whole_skin = out["index"][out["kind"][out["index"][:, 0]] == SKIN]
