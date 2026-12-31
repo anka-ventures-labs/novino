@@ -3,7 +3,10 @@ extends RefCounted
 
 signal changed(lang: String)
 
+const Keep := preload("res://addons/anka_world/interface/keep.gd")
 const CAPS := {"[E]": "use", "[F]": "ride", "[Esc]": "skip"}
+const SAVING := {"Could not save": "car.save_failed", "The last save was damaged": "car.save_damaged", "Part of the last save could not be read": "car.save_partial",
+	Keep.SHUT: "car.save_locked", Keep.NEWER: "car.save_newer"}
 const VARIABLES := ["player", "amount", "fine", "item", "job", "subject", "vehicle", "who",
 	"price", "pay", "tips", "style", "move", "place", "metres", "seconds", "percent", "done", "of", "left", "from", "to", "n", "key"]
 # One Vietnamese letter per cluster, including decomposed tone and vowel marks.
@@ -89,3 +92,8 @@ func _render(template: String, vars: Dictionary, resolve: Callable) -> String:
 			if not cap.is_empty():
 				pieces[i] = "[%s]" % cap if pieces[i] in CAPS else cap
 	return "".join(pieces)
+
+
+## What the engine says about a save, addons/anka_world/interface/keep.gd, in the words of the game.
+func saving(trouble: String) -> String:
+	return t(SAVING[trouble]) if SAVING.has(trouble) else trouble

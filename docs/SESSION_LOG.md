@@ -267,3 +267,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Disk: Mac mini 5.6 GB free, NovinoBuild 61 GB, My Book 1.5 TB, MacBook 1.7 GB. Nothing pruned: our folder on the MacBook is 0.7 GB, of which 0.4 GB is the town that every test needs.
 - No paid machine runs for this project. No finished top-level thread to archive.
 - Next sweep: 21:14 ICT (14:14 UTC). Queue: take in the feet, the place, Neon's messages (then show them from `main.gd`) and Claude's review; one review of the whole by Astra; one pull request.
+
+### Save and load status messages in English and Vietnamese (2026-12-31, Gemini Neon)
+- Added six bilingual save/load status keys (`car.nothing_saved`, `car.save_failed`, `car.save_damaged`, `car.save_partial`, `car.save_locked`, `car.save_newer`) right after `car.loaded` in `story/loc/ui_en.json` and `story/loc/ui_vi.json`, keeping each under 70 characters and stating clearly what happened and what it means. Verified with `tools/stage_story.py`, `tools/stage_story.py --check`, and `tests/check_story.py --staged`.
+- The game now says these messages itself: `Loc.saving()` puts Neon's words in the place of the engine's English, also when the game saves by itself. A save that is damaged is no longer passed over with "Game loaded". `test_loc` fails if the engine ever learns a message without words of ours. `test_loc`, `test_sandbox_host` and the robot through all 17 missions pass on the MacBook.

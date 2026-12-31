@@ -171,7 +171,7 @@ func _ready() -> void:
 		add_child(sandbox)
 		sandbox.setup(self)
 	var last := keep.read("auto", {} if sandbox else snapshot())
-	if keep.trouble: hud.say(keep.trouble)
+	if keep.trouble: hud.say(hud.loc.saving(keep.trouble))
 	if last or not sandbox: restore(last if last else older())
 	look_out(0.0)
 	fill(camera.position)
@@ -256,11 +256,11 @@ func act(id: String) -> void:
 		"later", "hour_later":
 			clock.hour = fmod(clock.hour + (0.25 if id == "later" else 1.0), 24.0)
 			light()
-		"save": hud.say(hud.loc.t("car.saved") if keep.write("hand", snapshot()) else keep.trouble)
+		"save": hud.say(hud.loc.t("car.saved") if keep.write("hand", snapshot()) else hud.loc.saving(keep.trouble))
 		"load":
 			var from := keep.read("hand", {} if sandbox else snapshot())
 			if from: restore(from)
-			hud.say(hud.loc.t("car.loaded") if from else keep.trouble if keep.trouble else "Nothing saved")
+			hud.say(hud.loc.saving(keep.trouble) if keep.trouble else hud.loc.t("car.loaded" if from else "car.nothing_saved"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -298,7 +298,7 @@ func advance(dt: float) -> void:
 	seen_from(dt, camera)
 	hud.show_now(dt)
 	if sandbox: sandbox.layout()
-	if keep and hands.is_empty() and not keep.tick(dt, snapshot): hud.say(keep.trouble)
+	if keep and hands.is_empty() and not keep.tick(dt, snapshot): hud.say(hud.loc.saving(keep.trouble))
 
 
 ## The place as it is seen by the player's camera, or by that of a scene or a fight.
