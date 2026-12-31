@@ -60,6 +60,8 @@ var menu
 var card
 var host: Host
 var room := ""
+## The row of ROOMS that is played, or what place/street.gd was told to play in the town.
+var rules := {}
 var wave := 0
 ## "", "fight", "won" or "lost".
 var state := ""
@@ -127,14 +129,23 @@ func setup(given := {}) -> void:
 		menu = Menu.new()
 		add_child(menu)
 		menu.setup(loc)
+	_connect()
+	hud.number_slots(false)
+	if _own_ui: menu.quit_requested.connect(func(): get_tree().quit())
+	_dress()
+
+
+func _connect() -> void:
 	menu.launch_arena.connect(play)
 	menu.settings_changed.connect(_settings)
 	menu.start_new_game.connect(_senior)
 	menu.closed.connect(func():
 		get_tree().paused = false
 		if state == "fight": _mouse(true))
-	hud.number_slots(false)
-	if _own_ui: menu.quit_requested.connect(func(): get_tree().quit())
+
+
+# The camera and what lies over its picture.
+func _dress() -> void:
 	for lang in ["en", "vi"]: _words[lang] = JSON.parse_string(FileAccess.get_file_as_string("res://story/loc/ui_%s.json" % lang))
 	camera.fov = 58.0
 	camera.near = 0.06
@@ -161,6 +172,7 @@ func play(id: String) -> bool:
 		return false
 	host = new
 	room = id
+	rules = ROOMS[id]
 	wave = 0
 	_cut = Node3D.new()
 	_cut.name = "Cutout"
@@ -241,7 +253,7 @@ func _exit_tree() -> void:
 # --- how it goes
 
 func _next_wave() -> void:
-	var how: Dictionary = ROOMS[room]
+	var how: Dictionary = rules
 	var many: int = how.waves[wave]
 	for i in many:
 		# The first wave stands before the player, the next come from the far side.
@@ -257,7 +269,7 @@ func _next_wave() -> void:
 
 # The `i`th of a wave, in the words that Host.enter takes.
 func _who(of_wave: int, i: int) -> Dictionary:
-	var how: Dictionary = ROOMS[room]
+	var how: Dictionary = rules
 	var out := {"wind": how.wind, "rounds": how.get("rounds", 1), "nth": how.waves.slice(0, of_wave).reduce(func(sum, n): return sum + n, 0) + i}
 	if how.has("prop"): out.prop = how.prop
 	return out
@@ -274,7 +286,7 @@ func _lay(kind: String, at: Vector3) -> void:
 func _count() -> void:
 	if not host: return
 	var here := host.standing().size()
-	var how: Dictionary = ROOMS[room]
+	var how: Dictionary = rules
 	var to_come: int = how.waves.slice(wave + 1).reduce(func(sum, n): return sum + n, 0)
 	var all: int = how.waves.reduce(func(sum, n): return sum + n, 0)
 	for i in maxi(_pips.get_child_count(), all):
@@ -291,7 +303,7 @@ func _won() -> void:
 	state = "won"
 	host.finish()
 	hud.hush()
-	var how: Dictionary = ROOMS[room]
+	var how: Dictionary = rules
 	card.show_bout(true, "arena." + room, "arena.won.title", _line(how.won), 3600.0)
 	_offer()
 	ended.emit(room, true)
@@ -414,7 +426,7 @@ func _physics_process(dt: float) -> void:
 	if state == "fight": _show_reach()
 	if state != "fight" or host.now() < _next: return
 	_next = INF
-	if wave + 1 < ROOMS[room].waves.size():
+	if wave + 1 < rules.waves.size():
 		wave += 1
 		_next_wave()
 	else: _won()

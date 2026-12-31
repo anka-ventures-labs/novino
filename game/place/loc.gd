@@ -4,7 +4,8 @@ extends RefCounted
 signal changed(lang: String)
 
 const CAPS := {"[E]": "use", "[F]": "ride", "[Esc]": "skip"}
-const VARIABLES := ["player", "amount", "fine", "item", "job", "subject", "vehicle", "who"]
+const VARIABLES := ["player", "amount", "fine", "item", "job", "subject", "vehicle", "who",
+	"price", "pay", "tips", "style", "move", "place", "metres", "seconds", "percent", "done", "of", "left", "from", "to"]
 # One Vietnamese letter per cluster, including decomposed tone and vowel marks.
 const LETTER := ("(?:[b-dđghklmnpqrstvx]|[àáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]"
 	+ "|(?:a[\u0306\u0302]?|e\u0302?|o[\u0302\u031B]?|u\u031B?|[iyăâêôơư])"
@@ -75,7 +76,7 @@ func _render(template: String, vars: Dictionary, resolve: Callable) -> String:
 			pieces.append(player_name)
 		elif key in VARIABLES:
 			var value = vars.get(key, raw)
-			if key in ["amount", "fine"] and (value is int or value is float):
+			if key in ["amount", "fine", "price", "pay", "tips"] and (value is int or value is float):
 				value = format_vnd(int(value))
 			pieces.append(str(value))
 		else:

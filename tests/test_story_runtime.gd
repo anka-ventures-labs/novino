@@ -137,10 +137,11 @@ func walk(bridge: String, ending: String) -> void:
 	story.hair = "quiff"
 	story.line.apply(["conduct -1", "hours 24"])
 	check(story.line.holds(["day 2", "hour 7-8", "conduct 99", "has cash 1000000"]), "late arrival")
-	story.trip.hour = 7.75
-	check(story.available("class", "pe"), "inclusive bell")
+	check(story.available("class", "pe"), "the lesson of the story waits")
 	story.complete_activity("class", "pe")
 	story.look()
+	story.trip.hour = 7.75
+	check(story.available("class", "pe"), "inclusive bell")
 	story.trip.hour = 8.75
 	check(not story.available("class", "pe"), "exclusive bell")
 	story.heat = 1
@@ -148,6 +149,7 @@ func walk(bridge: String, ending: String) -> void:
 	check(story.current_step().id == "chase_snitch", "near AND cold")
 	story.heat = 0
 	story.look()
+	finish("scene", "m1_chu_tam_meet")
 	check(story.learn_move("boxing_12hook") and not story.learn_move("muay_elbow"), "training gates")
 	story.look()
 	reward(1)
@@ -177,9 +179,10 @@ func walk(bridge: String, ending: String) -> void:
 	event("fight.m3_brighton.won")
 	reward(3)
 	visit("sapphire_court")
+	finish("scene", "m4_duc_showdown")
 	event("boss.duc.beaten")
-	inspect("vip_lagoon_flyer")
 	finish("scene", "act1_end")
+	inspect("vip_lagoon_flyer")
 	reward(4)
 	finish("scene", "act2_start")
 	for i in 4:
@@ -213,13 +216,13 @@ func walk(bridge: String, ending: String) -> void:
 	reward(11)
 	event("boss.long.beaten")
 	event("m12.trunk_open")
-	inspect("signed_invoice")
 	finish("scene", "act3_end")
+	inspect("signed_invoice")
 	reward(12)
-	finish("scene", "act4_start")
 	event("fight.m13_saobien.won")
 	inspect("lagoon_wristband")
 	reward(13)
+	finish("scene", "act4_start")
 	check(story.set_fact(bridge), "bridge")
 	reload_campaign()
 	check(not story.set_fact("tu_decoy" if bridge == "hung_tea" else "hung_tea"), "no second bridge")
@@ -233,13 +236,14 @@ func walk(bridge: String, ending: String) -> void:
 	event("fight.m15_gate.won")
 	reward(15)
 	event("fight.m16_sand.won")
+	check(story.show("standoff") and not story.show("standoff"), "standoff once")
+	finish("scene", "standoff")
 	check(story.set_fact("finale." + ending), "finale")
 	for other in ["broadcast", "pier_clean", "deal"]:
 		check(not story.set_fact("finale." + other), "latched ending")
 		check(story.line.has_fact("finale." + other) == (ending == other), "exclusive fact")
 	story.look()
 	finish("scene", "act4_end")
-	finish("scene", "m16_finale_" + ending)
 	reward(16)
 	reload_campaign()
 	finish("epilogue", "epilogue")

@@ -10,9 +10,20 @@ const SCENES := {
 	"act2_start": "act2_start_tu", "act2_end": "act2_end_tu_ally",
 	"act3_start": "act3_start_long", "act3_end": "m12_long_surrender",
 	"act4_start": "act4_start_council", "act4_end": "m16_khanh_pier",
-	"epilogue": "epilogue_bus_east", "my.hire": "m2_my_cafe_hire",
+	"epilogue": "epilogue_bus_east", "standoff": "m16_khanh_pier", "my.hire": "m2_my_cafe_hire",
 	"chi.bat": "m6_chi_bat", "trang.card": "m9_trang_card",
 }
+## Where the lines of a scene only make sense at another moment than the one its mission names. The words decide: Đức hands over the flyer in "act1_end", so
+## that is read afterwards. docs/CUTSCENES.md has the reasons.
+const AFTER := { # step -> what plays when it is done
+	"m1_first_bell/chase_snitch": ["scene m1_chu_tam_meet"],
+	"m4_court_rules/meet_court": ["scene m4_duc_showdown"],
+	"m4_court_rules/defeat_duc": ["scene act1_end"],
+	"m12_under_the_star/wreck_vf9": ["scene act3_end"],
+}
+const NOT_AT_END := ["m4_court_rules", "m12_under_the_star"]
+## Nam already has the wristbands of mission 13 in his bag.
+const AT_START := {"m13_wristband_run": "", "m14_tea_break": "act4_start"}
 const PICKUPS := {
 	"ride_school": "probation_notice", "defeat_duc": "vip_lagoon_flyer",
 	"wreck_vf9": "signed_invoice", "raid_saobien": "lagoon_wristband",
@@ -89,6 +100,12 @@ func _read(path: String):
 func _stop(mission: Dictionary) -> Dictionary:
 	var stop := mission.duplicate(true)
 	stop.name = stop.title
+	if AT_START.has(stop.id):
+		stop.erase("cutscene_on_start")
+		if AT_START[stop.id]:
+			stop.cutscene_on_start = AT_START[stop.id]
+	if stop.id in NOT_AT_END:
+		stop.erase("cutscene_on_end")
 	if stop.id != "m0_eighteen":
 		stop.when = ["fact begun." + stop.id]
 	var previous := ""
@@ -119,6 +136,8 @@ func _stop(mission: Dictionary) -> Dictionary:
 			step.done.append("fact m15.escorted")
 		if PICKUPS.has(step.id):
 			step.get_or_add("then", []).append("artifact " + PICKUPS[step.id])
+		if AFTER.has(stop.id + "/" + step.id):
+			step.get_or_add("then", []).append_array(AFTER[stop.id + "/" + step.id])
 		for condition: String in conditions:
 			if condition.begins_with("fact ") and condition.get_slice(".", 0) not in ["fact class", "fact job"]:
 				_events[condition.trim_prefix("fact ")] = stop.id + "/" + step.id
@@ -221,10 +240,6 @@ func perform(words: PackedStringArray) -> void:
 				_queue("begin", id)
 		"scene", "stinger", "card", "epilogue":
 			_queue(words[0], id)
-			if id == "act4_end":
-				for route: String in _routes:
-					if route.begins_with("finale.") and line.has_fact(route):
-						_queue("scene", "m16_finale_" + route.trim_prefix("finale."))
 
 
 ## Use this entry point for host facts. Line.apply handles native facts itself
@@ -285,6 +300,9 @@ func available(kind: String, id: String) -> bool:
 	var table: Dictionary = life.classes if kind == "class" else life.jobs
 	if kind not in ["class", "job"] or not table.has(id) or not pending.is_empty():
 		return false
+	# A lesson or shift that the story asks for now waits for the player.
+	if ("fact %s.%s.1" % [kind, id]) in current_step().get("done", []):
+		return true
 	var activity: Dictionary = table[id]
 	return trip.hour >= activity.from and trip.hour < activity.to
 
@@ -318,6 +336,14 @@ func _queue(kind: String, id: String) -> void:
 	pending.append({"kind": kind, "id": id, "token": token})
 
 
+## A scene that belongs between two steps, once in a campaign. False if it has been seen.
+func show(id: String) -> bool:
+	if _once.has("scene:" + id):
+		return false
+	_queue("scene", id)
+	return true
+
+
 func start_talk(id: String) -> bool:
 	if talks.has(id) or dialogue(id).is_empty() or "talk " + id not in current_step().get("done", []):
 		return false
@@ -331,9 +357,9 @@ func presentation() -> Dictionary:
 
 func dialogue(id: String) -> Array:
 	if id == "open_eighteen":
-		return scenes.open_eighteen.slice(0, 3)
+		return scenes.open_eighteen.slice(0, 4)
 	if id == "open_eighteen_gate":
-		return scenes.open_eighteen.slice(3)
+		return scenes.open_eighteen.slice(4)
 	var rows = scenes.get(SCENES.get(id, id), [])
 	return rows if rows is Array else []
 

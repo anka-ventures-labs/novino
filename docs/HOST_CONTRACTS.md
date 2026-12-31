@@ -55,6 +55,31 @@ Gestures the script needs: `talk_a`, `talk_b`, `talk_c`, `nod`, `shake_head`, `s
     wheels.stop()
     signal won(id)   signal lost(id, why)   signal marked(id, n, of)   signal cornered(id)
 
+## What can be done here, `game/place/spots.gd` (coordinator)
+
+    sandbox.spots.offer("my.job", at_or_node, 2.2, "hud.prompt.job", Callable, {"job": title}, {"car": "no" | "only" | "also", "first": false})
+    sandbox.spots.drop("my.job")     sandbox.spots.clear("my.")      # ids begin with whose they are
+
+The nearest one in reach shows its label and E does it. Labels are UI keys or `{en, vi}` pairs.
+
+## A question, `game/ui/choice.gd` (coordinator)
+
+    sandbox.choice.ask(question, [{"text": pair_or_key, "note": …, "vars": {}, "on": true}], func(i): …, {"over": …, "leave": "hud.prompt.leave", "seconds": 12.0})
+
+The game waits while it is open. `leave` and the clock answer -1.
+
+## Fights in the town, `game/place/street.gd` (coordinator)
+
+    if sandbox.street.fight({"ground": sandbox.ground("haiau_cafe"), "who": "varsity_jock", "waves": [3], "barks": rows, "helpers": ["nam"]}):
+        var won: bool = await sandbox.street.over
+
+It is the arena's fight with a floor measured from the streets. `lead` and `lead_rounds` name a boss, `drill` is a lesson in which nobody hits back.
+
+## Talk
+
+    await sandbox.converse(rows, place_id_or_transform, stands, vars)     # any dialogue rows, filmed. The game waits
+    sandbox.hud.bark(row)                                                 # said while the game goes on
+
 ## Missions, scenes and activities (coordinator)
 
 `game/place/scenes.gd` plays `story/cutscenes.json`, `game/place/missions.gd` hosts every step of `story/missions.json`, `game/place/street.gd` runs a fight in the town with `fighter_host.gd`.

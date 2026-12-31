@@ -1,0 +1,277 @@
+extends "res://place/arena.gd"
+## A fight where the story has it, in the middle of the town. Camera, keys, wind and slow motion are the arena's. The floor is measured from the streets that
+## are walked on, and nobody leaves the ring of free ground that data/novino/stages.json gives.
+##
+##   street.fight({"ground": [x, z, radius], "who": "varsity_jock", "waves": [3], "wind": 200.0, "barks": rows, "helpers": ["nam"]})
+##   await street.over            true if the player won, false if they gave up after losing. Losing alone only asks again
+
+signal over(won: bool)
+
+const Actor := preload("res://place/actor.gd")
+const GRID := 1.0
+var sandbox
+var ground: Array
+var retry := {}
+var helpers := []
+var _middle := Vector3.ZERO
+var _begins := Vector3.INF
+var _barks := []
+var _bark := 0.0
+var _help := 0.0
+
+
+func join(owner_) -> void:
+	sandbox = owner_
+	loc = sandbox.loc
+	hud = sandbox.hud
+	menu = sandbox.menu
+	card = sandbox.card
+	for lang in ["en", "vi"]: _words[lang] = JSON.parse_string(FileAccess.get_file_as_string("res://story/loc/ui_%s.json" % lang))
+	menu.closed.connect(func():
+		if state == "fight":
+			get_tree().paused = false
+			_mouse(true))
+	camera.fov = 58.0
+	camera.near = 0.06
+	camera.far = 3000.0
+	add_child(camera)
+	_build_glass()
+	_build_strip()
+
+
+## `waves` are counts of `who`, or lists of ids for a mixed one. `lead` stands in the first wave with more wind and gets up `lead_rounds` times.
+func fight(how: Dictionary) -> bool:
+	clear()
+	var new := Host.new()
+	add_child(new)
+	if not new.begin(loc, hud):
+		new.free()
+		return false
+	host = new
+	retry = how
+	room = "street"
+	rules = {"role": how.get("who", "varsity_jock"), "waves": how.waves.map(func(w): return w.size() if w is Array else int(w)), "wind": how.get("wind", 210.0)}
+	ground = how.ground
+	wave = 0
+	_cut = Node3D.new()
+	add_child(_cut)
+	_middle = _down(Vector3(ground[0], 0, ground[1]))
+	_floor()
+	host.camera = camera
+	host.voices = _sounds()
+	host.settings.merge(menu.settings, true)
+	host.teach(sandbox.story.learned.keys())
+	var from: Vector3 = _begins if _begins.is_finite() else sandbox.position()
+	_begins = from
+	var out := (from - _middle) * Vector3(1, 0, 1)
+	var at := _down(_middle + out.limit_length(maxf(ground[2] - 2.0, 1.0)))
+	var way := (_middle - at) * Vector3(1, 0, 1)
+	var facing := atan2(way.x, way.z) if way.length() > 0.5 else 0.0
+	host.enter("player", at, facing, 0, {"config": sandbox.senior()})
+	host.beaten.connect(func(_who): _count())
+	host.player_down.connect(_lost)
+	hud.visible = true
+	hud.set_slot(1)
+	hud.set_flow(0)
+	host.set_style(style if sandbox.knows_style(style) else "boxing")
+	host.equip(how.get("hold", held))
+	for kind in how.get("lies", {}):
+		var there: Array = how.lies[kind]
+		_lay(kind, _down(_middle + Vector3(there[0], 0, there[1])) + Vector3.UP * 0.1)
+	_next_wave()
+	for later in range(1, rules.waves.size()): for i in rules.waves[later]: host.prepare(_role(later, i), 1, _who(later, i))
+	_allies(how.get("helpers", []))
+	_barks = how.get("barks", []).duplicate()
+	_bark = 1.2
+	yaw = facing + PI
+	pitch = -0.14
+	_focus = host.player.global_position + Vector3.UP * 1.4
+	_boom.reset()
+	state = "fight"
+	camera.make_current()
+	_mouse(true)
+	return true
+
+
+func clear() -> void:
+	for one in helpers: if is_instance_valid(one.who): one.who.queue_free()
+	helpers.clear()
+	var was: bool = hud.visible
+	super()
+	hud.visible = was
+
+
+func stop() -> void:
+	clear()
+	_begins = Vector3.INF
+
+
+## Where the player stands, for the map, the streets and the end.
+func stands() -> Vector3: return host.player.global_position if host and host.player else sandbox.main.walker.body
+
+
+func _down(at: Vector3) -> Vector3:
+	var y: float = sandbox.main.town.footing.floor_height_at(at)
+	return Vector3(at.x, y if is_finite(y) else 0.0, at.z)
+
+
+# What feet, bodies and thrown bats rest on: the streets' own heights, metre by metre, and a ring that only feet notice.
+func _floor() -> void:
+	var r := ceili(float(ground[2])) + 3
+	var faces := PackedVector3Array()
+	var high := {}
+	for x in range(-r, r + 1): for z in range(-r, r + 1): high[Vector2i(x, z)] = _down(_middle + Vector3(x, 0, z) * GRID)
+	for x in range(-r, r): for z in range(-r, r):
+		var a: Vector3 = high[Vector2i(x, z)]
+		var b: Vector3 = high[Vector2i(x + 1, z)]
+		var c: Vector3 = high[Vector2i(x + 1, z + 1)]
+		var d: Vector3 = high[Vector2i(x, z + 1)]
+		faces.append_array([a, b, c, a, c, d])
+	var body := StaticBody3D.new()
+	body.collision_layer = Host.SCENERY
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	shape.shape = ConcavePolygonShape3D.new()
+	shape.shape.backface_collision = true
+	shape.shape.set_faces(faces)
+	body.add_child(shape)
+	_cut.add_child(body)
+	var reach: float = ground[2]
+	for i in 20:
+		var turn := TAU * i / 20.0
+		_solid(Vector3(TAU * reach / 20.0 + 0.4, 5, 0.4), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + 0.2) + Vector3.UP * 1.5, Host.EDGE)
+		_cut.get_child(-1).rotation.y = turn
+
+
+func _role(of_wave: int, i: int) -> String:
+	var row = retry.waves[of_wave]
+	return row[i] if row is Array else rules.role
+
+
+func _who(of_wave: int, i: int) -> Dictionary:
+	var out := super(of_wave, i)
+	if of_wave == int(retry.get("lead_wave", 0)) and i == 0 and retry.has("lead"):
+		out.merge({"wind": retry.get("lead_wind", rules.wind * 1.5), "rounds": retry.get("lead_rounds", 2)}, true)
+	if retry.has("prop"): out.prop = retry.prop
+	return out
+
+
+func _next_wave() -> void:
+	var many: int = rules.waves[wave]
+	var at := host.player.global_position
+	var out := (_middle - at) * Vector3(1, 0, 1)
+	var ahead := out.normalized() if out.length() > 0.5 else Vector3.FORWARD
+	for i in many:
+		var turn := (float(i) - (many - 1) * 0.5) * (0.62 if many < 6 else 0.5)
+		var way := ahead.rotated(Vector3.UP, turn)
+		var spot := at + way * (2.8 if many == 1 else 3.6)
+		if wave: spot = _middle + (_middle + way * float(ground[2]) * 0.8 - _middle)
+		var from := (spot - _middle) * Vector3(1, 0, 1)
+		spot = _down(_middle + from.limit_length(float(ground[2]) - 0.8))
+		var to := at - spot
+		host.enter(_role(wave, i), spot, atan2(to.x, to.z), 1, _who(wave, i))
+	_count()
+
+
+# Friends who fight along: each takes on whoever is furthest from the player, one after the other.
+func _allies(ids: Array) -> void:
+	for i in ids.size():
+		var who := Actor.new()
+		_cut.add_child(who)
+		who.setup(sandbox._wardrobe.dress(ids[i]), sandbox.main.town.footing.floor_height_at)
+		var turn := TAU * (i + 0.5) / ids.size()
+		who.global_position = _down(_middle + Vector3(sin(turn), 0, cos(turn)) * (float(ground[2]) - 1.2))
+		if ids[i] == "chi": who.hold(Host.Prop.make("bat"), "right")
+		helpers.append({"who": who, "id": ids[i], "on": null, "rest": 3.0 + 2.5 * i})
+
+
+func _assist(dt: float) -> void:
+	for one in helpers:
+		var who: Actor = one.who
+		one.rest -= dt
+		var foe = one.on
+		if foe == null or not is_instance_valid(foe) or foe.beaten:
+			one.on = null
+			if one.rest <= 0.0 and host.standing().size() > 2:
+				var far := 0.0
+				for g in host.standing():
+					if helpers.any(func(h): return h.on == g) or g.wind > rules.wind * 1.2: continue
+					var gap: float = g.global_position.distance_to(host.player.global_position)
+					if gap > far:
+						far = gap
+						one.on = g
+		else:
+			var way: Vector3 = (foe.global_position - who.global_position) * Vector3(1, 0, 1)
+			if way.length() > 1.15:
+				var to := _down(who.global_position + way.normalized() * minf(3.4 * dt, way.length() - 1.1))
+				who.global_transform = Transform3D(Basis.looking_at(way), to)
+			elif one.rest <= 0.0:
+				who.act("raise_bat" if one.id == "chi" else "punch")
+				host.knocked(foe, way.normalized() * 90.0, true)
+				one.on = null
+				one.rest = 9.0
+		who.look(host.player.global_position + Vector3.UP * 1.5)
+		who.step(dt)
+
+
+func _won() -> void:
+	state = "won"
+	host.finish()
+	hud.hush()
+	_end(true)
+
+
+func _lost() -> void:
+	if state != "fight": return
+	state = "lost"
+	host.finish()
+	hud.hush()
+	card.show_bout(false, retry.get("title", "arena.title"), "fail.fight.title", "fail.fight.text", 3600.0)
+	hud.show_prompts([{"key": "fail.retry"}, {"key": {"en": "[Esc] " + _words.en["hud.prompt.leave"].trim_prefix("[E] "), "vi": "[Esc] " + _words.vi["hud.prompt.leave"].trim_prefix("[E] ")}}])
+
+
+func _end(won: bool) -> void:
+	var at := stands()
+	stop()
+	sandbox.fought(at)
+	over.emit(won)
+
+
+func press(id: String) -> void:
+	match id:
+		"again":
+			if state == "lost":
+				card.dismiss()
+				hud.clear_prompts()
+				fight(retry)
+		"skip":
+			if state == "lost":
+				card.dismiss()
+				hud.clear_prompts()
+				_end(false)
+			elif state == "fight": press("settings")
+		"boxing", "muay_thai", "wing_chun": if sandbox.knows_style(id): super(id)
+		"style":
+			for i in range(1, STYLES.size()):
+				var next: String = STYLES[(STYLES.find(host.style) + i) % STYLES.size()]
+				if not sandbox.knows_style(next): continue
+				super(next)
+				break
+		"hold": pass
+		_: super(id)
+
+
+func _physics_process(dt: float) -> void:
+	if not host: return
+	super(dt)
+	if state != "fight": return
+	_assist(dt)
+	_bark -= dt
+	if _bark <= 0.0 and _barks:
+		hud.bark(_barks.pop_front())
+		_bark = 7.0
+
+
+# The arena asks its boxes. Here the walls of the town answer.
+func _open(at: Vector3) -> bool:
+	return at.y > _middle.y - 0.6 and sandbox.main.town.footing.hit(_focus, at, 0.12) < 0
