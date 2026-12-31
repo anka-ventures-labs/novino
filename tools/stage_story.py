@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stage only the ten runtime JSON documents. Never prune an unknown file."""
 import argparse
+import os
 from pathlib import Path
 import sys
 
@@ -33,7 +34,11 @@ def stage(check=False):
             dest.parent.mkdir(parents=True, exist_ok=True)
             if dest.exists() and dest.stat().st_nlink > 1:
                 raise ValueError(f"refused hard link: {dest}")
-            dest.write_bytes(data)
+            # Tests start side by side: nobody may meet a half written file, and what is already right is left alone.
+            if not dest.is_file() or dest.read_bytes() != data:
+                fresh = STAGED.parent / f".stage-{os.getpid()}"
+                fresh.write_bytes(data)
+                fresh.replace(dest)
         if not dest.is_file() or dest.read_bytes() != data:
             raise ValueError(f"missing or stale staged file: {name}")
 
