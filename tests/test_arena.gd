@@ -467,6 +467,7 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 	var next := 0.0
 	var n := 0
 	var worst := 0
+	var all := []
 	var theirs := {}
 	while arena.state == "fight" and host.now() - began < longest:
 		var edge := ""
@@ -490,7 +491,9 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 		if edge: arena.press(edge)
 		var t := Time.get_ticks_usec()
 		await physics_frame
-		worst = maxi(worst, Time.get_ticks_usec() - t)
+		var took := Time.get_ticks_usec() - t
+		all.append(took)
+		worst = maxi(worst, took)
 		for who in [host.player] + host.rivals:
 			if not who.global_position.is_finite() or absf(who.global_position.y) > 0.5 or absf(who.global_position.x) > 12.6 or absf(who.global_position.z) > 9.6:
 				check(false, "%s left the ground at %s" % [who.name, who.global_position])
@@ -499,8 +502,10 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 	var used := {}
 	for row in host.history: used[row.form] = used.get(row.form, 0) + 1
 	print("  %s: %.0f s, %s, wind left %.0f, longest tick %.1f ms, %s" % [id, host.now() - began, host.tally, host.player.wind, worst / 1000.0, used])
-	# A wave that is dressed as it comes costs about 0.1 s.
-	check(worst < 60000, "%s: no tick takes long, %.1f ms" % [id, worst / 1000.0])
+	# One late tick says how busy the machine is, 1 in 100 says how heavy the fight is.
+	all.sort()
+	var usual: float = all[int(all.size() * 0.99) - 1] / 1000.0
+	check(usual < 40.0, "%s: 99 of 100 ticks are short, %.1f ms" % [id, usual])
 	return theirs
 
 

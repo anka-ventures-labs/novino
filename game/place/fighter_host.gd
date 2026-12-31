@@ -454,6 +454,8 @@ func _animate(who: Fighter) -> void:
 		who.body = load(BODY).new(who, rig, clips)
 		who.body.bears = who.bears
 		who.body.lie_for = 1.0
+		# Whoever falls stays on the ground that is fought on, for nobody could come back through its edge.
+		who.body.support_mask = SCENERY | EDGE
 		who.body.stood_up.connect(who.up)
 		who.body.died.connect(func(): tally.deaths += 1)
 		who.add_child(who.body)
