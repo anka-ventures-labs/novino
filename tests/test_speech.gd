@@ -176,7 +176,12 @@ func strangers() -> void:
 	var guest := {"id": -3, "who": 3, "at": Transform3D(Basis(), Vector3(-1.5, 0, -4)), "clip": "talk", "phase": 0.0}
 	game.camera.global_position = Vector3(0, 1.6, 0)
 	var faces = host.strangers
-	# They are read beside the game.
+	# They are read beside the game, for as long as the title shows. Whoever is in plain sight a second after a jump stays as the crowd draws them.
+	var began_reading := Time.get_ticks_msec()
+	while faces.waits().size() < 4 and Time.get_ticks_msec() - began_reading < 30000:
+		faces.step(DT, Vector3(0, 1.6, 100), [])
+		await process_frame
+	check(faces.waits().size() >= 4, "two women and two men wait ready: %s" % [faces.waits()])
 	var tries := 0
 	while faces.rows.size() < 3 and tries < 600:
 		tries += 1
