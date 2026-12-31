@@ -63,9 +63,11 @@
   - Fixed backwards finger curl & wrist alignment on `pm Bip01`, `m01`, and `f01` in `fighting/motions.gd` + added 60 Hz baking, mirrored wrist roll (`lr`/`rr`), and `blend_s` clip metadata (`ANKA FIGHTING OK`, deliberate π inversion rejected on all 3 rigs).
   - Implemented `ride.take()` / `ride.give_up()` (preserving dents/paint/plate/parking across swaps) + cabinless 2-wheel scooter riding (`Evo200` 40.08 km/h, 0.177 rad lean, pillion, fall handoff; `ANKA TAKE RIDE OK`).
 
+- **M0 Playable Yard Brawl Arenas (`23f530f` / `6f19851`, Opus `novino-m0-playable-arena-opus-r1`):** Built `game/place/{arena,fighter_host,wardrobe}.gd`, `tests/test_arena.gd`, `docs/PLAYABLE_ARENA.md`. `ARENA OK` on Atum's real `fighting/` with 0 errors/warnings across all 4 rooms (`chutam`, `sapphire4`, `vincom6`, `lagoon16`, 27/27 surrenders, 0 deaths); fixed kerb-seat ragdoll handoff; verified closed fists & kerb seat in rendered window. Neon added missing `arena.won.title` & `arena.lost.*` EN/VI defeat strings (68 total UI keys).
+
 ### Active Delegated Lanes
-1. **`novino-m0-playable-arena-opus-r1` (`claude-opus-5-6`, effort: high, worktree):** *M0 Playable Yard Brawl Arena, Fighter Host & Wardrobe Adapter* — actively running (`working`, no pending approvals/questions); headless `ARENA OK` passed across all 4 arenas with 0 deaths; finishing final rendered kerb-seat check.
-2. **`novino-p2-staging-steam-astra-r1` (`gpt-6.3-astra`, reasoningEffort: high, worktree):** *P2.2 Atum World `staging/` Cutscene Engine + `vehicles/steam.gd` + `pursuit` Save (G-H1) + VND `currency.group` (G-J1)* — freshly dispatched on `/Volumes/NovinoBuild/atum-integrate`, 100% file-disjoint from Opus O3.
+1. **`novino-p2-staging-steam-astra-r1` (`gpt-6.3-astra`, reasoningEffort: high, worktree):** *P2.2 Atum World `staging/` Cutscene Engine + `vehicles/steam.gd` + `pursuit` Save (G-H1) + VND `currency.group` (G-J1)* — running on `/Volumes/NovinoBuild/atum-integrate`.
+2. **`novino-m0-wingchun-bake-opus-r1` (`claude-opus-5-6`, effort: high, worktree):** *Wing Chun Baking & Combat Feel (Steps 4–12) + Non-Lethal Props (Bat/Stick) + Rendered `aa4beac8` Fist Check* — freshly dispatched in an isolated Novino worktree (read-only against `/Volumes/NovinoBuild/atum-integrate/addons/anka_world/fighting`, 100% file-disjoint from Astra P2.2).
 
 ### Sweep Schedule & Next 90-Minute Queue
 - **Last Sweep:** `2026-12-31 15:14:43 ICT` (`2026-12-31T08:14:43Z`)
