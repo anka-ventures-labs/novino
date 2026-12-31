@@ -191,8 +191,13 @@ func lines() -> void:
 	if most <= 0.0 or OS.get_cmdline_user_args().has("--every-line"): return
 	# Seen in a browser elsewhere, the place is drawn into a view that has a size of its own, and not into this window.
 	if get_viewport() != get_window(): return
-	get_window().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-	get_window().scaling_3d_scale = clampf(most / maxf(get_window().size.y, 1.0), 0.5, 1.0)
+	# On a dense screen Panel_.fit() may already draw fewer lines than that. A level for weaker hardware must never draw more than the full one.
+	var window := get_window()
+	if not window.has_meta("panel"): window.set_meta("panel", {"mode": window.scaling_3d_mode, "scale": window.scaling_3d_scale})
+	var panel: Dictionary = window.get_meta("panel")
+	var share := clampf(most / maxf(window.size.y, 1.0), 0.5, 1.0)
+	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if share < panel.scale else panel.mode
+	window.scaling_3d_scale = minf(share, panel.scale)
 
 
 func air() -> Dictionary:

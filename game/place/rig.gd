@@ -4,7 +4,7 @@ extends "res://addons/anka_world/lighting/light_rig.gd"
 
 const DATA := "res://data/look.json"
 const FINE := 256
-## The moon as a light. Its shadows cost what those of the sun cost, and both never shine together.
+## The moon as a light. ground.gd gives it shadows on the full level. They cost what those of the sun cost, and both never shine together.
 var moon := DirectionalLight3D.new()
 var look := {}
 var now := {}
@@ -57,6 +57,7 @@ func update_light() -> void:
 	var stop: float = now.exposure * lerpf(opens, 1.0, day)
 	profile.exposure = Vector2(stop, stop)
 	profile.cloud_amount = now.cloud
+	profile.distance = now.haze
 	super.update_light()
 	# The colour of all light that falls on a level grey card, and how much of it the camera takes out.
 	var card := direct * (float(profile.sun_gain) * gain * (1.0 - cover) * (1.0 - cover) * maxf(sun_direction.y, 0.12)) + sky_light()
@@ -92,6 +93,13 @@ func update_sky() -> void:
 	var city: Vector3 = now.city
 	sky_material.set_shader_parameter("city", city * lerpf(1.0, 1.7, cover))
 	sky_material.set_shader_parameter("dusk", (now.dusk as Vector3) * (1.0 - 0.75 * cover))
+
+
+## About how bright the sky is so high over the horizon, 0 to 1, the mean of all sides. For what mirrors it without looking.
+func sky_over(high: float) -> Vector3:
+	var far := environment.fog_light_color.srgb_to_linear()
+	var ours: Vector3 = (now.city as Vector3) * (exp(-high * 5.5) * 0.55 + 0.07) + (now.dusk as Vector3) * (0.75 + 0.75 * exp(-high * 2.5)) * 0.8 * (1.0 - 0.75 * cover)
+	return Vector3(far.r, far.g, far.b).lerp(sky_light() * balance, clampf(high * 1.5, 0.0, 1.0)) + ours * balance
 
 
 # The last curve, for each colour its own, made anew when the hour has moved on.

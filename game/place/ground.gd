@@ -6,6 +6,7 @@ const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const Lagoon := preload("res://addons/anka_world/lagoon/lagoon.gd")
 const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
 const Mirror := preload("mirror.gd")
+const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const SCANS := "res://assets/scans"
 const DATA := "res://data/ground/"
 const FINISH := "res://data/finish/"
@@ -72,17 +73,30 @@ func waters(finish: Node3D) -> void:
 		shore.set_shader_parameter("beach_high", Paving.linear(surfaces.rows.sand.high))
 		relief.bind(shore)
 	if finish.cheap or finish.middle: return
+	_main.rig.moon.shadow_enabled = true
+	# The mirror does without the moon and so without a second round of its shadows: its camera leaves this layer out.
+	_main.rig.moon.layers = Surroundings.SMALL
 	var places := []
 	for node: MeshInstance3D in lakes.find_children("*", "MeshInstance3D", true, false):
 		node.layers = Mirror.SELF
 		for i in node.mesh.get_surface_count():
 			var look: Material = node.mesh.surface_get_material(i)
 			for key: String in surfaces.water:
-				if look == lakes.materials[key]: places.append({"box": node.global_transform * node.mesh.get_aabb(), "level": float(surfaces.water[key].level), "look": look})
+				if look == lakes.materials[key]: places.append({"faces": node.global_transform * _faces(node.mesh, i), "level": float(surfaces.water[key].level), "look": look})
 	mirror = Mirror.new()
 	add_child(mirror)
 	mirror.setup(_main, places)
 	mirror.street(paving.materials())
+
+
+# The triangles of one surface.
+static func _faces(mesh: Mesh, surface: int) -> PackedVector3Array:
+	var data := mesh.surface_get_arrays(surface)
+	var corners: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	if data[Mesh.ARRAY_INDEX] == null: return corners
+	var out := PackedVector3Array()
+	for i: int in data[Mesh.ARRAY_INDEX]: out.append(corners[i])
+	return out
 
 
 # Its squares are drawn once by the graphics card and then read back. Only a picture that was really drawn counts, whoever asked for it: a window, a
@@ -102,6 +116,8 @@ func lit(_sun: float) -> void:
 		lakes.materials[key].set_shader_parameter("shines_from", rig.sun_direction if not by_moon else (rig.profile.moon_direction as Vector3).normalized())
 		lakes.materials[key].set_shader_parameter("shines", shines)
 		lakes.materials[key].set_shader_parameter("day", rig.day * (1.0 - rig.cover))
+		lakes.materials[key].set_shader_parameter("sky_low", rig.sky_over(0.0))
+		lakes.materials[key].set_shader_parameter("sky_high", rig.sky_over(0.7))
 		lakes.materials[key].set_shader_parameter("night", 1.0 - rig.day)
 		lakes.materials[key + " shore"].set_shader_parameter("sun", rig.sun_direction)
 	# The wind drops in the evening, and the lakes draw the towers out into long lights.

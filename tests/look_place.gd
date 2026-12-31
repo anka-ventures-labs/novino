@@ -3,8 +3,12 @@ extends SceneTree
 #   sh tools/mac.sh draw OUT tests/look_place.gd -- --only s1-plaza,lagoon-pier        --size 1600x900 is usual, --views res://tests/x.json another list
 #   sh tools/mac.sh draw OUT tests/look_place.gd -- --pace --middle                    frame times at the views marked `play`, as the game draws them in a window of this size
 #   ... --set NAME=VALUE,NAME=X:Y          a number of the Environment, or `profile.NAME` of the light rig, tried without changing a file.
-#                                          `look.KEY` puts a value, or three as X:Y:Z, into every row of data/look.json. With a slash
+#                                          `look.KEY` puts a value, or three as X:Y:Z, into every row of data/look.json,
+#                                          `moon.X` and `mirror.X` set those two. With a slash
 #                                          between them several are drawn after one another, VIEW@1.png and so on
+
+# A car draws its mirrors at once when the eye jumps into it, and here never again. After a view at night they still show the dark, so draw a car view after one by
+# day. In play they are drawn anew all the time.
 
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const Pace := preload("res://addons/anka_world/lab/pace.gd")
@@ -75,21 +79,13 @@ func run() -> void:
 			await Capture.draw(self)
 		if pace:
 			var eye: Transform3D = main.camera.global_transform
-			var rids := [target.get_viewport_rid()]
-			for one in main.find_children("*", "SubViewport", true, false): rids.append(one.get_viewport_rid())
-			for rid in rids: RenderingServer.viewport_set_measure_render_time(rid, true)
-			var card := []
 			var t: Dictionary = await Pace.measure(self, func():
 				main._sky += 1 / 60.0
 				if main._sky > 0.25:
 					main._sky = 0.0
 					main.light()
-				main.seen_from(1 / 60.0, main.camera)
-				var sum := 0.0
-				for rid in rids: sum += RenderingServer.viewport_get_measured_render_time_gpu(rid)
-				card.append(sum), 90, 10)
-			card.sort()
-			print("pace %s card %.1f ms (tenth %.1f), whole frame mean %.1f median %.1f p95 %.1f worst %.1f ms, %d draws" % [row[2], card[card.size() / 2], card[card.size() / 10], t.mean, t.median, t.p95, t.worst, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+				main.seen_from(1 / 60.0, main.camera), 90, 10)
+			print("pace %s frame mean %.1f median %.1f p95 %.1f worst %.1f ms, %d draws" % [row[2], t.mean, t.median, t.p95, t.worst, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 			main.camera.global_transform = eye
 			continue
 		var image := target.get_texture().get_image()
@@ -119,7 +115,7 @@ func try_on(what: String) -> void:
 	tried = {}
 	for pair in what.split(",", false):
 		var key := pair.get_slice("=", 0)
-		held[key] = main.rig.look.by_sun.duplicate(true) if key.begins_with("look.") else main.rig.profile[key.trim_prefix("profile.")] if key.begins_with("profile.") else main.rig.environment.get(key)
+		held[key] = main.rig.look.by_sun.duplicate(true) if key.begins_with("look.") else main.rig.profile[key.trim_prefix("profile.")] if key.begins_with("profile.") else part_of(key).get(key.get_slice(".", 1)) if key.contains(".") else main.rig.environment.get(key)
 		var text := pair.get_slice("=", 1)
 		var parts := Array(text.split(":")).map(func(t): return float(t))
 		tried[key] = parts if key.begins_with("look.") and parts.size() == 3 else Vector2(parts[0], parts[1]) if parts.size() == 2 else str_to_var(text)
@@ -130,7 +126,12 @@ func put(key: String, value: Variant) -> void:
 		if value is Array and value[0] is Dictionary: main.rig.look.by_sun = value
 		else: for hour in main.rig.look.by_sun: hour[key.trim_prefix("look.")] = value
 	elif key.begins_with("profile."): main.rig.profile[key.trim_prefix("profile.")] = value
+	elif key.contains("."): part_of(key).set(key.get_slice(".", 1), value)
 	else: main.rig.environment.set(key, value)
+
+
+func part_of(key: String) -> Object:
+	return main.rig.moon if key.begins_with("moon.") else main.parts.ground.mirror
 
 
 func again() -> void:

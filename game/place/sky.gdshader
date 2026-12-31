@@ -16,7 +16,7 @@ void sky() {
 	vec3 c = view.y < 0.0 ? anka_ground(view, anka_ground_radiance, 60.0) : anka_sky(view, AT_CUBEMAP_PASS);
 	float low = max(view.y, 0.0);
 	float toward = 0.55 + 0.45 * dot(normalize(view.xz + 1e-5), city_way);
-	c += city * (exp(-low * 5.5) * toward + 0.16) * step(0.0, view.y);
+	c += city * (exp(-low * 5.5) * toward + 0.07) * step(0.0, view.y);
 	if (dusk.b > 0.0 && view.y >= 0.0) {
 		float west = 0.5 + 0.5 * dot(normalize(view.xz + 1e-5), normalize(anka_sun_dir.xz + 1e-5));
 		vec3 band = vec3(1.05, 0.62, 0.55) * dusk.b * exp(-low * 9.0) * west * west;

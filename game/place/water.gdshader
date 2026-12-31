@@ -28,6 +28,9 @@ global uniform float anka_cloud_clock;
 uniform vec3 shines_from = vec3(0.0, 1.0, 0.0);
 uniform vec3 shines = vec3(0.0);
 uniform float day = 1.0;
+// The sky over the horizon and overhead, for water that has no mirror.
+uniform vec3 sky_low = vec3(0.5);
+uniform vec3 sky_high = vec3(0.3);
 // 1 when the sun is gone. What little light then comes out of the water has hardly any colour for an eye or a camera.
 uniform float night = 0.0;
 varying vec3 at;
@@ -98,20 +101,21 @@ void fragment() {
 	float mirror = anka_water_fresnel(dot(n, eye), wave.z);
 	ALBEDO = colour * (1.0 - mirror);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	ROUGHNESS = clamp(sqrt(0.0009 + wave.z * wave.z * 1.6), 0.03, 0.4);
-	// F0 of water is 0.02.
-	SPECULAR = 0.25;
+	vec3 seen;
 	if (mirror_on > 0.5) {
 		float dice = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
-		vec3 seen = mirror_seen(n, eye, wave.z + 0.006, dice, VIEW_MATRIX, PROJECTION_MATRIX);
-		// Ripples that lean toward the light send it here (Cox and Munk).
-		vec3 half_ = normalize(shines_from + eye);
-		float c = max(dot(half_, n), 1e-3);
-		float spread = wave.z * wave.z + 0.0007;
-		float facets = exp(-(1.0 - c * c) / (c * c) / (2.0 * spread)) / (2.0 * PI * spread * c * c * c * c);
-		seen += min(shines * PI * facets / (4.0 * max(dot(n, eye), 0.08)) * step(0.0, shines_from.y), vec3(24.0)) * 0.5;
-		EMISSION = seen * mirror;
-		SPECULAR = 0.0;
-		ROUGHNESS = 1.0;
+		seen = mirror_seen(n, eye, wave.z + 0.006, dice, VIEW_MATRIX, PROJECTION_MATRIX);
+	} else {
+		// Without the mirror water shows the sky, low where one looks along it and high where one looks down. A search on the screen finds only shreds of the far shore.
+		seen = mix(sky_low, sky_high, smoothstep(0.02, 0.6, abs(reflect(-eye, n).y) + wave.z * 0.5));
 	}
+	// Ripples that lean toward the light send it here (Cox and Munk).
+	vec3 half_ = normalize(shines_from + eye);
+	float c = max(dot(half_, n), 1e-3);
+	float spread = wave.z * wave.z + 0.0007;
+	float facets = exp(-(1.0 - c * c) / (c * c) / (2.0 * spread)) / (2.0 * PI * spread * c * c * c * c);
+	seen += min(shines * PI * facets / (4.0 * max(dot(n, eye), 0.08)) * step(0.0, shines_from.y), vec3(24.0)) * 0.5;
+	EMISSION = seen * mirror;
+	SPECULAR = 0.0;
+	ROUGHNESS = 1.0;
 }

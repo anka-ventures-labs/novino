@@ -29,6 +29,7 @@ func setup(to: Node) -> void:
 	# What this place says of the night counts at once, without dressing the whole town again.
 	finish.how.night.merge(said.over.night, true)
 	finish.dress(main.town)
+	if finish._spill.shader: finish._spill.shader = preload("spill.gdshader")
 	_put_on(said.get("shows", {}))
 	mow()
 	finish.sky(main.rig)

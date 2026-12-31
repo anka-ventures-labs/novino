@@ -2,7 +2,7 @@ extends Node3D
 ## A level mirror: the town drawn a second time from under the water, for the lagoon and the lakes and for wet streets. Only on the full level, only while such a
 ## surface is before the eye, and at half of the lines. One mirror for one level at a time: that of the nearest water, or of the street when it rains.
 ##
-##   mirror.setup(main, places)     # places: [{"box": AABB, "level": -0.1, "look": ShaderMaterial}, ...]
+##   mirror.setup(main, places)     # places: [{"faces": PackedVector3Array, "level": -0.1, "look": ShaderMaterial}, ...], the triangles in the world
 ##   mirror.street(materials)       # these take the street's mirror while the ground is wet
 ##   mirror.step(main.wet.amount)   # every drawn frame
 ##
@@ -12,13 +12,24 @@ extends Node3D
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const SELF := Surroundings.MIRROR
 const REACH := 60.0
+## Metres of one square of the plan that says where water lies.
+const CELL := 8.0
 var _main: Node
 var _places: Array = []
+## Square: which of `_places` lies there.
+var _plan := {}
+var _turn := 0
+var _stood := Vector3.INF
+var _faced := Vector3.ZERO
+var _found := {}
+var _least := REACH
 var _streets: Array = []
 var _view := SubViewport.new()
 var _eye := Camera3D.new()
 var _air: Environment
 var _using: Array = []
+## False, and nothing is mirrored: to see what it costs.
+var on := true
 ## Share of the picture's own lines.
 var fine := 0.5
 
@@ -26,10 +37,11 @@ var fine := 0.5
 func setup(main: Node, places: Array) -> void:
 	_main = main
 	_places = places
+	for i in places.size(): _lay(places[i].faces, i)
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_view.use_hdr_2d = true
 	_view.msaa_3d = Viewport.MSAA_DISABLED
-	_view.mesh_lod_threshold = 4.0
+	_view.mesh_lod_threshold = 8.0
 	_view.positional_shadow_atlas_size = 0
 	_view.size = Vector2i(64, 64)
 	add_child(_view)
@@ -94,13 +106,14 @@ func step(wet: float) -> void:
 	var seen := _main.camera.get_viewport().get_camera_3d() as Camera3D
 	if seen == null: return
 	var at := seen.global_position
-	var best := {}
-	var least := REACH
-	for row in _places:
-		var away := _away(row.box, at)
-		if away < least and _before(row.box, seen):
-			least = away
-			best = row
+	# Where the water is changes slowly, so one look in eight pictures will do, unless a scene has cut to another place.
+	if _turn % 8 == 0 or at.distance_to(_stood) > 2.0 or _faced.dot(seen.global_basis.z) < 0.97:
+		_look(seen, at)
+		_stood = at
+		_faced = seen.global_basis.z
+	_turn += 1
+	var best := _found
+	var least := _least
 	var level := 0.0
 	var use: Array = []
 	if wet > 0.12 and least > 6.0 and at.y < 25.0:
@@ -108,6 +121,7 @@ func step(wet: float) -> void:
 	elif best:
 		level = best.level
 		use = [best.look]
+	if not on: use = []
 	if use != _using:
 		for mat in _using: mat.set_shader_parameter("mirror_on", 0.0)
 		for mat in use: mat.set_shader_parameter("mirror_on", 1.0)
@@ -120,7 +134,7 @@ func step(wet: float) -> void:
 	if _view.size != whole: _view.size = whole
 	_eye.fov = seen.fov
 	_eye.near = seen.near
-	_eye.far = minf(seen.far, 4000.0)
+	_eye.far = minf(seen.far, 2500.0)
 	_eye.keep_aspect = seen.keep_aspect
 	# Turned over at the level, and then left for right so that it is a camera again and no mirror image of one.
 	var b := seen.global_basis
@@ -130,16 +144,34 @@ func step(wet: float) -> void:
 	for what in ["ambient_light_color", "ambient_light_energy", "ambient_light_sky_contribution", "fog_light_color", "fog_density"]: _air.set(what, env.get(what))
 
 
-static func _away(box: AABB, at: Vector3) -> float:
-	var near := at.clamp(box.position, box.end)
-	return Vector2(near.x - at.x, near.z - at.z).length()
+## Which water is nearest among what may be in the picture.
+func _look(seen: Camera3D, at: Vector3) -> void:
+	_found = {}
+	_least = REACH
+	var planes := seen.get_frustum()
+	var around := ceili(REACH / CELL)
+	var here := Vector2i((Vector2(at.x, at.z) / CELL).floor())
+	for x in range(-around, around + 1):
+		for z in range(-around, around + 1):
+			var row: int = _plan.get(here + Vector2i(x, z), -1)
+			if row < 0: continue
+			var middle := Vector3((here.x + x + 0.5) * CELL, _places[row].level, (here.y + z + 0.5) * CELL)
+			var away := maxf(Vector2(middle.x - at.x, middle.z - at.z).length() - CELL * 0.7, 0.0)
+			if away >= _least or planes.any(func(plane: Plane): return plane.distance_to(middle) > CELL * 0.75): continue
+			_least = away
+			_found = _places[row]
 
 
-# Whether any of it may be in the picture.
-static func _before(box: AABB, seen: Camera3D) -> bool:
-	for plane: Plane in seen.get_frustum():
-		var out := true
-		for i in 8:
-			if not plane.is_point_over(box.get_endpoint(i)): out = false
-		if out: return false
-	return true
+# Every square that a triangle touches with a corner or covers with its middle.
+func _lay(faces: PackedVector3Array, row: int) -> void:
+	for i in range(0, faces.size() - 2, 3):
+		var a := Vector2(faces[i].x, faces[i].z) / CELL
+		var b := Vector2(faces[i + 1].x, faces[i + 1].z) / CELL
+		var c := Vector2(faces[i + 2].x, faces[i + 2].z) / CELL
+		for corner in [a, b, c]: _plan[Vector2i(corner.floor())] = row
+		var from := Vector2i(a.min(b).min(c).floor())
+		var to := Vector2i(a.max(b).max(c).floor())
+		if to - from == Vector2i.ZERO: continue
+		for x in range(from.x, to.x + 1):
+			for z in range(from.y, to.y + 1):
+				if Geometry2D.point_is_inside_triangle(Vector2(x + 0.5, z + 0.5), a, b, c): _plan[Vector2i(x, z)] = row
