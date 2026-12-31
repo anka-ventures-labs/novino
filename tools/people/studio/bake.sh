@@ -2,6 +2,7 @@
 # Has the MacBook write down performers of the private studio, a few at a time, and brings the numbers here.
 #
 #   sh tools/people/studio/bake.sh /Volumes/NovinoBuild/cast32 lead p078 ...     into /Volumes/NovinoBuild/cast32/dump
+#   sh tools/people/studio/bake.sh /Volumes/NovinoBuild/cast32 --hair lead ...   the hair alone
 #   sh tools/people/studio/bake.sh --clean                                       removes the studio from the MacBook again
 #
 # Godot may not run on the Mac mini. The MacBook has little room, so it gets only the files that these people need, the results leave it at once, and it
@@ -26,5 +27,5 @@ ssh -o BatchMode=yes "$host" "cd $far && G='/Applications/Godot 4.7.2.app/Conten
 [ -f app/.godot/done ] || { nice -n 10 \"\$G\" --headless --path app --import > import.log 2>&1; touch app/.godot/done; }
 nice -n 10 \"\$G\" --headless --audio-driver Dummy --path app --script res://dump.gd -- \$PWD/out $* > dump.log 2>&1 || true; grep -E 'DUMPED|SCRIPT ERROR|Failed|ERROR' dump.log | grep -v 'motor.gdext' | sort | uniq -c | sort -rn | head -40; du -sm app; df -m /System/Volumes/Data | tail -1"
 mkdir -p "$work/dump"
-rsync -a --remove-source-files --include='*.studio' --exclude='*' "$host:$far/out/" "$work/dump/"
+rsync -a --remove-source-files --include='*.studio' --include='*.hair' --exclude='*' "$host:$far/out/" "$work/dump/"
 ls -la "$work/dump"
