@@ -11,6 +11,19 @@ const SPAN := 0.333
 func run() -> void:
 	var views := {}
 	for view in JSON.parse_string(FileAccess.get_file_as_string("res://tests/place_views.json")).views: views[view.id] = view
+	await stage()
+	var fleet = main.parts.life.fleet
+	if said("--most"): fleet.most = int(said("--most"))
+	if OS.get_cmdline_user_args().has("--ready"):
+		var before := Time.get_ticks_msec()
+		fleet.prepare()
+		print("reading all finer forms of cars took %d ms" % (Time.get_ticks_msec() - before))
+	await jumps(views, fleet)
+	quit()
+
+
+## The town, and an eye in it that draws as in the player's window.
+func stage() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -29,12 +42,9 @@ func run() -> void:
 	main.camera.current = true
 	# One step here is one picture, as in the game. Else the engine draws the town once more by itself whenever something has changed since.
 	RenderingServer.render_loop_enabled = false
-	var fleet = main.parts.life.fleet
-	if said("--most"): fleet.most = int(said("--most"))
-	if OS.get_cmdline_user_args().has("--ready"):
-		var before := Time.get_ticks_msec()
-		fleet.prepare()
-		print("reading all finer forms of cars took %d ms" % (Time.get_ticks_msec() - before))
+
+
+func jumps(views: Dictionary, fleet) -> void:
 	var each := PackedFloat32Array()
 	var hung := -1
 	for id in JUMPS.slice(0, 1) if OS.get_cmdline_user_args().has("--once") else JUMPS:
@@ -69,7 +79,6 @@ func run() -> void:
 		print("our steps, ms in all: ", most.slice(0, 6).map(func(key): return "%s %.0f" % [key, took[key] / 1000.0]))
 		took.clear()
 		print("after %s mean/worst (of it our own steps): %s, %d whole cars, %d wait" % [id, "  ".join(spans), fleet.cars.size(), fleet.waits])
-	quit()
 
 
 func again() -> void:

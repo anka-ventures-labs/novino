@@ -830,3 +830,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Things before shops follow the name.** `game/place/shopfronts.gd` sets them at the start by the same number that chooses the name, from `data/shopfronts.json` and the free ground in `data/shopfronts.bin`. Before, 282 of 375 shops with things had some that did not go with the name, and now none of 1,180 has. How it works: `docs/PLACE_LIGHT.md`.
 - **Pictures without the scooter** no longer show Phong and Nam sitting on air: `driving.gd`, `view()`. `tests/test_wheels.gd` checks it.
 - **The picture of the names** is made on the card, two names a frame, on the local engine branch `feat/novino-shopfronts` (from `bf10d98d`, not pushed).
+- **Pictures wait for the names** (`walls.gd`, `named()`; `main.gd`, `look_place.gd`), which now hang 46 frames after the start and not 14. `look_place.gd -- --dressed` draws the things as the town was dressed.
+- `tests/shops.gd` began in Hanoi and is registered as Novino's own in `tools/ocp1.py` and `ocp1.lock.json`, as others before it.

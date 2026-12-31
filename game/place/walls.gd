@@ -53,6 +53,13 @@ func materials() -> Array[ShaderMaterial]:
 	return all
 
 
+## The names hang some fifty frames after the start. Whoever takes a picture waits for them.
+func named() -> bool:
+	if DisplayServer.get_name() == "headless" or not _styles.get("signs"): return true
+	var rows = _solid.get_shader_parameter("anka_front_word_rows")
+	return rows != null and rows > 0.0
+
+
 # The names are known now, and the engine has not yet set tables and stools before their shops.
 func signs(words: Array, faces := {}, tones := []) -> void:
 	before.fit(get_parent())
