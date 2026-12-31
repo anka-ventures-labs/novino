@@ -1,0 +1,586 @@
+extends Node3D
+## Things that a scene or a mission needs and no pack brings: a cupcake, a rubber stamp, a banner, a projector screen. Made here from a few solids, in metres.
+## What is held has its grip at nought and +Y toward the thumb. What stands has its foot at nought and its front to +Z.
+##
+##   var cake := Things.make("cupcake")
+##   var notice := Things.make("sheet", {"artifact": "probation_notice", "reader": sandbox.artifact})
+##   var vf8 := Things.car("res://assets/cars/vinfast_vf8")
+
+const Prop := preload("res://place/prop.gd")
+const Car := preload("res://addons/anka_world/vehicles/car.gd")
+const PINK := Color("ff7fb2")
+
+static var _paints := {}
+
+
+static func make(id: String, more := {}) -> Node3D:
+	if id in ["bat", "stick"]: return Prop.make(id)
+	var out: Node3D = load("res://place/things.gd").new()
+	out.name = id.to_pascal_case()
+	if not out.has_method("_" + id):
+		push_error("Nothing here is called " + id)
+		out.free()
+		return null
+	var said := more.duplicate()
+	for key in said:
+		if said[key] is Array and said[key].size() >= 3 and key != "at": said[key] = Color(said[key][0], said[key][1], said[key][2])
+	out.call("_" + id, said)
+	return out
+
+
+## A whole vehicle that only stands there, or is moved by a scene. The front is -Z.
+static func car(folder: String, with := {}) -> Node3D:
+	if not FileAccess.file_exists(folder + "/sheet.json"): return null
+	var out := Car.new()
+	out.open(folder, {"probe": false}.merged(with, true))
+	return out
+
+
+# --- solids
+
+static func paint(color: Color, rough := 0.7, metal := 0.0, glow := 0.0) -> StandardMaterial3D:
+	var key := "%s %.2f %.2f %.2f" % [color.to_html(), rough, metal, glow]
+	if _paints.has(key): return _paints[key]
+	var out := StandardMaterial3D.new()
+	out.albedo_color = color
+	out.roughness = rough
+	out.metallic = metal
+	if color.a < 1.0: out.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if glow > 0.0:
+		out.emission_enabled = true
+		out.emission = color
+		out.emission_energy_multiplier = glow
+	_paints[key] = out
+	return out
+
+
+func solid(mesh: Mesh, look: Material, at := Vector3.ZERO, turn := Vector3.ZERO) -> MeshInstance3D:
+	var out := MeshInstance3D.new()
+	out.mesh = mesh
+	out.material_override = look
+	add_child(out)
+	out.position = at
+	out.rotation_degrees = turn
+	return out
+
+
+static func box(x: float, y: float, z: float) -> BoxMesh:
+	var out := BoxMesh.new()
+	out.size = Vector3(x, y, z)
+	return out
+
+
+static func round_(low: float, high: float, tall: float) -> CylinderMesh:
+	var out := CylinderMesh.new()
+	out.bottom_radius = low
+	out.top_radius = high
+	out.height = tall
+	out.radial_segments = 24
+	return out
+
+
+static func ball(r: float, flat := 1.0) -> SphereMesh:
+	var out := SphereMesh.new()
+	out.radius = r
+	out.height = 2.0 * r * flat
+	out.radial_segments = 20
+	out.rings = 10
+	return out
+
+
+static func ring(inner: float, outer: float) -> TorusMesh:
+	var out := TorusMesh.new()
+	out.inner_radius = inner
+	out.outer_radius = outer
+	return out
+
+
+func words(text: String, size: float, color: Color, at: Vector3, turn := Vector3.ZERO, wide := 0.0) -> Label3D:
+	var out := Label3D.new()
+	out.text = text
+	out.font_size = 96
+	out.pixel_size = size / 96.0
+	out.modulate = color
+	out.outline_size = 0
+	out.shaded = true
+	out.double_sided = false
+	if wide > 0.0:
+		out.width = wide / out.pixel_size
+		out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(out)
+	out.position = at
+	out.rotation_degrees = turn
+	return out
+
+
+func lamp(color: Color, energy: float, reach: float, at: Vector3) -> OmniLight3D:
+	var out := OmniLight3D.new()
+	out.light_color = color
+	out.light_energy = energy
+	out.omni_range = reach
+	add_child(out)
+	out.position = at
+	return out
+
+
+# --- in the hand
+
+func _cupcake(_more: Dictionary) -> void:
+	solid(round_(0.022, 0.032, 0.04), paint(Color("c98b52"), 0.9), Vector3(0, 0.02, 0))
+	for i in 3: solid(ball(0.034 - 0.009 * i, 0.7), paint(Color("ffd1e3"), 0.55), Vector3(0, 0.045 + 0.015 * i, 0))
+	solid(round_(0.003, 0.003, 0.05), paint(Color("5aa9ff"), 0.6), Vector3(0.004, 0.105, 0), Vector3(0, 0, -11))
+	var flame := solid(ball(0.006, 1.8), paint(Color("ffc85a"), 1.0, 0.0, 6.0), Vector3(0.009, 0.138, 0))
+	flame.name = "Flame"
+	lamp(Color("ffb45a"), 0.35, 1.2, Vector3(0.01, 0.16, 0)).name = "Glow"
+
+
+func _phone(more: Dictionary) -> void:
+	solid(box(0.074, 0.152, 0.008), paint(Color("15171c"), 0.25, 0.4), Vector3(0, 0.05, 0))
+	solid(box(0.068, 0.144, 0.001), paint(more.get("screen", Color("bcd8ff")), 0.2, 0.0, 1.6), Vector3(0, 0.05, -0.005))
+	if more.get("bright", false): lamp(Color("a9ccff"), 0.7, 1.1, Vector3(0, 0.05, -0.12))
+
+
+func _camera(_more: Dictionary) -> void:
+	solid(box(0.135, 0.09, 0.055), paint(Color("1b1c20"), 0.7), Vector3(0, 0.03, 0))
+	solid(box(0.05, 0.025, 0.045), paint(Color("1b1c20"), 0.7), Vector3(0, 0.085, 0))
+	solid(round_(0.034, 0.036, 0.075), paint(Color("101114"), 0.35), Vector3(-0.01, 0.03, -0.062), Vector3(90, 0, 0))
+	solid(round_(0.028, 0.028, 0.004), paint(Color("3a4c78"), 0.05, 0.6), Vector3(-0.01, 0.03, -0.1), Vector3(90, 0, 0))
+
+
+func _polaroid(more: Dictionary) -> void:
+	solid(box(0.088, 0.107, 0.001), paint(Color("fbfaf4"), 0.8))
+	solid(box(0.078, 0.078, 0.0012), paint(more.get("picture", Color("f2b27a")), 0.6), Vector3(0, 0.008, 0.0004))
+
+
+func _sunglasses(_more: Dictionary) -> void:
+	for side in [-1, 1]:
+		solid(box(0.055, 0.036, 0.004), paint(Color("0c0d10"), 0.08, 0.5), Vector3(side * 0.034, 0, 0))
+		solid(box(0.004, 0.006, 0.13), paint(Color("c9a24a"), 0.3, 0.8), Vector3(side * 0.066, 0.01, 0.065))
+	solid(box(0.016, 0.005, 0.004), paint(Color("c9a24a"), 0.3, 0.8), Vector3(0, 0.008, 0))
+
+
+func _keys(_more: Dictionary) -> void:
+	solid(ring(0.011, 0.014), paint(Color("c9ced6"), 0.3, 0.9), Vector3.ZERO, Vector3(90, 0, 0))
+	solid(box(0.026, 0.05, 0.01), paint(Color("17181c"), 0.5), Vector3(0, -0.04, 0))
+	solid(box(0.03, 0.03, 0.002), paint(Color("e5484d"), 0.5), Vector3(0.02, -0.035, 0.006), Vector3(0, 0, 14))
+
+
+func _tape(_more: Dictionary) -> void:
+	solid(ring(0.018, 0.034), paint(Color("f4f1e8"), 0.95), Vector3.ZERO, Vector3(90, 0, 0))
+
+
+func _stamp(_more: Dictionary) -> void:
+	solid(round_(0.012, 0.018, 0.075), paint(Color("6b3a22"), 0.4), Vector3(0, 0.02, 0))
+	solid(box(0.07, 0.018, 0.045), paint(Color("2c2d31"), 0.6), Vector3(0, -0.028, 0))
+	solid(box(0.066, 0.004, 0.041), paint(Color("c8202a"), 0.8), Vector3(0, -0.039, 0))
+
+
+func _walkie(_more: Dictionary) -> void:
+	solid(box(0.055, 0.12, 0.032), paint(Color("1b1d20"), 0.6), Vector3(0, 0.03, 0))
+	solid(round_(0.005, 0.004, 0.11), paint(Color("101113"), 0.7), Vector3(0.017, 0.14, 0))
+	solid(ball(0.004), paint(Color("ff5148"), 0.4, 0.0, 3.0), Vector3(-0.015, 0.093, -0.012))
+
+
+func _megaphone(_more: Dictionary) -> void:
+	solid(round_(0.045, 0.045, 0.12), paint(Color("f2f2ee"), 0.5), Vector3(0, 0.07, 0.02), Vector3(90, 0, 0))
+	solid(round_(0.115, 0.045, 0.17), paint(Color("e5484d"), 0.5), Vector3(0, 0.07, -0.12), Vector3(90, 0, 0))
+	solid(box(0.03, 0.1, 0.03), paint(Color("23252a"), 0.7))
+
+
+func _whistle(_more: Dictionary) -> void:
+	solid(round_(0.011, 0.011, 0.02), paint(Color("ffcf3a"), 0.4), Vector3.ZERO, Vector3(0, 0, 90))
+	solid(box(0.012, 0.01, 0.03), paint(Color("ffcf3a"), 0.4), Vector3(0, 0.006, 0.018))
+
+
+func _glass(more: Dictionary) -> void:
+	solid(round_(0.027, 0.034, 0.11), paint(Color(0.9, 0.95, 1.0, 0.25), 0.05), Vector3(0, 0.04, 0))
+	solid(round_(0.025, 0.031, 0.085), paint(more.get("drink", Color(0.72, 0.42, 0.12, 0.85)), 0.15), Vector3(0, 0.032, 0))
+	for i in 3: solid(box(0.016, 0.014, 0.016), paint(Color(1, 1, 1, 0.45), 0.05), Vector3(0.01 * (i - 1), 0.07, 0.006 * (i % 2)), Vector3(15 * i, 40 * i, 10))
+
+
+func _cup(more: Dictionary) -> void:
+	solid(round_(0.029, 0.041, 0.12), paint(more.get("drink", Color("b98458")), 0.35), Vector3(0, 0.04, 0))
+	solid(round_(0.043, 0.043, 0.008), paint(Color("f6f5f1"), 0.4), Vector3(0, 0.103, 0))
+	solid(round_(0.0035, 0.0035, 0.11), paint(Color("35d6bb"), 0.5), Vector3(0.012, 0.14, 0), Vector3(0, 0, -8))
+
+
+func _tray(_more: Dictionary) -> void:
+	solid(round_(0.17, 0.18, 0.012), paint(Color("7a5230"), 0.6))
+	for i in 4:
+		var cup := make("cup", {"drink": [Color("b98458"), Color("efe2c8"), Color("6e4526"), Color("e9b36c")][i]})
+		add_child(cup)
+		cup.position = Vector3(0.08 * cos(TAU * i / 4.0), 0.03, 0.08 * sin(TAU * i / 4.0))
+
+
+func _usb(_more: Dictionary) -> void:
+	solid(box(0.02, 0.045, 0.009), paint(PINK, 0.4))
+	solid(box(0.013, 0.014, 0.005), paint(Color("c9ced6"), 0.3, 0.9), Vector3(0, 0.028, 0))
+
+
+func _bag(more: Dictionary) -> void:
+	solid(box(0.32, 0.22, 0.17), paint(more.get("color", Color("f0752b")), 0.85), Vector3(0, -0.16, 0))
+	for z in [-0.05, 0.05]: solid(ring(0.05, 0.06), paint(Color("23252a"), 0.8), Vector3(0, -0.045, z), Vector3(90, 0, 0))
+
+
+func _guitar(_more: Dictionary) -> void:
+	solid(round_(0.18, 0.18, 0.09), paint(Color("c77a34"), 0.3), Vector3(0, -0.32, 0), Vector3(90, 0, 0))
+	solid(round_(0.135, 0.135, 0.09), paint(Color("c77a34"), 0.3), Vector3(0, -0.12, 0), Vector3(90, 0, 0))
+	solid(round_(0.045, 0.045, 0.002), paint(Color("20140c"), 0.9), Vector3(0, -0.18, -0.046), Vector3(90, 0, 0))
+	solid(box(0.05, 0.55, 0.025), paint(Color("4a2c18"), 0.5), Vector3(0, 0.26, -0.03))
+
+
+func _micstand(_more: Dictionary) -> void:
+	solid(round_(0.011, 0.011, 1.3), paint(Color("1b1c20"), 0.4, 0.5), Vector3(0, 0.1, 0))
+	solid(round_(0.13, 0.13, 0.02), paint(Color("1b1c20"), 0.6), Vector3(0, -0.55, 0))
+	solid(ball(0.03, 1.2), paint(Color("9aa0a8"), 0.4, 0.7), Vector3(0, 0.78, 0))
+
+
+func _helmet(more: Dictionary) -> void:
+	# A half shell as everybody rides with: open below, a dark rim, a short peak and the strap.
+	var shell := SphereMesh.new()
+	shell.radius = 0.128
+	shell.height = 0.128
+	shell.is_hemisphere = true
+	var one := solid(shell, paint(more.get("color", Color("e0b93c")), 0.22))
+	one.scale = Vector3(0.94, 1.08, 1.12)
+	solid(round_(0.128, 0.126, 0.018), paint(Color("17181b"), 0.8), Vector3(0, 0.002, 0)).scale = Vector3(0.95, 1, 1.13)
+	solid(box(0.17, 0.008, 0.07), paint(Color("17181b"), 0.5), Vector3(0, 0.012, -0.155), Vector3(-12, 0, 0))
+	for x in [-0.115, 0.115]: solid(box(0.004, 0.11, 0.016), paint(Color("1e1f22"), 0.9), Vector3(x, -0.05, 0.0), Vector3(0, 0, 14 * signf(x)))
+
+
+func _stone(_more: Dictionary) -> void: solid(ball(0.045, 0.7), paint(Color("8c867b"), 0.95))
+
+
+func _eraser(_more: Dictionary) -> void:
+	solid(box(0.12, 0.03, 0.05), paint(Color("2f5fa8"), 0.8))
+	solid(box(0.12, 0.018, 0.05), paint(Color("e9e6de"), 1.0), Vector3(0, -0.022, 0))
+
+
+## A sheet of paper. With `artifact` and `reader` it is the very document that the player can open: story/artifacts.json, drawn by ui/artifact.gd.
+func _sheet(more: Dictionary) -> void:
+	var wide: float = more.get("wide", 0.21)
+	if more.has("artifact") and more.get("reader") and DisplayServer.get_name() != "headless":
+		var view := SubViewport.new()
+		view.transparent_bg = true
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var page: Control = more.reader._sheet(more.reader.entries[more.artifact])
+		view.add_child(page)
+		add_child(view)
+		page.scale = Vector2.ONE * 1.6
+		var look := StandardMaterial3D.new()
+		look.albedo_texture = view.get_texture()
+		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		look.roughness = 0.9
+		look.cull_mode = BaseMaterial3D.CULL_DISABLED
+		look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		var plane := QuadMesh.new()
+		solid(plane, look)
+		# How tall a page is shows once its lines are broken, which takes a frame or two.
+		var fit := func():
+			var size := page.size.max(Vector2(64, 64))
+			view.size = Vector2i((size * page.scale).ceil())
+			plane.size = Vector2(wide, wide * size.y / size.x)
+			set_meta("size", plane.size)
+		page.resized.connect(fit)
+		page.minimum_size_changed.connect(func(): page.reset_size())
+		fit.call()
+		return
+	solid(box(wide, wide * 1.38, 0.001), paint(more.get("color", Color("fff3b8")), 0.9))
+
+
+# --- on the ground
+
+func _cone(_more: Dictionary) -> void:
+	solid(box(0.36, 0.03, 0.36), paint(Color("1d1d1f"), 0.9), Vector3(0, 0.015, 0))
+	solid(round_(0.13, 0.028, 0.66), paint(Color("ff5a1f"), 0.6), Vector3(0, 0.36, 0))
+	solid(round_(0.095, 0.078, 0.11), paint(Color("f7f7f2"), 0.5), Vector3(0, 0.38, 0))
+
+
+func _crate(_more: Dictionary) -> void:
+	solid(box(0.52, 0.36, 0.38), paint(Color("b98a56"), 0.95), Vector3(0, 0.18, 0))
+	solid(box(0.525, 0.05, 0.08), paint(Color("e8d9b4"), 0.6), Vector3(0, 0.345, 0))
+
+
+func _speaker(_more: Dictionary) -> void:
+	solid(box(0.46, 0.78, 0.4), paint(Color("1c1d21"), 0.85), Vector3(0, 0.39, 0))
+	solid(round_(0.17, 0.17, 0.02), paint(Color("0c0c0e"), 0.6), Vector3(0, 0.29, 0.2), Vector3(90, 0, 0))
+	solid(round_(0.07, 0.07, 0.02), paint(Color("0c0c0e"), 0.5), Vector3(0, 0.6, 0.2), Vector3(90, 0, 0))
+	solid(ball(0.06, 0.6), paint(Color("34363c"), 0.4), Vector3(0, 0.29, 0.2), Vector3(90, 0, 0))
+
+
+## The front of a standee is a page of its own: `top`, `bottom` and the words `text`.
+func _standee(more: Dictionary) -> void:
+	solid(box(0.86, 0.05, 0.36), paint(Color("23252a"), 0.6), Vector3(0, 0.025, 0))
+	solid(box(0.84, 1.95, 0.02), paint(more.get("top", Color("14213d")), 0.5), Vector3(0, 1.03, 0))
+	solid(box(0.84, 0.5, 0.004), paint(more.get("bottom", Color("c9a24a")), 0.4), Vector3(0, 0.32, 0.012))
+	if more.get("text", ""): words(more.text, 0.1, more.get("ink", Color("ffe9a8")), Vector3(0, 1.25, 0.014), Vector3.ZERO, 0.76)
+
+
+func _rope(_more: Dictionary) -> void:
+	for x in [-0.8, 0.8]:
+		solid(round_(0.15, 0.15, 0.02), paint(Color("c9a24a"), 0.25, 0.9), Vector3(x, 0.01, 0))
+		solid(round_(0.022, 0.022, 0.95), paint(Color("c9a24a"), 0.25, 0.9), Vector3(x, 0.48, 0))
+		solid(ball(0.036), paint(Color("c9a24a"), 0.25, 0.9), Vector3(x, 0.97, 0))
+	for i in 12:
+		var t := (i + 0.5) / 12.0
+		var x := lerpf(-0.8, 0.8, t)
+		solid(box(0.14, 0.03, 0.03), paint(Color("8c1c2c"), 0.95), Vector3(x, 0.9 - 0.22 * (1.0 - pow(2.0 * t - 1.0, 2)), 0), Vector3(0, 0, rad_to_deg(atan(0.66 * (2.0 * t - 1.0)))))
+
+
+func _table(_more: Dictionary) -> void:
+	solid(box(0.95, 0.04, 0.6), paint(Color("a8763f"), 0.6), Vector3(0, 0.72, 0))
+	for x in [-0.43, 0.43]: for z in [-0.25, 0.25]: solid(box(0.04, 0.7, 0.04), paint(Color("3a3c42"), 0.5, 0.6), Vector3(x, 0.35, z))
+
+
+func _stool(more: Dictionary) -> void:
+	solid(round_(0.15, 0.135, 0.03), paint(more.get("color", Color("d8403a")), 0.45), Vector3(0, 0.43, 0))
+	for k in 4: solid(round_(0.014, 0.018, 0.43), paint(more.get("color", Color("d8403a")), 0.45), Vector3(0.115 * cos(TAU * (k + 0.5) / 4), 0.215, 0.115 * sin(TAU * (k + 0.5) / 4)))
+
+
+func _whiteboard(more: Dictionary) -> void:
+	solid(box(2.2, 1.15, 0.03), paint(Color("f8f9fa"), 0.18), Vector3(0, 1.45, 0))
+	for y in [0.86, 2.04]: solid(box(2.26, 0.05, 0.05), paint(Color("b8bdc4"), 0.35, 0.8), Vector3(0, y, 0))
+	for x in [-1.0, 1.0]: solid(box(0.05, 1.5, 0.05), paint(Color("b8bdc4"), 0.35, 0.8), Vector3(x, 0.75, -0.02))
+	for i in more.get("scrawls", 5): solid(box(0.5 - 0.06 * i, 0.012, 0.004), paint(Color("2b5bd7"), 0.8), Vector3(-0.55 + 0.25 * i, 1.7 - 0.13 * i, 0.018), Vector3(0, 0, 3 * (i % 3) - 3)).name = "Scrawl%d" % i
+
+
+func _desk(_more: Dictionary) -> void:
+	solid(box(1.4, 0.05, 0.65), paint(Color("dfe3e6"), 0.5), Vector3(0, 0.74, 0))
+	solid(box(1.36, 0.7, 0.04), paint(Color("3f6fb0"), 0.6), Vector3(0, 0.37, 0.28))
+	for x in [-0.66, 0.66]: solid(box(0.04, 0.72, 0.6), paint(Color("c9ced6"), 0.4, 0.5), Vector3(x, 0.36, 0))
+
+
+func _mat(_more: Dictionary) -> void:
+	for i in 9: solid(box(0.98, 0.03, 0.98), paint(Color("2f5fa8") if i % 2 else Color("c8383a"), 0.95), Vector3(i % 3 - 1, 0.015, i / 3 - 1))
+
+
+func _bag_hung(_more: Dictionary) -> void:
+	solid(round_(0.17, 0.17, 1.05), paint(Color("7a2320"), 0.7), Vector3(0, 1.25, 0))
+	solid(round_(0.01, 0.01, 0.7), paint(Color("9aa0a8"), 0.3, 0.9), Vector3(0, 2.1, 0))
+	for y in [0.95, 1.5]: solid(round_(0.173, 0.173, 0.05), paint(Color("e9e2d2"), 0.8), Vector3(0, y, 0))
+
+
+func _bulb(_more: Dictionary) -> void:
+	solid(round_(0.006, 0.006, 0.7), paint(Color("17181b"), 0.8), Vector3(0, 0.4, 0))
+	solid(ball(0.045, 1.2), paint(Color("ffd9a0"), 0.4, 0.0, 9.0))
+	lamp(Color("ffc27a"), 2.6, 9.0, Vector3(0, -0.12, 0)).shadow_enabled = true
+
+
+## A string of warm lamps over `wide` metres.
+func _lights(more: Dictionary) -> void:
+	var wide: float = more.get("wide", 12.0)
+	var n := int(wide / 0.7)
+	for i in n + 1:
+		var t := i / float(n)
+		var at := Vector3((t - 0.5) * wide, 3.4 - 1.1 * (1.0 - pow(2.0 * t - 1.0, 2)), 0)
+		solid(ball(0.035), paint([Color("ffd28a"), Color("ff9f6e"), Color("fff0c9")][i % 3], 0.5, 0.0, 5.0), at)
+	for x in [-0.32, 0.0, 0.32]: lamp(Color("ffc684"), 1.5, 8.0, Vector3(x * wide, 2.7, 0))
+	for x in [-0.5, 0.5]: solid(round_(0.03, 0.03, 3.5), paint(Color("5a4632"), 0.9), Vector3(x * wide, 1.75, 0))
+
+
+## The ten-metre screen of the party. `reader` and `artifact` put a document on it.
+func _screen(more: Dictionary) -> void:
+	solid(box(10.2, 5.9, 0.2), paint(Color("101114"), 0.8), Vector3(0, 4.05, -0.12))
+	var face := solid(box(9.9, 5.6, 0.02), paint(more.get("color", Color("20356e")), 0.6, 0.0, 1.1), Vector3(0, 4.05, 0))
+	face.name = "Face"
+	for x in [-4.9, 4.9]: solid(box(0.3, 1.2, 0.3), paint(Color("23252a"), 0.6), Vector3(x, 0.6, -0.12))
+	if more.has("artifact"):
+		var page := make("sheet", {"artifact": more.artifact, "reader": more.get("reader"), "wide": 8.8})
+		page.name = "Page"
+		add_child(page)
+		page.position = Vector3(0, 4.05, 0.05)
+		for part in page.find_children("*", "MeshInstance3D", true, false):
+			if part.material_override is StandardMaterial3D:
+				var lit: StandardMaterial3D = part.material_override.duplicate()
+				lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				part.material_override = lit
+	if more.get("barge", false):
+		solid(box(13.0, 0.5, 4.5), paint(Color("2a2320"), 0.85), Vector3(0, -0.12, 0.2))
+		for x in [-5.7, 5.7]:
+			solid(box(1.0, 2.6, 0.9), paint(Color("17181b"), 0.8), Vector3(x, 1.42, 0.6))
+			for y in [0.75, 1.55, 2.3]: solid(round_(0.3, 0.3, 0.02), paint(Color("0b0b0d"), 0.6), Vector3(x, y, 1.06), Vector3(90, 0, 0))
+	lamp(Color("9db8ff"), 3.0, 14.0, Vector3(0, 3.5, 3.5))
+
+
+func _stand(_more: Dictionary) -> void:
+	# The bus stop: a post, a sign and a bench.
+	solid(round_(0.04, 0.04, 2.7), paint(Color("c9ced6"), 0.35, 0.7), Vector3(-1.3, 1.35, 0))
+	solid(box(0.62, 0.5, 0.04), paint(Color("128a4a"), 0.4), Vector3(-1.3, 2.4, 0))
+	solid(box(1.7, 0.05, 0.42), paint(Color("a8763f"), 0.7), Vector3(0.3, 0.45, 0))
+	for x in [-0.4, 1.0]: solid(box(0.06, 0.45, 0.36), paint(Color("3a3c42"), 0.5, 0.6), Vector3(x, 0.22, 0))
+
+
+## A corner of the kitchen in S1.02: the wall, the fridge, the note from Mom and two notes of half a million under a magnet.
+func _kitchen(_more: Dictionary) -> void:
+	solid(box(6.0, 3.0, 0.08), paint(Color("efe6d6"), 0.95), Vector3(0, 1.5, -0.95))
+	solid(box(0.08, 3.0, 5.0), paint(Color("e6dbc8"), 0.95), Vector3(-2.2, 1.5, 0.8))
+	solid(box(6.0, 0.02, 5.0), paint(Color("b98f62"), 0.5), Vector3(0, 0.01, 0.8))
+	solid(box(0.72, 1.85, 0.62), paint(Color("dfe4e8"), 0.25, 0.35), Vector3(0.72, 0.925, -0.58))
+	solid(box(0.7, 0.008, 0.01), paint(Color("7d838a"), 0.6), Vector3(0.72, 1.12, -0.265))
+	solid(box(0.02, 0.4, 0.03), paint(Color("9aa0a8"), 0.3, 0.8), Vector3(0.44, 1.4, -0.25))
+	for i in 2: solid(box(0.152, 0.066, 0.001), paint(Color("5f9ea8"), 0.8), Vector3(0.66 + 0.05 * i, 1.36 - 0.035 * i, -0.262 + 0.002 * i), Vector3(0, 0, 4 - 9 * i))
+	solid(box(0.1, 0.1, 0.001), paint(Color("ffe66b"), 0.9), Vector3(0.67, 1.47, -0.261), Vector3(0, 0, -5))
+	for i in 3: solid(box(0.07 - 0.015 * (i % 2), 0.004, 0.001), paint(Color("4a4a55"), 0.9), Vector3(0.67, 1.495 - 0.02 * i, -0.2595), Vector3(0, 0, -5))
+	solid(ball(0.012, 0.6), paint(Color("e5484d"), 0.4), Vector3(0.67, 1.52, -0.258))
+	solid(box(1.9, 0.05, 0.55), paint(Color("a8763f"), 0.5), Vector3(-0.95, 0.9, -0.62))
+	solid(box(1.86, 0.86, 0.5), paint(Color("f6f3ec"), 0.6), Vector3(-0.95, 0.44, -0.64))
+	solid(box(0.9, 0.65, 0.02), paint(Color("ffe3b0"), 0.6, 0.0, 1.5), Vector3(-1.05, 1.72, -0.9))
+	for x in [-0.45, 0.0, 0.45]: solid(box(0.03, 0.69, 0.04), paint(Color("f6f3ec"), 0.6), Vector3(-1.05 + x, 1.72, -0.88))
+	lamp(Color("ffd9a6"), 1.3, 5.0, Vector3(-0.5, 2.3, 1.0))
+
+
+## Four cones and a crate of foam on a beam under the school's canopy, held by one fishing line.
+func _trap(_more: Dictionary) -> void:
+	solid(box(3.4, 0.12, 0.16), paint(Color("e9e6de"), 0.6), Vector3(0, 2.95, 0))
+	for x in [-1.6, 1.6]: solid(round_(0.06, 0.06, 2.95), paint(Color("e9e6de"), 0.6), Vector3(x, 1.47, 0))
+	solid(box(0.7, 0.02, 0.44), paint(Color("b98a56"), 0.9), Vector3(0, 2.62, 0))
+	for i in 4:
+		var one := make("cone")
+		add_child(one)
+		one.scale = Vector3.ONE * 0.36
+		one.position = Vector3(-0.24 + 0.16 * i, 2.63, 0.02)
+	for x in [-0.34, 0.34]: solid(round_(0.0022, 0.0022, 0.3), paint(Color("e8f4ff"), 0.1), Vector3(x, 2.77, 0.1))
+
+
+## The guards' open electric cart, a little too wide for the lane at the Old Village. The front is -Z, as with every vehicle.
+func _buggy(_more: Dictionary) -> void:
+	var white := paint(Color("f3f5f4"), 0.35)
+	var blue := paint(Color("2f6fb0"), 0.4)
+	var dark := paint(Color("1b1d21"), 0.8)
+	solid(box(1.36, 0.16, 3.1), dark, Vector3(0, 0.36, 0))
+	solid(box(1.38, 0.42, 0.62), white, Vector3(0, 0.62, -1.3), Vector3(-9, 0, 0))
+	solid(box(1.4, 0.1, 0.5), blue, Vector3(0, 0.66, -1.36), Vector3(-9, 0, 0))
+	solid(box(1.3, 0.44, 0.7), white, Vector3(0, 0.6, 1.15))
+	for z in [-0.25, 0.72]:
+		solid(box(1.2, 0.14, 0.5), dark, Vector3(0, 0.78, z))
+		solid(box(1.2, 0.5, 0.1), dark, Vector3(0, 1.06, z + 0.26), Vector3(10, 0, 0))
+	for x in [-0.64, 0.64]: for z in [-0.92, 1.3]: solid(round_(0.022, 0.022, 1.25), white, Vector3(x, 1.42, z), Vector3(-6 if z < 0 else 4, 0, 0))
+	solid(box(1.42, 0.06, 2.6), white, Vector3(0, 2.06, 0.18))
+	solid(box(1.44, 0.075, 0.12), blue, Vector3(0, 2.055, -1.08))
+	solid(box(1.2, 0.55, 0.01), paint(Color(0.75, 0.88, 0.95, 0.22), 0.03), Vector3(0, 1.5, -0.98), Vector3(-6, 0, 0))
+	solid(ring(0.15, 0.175), dark, Vector3(-0.32, 1.12, -0.62), Vector3(62, 0, 0))
+	for x in [-0.62, 0.62]: for z in [-1.02, 1.02]:
+		solid(round_(0.27, 0.27, 0.17), dark, Vector3(x, 0.27, z), Vector3(0, 0, 90))
+		solid(round_(0.14, 0.14, 0.18), paint(Color("c9ced6"), 0.3, 0.8), Vector3(x, 0.27, z), Vector3(0, 0, 90))
+	for x in [-0.46, 0.46]:
+		solid(ball(0.08), paint(Color("fff6dc"), 0.2, 0.0, 3.0), Vector3(x, 0.68, -1.6))
+		solid(box(0.12, 0.07, 0.02), paint(Color("e5282d"), 0.4, 0.0, 1.0), Vector3(x, 0.68, 1.51))
+	solid(round_(0.09, 0.075, 0.1), paint(Color("ffb31a"), 0.3, 0.0, 4.0), Vector3(0, 2.14, 0)).name = "Beacon"
+
+
+func _radio(_more: Dictionary) -> void:
+	solid(box(0.34, 0.2, 0.24), paint(Color("23252a"), 0.6), Vector3(0, 0.1, 0))
+	solid(box(0.12, 0.05, 0.005), paint(Color("7dffa0"), 0.4, 0.0, 2.5), Vector3(-0.07, 0.13, 0.122))
+	solid(round_(0.006, 0.004, 0.5), paint(Color("101113"), 0.6), Vector3(0.13, 0.45, 0))
+
+
+func _firecrackers(_more: Dictionary) -> void:
+	for i in 14: solid(round_(0.014, 0.014, 0.075), paint(Color("d02028"), 0.6), Vector3(0.022 * (1 if i % 2 else -1), 0.03 + 0.02 * i, 0), Vector3(0, 0, 55 if i % 2 else -55))
+
+
+## Foam on whatever is `long` and `wide`: many soft lumps from `tall` down.
+func _foam(more: Dictionary) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 18
+	var many := MultiMeshInstance3D.new()
+	many.multimesh = MultiMesh.new()
+	many.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	many.multimesh.mesh = ball(0.16, 0.8)
+	many.multimesh.mesh.material = paint(PINK, 0.95)
+	var long: float = more.get("long", 2.6)
+	var wide: float = more.get("wide", 1.7)
+	var rows := []
+	for i in 260:
+		var x := (dice.randf() - 0.5) * wide
+		var z := (dice.randf() - 0.5) * long
+		var edge := maxf(absf(x) / wide, absf(z) / long) * 2.0
+		var y: float = more.get("tall", 1.0) - 0.35 * pow(edge, 4) + dice.randf() * 0.1
+		rows.append(Transform3D(Basis.from_scale(Vector3.ONE * dice.randf_range(0.6, 1.5)), Vector3(x, y, z)))
+	for i in 60: rows.append(Transform3D(Basis.from_scale(Vector3.ONE * dice.randf_range(0.5, 1.1)), Vector3((dice.randf() - 0.5) * wide * 1.8, 0.04, (dice.randf() - 0.5) * long * 1.5)))
+	many.multimesh.instance_count = rows.size()
+	for i in rows.size(): many.multimesh.set_instance_transform(i, rows[i])
+	add_child(many)
+
+
+# --- for a moment
+
+static func burst(color: Color, count: int, speed: float, seconds: float, size: float, falls := 9.8, mesh: Mesh = null) -> CPUParticles3D:
+	var out := CPUParticles3D.new()
+	out.amount = count
+	out.one_shot = true
+	out.explosiveness = 0.92
+	out.lifetime = seconds
+	out.direction = Vector3.UP
+	out.spread = 180.0
+	out.initial_velocity_min = speed * 0.55
+	out.initial_velocity_max = speed
+	out.gravity = Vector3.DOWN * falls
+	out.damping_min = speed * 0.25
+	out.damping_max = speed * 0.5
+	out.scale_amount_min = 0.5
+	out.scale_amount_max = 1.2
+	var grain := SphereMesh.new()
+	grain.radius = size
+	grain.height = size * 2.0
+	grain.radial_segments = 6
+	grain.rings = 3
+	grain.material = paint(color, 0.8, 0.0, 4.0 if falls < 5.0 else 0.0)
+	out.mesh = mesh if mesh else grain
+	_soon(out)
+	return out
+
+
+# Whatever flies off at once must first be where it belongs: it is put into the picture, then moved there, and only then let go.
+static func _soon(out: CPUParticles3D) -> void:
+	out.emitting = false
+	out.tree_entered.connect(func(): out.set_deferred("emitting", true), CONNECT_ONE_SHOT)
+
+
+## A shell that opens in the sky: streaks along their own way that slow down, sink and go out.
+static func shell(color: Color, count: int, speed: float, seconds: float) -> CPUParticles3D:
+	var streak := BoxMesh.new()
+	streak.size = Vector3(0.09, 1.5, 0.09)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.vertex_color_use_as_albedo = true
+	glow.albedo_color = Color(color.r * 5.0, color.g * 5.0, color.b * 5.0)
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.disable_fog = true
+	streak.material = glow
+	var out := burst(color, count, speed, seconds, 0.1, 2.6, streak)
+	out.explosiveness = 0.985
+	out.initial_velocity_min = speed * 0.82
+	out.damping_min = speed * 0.42
+	out.damping_max = speed * 0.5
+	out.particle_flag_align_y = true
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.08, 0.55, 1.0])
+	fade.colors = PackedColorArray([Color(1.6, 1.6, 1.6, 1), Color(1, 1, 1, 1), Color(0.8, 0.75, 0.7, 0.85), Color(0.5, 0.3, 0.2, 0.0)])
+	out.color_ramp = fade
+	var thin := Curve.new()
+	thin.add_point(Vector2(0, 1))
+	thin.add_point(Vector2(0.6, 0.7))
+	thin.add_point(Vector2(1, 0.12))
+	out.scale_amount_curve = thin
+	return out
+
+
+## Fireworks over the lagoon, `t` seconds after the first one. Call it every frame with the same node.
+static func fireworks(on: Node3D, t: float, before: float) -> void:
+	const TINTS := ["ffd166", "ff6b8b", "7ad7ff", "9bff9b", "ffffff", "c79bff"]
+	for i in 40:
+		var at := 0.35 + i * 0.52 + 0.17 * sin(i * 7.1)
+		if at <= before or at > t: continue
+		var one := shell(Color(TINTS[i % TINTS.size()]), 190, 21.0 + 6.0 * sin(i * 3.3), 2.6)
+		on.add_child(one)
+		one.position = Vector3(44.0 * sin(i * 2.4), 29.0 + 9.0 * cos(i * 1.7), -96.0 + 14.0 * sin(i * 0.9))
+		var flash := OmniLight3D.new()
+		flash.light_color = Color(TINTS[i % TINTS.size()])
+		flash.light_energy = 9.0
+		flash.omni_range = 150.0
+		one.add_child(flash)
+		var fade := on.create_tween()
+		fade.tween_property(flash, "light_energy", 0.0, 0.7)
+		fade.tween_interval(2.0)
+		fade.tween_callback(one.queue_free)

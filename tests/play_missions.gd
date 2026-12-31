@@ -1,0 +1,224 @@
+extends "res://tests/test_wheels.gd"
+## A robot plays the whole campaign in the real town: it walks to the marker, does what the key offers, reads what waits, takes the first road out of a
+## chase and wins its fights. It proves that every step of story/missions.json can be reached and finished, and that every line Neon wrote for the
+## missions is said. How it looks and how hard it is, only a person can say.
+##
+##   NOVINO_LIMIT=80 sh tools/mac.sh test tests/play_missions.gd -- --from 0 --to 4 [--ending deal] [--decoy]
+class Quiet extends Fixture:
+	func light() -> void: pass
+	func fill(_eye: Vector3) -> void: pass
+	func seen_from(_dt: float, _eye: Camera3D) -> void: pass
+
+
+const BY_CAR := ["escape_scooter", "getaway_vf7", "race_tu", "chase_vf9"]
+const VANS := ["deliver_village", "escort_van"]
+const PATIENCE := 4000
+
+var host
+var said := {}
+var ending := "broadcast"
+var decoy := false
+var rematch := false
+var _busy := 0
+var _to := Vector3.INF
+var _there := 0
+
+
+func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var number := func(flag: String, other: int) -> int: return int(args[args.find(flag) + 1]) if args.has(flag) else other
+	var first: int = number.call("--from", 0)
+	var last: int = number.call("--to", 16)
+	if args.has("--ending"): ending = args[args.find("--ending") + 1]
+	decoy = args.has("--decoy")
+	create_timer(60).timeout.connect(func():
+		quit(1)
+		push_error("Out of time at " + str(host.story.line.current_step_key() if host else "the start")))
+	game = Quiet.new()
+	root.add_child(game)
+	host = game.sandbox
+	drive = game.parts.driving
+	ride = game.ride
+	wheels = host.wheels
+	host.main.hands = {"move": Vector2.ZERO}
+	await process_frame
+	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
+	jump(first)
+	var key := ""
+	var waited := 0
+	var began := Time.get_ticks_msec()
+	while true:
+		var stop: Dictionary = host.story.line.current_stop()
+		if stop.is_empty() or host.story.line.stops.find(stop) > last: break
+		var now: String = host.story.line.current_step_key()
+		if now != key:
+			if key: print("  ", key, "  ", waited, " turns")
+			key = now
+			waited = 0
+			_to = Vector3.INF
+		waited += 1
+		if waited > PATIENCE:
+			check(false, "%.1f m away, %s, stuck in %s: goal %s, spots %s, progress %s, heat %d, pending %s" % [host.missions.gap(host.missions.goal()), game.state(), key, host.missions.goal(), host.spots.rows.keys(), host.missions.progress(), host.heat.level(), host.story.pending])
+			break
+		turn(key.get_slice("/", 1), waited)
+		if waited % 40 == 0: await process_frame
+	if last == 16 and not failures:
+		for i in PATIENCE:
+			if not host.story.pending: break
+			turn("", i)
+		check(not host.blocked() and host.story.line.has_fact("freeroam.forever"), "epilogue returns control")
+		for row in host.story.scenes["m16_finale_" + ending] + host.story.scenes.epilogue_bus_east:
+			check(said.has(row.en), "missing finale or bus line: " + row.en)
+	var missing := []
+	for i in range(maxi(first, 1), last + 1):
+		for line in lines_of(host.missions.words.get("m%d" % i, {})):
+			if not said.has(line.en) and not skipped(line, i): missing.append("m%d %s: %s" % [i, line.who, line.en.left(60)])
+	for one in missing: print("  not said  ", one)
+	check(missing.is_empty(), "missing mission lines")
+	print("PLAYED %d to %d in %.1f s, failures=%d, lines not said=%d" % [first, last, (Time.get_ticks_msec() - began) / 1000.0, failures, missing.size()])
+	quit(int(failures > 0))
+
+
+# The tea and decoy exclude each other. Only one ending has a duel.
+func skipped(line: Dictionary, i: int) -> bool:
+	if i == 16 and ending != "pier_clean": return line in host.missions.words.m16.duel
+	if i != 14: return false
+	return line.en in lines_of(host.missions.words["m%d" % i].tea if decoy else host.missions.words["m%d" % i].decoy).map(func(l): return l.en)
+
+
+func lines_of(of) -> Array:
+	var out := []
+	if of is Array: for one in of: out.append_array(lines_of(one))
+	elif of is Dictionary:
+		if of.has("en"): return [of]
+		for one in of.values(): out.append_array(lines_of(one))
+	return out
+
+
+# Straight to a mission, with everything before it done.
+func jump(n: int) -> void:
+	var story = host.story
+	if n == 0: return
+	var line = story.line
+	for i in n:
+		var stop: Dictionary = line.stops[i]
+		line.set_fact("begun." + stop.id)
+		line.done_stops[stop.id] = true
+		line.apply(stop.payout)
+	story.pending.clear()
+	story._begin(line.stops[n].id)
+
+
+func hear() -> void:
+	for row in host.hud._lines: said[row.line.en] = true
+	if host.scenes.playing():
+		for shot in host.cinema._scene.shots: for row in shot.get("says", []): said[row[1].en] = true
+
+
+func turn(step: String, waited: int) -> void:
+	hear()
+	host.hud._process(1.0 / 60 if host.street.state else 0.1)
+	if host.scenes.playing():
+		_busy += 1
+		host.present(0.1)
+		if _busy > 6:
+			_busy = 0
+			host.scenes.skip()
+	elif host._orbit: host.present(1.0)
+	elif host.card.visible: host.card.dismiss()
+	elif host.artifact.visible: host.artifact.close()
+	elif host.choice.visible and host.activities.busy:
+		var item = host.choice._now.ask
+		host.choice.answer(maxi(0, host.story.life.cafe_prices_vnd.keys().find(item.get("item", "")) if item is Dictionary else 0))
+	elif host.choice.visible: host.choice.answer(["broadcast", "pier_clean", "deal"].find(ending))
+	elif host.street.state:
+		_busy += 1
+		# Long enough to hear everybody, and nobody can be beaten by a robot that stands still.
+		var fight = host.street
+		if fight.state == "fight": fight.host.player.wind = 100.0
+		fight._physics_process(1.0 / 60)
+		if not fight.state: return
+		var lesson = host.activities.lesson
+		if lesson:
+			lesson._physics_process(1.0 / 60)
+			if is_finite(lesson.contact) and lesson.contact > fight.host.now() and lesson.contact - fight.host.now() < 0.2: fight.press("dodge" if lesson.passed % 2 == 0 else "counter")
+			return
+		if fight.retry.has("drill"):
+			if _busy % 40 == 0: fight.host.history.append({})
+		elif _busy > 30 + 60.0 * (1.5 + 7.0 * (fight.retry.get("barks", [0]).size() - 1)): fight._won()
+		if not fight.state: _busy = 0
+	elif host.story.pending: host.present(0.1)
+	else: play(step, waited)
+
+
+func play(step: String, waited: int) -> void:
+	_busy = 0
+	host.tick(0.1)
+	if host.blocked(): return
+	var story = host.story
+	for condition: String in story.current_step().get("done", []):
+		if condition.begins_with("artifact ") and story.acquired.has(condition.get_slice(" ", 1)) and not story.inspected.has(condition.get_slice(" ", 1)) and waited % 30 == 0:
+			host._read(true)
+			return
+		if condition in ["fact class.pe.1", "fact job.barista.1"] and host.spots.rows.has("life." + condition.get_slice(".", 1)):
+			if ride.seated: ride.leave()
+			var spot: Dictionary = host.spots.rows["life." + condition.get_slice(".", 1)]
+			game.walker.place(spot.at)
+			check(host.spots.near(spot.at).id == spot.id, "%s offered first, not %s" % [spot.id, host.spots.near(spot.at).id])
+			host.spots.use(spot.at)
+			return
+	if host.heat.level() and waited % 260 == 0: host.heat.search.capture(); host.heat._sync("")
+	var goal: Vector3 = host.missions.goal()
+	if not goal.is_finite() and host._target: goal = host._frame(host._target).origin
+	if decoy and step == "clear_bridge":
+		for id in ["m.tu", "m.crackers"]: if host.spots.rows.has(id):
+			var row = host.spots.rows[id].at
+			goal = row.global_position if row is Node3D else row
+	# Nobody arrives sooner than they could: at a run nearby, at town speed further off. That leaves everybody the time to say what they have to say.
+	if goal.is_finite() and (not _to.is_finite() or _to.distance_to(goal) > 12.0):
+		var far: float = host.position().distance_to(goal)
+		_there = waited + int(10.0 * far / (5.0 if far < 60.0 else 13.0))
+	_to = goal
+	if step == "ride_school":
+		ride.set_down(Transform3D(Basis(), goal))
+		return
+	if step in VANS:
+		var van: String = wheels.state().get("vehicle", "m.van") if step == "escort_van" else "m.van"
+		if not wheels.driving(van): board(van, waited)
+		elif goal.is_finite() and waited >= _there: ride.set_down(Transform3D(Basis(), goal + Vector3(5, 0, 0)))
+		return
+	if step == "getaway_vf7" and not (ride.seated and ride.folder == Wheels.VF7):
+		if wheels._rows.has("m.getaway"): board("m.getaway", waited)
+		return
+	if step == "race_tu" and not (ride.seated and ride.bike):
+		if wheels._rows.has("m.evo"): board("m.evo", waited)
+		if not ride.seated: return
+	if step in BY_CAR and not ride.seated: ride.enter()
+	if step == "race_tu" and wheels.state().get("id") == "m8":
+		if not rematch and wheels.state().time > 5.0:
+			rematch = true
+			wheels.lost.emit("m8", "beaten")
+		elif wheels.state().time > 90.0: wheels.won.emit("m8")
+	if step == "chase_vf9" and wheels.state().get("id") == "m11" and wheels.state().time > 60.0: wheels.cornered.emit("m11")
+	if not goal.is_finite() or waited % 5 or waited < _there: return
+	if ride.seated and step in BY_CAR: ride.driver.place(goal, 0.0); ride.car.transform = ride.driver.stand(0.0)
+	else:
+		if ride.seated: ride.leave()
+		game.walker.place(goal)
+	if waited % 15 == 0:
+		# Exercise the real E binding. In a vehicle it normally signals right.
+		var use := InputEventKey.new()
+		use.keycode = KEY_E
+		use.physical_keycode = KEY_E
+		use.pressed = true
+		root.push_input(use)
+
+
+# Up to a parked vehicle, on one side and then the other, and into it.
+func board(id: String, waited: int) -> void:
+	if ride.seated: ride.leave()
+	game.walker.place(wheels.vehicle(id) * Vector3(1.4 if waited % 2 else -1.42, 0, -0.4))
+	drive.after_motion(1.0 / 60)
+	drive.borrow(game.walker.body)
+	if not ride.seated and waited % 300 == 299:
+		print("    cannot board ", id, " at ", wheels.vehicle(id).origin, ": own ", ride.away(game.walker.body), " donors ", drive.donors(game.walker.body).map(func(r): return [r.gap, r.v.get("id"), r.v.get("locked")]))

@@ -1,0 +1,18 @@
+{
+ "about": "The cameras by which the place is judged, always the same ones. Hours are those of the story (story/missions.json). `play` marks the three places at which frames are timed.",
+ "views": [
+  {"id": "s1-plaza", "at": [-640, 1.65, 44], "look": [-596, 9, 14], "hour": 7.33, "fov": 60, "play": true},
+  {"id": "vinschool-gate", "at": [-1076, 1.65, 112], "look": [-1072, 5, 78], "hour": 11.33, "fov": 62},
+  {"id": "sapphire-court", "at": [-764, 1.65, 55], "look": [-745, 6, 30], "hour": 16.83, "fov": 62},
+  {"id": "vincom-dusk", "at": [1190, 1.65, 104], "look": [1199, 7, 58], "hour": 18.17, "fov": 62, "play": true},
+  {"id": "vincom-night", "at": [1190, 1.65, 104], "look": [1199, 7, 58], "hour": 21.5, "fov": 62},
+  {"id": "haiau-midnight", "at": [748, 1.65, 243], "look": [800, 4, 252], "hour": 0.0, "fov": 60},
+  {"id": "vinuni-arches", "at": [-452, 1.65, 838], "look": [-424, 8, 808], "hour": 14.5, "fov": 58},
+  {"id": "techno-fountain", "at": [-668, 1.65, 600], "look": [-618, 14, 612], "hour": 20.33, "fov": 62},
+  {"id": "village-alley", "at": [-1280, 1.65, 728], "look": [-1300, 2.4, 740], "hour": 19.0, "fov": 62},
+  {"id": "lagoon-pier", "at": [925, 1.65, 140], "look": [870, 6, 40], "hour": 19.83, "fov": 60, "play": true},
+  {"id": "lagoon-beach", "at": [835, 1.65, 177], "look": [935, 3, 40], "hour": 8.5, "fov": 60},
+  {"id": "driver-haiau", "car": [800, 246], "way": [1, 0], "seat": "seat", "hour": 16.0},
+  {"id": "rain-haiau", "at": [752, 1.65, 240], "look": [800, 4, 250], "hour": 17.6, "rain": 0.7, "fov": 60}
+ ]
+}

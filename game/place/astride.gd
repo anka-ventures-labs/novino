@@ -1,0 +1,131 @@
+extends Node3D
+## Somebody of the cast on a scooter: the same dressed figure as on foot, with both hands on the grips, the feet on the board and one foot on the road
+## while it stands. It takes what Atum World's people/player.gd takes, so whoever moved that one can move this one.
+##
+##   rider.dress(wardrobe.dress("player", {...}))
+##   rider.step(dt, {"how": "astride", "at": car.global_transform, "car": car, "pillion": false, "speed": 3.0, "helmet": Color.YELLOW})
+##
+## A sheet says where the hips, ankles and grips are, in metres with -Z ahead.
+
+const Actor := preload("res://place/actor.gd")
+const Wrists := preload("res://place/wrists.gd")
+const Things := preload("res://place/things.gd")
+const HALF_TURN := Basis(Vector3.UP, PI)
+
+var who: Actor
+var _helmet: Node3D
+var _worn := []
+var _foot := 0.0
+
+
+func dress(figure) -> void:
+	if who: who.queue_free()
+	_helmet = null
+	_worn = []
+	who = Actor.new()
+	add_child(who)
+	who.setup(figure)
+	for shade in who._shades: shade.visible = false
+
+
+## The player in the clothes and hair that the story names, changed only when they change.
+func wear(wardrobe, id: String, more := {}) -> void:
+	var wants := [id, more.get("outfit"), more.get("hair")]
+	if who and wants == _worn: return
+	if who and _worn and _worn[0] == id: wardrobe.wear(who.figure, more)
+	else: dress(wardrobe.dress(id, more))
+	_worn = wants
+
+
+static func _point(p: Array, side := 1.0) -> Vector3: return Vector3(side * p[0], p[1], p[2])
+
+
+func step(dt: float, now: Dictionary) -> void:
+	if not who: return
+	_cover(now.get("helmet"))
+	var car = now.get("car")
+	var pillion: bool = now.get("pillion", false)
+	var seat: Dictionary = car.sheet.get("pillion" if pillion else "rider", {})
+	if not seat: return
+	var at: Transform3D = now.at
+	var road := at
+	at *= car.springs.body()
+	var bars := Transform3D.IDENTITY
+	var fork: Dictionary = car._fork()
+	if fork and not pillion: bars = car.about(_point(fork.pivot), _point(fork.axis), car.bar_angle(fork))
+	var speed := absf(now.get("speed", 9.0))
+	# Slow enough, and the left foot goes down to the road.
+	_foot = move_toward(_foot, 1.0 if speed < 0.7 and not pillion else 0.0, dt * 2.6)
+	_sit(maxf(dt, 0.0001), at, road, seat, bars, speed)
+
+
+func _sit(dt: float, at: Transform3D, road: Transform3D, seat: Dictionary, bars: Transform3D, speed: float) -> void:
+	var rig: Skeleton3D = who.skeleton
+	who._time += dt
+	rig.reset_bone_poses()
+	who.player.play("Idle")
+	who.player.advance(dt)
+	var figure := who.figure
+	figure.global_transform = at * Transform3D(HALF_TURN, Vector3.ZERO)
+	var hips: int = who._bones.Hips
+	figure.global_position += at * (_point(seat.hip) + Vector3(0, 0.02, 0)) - rig.to_global(rig.get_bone_global_pose(hips).origin)
+	# The hips roll back on the saddle, the back leans to the bars and the head stays up.
+	var lean := deg_to_rad(seat.get("lean", 0.0)) + 0.05 + sin(who._time * TAU * 0.24) * 0.008
+	for bone in ["Spine", "Chest", "UpperChest"]: who._spin(bone, Basis(Vector3.RIGHT, lean / 3.0))
+	who._spin("Neck", Basis(Vector3.RIGHT, -lean * 0.8))
+	var to_rig := rig.global_transform.affine_inverse()
+	var above := rig.get_bone_global_pose(hips)
+	var down := smoothstep(0.0, 1.0, _foot)
+	for i in 2:
+		var leg = who.feet.legs[i]
+		var side := -1.0 if i == 0 else 1.0
+		var name := "Left" if i == 0 else "Right"
+		for bone in ["UpperLeg", "LowerLeg"]:
+			if not who._bones.has(name + bone): who._bones[name + bone] = rig.find_bone(name + bone)
+		var out: float = seat.get("knees", 0.18)
+		who._spin(name + "UpperLeg", Basis(Vector3.UP, -side * out) * Basis(Vector3.RIGHT, -1.35))
+		who._spin(name + "LowerLeg", Basis(Vector3.RIGHT, 1.2))
+		var ankle := at * _point(seat.feet, side)
+		var turned := rig.global_basis.orthonormalized() * Basis(Vector3.UP, -side * 0.12)
+		if i == 0 and down > 0.0:
+			var ground := road * Vector3(-0.30, 0.0, -0.02)
+			ground += road.basis.y.normalized() * (rig.get_bone_global_rest(leg.foot).origin.y + 0.004)
+			ankle = ankle.lerp(ground, down) + road.basis.y * sin(down * PI) * 0.05
+		who.feet._bend(leg, above, to_rig, rig.global_transform, [ankle, turned, turned, true])
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var name := "left" if i == 0 else "right"
+		var turn := to_rig.basis.orthonormalized() * at.basis.orthonormalized()
+		var elbow := turn * Vector3(side * 0.55, -1.0, 0.30)
+		if not seat.has("grips"):
+			# On the hips of whoever sits in front.
+			who.wrists.place(name, to_rig * (at * _point(seat.hands, side)), elbow, turn * Vector3(-side, -0.1, 0.0), turn * Vector3(-side * 0.25, 0.05, -1.0))
+			who.wrists.shape(name, Wrists.SHAPES.cup)
+			continue
+		# The bar lies in the hollow of the hand and runs out at the thumb. The palm comes from above and behind.
+		var grip := bars * _point(seat.grips, side)
+		var along := (bars.basis * _point(seat.get("bar", [1, 0, 0]), side)).normalized()
+		var palm := (bars.basis * Vector3(0, -0.80, -0.60)).slide(along).normalized()
+		var fingers := Wrists.fingers_of(name, palm, -along)
+		who.wrists.place(name, to_rig * (at * grip), elbow, turn * palm, turn * fingers)
+		who.wrists.shape(name, Wrists.SHAPES.grip)
+	who.wrists.limit()
+	who.speed = speed
+	who._head(dt, [])
+	who._face(dt)
+
+
+func _cover(color) -> void:
+	if (color != null) == (_helmet != null): return
+	if _helmet: _helmet.get_parent().queue_free()
+	_helmet = null
+	if color == null: return
+	var rig: Skeleton3D = who.skeleton
+	var on := BoneAttachment3D.new()
+	on.bone_name = "Head"
+	rig.add_child(on)
+	_helmet = Things.make("helmet", {"color": color})
+	on.add_child(_helmet)
+	var rest := rig.get_bone_global_rest(rig.find_bone("Head"))
+	# Wide enough for the real hair of the cast.
+	_helmet.transform = rest.affine_inverse() * Transform3D((Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.05)).scaled(Vector3(1.05, 1.09, 1.09)), rest.origin + Vector3(0, 0.094, 0.008))

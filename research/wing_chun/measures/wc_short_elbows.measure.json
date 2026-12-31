@@ -1,0 +1,415 @@
+{
+ "technique": "wc_short_elbows",
+ "what_is_measured": "The striking elbow. load: it starts back. release: it comes over (kap) or round (paai). extension: elbow at the partner. retract: last frame held. The median mixes three kap jarn and one paai jaang; read clips[] for one of them.",
+ "units": "seconds in the source video; joints are [forward, up] in shoulder heights, neck at the first event = [0, 1]",
+ "method": "Apple Vision 2D pose per frame, events picked by eye on the frame strip, arithmetic in reduce.py",
+ "limits": [
+  "single camera: no depth",
+  "event picking is good to about one source frame (33 to 42 ms)",
+  "scale_from torso or arm uses body proportions, not feet, and is good to about 10 percent",
+  "teaching and demonstration pace; the game's clip is faster on purpose, see docs/WING_CHUN_SPEC.md"
+ ],
+ "timed_repetitions": 4,
+ "median": {
+  "seconds": {"load": 0.217, "extension": 0.233, "retract": 0.366, "to_contact": 0.483},
+  "frames60": {"load": 13, "extension": 14, "retract": 22, "to_contact": 29},
+  "phase_at": {
+   "load": {"s": 0.0, "frame60": 0},
+   "release": {"s": 0.217, "frame60": 13},
+   "extension": {"s": 0.45, "frame60": 27},
+   "retract": {"s": 0.816, "frame60": 49}
+  },
+  "joints": {
+   "load": {
+    "other": {"wrist": [0.209, 0.799], "elbow": [0.138, 0.83], "shoulder": [0.071, 0.988], "hip": [0.032, 0.633], "knee": [0.127, 0.429], "ankle": [0.108, 0.17]},
+    "striking": {
+     "wrist": [0.19, 0.906],
+     "elbow": [0.028, 0.875],
+     "shoulder": [-0.071, 1.012],
+     "hip": [-0.095, 0.632],
+     "knee": [-0.114, 0.351],
+     "ankle": [-0.203, 0.075]
+    }
+   },
+   "release": {
+    "other": {"wrist": [0.23, 0.773], "elbow": [0.175, 0.806], "shoulder": [0.146, 0.984], "hip": [0.096, 0.619], "knee": [0.147, 0.374], "ankle": [0.067, 0.145]},
+    "striking": {
+     "wrist": [0.154, 0.946],
+     "elbow": [-0.024, 0.948],
+     "shoulder": [0.019, 1.015],
+     "hip": [-0.002, 0.631],
+     "knee": [0.036, 0.351],
+     "ankle": [-0.177, 0.089]
+    }
+   },
+   "extension": {
+    "other": {"wrist": [0.091, 0.918], "elbow": [0.01, 0.962], "shoulder": [0.083, 0.992], "hip": [0.021, 0.642], "knee": [0.113, 0.371], "ankle": [0.078, 0.141]},
+    "striking": {
+     "wrist": [0.147, 0.974],
+     "elbow": [0.378, 0.988],
+     "shoulder": [0.238, 1.008],
+     "hip": [0.087, 0.627],
+     "knee": [0.157, 0.345],
+     "ankle": [0.099, 0.041]
+    }
+   },
+   "retract": {
+    "other": {"shoulder": [0.066, 0.99], "hip": [0.06, 0.608], "knee": [0.117, 0.347], "ankle": [0.071, 0.089]},
+    "striking": {"elbow": [0.363, 0.93], "shoulder": [0.231, 0.987], "hip": [0.142, 0.597], "knee": [0.208, 0.312], "ankle": [0.089, 0.024]}
+   }
+  }
+ },
+ "spread": {
+  "seconds": {"load": [0.125, 0.333], "extension": [0.167, 0.4], "retract": [0.041, 0.5], "to_contact": [0.292, 0.667]},
+  "joints": {
+   "load": {
+    "other": {
+     "wrist": {"forward": [0.091, 0.239], "up": [0.78, 0.914], "n": 4},
+     "elbow": {"forward": [0.068, 0.237], "up": [0.823, 0.909], "n": 4},
+     "shoulder": {"forward": [0.051, 0.104], "up": [0.983, 0.989], "n": 4},
+     "hip": {"forward": [-0.003, 0.056], "up": [0.607, 0.638], "n": 4},
+     "knee": {"forward": [0.096, 0.163], "up": [0.314, 0.438], "n": 4},
+     "ankle": {"forward": [0.048, 0.155], "up": [0.072, 0.196], "n": 4}
+    },
+    "striking": {
+     "wrist": {"forward": [0.151, 0.198], "up": [0.893, 0.996], "n": 4},
+     "elbow": {"forward": [-0.013, 0.05], "up": [0.84, 0.996], "n": 4},
+     "shoulder": {"forward": [-0.104, -0.055], "up": [1.011, 1.02], "n": 4},
+     "hip": {"forward": [-0.113, -0.078], "up": [0.599, 0.649], "n": 4},
+     "knee": {"forward": [-0.154, -0.065], "up": [0.318, 0.358], "n": 4},
+     "ankle": {"forward": [-0.276, -0.202], "up": [0.07, 0.089], "n": 3}
+    }
+   },
+   "release": {
+    "other": {
+     "wrist": {"forward": [0.108, 0.258], "up": [0.734, 0.909], "n": 4},
+     "elbow": {"forward": [0.167, 0.255], "up": [0.765, 0.935], "n": 4},
+     "shoulder": {"forward": [0.004, 0.218], "up": [0.959, 1.004], "n": 4},
+     "hip": {"forward": [0.004, 0.175], "up": [0.612, 0.627], "n": 4},
+     "knee": {"forward": [0.099, 0.209], "up": [0.348, 0.393], "n": 4},
+     "ankle": {"forward": [0.02, 0.125], "up": [0.085, 0.157], "n": 3}
+    },
+    "striking": {
+     "wrist": {"forward": [0.096, 0.174], "up": [0.862, 1.004], "n": 4},
+     "elbow": {"forward": [-0.078, 0.092], "up": [0.886, 0.974], "n": 4},
+     "shoulder": {"forward": [-0.112, 0.064], "up": [1.007, 1.025], "n": 4},
+     "hip": {"forward": [-0.095, 0.077], "up": [0.599, 0.632], "n": 4},
+     "knee": {"forward": [-0.078, 0.098], "up": [0.314, 0.372], "n": 4},
+     "ankle": {"forward": [-0.203, -0.17], "up": [0.081, 0.171], "n": 3}
+    }
+   },
+   "extension": {
+    "other": {
+     "wrist": {"forward": [0.091, 0.091], "up": [0.918, 0.918], "n": 1},
+     "elbow": {"forward": [0.01, 0.01], "up": [0.962, 0.962], "n": 1},
+     "shoulder": {"forward": [-0.073, 0.141], "up": [0.976, 1.017], "n": 4},
+     "hip": {"forward": [-0.035, 0.147], "up": [0.612, 0.659], "n": 4},
+     "knee": {"forward": [0.078, 0.212], "up": [0.353, 0.375], "n": 4},
+     "ankle": {"forward": [0.003, 0.112], "up": [0.094, 0.143], "n": 3}
+    },
+    "striking": {
+     "wrist": {"forward": [0.147, 0.147], "up": [0.974, 0.974], "n": 1},
+     "elbow": {"forward": [0.129, 0.485], "up": [0.886, 1.028], "n": 4},
+     "shoulder": {"forward": [-0.095, 0.295], "up": [0.965, 1.034], "n": 4},
+     "hip": {"forward": [-0.104, 0.218], "up": [0.603, 0.642], "n": 4},
+     "knee": {"forward": [-0.073, 0.359], "up": [0.314, 0.347], "n": 4},
+     "ankle": {"forward": [-0.203, 0.212], "up": [0.038, 0.085], "n": 3}
+    }
+   },
+   "retract": {
+    "other": {
+     "shoulder": {"forward": [-0.082, 0.12], "up": [0.961, 1.017], "n": 4},
+     "hip": {"forward": [-0.035, 0.147], "up": [0.599, 0.626], "n": 4},
+     "knee": {"forward": [0.073, 0.242], "up": [0.326, 0.365], "n": 4},
+     "ankle": {"forward": [-0.007, 0.112], "up": [0.082, 0.127], "n": 3}
+    },
+    "striking": {
+     "elbow": {"forward": [0.134, 0.512], "up": [0.865, 0.987], "n": 4},
+     "shoulder": {"forward": [-0.099, 0.316], "up": [0.936, 1.012], "n": 4},
+     "hip": {"forward": [-0.108, 0.236], "up": [0.587, 0.616], "n": 4},
+     "knee": {"forward": [-0.073, 0.384], "up": [0.304, 0.34], "n": 4},
+     "ankle": {"forward": [-0.203, 0.198], "up": [0.017, 0.089], "n": 3}
+    }
+   }
+  }
+ },
+ "clips": [
+  {
+   "source": "QueY6Q5qV54",
+   "track": "elb_kwok1",
+   "scale_from": "torso",
+   "note": "kap jarn over the top",
+   "striking_side": "right",
+   "timing": {"load": 0.267, "extension": 0.4, "retract": 0.233, "to_contact": 0.667},
+   "phases": [
+    {
+     "phase": "load",
+     "t": 8.683,
+     "frame60": 0,
+     "neck": [0.0, 1.0],
+     "joints": {
+      "other": {"wrist": [0.239, 0.81], "elbow": [0.147, 0.834], "shoulder": [0.077, 0.988], "hip": [0.025, 0.638], "knee": [0.163, 0.438], "ankle": [0.098, 0.196]},
+      "striking": {"wrist": [0.184, 0.893], "elbow": [0.025, 0.84], "shoulder": [-0.074, 1.012], "hip": [-0.095, 0.629], "knee": [-0.126, 0.343], "ankle": null}
+     }
+    },
+    {
+     "phase": "release",
+     "t": 8.95,
+     "frame60": 16,
+     "neck": [0.141, 1.012],
+     "joints": {
+      "other": {"wrist": [0.258, 0.77], "elbow": [0.255, 0.807], "shoulder": [0.218, 1.0], "hip": [0.175, 0.619], "knee": [0.209, 0.374], "ankle": null},
+      "striking": {"wrist": [0.135, 0.957], "elbow": [-0.034, 0.923], "shoulder": [0.064, 1.025], "hip": [0.077, 0.632], "knee": [0.098, 0.356], "ankle": null}
+     }
+    },
+    {
+     "phase": "extension",
+     "t": 9.35,
+     "frame60": 40,
+     "neck": [0.218, 1.015],
+     "joints": {
+      "other": {"wrist": null, "elbow": null, "shoulder": [0.141, 0.997], "hip": [0.147, 0.635], "knee": [0.212, 0.374], "ankle": null},
+      "striking": {"wrist": null, "elbow": [0.485, 1.028], "shoulder": [0.295, 1.034], "hip": [0.218, 0.626], "knee": [0.359, 0.346], "ankle": null}
+     }
+    },
+    {
+     "phase": "retract",
+     "t": 9.583,
+     "frame60": 54,
+     "neck": [0.218, 1.003],
+     "joints": {
+      "other": {"wrist": null, "elbow": null, "shoulder": [0.12, 0.997], "hip": [0.147, 0.626], "knee": [0.242, 0.365], "ankle": null},
+      "striking": {"wrist": null, "elbow": [0.512, 0.963], "shoulder": [0.316, 1.012], "hip": [0.236, 0.616], "knee": [0.384, 0.34], "ankle": null}
+     }
+    }
+   ]
+  },
+  {
+   "source": "QueY6Q5qV54",
+   "track": "elb_kwok2",
+   "scale_from": "legs",
+   "note": "kap jarn over the top",
+   "striking_side": "right",
+   "timing": {"load": 0.333, "extension": 0.233, "retract": 0.5, "to_contact": 0.566},
+   "phases": [
+    {
+     "phase": "load",
+     "t": 14.517,
+     "frame60": 0,
+     "neck": [0.0, 1.0],
+     "joints": {
+      "other": {
+       "wrist": [0.201, 0.788],
+       "elbow": [0.068, 0.826],
+       "shoulder": [0.051, 0.983],
+       "hip": [-0.003, 0.628],
+       "knee": [0.096, 0.43],
+       "ankle": [0.048, 0.171]
+      },
+      "striking": {
+       "wrist": [0.198, 0.911],
+       "elbow": [0.031, 0.891],
+       "shoulder": [-0.055, 1.02],
+       "hip": [-0.113, 0.635],
+       "knee": [-0.154, 0.358],
+       "ankle": [-0.276, 0.075]
+      }
+     }
+    },
+    {
+     "phase": "release",
+     "t": 14.85,
+     "frame60": 20,
+     "neck": [0.089, 0.99],
+     "joints": {
+      "other": {"wrist": [0.229, 0.734], "elbow": [0.174, 0.765], "shoulder": [0.154, 0.959], "hip": [0.096, 0.618], "knee": [0.13, 0.375], "ankle": [0.02, 0.157]},
+      "striking": {
+       "wrist": [0.096, 0.935],
+       "elbow": [-0.078, 0.973],
+       "shoulder": [0.024, 1.017],
+       "hip": [0.003, 0.631],
+       "knee": [0.085, 0.372],
+       "ankle": [-0.177, 0.171]
+      }
+     }
+    },
+    {
+     "phase": "extension",
+     "t": 15.083,
+     "frame60": 34,
+     "neck": [0.154, 0.99],
+     "joints": {
+      "other": {"wrist": null, "elbow": [0.01, 0.962], "shoulder": [0.075, 0.976], "hip": [0.02, 0.659], "knee": [0.085, 0.375], "ankle": [0.003, 0.143]},
+      "striking": {"wrist": null, "elbow": [0.365, 0.99], "shoulder": [0.235, 1.007], "hip": [0.089, 0.642], "knee": [0.164, 0.345], "ankle": [0.212, 0.041]}
+     }
+    },
+    {
+     "phase": "retract",
+     "t": 15.583,
+     "frame60": 64,
+     "neck": [0.157, 0.976],
+     "joints": {
+      "other": {"wrist": null, "elbow": null, "shoulder": [0.068, 0.983], "hip": [0.061, 0.604], "knee": [0.089, 0.341], "ankle": [-0.007, 0.082]},
+      "striking": {"wrist": null, "elbow": [0.365, 0.898], "shoulder": [0.242, 0.966], "hip": [0.16, 0.587], "knee": [0.246, 0.304], "ankle": [0.198, 0.017]}
+     }
+    }
+   ]
+  },
+  {
+   "source": "QueY6Q5qV54",
+   "track": "elb_kwok3",
+   "scale_from": "legs",
+   "note": "kap jarn over the top",
+   "striking_side": "right",
+   "timing": {"load": 0.167, "extension": 0.233, "retract": 0.5, "to_contact": 0.4},
+   "phases": [
+    {
+     "phase": "load",
+     "t": 20.583,
+     "frame60": 0,
+     "neck": [0.0, 1.0],
+     "joints": {
+      "other": {"wrist": [0.217, 0.78], "elbow": [0.128, 0.823], "shoulder": [0.064, 0.989], "hip": [0.039, 0.638], "knee": [0.128, 0.429], "ankle": [0.117, 0.169]},
+      "striking": {
+       "wrist": [0.195, 0.901],
+       "elbow": [0.05, 0.858],
+       "shoulder": [-0.067, 1.011],
+       "hip": [-0.078, 0.649],
+       "knee": [-0.103, 0.358],
+       "ankle": [-0.202, 0.07]
+      }
+     }
+    },
+    {
+     "phase": "release",
+     "t": 20.75,
+     "frame60": 10,
+     "neck": [0.075, 0.986],
+     "joints": {
+      "other": {
+       "wrist": [0.231, 0.776],
+       "elbow": [0.167, 0.805],
+       "shoulder": [0.138, 0.968],
+       "hip": [0.096, 0.627],
+       "knee": [0.163, 0.393],
+       "ankle": [0.067, 0.145]
+      },
+      "striking": {
+       "wrist": [0.174, 0.862],
+       "elbow": [0.092, 0.886],
+       "shoulder": [0.014, 1.007],
+       "hip": [-0.007, 0.631],
+       "knee": [-0.014, 0.347],
+       "ankle": [-0.17, 0.081]
+      }
+     }
+    },
+    {
+     "phase": "extension",
+     "t": 20.983,
+     "frame60": 24,
+     "neck": [0.167, 0.975],
+     "joints": {
+      "other": {"wrist": null, "elbow": null, "shoulder": [0.092, 0.986], "hip": [0.021, 0.649], "knee": [0.142, 0.368], "ankle": [0.078, 0.141]},
+      "striking": {"wrist": null, "elbow": [0.39, 0.886], "shoulder": [0.241, 0.965], "hip": [0.085, 0.627], "knee": [0.149, 0.347], "ankle": [0.099, 0.038]}
+     }
+    },
+    {
+     "phase": "retract",
+     "t": 21.483,
+     "frame60": 54,
+     "neck": [0.142, 0.95],
+     "joints": {
+      "other": {"wrist": null, "elbow": null, "shoulder": [0.064, 0.961], "hip": [0.06, 0.599], "knee": [0.146, 0.326], "ankle": [0.071, 0.127]},
+      "striking": {"wrist": null, "elbow": [0.362, 0.865], "shoulder": [0.22, 0.936], "hip": [0.124, 0.588], "knee": [0.17, 0.311], "ankle": [0.089, 0.024]}
+     }
+    }
+   ]
+  },
+  {
+   "source": "JIuvErH4a3k",
+   "track": "elb_paai2",
+   "scale_from": "legs",
+   "note": "paai jaang, flat, carried by the turn of the hips",
+   "striking_side": "right",
+   "timing": {"load": 0.125, "extension": 0.167, "retract": 0.041, "to_contact": 0.292},
+   "phases": [
+    {
+     "phase": "load",
+     "t": 36.229,
+     "frame60": 0,
+     "neck": [0.0, 1.0],
+     "joints": {
+      "other": {
+       "wrist": [0.091, 0.914],
+       "elbow": [0.237, 0.909],
+       "shoulder": [0.104, 0.987],
+       "hip": [0.056, 0.607],
+       "knee": [0.125, 0.314],
+       "ankle": [0.155, 0.072]
+      },
+      "striking": {
+       "wrist": [0.151, 0.996],
+       "elbow": [-0.013, 0.996],
+       "shoulder": [-0.104, 1.013],
+       "hip": [-0.095, 0.599],
+       "knee": [-0.065, 0.318],
+       "ankle": [-0.203, 0.089]
+      }
+     }
+    },
+    {
+     "phase": "release",
+     "t": 36.354,
+     "frame60": 8,
+     "neck": [-0.056, 1.009],
+     "joints": {
+      "other": {
+       "wrist": [0.108, 0.909],
+       "elbow": [0.177, 0.935],
+       "shoulder": [0.004, 1.004],
+       "hip": [0.004, 0.612],
+       "knee": [0.099, 0.348],
+       "ankle": [0.125, 0.085]
+      },
+      "striking": {
+       "wrist": [0.173, 1.004],
+       "elbow": [-0.013, 0.974],
+       "shoulder": [-0.112, 1.013],
+       "hip": [-0.095, 0.599],
+       "knee": [-0.078, 0.314],
+       "ankle": [-0.203, 0.089]
+      }
+     }
+    },
+    {
+     "phase": "extension",
+     "t": 36.521,
+     "frame60": 18,
+     "neck": [-0.086, 1.013],
+     "joints": {
+      "other": {"wrist": [0.091, 0.918], "elbow": null, "shoulder": [-0.073, 1.017], "hip": [-0.035, 0.612], "knee": [0.078, 0.353], "ankle": [0.112, 0.094]},
+      "striking": {
+       "wrist": [0.147, 0.974],
+       "elbow": [0.129, 0.987],
+       "shoulder": [-0.095, 1.009],
+       "hip": [-0.104, 0.603],
+       "knee": [-0.073, 0.314],
+       "ankle": [-0.203, 0.085]
+      }
+     }
+    },
+    {
+     "phase": "retract",
+     "t": 36.562,
+     "frame60": 20,
+     "neck": [-0.091, 1.013],
+     "joints": {
+      "other": {"wrist": null, "elbow": null, "shoulder": [-0.082, 1.017], "hip": [-0.035, 0.612], "knee": [0.073, 0.353], "ankle": [0.112, 0.089]},
+      "striking": {"wrist": null, "elbow": [0.134, 0.987], "shoulder": [-0.099, 1.009], "hip": [-0.108, 0.607], "knee": [-0.073, 0.314], "ankle": [-0.203, 0.089]}
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,201 @@
+# Playable arenas
+
+Boxing, Muay Thai, Wing Chun, a bat and a bamboo broom against a crowd, on Atum World's `fighting/` and Novino's HUD, menu, cards and words.
+Nobody dies, nothing is saved.
+
+**State, 31 December 2026.** The code is complete and the test suite is written, but **the suite has not passed yet**. Godot was stopped on the
+Mac mini by the owner's order before the last changes could be run. [What was run](#what-was-run-and-what-was-not) has the exact line between the two.
+
+| File | What it is |
+| --- | --- |
+| `game/place/arena.gd` | Four rooms, keys, camera, waves, end card, menu |
+| `game/place/fighter_host.gd` | The host that `fighting/freeflow.gd` asks for, the crowd's turns, surrender |
+| `game/place/forms.gd` | Atum's book of blows with ours on top, the table of each style and thing, hands round what they hold, thumbs |
+| `game/place/prop.gd` | The bat and the broom: mesh, body on the ground, thwack. Made from numbers, no asset |
+| `game/data/novino/forms/wing_chun.json` | Written by `research/wing_chun/runtime.py`. Do not edit |
+| `game/data/novino/forms/props_nonlethal.json` | Bat and broom, written by hand |
+| `game/place/wardrobe.gd` | Who looks like what, clothes and hair changed live |
+| `tests/test_arena.gd` | Headless test, a window to play in, pictures |
+
+| Room | Flags | Against |
+| --- | --- | --- |
+| `chutam` | `--spar --duel` | Chú Tám, put down three times: he boxes, then Muay Thai, then Wing Chun. A bat and a broom lie on the ground |
+| `sapphire4` | `--spar --court`, or `--spar` alone | 4 jocks |
+| `vincom6` | `--spar --plaza` | 6 riders with bats, which they drop when they give up |
+| `lagoon16` | `--spar --pressure` | 16 guards, four at a time |
+
+`--style boxing|muay_thai|wing_chun` and `--hold bat|stick` choose what the player begins with. `--finish` starts with a full Flow bar. All three work
+where the test script opens the window with `--play`.
+
+## Keys
+
+| Key | What |
+| --- | --- |
+| WASD or arrows, mouse, Shift | Walk, look, run |
+| LMB, R, C, Space, E | Strike, heavy, counter (held: guard), dodge, Finisher |
+| **1, 2, 3** | Boxing, Muay Thai, Wing Chun, at once. A blow already on its way still lands |
+| **Q** | The next style |
+| **F** | Pick up what lies there, with nobody near enough to grab. Lay down what is held. Otherwise grab: twice aims a throw, F then R is a knee |
+| **4** | Practice: hands, bat, broom, hands |
+| F8 | EN ↔ VI at once |
+| Tab, Enter, Esc | Settings, play again after the end, menu |
+
+All of them are in `BINDINGS`. The HUD's four things to hold show no numbers here, because 1 to 3 choose a style.
+
+**Wing Chun.** LMB alternates chain punches. LMB LMB LMB R adds five more on the same spot, and the fifth drives them back. LMB LMB R is two short elbows,
+R from further off or while running is the stop-kick, C on the gold ring is Pak Sao or Tan Sao with the chop, E on a full bar is the one-inch punch.
+**Bat and broom.** The same keys: two swings that alternate, a heavy, a shove on the ring. The broom thrusts, knocks and sweeps.
+
+## Play it
+
+Atum's `fighting/` and the walkers are not in Novino's tree yet, so an isolated project links them from a local Atum checkout that has `aa4beac8` or later.
+It needs no import. Only one Godot may run at a time, and **none on the Mac mini while the owner uses it**.
+
+Save this as `arena.sh` outside the repository, and call it from the top of the Novino tree:
+
+```sh
+set -eu
+atum=${ATUM:-/Volumes/NovinoBuild/atum-integrate}
+godot=${GODOT:-godot}
+lock=/tmp/novino-godot.lock
+python3 tools/stage_story.py
+until ! pgrep -x Godot >/dev/null && mkdir -m 700 "$lock" 2>/dev/null; do sleep 5; done
+me=$$; : > "$lock/$me"
+trap 'unlink "$lock/$me"; rmdir "$lock"' EXIT
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/novino-arena.XXXXXX")
+mkdir -p "$tmp/game/addons/anka_world" "$tmp/game/assets"
+for part in place ui data story; do ln -s "$PWD/game/$part" "$tmp/game/$part"; done
+for part in "$PWD"/game/addons/anka_world/*; do ln -s "$part" "$tmp/game/addons/anka_world/"; done
+for part in "$PWD"/game/assets/*; do ln -s "$part" "$tmp/game/assets/"; done
+ln -s "$atum/addons/anka_world/fighting" "$tmp/game/addons/anka_world/fighting"
+ln -s "$atum/assets/walkers" "$tmp/game/assets/walkers"
+printf 'config_version=5\n[display]\nwindow/size/viewport_width=1280\nwindow/size/viewport_height=720\nwindow/stretch/mode="canvas_items"\n[physics]\n3d/physics_engine="Jolt Physics"\n' > "$tmp/game/project.godot"
+flags="--headless --fixed-fps 60"
+case " $* " in *" --play "*|*" --look "*) flags="" ;; esac
+HOME="$tmp" "$godot" --no-header $flags --path "$tmp/game" --script "$PWD/tests/test_arena.gd" -- "$@"
+```
+
+```sh
+sh arena.sh --play --spar --duel --style wing_chun                    # Wing Chun against Chú Tám
+sh arena.sh --play --spar --plaza --style wing_chun --hold bat        # a bat against six riders with bats
+sh arena.sh --only flags,outfits,books,faults                         # ARENA OK and exit code 0 mean it passed
+sh arena.sh --only court,styles,props,menu,lost
+sh arena.sh --only chutam,vincom6,lagoon16
+sh arena.sh --only chutam_bat,vincom6_bat,sapphire4_stick,lagoon16_stick
+sh arena.sh --measure                                                 # where every blow of ours lands, in cm
+sh arena.sh --look FOLDER --strips                                    # blow by blow. --only hands,wc_inch picks some
+sh arena.sh --look FOLDER --only vincom6,lagoon16                     # a rider in mid-swing, both end cards in EN and VI
+```
+
+## Wiring into the game
+
+`game/main.gd` does not know the arena yet, so `tools/try.sh` cannot open it. Its owner needs this at the top of `_ready`,
+before the town is read. **This hook has not been run.**
+
+```gdscript
+var room := preload("res://place/arena.gd").wanted(OS.get_cmdline_user_args())
+if room:
+	set_process(false)
+	set_process_unhandled_input(false)
+	var arena := preload("res://place/arena.gd").new()
+	add_child(arena)
+	arena.setup()
+	arena.begin_with(OS.get_cmdline_user_args())
+	arena.play(room)
+	return
+```
+
+Nothing is saved on closing, because `keep` is only made at the end of `_ready`. In a running game, `setup({"loc", "hud", "menu", "card"})`
+takes what is already there and listens to the menu's `launch_arena` itself. Signals: `entered(id)`, `ended(id, won)`,
+`left`, `start_new_game(config)`. `play` returns false, with a warning, while `fighting/` is missing.
+
+Two things to settle with the pin:
+
+- **Physics.** `game/project.godot` does not choose Jolt. The falling body (`reacting/body.gd`) was tuned on it, so
+  without it everybody sits down by an authored clip instead. `chutam`, `vincom6` and `lost` pass that way too.
+- **Packs.** Without `assets/walkers` the wardrobe puts up a jointed mannequin. Dressing it is tested, fighting with it is not.
+
+## Clothes
+
+`Wardrobe.dress(id)` reads `data/novino/cast.json`. It tries the local library that `ATUM_HUMANS` names, then the public walkers, then
+the mannequin. No private path is written down anywhere. `wear(who, {"player_name", "hair", "outfit"})` takes what the menu sends.
+The eight outfits, and Chú Tám's grey, are one shader over the public figure. `drape.gd` is not used.
+
+## How it stays non-lethal
+
+A blow that empties somebody's wind is raised to the surrender energy of `bears.gd`. They fall, say a knockout bark, get up,
+walk to the kerb and sit down. The player surrenders the same way. The test counts deaths and wants none.
+
+A bat is no different: a heavier blow of the same blunt kind. It has no edge, no point and no blood. Its blows are set to land on the shoulder, chest and hip,
+and the test refuses any of our blows that comes within 5 cm of a neck or a head.
+
+## Styles and books
+
+`Forms` reads Atum's book as it is and adds every JSON in `data/novino/forms/`. Each style and each thing in the hand is one table of rules, first match wins.
+`set_style` swaps the table, the guard and the HUD in one call. Clinches and throws belong to every style. Our books say a few things more than Atum's, listed at
+the top of `forms.gd`; Atum ignores them.
+
+A clip may ask for its own blend in `blend_s`. Atum leaves that on the clip as metadata, and `_play` passes it to `AnimationPlayer.play()`.
+`wc_inch` has 0.05 s, or its still beat of 0.12 s would be blended away.
+
+## Hands
+
+`aa4beac8` was checked on `m01` in the window. **The mend holds:** four fingers fold over the palm on both hands, the wrists are straight, and `lr`/`rr` turn
+the hand. The host takes its own `palms()` only for a `fighting/` from before that, which it knows by `STAND` having no `lr`. That way back was not run.
+
+Three things were still wrong. All belong in Atum. The host mends the first two after `Motions.teach`:
+
+| What | Seen as | Mend here |
+| --- | --- | --- |
+| **No clip has a track for the collar bones.** They stay as the last walk or idle left them | Both hands 4 to 8 cm from where the pose puts them, in boxing too, and different after each walk | `Forms.collars`: at rest in every clip |
+| **The thumb turns about the finger axis** | It sticks out sideways | `Forms.thumbs`: across the closed fingers |
+| **Jab, cross and hook stand too near** | At contact 14, 15 and 10 cm deep, and at the neck or the head | Not mended. Atum's numbers are unchanged |
+
+`Forms.grip` puts both hands round a bat or a broom: the right one by its wrist, the left one by the whole arm, wherever along the shaft the clip has it.
+
+## The body after a fall
+
+`reacting/body.gd` leaves a man physical after he gets up and only lets go of him inside `go()`, which this host does not call while he
+fights or walks. His limbs then caught on the kerb: an arm or the whole man was missing in the window, while his animated bones read right.
+He also had no collision layer. `Fighter.tick` now lets the body go as soon as he stands, through `body._rest()`. That is a private call, so a
+public one in Atum would be better. The test reads the seat from the skeleton as drawn, and failed before this.
+
+## Feel
+
+- One hit stop for each blow, 0.02 s and 0.028 s more for each unit of weight, and one for a whole chain. Slow motion only on a Finisher.
+- A burst of light where a blow lands, in the colour of the style. It follows the shockwave slider, as the ring does, and is gone at 0.
+- The camera kick is Atum's. It follows the shake slider.
+- Bat and broom have a thwack, computed in `prop.gd`. Nobody has heard it: Godot ran with a silent driver.
+- Later waves are dressed while the room opens and wait unseen, so a new wave on the lagoon should no longer cost a tick of 0.1 s. **Not measured yet.**
+
+## What was run, and what was not
+
+Godot 4.7.2 on the Mac mini, 31 December 2026, against Atum `aa4beac8`, until the owner stopped it at about 15:45.
+
+| What | Result |
+| --- | --- |
+| `--only flags,court`, after styles, props and cards went in | 23 blows, 4 surrenders, 0 deaths, longest tick 2.6 ms, no engine error. 4 old assertions failed because the behaviour had changed on purpose. They are rewritten and **not run again** |
+| `--measure`, on the last poses | Every blow of ours touches. Table in [WING_CHUN_SPEC.md](WING_CHUN_SPEC.md) |
+| `--look --strips` | All Wing Chun and prop blows seen as still pictures |
+| `verify_poses.py`, `--selftest`, `runtime.py --check`, `check_story.py` | 3438 of 3438, 17 of 17, OK, OK |
+| All scripts through `gdparse` | They parse. It knows neither types nor names |
+
+**Never run:** the parts `books`, `faults`, `styles` and `props`, every room other than the court since these changes, `lost` and `menu`, `--style` and `--hold`,
+`test_ui.gd` and `test_bears.gd` after the changes to `hud.gd` and `card.gd`, an older `fighting/`, the new `--look` pictures. **No picture exists of a rider
+swinging a bat on the plaza, of the burst of light or of the end cards.** The bat was seen in the player's hands on the court.
+The last change to `Forms.grip`, for the reach of the left arm in `stick_sweep`, came after the last run.
+
+The limits in `books` and `props` were set from the last measurement or by estimate. If one fails by a little, look at the picture before moving the limit.
+
+## Known limits
+
+- No person has played it. Difficulty is set by a simple scripted player.
+- `bat_swing_r`: 0.39 s in, well after contact, the left wrist jumps 12 cm in one frame, and the hand is 2 cm off the handle.
+- The broom's sweep passes about 20 cm behind the front of the shin. It is meant to go past the leg, but the bodies overlap for a moment.
+- Rear knees bend deep in the heavy bat blow, the sweep and the elbows.
+- Other sounds are stand-ins from the public bank that nobody has judged by ear.
+- All men are the one public walker with other clothes. Hair changes only in shape and shows patches in grey. Long trousers have a step
+  at the knee.
+- `ATUM_HUMANS` with a real library is not tested. It was not set here.
+- The HUD has no health. The arena draws a wordless bar and a pip for each opponent left.
+- Benches and houses are plain boxes, and onlookers sometimes stand in a bunch.

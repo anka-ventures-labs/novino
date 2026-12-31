@@ -1,0 +1,894 @@
+extends Node3D
+## Hosts every step of story/missions.json: who stands at the mark, what can be done there, what is said and when it counts. Each step is one function
+## named after it. It begins when the step does and waits in between, and a load, a skip or the next step ends it. What people say is Neon's,
+## in story/activities.json and the dialogue files.
+##
+##   missions.tick(dt)      from sandbox.gd while the player is free
+##   missions.goal()        where the marker stands now, or an infinite vector for the mark of the step
+
+signal ticked
+
+const Actor := preload("res://place/actor.gd")
+const Things := preload("res://place/things.gd")
+const FLAT := Vector3(1, 0, 1)
+const EVO := "res://assets/bikes/vinfast_evo200"
+## Where a talk of the story is held.
+const TALKS := {"my.hire": "haiau_cafe", "chi.bat": "haiau_2", "trang.card": "vinuni_arches", "m1_chu_tam_meet": "old_village_shack",
+	"m4_duc_showdown": "sapphire_court", "chu_tam_wingchun_unlock": "old_village_shack"}
+## Where somebody of a mission stands whom the script names without a place.
+const MARKS := {"chu_tam": "old_village_shack", "chi": "haiau_2", "trang": "vinuni_arches", "my": "haiau_cafe", "nam": "vincom_bay"}
+const COACH := {"jab": "jab", "cross": "cross", "hook": "hook"}
+
+var sandbox
+var story
+var words := {}
+var people := {}
+var things := {}
+var _key := ""
+var _run := 0
+var _goal := Vector3.INF
+var _progress := []
+var _dt := 0.0
+var _parked := ""
+
+
+func setup(host) -> void:
+	sandbox = host
+	story = host.story
+	words = JSON.parse_string(FileAccess.get_file_as_string("res://story/activities.json")).missions
+	if sandbox.wheels: sandbox.wheels.parked.connect(func(id): _parked = id)
+
+
+func clear() -> void:
+	_run += 1
+	_key = ""
+	_goal = Vector3.INF
+	_progress = []
+	sandbox.player_holds("")
+	for one in people.values(): one.queue_free()
+	for one in things.values(): one.queue_free()
+	people.clear()
+	things.clear()
+	if sandbox.spots: sandbox.spots.clear("m.")
+	if sandbox.wheels and sandbox.wheels.has_method("beacon"): sandbox.wheels.beacon(null)
+
+
+func goal() -> Vector3: return _goal
+
+
+func progress() -> Array: return _progress
+
+
+func tick(dt: float) -> void:
+	_dt = dt
+	var step: Dictionary = story.current_step()
+	var key: String = story.line.current_step_key() if step else ""
+	if key != _key:
+		clear()
+		_key = key
+		if step:
+			var mark: Dictionary = step.get("mark", {})
+			if mark.has("who"): _goal = point(MARKS[mark.who])
+			if has_method("_" + step.id): call("_" + step.id)
+	var eye: Vector3 = sandbox.position() + Vector3.UP * 1.55
+	for id in people:
+		var who: Actor = people[id]
+		who.look(eye if who.global_position.distance_to(eye) < 7.0 else null)
+		who.step(dt)
+	ticked.emit()
+
+
+# --- small words the steps are written in. Those that wait say false when the step is over meanwhile
+
+func point(place) -> Vector3:
+	if place is Vector3: return place
+	return sandbox._frame(place).origin
+
+
+## A place's stage: x to its right, z towards its camera side.
+func at(place: String, x: float, z: float) -> Vector3: return sandbox.scenes._ground(sandbox.scenes.frame(place) * Vector3(x, 0, z))
+
+
+func gap(to: Vector3) -> float: return ((sandbox.position() - to) * FLAT).length()
+
+
+func seated() -> bool: return sandbox.main.state() == "car"
+
+
+func person(id: String, spot: Vector3, faces: Vector3, role := "", gesture := "") -> Actor:
+	if people.has(id): return people[id]
+	var who := Actor.new()
+	add_child(who)
+	who.setup(sandbox._wardrobe.dress(role if role else id, {}, people.size()), sandbox.main.town.footing.floor_height_at)
+	var free: Vector3 = sandbox.main.town.footing.standing(spot)
+	who.global_position = free if free.is_finite() and free.distance_to(spot) < 3.0 else spot
+	var way := (faces - who.global_position) * FLAT
+	if way.length() > 0.01: who.global_basis = Basis.looking_at(way)
+	if gesture: who.act(gesture, 1e6)
+	people[id] = who
+	return who
+
+
+func thing(id: String, kind: String, spot: Vector3, yaw := 0.0, more := {}) -> Node3D:
+	var out := Things.make(kind, more)
+	if not out: return null
+	add_child(out)
+	out.global_transform = Transform3D(Basis(Vector3.UP, yaw), spot)
+	if things.has(id): things[id].queue_free()
+	things[id] = out
+	return out
+
+
+func later(run: int) -> bool:
+	await ticked
+	return run == _run
+
+
+func rest(run: int, seconds: float) -> bool:
+	while seconds > 0.0:
+		await ticked
+		if run != _run: return false
+		seconds -= _dt
+	return true
+
+
+func near(run: int, place, r: float) -> bool:
+	var spot := point(place)
+	while gap(spot) > r:
+		await ticked
+		if run != _run: return false
+	return true
+
+
+## Waits until the player has done something at a place.
+func press(run: int, id: String, spot, r: float, label, vars := {}, more := {}) -> bool:
+	var did := [false]
+	sandbox.spots.offer("m." + id, spot, r, label, func(): did[0] = true, vars, {"first": true}.merged(more, true))
+	while not did[0]:
+		await ticked
+		if run != _run: return false
+	sandbox.spots.drop("m." + id)
+	return true
+
+
+func talk(run: int, rows: Array, where = "", stands := {}) -> bool:
+	await sandbox.converse(rows, where, stands)
+	await ticked
+	return run == _run
+
+
+## Said while the game goes on, one after the other.
+func barks(run: int, rows: Array, pause := 1.5) -> void:
+	for row in rows:
+		# The story's own line waits for a guard's shout, where another shout would be dropped.
+		while sandbox.hud._lines.size() >= sandbox.hud.QUEUE:
+			await ticked
+			if run != _run: return
+		sandbox.hud.bark(row)
+		if not await rest(run, sandbox.scenes.reading(row) + pause): return
+
+
+## Fights until it is won. Whoever gives up finds everybody there again.
+func fight(run: int, how: Dictionary) -> bool:
+	how.title = story.line.current_stop().title
+	while true:
+		if not sandbox.street.fight(how): return false
+		var won: bool = await sandbox.street.over
+		await ticked
+		if run != _run: return false
+		if won: return true
+		if not await press(run, "again", Vector3(how.ground[0], 0, how.ground[1]), how.ground[2] + 4.0, "hud.prompt.retry"): return false
+	return false
+
+
+func fails(kind: String) -> void:
+	sandbox.card.show_bout(false, story.line.current_stop().title, "fail.%s.title" % kind, "fail.%s.text" % kind, 5.0)
+
+
+func says(path: String) -> Variant:
+	var out: Variant = words
+	for part in path.split("/"): out = out[part]
+	return out
+
+
+func stars(level: int, seconds := 60.0) -> void:
+	if sandbox.heat.level() < level:
+		sandbox.heat.search.alert(level, seconds, story.outfit, 0)
+		sandbox.heat._sync(story.outfit)
+
+
+# Losing whoever is after the player, with what the story wants of it shown.
+func escape(run: int, fact: String, by_car := false) -> void:
+	var rode := not by_car
+	while run == _run:
+		rode = rode or seated()
+		_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
+		if rode and sandbox.heat.level() == 0:
+			_progress = []
+			story.set_fact(fact)
+			return
+		await ticked
+
+
+## A vehicle of the story beside a place, or "" where Wheels is missing.
+func stand(folder: String, spot: Vector3, yaw: float, more := {}) -> String:
+	return sandbox.wheels.stand(folder, spot, yaw, more) if sandbox.wheels else ""
+
+
+# --- Act One
+
+func _pe_class() -> void:
+	if sandbox.activities: sandbox.activities.due("class", "pe")
+
+
+# The snitch runs down the road towards the village and has no breath for more than a hundred metres.
+func _chase_snitch() -> void:
+	var run := _run
+	if story.counters.get("m1.snitch", 0) == 0:
+		var spot := at("vinschool_gate", 2.5, -1.0)
+		var kid := person("snitch", spot, point("vinschool_yard"), "villa_prefect", "hold_phone")
+		_goal = kid.global_position
+		if not await near(run, spot, 9.0): return
+		barks(run, says("m1/snitch/run"), 0.6)
+		var path: PackedVector3Array = sandbox.wheels.route("vinschool_gate", "old_village_edge") if sandbox.wheels else PackedVector3Array([spot, spot + Vector3(-60, 0, 0)])
+		var ran := 0.0
+		var i := 0
+		while gap(kid.global_position) > 1.9:
+			await ticked
+			if run != _run: return
+			_goal = kid.global_position
+			while i < path.size() - 1 and ((path[i] - kid.global_position) * FLAT).length() < 2.5: i += 1
+			var way := (path[i] - kid.global_position) * FLAT
+			var speed := 3.15 if ran < 95.0 else 1.2
+			if ran > 125.0 or way.length() < 0.1:
+				kid.act("slump")
+				continue
+			var step := way.normalized() * speed * _dt
+			ran += step.length()
+			kid.global_transform = Transform3D(Basis.looking_at(way), sandbox.scenes._ground(kid.global_position + step))
+		if seated(): sandbox.main.ride.leave()
+		if not await talk(run, says("m1/snitch/cornered"), Transform3D(Basis(Vector3.UP, sandbox.main.yaw), kid.global_position)): return
+		story.increment("m1.snitch")
+		stars(1, 45.0)
+	_goal = point("old_village_shack")
+	while run == _run:
+		_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
+		await ticked
+
+
+func _spar_tam() -> void:
+	var run := _run
+	var mat := at("old_village_shack", 0.0, -0.4)
+	thing("mat", "mat", at("old_village_shack", 0, 0))
+	person("chu_tam", mat, at("old_village_shack", 0, 4), "", "arms_crossed")
+	_goal = mat
+	while run == _run:
+		if not await press(run, "spar", mat, 3.0, "hud.prompt.spar"): return
+		people.chu_tam.hide()
+		var began: bool = sandbox.street.fight({"ground": sandbox.ground("old_village_shack"), "who": "chu_tam", "waves": [1], "wind": 1e6, "drill": says("m1/drill"), "title": story.line.current_stop().title})
+		if not began: return
+		var won: bool = await sandbox.street.over
+		await ticked
+		if run != _run: return
+		people.chu_tam.show()
+		if won:
+			story.learn_move("boxing_12hook")
+			sandbox.hud.say(says("m1/drill").well_done)
+			return
+
+
+func _meet_my() -> void:
+	var run := _run
+	var spot := at("haiau_cafe", 0.7, -0.3)
+	var my := person("my", spot, at("haiau_cafe", 0, 4))
+	_goal = my.global_position
+	if await press(run, "my", my, 2.6, "hud.prompt.talk", {"who": "My"}): story.start_talk("my.hire")
+
+
+func _barista_shift() -> void:
+	person("my", at("haiau_cafe", 1.6, -0.6), at("haiau_cafe", 0, 4))
+	_goal = point("haiau_cafe")
+	if sandbox.activities: sandbox.activities.due("job", "barista")
+
+
+func _patio_brawl() -> void:
+	var run := _run
+	var stage := at("haiau_cafe", 0, 1.0)
+	person("my", at("haiau_cafe", 1.8, -0.8), stage)
+	for i in 3: person("jock%d" % i, at("haiau_cafe", -1.0 + i * 0.9, 2.6 + 0.4 * (i % 2)), stage, "varsity_jock", "arms_crossed" if i == 1 else "")
+	_goal = stage
+	if not await near(run, stage, 9.0): return
+	if not await talk(run, says("m2/patio/arrive"), "haiau_cafe"): return
+	for i in 3: people["jock%d" % i].hide()
+	if not await fight(run, {"ground": sandbox.ground("haiau_cafe"), "who": "varsity_jock", "waves": [3], "wind": 190.0, "lies": {"stick": [1.6, 1.2]}}): return
+	if not await talk(run, says("m2/patio/after"), "haiau_cafe"): return
+	stars(1, 60.0)
+	story.set_fact("fight.m2_patio.won")
+
+
+func _escape_scooter() -> void:
+	var run := _run
+	stars(1, 50.0)
+	barks(run, says("m2/escape"))
+	escape(run, "m2.escaped", true)
+
+
+func _distract_brick() -> void:
+	var run := _run
+	var bench := point("brighton_gate")
+	if sandbox.guards.people.filter(func(row): return row.post == "brighton_gate").is_empty() and sandbox.guards.has_method("man"): sandbox.guards.man("brighton_gate")
+	thing("bag", "bag", at("brighton_gate", 1.4, 0.2))
+	_goal = bench
+	while run == _run:
+		var from: Vector3 = sandbox.position()
+		if gap(bench) < 26.0:
+			if not await press(run, "throw", bench, 26.0, "hud.prompt.throw"): return
+			from = sandbox.position()
+			var side: Vector3 = (bench - from).cross(Vector3.UP).normalized() * 9.0
+			var aim := bench + side
+			if sandbox.wheels:
+				var way: Vector3 = (aim - from) * FLAT
+				sandbox.wheels.throw(from + Vector3.UP * 1.5, way.normalized() * clampf(way.length() * 0.72, 5.0, 14.0) + Vector3.UP * 5.5, "stone")
+			if not await rest(run, 1.3): return
+			sandbox.sound("serve", aim)
+			sandbox.guards.lure(aim)
+			sandbox.hud.say(says("m3/bench")[0])
+			if not await rest(run, 3.4): return
+			sandbox.hud.say(says("m3/bench")[1])
+			story.set_fact("m3.guard_lured")
+			return
+		await ticked
+
+
+func _scrap_ringers() -> void:
+	var run := _run
+	var spot := at("brighton_gate", 1.4, 0.2)
+	thing("bag", "bag", spot)
+	_goal = spot
+	if not await press(run, "bag", spot, 2.4, "hud.prompt.take_bag"): return
+	things.bag.hide()
+	if not await talk(run, says("m3/ringers/before"), "brighton_gate"): return
+	if not await fight(run, {"ground": sandbox.ground("brighton_gate"), "who": "varsity_jock", "waves": [4], "wind": 200.0}): return
+	if not await talk(run, says("m3/ringers/after"), "brighton_gate"): return
+	story.set_fact("fight.m3_brighton.won")
+
+
+func _defeat_duc() -> void:
+	var run := _run
+	if not await later(run): return
+	if not await fight(run, {"ground": sandbox.ground("sapphire_court"), "who": "varsity_jock", "waves": [["duc", "varsity_jock", "varsity_jock", "varsity_jock"]], "wind": 210.0,
+		"lead": "duc", "lead_wind": 300.0, "lead_rounds": 2, "barks": says("m4/duc_fight")}): return
+	story.set_fact("boss.duc.beaten")
+
+
+# --- Act Two
+
+func _swap_four() -> void:
+	var run := _run
+	var row: Array = says("m5/banner")
+	var spots := [at("vincom_plaza", -9, 1), at("vincom_plaza", 8, -4), at("vincom_plaza", 14, 7), at("vincom_plaza", -14, -8)]
+	var done := [int(story.counters.get("m5.banners", 0))]
+	for i in 4:
+		var mine: bool = i < done[0]
+		var spot: Vector3 = sandbox.main.town.footing.standing(spots[i])
+		if not spot.is_finite(): spot = spots[i]
+		var yaw := atan2(point("vincom_plaza").x - spot.x, point("vincom_plaza").z - spot.z)
+		thing("banner%d" % i, "standee", spot, yaw, {"nam": mine})
+		if mine: continue
+		sandbox.spots.offer("m.banner%d" % i, spot, 2.4, "hud.prompt.swap_banner", func():
+			sandbox.spots.drop("m.banner%d" % i)
+			thing("banner%d" % i, "standee", spot, yaw, {"nam": true})
+			sandbox.sound("load", spot)
+			done[0] += 1
+			sandbox.hud.say(row[done[0] - 1])
+			if done[0] >= 2: stars(1 if done[0] < 4 else 2, 60.0)
+			story.increment("m5.banners"))
+	while run == _run:
+		_progress = [{"key": "hud.goal.banners", "vars": {"done": done[0], "of": 4}}]
+		_goal = Vector3.INF
+		for i in 4:
+			if not sandbox.spots.rows.has("m.banner%d" % i): continue
+			if not _goal.is_finite() or gap(things["banner%d" % i].global_position) < gap(_goal): _goal = things["banner%d" % i].global_position
+		await ticked
+
+
+func _lose_bql() -> void: escape(_run, "")
+
+
+func _meet_chi() -> void:
+	var run := _run
+	var chi := person("chi", at("haiau_2", 0.6, -0.3), at("haiau_2", 0, 4), "", "lean")
+	_goal = chi.global_position
+	if await press(run, "chi", chi, 2.6, "hud.prompt.talk", {"who": "Chi"}): story.start_talk("chi.bat")
+
+
+func _smash_scooters() -> void:
+	var run := _run
+	person("chi", at("haiau_2", 3.2, 1.5), at("haiau_2", 0, 0), "", "laugh")
+	for i in 3: person("rider%d" % i, at("haiau_2", -5.0 + i * 4.5, -3.5), at("haiau_2", 0, 0), "haiau_rider", "hands_up")
+	sandbox.player_holds("bat")
+	var row: Array = says("m6/crew/panic")
+	var ids: Array = sandbox.wheels.showcase() if sandbox.wheels else []
+	var done := [int(story.counters.get("m6.smashed", 0))]
+	for i in 5:
+		if i >= ids.size() or not ids[i] or i < done[0]: continue
+		var id: String = ids[i]
+		sandbox.spots.offer("m.smash%d" % i, sandbox.wheels.vehicle(id).origin, 2.1, "hud.prompt.smash", func():
+			if not sandbox.main.parts.driving.strike(sandbox.main.walker.body): sandbox.wheels._struck(id)
+			sandbox.spots.drop("m.smash%d" % i)
+			sandbox.sound("smash", sandbox.position())
+			done[0] += 1
+			if done[0] <= row.size(): sandbox.hud.say(row[done[0] - 1])
+			if done[0] == 5: stars(2, 70.0)
+			story.increment("m6.smashed"))
+	while run == _run:
+		_progress = [{"key": "hud.goal.scooters", "vars": {"done": done[0], "of": 5}}]
+		_goal = Vector3.INF
+		for i in 5:
+			var spot = sandbox.spots.rows.get("m.smash%d" % i)
+			if spot and (not _goal.is_finite() or gap(spot.at) < gap(_goal)): _goal = spot.at
+		await ticked
+
+
+func _getaway_vf7() -> void:
+	var run := _run
+	stars(2, 60.0)
+	sandbox.player_holds("")
+	var car: String = sandbox.wheels.getaway()
+	while run == _run and not (seated() and sandbox.main.ride.folder == sandbox.wheels.VF7):
+		if not car:
+			if not await rest(run, 1.0): return
+			car = sandbox.wheels.getaway()
+			continue
+		_goal = sandbox.wheels.vehicle(car).origin
+		await ticked
+	if run != _run: return
+	_goal = Vector3.INF
+	barks(run, says("m6/crew/car"), 3.0)
+	escape(run, "m6.escaped", true)
+
+
+func _grab_rig() -> void:
+	var run := _run
+	var bay := point("vincom_bay")
+	var van := stand("res://assets/cars/vinfast_ecvan", at("vincom_bay", 0, -3), sandbox.scenes.frame("vincom_bay").basis.get_euler().y + PI / 2, {"id": "m.van"})
+	person("nam", at("vincom_bay", 2.2, 0.4), bay)
+	var rows: Array = says("m7/bay/loading")
+	for i in 3:
+		var spot := at("vincom_bay", -2.4 + 0.9 * i, 1.4 + 0.3 * i)
+		thing("speaker%d" % i, "speaker", spot, 0.4 * i)
+	for i in 3:
+		var spot: Vector3 = things["speaker%d" % i].global_position
+		_goal = spot
+		if not await press(run, "load", spot, 2.4, "hud.prompt.load_speakers"): return
+		things["speaker%d" % i].hide()
+		sandbox.sound("load", spot)
+		sandbox.hud.say(rows[i])
+	if van and sandbox.wheels: sandbox.wheels.load(van)
+	stars(2, 60.0)
+	story.set_fact("m7.loaded")
+
+
+func _deliver_village() -> void:
+	var run := _run
+	var edge := point("old_village_edge")
+	var van := _van("vincom_bay")
+	while not van:
+		if not await rest(run, 1.0): return
+		van = _van("vincom_bay")
+	while run == _run:
+		if not sandbox.wheels.driving(van): _goal = sandbox.wheels.vehicle(van).origin
+		else: _goal = edge
+		_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
+		if gap(edge) < 15.0 and sandbox.wheels.driving(van) and sandbox.heat.level() == 0:
+			_progress = []
+			if not await talk(run, says("m7/bay/arrival"), "old_village_edge"): return
+			story.set_fact("m7.delivered")
+			return
+		await ticked
+
+
+# The loaded van, where it was left. After a load of the game it stands at `place` again.
+func _van(place: String) -> String:
+	if not sandbox.wheels: return ""
+	var id := stand("res://assets/cars/vinfast_ecvan", at(place, 0, -3), sandbox.scenes.frame(place).basis.get_euler().y + PI / 2, {"id": "m.van"})
+	if id: sandbox.wheels.load(id)
+	return id
+
+
+func _race_tu() -> void:
+	var run := _run
+	var line := point("haiau_start")
+	person("tu", at("haiau_start", 1.2, 0), at("haiau_start", 0, 4), "", "arms_crossed")
+	var evo := stand(EVO, at("haiau_start", -3.0, 1.0), 0.0, {"id": "m.evo", "locked": false})
+	if not await near(run, line, 14.0): return
+	_until(23.8)
+	if not await talk(run, says("m8/start/line"), "haiau_start"): return
+	while run == _run:
+		while not (seated() and sandbox.main.ride.bike):
+			_progress = [{"key": "help.ride"}]
+			# The race has taken the scooter away again: here is another.
+			if evo and not sandbox.wheels._rows.has(evo): evo = stand(EVO, at("haiau_start", -3.0, 1.0), 0.0, {"id": "m.evo", "locked": false})
+			if evo: _goal = sandbox.wheels.vehicle(evo).origin
+			await ticked
+			if run != _run: return
+		_progress = []
+		_goal = line
+		if not await press(run, "race", line, 22.0, "hud.prompt.race", {}, {"car": "only"}): return
+		if not seated() or not sandbox.main.ride.bike: continue
+		people.tu.hide()
+		var won: bool = await _race(run)
+		if run != _run: return
+		people.tu.show()
+		if won:
+			sandbox.hud.say(says("m8/start/win")[0])
+			story.set_fact("race.m8.won")
+			return
+		sandbox.hud.say(says("m8/start/loss")[0])
+		if not await rest(run, 4.0): return
+		fails("race")
+		sandbox.wheels.stop()
+
+
+func _race(run: int) -> bool:
+	var end := [""]
+	var won := func(_id): end[0] = "won"
+	var lost := func(_id, _why): end[0] = "lost"
+	sandbox.wheels.won.connect(won, CONNECT_ONE_SHOT)
+	sandbox.wheels.lost.connect(lost, CONNECT_ONE_SHOT)
+	sandbox.wheels.race("m8")
+	var rows: Array = says("m8/start/race").duplicate()
+	var last := 4
+	while run == _run and not end[0]:
+		var now: Dictionary = sandbox.wheels.state()
+		if not now: break
+		if now.countdown > 0.0: last = ceili(now.countdown)
+		_progress = [{"key": "race.count.%d" % clampi(last, 1, 3)}] if now.countdown > 0.0 else [
+			{"key": "race.ahead" if now.progress > now.metres else "race.behind", "vars": {"who": "Tú"}}, {"key": "hud.goal.gates", "vars": {"done": now.n, "of": now.of}}]
+		_goal = now.get("next", _goal)
+		if rows and now.time > 6.0 + 25.0 * (3 - rows.size()): sandbox.hud.say(rows.pop_front())
+		await ticked
+	if run == _run: _progress = []
+	for pair in [[sandbox.wheels.won, won], [sandbox.wheels.lost, lost]]: if pair[0].is_connected(pair[1]): pair[0].disconnect(pair[1])
+	return end[0] == "won"
+
+
+# The story wants it that late, and waits for nobody who is later still.
+func _until(hour: float) -> void:
+	var ahead := fposmod(hour - story.trip.hour, 24.0)
+	if ahead < 20.0: story.perform(PackedStringArray(["hours", str(ahead)]))
+
+
+func _brawl_crew() -> void:
+	var run := _run
+	var spot := point("vincom_plaza")
+	person("tu", at("vincom_plaza", 0, -1), at("vincom_plaza", 0, 4), "", "arms_crossed")
+	for i in 5: person("rider%d" % i, at("vincom_plaza", -3.0 + 1.5 * i, -2.4), at("vincom_plaza", 0, 4), "haiau_rider")
+	_goal = spot
+	if not await near(run, spot, 11.0): return
+	if seated(): sandbox.main.ride.leave()
+	if not await talk(run, says("m8/brawl"), "vincom_plaza"): return
+	for who in people.values(): who.hide()
+	if not await fight(run, {"ground": sandbox.ground("vincom_plaza"), "who": "haiau_rider", "waves": [["tu", "haiau_rider", "haiau_rider"], 3], "wind": 190.0,
+		"lead": "tu", "lead_wind": 300.0, "lead_rounds": 2}): return
+	story.set_fact("boss.tu.beaten")
+
+
+# --- Act Three
+
+func _brawl_vinuni() -> void:
+	var run := _run
+	var spot := point("vinuni_lawn")
+	for i in 4: person("bro%d" % i, at("vinuni_lawn", -1.8 + 1.2 * i, -1.2), at("vinuni_lawn", 0, 4), "vinuni_bro", "arms_crossed" if i % 2 else "")
+	_goal = spot
+	if not await near(run, spot, 10.0): return
+	if not await talk(run, says("m9/bros/before"), "vinuni_lawn"): return
+	for who in people.values(): who.hide()
+	if not await fight(run, {"ground": sandbox.ground("vinuni_lawn"), "who": "vinuni_bro", "waves": [3, 2], "wind": 240.0}): return
+	if not await talk(run, says("m9/bros/after"), "vinuni_lawn"): return
+	story.set_fact("fight.m9_vinuni.won")
+
+
+func _return_card() -> void:
+	var run := _run
+	var trang := person("trang", at("vinuni_arches", 0.6, -0.3), at("vinuni_arches", 0, 4))
+	_goal = trang.global_position
+	if await press(run, "trang", trang, 2.6, "hud.prompt.talk", {"who": "Trang"}): story.start_talk("trang.card")
+
+
+func _wear_vest() -> void:
+	if await later(_run): barks(_run, says("m10/vest"))
+
+
+func _swap_usb() -> void:
+	var run := _run
+	var guard := person("guard", at("technopark_lobby", 0.5, -0.4), at("technopark_lobby", 0, 4), "bql_guard", "arms_crossed")
+	var hall := at("technopark_lobby", -4.5, -1.2)
+	thing("screen", "screen", hall, sandbox.scenes.frame("technopark_lobby").basis.get_euler().y)
+	_goal = guard.global_position
+	while run == _run:
+		if not await press(run, "guard", guard, 2.8, "hud.prompt.talk", {"who": "speaker.bql_guard"}): return
+		if sandbox.heat.level() == 0: break
+		fails("sneak")
+		while run == _run and sandbox.heat.level():
+			_progress = [{"key": "hud.goal.lose_heat"}]
+			await ticked
+		_progress = []
+	if run != _run or not await talk(run, says("m10/lobby"), "technopark_lobby"): return
+	_goal = hall
+	if not await press(run, "usb", hall, 3.0, "hud.prompt.plug_usb"): return
+	sandbox.sound("plug", hall)
+	story.set_fact("m10.deck_swapped")
+
+
+func _exit_plaza() -> void:
+	_goal = point("technopark_fountain")
+	# All three at once into the queue: they are heard on the way out, and after it if the player runs.
+	for row in says("m10/reel"): sandbox.hud.bark(row)
+
+
+func _chase_vf9() -> void:
+	var run := _run
+	var spot := point("ngoc_trai_lake_walk")
+	stand("res://assets/cars/vinfast_vf7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
+	while run == _run:
+		_goal = spot
+		while gap(spot) > 45.0 or not seated():
+			_progress = [{"key": "help.ride"}] if not seated() else []
+			await ticked
+			if run != _run: return
+		_progress = []
+		if not sandbox.wheels: return
+		var end := [""]
+		var corner := func(_id): end[0] = "won"
+		var lost := func(_id, _why): end[0] = "lost"
+		sandbox.wheels.cornered.connect(corner, CONNECT_ONE_SHOT)
+		sandbox.wheels.lost.connect(lost, CONNECT_ONE_SHOT)
+		sandbox.wheels.chase("m11")
+		stars(3, 120.0)
+		var chase: Dictionary = says("m11/chase")
+		barks(run, [chase.nam[0], chase.long[0], chase.chu_hung[0], chase.long[1], chase.chu_hung[1]], 0.3)
+		while run == _run and not end[0]:
+			var now: Dictionary = sandbox.wheels.state()
+			_goal = now.get("at", _goal)
+			_progress = [{"key": "hud.goal.too_far", "vars": {"seconds": ceili(12.0 - now.away)}}] if now.get("away", 0.0) > 0.0 else [{"key": "hud.goal.stay_close"}]
+			await ticked
+		for pair in [[sandbox.wheels.cornered, corner], [sandbox.wheels.lost, lost]]: if pair[0].is_connected(pair[1]): pair[0].disconnect(pair[1])
+		if run != _run: return
+		_progress = []
+		if end[0] == "won":
+			sandbox.hud.bark(chase.long[2])
+			story.set_fact("m11.cornered")
+			return
+		fails("chase")
+		sandbox.wheels.stop()
+
+
+func _shake_lockdown() -> void:
+	var run := _run
+	var spot := point("technopark_fountain")
+	stars(3, 90.0)
+	sandbox.guards.roadblock(_blocks(["ngoc_trai_lake_walk", "technopark_fountain"], [0.35, 0.7]), true)
+	_goal = spot
+	barks(run, says("m11/chase/nam").slice(1), 0.0)
+	if not await near(run, spot, 26.0): return
+	sandbox.guards.roadblock([], false)
+	sandbox.heat.search.capture()
+	sandbox.heat._sync(story.outfit)
+	story.set_fact("m11.plaza_reached")
+
+
+# Points along the way between two places where cones may stand.
+func _blocks(ends: Array, shares: Array) -> Array:
+	if not sandbox.wheels: return []
+	var path: PackedVector3Array = sandbox.wheels.route(ends[0], ends[1])
+	return shares.map(func(k): return path[int(k * (path.size() - 1))])
+
+
+func _brawl_fountain() -> void:
+	var run := _run
+	var spot := point("technopark_fountain")
+	_star_car()
+	person("long", at("technopark_fountain", 0, -1), at("technopark_fountain", 0, 4), "", "arms_crossed")
+	for i in 4: person("bro%d" % i, at("technopark_fountain", -2.4 + 1.6 * i, -2.2), at("technopark_fountain", 0, 4), "vinuni_bro")
+	_goal = spot
+	if not await near(run, spot, 12.0): return
+	if seated(): sandbox.main.ride.leave()
+	if not await later(run): return
+	for who in people.values(): who.hide()
+	if not await fight(run, {"ground": sandbox.ground("technopark_fountain"), "who": "vinuni_bro", "waves": [["long", "vinuni_bro", "vinuni_bro"], 3], "wind": 240.0,
+		"lead": "long", "lead_wind": 280.0, "lead_rounds": 2, "barks": says("m12/long_fight")}): return
+	story.set_fact("boss.long.beaten")
+
+
+# Long's car stands where the chase ended. Whoever loads the game later finds it there too.
+func _star_car() -> String:
+	if _parked and sandbox.wheels._rows.has(_parked): return _parked
+	return stand("res://assets/cars/vinfast_vf9", at("technopark_fountain", 5.0, 3.0), sandbox.scenes.frame("technopark_fountain").basis.get_euler().y + PI / 2, {"id": "m.vf9", "locked": true})
+
+
+func _wreck_vf9() -> void:
+	var run := _run
+	var car := _star_car()
+	var spot: Vector3 = sandbox.wheels.vehicle(car).origin if car else at("technopark_fountain", 5, 3)
+	person("long", at("technopark_fountain", 2.0, 1.0), spot, "", "hands_up")
+	_goal = spot
+	var rows: Array = says("m12/trunk")
+	for i in 3:
+		if not await press(run, "trunk", spot, 4.2, "hud.prompt.hit_trunk"): return
+		if car and not sandbox.main.parts.driving.strike(sandbox.main.walker.body): sandbox.wheels._struck(car)
+		sandbox.sound("smash", spot)
+		if i < rows.size(): sandbox.hud.say(rows[i])
+		if not await rest(run, 0.9): return
+	if not await rest(run, 1.2): return
+	story.set_fact("m12.trunk_open")
+
+
+# --- Act Four
+
+func _raid_saobien() -> void:
+	var run := _run
+	var spot := point("saobien_shop")
+	thing("box", "crate", at("saobien_shop", 1.6, -1.4))
+	for i in 3: person("prefect%d" % i, at("saobien_shop", -1.4 + 1.3 * i, -0.6), at("saobien_shop", 0, 4), "villa_prefect", "arms_crossed" if i == 1 else "")
+	_goal = spot
+	if not await near(run, spot, 10.0): return
+	if not await talk(run, says("m13/prefects/before"), "saobien_shop"): return
+	for who in people.values(): who.hide()
+	if not await fight(run, {"ground": sandbox.ground("saobien_shop"), "who": "villa_prefect", "waves": [3, 3], "wind": 220.0}): return
+	if not await talk(run, says("m13/prefects/after"), "saobien_shop"): return
+	story.set_fact("fight.m13_saobien.won")
+
+
+func _take_bands() -> void:
+	var run := _run
+	var spot := at("saobien_shop", 1.6, -1.4)
+	if not story.inspected.has("lagoon_wristband"):
+		thing("box", "crate", spot)
+		_goal = spot
+		if not await press(run, "bands", spot, 2.6, "hud.prompt.take_wristbands"): return
+		stars(2, 60.0)
+		sandbox._read(true)
+		if not await later(run): return
+	_goal = point("ngoc_trai_pool")
+	while run == _run:
+		_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
+		await ticked
+
+
+# Two ways across the bridge. Whichever is finished first is the one that happened.
+func _clear_bridge() -> void:
+	_tea(_run)
+	_decoy(_run)
+
+
+func _tea(run: int) -> void:
+	var post := at("ngoc_trai_lake_walk", 0, 0)
+	var hung := person("chu_hung", post, at("ngoc_trai_lake_walk", 0, 4), "", "hold_phone")
+	_goal = hung.global_position
+	if story.counters.get("m14.asked", 0) == 0:
+		if not await press(run, "hung", hung, 2.8, "hud.prompt.ask_favor", {"who": "Chú Hùng"}): return
+		if not await talk(run, says("m14/tea/ask"), "ngoc_trai_lake_walk"): return
+		story.increment("m14.asked")
+	var lies := at("saobien_promenade", 0.5, 0)
+	if story.counters.get("m14.radio", 0) == 0:
+		thing("radio", "radio", lies)
+		_goal = lies
+		if not await press(run, "radio", lies, 2.4, "hud.prompt.radio"): return
+		things.radio.hide()
+		story.increment("m14.radio")
+	_goal = hung.global_position
+	if not await press(run, "hung", hung, 2.8, "hud.prompt.give_radio"): return
+	if not await talk(run, says("m14/tea/back"), "ngoc_trai_lake_walk"): return
+	story.set_fact("hung_tea")
+
+
+func _decoy(run: int) -> void:
+	var tu := person("tu", at("haiau_start", 0.6, 0), at("haiau_start", 0, 4))
+	if not await press(run, "tu", tu, 2.8, "hud.prompt.talk", {"who": "Tú"}): return
+	if not await talk(run, says("m14/decoy/plan"), "haiau_start"): return
+	var spot := at("lagoon_gate", 0, 0)
+	thing("crackers", "firecrackers", spot)
+	_goal = spot
+	if not await press(run, "crackers", spot, 2.6, "hud.prompt.firecracker"): return
+	for i in 4:
+		sandbox.sound("pop", spot)
+		var paper := Things.burst(Color("ff5257") if i % 2 else Color("ffc83d"), 90, 6.0, 1.6, 0.05)
+		add_child(paper)
+		paper.global_position = spot + Vector3.UP * 0.6
+		things["paper%d" % i] = paper
+		if not await rest(run, 0.35): return
+	if not await talk(run, says("m14/decoy/go"), "lagoon_gate"): return
+	story.set_fact("tu_decoy")
+
+
+func _escort_van() -> void:
+	var run := _run
+	var end := point("lagoon_gate")
+	while run == _run:
+		if not sandbox.wheels: return
+		if not sandbox.wheels.escort("m15"):
+			if not await rest(run, 1.0): return
+			continue
+		var van: String = sandbox.wheels.state().get("vehicle", "")
+		var over := [""]
+		var won := func(_id): over[0] = "won"
+		var lost := func(_id, _why): over[0] = "lost"
+		sandbox.wheels.won.connect(won, CONNECT_ONE_SHOT)
+		sandbox.wheels.lost.connect(lost, CONNECT_ONE_SHOT)
+		var off := false
+		while run == _run and not over[0]:
+			var drives: bool = sandbox.wheels.driving(van)
+			_goal = end if drives else sandbox.wheels.vehicle(van).origin
+			_progress = [{"key": "hud.goal.load", "vars": {"percent": roundi(sandbox.wheels.state().get("load", 1.0) * 100.0)}}] if drives else [{"key": "help.ride"}]
+			if drives and not off:
+				off = true
+				stars(3, 150.0)
+				sandbox.guards.roadblock(_blocks(["old_village_edge", "lagoon_gate"], [0.4, 0.62, 0.82]), true)
+				barks(run, says("m15/drive"), 6.0)
+			await ticked
+		for pair in [[sandbox.wheels.won, won], [sandbox.wheels.lost, lost]]: if pair[0].is_connected(pair[1]): pair[0].disconnect(pair[1])
+		if run != _run: return
+		_progress = []
+		sandbox.guards.roadblock([], false)
+		if over[0] == "won":
+			sandbox.heat.search.capture()
+			sandbox.heat._sync(story.outfit)
+			story.set_fact("m15.escorted")
+			return
+		fails("escort")
+
+
+func _clear_gate() -> void:
+	var run := _run
+	var spot := point("lagoon_gate")
+	for i in 4: person("bouncer%d" % i, at("lagoon_gate", -1.8 + 1.2 * i, -0.8), at("lagoon_gate", 0, 4), "villa_prefect", "arms_crossed" if i % 2 else "")
+	_goal = spot
+	if not await near(run, spot, 20.0): return
+	if seated(): sandbox.main.ride.leave()
+	if not await talk(run, says("m15/gate/bouncers") + says("m15/gate/player"), "lagoon_gate"): return
+	for who in people.values(): who.hide()
+	if not await fight(run, {"ground": sandbox.ground("lagoon_gate"), "who": "villa_prefect", "waves": [4], "wind": 240.0}): return
+	story.set_fact("fight.m15_gate.won")
+
+
+func _sand_brawl() -> void:
+	var run := _run
+	var spot := point("lagoon_beach")
+	for i in 4: person("clique%d" % i, at("lagoon_beach", -2.4 + 1.6 * i, -1.5), at("lagoon_beach", 0, 4), "villa_prefect")
+	_goal = spot
+	if not await near(run, spot, 12.0): return
+	if seated(): sandbox.main.ride.leave()
+	if not await later(run): return
+	for who in people.values(): who.hide()
+	var friends: Dictionary = says("m16/sand/allies")
+	var clique: Array = says("m16/sand/clique")
+	if not await fight(run, {"ground": sandbox.ground("lagoon_beach"), "who": "villa_prefect", "waves": [5, 5], "wind": 230.0, "helpers": ["tu", "chi", "chu_tam"],
+		"barks": [clique[0], friends.tu, friends.chi, friends.chu_tam, clique[1], friends.nam]}): return
+	story.set_fact("fight.m16_sand.won")
+
+
+func _confront_khanh() -> void:
+	var run := _run
+	var spot := point("lagoon_pier")
+	person("khanh", at("lagoon_pier", 0.4, -0.8), at("lagoon_pier", 0, 4), "", "hold_phone")
+	_goal = spot
+	if not await near(run, spot, 9.0): return
+	if story.show("standoff"):
+		# Already at the pier on entry? The first ticked signal can be emitted
+		# in this same tick, before the host has even started the film.
+		while story.pending:
+			if not await later(run): return
+	while run == _run:
+		var picked := [-2]
+		sandbox._ui(true)
+		sandbox.choice.ask("finale.ask", ["broadcast", "pier_clean", "deal"].map(func(id): return {"text": "finale." + id, "note": "finale.%s.hint" % id}), func(i): picked[0] = i)
+		while picked[0] == -2:
+			await ticked
+			if run != _run: return
+		if picked[0] == 1:
+			people.khanh.hide()
+			if not await fight(run, {"ground": sandbox.ground("lagoon_pier"), "who": "khanh", "waves": [1], "wind": 320.0, "lead": "khanh", "lead_wind": 320.0, "lead_rounds": 2, "barks": says("m16/duel")}): return
+		if picked[0] >= 0:
+			story.set_fact("finale." + ["broadcast", "pier_clean", "deal"][picked[0]])
+			return

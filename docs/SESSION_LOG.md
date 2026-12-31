@@ -25,6 +25,206 @@
 - **Writing (Gemini Neon, local):**
   - Completed and validated Phase 1 bilingual `story/` data (`missions.json`, `moves.json`, `artifacts.json`, `barks.json`, `regards.json`, `dialogues_act1.json`, `dialogues_acts2_to_4.json` including M9 `trang.card`, all 3 Act IV finale branches, and all 6 conditional epilogue photo variants, `loc/ui_en.json`, `loc/ui_vi.json`, `director_briefs.md`) + `tests/check_story.py`.
 
-### Next Queue (Milestone 0)
-1. Confirm `origin` repo creation (`anka-ventures-labs/novino`) + `/Volumes/My Book` APFS sparsebundle (`/Volumes/NovinoBuild`).
-2. Launch parallel M0 lanes: Astra (disk/guards + Hanoi P0 boot + Atum `feat/veil-reusable-engines` & `integrate/ocean-park` + `fighting/` extraction + `story.gd`/`loc.gd` + `bears.gd`), Opus (Boxing/Muay Thai baked forms on Rocketbox + HUD v0 + `--spar --duel`/`--court` + Wing Chun Steps 1–2 video study), Neon (remaining EN/VI scenes `trang.card`, 3 finale resolution dialogues, conditional epilogue photo variants, extended `tests/check_story.py`).
+### Mandatory 90-Minute Rolling Sweep
+- **Schedule ID:** `scheduled-task:command:mcp:b32cdd63-84d2-4a8b-93a0-de395515013e:schedule-task:novino-90m-rolling-sweep`
+- **Bound Thread:** `16f72bde-5a82-4374-a899-1bf7f8cdf8da` (`everyMs: 5400000`, `sendMode: queue`)
+- **Created:** `2026-12-31 13:44:39 ICT` (`2026-12-31T06:44:39Z`)
+- **Next Sweep:** `2026-12-31 15:14:39 ICT` (`2026-12-31T08:14:39Z`)
+
+### External Build Volume (Option A Activated after Option B SSD Audit)
+- Internal `/System/Volumes/Data`: 2.7 GiB free (`197 GiB` used across active apps/repos/DBs; safe >3d regenerable caches < 2 GiB).
+- External APFS sparsebundle created & mounted: `/Volumes/NovinoBuild` (`64 GiB` free, backed by `/Volumes/My Book/mac-mini-rolling-offload/novino/novino.sparsebundle`), store dir `/Volumes/My Book/mac-mini-rolling-offload/novino/store`.
+
+### Active & Recently Merged Milestone 0 Lanes (Pre-Sweep #1)
+- **Merged locally on `main` (`ecc7df2`, `af5c87f`):** `novino-m0-bootstrap-astra-r1` & `novino-m0-playtree-boot-astra-r1` (`gpt-6.3-astra`) — `tools/disk.sh`, `tools/godot.sh`, `tools/ocp1.py` + `ocp1.lock.json` (164 Hanoi files), `tools/stage_story.py`, `tests/check_story.py`, `.github/workflows/ci.yml`, incomplete-build detection fix in `tools/try.sh`, `docs/BOOTSTRAP.md`.
+- **Merged locally on `main` (`de02dacf`):** `novino-m0-runtime-core-astra-r1` (`gpt-6.3-astra`) — `game/place/loc.gd`, `game/place/bears.gd` (0 deaths / 4 recoveries), `game/data/novino/*.json` (39 anchors, 20 cast w/ `ATUM_HUMANS`, 7 districts, 6 posts), headless Godot tests, `docs/RUNTIME_CORE.md`.
+- **Merged locally on `main` (`d08fec9`, `f4d6ec6`):** `novino-m0-ui-opus-r1` (`claude-opus-5-6`) — `game/ui/{hud,menu,card,artifact,kit,picture}.gd`, `tests/test_ui.gd` (`UI OK`), `docs/UI_DRAFT.md` + Neon added `settings.*` & `speaker.*` bilingual EN/VI keys (64 total UI keys).
+- **Merged locally on `main` (`f9a340c`):** `novino-m0-wingchun-opus-r1` (`claude-opus-5-6`) — Wing Chun Steps 1–3 (`research/wing_chun/sources.json` 21 real videos, 6 `.measure.json` + tracks + `reduce.py`, `wing_chun.json` 13 moves, `verify_poses.py` 3,438/3,438 PASS + 17/17 selftest, `docs/WING_CHUN_SPEC.md`).
+
+---
+
+## 2026-12-31 · 90-Minute Coordination Sweep #1 (`15:14 ICT` / `08:14 UTC`)
+
+### Telemetry, Disk & Cost Snapshot (`2026-12-31 15:17 ICT` / `08:17 UTC`)
+- **Provider Quota (`~/.t3/caches/{codex,claudeAgent,antigravity}.json`):**
+  - **Codex (`codex` / `gpt-6.3-astra`):** Weekly **39% used** (61% remaining), resets `2027-01-06T01:48:12Z`, reset credits: `0`.
+  - **Claude (`claudeAgent`):** Weekly **53% used** (47% remaining), Fable weekly **66% used** (34% remaining), both reset `2027-01-02T01:00:00Z`.
+  - **Antigravity (`antigravity`):** `gemini-5h` **1.5% used**, `gemini-weekly` **19.6% used**; 3P pool `3p-5h` **0% used**, `3p-weekly` **24.0% used** (resets `2027-01-01T15:39:36Z`).
+  - *Routing check:* All recent lanes followed owner split (Neon = writing/UI keys; Opus = UI, Wing Chun poses, playable arena/fighter host; Astra = M0.3 play tree, Atum P1/P2/P2.1 extraction, `story.gd`/`heat.gd`). Zero overflow to console credits needed.
+- **Host Hardware & Disk:** `Mac14,3` (NM's Mac mini, 8 GiB RAM, 228 GiB SSD): `/` **8.1 GiB free**, `/Volumes/NovinoBuild` **62 GiB free** (`1.9 GiB` used), `/Volumes/My Book` **1.6 TiB free**.
+- **PRs, CI, Idle Threads & Paid Cost:** `anka-ventures-labs/novino` has **0 open PRs** (`main` is 20 commits ahead of `origin/main@77be7bf`, unpushed pending batched Fable checkpoint review). **0 finished `mcp:*` top-level threads** to archive. **$0 paid/idle cloud resources**.
+
+### Completed & Merged Since Kickoff (`main = 5880f79`)
+- **M0.3 External Play Tree & GPU Benchmark (`aef8305` / `b1b8ddd`, Astra `novino-m0-playtree-boot-astra-r2`):** `/Volumes/NovinoBuild/play` built Ocean Park 1 at P0 (`0.77 GiB` total; `/` delta `+1.56 GiB`); **15/15 Hanoi checks PASS**; Mac mini M2 GPU (`middle`, 1920×933) Day `6–33 FPS`, Night `8–29 FPS`, `1.3–1.5 GB VRAM`, worst stock p95 `366 ms` (instrumented max `222.74 ms`, 7 leaked texture RIDs at exit); verified byte-identical `store.json` packs (`ocp1-town-cd59edb843e4` 37.9 MB, `ocp1-pictures-cd59edb843e4` 84.9 MB).
+- **Atum P1 `feat/fighting` (`ec4ab4c1`, handoff `a906fde`, Astra `novino-p1-fighting-astra-r1`):** Extracted Boxing + Muay Thai freeflow (`fighting/`) into `/Volumes/NovinoBuild/atum-fighting`, 39 clips × 3 rigs, `ANKA FIGHTING OK`, `circles.py` 0 violations.
+- **Atum P2 `integrate/ocean-park` (`42a6a124`, handoff `f00d590`, Astra `novino-p2-atum-integrate-astra-r1`):** Merged `origin/feat/ocean-park` + `origin/main@bc671a37` + `origin/feat/veil-reusable-engines@977a03b8` + `feat/fighting@ec4ab4c1` in `/Volumes/NovinoBuild/atum-integrate`; all 66 conflicts resolved; 42 modules / 0 dependency violations; all Godot 4.7.2 suites passed.
+- **M0.7 Story & BQL Heat Runtime (`b5a8141` / `5c35229`, Astra `novino-m0-story-heat-astra-r1`):** Implemented `game/place/story.gd` and `game/place/heat.gd`; Godot 4.7.2 verified all 17 missions + 6 branch combinations, Keep saves, duplicate skips, EN/VI switching, and native `Pursuit` + fallback.
+- **Atum P2.1 Hand-Twist Fix + 60 Hz/Wrist Roll + `ride.take()` & 2-Wheel Rider (Atum `aa4beac8` & `a58c8dfe`, handoff `5880f79`, Astra `novino-p2-hands-vehicles-astra-r1`):**
+  - Fixed backwards finger curl & wrist alignment on `pm Bip01`, `m01`, and `f01` in `fighting/motions.gd` + added 60 Hz baking, mirrored wrist roll (`lr`/`rr`), and `blend_s` clip metadata (`ANKA FIGHTING OK`, deliberate π inversion rejected on all 3 rigs).
+  - Implemented `ride.take()` / `ride.give_up()` (preserving dents/paint/plate/parking across swaps) + cabinless 2-wheel scooter riding (`Evo200` 40.08 km/h, 0.177 rad lean, pillion, fall handoff; `ANKA TAKE RIDE OK`).
+
+- **M0 Playable Yard Brawl Arenas (`23f530f` / `6f19851`, Opus `novino-m0-playable-arena-opus-r1`):** Built `game/place/{arena,fighter_host,wardrobe}.gd`, `tests/test_arena.gd`, `docs/PLAYABLE_ARENA.md`. `ARENA OK` on Atum's real `fighting/` with 0 errors/warnings across all 4 rooms (`chutam`, `sapphire4`, `vincom6`, `lagoon16`, 27/27 surrenders, 0 deaths); fixed kerb-seat ragdoll handoff; verified closed fists & kerb seat in rendered window. Neon added missing `arena.won.title` & `arena.lost.*` EN/VI defeat strings (68 total UI keys).
+
+### Active Delegated Lanes
+- **STANDING HOST POLICY (`2026-12-31 15:42 ICT`, OR-11):** **ZERO Godot runs (headless or windowed) on the Mac mini** — owner is actively using the Mac mini. All Godot testing & rendered `--look` verification now run strictly on linked **`Minh's MacBook Air M2`** (`053e6e10-728e-4a9e-9a6a-833aba2f6e74`, `/Users/NM/Projects/novino` + `/Users/NM/atum-world`).
+1. **`novino-m0-playable-host-astra-r1` (`gpt-6.3-astra`, reasoningEffort: high, worktree):** *Playable Ocean Park 1 Host Wiring (`main.gd`, `sandbox.gd`, `driving.gd`, `play_cast.sh`, `try.sh`)* — steered to finish code/syntax checks locally WITHOUT launching Godot on the Mac mini.
+2. **`novino-m0-wingchun-bake-opus-r1` (`claude-opus-5-6`, effort: high, worktree):** *Wing Chun Baking & Combat Feel (Steps 4–12), Non-Lethal Props* — steered to finish form/code edits locally WITHOUT launching Godot on the Mac mini (all Godot verification & `--look` renders will run on Minh's MacBook Air M2).
+
+### Sweep Schedule & Next 90-Minute Queue
+- **Last Sweep:** `2026-12-31 15:14:43 ICT` (`2026-12-31T08:14:43Z`)
+- **Next Sweep:** `2026-12-31 16:44:39 ICT` (`2026-12-31T09:44:39Z`)
+- **Next 90-Min Queue:**
+  1. Integrate **Opus O3** (`arena.gd`, `fighter_host.gd`, `wardrobe.gd`, `tests/test_arena.gd`, `docs/PLAYABLE_ARENA.md`) upon completion.
+  2. Integrate **Astra P2.2** (`staging/`, `vehicles/steam.gd`, G-H1, G-J1) upon completion.
+  3. Wire the **Playable Ocean Park 1 Vertical Slice** (`game/main.gd`, `game/project.godot` Jolt switch, `tools/play_cast.sh` local V32 cast loader) and pin `/Volumes/NovinoBuild/play` onto local `integrate/ocean-park`.
+  4. Run single-pass cross-family **Claude Fable** checkpoint review-and-fix (`VERDICT: SHIP <SHA>`) on the assembled M0 playable draft batch, then push `main` to `origin` and confirm green public GitHub Linux CI.
+  5. Boot `/Volumes/NovinoBuild/play` and visually verify fixed fists close-up, `--spar` 4-arena brawl, Evo200 scooter riding, 1★ BQL guard, and live EN↔VI toggle, then launch Opus on **Wing Chun Baking & Feel (Steps 4–12)** using the 60 Hz + wrist-roll pipeline.
+
+---
+
+## 2026-12-31 · Lane O4: Wing Chun in the arena, bat and broom, hands on `aa4beac8` (Opus)
+
+Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit, not pushed. Atum was only read.
+
+- **Stopped early.** At about 15:45 ICT the owner had all Godot runs on the Mac mini stopped. Code, tests and docs were finished without it. **The new suite has never run**, and it is the next step, on the MacBook.
+  `docs/PLAYABLE_ARENA.md` has the commands and the exact list of what was and was not run.
+- **Added.** `game/place/{forms,prop}.gd`, `game/data/novino/forms/{wing_chun,props_nonlethal}.json`, `research/wing_chun/runtime.py`. Three styles on 1, 2, 3 and Q, bat and broom on F and 4,
+  riders with bats, end cards with Neon's `arena.won.*` and `arena.lost.*`, later waves dressed in advance, a burst of light at contact.
+- **Baseline was broken.** `a88fdca` on Atum `aa4beac8` could not teach anybody to fight: `teach()` reads `book.blend_s`, which the host's own small book lacked. Mended.
+- **Found by looking.** The bat first lay on the backs of both hands while the number said 0 cm, because `fist()` had the palm the wrong way round. A close-up showed it. The test now holds `fist()` to the side the fingers fold to.
+- **For Atum, small.** Fight clips need tracks for the collar bones, the thumb needs its own axis, and jab, cross and hook stand 10 to 15 cm too near and at neck height. The host mends the first two for itself.
+- **Checked without Godot.** `verify_poses.py` 3438 of 3438, `--selftest` 17 of 17, `runtime.py --check`, `check_story.py`, `gdparse` over all changed scripts.
+- **Changed in the checker.** The gap to a thigh may be 0.34 m, for the front thigh is that far ahead on the body. The planted flared elbow moved to a moment at which the arm is bent; the rule is the same.
+- **Next.** Run the commands in `docs/PLAYABLE_ARENA.md` on the MacBook, mend what fails, look at the plaza and the cards, and have a person play it.
+
+## 2026-12-31 · Finishing the game to Neon's script (branch `feat/finish-the-game`)
+
+- Every Godot run now goes to the MacBook with `tools/mac.sh` (`base`, `test`, `draw`, `play`). Each checkout has its own folder there.
+- Story staging replaces files whole, so that tests may start side by side.
+- Merged the Wing Chun, bat and broom lane. On the MacBook: flags, outfits, books, faults, styles, props, menu and Chú Tám pass. Open: one bat of six was not counted on the ground in `vincom6`, and two timing limits fail while another project loads that machine.
+- `docs/HOST_CONTRACTS.md` divides the rest of the build: actor and motion, guards, wheels, activities, scenes and missions. `game/place/actor.gd` is the first small version of the shared actor.
+
+## 2026-12-31 — Cutscene player, prop set and stages (not run yet)
+
+- `game/place/scenes.gd`, `game/place/things.gd`, `game/data/novino/staging.json` and `stages.json`: Neon's 28 shots with props, gestures and camera, placed in the
+  town. `docs/CUTSCENES.md` explains the three layers. `tests/find_stages.gd` found a stage and a fight ground for all 39 anchors. Nothing here has been drawn yet.
+- Merged Neon's 183 new interface keys and `story/activities.json` (classes, jobs, dates and mission lines).
+- Added 183 bilingual EN/VI UI keys (`story/loc/ui_{en,vi}.json`) and `story/activities.json` (classes, jobs, dates, M1–M16 encounter lines), wired `"activities"` into `tools/stage_story.py`, and extended `tests/check_story.py` (all checks green, unstaged & `--staged`).
+- BQL checkpoint. On the MacBook, tests/test_guards.gd -- --only grab passed with real Sapphire footing, a dressed actor, delayed sight and a sustained grab. Sandbox wiring awaits assembly.
+- BQL patrols, fight handoff, Brighton lure and VF 3 response passed all nine MacBook guard tests. Sixty-second Sapphire, Hải Âu and Ngọc Trai chases averaged 0.98, 0.73 and 0.64 ms per tick including dispatch. At eight guards and three vehicles they averaged 0.87, 0.62 and 0.57 ms. Inspected post, chase and roadblock renders and adjusted contact shadows and the megaphone grip. Coordinator still owns sandbox integration.
+- `game/place/missions.gd` hosts every step of the 17 missions, `street.gd` runs fights in the town with the arena's camera and keys, `spots.gd` and `ui/choice.gd` are the shared "what can be done here" and the question panel. `sandbox.gd` plays Neon's scenes through `scenes.gd`, ends each mission with a slow look round the player under Neon's last line, and films the two scenes of being caught. Merged the BQL patrols.
+- Checked: `test_story_runtime` (six walks through all 17 missions) and `test_sandbox_host`. The steps themselves have not been played yet.
+- The host test passes in full. Dispatched three lanes: photoreal people, photoreal place (OR-14), and lessons, jobs, dates and training. `docs/HOST_CONTRACTS.md` says who owns what.
+- Wheels checkpoint · M8 runs on the real lane graph. MacBook test_wheels --only race passed both outcomes (86.8 s player, 93.25 s unopposed rival). See docs/WHEELS.md. Van, chase, props and drawings follow.
+- Wheels assembled · MacBook test_wheels all passed, including timed M8, traffic, physical rams, the two van deliveries, M6, the M12 lift and all three throws. Eight frames were drawn and inspected in /private/tmp/novino-wheels-final. test_sandbox_host still fails “cinema resolves player” and “live F8” identically with the original Driving/Life files at c5721de. See docs/WHEELS.md for host calls and limits. Mission wiring belongs to the coordinator.
+
+### Robot play-through of all 17 missions (2026-12-31, Opus 5.6)
+- `tests/play_missions.gd` plays the campaign in the real town without a window: it walks or rides no faster than a person could, uses the same keys, reads what waits and lists every mission line that was never spoken. `--from N --to N`, `--ending broadcast|pier_clean|deal` and `--decoy` choose the part.
+- What it found and what changed: the race against Tú now shows where the scooter stands when the player arrives in a car or on foot; the last vehicle, left against a wall far away, no longer keeps the player from borrowing another one (`driving.gd _clear_own`); Long's chase lasts 45 seconds of close driving rather than 20, so that the five lines shouted on the way are heard. Long's "straight back toward TechnoPark" comes when he is cornered, and Nam's two about the cones and the fountain while the player drives through them; the investors' three lines after the USB swap are queued together, so none is lost on the way out.
+- `tools/mac.sh sync` copies once, and `NOVINO_SYNCED=1` then lets several tests of one checkout run side by side. One SSH connection is kept open, because the shared MacBook answers slowly under load.
+
+- Daily life checkpoint. The café offers four timed orders without replacement, pays through Story and reports actual tips. MacBook Godot 4.7.2 passed tests/test_activities.gd in EN and VI. Other activities follow.
+
+- Daily life assembly. Added timed classes, harmless Freeflow PE, three more jobs, scheduled friends, gift inventory, dates, paid training, meals and rest. The existing sandbox loads the lane. Story owns durable changes. See DAILY_LIFE.md for balancing assumptions and cancellation. MacBook Godot 4.7.2 passed NOVINO_LIMIT=90 sh tools/mac.sh test tests/test_activities.gd with zero EN/VI failures, including mounted and foot deliveries, practice, repeat fees, mission handoff and load interruption. The flat fixture does not verify seating animation, full-town navigation or visual framing. Integration should check sit_kerb with the motion lane and real-world approach distances. No shared host files changed.
+
+### The cutscenes seen for the first time (2026-12-31, Opus 5.6)
+- `tests/look_scenes.gd` draws every cutscene shot in the real town, with bars and subtitles. All 28 shots were drawn and looked at, and these faults were mended: heads cut by the black bars (the lens now opens so that Neon's frame fits between them), documents cut at the edge, the fighting panel and the wallet over the film, single words left alone in a subtitle, a polaroid that stayed for the whole epilogue and showed Trang's back, a yellow VF 9 that should be white, passers-by and a bus standing in the set, Chi and Trang hidden behind others. "Look across the lake" is now filmed on the shore opposite TechnoPark Tower.
+- Merged lessons, jobs, dates, gifts and training. The robot play-through takes the real gym lesson and the real café shift.
+- Open: gestures (sitting, folded arms, holding things up) wait for the motion lane. The finale stands under beach huts and needs the round pier of the script.
+
+### The finale on its round pier, and a chase that can be won (2026-12-31, Opus 5.6)
+- `game/place/pier.gd` builds the round wooden pier of Neon's finale in the lagoon, with a boardwalk from the beach, a rope rail and string lights that come on at dusk. The player can walk on it in free play. All three endings of M16 and the epilogue now happen there or on the beach beside it. The signed invoice fills the big screen on a barge, and the fireworks open over the water.
+- `staging.json` can now move people for a shot (`put`, `go`) and switch off the lens blur (`sharp`). In the opening scene Chief Hùng no longer hides Phong and Nam from the camera.
+- M11: Long and the player obeyed the same corner speeds, so a player who lost ground could never win it back. Long now lifts off while the player is 22 to 110 m behind (`wheels.gd _chase`). Nam's last line waits for room instead of being dropped.
+- Checked on the MacBook: `test_pier`, `test_story_runtime`, `test_wheels --only chase` and `--only race`, and the robot through M11 (every line spoken) all pass. The endings and the opening gate scene were drawn and looked at.
+- Open: gestures still wait for the motion lane; everybody still looks like one mannequin until the people lane is merged.
+- `tests/look_street.gd` draws a street fight that a simple robot plays with the player's keys. The first pictures on the Sapphire court show readable fights. The arena test now waits for slow motion on the real clock, because frames without a window are too short to count.
+
+## 2026-12-31 · Motion: planted feet, wrists, gestures, the player on foot (branch `t3/motion-natural-hands-and-planted-feet`)
+
+- `game/place/{feet,wrists,gestures,shoulder}.gd` are new and `actor.gd` is rewritten to the same contract. The player on foot in the town has a dressed body and a camera over the shoulder. C changes to first person, and the save keeps that.
+- `tests/test_actor.gd` measures feet and wrists on both figures from the drawn shoes and joints. All rows pass. `docs/MOTION.md` has the numbers and the commands.
+- Fighters use the same feet and wrists through `game/place/footwork.gd`. The baked fight clips had the shoes in the floor, and seven clips with bat or broom bent a wrist by up to 167 degrees. Both are mended after the clip, not in it, and blows land when and where they did.
+- `tests/test_sandbox_host.gd` fails at "cinema resolves player" and "live F8". It did so before this work too (`c5721de`): they are about the opening line of the story.
+- State at hand-over: `tests/test_actor.gd` passes, with and without `--fight`. So does `tests/test_sandbox_host.gd -- --spar --court --finish`, and in `tests/test_arena.gd` flags, outfits, books, faults, styles, props and menu. All played fights end as before. Only limits on time failed there, now and then, while other projects held the MacBook at a load of 27 to 80: "no tick takes long", and once "time stops and goes on" in `court`. They need a run on a quiet machine.
+- What a clip does with its feet is worked out when a fighter is made ready, not at the first step (17 ms for walk and run together).
+- Open: her long trousers touch the ground at the hem; no jump sets `Actor.air` but the walker's; the rider on a scooter is still another figure than the dressed player.
+
+### Natural hands and planted feet are in the game (2026-12-31, Opus 5.6)
+- Merged the motion lane (`docs/MOTION.md`): feet hold their place on level ground, kerbs, stairs and slopes, wrists stay within what a person can do, and the player on foot now has a body, seen over the shoulder. C switches to first person.
+- Added the three gestures that the script needed and nobody had: `raise_fist`, `stand_easy` and `punch`.
+- The body steps aside while a street fight shows its own figure, appears in the closing circle of a mission even in first person, and carries the bat in M6 (`sandbox.player_holds`).
+- Checked on the MacBook: `test_sandbox_host` and the robot through M4 to M7 without failures. `test_actor` first found the hand of the new `punch` too fast (9.1 m/s, 9.0 allowed); it is slower now and was measured again.
+- Driving messages, key hints and the key list now read Neon's `key.*`, `group.*`, `car.*`, `world.*` and `place.*` strings and follow the language switch. Neon writes the missing ones in a lane of its own.
+
+### Final Bilingual Interface Strings (2026-12-31, Gemini Neon)
+- Added the remaining 71 EN/VI interface keys (`key.*`, `group.*`, `car.*`, `world.*`, `hud.prompt.{shop,deliver}`, and 6 destination `place.*` entries) to `story/loc/ui_en.json` and `story/loc/ui_vi.json`, and allowlisted the new `{key}` and `{n}` placeholders in `tests/check_story.py`. Verified JSON parity, key order, additions-only diff on UI files, and `python3 tests/check_story.py`.
+
+### Phong rides his own scooter (2026-12-31, Opus 5.6)
+- `game/place/astride.gd` puts any dressed person of the cast on a scooter: both hands closed round the grips with straight wrists, feet on the board, a helmet, and the left foot on the road while the scooter stands. It replaces the stranger in a blue jacket for Phong, for Nam behind him and for Tú in the race. `tests/look_rider.gd` draws it from four sides.
+- Neon's 71 strings for keys, vehicles and the town are merged and shown in the key hints, the key list and every driving message, in both languages. Shops ask with `hud.prompt.shop`.
+- Street fights hide the walking hints and the speedometer.
+- Checked on the MacBook: `test_sandbox_host`, `test_wheels --only race` and `--only scooters`, `test_loc`, `test_ui`, `test_activities`, and the robot through M0 to M2.
+- Whoever is knocked down now stays on the ground that is fought on. Before, falling bodies slid through the edge and stood up behind it, so a fight could not be won. The arena test judges 99 of 100 ticks, because single late ticks came from other work on the shared MacBook.
+- Conversations between missions were drawn for the first time. My's talk stood on the road and is on the café's pavement now, and speakers use their hands a little more often. `look_scenes.gd` draws a talk by its id too.
+- Place light, first checkpoint (branch `t3/photoreal-place-light-sky-air-water`). `game/place/rig.gd` and `game/data/look.json` give the camera a white balance, an exposure for each height of the sun and near lamps, a blue hour, city glow and moonlight. `mirror.gd` draws a true mirror for the lagoon, the lakes and wet streets on the full level. New shore, water and lamp glow shaders. All 13 fixed views were drawn on the MacBook and looked at. The test suites and frame times have not been run yet. How it works: `docs/PLACE_LIGHT.md`.
+- Place light, second checkpoint. All 13 views tuned: haze, night colours, longer shop light in the Old Village, sky in the water of the lighter levels. The mirror now runs only where water really lies in the picture. `main.lines()` no longer lets `--middle` and `--cheap` draw more lines than the full level on a dense screen. `test_sandbox_host`, `test_guards` and `test_actor` passed before the last water and `lines()` changes. `test_arena` fails six checks, the same six as on `c497b0d`.
+- Place light, final numbers. Frame times for three levels at three places are in `docs/PLACE_LIGHT.md`: full costs about 8 ms more at the lagoon and is nearly unchanged elsewhere, `--middle` and `--cheap` are 15 to 37 percent faster. On the final code `test_sandbox_host` and `test_story_runtime` pass. No assets were added. Next: detail for the plain walls (VinUni arches, garage), and the draw calls of the S1 plaza.
+
+### The town behind the title, and a live run with keys only (2026-12-31, Opus 5.6)
+- `game/place/vista.gd` shows the real town behind the menus in place of the flat drawing: Phong on the round pier in the evening sun for the title, and on the beach for "Meet Your Senior", where hair and clothes change on the figure itself. The story's hour and rain are only lent to the light, so nothing wrong can be saved. The drawing stays for the arena when it runs without a town. A paused game shows itself, darkened, behind the menu.
+- Nam gets off the scooter together with Phong on the way to school and waits beside it.
+- The key list hides the game's own display, and the licences stand in a small block under it.
+- `tests/live.gd` plays the start of the game with key presses and clicks only. `tests/look_menu.gd` draws the menus. `tools/mac.sh draw` gives every run its own output folder, because two runs one after the other lost pictures.
+- The photoreal light, water and wet ground (`docs/PLACE_LIGHT.md`) are merged.
+- Checked on the MacBook: `tests/live.gd`, `test_ui`, `test_sandbox_host`.
+- The four big car parks have a concrete floor (`ground.floors()`): their open fronts showed the distant fields with jagged green patches, right beside the first ride. No grass grows through playing fields any more (`finish._without_courts()`).
+- `game/place/ware.gdshader` replaces the engine's plain paint on courts, street furniture and landmarks: blotches, grain, rain streaks, dirt at the foot of walls, joints in VinUni's plaster, scuffs on courts and puddles in the rain.
+- Checked: `test_sandbox_host`, `test_guards`, `test_actor`, and pictures of the first street, the Sapphire court dry and wet, and the arches.
+- Eight files that began in Hanoi and are changed here (`finish`, `furniture`, `ground`, `hud`, `landmarks`, `sound` and two data files) are registered as Novino's own in `tools/ocp1.py` and `ocp1.lock.json`. The CI check of Hanoi's pinned files passes again, and an update of Hanoi leaves ours alone.
+- People lane, checkpoint before anything looks right. `tools/people` builds heads, hair and clothes for the public cast from Microsoft Rocketbox avatars (MIT), and `game/place/people` loads and lights them. `wardrobe.gd` uses them when `game/assets/cast` is there, and otherwise falls back to the plain walkers as before. Seen so far on the MacBook: the uniform is good, but the faces were torn because the head shaper chose its landmarks by point number. They are now chosen by position, and that fix has not been run yet. The generated shapes are not in this commit.
+- People lane: the twenty people of the cast now have heads, hair and clothes of their own in `game/assets/cast` (28 MB, 25 Rocketbox avatars, MIT). Every one was drawn on the MacBook by day, as a close-up and as a whole figure, and looked at. Long hair is now laid out from the parting to a set place beside the face instead of being simulated, because the simulation crossed the forehead. The boys' uniform is cut from a shirt with a modelled collar. Night, frame cost and the arena's wardrobe test are still to do.
+- People lane: faces blink, move their eyes and open the jaw while the actor is `talking`. People who come in numbers lend each other heads, named ones never do. `wardrobe.expect()` reads people beside the game, `wardrobe.lit` binds the town's sky to them, and `sandbox.gd` uses both. `tests/test_arena.gd` now asks for the two plainer stand-ins on purpose, because `dress()` answers with the public cast, and it checks the cast as well. New: `docs/PEOPLE.md`, `tests/time_people.gd`, `tests/look_people_town.gd`.
+- People lane, last pass. The boys' uniform now comes from an avatar with a real shirt, tie knot and pocket flaps, and `slimmer()` in `dress.py` takes away the belly that came with it; the guard's tie has its knot, and the girls' tie goes round the neck. Clipped hair has a soft dark scalp under it, and faces and collars keep their detail to a greater distance. All twenty were drawn again by day and by night (`docs/pictures/people`) and looked at, and `docs/PEOPLE.md` has the cost: about 1.5 ms for a face that fills the picture, 0.4 ms each in a fight of sixteen, measured on a busy MacBook. Passed on the MacBook: `test_arena` (outfits, flags, menu, vincom6), `test_actor`, `test_guards`, `test_sandbox_host` (spar, court, finish) and `test_story_runtime`. `court` in `test_arena` ("time stops and goes on") and the 60 ms tick limit under load fail on `c497b0d` as well.
+
+### Feet of the new cast, and people read ahead (2026-12-31, Opus 5.6)
+- The new clothes have real trouser hems, and `feet.gd` and `tests/measure.gd` took a hem for a part of the shoe. Both now go by the slots that `tools/people/dress.py` paints into the clothes (shoe and sole).
+- The women's shoe is longer than that of the plain figure, so the tip of its toes dragged 4.7 cm when the foot left the ground. The toes now rise as soon as the swing begins.
+- After a sudden stop from a sprint the foot that was left behind slid 3.5 cm in one picture. Its toes now leave the ground in the first picture of the recovery step. It slides 4.6 mm at most.
+- Phong's shirt hangs over his belt, as Neon's label "Vinschool Uniform (Untucked)" says (`untucked` in `cloth.gdshader`).
+- `sandbox.gd` reads the whole cast beside the game, one person a second, so that nobody's entrance waits for a file. All twenty together take about 480 MB.
+- `CREDITS.md` is now registered as Novino's own file in `tools/ocp1.py`.
+- Checked on the MacBook: `test_actor` with and without `--fight`, both without a failure.
+
+### All cutscenes seen again, the mirror under the pier, and the whole test round (2026-12-31, Opus 5.6)
+- All 28 shots, the riders, the menus and a street fight were drawn with the new cast and light and looked at.
+- A shot that followed a page in close-up could begin with nobody in it, because the page had hidden everybody (Khánh was missing from "khanh_villa_panic"). Every cut now shows them again.
+- At night a weak lamp stands beside the film camera, so that people far from the street lamps are no longer black shapes.
+- Helmets are a little larger, because the real hair stuck out of them.
+- The lagoon mirrored the piles and the underside of the round pier, as dark stripes across the title. The mirror leaves them out now.
+- `test_guards` judges the cost of the guards by the quieter stretches of its run. The plain figures cost as much as the new cast, so only the busy machine had made it fail.
+- Passed on the MacBook: actor (also `--fight`), guards, heat, activities, sandbox host (`--spar --court --finish`), story runtime, interface, languages, pier, all parts of wheels, all parts of the arena, `live.gd`, and the robot through M0 to M16 with all three endings. The arena's limit on tick time fails when three fights run at once on the shared MacBook and passes when each runs alone.
+- On the lighter levels (`--middle`, `--cheap`) water has no mirror and looks too pink in the evening light of the title.
+
+### 90-minute sweep (2026-12-31 18:35 ICT / 11:35 UTC)
+- Moved since the last sweep: motion, Neon's keys, photoreal place and photoreal people are merged into `feat/finish-the-game` (`c61b02e`). Every suite, the start by keys and the robot through all 17 missions pass on the MacBook. Nothing is pushed, and there is no open pull request.
+- Active: the one checkpoint review-and-fix by Astra at high effort (`novino-campaign-review-astra-r1-high`; a first start at medium effort was cancelled after about two minutes), and the second pass on people by Opus (`novino-people-second-pass-opus-r1`), which becomes a pull request of its own after the campaign.
+- Guards, wheels and activities were built by Astra and are reviewed by Astra this time, so no other model family has reviewed them. One batch gets one review; a look by Claude can follow if the owner wants it.
+- Idle on purpose: the cost of the S1 plaza and the pink water on lighter levels. Both must be measured on a quiet MacBook, which the review and another project share now.
+- Quota (T3 cache, 18:23 to 18:28 ICT): Codex weekly 58% used, resets 2027-01-06 08:48 ICT. Claude weekly 59%, Fable 72%, reset 2027-01-02 08:00 ICT. Gemini 5h 14%, weekly 24%. Antigravity's other pool: weekly 24%. No limit binds.
+- Disk: Mac mini 6.3 GB free, NovinoBuild 61 GB, My Book 1.5 TB, MacBook 2.0 GB. Nothing pruned. Because nothing is on GitHub yet, all branches are saved in `/Volumes/My Book/mac-mini-rolling-offload/novino/novino-feat-finish-the-game-c61b02e.bundle`.
+- No paid machine runs for this project. No finished top-level thread to archive.
+- Next sweep: 19:44 ICT (12:44 UTC). Queue: read the review, rerun what it touched, push and open one pull request, green CI on the exact head; then the plaza lane; then merge the second pass on people.
+
+### Campaign checkpoint review (2026-12-31, Codex Astra)
+- Detention preserves mission prompts. Loading cancels the old fine, scene, fall and parking before restoring the saved world. A respawned mission van is borrowable even when the save contains a claim on its old id.
+- M1 waits for the prefect. M6 points to a VF 7 and waits for that model. M7 and M15 wait for a van if the street is full. E uses a seated prompt before signalling right, so M8 starts and restarts by keyboard. Cancelled vehicle runs leave the new run's guidance and roadblocks alone.
+- The pier confrontation precedes the choice even on arrival at the start of a step. The photograph keeps the script's inline speaker names in both languages. The six variants use the existing regard threshold of three. No story files changed.
+- After M2, left click on foot starts the existing street fight with the nearest guard or walker ahead within 2.8 m. Crowd models use the cast's student and rival mappings, otherwise resident. Guards leave patrol for the fight and return afterwards. The fixture covers all four groups. Named mission actors and seated scenery are outside this interaction.
+- A headless run reported a duplicate mesh handle. Cast workers now decode arrays and the main thread creates the mesh. The rerun was clean. The robot now uses E, retries M8 and checks required mission lines, the chosen finale, the bus and return to free roam. Checks used the external integrated Atum tree on the MacBook. Guards, wheels and activities had no cross-family review.
+
+### Review merged, campaign pushed (2026-12-31, coordinator, Claude Opus)
+- Read the whole diff of the review (`f66bdc7`) and merged it. Outside `docs/` the merged tree is identical to the one the reviewer tested. No second review was needed.
+- Run again on the merged code: `test_sandbox_host`, `test_story_runtime` and `test_guards` on the MacBook, and the four static checks here. All pass. The epilogue was drawn and looked at: the photograph now shows Neon's line with its own "Trang:" as written.
+- Searched the full history that the push makes public for secrets and private files. None found. The names of the private asset repository and of its cast ids appear in `tools/play_cast.sh`, `docs/PLAYABLE_DRAFT.md` and `cast.json`. The public Veil and Wanderlust repositories already name them.
+- Next: green CI on the exact head, merge through the pull request, then the plaza and water lane, then the second pass on people in a pull request of its own.

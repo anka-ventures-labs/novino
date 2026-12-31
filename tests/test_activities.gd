@@ -1,0 +1,253 @@
+extends SceneTree
+## The real sandbox with a flat floor. Advance cinema by skipping each filmed
+## exchange, and drive the same choice buttons, spots and street as the game.
+const Fixture := preload("res://tests/test_sandbox_host.gd").Fixture
+const DT := 1.0 / 60.0
+var game
+var host
+var story
+var life
+var choice
+var loc
+var failures := 0
+var log_watch := preload("res://tests/test_sandbox_host.gd").Watch.new()
+
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(label)
+
+
+func _initialize() -> void:
+	OS.add_logger(log_watch)
+	run.call_deferred()
+
+
+func run() -> void:
+	game = Fixture.new()
+	root.add_child(game)
+	host = game.sandbox
+	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "quiff"})
+	game.ride.leave()
+	story = host.story
+	story.pending.clear()
+	life = host.activities
+	choice = host.choice
+	loc = host.loc
+	var saved: Dictionary = host.snapshot()
+	for language in ["en", "vi"]:
+		host.restore(saved)
+		loc.language = language
+		barista()
+		await process_frame
+		classes()
+		await process_frame
+		jobs()
+		await process_frame
+		dates()
+		await process_frame
+		training()
+		await process_frame
+		interruptions()
+		await process_frame
+		life.clear()
+	game.queue_free()
+	await process_frame
+	OS.remove_logger(log_watch)
+	check(log_watch.errors == 0, "engine errors")
+	print("Daily life EN/VI failures: ", failures)
+	quit(mini(1, failures))
+
+
+func skip() -> void:
+	check(host.scenes.playing(), "expected filmed dialogue")
+	host.cinema.skip()
+
+
+func use(id: String) -> void:
+	life.tick(DT)
+	var row: Dictionary = host.spots.rows["life." + id]
+	var at: Vector3 = row.at if row.at is Vector3 else row.at.global_position
+	game.walker.place(at)
+	check(host.spots.near(at).id == row.id, "nearest " + id)
+	host.spots.use(at)
+
+
+func barista() -> void:
+	life.due("job", "barista")
+	var before: int = story.trip.cash
+	use("barista")
+	skip()
+	var orders := []
+	for i in 4:
+		skip()
+		var order: Dictionary = choice._now.ask
+		check(not order in orders and loc.pick(order) == choice._ask.text, "order")
+		orders.append(order)
+		choice._left = 8.0
+		var correct: int = story.life.cafe_prices_vnd.keys().find(order.item)
+		choice.answer(correct if i else (correct + 1) % 4)
+		skip()
+	skip()
+	check(story.trip.cash == before + 107000 and story.counters["job.barista"] == 1, "shift")
+	check(host.hud.spoken_text.text == loc.t("work.done", {"pay":80000, "tips":27000}), "receipt")
+
+
+func classes() -> void:
+	use("physics")
+	check(not life.busy and "10:15" in host.hud.spoken_text.text, "closed")
+	for id in ["civic", "physics", "english_art"]:
+		story.trip.hour = story.life.classes[id].from
+		use(id)
+		skip()
+		for i in 3:
+			check(choice.visible and is_finite(choice._left), "timed question")
+			choice.answer(i % 2)
+			skip()
+		skip()
+		check(story.counters["class." + id] == 1, id)
+	check(story.line.has_fact("probation.attended"), "probation")
+	life.due("class", "pe")
+	use("pe")
+	skip()
+	var street = host.street
+	for i in 2400:
+		if not street.state: break
+		var lesson = life.lesson
+		if i > 180 and is_finite(lesson.contact) and lesson.contact - street.host.now() < 0.20 and lesson.contact > street.host.now():
+			street.press("dodge" if lesson.passed % 2 == 0 else "counter")
+		lesson._physics_process(DT)
+		street._physics_process(DT)
+	check(not street.state, "six timed slips and counters")
+	skip()
+	check(story.counters.get("class.pe") == 1, "PE attendance")
+
+
+func jobs() -> void:
+	story.trip.hour = 14.0
+	for id in ["garage_helper", "beach_attendant", "courier"]:
+		var before: int = story.trip.cash
+		use(id)
+		skip()
+		for i in (3 if id == "courier" else 5):
+			if id == "courier" and i == 1:
+				life.tick(DT)
+				check(":" in life.ticket.text, "courier clock")
+				game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to))
+				game.ride.enter()
+				life.tick(DT)
+				check(game.state() == "car" and host.scenes.playing(), "mounted delivery")
+				game.walker.place(game.ride.leave())
+			else:
+				use("goal")
+			if id == "courier": skip()
+		skip()
+		var tips := 37500 if id == "courier" else 0
+		check(story.trip.cash == before + story.life.jobs[id].pay_vnd + tips and story.counters["job." + id] == 1, id)
+	use("noodles")
+	use("rest")
+	check(story.counters.noodles == 1 and story.counters.rest == 1 and story.trip.hour == 15.25, "rest")
+
+
+func dates() -> void:
+	story.trip.hour = 14
+	use("shop.haiau_cafe")
+	choice.answer(0)
+	check(story.counters["gift.peach_tea"] == 1, "tea")
+	for friend in life.dates.friends:
+		var id: String = friend.id
+		story.set_fact(friend.unlock.trim_prefix("fact "))
+		if id == "linh":
+			use("friend.linh")
+			choice.answer(2)
+			skip()
+			check(story.counters["regard.linh"] == 2, "favourite")
+		use("friend." + id)
+		choice.answer(1)
+		choice.answer(0)
+		skip()
+		use("goal")
+		skip()
+		choice.answer(choice._now.answers.find_custom(func(row): return row.good))
+		skip()
+		check(story.counters["regard." + id] == (3 if id == "linh" else 1), id)
+		use("friend." + id)
+		choice.answer(1)
+		skip()
+		check(not life.busy, "daily limit")
+	check(host.scenes._photo() == "linh", "photograph")
+
+
+func training() -> void:
+	var before: int = story.trip.cash
+	use("mat")
+	choice.answer(0)
+	choice.answer(1)
+	skip()
+	var street = host.street
+	for i in 2600:
+		if not street.state: break
+		if life.lesson.contact - street.host.now() < 0.2: street.press("counter")
+		life.lesson._physics_process(DT)
+		street._physics_process(DT)
+	check(not street.state and story.learned.has("boxing_slip"), "training")
+	check(before - story.trip.cash == story.moves.boxing_slip.cost_vnd, "fee")
+
+	check(not story.learned.has("boxing_12hook"), "first move reserved")
+	use("mat")
+	choice.answer(2)
+	choice.answer(0)
+	check(not life.busy and host.hud.spoken_text.text == loc.t("train.locked"), "Wing Chun locked")
+	story.line.done_stops[story.line.stops[3].id] = true
+	story.perform("give cash 500000".split(" "))
+	before = story.trip.cash
+	for attempt in 2:
+		use("mat")
+		choice.answer(2)
+		choice.answer(0)
+		if not attempt: skip()
+		skip()
+		check(street.state == "fight" and street.host.style == "wing_chun", "Wing Chun open")
+		for i in 600:
+			if not street.state: break
+			if life.lesson.contact - street.host.now() < 0.2: street.press("counter")
+			life.lesson._physics_process(DT)
+			street._physics_process(DT)
+		check(not street.state and story.learned.has("wingchun_pak_chop"), "Pak Sao")
+		check(before - story.trip.cash == 250000, "only first lesson costs money")
+
+
+func interruptions() -> void:
+	story.trip.hour = 15.0
+	var before: int = story.trip.cash
+	use("barista")
+	skip()
+	skip()
+	choice.answer(-1)
+	check(not life.busy and story.trip.cash == before, "cancel café")
+	use("garage_helper")
+	skip()
+	game.walker.place(life.route.to + Vector3.RIGHT * 40)
+	life.tick(DT)
+	check(not life.busy and story.trip.cash == before, "abandoned job")
+	use("courier")
+	skip()
+	var saved: Dictionary = host.snapshot()
+	host.restore(saved)
+	check(not life.busy and not life.route and not host.spots.rows.has("life.goal"), "route cancelled on load")
+	check(story.trip.cash == before and story.counters["regard.linh"] == 3, "regard saved")
+	life.tick(DT)
+	host.missions.people.linh = Node3D.new()
+	host.missions.ticked.emit()
+	check(not life.dates.people.has("linh") and not host.spots.rows.has("life.friend.linh"), "mission owns Linh")
+	host.missions.people.linh.free()
+	host.missions.people.erase("linh")
+	story.perform("hours 24".split(" "))
+	use("friend.linh")
+	choice.answer(1)
+	choice.answer(0)
+	skip()
+	game.walker.place(life.route.to + Vector3.RIGHT * 1000)
+	life.tick(DT)
+	check(not life.busy and story.counters["date.linh"] != story.trip.day, "walk away without spending a date")

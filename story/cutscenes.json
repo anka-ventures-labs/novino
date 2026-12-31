@@ -1,0 +1,690 @@
+{
+  "version": 1,
+  "schema": "anka_world.staging.cinema.v1",
+  "cutscenes": [
+    {
+      "id": "open_eighteen",
+      "act": 0,
+      "kind": "story_anchor",
+      "title": { "en": "Happy 18th, Don't Mess Up", "vi": "Mừng Tuổi 18, Đừng Gây Họa" },
+      "story_goal": {
+        "en": "Establishes Phong turning 18, the missing 68M class fund, Khánh & Đức's pink-foam frame-up on Cô Lan's VF 8, and the 10-day graduation probation.",
+        "vi": "Thiết lập ngày Phong tròn 18 tuổi, quỹ lớp 68 triệu bị khóa VIP, màn gài bọt hồng lên xe VF 8 cô Lan của Khánh & Đức, và thời hạn 10 ngày thử thách hạnh kiểm."
+      },
+      "place": "sapphire_s1_plaza",
+      "hour": 7.3,
+      "night": false,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player", "outfit": "uniform" },
+        "nam": { "role": "nam" },
+        "khanh": { "role": "khanh" },
+        "duc": { "role": "duc" },
+        "chu_hung": { "role": "chu_hung" },
+        "co_lan": { "role": "co_lan" }
+      },
+      "shots": [
+        {
+          "id": "birthday_cupcake",
+          "duration": 9.5,
+          "place": "sapphire_s1",
+          "cam": { "from": [0.0, 1.55, 2.2], "to": [0.0, 1.45, 0.0], "fov": 28 },
+          "put": { "player": [0.0, 0.0, 0.0, 0.0] },
+          "mark": "cupcake_candle_blow",
+          "says": [["player", "open_eighteen:0", 6.5]]
+        },
+        {
+          "id": "plaza_evo_handoff",
+          "duration": 14.0,
+          "place": "sapphire_s1_plaza",
+          "cam": { "from": [-3.2, 1.7, 3.8], "to": [0.2, 1.25, 0.0], "dolly": [1.6, 0.0, -0.8], "fov": 38 },
+          "put": { "player": [-0.4, 0.0, 0.0, 0.3], "nam": [1.8, 0.0, 1.2, -1.2] },
+          "go": { "nam": [0.6, 0.0, 0.3] },
+          "mark": "evo_pillion_mount",
+          "says": [
+            ["nam", "open_eighteen:1", 4.8],
+            ["player", "open_eighteen:2", 4.2],
+            ["nam", "open_eighteen:3", 4.8]
+          ]
+        },
+        {
+          "id": "vf8_foam_trap",
+          "duration": 15.0,
+          "place": "vinschool_gate",
+          "cam": { "from": [-4.5, 1.8, 5.2], "to": [0.0, 1.2, 0.0], "fov": 36 },
+          "insert": { "at": 2.4, "cam": { "from": [0.6, 2.8, 1.1], "to": [0.0, 2.5, 0.0], "fov": 24 }, "mark": "fishing_line_snap" },
+          "put": {
+            "player": [-0.8, 0.0, 0.5, 0.4],
+            "nam": [-1.5, 0.0, 1.1, 0.3],
+            "khanh": [2.2, 0.0, 1.4, -2.4],
+            "duc": [3.0, 0.0, 0.4, -2.7],
+            "chu_hung": [-5.2, 0.0, 3.8, 0.9]
+          },
+          "go": { "chu_hung": [-2.2, 0.0, 2.0] },
+          "mark": "pink_foam_splash",
+          "says": [
+            ["player", "open_eighteen:4", 3.2],
+            ["khanh", "open_eighteen:5", 4.2],
+            ["duc", "open_eighteen:6", 3.2],
+            ["chu_hung", "open_eighteen:7", 4.4]
+          ]
+        },
+        {
+          "id": "probation_stamp_title",
+          "duration": 11.0,
+          "place": "vinschool_yard",
+          "cam": { "from": [0.0, 1.55, 2.5], "to": [0.0, 1.4, 0.0], "fov": 30 },
+          "put": { "co_lan": [0.0, 0.0, -0.8, 0.0], "player": [0.0, 0.0, 1.1, 3.14] },
+          "mark": "red_stamp_title_drop",
+          "says": [
+            ["co_lan", "open_eighteen:8", 6.5],
+            ["player", "open_eighteen:9", 4.0]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act1_start",
+      "act": 1,
+      "kind": "story_anchor",
+      "title": { "en": "The Tear in the Story", "vi": "Manh Mối Sau Cổng Trường" },
+      "story_goal": {
+        "en": "Linh gives Phong the 06:55 S1 gate-cam printout pinning Đức in bright orange sneakers and sets up classes, café cash, and Chú Tám.",
+        "vi": "Linh lén trao tờ ảnh camera cổng Bắc S1 lúc 06:55 chỉ mặt Đức đi giày cam, mở ra chuỗi đi học, kiếm tiền và tìm chú Tám."
+      },
+      "place": "vinschool_gate",
+      "hour": 11.4,
+      "night": false,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "linh": { "role": "linh" }
+      },
+      "shots": [
+        {
+          "id": "gate_two_shot",
+          "duration": 12.5,
+          "cam": { "from": [-1.8, 1.55, 2.6], "to": [0.0, 1.45, 0.0], "fov": 30 },
+          "put": { "player": [-0.55, 0.0, 0.0, 1.3], "linh": [0.55, 0.0, 0.0, -1.3] },
+          "says": [
+            ["linh", "act1_start_linh:0", 4.2],
+            ["player", "act1_start_linh:1", 4.2],
+            ["linh", "act1_start_linh:2", 4.2]
+          ]
+        },
+        {
+          "id": "cctv_slip_insert",
+          "duration": 15.5,
+          "cam": { "from": [1.6, 1.55, 2.3], "to": [0.0, 1.4, 0.0], "fov": 28 },
+          "insert": { "at": 0.4, "cam": { "from": [0.0, 1.3, 0.65], "to": [0.0, 1.2, 0.0], "fov": 22 }, "mark": "artifact_gate_cam_slip" },
+          "put": { "player": [-0.55, 0.0, 0.0, 1.3], "linh": [0.55, 0.0, 0.0, -1.3] },
+          "go": { "linh": [2.6, 0.0, -1.2] },
+          "says": [
+            ["linh", "act1_start_linh:3", 3.4],
+            ["player", "act1_start_linh:4", 4.0],
+            ["linh", "act1_start_linh:5", 4.4],
+            ["player", "act1_start_linh:6", 3.2],
+            ["linh", "act1_start_linh:7", 3.2]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act1_end",
+      "act": 1,
+      "kind": "story_anchor",
+      "title": { "en": "Court Rules", "vi": "Luật Sân Bóng" },
+      "story_goal": {
+        "en": "Defeated Đức confesses Khánh paid him out of the missing class fund and drops the VIP Lagoon flyer pointing to Tú 'Theon' at Vincom Mega Mall.",
+        "vi": "Đức thua trận thú nhận Khánh rút quỹ lớp thuê mình và làm rơi tờ rơi Tiệc Biển Hồ VIP chỉ thẳng sang Tú 'Theon' ở Vincom Mega Mall."
+      },
+      "place": "sapphire_court",
+      "hour": 16.8,
+      "night": false,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "duc": { "role": "duc" },
+        "nam": { "role": "nam" },
+        "chu_hung": { "role": "chu_hung" }
+      },
+      "shots": [
+        {
+          "id": "duc_confession",
+          "duration": 14.5,
+          "cam": { "from": [-2.2, 1.2, 3.0], "to": [0.2, 0.9, 0.0], "fov": 34 },
+          "put": { "duc": [0.7, 0.0, -0.3, -1.2], "player": [-0.6, 0.0, 0.4, 1.0], "nam": [-2.4, 0.0, 1.8, 0.8] },
+          "mark": "duc_seated_fence",
+          "says": [
+            ["duc", "m4_duc_defeated:0", 3.8],
+            ["player", "m4_duc_defeated:1", 4.2],
+            ["duc", "m4_duc_defeated:2", 5.2]
+          ]
+        },
+        {
+          "id": "purple_stamp_and_buggy",
+          "duration": 13.5,
+          "cam": { "from": [1.8, 1.4, 2.8], "to": [0.0, 1.1, 0.0], "dolly": [1.0, 0.2, 0.6], "fov": 32 },
+          "insert": { "at": 0.6, "cam": { "from": [0.0, 1.1, 0.7], "to": [0.0, 0.85, 0.0], "fov": 22 }, "mark": "artifact_vip_lagoon_flyer" },
+          "put": { "player": [-0.4, 0.0, 0.2, 0.8], "duc": [0.7, 0.0, -0.3, -1.2], "nam": [-1.9, 0.0, 1.4, 0.5], "chu_hung": [6.5, 0.0, 4.5, -2.1] },
+          "go": { "chu_hung": [3.2, 0.0, 2.2] },
+          "mark": "bql_whistle_whip_pan",
+          "says": [
+            ["player", "m4_duc_defeated:3", 3.8],
+            ["duc", "m4_duc_defeated:4", 5.0],
+            ["nam", "m4_duc_defeated:5", 4.2]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act2_start",
+      "act": 2,
+      "kind": "story_anchor",
+      "title": { "en": "Turf at Vincom", "vi": "Địa Bàn Sảnh Vincom" },
+      "story_goal": {
+        "en": "Introduces Tú 'Theon' and the Hải Âu Scooter Crew tearing down Nam's posters at Vincom Mega Mall on Khánh's payroll.",
+        "vi": "Giới thiệu Tú 'Theon' và Hội Xe Điện Hải Âu xé áp phích của Nam trước sảnh Vincom theo đơn đặt hàng của Khánh."
+      },
+      "place": "vincom_plaza",
+      "hour": 18.2,
+      "night": false,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "nam": { "role": "nam" },
+        "tu": { "role": "tu" },
+        "rider_1": { "role": "haiau_rider" },
+        "rider_2": { "role": "haiau_rider" }
+      },
+      "shots": [
+        {
+          "id": "scooter_crescent_roll",
+          "duration": 13.0,
+          "cam": { "from": [-4.2, 0.85, 3.6], "to": [0.4, 1.1, 0.0], "dolly": [2.4, 0.4, -0.4], "fov": 40 },
+          "put": {
+            "player": [-1.8, 0.0, 1.2, 0.7],
+            "nam": [-2.6, 0.0, 1.6, 0.6],
+            "tu": [1.4, 0.0, -0.3, -2.3],
+            "rider_1": [2.6, 0.0, -1.2, -2.2],
+            "rider_2": [2.4, 0.0, 0.9, -2.5]
+          },
+          "mark": "poster_rip_toss",
+          "says": [
+            ["tu", "act2_start_tu:0", 4.5],
+            ["nam", "act2_start_tu:1", 3.8],
+            ["player", "act2_start_tu:2", 4.5]
+          ]
+        },
+        {
+          "id": "visor_flip_challenge",
+          "duration": 13.0,
+          "cam": { "from": [0.2, 1.55, 2.4], "to": [1.1, 1.5, -0.2], "fov": 30 },
+          "put": { "player": [-1.3, 0.0, 0.8, 0.8], "nam": [-2.2, 0.0, 1.3, 0.6], "tu": [1.1, 0.0, -0.2, -2.3] },
+          "says": [
+            ["tu", "act2_start_tu:3", 4.8],
+            ["player", "act2_start_tu:4", 3.6],
+            ["tu", "act2_start_tu:5", 4.2]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act2_end",
+      "act": 2,
+      "kind": "story_anchor",
+      "title": { "en": "Hải Âu Rides With Us", "vi": "Hải Âu Về Phe Ta" },
+      "story_goal": {
+        "en": "Tú respects Phong's race & Wing Chun win, flips the Hải Âu Scooter Crew to Phong's side, and points with Chi toward Anh Long at TechnoPark Tower.",
+        "vi": "Tú phục sát đất sau màn đua xe & Vịnh Xuân, đưa Hội Xe Điện Hải Âu về phe Phong, rồi cùng Chi chỉ mặt anh Long bên tòa TechnoPark."
+      },
+      "place": "vincom_plaza",
+      "hour": 21.5,
+      "night": true,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "tu": { "role": "tu" },
+        "chi": { "role": "chi" }
+      },
+      "shots": [
+        {
+          "id": "keys_and_fistbump",
+          "duration": 13.5,
+          "cam": { "from": [-2.1, 1.5, 2.8], "to": [0.2, 1.4, 0.0], "fov": 32 },
+          "put": { "player": [-0.7, 0.0, 0.2, 1.2], "tu": [0.7, 0.0, 0.0, -1.2], "chi": [1.9, 0.0, -0.9, -1.7] },
+          "mark": "keys_toss_catch",
+          "says": [
+            ["tu", "act2_end_tu_ally:0", 4.8],
+            ["player", "act2_end_tu_ally:1", 3.2],
+            ["tu", "act2_end_tu_ally:2", 5.2]
+          ]
+        },
+        {
+          "id": "technopark_skyline_push",
+          "duration": 13.5,
+          "cam": { "from": [0.0, 1.65, 3.6], "to": [-0.4, 2.1, -12.0], "dolly": [0.0, 0.2, -1.6], "fov": 26 },
+          "put": { "player": [-0.7, 0.0, 0.2, 2.9], "tu": [0.7, 0.0, 0.0, 3.0], "chi": [1.4, 0.0, -0.5, 2.7] },
+          "mark": "bat_spin_tower_point",
+          "says": [
+            ["chi", "act2_end_tu_ally:3", 4.0],
+            ["tu", "act2_end_tu_ally:4", 5.5],
+            ["player", "act2_end_tu_ally:5", 3.5]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act3_start",
+      "act": 3,
+      "kind": "story_anchor",
+      "title": { "en": "The Angel Sponsor", "vi": "Nhà Tài Trợ Phông Bạt" },
+      "story_goal": {
+        "en": "Introduces Anh Long under VinUni's arches threatening Trang for her photos of him and Khánh, confirming he spent 12A1's 68M on his VF 9 lease.",
+        "vi": "Giới thiệu anh Long dưới mái vòm VinUni giật máy ảnh của Trang, vạch trần việc ông ta nướng 68 triệu quỹ lớp vào tiền thuê VF 9."
+      },
+      "place": "vinuni_arches",
+      "hour": 14.5,
+      "night": false,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "trang": { "role": "trang" },
+        "long": { "role": "long" },
+        "bro_1": { "role": "vinuni_bro" },
+        "bro_2": { "role": "vinuni_bro" }
+      },
+      "shots": [
+        {
+          "id": "colonnade_confrontation",
+          "duration": 13.0,
+          "cam": { "from": [-3.4, 1.65, 3.8], "to": [0.0, 1.45, 0.0], "fov": 36 },
+          "put": {
+            "long": [0.8, 0.0, -0.2, -1.6],
+            "trang": [-0.3, 0.0, 0.3, 1.1],
+            "player": [-2.2, 0.0, 1.5, 0.9],
+            "bro_1": [2.2, 0.0, -0.8, -1.9],
+            "bro_2": [2.1, 0.0, 0.9, -2.2]
+          },
+          "go": { "player": [-0.8, 0.0, 0.0] },
+          "mark": "sunglasses_pluck",
+          "says": [
+            ["long", "act3_start_long:0", 4.2],
+            ["trang", "act3_start_long:1", 3.8],
+            ["player", "act3_start_long:2", 4.8]
+          ]
+        },
+        {
+          "id": "arches_reverse_shots",
+          "duration": 13.0,
+          "cam": { "from": [1.9, 1.55, 2.5], "to": [-0.5, 1.45, 0.0], "fov": 28 },
+          "put": { "player": [-0.8, 0.0, 0.0, 1.5], "trang": [-1.5, 0.0, -0.5, 1.2], "long": [0.9, 0.0, -0.2, -1.6] },
+          "says": [
+            ["trang", "act3_start_long:3", 4.6],
+            ["long", "act3_start_long:4", 4.6],
+            ["player", "act3_start_long:5", 3.4]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act3_end",
+      "act": 3,
+      "kind": "story_anchor",
+      "title": { "en": "Under the Red Star", "vi": "Dưới Ngôi Sao Đỏ" },
+      "story_goal": {
+        "en": "Long's rented VF 9 stalls in white steam; Phong pulls the signed 68M invoice from the trunk; Nam blasts it to 12A1 chat; Khánh panics at Ngọc Trai and doubles Lagoon guards.",
+        "vi": "Xe VF 9 thuê của Long xì hơi nước trắng; Phong thu tờ hóa đơn 68 triệu trong cốp; Nam bắn lên nhóm 12A1; Khánh hoảng loạn ở Ngọc Trai và khóa chặt Biển Hồ."
+      },
+      "place": "technopark_fountain",
+      "hour": 20.4,
+      "night": true,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "long": { "role": "long" },
+        "nam": { "role": "nam" },
+        "khanh": { "role": "khanh" }
+      },
+      "shots": [
+        {
+          "id": "vf9_steam_invoice",
+          "duration": 18.0,
+          "place": "technopark_fountain",
+          "cam": { "from": [-2.8, 1.2, 3.6], "to": [0.2, 1.35, 0.0], "fov": 34 },
+          "insert": { "at": 11.0, "cam": { "from": [0.0, 1.3, 0.7], "to": [0.0, 1.2, 0.0], "fov": 22 }, "mark": "artifact_signed_invoice" },
+          "put": { "player": [-0.6, 0.0, 0.3, 1.1], "long": [0.9, 0.0, -0.2, -1.4], "nam": [-1.8, 0.0, 1.0, 0.7] },
+          "mark": "vf9_white_steam_plume",
+          "says": [
+            ["long", "m12_long_surrender:0", 4.5],
+            ["player", "m12_long_surrender:1", 5.2],
+            ["long", "m12_long_surrender:2", 5.6],
+            ["player", "m12_long_surrender:3", 3.6],
+            ["nam", "m12_long_surrender:4", 3.6]
+          ]
+        },
+        {
+          "id": "khanh_villa_panic",
+          "duration": 13.5,
+          "place": "ngoc_trai_villa",
+          "cam": { "from": [0.6, 1.55, 2.0], "to": [0.0, 1.5, 0.0], "fov": 25 },
+          "put": { "khanh": [0.0, 0.0, 0.0, 0.2] },
+          "mark": "phone_glow_walkie_bark",
+          "says": [
+            ["khanh", "act3_end_khanh_panic:0", 4.0],
+            ["khanh", "act3_end_khanh_panic:1", 4.5],
+            ["khanh", "act3_end_khanh_panic:2", 4.8]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act4_start",
+      "act": 4,
+      "kind": "story_anchor",
+      "title": { "en": "War Council in the Alley", "vi": "Họp Bàn Trong Ngõ Cũ" },
+      "story_goal": {
+        "en": "Unites every ally (Chú Tám, Nam, Tú, Chi) under the garage bulb, frames the three finale choices, and launches Graduation Night.",
+        "vi": "Hội tụ đủ anh em (Chú Tám, Nam, Tú, Chi) dưới bóng đèn vàng trong ngõ, đặt ra 3 hướng kết và phát lệnh tiến vào Đêm Lễ Trưởng Thành."
+      },
+      "place": "old_village_shack",
+      "hour": 19.0,
+      "night": true,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "chu_tam": { "role": "chu_tam" },
+        "nam": { "role": "nam" },
+        "tu": { "role": "tu" },
+        "chi": { "role": "chi" }
+      },
+      "shots": [
+        {
+          "id": "alley_hand_wrap_dolly",
+          "duration": 15.0,
+          "cam": { "from": [-2.6, 1.5, 2.8], "to": [0.0, 1.35, 0.0], "dolly": [3.2, 0.0, 0.2], "fov": 32 },
+          "put": {
+            "player": [0.0, 0.0, 0.0, 0.2],
+            "chu_tam": [-0.7, 0.0, 0.4, 1.3],
+            "nam": [1.3, 0.0, -0.4, -1.6],
+            "tu": [1.9, 0.0, 0.8, -2.1],
+            "chi": [-1.5, 0.0, -0.7, 0.9]
+          },
+          "mark": "boxing_tape_wrap",
+          "says": [
+            ["chu_tam", "act4_start_council:0", 5.0],
+            ["nam", "act4_start_council:1", 4.8],
+            ["tu", "act4_start_council:2", 4.5]
+          ]
+        },
+        {
+          "id": "ally_sendoff",
+          "duration": 14.5,
+          "cam": { "from": [1.8, 1.55, 2.2], "to": [-0.2, 1.4, 0.0], "fov": 30 },
+          "put": { "player": [0.0, 0.0, 0.0, 0.0], "chu_tam": [-0.7, 0.0, 0.4, 1.2], "chi": [-1.3, 0.0, -0.5, 0.8] },
+          "mark": "fist_tighten_cut",
+          "says": [
+            ["chi", "act4_start_council:3", 5.8],
+            ["chu_tam", "act4_start_council:4", 5.0],
+            ["player", "act4_start_council:5", 3.2]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act4_end_broadcast",
+      "act": 4,
+      "kind": "story_anchor",
+      "branch": "broadcast_receipts",
+      "title": { "en": "Last Bell on the Pier · Exposed on the Big Screen", "vi": "Hồi Trống Cuối Trên Cầu Cảng · Lên Màn Hình Lớn" },
+      "story_goal": {
+        "en": "Finale Branch A: Nam projects the 68M invoice ten metres tall; Cô Lan rips up Phong's probation notice; Khánh opens the gates.",
+        "vi": "Nhánh kết A: Nam chiếu tờ hóa đơn 68 triệu lên màn hình 10 mét; cô Lan xé bỏ tờ theo dõi hạnh kiểm; Khánh buộc mở cổng Nam."
+      },
+      "place": "lagoon_pier",
+      "hour": 19.8,
+      "night": true,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "khanh": { "role": "khanh" },
+        "nam": { "role": "nam" },
+        "co_lan": { "role": "co_lan" }
+      },
+      "shots": [
+        {
+          "id": "pier_standoff_a",
+          "duration": 16.0,
+          "cam": { "from": [-3.0, 1.6, 3.5], "to": [0.0, 1.45, 0.0], "fov": 34 },
+          "put": { "player": [-1.1, 0.0, 0.2, 1.4], "khanh": [1.1, 0.0, 0.0, -1.5], "nam": [-2.2, 0.0, -1.2, 1.1], "co_lan": [2.6, 0.0, 1.2, -2.2] },
+          "says": [
+            ["khanh", "m16_khanh_pier:0", 4.6],
+            ["player", "m16_khanh_pier:1", 4.4],
+            ["khanh", "m16_khanh_pier:2", 4.6],
+            ["player", "m16_khanh_pier:3", 2.8]
+          ]
+        },
+        {
+          "id": "hdmi_projector_fireworks",
+          "duration": 17.5,
+          "cam": { "from": [0.0, 1.8, 4.6], "to": [0.0, 2.2, -4.0], "dolly": [0.0, 0.4, 1.2], "fov": 38 },
+          "put": { "player": [-0.8, 0.0, 0.3, 1.0], "khanh": [0.9, 0.0, 0.1, -1.2], "nam": [-2.0, 0.0, -1.0, 0.8], "co_lan": [2.1, 0.0, 0.8, -2.0] },
+          "mark": "projector_shred_fireworks",
+          "says": [
+            ["nam", "m16_finale_broadcast:0", 4.2],
+            ["co_lan", "m16_finale_broadcast:1", 5.8],
+            ["khanh", "m16_finale_broadcast:2", 3.8],
+            ["player", "m16_finale_broadcast:3", 3.2]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act4_end_pier_clean",
+      "act": 4,
+      "kind": "story_anchor",
+      "branch": "clean_pier_fight",
+      "title": { "en": "Last Bell on the Pier · Settled Clean", "vi": "Hồi Trống Cuối Trên Cầu Cảng · Sòng Phẳng" },
+      "story_goal": {
+        "en": "Finale Branch B: Phong beats Khánh clean 1-on-1 without blowing him up to his father; Khánh opens the south gate himself and repays Nam.",
+        "vi": "Nhánh kết B: Phong thắng Khánh sòng phẳng 1-chọi-1 mà không bêu rếu trước bố nó; Khánh tự mở cổng Nam và đền tiền dàn loa cho Nam."
+      },
+      "place": "lagoon_pier",
+      "hour": 19.8,
+      "night": true,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "khanh": { "role": "khanh" },
+        "nam": { "role": "nam" }
+      },
+      "shots": [
+        {
+          "id": "pier_standoff_b",
+          "duration": 16.0,
+          "cam": { "from": [-3.0, 1.6, 3.5], "to": [0.0, 1.45, 0.0], "fov": 34 },
+          "put": { "player": [-1.1, 0.0, 0.2, 1.4], "khanh": [1.1, 0.0, 0.0, -1.5], "nam": [-2.5, 0.0, -1.0, 1.1] },
+          "says": [
+            ["khanh", "m16_khanh_pier:0", 4.6],
+            ["player", "m16_khanh_pier:1", 4.4],
+            ["khanh", "m16_khanh_pier:2", 4.6],
+            ["player", "m16_khanh_pier:3", 2.8]
+          ]
+        },
+        {
+          "id": "pull_up_and_open_gates",
+          "duration": 17.5,
+          "cam": { "from": [1.6, 1.45, 2.8], "to": [0.0, 1.35, 0.0], "dolly": [-0.8, 0.2, 1.4], "fov": 32 },
+          "put": { "player": [-0.5, 0.0, 0.2, 1.2], "khanh": [0.6, 0.0, 0.0, -1.4], "nam": [-2.2, 0.0, -0.8, 1.0] },
+          "mark": "pull_up_fireworks",
+          "says": [
+            ["khanh", "m16_finale_pier_clean:0", 4.4],
+            ["player", "m16_finale_pier_clean:1", 5.2],
+            ["khanh", "m16_finale_pier_clean:2", 4.6],
+            ["player", "m16_finale_pier_clean:3", 3.4]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act4_end_deal",
+      "act": 4,
+      "kind": "story_anchor",
+      "branch": "cut_deal",
+      "title": { "en": "Last Bell on the Pier · Hostile Takeover", "vi": "Hồi Trống Cuối Trên Cầu Cảng · Bắt Tay Chia Phần" },
+      "story_goal": {
+        "en": "Finale Branch C: Phong corners Khánh backstage behind the palm huts, secures the refund & main stage for Nam, and Chi busts in laughing.",
+        "vi": "Nhánh kết C: Phong ép Khánh ký bàn giao ngân sách và sân khấu chính ngay sau chòi lá dừa; Chi bước ra cười phá lên."
+      },
+      "place": "lagoon_palm_huts",
+      "hour": 19.8,
+      "night": true,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "khanh": { "role": "khanh" },
+        "chi": { "role": "chi" }
+      },
+      "shots": [
+        {
+          "id": "backstage_deal_and_chi",
+          "duration": 18.0,
+          "cam": { "from": [-2.2, 1.55, 2.9], "to": [0.2, 1.4, 0.0], "dolly": [0.8, 0.1, 0.6], "fov": 32 },
+          "put": { "player": [-0.8, 0.0, 0.2, 1.3], "khanh": [0.8, 0.0, 0.0, -1.5], "chi": [2.4, 0.0, -1.4, -2.1] },
+          "go": { "chi": [1.3, 0.0, -0.5] },
+          "mark": "keys_transfer_fireworks",
+          "says": [
+            ["player", "m16_finale_deal:0", 5.2],
+            ["khanh", "m16_finale_deal:1", 4.8],
+            ["chi", "m16_finale_deal:2", 4.5],
+            ["player", "m16_finale_deal:3", 3.5]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "epilogue",
+      "act": 4,
+      "kind": "story_anchor",
+      "title": { "en": "Morning Light & The Bus East", "vi": "Nắng Sớm & Chuyến Xe Về Phía Đông" },
+      "story_goal": {
+        "en": "Resolves Phong's romance/friendship Polaroid, shows Ocean Park 1 at peace, and drops the Ocean Park 2 & 3 VinBus teaser before permanent Free Roam.",
+        "vi": "Chụp tấm ảnh kỷ yếu tùy nhánh tình cảm, lướt qua nhịp sống yên bình của Ocean Park 1, và mở lời hẹn Ocean Park 2 & 3 tại bến xe buýt trước khi trả về Tự Do Khám Phá."
+      },
+      "place": "lagoon_beach",
+      "hour": 8.5,
+      "night": false,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "nam": { "role": "nam" },
+        "trang": { "role": "trang" },
+        "co_lan": { "role": "co_lan" },
+        "chu_hung": { "role": "chu_hung" },
+        "chu_tam": { "role": "chu_tam" }
+      },
+      "shots": [
+        {
+          "id": "graduation_polaroid",
+          "duration": 7.5,
+          "place": "lagoon_beach",
+          "cam": { "from": [0.0, 1.5, 3.2], "to": [0.0, 1.4, 0.0], "fov": 32 },
+          "put": { "player": [0.0, 0.0, 0.0, 0.0], "trang": [0.0, 0.0, 2.3, 3.14] },
+          "mark": "polaroid_variant_flash",
+          "says": [["trang", "epilogue_photo_variants:solo", 5.5]]
+        },
+        {
+          "id": "township_vignettes",
+          "duration": 13.5,
+          "place": "old_village_shack",
+          "cam": { "from": [-2.4, 1.55, 3.2], "to": [0.0, 1.4, 0.0], "dolly": [1.8, 0.0, -0.4], "fov": 34 },
+          "put": { "co_lan": [-3.0, 0.0, 0.0, 0.4], "chu_hung": [0.0, 0.0, 0.0, 0.0], "chu_tam": [2.8, 0.0, 0.0, -0.4] },
+          "mark": "township_montage",
+          "says": [
+            ["co_lan", "epilogue_vignettes:0", 4.2],
+            ["chu_hung", "epilogue_vignettes:1", 4.5],
+            ["chu_tam", "epilogue_vignettes:2", 4.8]
+          ]
+        },
+        {
+          "id": "ocp23_bus_east_hook",
+          "duration": 15.0,
+          "place": "ocp23_bus_stop",
+          "cam": { "from": [-3.2, 1.65, 4.4], "to": [0.4, 1.4, 0.0], "dolly": [1.4, 0.15, -0.6], "fov": 36 },
+          "insert": { "at": 4.2, "cam": { "from": [0.2, 1.35, 0.7], "to": [0.2, 1.25, 0.0], "fov": 22 }, "mark": "artifact_epilogue_ticket" },
+          "put": { "player": [-0.6, 0.0, 0.3, 0.9], "nam": [0.8, 0.0, 0.1, -1.2] },
+          "mark": "green_vinbus_hiss_pull_out",
+          "says": [
+            ["nam", "epilogue_bus_east:0", 4.2],
+            ["nam", "epilogue_bus_east:1", 5.6],
+            ["player", "epilogue_bus_east:2", 5.0]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "busted_bql",
+      "act": 0,
+      "kind": "busted_gag",
+      "title": { "en": "BQL Security Office · Residential Etiquette", "vi": "Văn Phòng BQL · Nhắc Nhở Nội Quy" },
+      "story_goal": {
+        "en": "Lighthearted non-lethal reset when collared by BQL guards: tea thermos lecture, capped VND fine, gear intact, walk right back out.",
+        "vi": "Cảnh hài hước không bao giờ thua hẳn khi bị bảo vệ BQL mời về văn phòng: uống trà đá nghe nhắc nhở, nộp phạt nhỏ, giữ nguyên đồ rồi ra ngoài chơi tiếp."
+      },
+      "place": "sapphire_s1_plaza",
+      "hour": 13.0,
+      "night": false,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "chu_hung": { "role": "chu_hung" }
+      },
+      "shots": [
+        {
+          "id": "bql_desk_lecture",
+          "duration": 13.0,
+          "cam": { "from": [-1.8, 1.5, 2.5], "to": [0.0, 1.35, 0.0], "fov": 30 },
+          "put": { "chu_hung": [0.7, 0.0, -0.2, -1.3], "player": [-0.7, 0.0, 0.2, 1.3] },
+          "mark": "fine_slip_hand_helmet",
+          "says": [
+            ["chu_hung", "busted_bql:0", 4.8],
+            ["player", "busted_bql:1", 3.0],
+            ["chu_hung", "busted_bql:2", 5.2]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "busted_school",
+      "act": 0,
+      "kind": "busted_gag",
+      "title": { "en": "Vinschool Detention · Whiteboard Duty", "vi": "Phòng Giám Thị Vinschool · Lau Bảng" },
+      "story_goal": {
+        "en": "Lighthearted non-lethal school reset when caught on campus: wiping the whiteboard while Cô Lan keeps Phong on his toes.",
+        "vi": "Cảnh hài hước khi bị bắt trên sân trường: lau bảng trắng sạch bong dưới ánh mắt cô Lan rồi quay lại sân trường ngay."
+      },
+      "place": "vinschool_yard",
+      "hour": 15.0,
+      "night": false,
+      "skippable": true,
+      "cast": {
+        "player": { "role": "player" },
+        "co_lan": { "role": "co_lan" }
+      },
+      "shots": [
+        {
+          "id": "whiteboard_wipe",
+          "duration": 12.5,
+          "cam": { "from": [1.8, 1.55, 2.6], "to": [0.0, 1.4, 0.0], "fov": 30 },
+          "put": { "player": [-0.6, 0.0, -0.2, 0.2], "co_lan": [0.8, 0.0, 0.4, -1.4] },
+          "mark": "whiteboard_wipe_eraser",
+          "says": [
+            ["co_lan", "busted_school:0", 4.8],
+            ["player", "busted_school:1", 3.0],
+            ["co_lan", "busted_school:2", 4.7]
+          ]
+        }
+      ]
+    }
+  ]
+}

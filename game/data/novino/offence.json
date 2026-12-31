@@ -1,0 +1,33 @@
+{
+  "rivals": {
+    "source": "estimated", "roles": ["varsity_jock", "haiau_rider", "vinuni_bro", "villa_prefect"],
+    "response": "group_brawl", "drops": ["pocket_change", "street_cred"],
+    "fight": {"stars": 0, "seconds": 0},
+    "guard_or_boulevard": {"stars": 1, "seconds": 45}
+  },
+  "students": {
+    "source": "estimated", "roles": ["student"], "response": "join_or_flee", "campus_conduct_delta": -1,
+    "prefect_or_guard": {"stars": 1, "seconds": 45}
+  },
+  "adult_residents": {
+    "source": "estimated", "roles": ["adult_resident"], "response": "dodge_swing_call",
+    "joins_turns": false, "prop_harm": 4, "campus_warning": true,
+    "shove": {"stars": 1, "seconds": 60},
+    "strike": {"stars": 2, "seconds": 75}
+  },
+  "vehicles": {
+    "source": "estimated", "response": "owner_alarm",
+    "jack_scooter": {"stars": 1, "seconds": 45},
+    "jack_car": {"stars": 2, "seconds": 90},
+    "smash_car": {"stars": 2, "seconds": 90},
+    "wreck_spree": {"count": 3, "window_seconds": 60, "stars": 3, "seconds": 120},
+    "ram_bql": {"stars": 3, "seconds": 120},
+    "hit_pedestrian": {"add_stars": 1, "seconds": 45}
+  },
+  "bql_guards": {
+    "source": "estimated", "roles": ["bql_guard", "chu_hung"], "response": "block_grab_baton",
+    "baton_harm": 10, "can_knock_out": false,
+    "attack": {"stars": 2, "seconds": 90},
+    "guards_down": {"count": 2, "stars": 3, "seconds": 120}
+  }
+}

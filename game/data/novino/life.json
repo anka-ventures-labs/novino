@@ -1,0 +1,27 @@
+{
+  "source": "estimated",
+  "basis": "Allowance mirrors m0_eighteen. Fee and attendance mirror probation_notice. Other prices, windows and pay are playtest estimates.",
+  "initial_allowance_vnd": 1000000,
+  "detailing_fine_vnd": 500000,
+  "probation_classes": 3,
+  "bql_fines_vnd": {"1": 50000, "2": 100000, "3": 200000},
+  "detention_seconds": 15,
+  "busted_hours": 0.5,
+  "classes": {
+    "pe": {"source": "estimated", "place": "vinschool_yard", "from": 7.75, "to": 8.75, "seconds": 60},
+    "civic": {"source": "estimated", "place": "vinschool_yard", "from": 9, "to": 10, "seconds": 45},
+    "physics": {"source": "estimated", "place": "vinschool_yard", "from": 10.25, "to": 11.25, "seconds": 60},
+    "english_art": {"source": "estimated", "place": "vinschool_yard", "from": 13, "to": 14, "seconds": 45, "tip_multiplier": 1.25}
+  },
+  "jobs": {
+    "barista": {"source": "estimated", "place": "haiau_cafe", "from": 13, "to": 21, "orders": 4, "pay_vnd": 80000},
+    "courier": {"source": "estimated", "place": "sapphire_s1_plaza", "from": 8, "to": 22, "pay_vnd": 100000},
+    "beach_attendant": {"source": "estimated", "place": "lagoon_beach", "from": 8, "to": 18, "pay_vnd": 90000},
+    "garage_helper": {"source": "estimated", "place": "old_village_shack", "from": 9, "to": 20, "pay_vnd": 120000}
+  },
+  "cafe_prices_vnd": {"peach_tea": 35000, "iced_latte": 45000, "coconut_coffee": 50000, "bubble_tea": 40000},
+  "gift_prices_vnd": {
+    "gel_pen_set": 30000, "polaroid_pack": 150000, "guitar_picks": 25000, "street_banh_mi": 25000,
+    "bun_cha": 45000, "grip_tape": 60000, "film_roll": 120000, "vintage_strap": 180000
+  }
+}
