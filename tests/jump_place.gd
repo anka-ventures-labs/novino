@@ -1,6 +1,8 @@
 extends "res://tests/look_place.gd"
 # How evenly the pictures come after the eye has jumped across town, as after the title or a scene somewhere else. Mean and worst of each third of a second, in ms.
-#   sh tools/mac.sh draw OUT tests/jump_place.gd -- --middle [--most 0]        --most N: so many whole cars near the eye, to see what they cost. --ready: all finer forms of cars are read before
+#   sh tools/mac.sh draw OUT tests/jump_place.gd -- --middle [--most 0]        --most N: so many whole cars near the eye, to see what they cost. --ready: all finer forms of cars are read before.
+# --each: every picture after the first jump by itself, which finds one that takes long. --once: only that jump
+# --again: the names of the shops are drawn once more after 60 pictures, when nothing else is going on any more
 
 const JUMPS := ["s1-plaza", "vincom-dusk", "lagoon-pier", "s1-plaza"]
 const SPAN := 0.333
@@ -25,18 +27,22 @@ func run() -> void:
 	main.remove_child(main.camera)
 	target.add_child(main.camera)
 	main.camera.current = true
+	# One step here is one picture, as in the game. Else the engine draws the town once more by itself whenever something has changed since.
+	RenderingServer.render_loop_enabled = false
 	var fleet = main.parts.life.fleet
 	if said("--most"): fleet.most = int(said("--most"))
 	if OS.get_cmdline_user_args().has("--ready"):
 		var before := Time.get_ticks_msec()
 		fleet.prepare()
 		print("reading all finer forms of cars took %d ms" % (Time.get_ticks_msec() - before))
-	for id in JUMPS:
+	var each := PackedFloat32Array()
+	var hung := -1
+	for id in JUMPS.slice(0, 1) if OS.get_cmdline_user_args().has("--once") else JUMPS:
 		var began := Time.get_ticks_usec()
 		main.show_view(views[id])
 		print("jump %s took %d ms" % [id, (Time.get_ticks_usec() - began) / 1000])
 		var spans := []
-		for i in 9:
+		for i in 14 if OS.get_cmdline_user_args().has("--again") else 9:
 			var times := PackedFloat32Array()
 			var think := 0.0
 			var until := Time.get_ticks_usec() + int(SPAN * 1e6)
@@ -47,16 +53,38 @@ func run() -> void:
 				await process_frame
 				RenderingServer.force_draw(false)
 				times.append((Time.get_ticks_usec() - from) / 1000.0)
+				each.append(times[-1])
+				if each.size() == 60 and OS.get_cmdline_user_args().has("--again"): again()
+				if hung < 0 and main.parts.finish.fronts._solid.get_shader_parameter("anka_front_word_rows"): hung = each.size()
 			var sum := 0.0
 			for t in times: sum += t
 			times.sort()
 			spans.append("%.0f/%.0f (%.0f)" % [sum / times.size(), times[-1], think / 1000.0 / times.size()])
+		if OS.get_cmdline_user_args().has("--each") and each:
+			print("each picture, ms: ", " ".join(Array(each).map(func(t): return "%.0f" % t)))
+			print("the names of the shops hung after picture %d" % hung)
+		each.clear()
 		var most := took.keys()
 		most.sort_custom(func(a, b): return took[a] > took[b])
 		print("our steps, ms in all: ", most.slice(0, 6).map(func(key): return "%s %.0f" % [key, took[key] / 1000.0]))
 		took.clear()
 		print("after %s mean/worst (of it our own steps): %s, %d whole cars, %d wait" % [id, "  ".join(spans), fleet.cars.size(), fleet.waits])
 	quit()
+
+
+func again() -> void:
+	var fronts: Node3D = main.parts.finish.fronts
+	var how: Dictionary = main.parts.finish.finish.how.walls
+	var faces: Dictionary = fronts.Boards.fonts("res://assets/finish/common/fonts")
+	await process_frame
+	var boards: SubViewport = fronts.Boards.new()
+	fronts.add_child(boards)
+	if how.get("sign_tones"): boards.tones = how.sign_tones
+	var asked := Engine.get_frames_drawn()
+	var picture: Texture2D = await boards.draw(how.signs, faces)
+	fronts.tell("anka_front_words", picture)
+	boards.queue_free()
+	print("the names were drawn again within %d pictures" % (Engine.get_frames_drawn() - asked))
 
 
 # As main.gd's seen_from(), with a clock beside each part.

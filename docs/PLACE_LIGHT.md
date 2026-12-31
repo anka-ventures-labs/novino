@@ -141,9 +141,19 @@ The engine draws an open storey as an empty white box. `garage.gd` reads the sam
 
 Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the names in `data/finish.json`; `finish.gd` reads them there at the start, so a new name needs no new dressing of the town.
 
-- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town with our local engine, and with the pin alone once it has moved. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48.
+- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town with our local engine, and with the pin alone once it has moved. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48. With `feat/novino-shopfronts` of the engine it is made on the card in strips of two names a frame.
 - Accents are whole with the same change. Before, the grave, acute, hook or tilde over Â, Ê, Ô and Ư could be missing (CÔNG TRƯƠNG for CỔNG TRƯỜNG), and dots below were cut off.
-- With 90 names most shops wear another name than before, and the room behind it changes with it. **Things that stand before shops do not.** Tables, parasols and carts were placed when the town was dressed, with a list of 30 names. They did not agree with every name when 48 hung there, and they do not now: a pharmacy can have café tables before it. Only dressing the town again with the 90 names would mend that.
+- With 90 names most shops wear another name than before, and the room behind it changes with it. What stands before them follows since 1 January 2027, see the next part.
+
+## What stands before the shops: `game/place/shopfronts.gd`, `data/shopfronts.json`
+
+The town was dressed with an older list of 30 names, so a pharmacy could have café tables before it. `shopfronts.gd` now takes everything away that the dressing had set before shops and sets it again when the game starts. It reads the same number of each shop from which the shaders take its name (`row_of()`, 32-bit like `anka_row()`), so things and name cannot disagree. A new name or another order needs no new dressing.
+
+- **The rule is data.** `trades` in `data/shopfronts.json` says which groups stand before a trade and how often, `names` the same for a single name, `share` how many shops of a trade put anything out, `sets` what a group is and who sits there. Food and drink have tables, stools, parasols and carts. Others have a rack, crates, plants, tyres, flowers, a board without a word on it, or nothing. Every shop is treated alike, by lot with its own dice.
+- **Room** was found beforehand: `data/shopfronts.bin` says for each shop which squares of 0.4 m before it are free of streets, lamps, trees, posts, stops, walkers' ways, parked vehicles and the stages of missions. After the town has been dressed anew: `sh tools/mac.sh test tests/find_shopfronts.gd > FILE; python3 tools/shopfronts.py FILE`. If the number of records does not fit, nothing stands before the shops and a warning says why.
+- **People** sit only where a seat stands. `life.gd` asks `company()` for them and for the ground that parked scooters keep free. Tables have no collision, as before, so nobody bumps into what is gone.
+- **Own goods** are in `wares.gd`: a blank folding board, a clothes rail, buckets of flowers, boxes and tyres. Everything else is made by Atum World's `trade.gd`.
+- `tests/shops.gd` asks each shop whether what stands there belongs to its name. `-- --old` shows the town as it was dressed, and fails.
 
 ## People at night: `game/place/faces.gd`
 

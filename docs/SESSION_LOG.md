@@ -825,3 +825,8 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **PR #3** (`feat/living-town`) is merged with green checks on its exact head `068a287`. Before the merge the robot played M0 to M16 a second time on that code with the casts swapped, so every mission has passed with both casts.
 - **`Novino.app`** on the MacBook has this code, the engine at `bf10d98d` and the private cast. It was started once, with nobody at the MacBook for more than two hours, ran for over two minutes and wrote no error into its log. Its process used up to 1.8 GB of memory in the first minute and 0.9 GB later, while another of our lanes was drawing beside it. It was 0.8 GB on 31 December. The coordinator ended this copy with a normal termination signal. Quitting from the game's own menu is still untried.
 - **Next work** goes on `feat/living-town-2`, from `main`. Picture pass seven is merged there when it is done.
+
+### What stands before the shops goes with the name (2027-01-01, Claude Opus)
+- **Things before shops follow the name.** `game/place/shopfronts.gd` sets them at the start by the same number that chooses the name, from `data/shopfronts.json` and the free ground in `data/shopfronts.bin`. Before, 282 of 375 shops with things had some that did not go with the name, and now none of 1,180 has. How it works: `docs/PLACE_LIGHT.md`.
+- **Pictures without the scooter** no longer show Phong and Nam sitting on air: `driving.gd`, `view()`. `tests/test_wheels.gd` checks it.
+- **The picture of the names** is made on the card, two names a frame, on the local engine branch `feat/novino-shopfronts` (from `bf10d98d`, not pushed).
