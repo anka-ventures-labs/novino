@@ -106,8 +106,9 @@ void fragment() {
 		c *= 1.0 + (a.a - 0.5) * 0.16 * skin;
 		pore = a.a;
 	}
+	float wide = fwidth(UV.x);	// asked for out here: at the end of a branch it is anything
 	if (dot(brows + folds, vec4(1.0)) > 0.02 && skin > 0.001 && UV.y < 0.64) {
-		vec3 bent = creases(UV, fwidth(UV.x)) * skin;
+		vec3 bent = creases(UV, wide) * skin;
 		NORMAL = normalize(NORMAL - TANGENT * bent.x + BINORMAL * bent.y);
 		// Less sky reaches the bottom, and blood is pressed out beside it.
 		c *= vec3(1.0) - vec3(0.30, 0.40, 0.44) * min(bent.z, 1.0);

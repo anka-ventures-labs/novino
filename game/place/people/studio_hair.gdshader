@@ -5,6 +5,7 @@ render_mode cull_disabled, alpha_to_coverage;
 // UV: which side of the strip, and root to tip. UV2: how wide in millimetres, and a number by which hairs differ. On the vertices: RGB the square root of
 // the colour, A how much sky the hair above lets through. NORMAL is that of the whole head of hair, TANGENT goes along the hair.
 #include "light.gdshaderinc"
+#include "swing.gdshaderinc"
 uniform vec3 gain = vec3(1.0);	// farther off fewer hairs are drawn: how much wider each is then
 uniform float loose = 0.0;	// how far the ends move in the wind, for the lengths that hang
 uniform float covered = 0.0;	// under a helmet, whose shell is the upper half of a ball of one metre in the space of `shell`
@@ -18,6 +19,7 @@ varying float unlike;	// how much hairs differ in what they throw back: far away
 void vertex() {
 	float fall = loose * UV.y * UV.y;
 	if (fall > 0.0001) VERTEX += (inverse(MODEL_MATRIX) * vec4(1.0, 0.0, 0.4, 0.0)).xyz * 0.006 * sin(TIME * 1.7 + VERTEX.y * 9.0 + UV2.y * 0.7) * fall;
+	if (loose > 0.0) VERTEX = swung(VERTEX, 0.86 + 0.28 * UV2.y, TANGENT);
 	if (covered > 0.5) {
 		// It presses the hair flat, and lets it out again below the rim.
 		vec3 q = (shell * vec4(VERTEX, 1.0)).xyz;
@@ -70,7 +72,8 @@ void fragment() {
 	misc = vec4(open_, streak + unlike, 0.0, 0.0);
 	wrap = vec3(0.0);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.012;
-	SPECULAR = mix(0.08, 0.22, open_);
+	// In the shade dark hair is seen by the sky in it and by little else.
+	SPECULAR = mix(0.08, 0.40, open_);
 	ROUGHNESS = 0.5;
 	IRRADIANCE = room;
 	AO = roof * mix(0.45, 1.4, open_);

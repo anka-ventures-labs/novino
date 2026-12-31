@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 // Clothes, shoes and hands of one figure (tools/people/dress.py). Picture: R light and dark of the cloth beside its own middle (0.5), G where trim runs.
 // Relief: normal in R and G, gloss in B. UV2 is metres on the cloth. On the vertices: R open sky, G how far from an edge (1 = 8 cm), B the slot, A where
-// weight settles. CUSTOM0 is where the point lies at rest.
+// weight settles. CUSTOM0 is where the point lies at rest, and its W how it hangs (stock.gd, hang_of).
 #include "light.gdshaderinc"
 uniform sampler2D picture : filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic;
@@ -30,24 +30,73 @@ uniform float stout = 0.0;	// metres of belly
 uniform float seed = 0.0;
 // Where the emblem of the school is sewn on, across and high at rest. Nought is without one.
 uniform vec2 badge = vec2(0.0);
+// Long hair lies on the back from this height at rest upwards. White trim under it would shine between its ends. Nought is without.
+uniform float under = 0.0;
+// The neck of this cut is so wide that the inside of its back is seen beside the neck, where the body has no skin.
+uniform bool low_neck = false;
 // By stuff, in the order of tools/people/weave.py: one over metres a tile, roughness, fuzz, strength of relief.
 const vec4 STUFFS[13] = {vec4(31.25, 0.80, 0.22, 0.75), vec4(27.8, 0.82, 0.28, 0.8), vec4(27.8, 0.80, 0.25, 0.8), vec4(27.8, 0.86, 0.30, 0.9), vec4(25.0, 0.92, 0.75, 0.9), vec4(27.8, 0.86, 0.45, 0.8), vec4(31.25, 0.80, 0.12, 0.9),
 	vec4(13.3, 0.62, 0.10, 0.8), vec4(16.7, 0.50, 0.0, 0.8), vec4(25.0, 0.90, 0.55, 1.0), vec4(22.2, 0.88, 0.65, 0.9), vec4(20.0, 0.55, 0.0, 0.5), vec4(33.3, 0.84, 0.25, 0.9)};
+// What people/swing.gd says about now, in the space of the skeleton. 0: how far a hem has swung, and turned. 1: up along the body. 2: the hips. 3: how far a
+// tie has swung, 8: away from the chest. 4 to 7: hip and knee of both legs, with how much of a lap they are and how thick.
+uniform vec4 swing[9];
 varying flat float slot_;
 varying vec3 at;
+
+vec3 hung(vec3 v, float how) {
+	bool inner = how < 0.0;
+	how = abs(how);
+	vec3 up = swing[1].xyz;
+	if (dot(up, up) < 0.5) return v;
+	if (how >= 2.0) {
+		vec3 d = swing[3].xyz * (how - 2.0);
+		return v + d - swing[8].xyz * min(dot(d, swing[8].xyz), 0.0);
+	}
+	vec3 q = v - swing[2].xyz;
+	q -= up * dot(q, up);
+	if (how < 1.0) {
+		// 0.4 are the 20 cm of swing.gd. It lies on the body: only outward.
+		float w = how * 2.5;
+		vec3 d = swing[0].xyz * w * sqrt(w) + cross(up, q) * swing[0].w * w;
+		vec3 out_ = normalize(q + vec3(0.0, 0.0, 1e-5));
+		// And a finger off it, or the shorts of the broadest men look through their shirts.
+		return v + d + out_ * (0.009 * w - min(dot(d, out_), 0.0));
+	}
+	// A skirt. t is the share of the thigh from the hip down that it hangs beside.
+	float t = how - 1.0;
+	float w = t * 1.25;
+	v += swing[0].xyz * w * w + cross(up, q) * swing[0].w * w;
+	// Out of both thighs and of what is between them. On a lap it lies.
+	vec3 a = mix(swing[4].xyz, swing[5].xyz, t), b = mix(swing[6].xyz, swing[7].xyz, t);
+	float u = clamp(dot(v - a, b - a) / max(dot(b - a, b - a), 1e-6), 0.0, 1.0);
+	vec3 along = normalize(mix(swing[5].xyz - swing[4].xyz, swing[7].xyz - swing[6].xyz, u));
+	vec3 off = v - mix(a, b, u);
+	vec3 across = off - along * dot(off, along);
+	// In a long stride front and back stay on their own side of the line between the legs.
+	vec3 ahead = normalize(cross(b - a, along)) * (at.z > -0.02 ? 1.0 : -1.0);
+	if (abs(at.x) < 0.08) across -= ahead * 2.0 * min(dot(across, ahead), 0.0);
+	float far = max(length(across), 1e-4);
+	// The turned hem inside stays inside.
+	float room = swing[5].w * mix(0.102, 0.088, smoothstep(0.5, 0.8, t)) * smoothstep(0.02, 0.25, t);
+	float lap = mix(swing[4].w, swing[6].w, u) * smoothstep(0.10, 0.35, t);
+	return v + across * ((max(mix(far, room + 0.004, lap), room) - (inner ? 0.014 : 0.0)) / far - 1.0);
+}
 
 void vertex() {
 	slot_ = COLOR.b * 10.0;
 	at = CUSTOM0.xyz;
 	VERTEX += NORMAL * COLOR.a * stout;
+	if (CUSTOM0.w != 0.0) VERTEX = hung(VERTEX, CUSTOM0.w);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-float inside(float x, float half_wide) { float w = max(fwidth(x), 0.0005); return 1.0 - smoothstep(half_wide - w, half_wide + w, abs(x)); }
+// Nought to one, one inside. How wide a pixel is there (`w`) has to be asked for outside of any branch: where a branch ends inside a block of four pixels the
+// answer is anything, and white dots of the emblem ran down the sides of every polo, where front and back meet.
+float inside(float x, float half_wide, float w) { w = max(w, 0.0005); return 1.0 - smoothstep(half_wide - w, half_wide + w, abs(x)); }
 
 // An open book in a ring, white threads on the cloth. p is in millimetres from its middle.
-float emblem(vec2 p) {
-	float w = max(fwidth(p.x) + fwidth(p.y), 0.15) * 0.6;
+float emblem(vec2 p, float w) {
+	w = max(w, 0.15) * 0.6;
 	float ring = smoothstep(w, -w, abs(length(p) - 16.5) - 0.75);
 	// Two pages that sink toward the back of the book.
 	vec2 q = vec2(abs(p.x), p.y);
@@ -77,13 +126,26 @@ void fragment() {
 	NORMAL = normalize(TANGENT * n.x + BINORMAL * n.y + n0 * n.z);
 	float light = pic.r * 2.0;
 	bool bare = slot == 3;
+	float open_ = COLOR.r;
+	if (low_neck && slot == 0 && !FRONT_FACING && at.y > 1.24) {
+		slot = 3;
+		bare = true;
+		light = 0.9;
+		open_ = 0.7;
+		// It faces whoever looks.
+		n0 = -n0;
+		NORMAL = n0;
+	}
+	vec3 trim_ = under > 0.0 ? mix(trim, top, smoothstep(under, under + 0.05, at.y) * smoothstep(0.10, 0.08, abs(at.x)) * smoothstep(-0.02, -0.04, at.z)) : trim;
 	int stuff = slot == 0 ? stuff_top : slot == 1 ? stuff_legs : slot == 2 ? stuff_shoes : slot == 3 ? 11 : slot == 4 ? 1 : slot == 5 ? 0 : slot >= 8 ? 9 : 8;
 	vec3 c = slot == 0 || slot == 9 ? top : slot == 1 ? legs : slot == 2 ? shoes : slot == 3 ? skin * tone : slot == 4 ? tie : slot == 5 ? shirt : slot == 6 ? leather : slot == 7 ? sole : sock;
 	float edge = COLOR.g * 0.08;
+	float edge_wide = fwidth(edge);
+	vec2 wide = fwidth(at.xy);
 	// A white line is knitted into the ribs of collar and cuffs.
-	if (slot == 9) c = mix(c, trim, inside(edge - 0.0062, 0.0011));
+	if (slot == 9) c = mix(c, trim_, inside(edge - 0.0062, 0.0011, edge_wide));
 	if (slot == 0 || slot == 1) {
-		c = mix(c, trim, pic.g);
+		c = mix(c, trim_, pic.g);
 		if (print == 4 && slot == 0) {	// palm leaves of the lagoon, pale on teal
 			vec2 q = vec2(at.x + sign(at.x) * max(abs(at.x) - 0.17, 0.0) * -0.3, at.y) * 10.5;
 			if (at.z < 0.0) q.x += 0.37;
@@ -97,19 +159,19 @@ void fragment() {
 			c = mix(c, trim, l * 0.88);
 		}
 		if (print == 5 && slot == 0) {	// bands that a lamp finds at night
-			float band = max(inside(at.y - 1.30, 0.024), inside(at.y - 1.14, 0.024)) * step(abs(at.x), 0.30);
-			float middle = max(inside(at.y - 1.30, 0.009), inside(at.y - 1.14, 0.009)) * step(abs(at.x), 0.30);
+			float band = max(inside(at.y - 1.30, 0.024, wide.y), inside(at.y - 1.14, 0.024, wide.y)) * step(abs(at.x), 0.30);
+			float middle = max(inside(at.y - 1.30, 0.009, wide.y), inside(at.y - 1.14, 0.009, wide.y)) * step(abs(at.x), 0.30);
 			c = mix(c, trim, band);
 			c = mix(c, vec3(0.62, 0.64, 0.65), middle);
 		}
 		if (print == 6 && slot == 0) {	// the number of the man, front and back
 			vec2 q = vec2(at.x * sign(at.z), at.y - 1.24);
-			float ring = inside(length((q - vec2(0.040, 0.0)) * vec2(1.35, 1.0)) - 0.050, 0.011);
-			float bar = number > 0.5 ? inside(q.x + 0.050, 0.011) * inside(q.y, 0.061) : inside(length((q + vec2(0.050, 0.0)) * vec2(1.35, 1.0)) - 0.050, 0.011);
+			float ring = inside(length((q - vec2(0.040, 0.0)) * vec2(1.35, 1.0)) - 0.050, 0.011, wide.x + wide.y);
+			float bar = number > 0.5 ? inside(q.x + 0.050, 0.011, wide.x) * inside(q.y, 0.061, wide.y) : inside(length((q + vec2(0.050, 0.0)) * vec2(1.35, 1.0)) - 0.050, 0.011, wide.x + wide.y);
 			c = mix(c, mix(trim, top, step(0.5, pic.g)), max(ring, bar) * step(abs(at.x), 0.13));
 		}
 	}
-	if (badge.x > 0.0 && slot == 0 && at.z > 0.0) c = mix(c, trim, emblem((at.xy - badge) * 1000.0));
+	if (badge.x > 0.0 && slot == 0 && at.z > 0.0) c = mix(c, trim, emblem((at.xy - badge) * 1000.0, (wide.x + wide.y) * 1000.0));
 	vec4 table = STUFFS[stuff];
 	vec2 uv = UV2 * table.x;
 	vec4 w = texture(weave, vec3(uv, float(stuff)));
@@ -144,13 +206,14 @@ void fragment() {
 	flat_n = n0;
 	strand = vec3(0.0, 1.0, 0.0);
 	part = vec4(bare ? 1.0 : 0.0, 0.0, 0.0, bare ? 0.0 : 1.0);
-	misc = vec4(COLOR.r, 0.0, bare ? 0.0 : fuzz, (slot == 0 || slot == 5) && stuff_top < 2 ? 0.06 : 0.0);
+	misc = vec4(open_, 0.0, bare ? 0.0 : fuzz, (slot == 0 || slot == 5) && stuff_top < 2 ? 0.06 : 0.0);
 	wrap = bare ? clamp(FREE_PATH * 45.0, vec3(0.0), vec3(0.16)) : vec3(0.0);
-	LIGHT_VERTEX = VERTEX + n0 * 0.008;
+	// The skin that stands in for a missing neck is not in the shade of the shirt.
+	LIGHT_VERTEX = VERTEX + n0 * 0.008 + (bare && slot_ < 0.5 ? VIEW * 0.14 : vec3(0.0));
 	vec4 bounced;
 	vec3 town = surroundings((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, bounced);
 	IRRADIANCE = bounced;
-	AO = town.x * mix(0.16, 1.0, COLOR.r) * mix(1.0, w.b, bare ? 0.0 : 0.6);
+	AO = town.x * mix(0.16, 1.0, open_) * mix(1.0, w.b, bare ? 0.0 : 0.6);
 	AO_LIGHT_AFFECT = 0.30;
-	EMISSION = (bare ? 3.0 : 1.0) * lens_light(ALBEDO, mix(0.3, 1.0, COLOR.r), n0, VIEW);
+	EMISSION = (bare ? 3.0 : 1.0) * lens_light(ALBEDO, mix(0.3, 1.0, open_), n0, VIEW);
 }

@@ -113,6 +113,8 @@ func _sit(dt: float, at: Transform3D, road: Transform3D, seat: Dictionary, bars:
 	who.speed = speed
 	who._head(dt, [])
 	who._face(dt)
+	# Behind somebody's back there is less wind.
+	if figure.swing: figure.swing.air = 1.0 if seat.has("grips") else 0.45
 	if _helmet:
 		var head := rig.get_bone_global_pose(who._bones.Head) * _helmet.transform
 		_tell_hair("shell", (head * Transform3D(Basis.from_scale(Things.SHELL), Vector3.ZERO)).affine_inverse())

@@ -11,6 +11,14 @@ const Build := preload("build.gd")
 const FOLDER := "res://assets/cast/"
 const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "hair_far": preload("hair_far.gdshader"), "cloth": preload("cloth.gdshader"), "studio_skin": preload("studio_skin.gdshader"), "studio_hair": preload("studio_hair.gdshader")}
 const WEAVES := 13
+## How clothes hang, for swing.gd: from what height at rest they are free of the body, and how much of their weight goes with the swing. A third number is
+## by how many metres the waist under them is drawn in, where the trousers were cut wider than the shirt.
+const HANGS := {"m_polo": [1.01, 1.0], "m_lagoon": [1.03, 1.2, 0.020], "m_blazer": [1.12, 1.0], "f_blazer": [1.12, 1.0], "m_vest": [1.05, 1.1], "f_tee": [1.06, 0.8], "f_summer": [1.06, 0.8],
+	"m_jacket": [1.02, 0.6], "f_jacket": [1.02, 0.6], "m_hoodie": [1.00, 0.5], "f_hoodie": [1.02, 0.5]}
+const SKIRTS := ["f_polo", "f_formal"]
+## Metres of an open hem that swing.gd takes for one, and the hip and knee that a skirt hangs beside.
+const FREE := 0.20
+const THIGH := [0.923, 0.499]
 
 static var _facts := {}
 static var _meshes := {}
@@ -52,6 +60,16 @@ static func rig(sex: String, who := "") -> Skeleton3D:
 	return out
 
 
+## Metres from the joint of the head up to where that hair begins to hang and down to its ends, whether these lie on the back, and how
+## high over the ground they are.
+static func falls(name: String) -> Array:
+	var shape := mesh(name)
+	var fact := facts(name)
+	var head: float = _point(_bones().at[fact.sex][_bones().names.find("Head")]).y
+	return [fact.tie - head if fact.has("tie") else 0.02, head - shape.get_aabb().position.y, "UpperChest" in fact.bones, shape.get_aabb().position.y]
+
+
+static func build(sex: String, who: String) -> RefCounted: return Build.of(who, sex, _bones())
 static func _places(sex: String, who: String) -> Array[Vector3]:
 	var build := Build.of(who, sex, _bones())
 	if build: return build.at
@@ -160,9 +178,19 @@ static func _read(name: String) -> Array:
 	if fact.kind == "outfit":
 		# Skinning moves the points before the shader sees them, and a print has to stay where it was sewn.
 		var rest := PackedFloat32Array()
-		for p: Vector3 in arrays[Mesh.ARRAY_VERTEX]: rest.append_array([p.x, p.y, p.z, 1.0])
+		var row: Array = HANGS.get(name, [])
+		if row.size() > 2: _drawn_in(arrays, row[2])
+		var hangs := _hang_of(name, fact, arrays)
+		for i in hangs.size():
+			var p: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
+			rest.append_array([p.x, p.y, p.z, hangs[i]])
 		arrays[Mesh.ARRAY_CUSTOM0] = rest
 		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	elif fact.kind == "hair" and not fact.has("shown"):
+		# Hair that is tied hangs from the tie. Only there the strips sway so much, see tools/people/hair.py.
+		var sway: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		for i in sway.size(): if sway[i].b > 0.55: fact.tied = true
+		if fact.get("tied"): fact.tie = Array(range(sway.size())).reduce(func(top, i): return maxf(top, arrays[Mesh.ARRAY_VERTEX][i].y) if sway[i].b > 0.03 else top, 0.0)
 	var coarse := {}
 	for k in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()
 	# What the face can do, see life.gd.
@@ -175,6 +203,55 @@ static func _read(name: String) -> Array:
 		act[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
 		acts.append(act)
 	return [arrays, fact, acts, coarse, flags]
+
+
+# The waist of the trousers goes inward where the shirt covers it, and the shirt has no shade of the trousers on it any more.
+static func _drawn_in(arrays: Array, much: float) -> void:
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var slots: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var hem := INF
+	for i in at.size(): if roundi(slots[i].b * 10.0) == 0: hem = minf(hem, at[i].y)
+	for i in at.size():
+		if roundi(slots[i].b * 10.0) == 0 and at[i].y < hem + 0.12: slots[i].r = maxf(slots[i].r, 0.8)
+		if roundi(slots[i].b * 10.0) != 1: continue
+		var flat := Vector2(at[i].x, at[i].z - 0.012)
+		flat = flat.limit_length(flat.length() - much * smoothstep(hem + 0.005, hem + 0.035, at[i].y))
+		at[i] = Vector3(flat.x, at[i].y, flat.y + 0.012)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_COLOR] = slots
+
+
+# How every point of a garment hangs, for cloth.gdshader: up to one is a hem (0.4 for FREE metres), from one on a skirt (below nought
+# on the turned hem inside it), from two on a tie or a string.
+# What swing.gd has to know of it goes into the facts.
+static func _hang_of(name: String, fact: Dictionary, arrays: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	out.resize(at.size())
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var slots: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var skirt: bool = name in SKIRTS
+	var row: Array = HANGS.get(name, [0.0, 0.0])
+	var arms: Array = fact.bones.map(func(bone): return "Arm" in bone or "Hand" in bone or "Shoulder" in bone)
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var top := -INF
+	var strings := 0
+	for i in at.size():
+		var slot := roundi(slots[i].b * 10.0)
+		if slot == 4 and name != "m_blazer":
+			strings += 1
+			top = maxf(top, at[i].y)
+		elif skirt:
+			# Only the skirt has a drawing of its own. The shorts under it lie in the plain corner of the picture.
+			if slot == 1 and uv[i].y > 0.03 and uv[i].y < 0.30: 
+				out[i] = 1.0 + clampf((THIGH[0] - at[i].y) / (THIGH[0] - THIGH[1]), 0.0, 0.95)
+				if at[i].x * normals[i].x + (at[i].z + 0.02) * normals[i].z < 0.0: out[i] *= -1.0
+		elif slot == 0 and at[i].y < row[0] and not arms[bones[i * 4]]: out[i] = minf((row[0] - at[i].y) / FREE * 0.4 * row[1], 0.99)
+	# A tie hangs from the knot, and the short strings of a hood swing as far as they can.
+	if strings: for i in at.size(): if roundi(slots[i].b * 10.0) == 4 and name != "m_blazer": out[i] = 2.0 + clampf((top - at[i].y) / 0.45 * (2.2 if name == "m_hoodie" else 0.8) - 0.02, 0.0, 0.9)
+	fact.hang = {"skirt": skirt, "cords": strings > 0, "free": 0.055 if skirt else 0.05 if row[1] > 0.0 else 0.0}
+	return out
 
 
 static func _bones() -> Dictionary:
@@ -215,6 +292,12 @@ static func expect(shapes: Array, pictures: Array) -> void:
 		if not _meshes.has(name) and not _early.has(name + ".cast"): _start(name + ".cast", _read.bind(name))
 	for name: String in pictures:
 		if not _pictures.has(name) and not _early.has(name): _start(name, _small.bind(name))
+
+
+## Whether all of these are read.
+static func there(shapes: Array, pictures: Array) -> bool:
+	var done := func(key: String) -> bool: return not _early.has(key) or WorkerThreadPool.is_task_completed(_early[key][0])
+	return shapes.all(func(name): return done.call(name + ".cast")) and pictures.all(done)
 
 
 static func _start(key: String, work: Callable) -> void:

@@ -24,6 +24,8 @@ and the jaw. Everybody has a build of their own, so their joints lie a little el
 | `game/place/people/life.gd` | Blinks, moves the eyes, shows a mood, and moves the mouth to the line that the figure `says` |
 | `game/place/people/words.gd` | Turns a line, Vietnamese or English, into timed shapes of a mouth. Pure, without a node |
 | `game/place/speech.gd` | Finds whoever says the line on the screen and gives it to them |
+| `game/place/people/swing.gd`, `swing.gdshaderinc` | Weights on springs that let hair and clothes hang, lag behind and come to rest. See "Hair and cloth that swing" |
+| `game/place/strangers.gd` | Gives the few people of the street who are near the eye a face, a mouth and feet that stand. See "People of the street" |
 | `game/place/people/skin.gdshader` | Skin, lips, pores and eyes |
 | `game/place/people/hair.gdshader`, `hair_far.gdshader` | Hair, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
 | `game/place/people/cloth.gdshader` | Clothes, shoes and hands, with one of thirteen weaves for each part, prints, seams and hems |
@@ -89,6 +91,41 @@ sh tools/mac.sh draw OUT tests/look_people.gd -- --public --ids linh --shots nea
 
 The inside of a mouth was blue because it mirrored the sky. `skin.gdshader` keeps the sky and most of the sun out of it. Where its lining has gaps, the inside of the head is drawn dark instead of the
 street behind it. [Here](pictures/people/mouths.jpg) it is by day and by night.
+
+## People of the street
+
+The town draws its walkers and guests as a crowd: hundreds at once from eight figures, without a mouth, eyes that look or feet that stand. That is right for far away. `strangers.gd` puts somebody of
+the wardrobe in the place of up to three of them (one with `finish.cheap`) who come nearer than 13 m, and gives them back to the crowd at 17 m.
+
+- **Clothes.** `CLOTHES` names the outfit whose cut is most like each of the eight figures, with their colours. Heads come from the residents, pupils and riders that already exist (`HEADS`), and nobody
+  meets their twin. Every fourth person who walks by is therefore somebody one has seen before.
+- **The change** happens farther away than 7 m, or outside the picture, or right after a cut of the camera. Whoever is not read from the disk yet stays in the crowd until they are.
+- **Who speaks.** `strangers.speaker(at)` gives whoever is near enough to be heard, for the `from` of `hud.bark`. They stop, turn to the player for 4.5 seconds, look at them and walk on. The owner of a
+  vehicle that the player takes stands beside it now and shouts, and then walks home. Guests who stand and talk take turns, and whoever serves at a stall calls out now and then.
+- **Who is knocked over** keeps the clothes that they had in the crowd, and joins it again when they are up.
+
+Whoever sits (at tables, on benches) and everybody beyond these three is still drawn by the crowd and has a closed mouth. `tests/look_strangers.gd` draws one corner both ways, and `tests/test_speech.gd` checks the rest.
+
+## Hair and cloth that swing
+
+No cloth is worked out thread by thread. `swing.gd` holds at most four weights on springs for each person: two for the hair, one under the other, one for what hangs from the hips and one for what hangs
+from the neck. After the pose is final, whoever made it (a clip, a gesture, a blow, a fall, a scooter), they are pulled by the ground and by the air that the person moves through. Their places go to
+the shaders as a few numbers, and every point follows by how far it hangs down. No pack had to be built again: `stock.gd` works out on loading which points are free (`HANGS`, `SKIRTS`).
+
+| What | How it goes |
+| --- | --- |
+| Long hair | Bends through both weights. It may go no nearer to the chest than where it was combed, so it slides over the back and never through it |
+| Skirt | Sways and turns after the hips, and is then pushed out of both thighs and of what is between them. On a lap it lies: beside a scooter's saddle too |
+| Hems of polos and shirts, open jackets, hoodies | Go outward only, by as much of them as is free of the body. The lowest edge stands a finger off the shorts |
+| Ties and strings of a hood | Swing off the chest when somebody bends or stops, and never into it |
+
+Nothing lifts a hem along the legs, neither a fall nor the wind of riding: the weight at the hips may only go sideways, and `tests/test_swing.gd` checks that. Whoever sits behind somebody gets less
+than half of the wind (`air`). Beyond 7 m every second picture is worked out, and beyond 14 m nothing hangs.
+
+```sh
+sh tools/mac.sh test tests/test_swing.gd
+sh tools/mac.sh draw OUT tests/look_swing.gd --fixed-fps 60 -- --ids linh --only walk,turn,run,sit,ride,blow,fall
+```
 
 ## Builds
 
@@ -272,7 +309,6 @@ twice the lines draws the finer levels twice as far away.
 
 - In the shade straight dark hair loses its single hairs and looks nearly black. The studio's lamps show more of them there.
 - The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
-- The hair hangs from head, neck and back and does not swing by itself. Linh's long hair lies a few centimetres off the back.
 - The greying bob of p054, a resident of the crowd, shows broader stripes of grey than in the studio, for one strip there stands for five hairs.
 - The menu's small drawing of `crop` shows a short cut, and Phong's own hair is longer.
 - Forehead and cheeks do not crease when a mood moves them. The public heads do that in `skin.gdshader`, whose lines are laid out for their own sheet.
@@ -312,13 +348,12 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 ## What is not good enough yet
 
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
-- Lines of the plain walkers of the town (owners of cars, passers-by) and voices on the radio move no mouth, because those people have none or are not there.
+- People of the crowd who sit, and voices on the radio, move no mouth.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
-- Cloth does not move by itself. Its folds are part of its shape and picture.
+- Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.
 - From less than about half a metre, the strips that hair is made of can be told apart. The side of `khanh` shows pale flecks where wide short strips catch the sun, and a few strands of
   `co_lan` and `trang` lie across the top of the ear.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
-- The skirt follows the legs and does not swing. When somebody sits astride, its front hem stands a few centimetres off the thigh.
 - The boys' polo follows the hips. In a high kick its hem goes up with the thigh and does not fold.
 - All twenty people pass `test_actor.gd` with their feet, on stairs and slopes too. What is still not perfect at other speeds than those of the test is written down in `docs/MOTION.md`.
 - Pictures are kept uncompressed on the graphics card, because an exported Godot cannot compress them.
