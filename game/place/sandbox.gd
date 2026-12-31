@@ -65,6 +65,7 @@ var _fallen: CharacterBody3D
 var _body
 var _down := 0.0
 var _wardrobe := Wardrobe.new()
+var _unread: Array = []
 var vista: Node3D
 # Whether the player has been in the town since the game was opened. Until then the title has its own view of it.
 var _been := false
@@ -87,7 +88,10 @@ func setup(place) -> void:
 	main = place
 	# People stand in the same shade of walls as the ground they stand on, and those who are met first are read while the town opens.
 	if main.parts.has("finish"): _wardrobe.lit = main.parts.finish.finish.still.bind
-	_wardrobe.expect(["player", "nam", "linh", "bql_guard"])
+	# The rest are read one a second beside the game, so that nobody's entrance ever waits for a file.
+	var first := ["player", "nam", "linh", "bql_guard"]
+	_wardrobe.expect(first)
+	_unread = _wardrobe.cast.keys().filter(func(id): return id not in first)
 	add_child(guards)
 	guards.setup(self)
 	guards.barked.connect(_guard_bark)
@@ -323,6 +327,7 @@ func position() -> Vector3:
 
 
 func tick(dt: float) -> void:
+	if _unread and floorf(now_s + dt) > floorf(now_s): _wardrobe.expect([_unread.pop_front()])
 	now_s += dt
 	if falling():
 		_down += dt

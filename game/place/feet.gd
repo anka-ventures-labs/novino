@@ -132,12 +132,15 @@ static func _scan(who: MeshInstance3D, on: Skeleton3D) -> Dictionary:
 		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 		@warning_ignore("integer_division")
 		var each := bones.size() / places.size()
+		# The clothes of the public cast say what is shoe and sole (tools/people/dress.py). A trouser hem that hangs behind the heel is neither.
+		var parts: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if who.has_meta("garment") and arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 		var binds := {}
 		for i in who.skin.get_bind_count():
 			var bone := who.skin.get_bind_bone(i)
 			if bone < 0: bone = on.find_bone(who.skin.get_bind_name(i))
 			if bone >= 0 and on.get_bone_name(bone) in ["LeftFoot", "LeftToes"]: binds[i] = on.get_bone_global_rest(bone) * who.skin.get_bind_pose(i)
 		for v in places.size():
+			if parts and roundi(parts[v].b * 10.0) not in [2, 7]: continue
 			for k in range(v * each, v * each + each):
 				if weights[k] < 0.5 or not binds.has(bones[k]): continue
 				var at: Vector3 = binds[bones[k]] * places[v]
@@ -472,6 +475,8 @@ func _stand(leg: Leg, other: Leg, dt: float, goal: Vector3, turned: Basis, low: 
 		leg.from_turn = _yaw(turned) + leg.turn
 		leg.left_ground = leg.ground
 		leg.shift = 0.0
+		# After a sudden stop the foot is so far behind that the leg pulls it along. Its toes are off the ground at once.
+		leg.lifts = 0.02 * smoothstep(0.5, 0.62, off)
 
 
 func _set_down(leg: Leg, goal: Vector3, turned: Basis) -> void:
@@ -546,7 +551,7 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 			var swing := maxf(0.0, carries(row, phase))
 			var lifts := free - least
 			free = least + maxf(lifts, (0.020 if absf(ball - heel) < EDGE else 0.036) * smoothstep(0.0, 0.12, swing)) * (1.0 - smoothstep(0.74, 1.0, swing))
-			free = maxf(free, before + AIR - (tip_at.y - ankle.y) + 0.014 * smoothstep(0.08, 0.2, swing) * (1.0 - smoothstep(0.7, 0.85, swing)))
+			free = maxf(free, before + AIR - (tip_at.y - ankle.y) + 0.014 * smoothstep(-0.01, 0.07, swing) * (1.0 - smoothstep(0.7, 0.85, swing)))
 		# The toes clear an edge before they come to it.
 		var ahead := ((foot * Vector3.BACK) * Vector3(1, 0, 1)).normalized()
 		for d: float in [0.0, 0.03, 0.07, 0.13]:

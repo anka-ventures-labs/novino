@@ -16,7 +16,7 @@ LOCK = ROOT / "ocp1.lock.json"
 REPO = "https://github.com/minhnkn22/wanderlust"
 REF = "origin/feat/ocean-park"
 PREFIX = "hanoi/"
-SEEDS = {".gitignore", "engine.py", "try.json", "tools/try.sh", "tools/all.sh",
+SEEDS = {".gitignore", "engine.py", "CREDITS.md", "try.json", "tools/try.sh", "tools/all.sh",
          "game/place/driving.gd", "game/place/life.gd",
          # Novino's own light, ground, words and key list since 2026-12-31. A later Hanoi never overwrites them.
          "game/place/finish.gd", "game/place/furniture.gd", "game/place/ground.gd", "game/place/hud.gd",
@@ -146,7 +146,7 @@ def update(repo, revision):
                 continue
         if not old or record != old["files"][name]:
             writes.add(name)
-    require(files and "CREDITS.md" in files, "incomplete Hanoi archive")
+    require(files and "CREDITS.md" in entries, "incomplete Hanoi archive")
     if not old:
         require(entries["engine.py"][0] == entries["atum/tools/play/engine.py"][0], "Atum tool mismatch")
         tracked = {n: entries[n][1]["sha256"] for n in writes if n.startswith(("atum/", "game/addons/"))}

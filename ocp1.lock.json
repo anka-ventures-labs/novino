@@ -5,11 +5,6 @@
     "lock_sha256": "8711a60b9a3d4b34146fcb6ea59dda86cb9443431f8d1c8cdcf781fa62f84074"
   },
   "files": {
-    "CREDITS.md": {
-      "mode": "100644",
-      "sha256": "a624755a0db9a47cdbc92f6eaca3c29367b252df918a0ecdd3d28b3ffbda3458",
-      "source": "hanoi/CREDITS.md"
-    },
     "game/assets/bikes/stand_scooter/far.glb.bin": {
       "mode": "100644",
       "sha256": "dd7751cf64407c174f75fe5ff1039e14971b75b4c0f721d11a0f08de90685687",
@@ -785,6 +780,11 @@
       "mode": "100644",
       "sha256": "885bbeee39f2bf2c2dc35fd92b88d197ab4e2359200d52d8923ced16d2bbe8a9",
       "source": "hanoi/.gitignore"
+    },
+    "CREDITS.md": {
+      "mode": "100644",
+      "sha256": "a624755a0db9a47cdbc92f6eaca3c29367b252df918a0ecdd3d28b3ffbda3458",
+      "source": "hanoi/CREDITS.md"
     },
     "engine.py": {
       "mode": "100644",

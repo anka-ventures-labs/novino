@@ -321,6 +321,8 @@ func _change(who: Figure) -> void:
 		who.paints[0].set_shader_parameter("picture", Stock.picture(garment))
 		who.paints[0].set_shader_parameter("relief", Stock.picture(garment + "_relief"))
 	who.paints[0].set_shader_parameter("tie", Color(cut.tie) if cut.has("tie") else colours(who.outfit).trim)
+	# Neon's "Vinschool Uniform (Untucked)" is how the player wears it.
+	who.paints[0].set_shader_parameter("untucked", float(who.id == "player" and who.outfit == "uniform"))
 	for i in 3: who.paints[0].set_shader_parameter(["stuff_top", "stuff_legs", "stuff_shoes"][i], cut.stuffs[i])
 	var hair := "%s_hair_%s" % [who.face, who.hair]
 	if not Stock.has(hair): hair = who.face + "_hair"

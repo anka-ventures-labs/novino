@@ -33,7 +33,10 @@ func _init(of: Skeleton3D) -> void:
 			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 			@warning_ignore("integer_division")
 			var each := bones.size() / places.size()
+			# In the clothes of the public cast a trouser hem hangs as low as a sole. It may brush the ground, a shoe may not.
+			var parts: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if who.has_meta("garment") else PackedColorArray()
 			for v in places.size():
+				if parts and roundi(parts[v].b * 10.0) not in [2, 7]: continue
 				var best := v * each
 				for k in range(v * each, v * each + each): if weights[k] > weights[best]: best = k
 				var bone := who.skin.get_bind_bone(bones[best])

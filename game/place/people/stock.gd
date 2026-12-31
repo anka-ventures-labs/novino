@@ -117,7 +117,8 @@ static func _read(name: String) -> Array:
 
 
 static func _bones() -> Dictionary:
-	return _rigs if _rigs else JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "rig.json.bin"))
+	if not _rigs and FileAccess.file_exists(FOLDER + "rig.json.bin"): _rigs = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "rig.json.bin"))
+	return _rigs
 
 
 ## A material of its own for one person. Pictures are given by name.
@@ -137,7 +138,7 @@ static func picture(name: String) -> Texture2D:
 
 ## Reads shapes and pictures beside the game, for people who will be needed soon. Whoever is dressed before it is done waits for the rest of it.
 static func expect(shapes: Array, pictures: Array) -> void:
-	_rigs = _bones()
+	if _bones().is_empty(): return
 	for name: String in shapes:
 		if not _meshes.has(name) and not _early.has(name + ".cast"): _start(name + ".cast", _read.bind(name))
 	for name: String in pictures:
