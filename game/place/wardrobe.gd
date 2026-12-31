@@ -59,7 +59,8 @@ const CUTS := {
 
 ## People who come in numbers lend each other their heads, so that two of a kind who stand together are not twins. The named cast is never lent.
 const ALIKE := {"bql_guard": ["bql_guard", "varsity_jock"], "varsity_jock": ["varsity_jock", "haiau_rider", "vinuni_bro"], "haiau_rider": ["haiau_rider", "varsity_jock", "vinuni_bro"],
-	"vinuni_bro": ["vinuni_bro", "villa_prefect", "haiau_rider"], "villa_prefect": ["villa_prefect", "vinuni_bro"], "student": ["student", "vinuni_bro"], "adult_resident": ["adult_resident"]}
+	"vinuni_bro": ["vinuni_bro", "villa_prefect", "haiau_rider"], "villa_prefect": ["villa_prefect", "vinuni_bro"], "student": ["student", "vinuni_bro"], "adult_resident": ["adult_resident"],
+	"street_f6": ["adult_resident"], "street_f7": ["student"], "street_m6": ["vinuni_bro"], "street_m7": ["villa_prefect"]}
 
 ## Hair is blended up to this many metres away, and cut out beyond.
 const SOFT_HAIR := 4.5
@@ -211,9 +212,13 @@ func _init(library := OS.get_environment("ATUM_HUMANS")) -> void:
 		humans = load(PEOPLE).new(library.path_join("library"))
 
 
-## Null only for an id that the cast does not know. `nth` tells people of one role apart.
+## The cast, and the people of the street, who have a head of their own and no more.
+func knows(id: String) -> bool: return cast.has(id) or stocked and Stock.has(ALIKE.get(id, [id])[0])
+
+
+## Null only for an id that nobody knows. `nth` tells people of one role apart.
 func dress(id: String, config := {}, nth := 0) -> Figure:
-	if not cast.has(id):
+	if not knows(id):
 		push_error("Nobody in the cast is called " + id)
 		return null
 	var out := _human(id)
@@ -263,16 +268,25 @@ func expect(ids: Array) -> void:
 
 ## Whether dress() would find all of this somebody read already. If not, it is read from now on beside the game.
 func ready(id: String, outfit: String, nth := 0) -> bool:
+	var files := _files(id, outfit, nth)
+	if not files: return false
+	Stock.expect(files[0], files[1])
+	return Stock.there(files[0], files[1])
+
+
+## The same, and all of it with the renderer too, so that dress() has next to nothing to do. Every call hands over one thing.
+func laid_out(id: String, outfit: String, nth := 0) -> bool:
+	return ready(id, outfit, nth) and Stock.hand_over.callv(_files(id, outfit, nth))
+
+
+func _files(id: String, outfit: String, nth: int) -> Array:
 	var heads: Array = ALIKE.get(id, [id])
 	var face: String = heads[nth % heads.size()]
-	if not stocked or not Stock.has(face): return false
+	if not stocked or not Stock.has(face): return []
 	var garment: String = CUTS[outfit][Stock.facts(face).sex]
 	var shape: String = studio.fitting(id, face, nth, heads) if studio else ""
 	if not shape: shape = face
-	var shapes := [shape, shape + "_brow", shape + "_hair", garment]
-	var pictures := [Stock.portrait(shape), Stock.portrait(shape) + "_relief", garment, garment + "_relief"]
-	Stock.expect(shapes, pictures)
-	return Stock.there(shapes, pictures)
+	return [[shape, shape + "_brow", shape + "_hair", garment], [Stock.portrait(shape), Stock.portrait(shape) + "_relief", garment, garment + "_relief"]]
 
 
 ## Other clothes and hair on somebody who may be in the middle of something. Unknown words are left as they were.
@@ -313,7 +327,7 @@ static func colours(outfit: String) -> Dictionary:
 # --- where they come from
 
 func _human(id: String) -> Figure:
-	var alias = cast[id].get("atum_humans_id")
+	var alias = cast.get(id, {}).get("atum_humans_id")
 	if not humans or not alias is String or not humans.offers(alias): return null
 	var person: Node3D = humans.person({"like": alias})
 	if not person: return null
@@ -417,7 +431,7 @@ func _change(who: Figure) -> void:
 
 
 func _public(id: String) -> Figure:
-	var kind: String = cast[id].get("walker", "m01")
+	var kind: String = cast.get(id, {}).get("walker", "m01")
 	var file := walkers.path_join(kind + ".glb.bin")
 	var key := file if FileAccess.file_exists(file) else "mannequin"
 	if not _prototypes.has(key):

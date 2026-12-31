@@ -578,6 +578,12 @@ def loose(g, end=-0.20, part=0.012, wave=0.0, turns=2.0, bangs=0.0, room=0.012, 
     # No scalp in the parting.
     seam = lambda s: step(np.abs(s.p[:, 0] - part), 0.012, 0.003) * step(s.e, 0.5, 0.8)
     g.patch(60, seam, lambda s: np.stack([np.where(s.p[:, 0] > part, 1.0, -1.0), 0 * s.x, -0.6 + 0 * s.x], 1), 0.030, wide=0.014, kind=LOCK, rise=0.02, fall=0.10, room=0.001, steps=5, clump=0, inner=True, wander=0.05, under=0.35, cling=0.6)
+    # Nor behind the crown, where the locks go round the head to the left and to the right of it.
+    behind = lambda s: step(np.abs(s.p[:, 0] - part * 0.6), 0.036, 0.012) * step(s.z, 0.006, -0.022) * step(s.e, -0.10, 0.25)
+    straight = lambda s: np.stack([(part * 0.4 - s.x) * 2.0, -1.0 + 0.9 * step(s.e, 0.6, 1.2), -1.4 * step(s.e, 0.1, 0.9)], 1)
+    fall = min(0.16, 0.055 - end * 0.75)
+    g.patch(46, behind, straight, fall, wide=0.024, kind=LOCK, rise=0.05, fall=0.10, room=room * 0.6, steps=8, hold=0.35, clump=0, inner=True, wander=0.04, under=0.25, cling=0.35, body=True, sway=0.1)
+    g.patch(120, behind, straight, fall, wide=0.013, kind=LOCK, rise=0.10, fall=0.10, room=room, steps=9, hold=0.35, clump=0.30, wander=0.05, cling=0.30, body=True, sway=0.1)
     if bangs: airy(g, full=bangs)
 
 
@@ -655,11 +661,14 @@ def bowl(g):
     ends(g, way, 0.094, 260)
 
 
-MEN = {"nam": bowl, "khanh": parted, "duc": buzz, "tu": wolf, "long": slick, "chu_tam": elder, "chu_hung": elder, "bql_guard": crop, "varsity_jock": crew, "haiau_rider": tousled, "vinuni_bro": curtain, "villa_prefect": fringe}
+MEN = {"nam": bowl, "khanh": parted, "duc": buzz, "tu": wolf, "long": slick, "chu_tam": elder, "chu_hung": elder, "bql_guard": crop, "varsity_jock": crew, "haiau_rider": tousled, "vinuni_bro": curtain, "villa_prefect": fringe,
+       "street_m1": lambda g: parted(g, at=-0.028, long_=0.066, lift=0.010, gel=0.26), "street_m2": crew, "street_m3": elder, "street_m4": tousled, "street_m5": quiff}
 WOMEN = {"linh": ponytail, "my": lambda g: loose(g, end=-0.29, part=-0.020, wave=0.006, turns=2.2), "chi": lambda g: loose(g, end=-0.125, part=0.026, blunt=0.7, room=0.014), "trang": lambda g: ponytail(g, tie=(0.0, -0.025, -0.108), long_=0.24, bangs=0.0),
-         "student": lambda g: loose(g, end=-0.18, part=0.0, bangs=1.6, blunt=0.5), "co_lan": bun, "adult_resident": lambda g: loose(g, end=-0.120, part=-0.030, wave=0.007, turns=2.4, room=0.014, lift=0.004)}
+         "student": lambda g: loose(g, end=-0.18, part=0.0, bangs=1.6, blunt=0.5), "co_lan": bun, "adult_resident": lambda g: loose(g, end=-0.120, part=-0.030, wave=0.007, turns=2.4, room=0.014, lift=0.004),
+         "street_f1": lambda g: loose(g, end=-0.30, part=0.018, wave=0.003, turns=1.6), "street_f2": lambda g: ponytail(g, tie=(0.0, 0.010, -0.110), long_=0.27, bangs=0.6), "street_f3": lambda g: bun(g, tie=(0.0, 0.004, -0.116), size=0.034),
+         "street_f4": lambda g: loose(g, end=-0.105, part=0.0, bangs=1.8, blunt=0.9, room=0.014), "street_f5": lambda g: loose(g, end=-0.075, part=-0.022, wave=0.009, turns=3.2, room=0.017, lift=0.008)}
 # What long hair has to lie on.
-WEARS = {"linh": ["f_polo"], "my": ["f_summer"], "chi": ["f_jacket"], "trang": ["f_hoodie"], "student": ["f_polo"], "co_lan": ["f_blazer"], "adult_resident": ["f_tee"], "tu": ["m_jacket"]}
+WEARS = {"linh": ["f_polo"], "my": ["f_summer"], "chi": ["f_jacket"], "trang": ["f_hoodie"], "student": ["f_polo"], "co_lan": ["f_blazer"], "adult_resident": ["f_tee"], "tu": ["m_jacket"], **{f"street_f{k}": ["f_tee"] for k in range(1, 6)}}
 
 
 # --- lashes and brows

@@ -6,7 +6,7 @@
 #
 # OUT/p078.studio: "NVS1", the length of a header of JSON, the header, then one block that is packed with zstd.
 # OUT/p078.hair is written the same way and holds the hair as the studio puts it on: its strips at each of its three levels, the name of the shader that
-# bends them, and all that the shader is told. strands.py bends them. `--hair` writes nothing else.
+# bends them, and all that the shader is told. strands.py bends them. `--hair` writes nothing else, `--face` leaves it out.
 extends SceneTree
 const WANTED := ["Head", "Pinna_L", "Pinna_R", "Sclera_L", "Sclera_R", "Iris_L", "Iris_R", "Brow_L", "Brow_R", "Cilia_L", "Cilia_R", "Lid upper_L", "Lid upper_R", "Lid lower_L", "Lid lower_R", "Tear duct_L", "Tear duct_R", "Vestibule", "Tongue", "Body"]
 const JAW := [0.0, 0.25, 0.5, 0.75, 1.0]
@@ -27,8 +27,8 @@ func work() -> void:
 	var args := OS.get_cmdline_user_args()
 	var people: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://people25.json"))
 	for who: String in args.slice(1):
-		if who == "--hair": continue
-		await _hair(args[0], who)
+		if who.begins_with("--"): continue
+		if not args.has("--face"): await _hair(args[0], who)
 		if args.has("--hair"): continue
 		blob = StreamPeerBuffer.new()
 		var spec: Dictionary = people[who]

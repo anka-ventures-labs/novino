@@ -3,6 +3,7 @@
 #
 #   sh tools/people/studio/bake.sh /Volumes/NovinoBuild/cast32 lead p078 ...     into /Volumes/NovinoBuild/cast32/dump
 #   sh tools/people/studio/bake.sh /Volumes/NovinoBuild/cast32 --hair lead ...   the hair alone
+#   sh tools/people/studio/bake.sh /Volumes/NovinoBuild/cast32 --face p015 ...   all but the hair, for whom the hair is there. That takes 100 MB less
 #   sh tools/people/studio/bake.sh --clean                                       removes the studio from the MacBook again
 #
 # Godot may not run on the Mac mini. The MacBook has little room, so it gets only the files that these people need, the results leave it at once, and it

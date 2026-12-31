@@ -100,6 +100,7 @@ func setup(place) -> void:
 	main = place
 	# People stand in the same shade of walls as the ground they stand on, and those who are met first are read while the town opens.
 	if main.parts.has("finish"): _wardrobe.lit = main.parts.finish.finish.still.bind
+	Wardrobe.Picture.own_hair = _wardrobe.studio != null and _wardrobe.studio.who("player") != ""
 	# The rest are read one a second beside the game, so that nobody's entrance ever waits for a file.
 	var first := ["player", "nam", "linh", "bql_guard"]
 	_wardrobe.expect(first)

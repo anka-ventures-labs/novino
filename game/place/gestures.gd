@@ -5,9 +5,10 @@ extends RefCounted
 ## A gesture is {"keys": [[seconds, pose], ...]} and may say
 ##   hold    [from, to]: it goes round between those two moments until it is let go. Equal ones hold one pose
 ##   lasts   seconds that it is held if nobody says how long
-##   to      what its places go with: "chest" (as they are), "head", "hips", "root" (the ground, for somebody else's hand or a table) or "knees"
+##   to      what its places go with: "chest" (as they are), "head", "hips", "root" (the ground, for somebody else's hand), "table" (the same as far as
+##           the table and the mouth above it) or "knees"
 ##   walk    it goes on while the actor walks
-##   seat    they sit: the hips go down to whatever is behind them
+##   seat    they sit: the hips go down to whatever is behind them, or to so many metres over the feet if it is a number
 ##   air     the feet hang
 ##
 ## A pose has, all of them optional and in metres and radians with +X to the left, +Y up and +Z ahead:
@@ -118,6 +119,24 @@ static func table() -> Dictionary:
 	var sits := {"R": v.call(-0.130, 0.578, 0.045), "L": v.call(0.130, 0.578, 0.045), "Rp": v.call(0.25, -1, 0.0), "Lp": v.call(-0.25, -1, 0.0), "Re": v.call(-1, -0.5, -0.4), "Le": v.call(1, -0.5, -0.4), "Rh": "relaxed", "Lh": "relaxed",
 		"hip": v.call(0, 0, -0.30), "lean": 0.42, "nod": -0.12, "lf": v.call(0.14, -1, 0.16), "rf": v.call(-0.13, -1, 0.10)}
 	t.sit_kerb = {"to": "knees", "seat": true, "hold": [0.9, 4.9], "lasts": 6.0, "keys": [[0.0, {}], [0.9, sits], [2.9, sits.merged({"lean": 0.38, "nod": -0.05}, true)], [4.9, sits], [5.7, {}]]}
+	# The people at the stalls sit as the crowd does: on a low stool or a chair, with the hands on the knees, over a bowl or in talk. Their round is the crowd's,
+	# see poses in its crowd.json. A second to sit down comes before it.
+	var rests := {"R": v.call(-0.125, 0.575, 0.030), "L": v.call(0.125, 0.575, 0.030), "Rp": v.call(0.25, -1, 0.0), "Lp": v.call(-0.25, -1, 0.0), "Re": v.call(-1, -0.5, -0.4), "Le": v.call(1, -0.5, -0.4), "Rh": "relaxed", "Lh": "relaxed"}
+	var stool := {"lean": 0.24, "lf": v.call(0.15, -1, 0.34), "rf": v.call(-0.15, -1, 0.34)}
+	var chair := {"lean": 0.07, "lf": v.call(0.12, -1, 0.42), "rf": v.call(-0.12, -1, 0.42)}
+	var round_ := func(seconds: float, shares: Array) -> Array: return [[0.0, {}]] + shares.map(func(row): return [1.0 + row[0] * seconds, row[1]]) + [[1.8 + seconds, {}]]
+	t.stool = {"to": "knees", "seat": 0.225, "hold": [1.0, 7.0], "keys": round_.call(6.0, [[0.0, stool.merged(rests)], [0.4, stool.merged(rests).merged({"nod": 0.05, "lean": 0.21}, true)], [1.0, stool.merged(rests)]])}
+	t.chair = {"to": "knees", "seat": 0.405, "hold": [1.0, 7.0], "keys": round_.call(6.0, [[0.0, chair.merged(rests)], [0.4, chair.merged(rests).merged({"nod": 0.05, "lean": 0.05}, true)], [1.0, chair.merged(rests)]])}
+	# One hand at the bowl, and the other goes to the mouth and back.
+	var eats := func(seconds: float, bowl: Dictionary, mouth: Dictionary) -> Array: return round_.call(seconds, [[0.0, bowl], [0.30, mouth], [0.42, mouth], [0.75, bowl], [1.0, bowl]])
+	var bowl: Dictionary = stool.merged({"L": v.call(0.105, 0.605, 0.38), "Lp": v.call(-0.75, 0.15, 0.35), "Le": v.call(0.8, -1, -0.2), "Lh": "wide", "R": v.call(-0.085, 0.675, 0.38), "Rp": v.call(0.80, -0.50, 0.1), "Ra": v.call(0.30, -0.25, 1.0), "Re": v.call(-0.7, -1, -0.1), "Rh": "pinch", "nod": 0.24, "lean": 0.31}, true)
+	t.stool_eat = {"to": "table", "seat": 0.225, "hold": [1.0, 5.6], "keys": eats.call(4.6, bowl, bowl.merged({"R": v.call(-0.125, 0.965, 0.36), "Rp": v.call(0.75, -0.15, -0.60), "Ra": v.call(0.60, 0.35, 0.55), "nod": 0.12, "lean": 0.33}, true))}
+	# A glass on the table of a café, and a sip from it.
+	var glass: Dictionary = chair.merged({"L": v.call(0.13, 0.800, 0.36), "Lp": v.call(-0.15, -1, 0.05), "Le": v.call(1, -0.7, -0.2), "Lh": "relaxed", "R": v.call(-0.12, 0.835, 0.38), "Rp": v.call(1, 0.0, 0.15), "Rt": v.call(0.0, 1, 0.0), "Re": v.call(-0.8, -1, -0.1), "Rh": "wide", "nod": 0.12, "lean": 0.13}, true)
+	t.chair_eat = {"to": "table", "seat": 0.405, "hold": [1.0, 5.9], "keys": eats.call(4.9, glass, glass.merged({"R": v.call(-0.055, 1.185, 0.275), "Rp": v.call(0.80, 0.15, -0.55), "Rt": v.call(0.35, 0.80, -0.45), "nod": -0.04, "lean": 0.09}, true))}
+	var says := func(turn: float, much: Dictionary) -> Dictionary: return stool.merged(rests).merged({"turn": turn}).merged(much, true)
+	t.stool_talk = {"to": "knees", "seat": 0.225, "hold": [1.0, 6.2], "keys": round_.call(5.2, [[0.0, says.call(0.28, {})], [0.25, says.call(0.45, {"R": v.call(-0.21, 0.80, 0.13), "Rp": v.call(0.6, 0.75, 0.0), "Rh": "open", "nod": -0.04})],
+		[0.45, says.call(0.35, {"R": v.call(-0.16, 0.73, 0.17), "Rp": v.call(0.55, 0.80, 0.0), "Rh": "open", "nod": 0.05})], [0.7, says.call(-0.17, {})], [1.0, says.call(0.28, {})]])}
 	t.lean = {"hold": [0.8, 4.8], "lasts": 5.0, "keys": [[0.0, {}], [0.8, crossed.merged({"hip": v.call(0, -0.035, -0.06), "lean": -0.15, "nod": 0.10, "lf": v.call(0.10, -1, 0.20), "rf": v.call(-0.13, -1, 0.10)}, true)],
 		[2.8, crossed.merged({"hip": v.call(0, -0.035, -0.06), "lean": -0.14, "nod": 0.05, "lf": v.call(0.10, -1, 0.20), "rf": v.call(-0.13, -1, 0.10)}, true)], [4.8, crossed.merged({"hip": v.call(0, -0.035, -0.06), "lean": -0.15, "nod": 0.10, "lf": v.call(0.10, -1, 0.20), "rf": v.call(-0.13, -1, 0.10)}, true)], [5.4, {}]]}
 	var waves := func(x: float, tip: float) -> Dictionary: return {"R": v.call(-0.34 + x, 1.70 - absf(x) * 0.15, 0.17), "Rp": v.call(0.1, 0.05, 1), "Ra": v.call(tip, 1, 0.05), "Re": v.call(-0.75, -1, -0.05), "Rh": "open", "sh": 0.03, "tilt": 0.04}

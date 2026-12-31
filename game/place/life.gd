@@ -304,6 +304,11 @@ func _seated(dt: float, eye: Vector3) -> Array:
 			var dice := absi(hash(i * 7919))
 			if at.distance_to(eye) > 70.0 or late and dice % 5 or _filmed(at): continue
 			var who := dice / 1000 % crowd.people.size()
+			# Nobody shares a table with their twin.
+			for k in crowd.people.size():
+				if not _guests.any(func(one): return one.who == (who + k) % crowd.people.size() and one.at.origin.distance_to(at) < 5.0):
+					who = (who + k) % crowd.people.size()
+					break
 			if not crowd.people[who].clips.has(row[0]): continue
 			_guests.append({"id": -1 - i, "who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": row[0], "phase": dice % 101 / 101.0, "helmet": false, "tint": strollers.tints[dice / 7 % strollers.tints.size()]})
 	for one in _guests: one.phase = fmod(one.phase + dt / maxf(crowd.people[one.who].clips[one.clip].seconds, 0.1), 1.0)

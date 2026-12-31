@@ -67,13 +67,17 @@ func run() -> void:
 		var rides := tip(swing) - rest
 		now.call(0.0, 0.0, 2.5)
 		var after := tip(swing) - rest
+		var ends: Vector3 = swing._tip
+		now.call(0.0, 0.0, 0.5)
+		var moves: float = swing._tip.distance_to(ends)
 		now.call(0.0, 5.0, 0.6)
-		print("%s hangs %.2f m, back when setting off %.3f, running %.3f, at 9 m/s %.3f, after stopping %.3f and left over %.3f. Hem %.3f, lifted %.4f, twist %.2f" % [id, swing._hangs, sets_off, runs.z, rides.z, stops, after.length(), worst.hem, worst.lift, worst.twist])
+		print("%s hangs %.2f m, back when setting off %.3f, running %.3f, at 9 m/s %.3f, after stopping %.3f and left over %.3f and moving %.3f in half a second. Hem %.3f, lifted %.4f, twist %.2f" % [id, swing._hangs, sets_off, runs.z, rides.z, stops, after.length(), moves, worst.hem, worst.lift, worst.twist])
 		if swing._hangs:
 			check(sets_off < -0.01, id + ": hair stays behind when somebody sets off")
 			check(runs.z < -0.005, id + ": hair trails in a run")
 			check(rides.z < -0.25 * swing._hangs, id + ": and more on a scooter")
-			check(after.length() < 0.012, id + ": and comes to rest")
+			# Where it rests depends a little on how somebody stands: their head and back move while they breathe.
+			check(after.length() < 0.025 and moves < 0.012, id + ": and comes to rest")
 		if swing._hem:
 			check(worst.hem < 0.056 and worst.lift < 0.001, id + ": a hem goes neither far nor up")
 			check(worst.twist > 0.02 or swing._hem == 0.0, id + ": a hem turns after the hips")

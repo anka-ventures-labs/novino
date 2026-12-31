@@ -29,11 +29,11 @@ Positions of story places are `data/novino/anchors.json`, `[x, z]` in metres. No
     who.look(at_or_null)
     who.talking = true
 
-Beyond that, for whoever needs it: `rest()` ends a gesture gently, `doing()` names the one that is shown, `reset()` after a jump in place, `palm("right")` is where the palm is, `air = true` while somebody jumps or hangs, `seat` is the height of what they sit on. A held thing has its handle at its origin along +Y, towards the thumb, and +Z out of the palm; `set_meta("fingers", "phone")` chooses another grip than round a bar (`Wrists.SHAPES`). `docs/MOTION.md` says how it works.
+Beyond that, for whoever needs it: `rest()` ends a gesture gently, `doing()` names the one that is shown, `reset()` after a jump in place, `palm("right")` is where the palm is, `air = true` while somebody jumps or hangs, `seat` is the height of what they sit on. `sits("chair", 0.3)` puts somebody on a seat at once, 0.3 through the gesture, and `goes_on(velocity, 0.3)` lets them walk on from that share of a step: both are for whoever takes the place of somebody who did so already. `shod()` measures their shoes ahead of time. A held thing has its handle at its origin along +Y, towards the thumb, and +Z out of the palm; `set_meta("fingers", "phone")` chooses another grip than round a bar (`Wrists.SHAPES`). `docs/MOTION.md` says how it works.
 
 The player on foot is `main.parts.shoulder`. Set its `away = true` while something else shows the player's body, such as a street fight, and `false` afterwards.
 
-Gestures the script needs: `talk_a`, `talk_b`, `talk_c`, `nod`, `shake_head`, `shrug`, `point`, `arms_crossed`, `hands_up`, `laugh`, `slump`, `fist_bump`, `handshake`, `toss`, `catch`, `hold_phone`, `phone_call`, `hold_slip`, `give`, `take`, `blow_candle`, `wipe_board`, `whistle`, `megaphone`, `wrap_hands`, `stamp`, `photo`, `rip`, `pluck_glasses`, `sit_kerb`, `lean`, `wave`, `strum`, `raise_bat`, `serve`, `pull_up`.
+Gestures the script needs: `talk_a`, `talk_b`, `talk_c`, `nod`, `shake_head`, `shrug`, `point`, `arms_crossed`, `hands_up`, `laugh`, `slump`, `fist_bump`, `handshake`, `toss`, `catch`, `hold_phone`, `phone_call`, `hold_slip`, `give`, `take`, `blow_candle`, `wipe_board`, `whistle`, `megaphone`, `wrap_hands`, `stamp`, `photo`, `rip`, `pluck_glasses`, `sit_kerb`, `lean`, `wave`, `strum`, `raise_bat`, `serve`, `pull_up`. For tables in the street: `stool`, `stool_eat`, `stool_talk` (seat at 22.5 cm), `chair`, `chair_eat` (40.5 cm).
 
 ## Guards, `game/place/guards.gd` (guards lane)
 
