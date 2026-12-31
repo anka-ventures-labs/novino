@@ -89,7 +89,7 @@ func _ready() -> void:
 	if not capturing and (args.has("--play") or get_tree().current_scene == self) and Sandbox.available():
 		sandbox = Sandbox.new()
 		saves = "user://novino"
-	rig = Rig.new()
+	rig = preload("res://place/rig.gd").new()
 	drops = Rain.new()
 	town = Town.new()
 	camera = Camera3D.new()
@@ -191,8 +191,13 @@ func lines() -> void:
 	if most <= 0.0 or OS.get_cmdline_user_args().has("--every-line"): return
 	# Seen in a browser elsewhere, the place is drawn into a view that has a size of its own, and not into this window.
 	if get_viewport() != get_window(): return
-	get_window().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-	get_window().scaling_3d_scale = clampf(most / maxf(get_window().size.y, 1.0), 0.5, 1.0)
+	# On a dense screen Panel_.fit() may already draw fewer lines than that. A level for weaker hardware must never draw more than the full one.
+	var window := get_window()
+	if not window.has_meta("panel"): window.set_meta("panel", {"mode": window.scaling_3d_mode, "scale": window.scaling_3d_scale})
+	var panel: Dictionary = window.get_meta("panel")
+	var share := clampf(most / maxf(window.size.y, 1.0), 0.5, 1.0)
+	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if share < panel.scale else panel.mode
+	window.scaling_3d_scale = minf(share, panel.scale)
 
 
 func air() -> Dictionary:
@@ -218,13 +223,12 @@ func light() -> void:
 	rig.cover = clampf(maxf(rain * 2.0, grey), 0.0, 1.0)
 	rig.toward = -camera.global_basis.z
 	# Under a closed sky by day nothing is brighter than the sky, so white may lie lower and there is a little more light: walls and road come up, the dark stays. In the sun, from the last light on and by night all is as usual.
-	var usual: float = rig.profile.tonemap_white
 	var how: Dictionary = parts.finish.finish.how if parts.has("finish") else {}
 	var sky: Dictionary = how.get("sky", {})
 	var by_day := smoothstep(0.1, 0.35, rig.sun_direction.y)
 	if sky.has("closed_gain"): rig.profile.overcast_gain = float(sky.overcast) * lerpf(1.0, float(sky.closed_gain), by_day)
+	rig.closed_white = float(sky.get("closed_white", 0.0))
 	rig.update_light()
-	rig.environment.tonemap_agx_white = exp(lerpf(log(usual), log(float(sky.get("closed_white", usual))), rig.cover * by_day))
 	rig.update_sky()
 	for part in parts.values():
 		if part.has_method("lit"): part.lit(rig.sun_direction.y)

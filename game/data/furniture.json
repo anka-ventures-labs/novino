@@ -331,11 +331,13 @@
   "lamp_scroll": 225
  },
  "night": {
-  "tone": "ffcf8c",
+  "tone": "ffd9a8",
   "pool": 0.85,
   "energy": 26.0,
   "head": 520.0,
-  "spill": 3.2,
+  "spill": 2.6,
+  "halo": 0.011,
+  "dark_stop": 1.8,
   "from": "strength set beside lightaz.com's night pictures, which are long exposures: brighter than an eye would see it"
  }
 }

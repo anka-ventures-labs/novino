@@ -9,6 +9,7 @@ const Grove := preload("res://addons/anka_world/planting/grove.gd")
 const Courts := preload("res://addons/anka_world/roadside/courts.gd")
 const Lamps := preload("res://addons/anka_world/roadside/lamps.gd")
 const Foot := preload("res://addons/anka_world/lighting/foot.gd")
+const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const DATA := "res://data/ground/"
 ## What takes the sky from the ground at its foot and is round enough, or thin enough, to pass for a post.
 const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_scroll", "lamp_park", "post", "signal", "bollard", "cable_pole", "bin", "planter", "hut", "parasol"]
@@ -23,9 +24,16 @@ var lamps := Lamps.new()
 var foot := Foot.new()
 var _signals: Array = []
 var _clock := 0.0
+var _main: Node
+var _halo := ShaderMaterial.new()
+var _halos: Array[Node3D] = []
+## Lamp heads by blocks of 50 m, to count those near the eye.
+var _near := {}
+var _stood := Vector3.INF
 
 
 func setup(main) -> void:
+	_main = main
 	book = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture.json"))
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA + "set.json"))
 	ware.shader = preload("res://addons/anka_world/roadside/ware.gdshader")
@@ -68,6 +76,7 @@ func setup(main) -> void:
 		for row in plan.set.get(kind, []):
 			for arm in int(style.get("arms", 1)): lit_.append([pose(row) * Kit.lamp_at(style, arm), style.height])
 	lamps.setup(lit_, book.get("night", {}))
+	halos(lit_, book.night)
 	var walls: Array = main.parts.finish.fronts.materials() if main.parts.has("finish") else []
 	var leaves: Array = main.parts.finish.finish.grove.materials() if main.parts.has("finish") else []
 	lamps.reach([ware] + walls + leaves + ([main.parts.ground.beach] if main.parts.has("ground") else []))
@@ -157,6 +166,36 @@ func signal_lights() -> void:
 	spread(mesh, poses, look, 400.0, "signal lights", false, tones)
 
 
+## A glow in the damp air round each lamp, one draw for each 250 m of town.
+func halos(heads: Array, how: Dictionary) -> void:
+	_halo.shader = preload("halo.gdshader")
+	_halo.set_shader_parameter("tone", Color(how.tone))
+	for row in heads:
+		var block := Vector2i((Vector2(row[0].x, row[0].z) / 50.0).floor())
+		if not _near.has(block): _near[block] = PackedVector3Array()
+		_near[block].append(row[0])
+	var blocks := {}
+	for row in heads:
+		var key := Vector2i((Vector2(row[0].x, row[0].z) / 250.0).floor())
+		if not blocks.has(key): blocks[key] = []
+		blocks[key].append(row[0])
+	for key in blocks:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = QuadMesh.new()
+		many.instance_count = blocks[key].size()
+		for i in blocks[key].size(): many.set_instance_transform(i, Transform3D(Basis(), blocks[key][i]))
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		node.material_override = _halo
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.extra_cull_margin = 8.0
+		node.visibility_range_end = 900.0
+		node.layers = Surroundings.SMALL
+		add_child(node)
+		_halos.append(node)
+
+
 func cables(plan: Dictionary) -> void:
 	var spans := []
 	for s in plan.cables:
@@ -179,6 +218,23 @@ func lit(sun: float) -> void:
 	ware.set_shader_parameter("lit", 6.0 * night)
 	plates.set_shader_parameter("glow", 0.04 * night)
 	lamps.night = night
+	_halo.set_shader_parameter("night", night * float(book.night.halo))
+	_halo.set_shader_parameter("damp", 1.0 + 1.4 * _main.rain)
+	for node in _halos: node.visible = night > 0.02
+	opened()
+
+
+## Where few lamps stand near, the camera opens, as a telephone does on a dark beach. Slowly, but at once when a scene cuts to another place.
+func opened() -> void:
+	var eye: Vector3 = _main.camera.get_viewport().get_camera_3d().global_position
+	var here := Vector2i((Vector2(eye.x, eye.z) / 50.0).floor())
+	var light := 0.0
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			for head in _near.get(here + Vector2i(x, z), PackedVector3Array()): light += smoothstep(50.0, 15.0, head.distance_to(eye))
+	var to := lerpf(float(book.night.dark_stop), 1.0, clampf(light / 6.0, 0.0, 1.0))
+	_main.rig.opens = to if eye.distance_to(_stood) > 30.0 else move_toward(_main.rig.opens, to, 0.04)
+	_stood = eye
 
 
 func step(_dt: float, eye: Vector3) -> void:
