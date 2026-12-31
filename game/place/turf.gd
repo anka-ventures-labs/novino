@@ -151,6 +151,24 @@ const CLOSE := [["	float smaller = max(ANKA_SMALLER(map, UV), 0.0);", """	float 
 	// A leaf whose upper side looks away from the eye shows its dull underside. Reckoned as if seen along it, it was as white as the sky.
 	float front = mix(1.0, smoothstep(0.05, 0.5, dot(NORMAL, VIEW)), close);"""],
 	["SPECULAR = shine * ", "SPECULAR = shine * (1.0 + 0.7 * close) * front * "], ["* open * open *", "* open * mix(open, 1.0, 0.25 * close) *"]]
+## A hedge is a box of leaves with twigs on it. Where no twig covered it, the box had a ruled edge, and its upper side mirrored the sky like glass. Now shears have left it a little
+## uneven, the sky lies on its leaves and not on the box, and where the box is seen along its side, the dark between the leaves is a gap one looks through.
+const HEDGES := [["varying vec3 at;", """varying vec3 at;
+// Set by hedges() below.
+uniform bool hedge = false;
+// 1 on the box itself, 0 on twigs and on every other plant.
+varying flat float box;"""],
+	["	VERTEX = anka_bend(VERTEX,", """	box = hedge && COLOR.r + COLOR.a < 0.004 ? 1.0 : 0.0;
+	if (hedge) {
+		vec2 g = VERTEX.xz + anka_origin;
+		VERTEX += vec3(sin(g.x * 2.9 - g.y * 3.7), sin(g.x * 4.1 + g.y * 2.7 + 1.0) + 0.6 * sin(g.x * 1.3 - g.y * 1.7), sin(g.x * 3.1 + g.y * 4.3 + 2.0)) * vec3(0.02, 0.028, 0.02) * smoothstep(0.5, 0.9, COLOR.b);
+	}
+	VERTEX = anka_bend(VERTEX,"""],
+	["	float open = clamp(sky, 0.0, 1.0);", "	float open = clamp(sky, 0.0, 1.0);\n	if (box > 0.5) open = min(open, 0.7);"],
+	["	ALBEDO = colour;\n	// A smaller copy", """	ALBEDO = colour;
+	if (box > 0.5 && PROJECTION_MATRIX[3][3] < 0.5 && dot(leaf.rgb, vec3(0.3, 0.6, 0.1)) < 0.22 * smoothstep(0.45, 0.05, abs(dot(NORMAL, VIEW)))) discard;
+	// A smaller copy"""],
+	["	SPECULAR = shine", "	SPECULAR = shine * (1.0 - 0.8 * box)"]]
 ## Under a warm lamp all leaves were of one neon yellow. As with lawns.
 const NIGHT := [["	tint *= hue;", "	tint *= hue * mix(vec3(1.0), vec3(0.72, 0.86, 1.4), min(anka_lamp_tone.r, 1.0));"]]
 ## Blades of one lawn are not one green sheet: light at the tip, and each leans another way in the sun. With dark roots they lay on it as litter.
@@ -159,7 +177,9 @@ const BLADES := [["uniform float spacing = 0.14;", "uniform float spacing = 0.14
 	["vec3 green = colour * tips * got.rgb / max(mean, vec3(0.01));", "vec3 green = colour * tips * mix(vec3(1.0), got.rgb / max(mean, vec3(0.01)), 0.45) * mix(0.9, 1.4, sqrt(clamp(1.0 - fract(place.y * strip.y), 0.0, 1.0)));"],
 	["	NORMAL = normalize(vec3(blade.x * 0.5, 1.0, blade.z * 0.5));", "	NORMAL = normalize(vec3(blade.x * 0.3 + (k.x - 0.5) * 0.5, 1.0, blade.z * 0.3 + (k.y - 0.5) * 0.5));"],
 	["colour = mix(colour, colour * vec3(1.5, 1.2, 1.1), dry * dry * left);", "colour = mix(colour, colour * vec3(1.3, 1.2, 1.1), dry * dry * left);"],
-	["	AO = sees;", "	AO = mix(sees, 1.0, 0.4);"]]
+	["	AO = sees;", "	AO = mix(sees, 1.0, 0.4);"],
+	# The ground of a lawn hardly mirrors the sky. Blades that did were grey and blue on it wherever no sun fell.
+	["	ROUGHNESS = 0.9;", "	ROUGHNESS = 0.9;\n	SPECULAR = 0.25;"]]
 const LAWN := "res://addons/anka_world/planting/lawn.gdshaderinc"
 const LEAVES := ["res://addons/anka_world/planting/leaf.gdshader", "res://addons/anka_world/planting/far.gdshaderinc"]
 
@@ -185,6 +205,7 @@ func setup() -> void:
 	_change(_leaves[0], SUNLIT, "no sun comes through leaves")
 	_change(_leaves[1], SUNLIT_FAR, "no sun comes through leaves")
 	_change(_leaves[0], CLOSE, "leaves are cards from nearby")
+	_change(_leaves[0], HEDGES, "hedges are boxes")
 	for leaf in _leaves: _change(leaf, NIGHT, "leaves under a lamp are yellow")
 	_blades = load(LAWN)
 	_change(_blades, BLADES, "blades of grass are one flat green")
@@ -209,6 +230,13 @@ func lay(paving: Paving) -> void:
 	var map := ImageTexture.create_from_image(image)
 	for mat in paving.materials(): mat.set_shader_parameter("lawns", map)
 	night(paving.materials())
+
+
+## Hedges are plants whose body is drawn at any distance. Once everything is planted.
+func hedges(grove: Node3D) -> void:
+	for kind: Dictionary in grove._kinds.values():
+		if kind.variants[0].far >= 0: continue
+		for mat: ShaderMaterial in grove.materials(): if mat.get_shader_parameter("map") == kind.leaf: mat.set_shader_parameter("hedge", true)
 
 
 ## Materials that want to know how far the lamps are up: grass and its ground.

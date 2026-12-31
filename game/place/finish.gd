@@ -85,6 +85,7 @@ func mow() -> void:
 	tufts.setup(finish.lawn.material)
 	if finish.still: finish.still.bind(tufts.look)
 	turf.night([finish.lawn.material, tufts.look])
+	turf.hedges(finish.grove)
 
 
 ## Nothing grows on a playing field, whatever the map under it says.

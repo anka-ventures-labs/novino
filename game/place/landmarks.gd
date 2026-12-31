@@ -38,6 +38,7 @@ func setup(to: Node) -> void:
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
 		node.name = row.id
+		if row.make == "parasol": node.layers = Porch.ROOF
 		node.visibility_range_end = row.get("seen", 1500.0)
 		add_child(node)
 		made[row.id] = node
@@ -482,6 +483,11 @@ static func _scaled(list: Array, k: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p in list: out.append(Vector2(p[0], p[1]) * k)
 	return out
+
+
+## What the street throws back at a roof: no thing to see, only porch.gd's light.
+func facing(row: Dictionary, _s: Shapes, _light: Shapes) -> void:
+	porch.facing(Vector3(row.from[0], row.from[1], row.from[2]), Vector3(row.to[0], row.to[1], row.to[2]), row.reach, Color(row.light), row.throws)
 
 
 ## A round roof on one trunk that opens into ribs.

@@ -1,5 +1,5 @@
 {
- "about": "Cameras of picture pass seven: light under the canopy of the mall, lawns under lamps, and leaves at 2 to 6 m. `play` marks where frames are timed.",
+ "about": "Cameras of picture pass seven: light under the canopy of the mall, lawns under lamps, leaves at 2 to 6 m, and fences of thin bars. `play` marks where frames are timed.",
  "views": [
   {"id": "canopy-under", "at": [1206, 1.65, 103], "look": [1219, 2.8, 82], "hour": 21.5, "fov": 62, "play": true},
   {"id": "canopy-walk", "at": [1180.5, 1.65, 59.5], "look": [1208, 2.6, 73], "hour": 21.5, "fov": 62},
@@ -14,6 +14,10 @@
   {"id": "leaf-hedge", "at": [-642.2, 1.65, 41.6], "look": [-638.2, 0.7, 42.0], "hour": 8.5, "fov": 50},
   {"id": "leaf-palm", "at": [1186.4, 1.65, 78.2], "look": [1191.0, 5.6, 80.5], "hour": 9.0, "fov": 62},
   {"id": "leaf-palm-night", "at": [1186.4, 1.65, 78.2], "look": [1191.0, 5.6, 80.5], "hour": 20.5, "fov": 62},
-  {"id": "leaf-mantaly", "at": [-645.6, 1.65, 45.6], "look": [-648.99, 3.4, 48.25], "hour": 8.0, "fov": 62}
+  {"id": "leaf-mantaly", "at": [-645.6, 1.65, 45.6], "look": [-648.99, 3.4, 48.25], "hour": 8.0, "fov": 62},
+  {"id": "fence-garden", "at": [152.1, 1.65, 37.5], "look": [136.3, 1.5, 53.3], "hour": 9.0, "fov": 62, "play": true},
+  {"id": "fence-school", "at": [-510.5, 1.65, -2.1], "look": [-501.5, 1.6, -26.0], "hour": 9.0, "fov": 62},
+  {"id": "rain-day", "at": [780, 1.65, 246], "look": [820, 1.5, 252], "hour": 10.0, "fov": 58, "rain": 0.7},
+  {"id": "rain-night", "at": [780, 1.65, 246], "look": [820, 1.5, 252], "hour": 20.5, "fov": 58, "rain": 0.7}
  ]
 }

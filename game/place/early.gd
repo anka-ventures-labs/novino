@@ -1,0 +1,206 @@
+extends Node3D
+## Everything that the town can draw is drawn once unseen, while the title stands. The first picture with a new kind of thing in it has to wait until the graphics card has a program for it, and a
+## first night in a street needed some thirty of them: the whole street once more, because in the dark a picture is made in fewer passes than by day. The engine prepares most of these programs by
+## itself when a mesh gets its material, but not those.
+##
+## Of each shader and each layout of corners, one triangle without any size stands before a camera of its own, 128 points wide, high over the town, for as many pictures as there are ways of
+## drawing (WAYS). Nobody sees it. Whatever comes into the town later, such as the figures of strangers, takes its turn as soon as it is there.
+## Tests: tests/look_first.gd, and `--cold` there for the game without this.
+
+## Layer of the triangles. No other camera draws it.
+const LAYER := 1 << 22
+const AT := Vector3(0, 1400, 0)
+## With light thrown from the screen (Environment.ssil_enabled) as by day, or without as in a dry night. That one switch was 22 programs in one street. Mirrors out of the screen, shade in corners
+## and the moon were none: `--flip` in tests/look_first.gd. Each of them twice, for a thing that has moved is drawn in yet another way.
+const WAYS := [false, false, true, true]
+## How many kinds take their turn together: one more each time as long as the title's pictures come quickly, and one again as soon as one took longer than this many seconds. In the game only one.
+const SLOW := 0.06
+const MOST := 4
+## What the title does not have in its picture, but every street has as soon as one is in it: the glass of near cells, both strips of front, and people who sit. [what wears it, layout of its corners]
+const LATER := [["_clear", 0x80000e047], ["_shell", 0x800000017], ["_flat", 0x800000017], ["seated", 0x82000001f]]
+## The first pictures are those that somebody waits for.
+const AFTER := 3
+## Skinning and the order of the corners make no other program.
+const SAME := Mesh.ARRAY_FORMAT_BONES | Mesh.ARRAY_FORMAT_WEIGHTS | Mesh.ARRAY_FORMAT_INDEX | Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE
+## False, and nothing is prepared: to see what it is good for.
+var on := true
+var _main: Node
+var _new: Array = []           # instance ids of whatever has come into the tree
+var _known := {}
+var _due: Array = []           # [material, mesh]
+var _shown: Array[MeshInstance3D] = []
+var _way := 0
+var _many := 1
+var _late := 0.0
+var _count := 0
+var _view: SubViewport
+var _air := Environment.new()
+
+
+func setup(main: Node) -> void:
+	_main = main
+	process_mode = PROCESS_MODE_ALWAYS
+	if main.sandbox == null or DisplayServer.get_name() == "headless":
+		set_process(false)
+		return
+	for node in get_tree().root.find_children("*", "GeometryInstance3D", true, false): _new.append(node.get_instance_id())
+	get_tree().node_added.connect(_came)
+	for row in LATER:
+		var look = main.parts.finish.finish.fronts.get(row[0]) if main.parts.has("finish") else null
+		if row[0] == "seated":
+			look = ShaderMaterial.new()
+			look.shader = preload("res://addons/anka_world/people/seated.gdshader")
+		if look and look.shader: _add_kind(look, row[1], Mesh.PRIMITIVE_TRIANGLES, null, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+
+
+func _came(node: Node) -> void: if node is GeometryInstance3D: _new.append(node.get_instance_id())
+
+
+func _process(dt: float) -> void:
+	_count += 1
+	_late = maxf(_late, dt)
+	if not on or _count <= AFTER: return
+	if _way > 0:
+		_turn()
+		return
+	for one in _shown: one.queue_free()
+	_shown.clear()
+	_look()
+	if _due.is_empty():
+		# Not freed: what comes later needs it again. A view that is not drawn costs nothing.
+		if _view: _view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	if _view == null: _open()
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_many = 1 if _late > SLOW or _main.sandbox.started else mini(_many + 1, MOST)
+	_late = 0.0
+	for i in mini(_many, _due.size()):
+		var pair: Array = _due.pop_back()
+		var one := MeshInstance3D.new()
+		one.mesh = pair[1]
+		one.material_override = pair[0]
+		one.cast_shadow = pair[2]
+		one.layers = LAYER
+		one.custom_aabb = AABB(-Vector3.ONE * 0.2, Vector3.ONE * 0.4)
+		one.position = AT + Vector3(0.1 * i, 0, 0)
+		one.set_meta("early", true)
+		add_child(one)
+		_shown.append(one)
+	_turn()
+
+
+# The next way of drawing.
+func _turn() -> void:
+	_air.ssil_enabled = WAYS[_way]
+	if _way % 2: for one in _shown: one.position.y += 0.01
+	_way = (_way + 1) % WAYS.size()
+
+
+## What is new in the town, a few hundred things in a picture.
+func _look() -> void:
+	var some := _new.slice(0, 400)
+	_new = _new.slice(400)
+	for id in some:
+		var node := instance_from_id(id) as GeometryInstance3D
+		if node == null or not is_instance_valid(node) or node.is_queued_for_deletion() or node.has_meta("early"): continue
+		var mesh: Mesh = node.mesh if node is MeshInstance3D else node.multimesh.mesh if node is MultiMeshInstance3D and node.multimesh else null
+		if mesh == null: continue
+		for i in mesh.get_surface_count():
+			var worn: Material = node.material_override
+			if worn == null and node is MeshInstance3D: worn = node.get_surface_override_material(i)
+			if worn == null: worn = mesh.surface_get_material(i)
+			while worn:
+				_add(worn, mesh, i, node.cast_shadow)
+				worn = worn.next_pass
+			if node.material_overlay: _add(node.material_overlay, mesh, i, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+
+func _add(look: Material, mesh: Mesh, i: int, shade: int) -> void:
+	var layout: int = mesh.surface_get_format(i) & ~SAME if mesh is ArrayMesh else -1
+	var drawn: int = mesh.surface_get_primitive_type(i) if mesh is ArrayMesh else Mesh.PRIMITIVE_TRIANGLES
+	_add_kind(look, layout, drawn, null if mesh is ArrayMesh else mesh, shade)
+
+
+func _add_kind(look: Material, layout: int, drawn: int, mesh: Mesh, shade: int) -> void:
+	# A thing that throws a shadow is ready for one that throws none.
+	var throws := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if shade == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if shade == GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var kind := [_program(look), layout, drawn]
+	if _known.get(kind, -1) == throws or _known.get(kind, -1) == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and throws == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: return
+	_known[kind] = throws
+	_due.append([look, mesh if mesh else _dot(layout, drawn), throws])
+
+
+# Two materials that differ only in numbers share a program.
+static func _program(look: Material) -> Variant:
+	if look is ShaderMaterial: return look.shader
+	if look is BaseMaterial3D: return [look.transparency, look.cull_mode, look.shading_mode, look.depth_draw_mode, look.no_depth_test, look.blend_mode, look.billboard_mode, look.vertex_color_use_as_albedo,
+		look.emission_enabled, look.normal_enabled, look.ao_enabled, look.clearcoat_enabled, look.rim_enabled, look.backlight_enabled, look.detail_enabled, look.uv1_triplanar, look.specular_mode, look.diffuse_mode,
+		look.texture_filter, look.proximity_fade_enabled, look.distance_fade_mode, look.alpha_antialiasing_mode, look.orm_texture != null, look.heightmap_enabled, look.anisotropy_enabled, look.subsurf_scatter_enabled]
+	return look
+
+
+# One corner three times, with everything that corners of this layout have.
+static func _dot(layout: int, drawn: int) -> ArrayMesh:
+	var many: int = {Mesh.PRIMITIVE_POINTS: 1, Mesh.PRIMITIVE_LINES: 2, Mesh.PRIMITIVE_LINE_STRIP: 2}.get(drawn, 3)
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+	data[Mesh.ARRAY_VERTEX].resize(many)
+	if layout & Mesh.ARRAY_FORMAT_NORMAL:
+		data[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+		data[Mesh.ARRAY_NORMAL].resize(many)
+		data[Mesh.ARRAY_NORMAL].fill(Vector3.UP)
+	if layout & Mesh.ARRAY_FORMAT_TANGENT:
+		data[Mesh.ARRAY_TANGENT] = PackedFloat32Array()
+		for i in many: data[Mesh.ARRAY_TANGENT].append_array([1.0, 0.0, 0.0, 1.0])
+	if layout & Mesh.ARRAY_FORMAT_COLOR:
+		data[Mesh.ARRAY_COLOR] = PackedColorArray()
+		data[Mesh.ARRAY_COLOR].resize(many)
+	for pair in [[Mesh.ARRAY_FORMAT_TEX_UV, Mesh.ARRAY_TEX_UV], [Mesh.ARRAY_FORMAT_TEX_UV2, Mesh.ARRAY_TEX_UV2]]:
+		if not layout & pair[0]: continue
+		data[pair[1]] = PackedVector2Array()
+		data[pair[1]].resize(many)
+	for k in 4:
+		if not layout & (Mesh.ARRAY_FORMAT_CUSTOM0 << k): continue
+		var form := (layout >> (Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + k * Mesh.ARRAY_FORMAT_CUSTOM_BITS)) & Mesh.ARRAY_FORMAT_CUSTOM_MASK
+		# Bytes or floats, and how many of them.
+		var wide: int = {Mesh.ARRAY_CUSTOM_RGBA8_UNORM: 4, Mesh.ARRAY_CUSTOM_RGBA8_SNORM: 4, Mesh.ARRAY_CUSTOM_RG_HALF: 4, Mesh.ARRAY_CUSTOM_RGBA_HALF: 8}.get(form, form - Mesh.ARRAY_CUSTOM_R_FLOAT + 1)
+		data[Mesh.ARRAY_CUSTOM0 + k] = PackedFloat32Array() if form >= Mesh.ARRAY_CUSTOM_R_FLOAT else PackedByteArray()
+		data[Mesh.ARRAY_CUSTOM0 + k].resize(wide * many)
+	var mesh := ArrayMesh.new()
+	var customs := 0
+	for k in 4: customs |= Mesh.ARRAY_FORMAT_CUSTOM_MASK << (Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + k * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
+	mesh.add_surface_from_arrays(drawn, data, [], {}, layout & (customs | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES))
+	return mesh
+
+
+# A camera whose pictures are made as those of the window are, only smaller.
+func _open() -> void:
+	var window := get_window()
+	_view = SubViewport.new()
+	_view.size = Vector2i(128, 128)
+	for what in ["msaa_3d", "screen_space_aa", "use_taa", "use_debanding", "scaling_3d_mode", "scaling_3d_scale", "use_hdr_2d"]: _view.set(what, window.get(what))
+	# MetalFX would build a machine of its own for this view, and the title stood still for three seconds. Its pictures are the same as those of the engine's own gathering.
+	if _view.scaling_3d_mode == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL:
+		_view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+		_view.use_taa = true
+	_view.positional_shadow_atlas_size = 256
+	add_child(_view)
+	var eye := Camera3D.new()
+	eye.cull_mask = LAYER
+	eye.near = 0.05
+	# The shadow of the sun is drawn only as far as this eye sees.
+	eye.far = 4.0
+	_air.background_mode = Environment.BG_COLOR
+	_air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	eye.environment = _air
+	_view.add_child(eye)
+	eye.position = AT + Vector3(0, 0, 2)
+	# A lamp with a shadow: porch.gd has one.
+	var lamp := SpotLight3D.new()
+	lamp.shadow_enabled = true
+	lamp.spot_range = 4.0
+	lamp.light_cull_mask = LAYER
+	lamp.shadow_caster_mask = LAYER
+	add_child(lamp)
+	lamp.position = AT + Vector3(0, 0, 2)

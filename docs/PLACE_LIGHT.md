@@ -33,8 +33,20 @@ The lamps under Vincom's round roof and in the canopies of the TechnoPark were b
 
 - `data/novino/porches.json` says which rows of `data/landmarks.json` throw light and how strongly, and holds the two walls of glass at Vincom. `landmarks.json` itself comes from the Hanoi project and is held by `ocp1.lock.json`, so nothing of ours is written there.
 - Roofs follow the hour of the night show. Windows follow the share of shops that are open (`TRADING` in `finish.gd`), and neither gives anything by day.
-- No light has a shadow, so it may stand where no lamp could: six metres behind the glass, or five metres under the paving. All fade out between 75 and 105 m.
+- **People and cars under the round roof have shadows.** One light hangs in the middle of the roof, between its ribs, and gives three quarters of the light (`MIDST`). It alone throws shadows. The four pools of the ring give the rest and fill them, so that a shadow is soft and not black. The roof itself is on a layer of its own (`ROOF`) and left out of these shadows, for the trunk would have stood in the light. Its shadows end 45 m from the eye.
+- **The fronts of cars that face the road** get a weak light from low down before the roof (`facing`, row `mall street` in `porches.json`): what the lamps of the road and its pale paving throw back.
+- No other light has a shadow, so it may stand where no lamp could: six metres behind the glass, or five metres under the paving. All fade out between 75 and 105 m.
 - **Do not use `AreaLight3D` for this.** One light as large as the roof or the glass was the first way, and looked the same. Under the canopy eight of them took 10 to 20 ms, while the six narrow lights beside them took nothing that could be measured. They also shone on the dark that the engine draws at the foot of cars (`lighting/foot.gdshader`), which answers no other lamp, and drew a pale box round each parked car.
+
+## Fences of thin bars: `roadside/grounds.gd`, `bars_far.gdshader` in Atum World
+
+A bar of 18 mm is narrower than a point of the picture from some metres on. As steel it broke into dashes that crawled when the eye moved. The engine now draws the bars of far bays as one pane for each bay, whose shader reckons how much of a point the bars cover. The change comes bar by bar where one is 0.7 points wide. `tests/look_motion.gd -- --middle --only school,school_ride --thin 0,0.7` draws the old and the new way from the same cameras, on foot and riding; `--hour 20.5` by night.
+
+## Programs for the graphics card before they are needed: `game/place/early.gd`
+
+The first picture with a new kind of thing in it has to wait for a program on the graphics card. The first street at night needed 22 to 28 at once. **What they were:** the whole street once more. By day a picture has light that is thrown from the screen (`ssil_enabled`), which needs a first pass with the slopes of everything in it. In the dark `light_rig.gd` turns that light off, and the first pass becomes a plainer one that no material had a program for. Turning over that one switch in front of the same street compiled 22 programs. Turning over mirrors on the screen, shade in corners, sun or moon compiled none (`tests/look_first.gd -- --flip dry_street`).
+
+`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before a small camera of its own, 1400 m over the town, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way, one kind at a time. Nobody sees the triangles: they are on a layer that no other camera draws. It starts after the third picture, so the first one comes as early as before.
 
 ## Looking at it
 
@@ -93,6 +105,8 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **The map is read only where a plot is divided into lawn and paving.** Read for every point of the ground, it cost up to 0.8 ms at S1.
 - **Dots.** Two models of a plant share their pixels by a fixed pattern while one takes the other's place. With MetalFX Temporal the pattern now changes in every frame (`novino_turn`), and MetalFX gathers it into a soft change. Where MetalFX Temporal is not used, the pattern stands still as before.
 
+- **Hedges** (`HEDGES` in `turf.gd`). A hedge is a box with a picture of leaves on it and twigs on top. Where no twig covered it, its edge was ruled, and its upper side mirrored the sky like glass. The whole hedge now waves by some centimetres from metre to metre, the box mirrors a fifth of the sky it did and is as dark as its sides, and where it is seen along its side, the dark between the leaves is a gap that one looks through.
+- **Blades of grass in shade** mirrored the sky more than the ground of the lawn does and lay on it grey and blue. They now mirror half as much.
 - **More than one green.** Trees along a street differ from yellow and young to dark and old. The change flows over some metres, so that trees in a row differ and the bushes of one hedge do not. Leaves no longer mirror a street lamp beside them, which had made whole palm fronds white at night.
 
 ## Rain on the ground and in the air
