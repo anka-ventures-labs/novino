@@ -6,6 +6,7 @@ render_mode cull_disabled;
 #include "light.gdshaderinc"
 uniform sampler2D picture : filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic;
+uniform sampler2D gloss : filter_linear_mipmap_anisotropic;
 uniform sampler2DArray weave : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 top : source_color = vec3(1.0);
 uniform vec3 trim : source_color = vec3(1.0);
@@ -63,7 +64,7 @@ float leaf(vec2 p, float turn) {
 void fragment() {
 	int slot = int(slot_ + 0.5);
 	vec3 pic = texture(picture, UV).rgb;
-	vec3 r = texture(relief, UV).rgb;
+	vec3 r = vec3(texture(relief, UV).rg, texture(gloss, UV).r);
 	float hem = untucked > 0.0 ? over_hem(at) : -1.0;
 	bool tail = untucked > 0.0 && (slot == 1 || slot == 6) && hem > 0.0 && at.y < 1.20;
 	bool near_belt = untucked > 0.0 && (slot == 0 || tail) && at.y < 1.10;

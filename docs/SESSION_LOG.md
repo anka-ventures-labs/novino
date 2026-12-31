@@ -271,3 +271,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `busted_bql/bql_desk_lecture`: the stage lies in the shade of a tower, and the shot had no light of its own because it plays by day. Phong and Chief Hùng also swapped depth, so that both faces
   are turned to the camera. A shot can bring a reflector now (`"key"` in `staging.json`, see `docs/CUTSCENES.md`). Nothing under `story/` was touched.
 - Looked at: both scenes with `look_scenes.gd -- --play --middle --scenes act2_start,busted_bql`.
+
+### Creases that come with a mood, and less memory (2026-12-31, Opus 5.6)
+- `skin.gdshader` draws creases at the brow, the eyes and the mouth from the same weights that move the face (`life.gd`). They need no picture. See `docs/PEOPLE.md`.
+- The twenty hold 466 MB instead of 542 (`tests/time_people.gd`), because the gloss of the 34 relief pictures is kept apart at half its size. A first try took the wrong byte of three and made all skin
+  shine; the engine keeps the middle one of three when it shrinks to the nearest. Checked against the file at 500 points: no difference beyond rounding.
+- A neutral face looks the same as before. Looked at: all nine moods of `chi`, `nam` and `chu_hung` at 1.5 m.

@@ -45,6 +45,11 @@ actor.mood("smile", 0.0, 0.6)    # weaker
 
 A figure without an actor has the same call: `figure.mood(...)`. Moods blend into each other. A figure from another source ignores them.
 
+Skin creases where a mood pushes it together: lines over a raised brow (each side on its own), two between knit brows, crow's feet and a line under narrowed eyes, the fold from the nose to the
+mouth, and one below corners that are pulled down. `creases()` in `skin.gdshader` draws them as slopes and a little shade, `_crease()` in `life.gd` sets how much from the shapes that show at
+that moment. There is no picture behind them, so they take no memory, and a face at rest skips them. Whoever has grey hair has deeper ones (`lined`). When a crease gets thinner than a pixel,
+it fades.
+
 In a cutscene a mood is one more beat of a shot in `game/data/novino/staging.json`: `[second, "mood", who, mood]`, with an optional strength from 0 to 1 at the end. All 28 shots have
 some. Every shot begins neutral, and a beat at second 0 is there from the first picture. If a shot has no `mood` beat at all, its speakers get a weak mood that is guessed from the
 punctuation of their line (`tone` in `scenes.gd`).
@@ -121,7 +126,8 @@ takes longer than the same frame without people. The first column is from the ca
 | Crowd, twenty people at 15 m | 2.0 ms | 0.10 ms | 0.19 ms |
 | Crowd, twenty people at 40 m | 0.9 ms | 0.05 ms | 0.07 ms |
 
-All twenty at once hold 542 MB on the graphics card: 431 for pictures, 90 for shapes, the rest for smaller things. The first pass had reckoned with about 480 MB and never measured it.
+All twenty at once hold 466 MB on the graphics card: 358 for pictures, 90 for shapes, the rest for smaller things. It was 542 MB until the gloss of each relief became a small picture of its
+own: a graphics card has no format for three values and kept a fourth byte for nothing (`_small` in `stock.gd`). The gloss at half its size differs by 1 in 100, the relief itself by nothing.
 The shapes of the face are about 34 MB of it by calculation. A scene with five people uses roughly a quarter.
 
 Dressing all twenty for the first time takes 1.3 s, or 2.9 s on a busy machine, because their files are read then. Once the files are in memory it takes 8 ms for all twenty. The first fighter
@@ -136,7 +142,6 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 
 ## What is not good enough yet
 
-- An expression brings no wrinkles. The shape of the face moves, but its picture stays the same. One shared picture of creases, faded in by the mood, would be the next step.
 - A talking mouth does not follow the words.
 - Cloth does not move by itself. Its folds are part of its shape and picture.
 - From less than about half a metre, the strips that hair is made of can be told apart. Hair that is tied back (`linh`, `co_lan`) has a blocky outline, and the hair edge of `chu_tam` and
