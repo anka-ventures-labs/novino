@@ -17,7 +17,8 @@ var _middle := Vector3.ZERO
 var _begins := Vector3.INF
 var _barks := []
 var _bark := 0.0
-var _help := 0.0
+var _good := 0
+var _heard := 0
 
 
 func join(owner_) -> void:
@@ -83,6 +84,11 @@ func fight(how: Dictionary) -> bool:
 	_allies(how.get("helpers", []))
 	_barks = how.get("barks", []).duplicate()
 	_bark = 1.2
+	_good = 0
+	_heard = 0
+	if how.has("drill"):
+		host.ai = false
+		hud.say(how.drill.jab)
 	yaw = facing + PI
 	pitch = -0.14
 	_focus = host.player.global_position + Vector3.UP * 1.4
@@ -261,10 +267,22 @@ func press(id: String) -> void:
 		_: super(id)
 
 
+# A lesson: nobody hits back. Each blow that lands calls for the next, and three rounds of them are enough.
+func _teach() -> void:
+	var order := ["jab", "cross", "hook"]
+	while _heard < host.history.size() and _good < 9:
+		_heard += 1
+		_good += 1
+		host.standing().map(func(g): g.wind = g.full)
+		if _good < 9: hud.say(retry.drill[order[_good % 3]])
+	if _good >= 9 and state == "fight": _next = minf(_next, host.now() + 0.8)
+
+
 func _physics_process(dt: float) -> void:
 	if not host: return
 	super(dt)
 	if state != "fight": return
+	if retry.has("drill"): _teach()
 	_assist(dt)
 	_bark -= dt
 	if _bark <= 0.0 and _barks:

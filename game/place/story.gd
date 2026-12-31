@@ -132,6 +132,10 @@ func _stop(mission: Dictionary) -> Dictionary:
 		if step.id == "ride_school":
 			step.done.append("fact m0.rode")
 			step.then = ["scene open_eighteen_gate"]
+		elif step.id == "deliver_village":
+			# Nam's speakers have to come along. Being there on foot is not a delivery.
+			step.done.append("fact m7.delivered")
+			conditions.append("fact m7.delivered")
 		elif step.id == "escort_van":
 			step.done.append("fact m15.escorted")
 		if PICKUPS.has(step.id):

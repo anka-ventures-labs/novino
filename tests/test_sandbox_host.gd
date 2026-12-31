@@ -73,6 +73,8 @@ class Fixture extends "res://main.gd":
 		sandbox.title(false)
 
 	func light() -> void: pass
+	func fill(_eye: Vector3) -> void: pass
+	func seen_from(_dt: float, _eye: Camera3D) -> void: pass
 
 
 func _initialize() -> void:
@@ -158,7 +160,10 @@ func campaign() -> void:
 	check(story.loc == host.loc and story.loc.player_name == "Minh Đức", "shared name")
 	check(story.trip.format_money(500000) == "500.000 ₫", "grouped VND")
 	host.present(DT)
-	host.present(0.5)
+	check(host.scenes.playing() and host.scenes._shots.size() == 2, "opening before the ride")
+	for i in 400:
+		host.present(0.1)
+		if "Minh Đức" in host.cinema.words: break
 	var english: String = host.cinema.words
 	check("Minh Đức" in english, "cinema resolves player")
 	root.push_input(key(KEY_F8))
@@ -183,16 +188,18 @@ func campaign() -> void:
 	host.artifact.close()
 	host.tick(DT)
 	host.present(DT)
-	host.cinema.skip()
+	for i in 120: if host._orbit: host.present(0.1)
 	host.present(DT)
 	check(host.card.showing() == "mission" and story.trip.cash == 1000000, "one allowance")
 	host.card.dismiss()
 	host.present(DT)
-	host.present(100.0)
-	check(story.current_step().id == "check_cam" and story.line.current_stop().id == "m1_first_bell", "M00 to M01")
-	check(host.play_cutscene({"cast": {"nam": {}}, "shots": [{"lead": 0, "says": [["nam", "menu.new_game", 2]]}]}), "custom cutscene")
-	check(host.cinema.words == host.loc.t("menu.new_game"), "resolve key")
 	host.cinema.skip()
+	check(story.current_step().id == "check_cam" and story.line.current_stop().id == "m1_first_bell", "M00 to M01")
+	host.converse([{"who": "nam", "en": "One {price}", "vi": "Một {price}"}], "", {}, {"price": 5000})
+	for i in 6: host.present(0.1)
+	check(host.cinema.words == "One 5,000" and host.blocked(), "a talk with a price")
+	host.cinema.skip()
+	check(not host.blocked(), "after the talk")
 
 
 func vehicles() -> void:
@@ -248,11 +255,15 @@ func pursuit() -> void:
 	check(is_equal_approx(before - heat.search.state().left, 6.0), "village cooling")
 	game.walker.place(Vector3(-471, 0, 32))
 	var cash: int = host.story.trip.cash
-	host.tick(1.3)
+	host.bust()
+	check(host.scenes.playing(), "the desk before the fine")
+	host.cinema.skip()
 	check(host.card.showing() == "busted" and heat.level() == 0 and host.story.trip.cash == cash - 100000, "BQL fine")
 	host.card.dismiss()
 	game.walker.place(Vector3(-1077, 0, 93.1))
 	host.offence("jack_scooter", game.walker.body, true)
-	host.tick(1.3)
+	host.tick(DT)
+	host.bust()
+	host.cinema.skip()
 	check(host.card.showing() == "busted" and host.card._left == 15 and host.story.trip.cash == cash - 100000, "school detention")
 	host.card.dismiss()

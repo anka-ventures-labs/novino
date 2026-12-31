@@ -6,7 +6,9 @@ const Heat := preload("heat.gd")
 const Arena := preload("arena.gd")
 const Wardrobe := preload("wardrobe.gd")
 const Bears := preload("bears.gd")
-const Cinema := "res://addons/anka_world/staging/cinema.gd"
+const Scenes := preload("scenes.gd")
+const Street := preload("street.gd")
+const Missions := preload("missions.gd")
 const CLIPS := "res://assets/walkers/rocketbox/clips.res"
 const Keys := preload("res://addons/anka_world/interface/keys.gd")
 const BINDINGS := [
@@ -30,13 +32,29 @@ var card := preload("res://ui/card.gd").new()
 var artifact := preload("res://ui/artifact.gd").new()
 var story := Story.new(loc)
 var heat := Heat.new(story)
+var guards := preload("guards.gd").new()
+var _guard_lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://story/barks.json"))
+var _guard_next := {}
 var arena := Arena.new()
+## Neon's scenes, and any talk that is filmed like one.
+var scenes := Scenes.new()
 var cinema
+var spots := preload("spots.gd").new()
+var choice := preload("res://ui/choice.gd").new()
+var street := Street.new()
+var missions := Missions.new()
+## Story vehicles, and lessons, jobs and dates, where those parts are there.
+var wheels
+var activities
 var now_s := 0.0
 var started := false
 var _initial := {}
 var _token := ""
 var _spoken := ""
+var _after := Callable()     # what follows a talk that no event of the story asked for
+var _hour_before := NAN
+var _orbit := {}
+var _own := Node.new()       # what stops with the tree while the settings are open
 var _mission := ""
 var _target := ""
 var _last_read := ""
@@ -64,6 +82,10 @@ static func bind_keys(old) -> void:
 
 func setup(place) -> void:
 	main = place
+	add_child(guards)
+	guards.setup(self)
+	guards.barked.connect(_guard_bark)
+	main.parts["guards"] = guards
 	# Settings still accept F8 while the arena pauses its own fight.
 	process_mode = PROCESS_MODE_ALWAYS
 	_practice.process_mode = PROCESS_MODE_PAUSABLE
@@ -71,9 +93,10 @@ func setup(place) -> void:
 	# Older Trip readers ignore unknown currency fields.
 	story.trip.rules.currency.group = "."
 	main.hud.trip.hide()
-	for screen in [hud, menu, card, artifact]: add_child(screen)
+	for screen in [hud, menu, card, artifact, choice]: add_child(screen)
 	hud.setup(loc, main.hud.keys.cap)
-	for screen in [menu, card, artifact]: screen.setup(loc)
+	for screen in [menu, card, artifact, choice]: screen.setup(loc)
+	choice.closed.connect(func(): _ui(false))
 	# A separate world keeps the practice lights, floor and fighters out of
 	# Ocean Park. Arena.setup owns the menu's launch and customization signals.
 	add_child(_practice)
@@ -94,10 +117,21 @@ func setup(place) -> void:
 	artifact.inspected.connect(story.inspect_artifact)
 	artifact.closed.connect(func(_id): _resume())
 	card.closed.connect(_card_closed)
-	if ResourceLoader.exists(Cinema):
-		cinema = load(Cinema).new()
-		add_child(cinema)
-		cinema.finished.connect(_finished)
+	add_child(scenes)
+	scenes.setup(self)
+	cinema = scenes.cinema
+	scenes.finished.connect(_finished)
+	_own.process_mode = PROCESS_MODE_PAUSABLE
+	add_child(_own)
+	_own.add_child(street)
+	street.join(self)
+	for part in ["wheels", "activities"]:
+		if not ResourceLoader.exists("res://place/%s.gd" % part): continue
+		set(part, load("res://place/%s.gd" % part).new())
+		add_child(get(part))
+		get(part).setup(self)
+	add_child(missions)
+	missions.setup(self)
 	loc.changed.connect(_language)
 	var prefs: Dictionary = main.keep.read("settings")
 	menu.apply_settings(prefs)
@@ -127,7 +161,7 @@ func start_new_game(config: Dictionary) -> void:
 
 
 func _resume() -> void:
-	if arena.state: return
+	if arena.state or street.state or scenes.playing(): return
 	main.camera.make_current()
 	_ui(false)
 	hud.visible = true
@@ -159,14 +193,15 @@ func layout() -> void:
 	main.hud.dial.position.y = 280
 	main.hud.hint.visible = not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
 	var marks := []
-	if _target:
-		var goal := _frame(_target).origin
+	var goal: Vector3 = missions.goal() if started else Vector3.INF
+	if not goal.is_finite() and _target: goal = _frame(_target).origin
+	if goal.is_finite() and not blocked():
 		marks.append({"at": goal + Vector3.UP * 2.0, "label": "%d m" % roundi(position().distance_to(goal)), "key": "•", "near": 1.0})
 	main.hud.marks.show_marks(main.camera, marks)
 
 
 func blocked() -> bool:
-	return not started or menu.visible or artifact.visible or card.visible or arena.state != "" or (cinema and cinema.playing()) or not story.pending.is_empty()
+	return not started or menu.visible or artifact.visible or card.visible or choice.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or not story.pending.is_empty()
 
 
 func _input(event: InputEvent) -> void:
@@ -176,6 +211,10 @@ func _input(event: InputEvent) -> void:
 	elif arena.state and not menu.visible:
 		_stage.push_input(event, true)
 		get_viewport().set_input_as_handled()
+	elif street.state and not menu.visible:
+		street._unhandled_input(event)
+		if event is InputEventKey: get_viewport().set_input_as_handled()
+	elif choice.visible: pass
 	elif cinema and cinema.playing() and main.hud.keys.pressed(event, "scene") == "skip":
 		cinema.request_skip()
 		get_viewport().set_input_as_handled()
@@ -197,7 +236,7 @@ func act(id: String) -> bool:
 			if id == "arena": menu.show_panel("practice")
 		"artifacts": _read()
 		"use":
-			if not _read(true) and main.parts.has("driving"): main.parts.driving.strike(main.walker.body)
+			if not spots.use(position(), main.state() == "car") and not _read(true) and main.parts.has("driving"): main.parts.driving.strike(main.walker.body)
 		"later", "hour_later":
 			story.perform(("hours 0.25" if id == "later" else "hours 1").split(" "))
 			main.hour = story.trip.hour
@@ -228,11 +267,21 @@ func snapshot() -> Dictionary:
 func restore(data: Dictionary) -> void:
 	if not data: return
 	_token = ""
-	if cinema: cinema.abort()
+	_after = Callable()
+	_orbit = {}
+	scenes.abort()
+	_scene_over()
+	street.stop()
+	choice.close()
+	spots.clear()
+	if wheels: wheels.stop()
+	if activities: activities.clear()
+	missions.clear()
 	_recover()
 	hud.hush()
 	while card.showing(): card.dismiss()
 	story.restore(data.story)
+	guards.clear()
 	heat.restore(data.heat)
 	now_s = data.now_s
 	_grab = data.get("grab", 0.0)
@@ -242,6 +291,7 @@ func restore(data: Dictionary) -> void:
 
 
 func position() -> Vector3:
+	if street.state: return street.stands()
 	return main.ride.car.global_position if main.state() == "car" else main.walker.body
 
 
@@ -257,17 +307,34 @@ func tick(dt: float) -> void:
 	if main.hud.dial.visible: story.trip.hour = main.hour
 	elif not main.clock.held: story.trip.step(dt, 0.0, true)
 	main.hour = story.trip.hour
+	var patrol := guards.tick(dt)
 	if heat.level():
-		var distance := _post_distance(at)
-		var seen: bool = distance < 28.0 and heat.search.evaluate(story.outfit, []).score > 0.0
-		heat.tick(dt, seen, story.outfit, story.position, false, story.line.facts)
-		_grab = _grab + dt if seen and distance < 2.0 and main.state() == "foot" else 0.0
+		var seen: bool = patrol.seen and heat.search.evaluate(story.outfit, []).score > 0.0
+		heat.tick(dt, seen, story.outfit, story.position, false, story.line.facts, "open" if patrol.seen else "unseen")
+		_grab = _grab + dt if seen and patrol.gap < 2.0 and main.state() == "foot" else 0.0
 		if _grab >= heat.rules.grab_seconds:
 			bust()
 			return
 	if main.parts.has("driving") and main.parts.driving.with_nam(): story.set_fact("m0.rode")
+	if wheels: wheels.tick(dt)
+	if activities: activities.tick(dt)
+	missions.tick(dt)
 	story.look()
 	_draw()
+	_prompts()
+
+
+# One place decides what stands at the bottom of the picture: what can be done here, and what waits to be read.
+func _prompts() -> void:
+	if blocked(): return
+	var rows := []
+	var near := spots.near(position(), main.state() == "car")
+	if near: rows.append({"key": near.label, "vars": near.vars})
+	for condition: String in story.current_step().get("done", []):
+		if not condition.begins_with("artifact "): continue
+		var item := condition.get_slice(" ", 1)
+		if story.acquired.has(item): rows.append({"key": {"en": "[J] " + story.artifacts[item].title.en, "vi": "[J] " + story.artifacts[item].title.vi}})
+	hud.show_prompts(rows + missions.progress())
 
 
 func _draw() -> void:
@@ -282,29 +349,17 @@ func _draw() -> void:
 		_target = step.get("mark", {}).get("place", "")
 		if id: hud.set_mission(story.line.current_stop(), id)
 		else: hud.clear_mission()
-		hud.clear_prompts()
-		for condition: String in step.get("done", []):
-			if condition.begins_with("artifact "):
-				var item := condition.get_slice(" ", 1)
-				if story.acquired.has(item):
-					var prompt := {"en": "[J] " + story.artifacts[item].title.en, "vi": "[J] " + story.artifacts[item].title.vi}
-					hud.show_prompts([{"key": prompt}])
 
 
-# Stationary BQL posts and nearby walkers are witnesses in this slice.
-func _post_distance(at: Vector3) -> float:
-	if not heat.allows_buggy(Vector2(at.x, at.z)): return INF
-	var nearest := INF
-	for id in heat.active_posts(story.line.facts):
-		var point: Array = heat.posts[id].at
-		var post := Vector3(point[0], at.y, point[1])
-		var gap := post.distance_to(at)
-		if gap < minf(nearest, 30.0) and main.town.footing.hit(at, post, 0.01) < 0: nearest = gap
-	return nearest
+func _guard_bark(group: String, kind: String, who: String) -> void:
+	var lines: Array = _guard_lines[group][kind]
+	var n: int = _guard_next.get(kind, 0)
+	_guard_next[kind] = n + 1
+	hud.bark(lines[n % lines.size()].merged({"who": who}))
 
 
 func offence(event: String, at: Vector3, occupied: bool) -> void:
-	var witnessed := occupied or _post_distance(at) < 28.0
+	var witnessed := occupied or guards.sees(at)
 	if not witnessed and main.parts.has("life"):
 		for person in main.parts.life.strollers.people:
 			if person.body.distance_to(at) < 15.0 and main.town.footing.hit(at, person.body, 0.01) < 0:
@@ -317,11 +372,17 @@ func offence(event: String, at: Vector3, occupied: bool) -> void:
 func bust() -> void:
 	var result := heat.bust(story.position, story)
 	if not result: return
+	guards.clear()
+	spots.clear("m")
 	_grab = 0.0
 	var at: Vector3 = main.town.footing.standing(_frame(result.drop_anchor).origin)
 	if at.is_finite(): main.walker.place(at)
 	main.hour = story.trip.hour
-	card.show_busted(result.kind, result.fine_vnd, heat.life.detention_seconds if result.kind == "school" else 5.0)
+	var says := func(): card.show_busted(result.kind, result.fine_vnd, heat.life.detention_seconds if result.kind == "school" else 5.0)
+	if scenes.play({"id": "busted_" + result.kind}, {"fine": result.fine_vnd}):
+		_filmed()
+		scenes.finished.connect(func(_skipped): says.call(), CONNECT_ONE_SHOT)
+	else: says.call()
 	_draw()
 
 
@@ -372,23 +433,9 @@ func _frame(id: String) -> Transform3D:
 	return Transform3D(Basis.IDENTITY, at)
 
 
-func _actor(tag: String, descriptor: Dictionary) -> Node3D:
-	var id: String = descriptor.get("role", tag)
-	if not _wardrobe.cast.has(id): return null
-	return _wardrobe.dress(id, arena.senior if id == "player" else {})
-
-
 func _resolve(token) -> String:
-	if token is Dictionary: return loc.pick(token, {}, main.hud.keys.cap)
+	if token is Dictionary: return loc.pick(token, token.get("vars", {}), main.hud.keys.cap)
 	return loc.t(str(token), {}, main.hud.keys.cap)
-
-
-func play_cutscene(scene: Dictionary) -> bool:
-	if not cinema or not cinema.play(scene, _actor, _frame, _resolve): return false
-	main.hud.hide()
-	_spoken = ""
-	_subtitles()
-	return true
 
 
 func _language(_lang: String) -> void:
@@ -409,9 +456,20 @@ func _subtitles() -> void:
 
 func present(dt: float) -> void:
 	if not started or arena.state or menu.visible or card.visible or artifact.visible: return
-	if cinema and cinema.playing():
-		cinema.tick(dt)
-		if cinema.playing(): _subtitles()
+	if street.state:
+		main.seen_from(dt, street.camera)
+		return
+	if choice.visible:
+		main.seen_from(dt, main.camera)
+		return
+	if scenes.playing():
+		scenes.tick(dt)
+		if not scenes.playing(): return
+		main.seen_from(dt, cinema.camera)
+		_subtitles()
+		return
+	if _orbit:
+		_circle(dt)
 		return
 	var event := story.presentation()
 	if not event: return
@@ -420,14 +478,112 @@ func present(dt: float) -> void:
 		var mission: Dictionary = story.line.stop_by_id(event.id)
 		card.show_mission_complete(mission, mission.rewards)
 		return
-	var lines := []
-	if event.kind == "stinger": lines.append(["", story.line.stop_by_id(event.id).stinger])
-	else:
-		for row in story.dialogue(event.id): lines.append([row.get("who", ""), row])
-	# The story currently supplies dialogue, without shot lists. Establish the
-	# current street and use the native line clock and double-press skip.
-	var shot := {"says": lines, "cam": {"from": [3, 2.2, 4], "look": [0, 1, 0]}}
-	if not play_cutscene({"shots": [shot]}): _finished(false)
+	if event.kind == "stinger":
+		var line: Dictionary = story.line.stop_by_id(event.id).stinger
+		_orbit = {"t": 0.0, "long": maxf(5.0, Scenes.reading(line)), "from": main.camera.global_position}
+		main.hud.hide()
+		hud.say(line.merged({"who": ""}), _orbit.long)
+		return
+	if scenes.play(event) or scenes.talk(story.dialogue(event.id), _where(event)): _filmed()
+	else: _finished(false)
+
+
+# After a mission the town is seen once round the player, with Neon's last line under it.
+func _circle(dt: float) -> void:
+	_orbit.t += dt
+	var middle := position() + Vector3.UP * 1.5
+	var turn: float = main.yaw + 0.5 + _orbit.t * 0.16
+	var way := Vector3(sin(turn), 0.32, cos(turn)).normalized()
+	var arm := 7.5
+	while arm > 1.6 and main.town.footing.hit(middle, middle + way * arm, 0.3) >= 0: arm -= 0.4
+	main.camera.look_at_from_position(middle + way * arm, middle)
+	main.camera.fov = 48.0
+	show_player(true)
+	main.seen_from(dt, main.camera)
+	if _orbit.t < _orbit.long: return
+	_orbit = {}
+	show_player(false)
+	_finished(false)
+
+
+func _filmed() -> void:
+	main.hud.hide()
+	_spoken = ""
+	_subtitles()
+
+
+## Where people talk: a place of the story, a frame, or where the player stands.
+func _where(event) -> Transform3D:
+	var place = event.get("place", Missions.TALKS.get(event.get("id", ""), "")) if event is Dictionary else event
+	if place is Transform3D: return place
+	return scenes.frame(place) if place else Transform3D(Basis(Vector3.UP, main.yaw), position())
+
+
+## Films any rows of dialogue and comes back when they are said or skipped.
+func converse(rows: Array, where = "", stands := {}, vars := {}) -> void:
+	if rows.is_empty() or not scenes.talk(rows, _where(where), stands, vars): return
+	_filmed()
+	await scenes.finished
+
+
+# --- what scenes.gd and street.gd ask for
+
+func scene_begins(hour: float, moves_on: bool) -> void:
+	missions.hide()
+	guards.hide()
+	show_player(false)
+	hud.clear_prompts()
+	if hour < 0.0: return
+	var ahead := fposmod(hour - story.trip.hour, 24.0)
+	if moves_on and ahead < 18.0: story.perform(PackedStringArray(["hours", str(ahead)]))
+	else: _hour_before = main.hour
+	main.hour = hour
+	main.light()
+
+
+func scene_moves(eye: Vector3) -> void:
+	main.fill(eye)
+	main.light()
+
+
+func _scene_over() -> void:
+	missions.show()
+	guards.show()
+	if is_finite(_hour_before):
+		main.hour = _hour_before
+		main.light()
+	_hour_before = NAN
+
+
+## The player's own body, where the town draws one.
+func show_player(shown: bool) -> void:
+	if main.has_method("show_player"): main.show_player(shown)
+
+
+func senior() -> Dictionary: return arena.senior.merged({"outfit": story.outfit, "hair": story.hair}, true)
+
+
+func knows_style(id: String) -> bool:
+	return id == "boxing" or story.line.has_fact({"muay_thai": "training.muay_thai.open", "wing_chun": "training.wing_chun_1.open"}.get(id, ""))
+
+
+## Where there is room to fight near a place: x, z and how far.
+func ground(place: String) -> Array: return scenes.stages[place].fight
+
+
+## A fight in the town is over and the player walks on from there.
+func fought(at: Vector3) -> void:
+	var spot: Vector3 = main.town.footing.standing(at)
+	if spot.is_finite(): main.walker.place(spot)
+	_resume()
+
+
+const HEARD := {"splash": ["pour", 78.0], "stamp": ["door_shut", 82.0], "shutter": ["shutter", 74.0], "whistle": ["horn", 60.0], "pop": ["breaker", 84.0], "smash": ["crunch", 84.0], "load": ["door_shut", 78.0], "plug": ["plug", 76.0], "serve": ["cup", 74.0], "wrong": ["slide", 66.0], "paid": ["till", 74.0]}
+
+
+func sound(key: String, at := Vector3.INF) -> void:
+	if not main.parts.has("sound") or not HEARD.has(key) or DisplayServer.get_name() == "headless": return
+	main.parts.sound.voices.play(HEARD[key][0], HEARD[key][1], at if at.is_finite() else null)
 
 
 func _card_closed(kind: String) -> void:
@@ -437,9 +593,20 @@ func _card_closed(kind: String) -> void:
 func _finished(_skipped: bool) -> void:
 	var token := _token
 	_token = ""
+	var left: Vector3 = scenes.left_at
+	scenes.left_at = Vector3.INF
+	_scene_over()
 	hud.hush()
 	hud.clear_prompts()
 	main.hud.show()
+	if not street.state: main.camera.make_current()
+	# A scene somewhere else leaves the player there. The first one ends on the scooter that waits for the ride to school.
+	if left.is_finite() and token != "scene:open_eighteen" and left.distance_to(position()) > 25.0:
+		if main.state() == "car" and main.ride.has_method("leave"): main.ride.leave()
+		var spot: Vector3 = main.town.footing.standing(left)
+		if spot.is_finite() and main.state() == "foot":
+			main.walker.place(spot)
+			main.fill(spot)
 	if token: story.finish(token)
 	_draw()
 

@@ -288,15 +288,20 @@ func advance(dt: float) -> void:
 		light()
 	if not sandbox: think(dt)
 	look_out(dt)
-	rig.toward = -camera.global_basis.z
-	rig.update_light()
-	town.follow(camera.position)
-	for part in parts.values():
-		if part.has_method("step"): part.step(dt, camera.position)
-	drops.sync(dt, camera.global_position, rain, rig.day)
+	seen_from(dt, camera)
 	hud.show_now(dt)
 	if sandbox: sandbox.layout()
 	if keep and hands.is_empty() and not keep.tick(dt, snapshot): hud.say(keep.trouble)
+
+
+## The place as it is seen by the player's camera, or by that of a scene or a fight.
+func seen_from(dt: float, eye: Camera3D) -> void:
+	rig.toward = -eye.global_basis.z
+	rig.update_light()
+	town.follow(eye.global_position)
+	for part in parts.values():
+		if part.has_method("step"): part.step(dt, eye.global_position)
+	drops.sync(dt, eye.global_position, rain, rig.day)
 
 
 ## Whoever walks and drives, without any picture.

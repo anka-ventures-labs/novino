@@ -198,6 +198,8 @@ func walk(bridge: String, ending: String) -> void:
 	inspect("group_chat_leak")
 	event("m7.loaded")
 	visit("old_village_edge")
+	check(story.current_step().id == "deliver_village", "the speakers have to come along")
+	event("m7.delivered")
 	reward(7)
 	event("race.m8.won")
 	event("boss.tu.beaten")

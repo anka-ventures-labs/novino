@@ -20,5 +20,16 @@ line. Three files turn them into a picture:
 
 ## Where a scene plays
 
-The script and the mission steps disagreed in a few places about what comes first. The words won and the steps were moved round them. See `ORDER` in
-`game/place/story.gd`.
+The script and the mission steps disagreed in a few places about what comes first. The words won and the scene plays where they fit. `AFTER`, `NOT_AT_END` and
+`AT_START` in `game/place/story.gd` hold this; `story/missions.json` is unchanged.
+
+| Scene | `missions.json` says | It plays | Because |
+|---|---|---|---|
+| `open_eighteen`, first two shots / last two | before the ride to school | before / on arriving at the gate | the last two shots happen at the gate |
+| `m1_chu_tam_meet` | not named | on reaching the shack in M1 | Chú Tám hides the player from the buggy there |
+| `m4_duc_showdown` | not named | on walking onto the court | it ends in "show the birthday kid off the court" |
+| `act1_end` | after the flyer was read | after Đức is beaten, before the flyer | Phong asks there what the flyer is |
+| `act3_end` | after the invoice was read | when the trunk opens | Long hands over the folder there |
+| `act4_start` | at the start of M13 | at the start of M14 | Nam already has the wristbands of M13 in his bag |
+| `act4_end_*`, first shot | with the ending | on reaching the pier, before the choice | the choice comes from what is said there |
+| `busted_*` | not named | before the card with the fine | |

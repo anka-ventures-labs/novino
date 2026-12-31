@@ -9,6 +9,9 @@ extends Node3D
 
 signal finished(skipped: bool)
 
+## Where the player last stood in a scene of the script, for who plays on from there.
+var left_at := Vector3.INF
+
 const Actor := preload("res://place/actor.gd")
 const Things := preload("res://place/things.gd")
 const Kit := preload("res://ui/kit.gd")
@@ -101,12 +104,19 @@ func play(event: Dictionary, vars := {}) -> bool:
 	var shots: Array = scene.shots.slice(part[1], part[2])
 	if shots.is_empty(): return false
 	_open(float(scene.hour), scene.kind != "busted_gag")
+	left_at = Vector3.INF
 	var said := {"cast": {}, "shots": [], "night": scene.night}
 	for shot in shots: said.shots.append(_translate(scene, shot, vars))
 	for tag in scene.cast:
 		if shots.any(func(s): return s.get("put", {}).has(tag)) or _shots.any(func(s): return s.extra.get("put", {}).has(tag)): said.cast[tag] = scene.cast[tag]
 	_first(said)
+	if scene.kind != "busted_gag":
+		for shot in said.shots: for row in shot.put: if row[0] == "player": left_at = _vector(row[1])
 	return _begin(said)
+
+
+## How long two lines of that length are read, whichever language is on.
+static func reading(pair: Dictionary) -> float: return 0.9 + maxi(pair.en.length(), pair.vi.length()) * 0.05
 
 
 # One shot of the script as cinema.gd reads it. Everything becomes a point in the town, so shots of one scene may be far apart.
@@ -120,7 +130,7 @@ func _translate(scene: Dictionary, shot: Dictionary, vars: Dictionary) -> Dictio
 	var ours := PackedFloat64Array([0.0, 0.35])
 	for line in shot.get("says", []):
 		var pair := _pair(line[1])
-		var needs: float = 0.9 + maxi(pair.en.length(), pair.vi.length()) * 0.05
+		var needs := reading(pair)
 		out.says.append([line[0], {"en": pair.en, "vi": pair.vi, "vars": vars}, maxf(line[2], needs)])
 		hers.append(hers[-1] + line[2])
 		ours.append(ours[-1] + out.says[-1][2])
@@ -211,7 +221,7 @@ func talk(rows: Array, where: Transform3D, stands := {}, vars := {}) -> bool:
 		put.append([tag, _point(where, _list(left[tag])), turn + rad_to_deg(atan2(to.x, to.z))])
 	for i in rows.size():
 		var who: String = rows[i].get("who", "")
-		var shot := {"says": [[who if left.has(who) else "player", {"en": rows[i].en, "vi": rows[i].vi, "vars": vars}, 0.9 + maxi(rows[i].en.length(), rows[i].vi.length()) * 0.05]], "lead": 0.35 if i == 0 else 0.12}
+		var shot := {"says": [[who if left.has(who) else "player", {"en": rows[i].en, "vi": rows[i].vi, "vars": vars}, reading(rows[i])]], "lead": 0.35 if i == 0 else 0.12}
 		if i == 0: shot.put = put
 		var known := {"extra": {}, "at": where, "beats": [[0.0, "act", who, ["talk_a", "talk_b", "talk_c"][i % 3]]] if left.has(who) else [], "walks": [], "insert": {}, "id": str(i), "title_at": -1.0}
 		if i == 0 or not left.has(who): shot.cam = {"from": _list(where * (middle + Vector3(-0.9, 1.6, 3.3))), "look": _list(where * (middle + Vector3(0, 1.28, 0))), "to": _list(where * (middle + Vector3(-0.5, 1.58, 2.9))), "fov": 34}
@@ -271,8 +281,8 @@ func _actor(tag: String, descriptor: Dictionary) -> Node3D:
 	if not sandbox._wardrobe.cast.has(id): return null
 	var nth := int(tag.get_slice("_", tag.get_slice_count("_") - 1)) if "_" in tag else 0
 	var out := Actor.new()
-	var config: Dictionary = sandbox.arena.senior.duplicate() if id == "player" else {}
-	if id == "player": config.outfit = descriptor.get("outfit", sandbox.story.outfit)
+	var config: Dictionary = sandbox.senior() if id == "player" else {}
+	if id == "player": config.outfit = descriptor.get("outfit", config.get("outfit", "uniform"))
 	out.setup(sandbox._wardrobe.dress(id, config, nth), sandbox.main.town.footing.floor_height_at)
 	return out
 
@@ -322,7 +332,7 @@ func _stand(row: Dictionary, at: Transform3D) -> void:
 	if row.has("car"):
 		# Its springs and shadow settle once, and paint takes the light of the place.
 		one.move(0.0, 0.0, 0.0)
-		one.light(sandbox.main.rig)
+		if sandbox.main.rig: one.light(sandbox.main.rig)
 		if row.get("lamp", false):
 			var beam := SpotLight3D.new()
 			beam.light_color = Color("fff1d6")
