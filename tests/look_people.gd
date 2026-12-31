@@ -1,0 +1,142 @@
+extends SceneTree
+## Draws the cast one by one in the town's own light, without the town.
+##   sh tools/mac.sh draw OUT tests/look_people.gd -- [--ids player,linh] [--shots face,side,full] [--at day,night] [--tag before] [--size 960x1080] [--walkers]
+## The camera is that of a cutscene: 30 degrees across the face at 1.5 m, 34 degrees for the whole figure.
+
+const Wardrobe := preload("res://place/wardrobe.gd")
+const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
+const Main := preload("res://main.gd")
+const HOURS := {"day": 15.2, "dusk": 17.0, "night": 21.0, "noon": 11.5}
+
+var args := OS.get_cmdline_user_args()
+
+
+func said(what: String, otherwise: String) -> String:
+	var at := args.find("--" + what)
+	return args[at + 1] if at >= 0 and at + 1 < args.size() else otherwise
+
+
+func _initialize() -> void: run.call_deferred()
+
+
+func run() -> void:
+	var out := OS.get_environment("OUT")
+	var size := said("size", "960x1080").split("x")
+	var view := SubViewport.new()
+	view.size = Vector2i(int(size[0]), int(size[1]))
+	view.msaa_3d = Viewport.MSAA_4X
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	view.positional_shadow_atlas_size = 2048
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.own_world_3d = true
+	root.add_child(view)
+	var world := Node3D.new()
+	view.add_child(world)
+	# The air of data/place.json, read by main.gd's own function.
+	var main = Main.new()
+	main.place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
+	var rig = Rig.new()
+	world.add_child(rig)
+	rig.setup(main.air())
+	rig.sun.shadow_enabled = true
+	rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	rig.sun.directional_shadow_max_distance = 260.0
+	rig.sun.directional_shadow_split_1 = 0.146
+	var shade := WorldEnvironment.new()
+	shade.environment = rig.environment
+	world.add_child(shade)
+	var clock = Main.Clock.new(main.place.latitude.value, main.place.declination.value, 12.0)
+	# Pavers, and a pale wall some way behind: what a face stands against in this town.
+	for row in [[Vector3(40, 0.1, 40), Vector3(0, -0.05, 0), Color(0.33, 0.32, 0.30)], [Vector3(30, 9, 0.3), Vector3(0, 4.5, -9), Color(0.52, 0.49, 0.44)]]:
+		var block := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = row[0]
+		block.mesh = box
+		block.position = row[1]
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = row[2]
+		paint.roughness = 0.85
+		block.material_override = paint
+		world.add_child(block)
+	# A street lamp and a shop window, for the night.
+	var lamps: Array[OmniLight3D] = []
+	for row in [[Vector3(1.9, 3.6, 2.2), Color(1.0, 0.80, 0.58), 2.6, 9.0], [Vector3(-2.6, 1.9, 0.9), Color(0.72, 0.84, 1.0), 0.8, 6.0], [Vector3(0.5, 2.6, -2.6), Color(1.0, 0.72, 0.45), 1.4, 6.0]]:
+		var lamp := OmniLight3D.new()
+		lamp.position = row[0]
+		lamp.light_color = row[1]
+		lamp.light_energy = row[2]
+		lamp.omni_range = row[3]
+		lamp.light_size = 0.12
+		lamp.shadow_enabled = lamps.is_empty()
+		world.add_child(lamp)
+		lamps.append(lamp)
+	var camera := Camera3D.new()
+	camera.near = 0.05
+	world.add_child(camera)
+	rig.toward = Vector3(0, 0, -1)
+	var wardrobe := Wardrobe.new("") if args.has("--public") else Wardrobe.new()
+	var ids: Array = Array(said("ids", "player,linh").split(",")) if said("ids", "") != "all" else wardrobe.cast.keys()
+	for id: String in ids:
+		# player:haiau:quiff asks for other clothes and hair.
+		var part := id.split(":")
+		var config := {}
+		if part.size() > 1: config.outfit = part[1]
+		if part.size() > 2: config.hair = part[2]
+		var who := wardrobe.dress(part[0], config)
+		world.add_child(who)
+		_relax(who.skeleton)
+		var head := who.skeleton.get_bone_global_pose(who.skeleton.find_bone("Head")).origin
+		for when in said("at", "day,night").split(","):
+			clock.hour = HOURS[when]
+			# The sun is brought round to the side of the face, as a cameraman would stand people.
+			var sun: Vector3 = clock.sun()
+			var flat := Vector2(sun.x, sun.z).length()
+			rig.sun_direction = Vector3(flat * 0.72, sun.y, flat * 0.69) if sun.y > 0.0 else sun
+			for lamp in lamps: lamp.visible = sun.y < 0.02
+			rig.update_light()
+			rig.update_sky()
+			for shot in said("shots", "face,full").split(","):
+				var eye := head + Vector3(0, 0.075, 0.0)
+				match shot:
+					"face": _aim(camera, eye + Vector3(0.42, 0.02, 1.44), eye + Vector3(0, -0.055, 0), 24.0)
+					"front": _aim(camera, eye + Vector3(0.0, 0.0, 1.5), eye + Vector3(0, -0.04, 0), 20.0)
+					"near": _aim(camera, eye + Vector3(0.26, 0.0, 0.70), eye + Vector3(0, -0.01, 0), 24.0)
+					"side": _aim(camera, eye + Vector3(1.45, 0.02, 0.25), eye + Vector3(0, -0.05, 0), 24.0)
+					"back": _aim(camera, eye + Vector3(-0.8, 0.1, -1.3), eye + Vector3(0, -0.08, 0), 24.0)
+					"chest": _aim(camera, Vector3(0.35, 1.35, 1.6), Vector3(0, 1.20, 0), 30.0)
+					"full": _aim(camera, Vector3(0.9, 1.25, 3.3), Vector3(0, 0.90, 0), 34.0)
+					"rear": _aim(camera, Vector3(-0.9, 1.25, -3.3), Vector3(0, 0.90, 0), 34.0)
+					"feet": _aim(camera, Vector3(0.5, 0.55, 1.1), Vector3(0, 0.12, 0), 34.0)
+					"hands": _aim(camera, Vector3(0.75, 1.0, 0.95), Vector3(0.24, 0.80, 0.05), 24.0)
+				for i in 4: await process_frame
+				await RenderingServer.frame_post_draw
+				var name := "%s_%s_%s%s.jpg" % [id.replace(":", "-"), shot, when, "_" + said("tag", "") if said("tag", "") else ""]
+				view.get_texture().get_image().save_jpg(out.path_join(name), 0.93)
+		who.free()
+	print("LOOK PEOPLE OK ", ids.size())
+	Wardrobe.forget()
+	main.free()
+	quit()
+
+
+func _aim(camera: Camera3D, from: Vector3, to: Vector3, fov: float) -> void:
+	camera.fov = fov
+	camera.look_at_from_position(from, to)
+
+
+# Arms down from the pose the figures are bound in, one weight on one leg.
+func _relax(rig: Skeleton3D) -> void:
+	for side in ["Left", "Right"]:
+		var s := 1.0 if side == "Left" else -1.0
+		_turn(rig, side + "UpperArm", side + "LowerArm", Vector3(0.20 * s, -1.0, -0.02))
+		_turn(rig, side + "LowerArm", side + "Hand", Vector3(0.09 * s, -1.0, 0.24))
+		_turn(rig, side + "Hand", side + "MiddleProximal", Vector3(0.02 * s, -1.0, 0.16))
+
+
+func _turn(rig: Skeleton3D, bone: String, child: String, way: Vector3) -> void:
+	var i := rig.find_bone(bone)
+	var at := rig.get_bone_global_pose(i)
+	var now := (rig.get_bone_global_pose(rig.find_bone(child)).origin - at.origin).normalized()
+	at.basis = Basis(Quaternion(now, way.normalized())) * at.basis
+	var up := rig.get_bone_parent(i)
+	rig.set_bone_pose(i, rig.get_bone_global_pose(up).affine_inverse() * at)

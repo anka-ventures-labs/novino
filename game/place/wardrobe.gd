@@ -6,13 +6,15 @@ extends RefCounted
 ##   var phong := wardrobe.dress("player")
 ##   wardrobe.wear(phong, {"player_name": "Phong", "hair": "quiff", "outfit": "haiau"})     # what ui/menu.gd sends
 ##
-## Three sources, in this order. `source` on the figure says which it was.
+## Four sources, in this order. `source` on the figure says which it was.
 ##   humans     the local library that ATUM_HUMANS names, if it has the look the cast asks for. Nothing about it is written down here
+##   cast       the public cast of assets/cast: a head, hair and clothes of their own for each, see people/stock.gd and docs/PEOPLE.md
 ##   walker     the public Rocketbox figures of assets/walkers, once their pack is there
 ##   mannequin  plain limbs on Godot's own humanoid skeleton, so that a tree without packs can still fight
 
 const Picture := preload("res://ui/picture.gd")
 const CAST := "res://data/novino/cast.json"
+const Stock := preload("people/stock.gd")
 const PEOPLE := "res://addons/anka_world/people/people.gd"
 
 ## Cloth and trim of the player's four are those of the portrait in the menu. `print` is what is drawn on the chest, see PRINTS. Long legs and sleeves also
@@ -34,6 +36,19 @@ const WEARS := {"player": "uniform", "nam": "uniform", "linh": "uniform", "stude
 	"trang": "sapphire", "khanh": "villa_white", "villa_prefect": "villa_white", "duc": "varsity_orange", "varsity_jock": "varsity_orange", "tu": "haiau_black",
 	"haiau_rider": "haiau_black", "long": "sapphire", "vinuni_bro": "sapphire", "co_lan": "villa_white", "chu_hung": "bql_blue", "bql_guard": "bql_blue",
 	"adult_resident": "lagoon"}
+
+## What each outfit is cut from: the garment for men and for women, the stuffs of top, legs and shoes (the order of tools/people/weave.py), and
+## colours that the plain figures have no place for.
+const CUTS := {
+	"uniform": {"m": "m_uniform", "f": "f_uniform", "stuffs": [0, 2, 8]},
+	"sapphire": {"m": "m_hoodie", "f": "f_hoodie", "stuffs": [4, 2, 8]},
+	"haiau": {"m": "m_jacket", "f": "f_jacket", "stuffs": [6, 3, 8]},
+	"lagoon": {"m": "m_lagoon", "f": "f_summer", "stuffs": [0, 12, 8]},
+	"bql_blue": {"m": "m_guard", "f": "f_summer", "stuffs": [1, 2, 8], "tie": "1a2233"},
+	"varsity_orange": {"m": "m_vest", "f": "f_tee", "stuffs": [7, 7, 8]},
+	"haiau_black": {"m": "m_jacket", "f": "f_jacket", "stuffs": [6, 3, 8]},
+	"villa_white": {"m": "m_blazer", "f": "f_blazer", "stuffs": [10, 10, 8]},
+	"master_grey": {"m": "m_master", "f": "f_summer", "stuffs": [12, 2, 8]}}
 
 const LOOK := "
 shader_type spatial;
@@ -124,6 +139,8 @@ static var _prototypes := {}
 var cast := {}
 ## A folder with m01 and f01, for a test or a place that keeps them elsewhere.
 var walkers := "res://assets/walkers/rocketbox"
+## False leaves the public cast out, for a test of the plainer figures.
+var stocked := true
 var humans: RefCounted
 
 
@@ -136,6 +153,10 @@ class Figure extends Node3D:
 	var hair := "crop"
 	var paints: Array[ShaderMaterial] = []
 	var person: Node3D
+	## The public cast: whose head it is, the mesh of the clothes and that of the hair.
+	var face := ""
+	var clothes: MeshInstance3D
+	var locks: MeshInstance3D
 
 
 func _init(library := OS.get_environment("ATUM_HUMANS")) -> void:
@@ -153,6 +174,7 @@ func dress(id: String, config := {}, nth := 0) -> Figure:
 		push_error("Nobody in the cast is called " + id)
 		return null
 	var out := _human(id)
+	if not out: out = _stocked(id, nth)
 	if not out: out = _public(id)
 	out.id = id
 	out.name = id.to_pascal_case()
@@ -169,6 +191,7 @@ func wear(who: Figure, config: Dictionary) -> void:
 	if config.get("outfit") in OUTFITS: who.outfit = config.outfit
 	if config.get("hair") in Picture.HAIRS: who.hair = config.hair
 	var cloth := colours(who.outfit)
+	if who.source == "cast": _change(who)
 	for paint in who.paints:
 		for part in ["top", "trim", "legs", "shoes", "hair"]: paint.set_shader_parameter(part, cloth[part])
 		for part in ["long_legs", "long_sleeves"]: paint.set_shader_parameter(part, cloth[part])
@@ -213,6 +236,56 @@ func _human(id: String) -> Figure:
 	return out
 
 
+func _stocked(id: String, nth: int) -> Figure:
+	if not stocked: return null
+	var face := id
+	if not Stock.has(face): return null
+	var out := Figure.new()
+	out.source = "cast"
+	out.face = face
+	var body := Node3D.new()
+	body.name = "Person"
+	out.add_child(body)
+	var facts := Stock.facts(face)
+	out.skeleton = Stock.rig(facts.sex)
+	body.add_child(out.skeleton)
+	var cloth := Stock.paint("cloth", {})
+	var skin := Stock.paint("skin", {"picture": "face_" + face, "relief": "face_" + face + "_relief"})
+	var strands := Stock.paint("hair", {"strands": "strands"})
+	out.paints = [cloth, skin, strands]
+	skin.set_shader_parameter("iris", Vector2(facts.iris[0], facts.iris[1]))
+	cloth.set_shader_parameter("skin", Color8(facts.tone[0], facts.tone[1], facts.tone[2]))
+	for paint in out.paints:
+		paint.set_shader_parameter("grey", facts.grey)
+		paint.set_shader_parameter("seed", float(hash(id) % 97) + nth)
+	Stock.hang(out.skeleton, face, skin)
+	# Lashes and single hairs of the brow are only there for somebody near.
+	var brow := Stock.hang(out.skeleton, face + "_brow", strands)
+	brow.visibility_range_end = 7.0
+	brow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return out
+
+
+# Clothes and hair are shapes of their own here, not only colours.
+func _change(who: Figure) -> void:
+	var cut: Dictionary = CUTS[who.outfit]
+	var garment: String = cut[Stock.facts(who.face).sex]
+	if not who.clothes or who.clothes.get_meta("garment") != garment:
+		if who.clothes: who.clothes.free()
+		who.clothes = Stock.hang(who.skeleton, garment, who.paints[0])
+		who.clothes.set_meta("garment", garment)
+		who.skeleton.move_child(who.clothes, 0)
+		who.paints[0].set_shader_parameter("picture", Stock.picture(garment))
+		who.paints[0].set_shader_parameter("relief", Stock.picture(garment + "_relief"))
+	for i in 3: who.paints[0].set_shader_parameter(["stuff_top", "stuff_legs", "stuff_shoes"][i], cut.stuffs[i])
+	var hair := "%s_hair_%s" % [who.face, who.hair]
+	if not Stock.has(hair): hair = who.face + "_hair"
+	if not who.locks or who.locks.get_meta("hair") != hair:
+		if who.locks: who.locks.free()
+		who.locks = Stock.hang(who.skeleton, hair, who.paints[2])
+		who.locks.set_meta("hair", hair)
+
+
 func _public(id: String) -> Figure:
 	var kind: String = cast[id].get("walker", "m01")
 	var file := walkers.path_join(kind + ".glb.bin")
@@ -240,6 +313,7 @@ func _public(id: String) -> Figure:
 static func forget() -> void:
 	for one in _prototypes.values(): one.free()
 	_prototypes.clear()
+	Stock.forget()
 
 
 static func _load(file: String) -> Node3D:
