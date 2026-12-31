@@ -27,7 +27,7 @@ const Panel_ := preload("res://addons/anka_world/display/panel.gd")
 const Frame := preload("res://addons/anka_world/lab/frame.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const Hud := preload("place/hud.gd")
-const PARTS := ["finish", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "faces", "sound"]
+const PARTS := ["finish", "garage", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "faces", "sound"]
 const WALK := 1.35
 const RUN := 3.4
 # Saves of the first days, before interface/keep.gd.
@@ -220,24 +220,36 @@ func _ready() -> void:
 	else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## What the sky and the distance are made of, from data/place.json.
 ## A Mac's window has four times the pixels that one thinks. In middle and cheap quality the town is drawn with at most so many lines and made larger, the
 ## writing over it is not. `-- --middle --every-line` draws every line of the window.
+##
+## Making one picture of 720 lines larger can only guess at edges: windows and lettering across the street came out as if painted. Where the machine has MetalFX,
+## each frame is drawn a fraction of a point aside instead, and the last frames together give the finer one. That smooths edges too, so nothing else has to.
+## `-- --one-picture` guesses as before, to compare.
 func lines() -> void:
 	var finish = parts.finish.finish if parts.has("finish") else null
-	var most := 0.0 if not finish else 900.0 if finish.cheap else 1080.0 if finish.middle else 0.0
-	if most <= 0.0 or OS.get_cmdline_user_args().has("--every-line"): return
+	if not finish or OS.get_cmdline_user_args().has("--every-line"): return
 	# Seen in a browser elsewhere, the place is drawn into a view that has a size of its own, and not into this window.
 	if get_viewport() != get_window(): return
 	# On a dense screen Panel_.fit() may already draw fewer lines than that. A level for weaker hardware must never draw more than the full one.
 	var window := get_window()
 	if not window.has_meta("panel"): window.set_meta("panel", {"mode": window.scaling_3d_mode, "scale": window.scaling_3d_scale})
 	var panel: Dictionary = window.get_meta("panel")
+	var most := 900.0 if finish.cheap else 1080.0 if finish.middle else INF
 	var share := clampf(most / maxf(window.size.y, 1.0), 0.5, 1.0)
 	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if share < panel.scale else panel.mode
 	window.scaling_3d_scale = minf(share, panel.scale)
+	var device := RenderingServer.get_rendering_device()
+	if finish.cheap or window.scaling_3d_scale >= 1.0 or OS.get_cmdline_user_args().has("--one-picture") or not device or not device.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL): return
+	window.msaa_3d = Viewport.MSAA_DISABLED
+	window.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
+	# After that everything has all points of the window. A lens' spill is soft and needs no fine drawing.
+	RenderingServer.environment_glow_set_use_bicubic_upscale(false)
+	# Fewer lines than half would pay for it, but MetalFX then leaves a row of dots along every edge.
 
 
+## What the sky and the distance are made of, from data/place.json.
 func air() -> Dictionary:
 	var said: Dictionary = place.air
 	var over: Vector3 = vector(said.glow.value)

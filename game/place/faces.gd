@@ -24,7 +24,7 @@ func setup(place) -> void:
 		var light: OmniLight3D = row[0]
 		light.light_color = row[1]
 		light.light_cull_mask = PEOPLE
-		light.omni_range = 26.0
+		light.omni_range = 60.0
 		# Weaker with the distance, but far less so than a real lamp, or the player's back would be bright and whoever stands before them dark.
 		light.omni_attenuation = 0.55
 		light.light_specular = 0.25 * row[2]

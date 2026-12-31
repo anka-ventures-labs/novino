@@ -556,3 +556,23 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Disk: Mac mini 10 GB free (17 at the last sweep), NovinoBuild 56 GB, My Book 1.5 TB, MacBook 9.3 GB. Our folder on the MacBook holds 2.5 GB, 1 GB of it the studio that the hair lane removes when it is done.
 - No paid machine runs for this project. No finished top-level thread to archive.
 - Next sweep: 2027-01-01 00:14 ICT (17:14 UTC). Queue: take in hair and uniform, look at Phong and Linh beside the originals, show the owner, update the app; take in the picture pass; then one review of the whole batch by Astra, one pull request, green CI, `main`.
+
+### Picture pass: the street close up and far (2026-12-31, Claude Opus)
+- The goal was a street on the MacBook Air at `--play --middle` that holds up as photoreal near and far. Every change was judged by pictures from the same cameras before and after. [Light of the place](PLACE_LIGHT.md) explains how each part works.
+- **Car parks.** The green car park beside S1.02 was an empty white box behind its openings. `garage.gd` and `garage.gdshader` build storeys with columns, beams, strip lamps, pipes, painted walls, bays, wheel stops and wear. Cars and scooters are parked on the ground floor.
+- **Shop signs.** Every board now has a name from the 30 that were in the data already. No text was written. Names repeat often, so more would help. That is work for Neon.
+- **Smeared edges in the distance** came from MetalFX Spatial, which guesses the missing lines from one picture. `full` and `--middle` now use MetalFX Temporal, which gathers them from several frames. Shorter reach of grass blades, a simpler glow filter and no screen reflections on dry streets pay for it on `--middle`.
+- **Title menu.** The dark side is drawn by a small shader with noise below one step of colour, so the vertical bands are gone.
+- **Night.** Water without a mirror shows a streak for each street lamp near it. The soft light on people reaches 60 m in place of 26 m.
+- **The coarse car near the eye** is the light copy that stands there in the first moments after the title. It becomes whole within seconds. The dark under cars and scooters was there already (`lighting/foot.gd` of Atum World) and is right by its own test, so it was left alone.
+- **Frame time** on `--middle` stayed within 0.3 ms at the S1 plaza and fell a little at Vincom and the lagoon pier. The numbers are in PLACE_LIGHT.md.
+- **Start.** The first start with an empty shader cache takes about 25 to 30 s longer, once. Later starts take about one second longer.
+- **Tried and dropped:** FSR 2 (dots in palms), 45 percent of the lines (dots along edges), a texture bias of -0.5 (little gain, perhaps some milliseconds).
+- Passed on the MacBook: `test_sandbox_host -- --spar --court --finish`, `test_wheels`, `test_pier`, `test_story_runtime`, and the static checks of the workflow.
+- **Open:** whole cars close to the player at S1 show copper-red wheels and side windows in the morning. It was not the light left over from the pier: the picture that paint mirrors was taken anew and stayed red. It may be the brick-red shop interiors around it.
+
+### Picture pass merged (2026-12-31 23:10 ICT, coordinator, Claude Opus)
+- Merged `8fb9d3a` into `feat/people-and-place-second-pass`. Looked at every pair at full size: the car park is a real storey by day and by night, all shops have names, the lamps draw streaks on the lagoon, and the bands of the title are gone.
+- Passed on the merged code on the MacBook: `test_sandbox_host -- --spar --court --finish`, `test_pier`, `test_story_runtime`; here `ocp1.py check`, `stage_story.py --check`, `check_story.py --staged`.
+- To remember for the app: its first start after an update takes about 55 s instead of 28 s. Whoever installs it starts it once.
+- Next, on files that the two people lanes do not touch: `novino-picture-pass-four-opus-r1` (shop insides by day, copper-red wheels, dark roads and village alley at night, plain school walls, lawns, the rain) and `novino-shop-names-neon-r1` (more shop names).

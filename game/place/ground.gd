@@ -88,6 +88,7 @@ func waters(finish: Node3D) -> void:
 	for key: String in surfaces.water:
 		lakes.materials[key].shader = preload("water.gdshader")
 		lakes.materials[key].set_shader_parameter("skyline", skyline.picture)
+		lakes.materials[key].set_shader_parameter("lamps", skyline.lamps)
 		_main.rig.bind(lakes.materials[key])
 		var shore: ShaderMaterial = lakes.materials[key + " shore"]
 		shore.shader = preload("shore.gdshader")
@@ -291,6 +292,8 @@ func around(main, finish: Node3D) -> void:
 func step(_dt: float, eye: Vector3) -> void:
 	beach.set_shader_parameter("wet", _main.wet.amount)
 	if mirror: mirror.step(_main.wet.amount)
+	# Without the mirror, what is mirrored on the screen pays for finer lines (main.lines). Only a wet street shows the difference.
+	else: _main.rig.environment.ssr_enabled = _main.wet.amount > 0.01
 	skyline.step(eye, _dt <= 0.0)
 	_rim.position = Vector3(eye.x, eye.y * 0.5, eye.z)
 	_rim.scale.y = maxf(eye.y, 0.1)
