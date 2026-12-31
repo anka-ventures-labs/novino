@@ -147,8 +147,8 @@ void fragment() {
 	if (slot == 0 || slot == 1) {
 		c = mix(c, trim_, pic.g);
 		if (print == 4 && slot == 0) {	// palm leaves of the lagoon, pale on teal
-			vec2 q = vec2(at.x + sign(at.x) * max(abs(at.x) - 0.17, 0.0) * -0.3, at.y) * 10.5;
-			if (at.z < 0.0) q.x += 0.37;
+			// Along the cloth and not across the room, or they would be cut to pieces on sleeves and sides.
+			vec2 q = UV2 * 10.5;
 			vec2 id = floor(q);
 			float l = 0.0;
 			for (int i = 0; i < 9; i++) {
