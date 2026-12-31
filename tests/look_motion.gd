@@ -1,0 +1,62 @@
+extends "res://tests/look_place.gd"
+# What MetalFX Temporal drags behind it when the eye moves fast: a ride and quick turns, at 30 pictures a second, as the player's window draws them.
+#   sh tools/mac.sh draw OUT tests/look_motion.gd -- --middle [--only ride,turn]
+# NAME.0.png to NAME.2.png follow each other in motion. NAME.rest.png is the last of them again, after the eye and the town have stood still for 24 pictures.
+# Whatever is in the last one of the row and not in the one at rest is a ghost or a smear.
+
+# From a view of place_views.json: how far to turn first, degrees to the left, metres a second straight on, and degrees a second to the left.
+const MOVES := {"ride": {"view": "vinschool-gate", "first": 34.0, "go": 12.0, "turn": 0.0}, "turn": {"view": "sapphire-court", "first": 25.0, "go": 0.0, "turn": -120.0},
+	"night": {"view": "village-alley", "first": 20.0, "go": 3.0, "turn": -90.0}, "plaza": {"view": "s1-plaza", "first": 20.0, "go": 4.0, "turn": -60.0}}
+const STEP := 1.0 / 30.0
+const MOVING := 14
+
+
+func run() -> void:
+	var out := OS.get_environment("OUT")
+	var views := {}
+	for view in JSON.parse_string(FileAccess.get_file_as_string("res://tests/place_views.json")).views: views[view.id] = view
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.keep = null
+	main.hud.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	target = Capture.attach(root)
+	target.size = root.size
+	target.scaling_3d_mode = root.scaling_3d_mode
+	target.scaling_3d_scale = root.scaling_3d_scale
+	target.texture_mipmap_bias = root.texture_mipmap_bias
+	main.remove_child(main.camera)
+	target.add_child(main.camera)
+	main.camera.current = true
+	var only := said("--only")
+	for name: String in MOVES:
+		if only and not name in only.split(","): continue
+		var move: Dictionary = MOVES[name]
+		main.show_view(views[move.view])
+		var eye: Camera3D = main.camera
+		eye.global_rotation.y += deg_to_rad(move.first)
+		for i in 90:
+			main.seen_from(1 / 60.0, eye)
+			if i % 3 == 0: await Capture.draw(self)
+		var ahead := Vector3(-eye.global_basis.z.x, 0, -eye.global_basis.z.z).normalized()
+		for i in MOVING:
+			eye.global_position += ahead * move.go * STEP
+			eye.global_rotation.y += deg_to_rad(move.turn) * STEP
+			main.seen_from(STEP, eye)
+			await Capture.draw(self)
+			if i >= MOVING - 3: save(out.path_join("%s.%d.png" % [name, i - MOVING + 3]))
+		for i in 24:
+			main.parts.finish.turf.step(main.get_window())
+			await Capture.draw(self)
+		save(out.path_join(name + ".rest.png"))
+		print("drew ", name)
+	quit()
+
+
+func save(path: String) -> void:
+	var image := target.get_texture().get_image()
+	image.convert(Image.FORMAT_RGB8)
+	image.save_png(path)

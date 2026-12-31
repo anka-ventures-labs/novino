@@ -75,7 +75,7 @@ func run() -> void:
 			# The light of the sky comes round over some frames. That needs no town, which takes long to draw.
 			for node: Node3D in [main.town] + main.parts.values(): node.visible = i > 8 or view.has("car")
 			again()
-			main.drops.sync(1 / 60.0, main.camera.global_position, main.rain, main.rig.day)
+			main.drops.sync(1 / 60.0, main.camera.global_position, main.rain, maxf(main.rig.day, 0.5))
 			await Capture.draw(self)
 		var mirror = main.parts.finish.finish.mirror
 		for i in 30:

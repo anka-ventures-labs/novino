@@ -43,7 +43,38 @@ Without more words a picture has every line of its own and no traffic. `--played
 
 ## Light of the shops: `game/place/spill.gdshader`
 
-This is the engine's `fronts/spill.gdshader`, reaching a little more than twice as far. In the Old Village, where no street lamp stands, the open shops are the only light in the alley.
+This is the engine's `fronts/spill.gdshader`, reaching a little more than twice as far. In the Old Village the open shops give the alley most of its light. A shop that is open by `TRADING` (see the next part) throws light, whatever the share of lit flats is.
+
+## Insides of shops: `game/place/shops.gd`
+
+The engine draws the room behind each pane in the shader of the pane. By day all those rooms were dark and brown, and at night whole stretches of 41 m were black. There were two causes. The lamps in shops followed the share of flats that are lit in the evening, and the pane used the brown tint of the flats above, which lets through four tenths of the light.
+
+- `shops.gd` puts a few lines into the text of the engine's shaders when the game starts, as `mirror.gd` does with the paving. If the engine's text changes so that a line no longer fits, the game says so and keeps the engine's shops.
+- Shops keep hours: `TRADING` in `finish.gd` is the share that is open at each hour. `SHOP_LAMP` is how strong their lamps are by day against the light in the shade outside.
+- The pane is clear glass. Rows of tubes run along the ceiling and the tiles of the floor mirror them, which shows how deep the room is.
+- Bookshops and clothes shops have plain white upper walls. Brick with pictures is left to places where people eat.
+- A kind of front counts as a shop if its `lit` is over 1.35. `finish.gd` raises it to 1.4 for every kind with "shop" or "storefront" in its name. Offices stay below.
+
+## Paint and glass of cars in a shaded street: `_shaded()` in `ground.gd`
+
+All cars mirror one shared picture of the street. It is taken without shadows, because these are dear. So walls that lie in the shade were lit by the orange morning sun there, and windows and wheels of cars looked like copper. `skyline.gd` now says whether the houses round the eye hide the sun (`open_to()`). Where they do, that one picture is taken without the sun. The main picture, car mirrors and the mirror of the water are not touched.
+
+## More street lamps: `tools/more_lamps.py`, `data/lamps.json`
+
+The road at the foot of S1 had no lamp within 54 m, and the Old Village none within 500 m. That was the reason why the ground was black at night. `python3 tools/more_lamps.py PLAY/game` looks for lanes without light and sets a lamp every 24 m, clear of roads, houses, water, trees and other things: 385 low lamps in the estate and 1,225 lamps on concrete poles in the villages. `furniture.gd` adds them to the plan of the town. The poles are an estimate, not a survey. Run the tool again after a new town build.
+
+The concrete of village lanes has poured fields of 3 m, cracks, stains and grain now (`concrete` in `data/finish.json`). `finish.gd` lays the ground rows and the front kinds and palettes of `data/finish.json` over the built town at the start, so such a change needs no new build.
+
+## Lawns and plants: `game/place/turf.gd`, `tools/lawns.py`
+
+- **Slivers of lawn.** The engine divides plots by a rule: so many metres from a kerb and a wall are paved, the rest is lawn. Between two kerbs that left strips a hand wide. `python3 tools/lawns.py PLAY/game` reads the same maps, removes every lawn narrower than two metres, rounds the corners and writes `data/lawns.bin`. Run it again after a new town build.
+- **Flat lawns.** From where the blades of grass end, tufts, clumps and dry places are drawn into the ground.
+- **The map is read only where a plot is divided into lawn and paving**, in two channels. Read for every point of the ground, it cost up to 0.8 ms at S1.
+- **Dots.** Two models of a plant share their pixels by a fixed pattern while one takes the other's place. With MetalFX Temporal the pattern now changes in every frame (`novino_turn`), and MetalFX gathers it into a soft change. Where MetalFX Temporal is not used, the pattern stands still as before.
+
+## Rain on the ground and in the air
+
+The engine wets the ground in puddles and leaves the rest of the street nearly dry. `turf.gd` lays a thin film of water over all of a paved street, never over lawn, so that sky and lamps lie in the asphalt between the puddles as well. `main.gd` asks for 4,200 drops, draws them with a longer shutter (0.032 s) and gives them at least half of the day's light, because most thin drops were lost with half of the lines. On `--middle` there is no mirror for a wet street, so single lamps and signs do not show in it as they do on `full`.
 
 ## Walls near the eye: `game/place/walls.gd`
 
@@ -58,7 +89,7 @@ It takes the place of the engine's `fronts/fronts.gd` object and extends it. The
 
 On `--middle` and `--cheap` the lagoon used one colour from the horizon and one from above, which was far too pink in the evening. It now asks the same functions as the sky itself (`air.gdshaderinc`) for five rays, and puts the town under them as a band. `skyline.gd` keeps the outline of the houses round the eye in a picture of 256 points, reckoned on another thread every ten metres. The colours of that band (`TOWN`, `WINDOWS` in `ground.gd`) were set by eye beside the mirror of the full level. Single houses are not in it.
 
-**Streaks of lamps.** `skyline.gd` keeps a second picture of 512 points: for each direction round the eye, the nearest street lamp within 600 m that stands within 70 m of water. `streaks()` in `water.gdshader` draws the light of five such points on the ripples, by the same law as the path of the sun and the moon. The picture is reckoned on another thread after every metre. `LAMP` sets the strength. Palms and parasols hide some lamps from the water in life. Nobody reckons that, so each lamp has a fixed share between 12 and 100 percent. The streaks of a lamp behind a house are drawn too.
+**Streaks of lamps.** `skyline.gd` keeps a second picture of 512 points: for each direction round the eye, the nearest street lamp within 600 m that stands within 70 m of water. `streaks()` in `water.gdshader` draws the light of five such points on the ripples, by the same law as the path of the sun and the moon. The picture is reckoned on another thread after every metre. `LAMP` sets the strength. Palms and parasols hide some lamps from the water in life. Nobody reckons that, so each lamp has a fixed share between 12 and 100 percent. A lamp behind a house of 7.5 m or more draws none. Where the houses stand is reckoned every ten metres, so the choice may be some metres late.
 
 ## Finer lines on a dense screen: `lines()` in `main.gd`
 
@@ -68,6 +99,8 @@ On a MacBook the town is drawn with half of the window's lines and made larger. 
 - By itself this costs 2 to 3 ms. Three things on `--middle` pay for it: blades of grass reach 9 m in place of 12 m, the glow is made larger with a simpler filter (also on `full`), and mirroring on the screen (SSR) runs only while the street is wet.
 - Do not draw less than half of the lines with it. At 0.45 every edge had a row of dots. FSR 2 was tried and left dots in palms. A texture bias of -0.5 showed little and may cost some milliseconds.
 - **The very first start is slower.** Godot needs a second set of shaders for this and builds it at the first picture. With an empty shader cache the menu appeared after 53 to 59 s, against 27 to 29 s before. That happens once on each machine, and the cache grows from 14 to 57 MB. Later starts were about one second slower (14.8 against 13.4 s in one pair on a busy machine). Naming the mode in `project.godot`, or drawing a tiny picture first, did not make the first start reliably faster. One start of the installed game after an update, before the player sees it, would take the wait away.
+
+**Ghosts.** `tests/look_motion.gd` draws a ride at 12 m/s, a turn of 120 degrees a second by day, one of 90 degrees at night and one along the S1 plaza, at 30 frames a second, and then the last frame again at rest. On 31 December 2026 neither people nor lamp posts, trees or signs drew a ghost or a smear behind them. Only the thin bars of the Vinschool fence break up into short pieces while one rides past, and are whole again at rest.
 
 ## Inside the car parks: `garage.gd`, `garage.gdshader`
 
@@ -112,7 +145,7 @@ Nothing in Atum World was changed. These parts are useful for every place and wo
 
 ## What a frame costs
 
-`tests/cost_place.gd` leaves out one thing after another in a single run, in another order each round, and prints the median and the range of what each saves. A name of two words is written with an underscore.
+`tests/cost_place.gd` leaves out one thing after another in a single run, in another order each round, and prints the median and the range of what each saves. A name of two words is written with an underscore. `nothing_too` changes nothing: what it seems to save is noise, and other numbers of that size say nothing. The line `calm` compares only the quietest quarter of the rounds, for other work on a shared machine only ever adds time. `engine_shops` and `engine_ground` draw the shops and the ground as the engine does, without `shops.gd` and `turf.gd`. `--lines 1` draws all lines of the window, so that the cost of a shader shows four times as strong against the same noise.
 
 ```sh
 sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --middle --list
@@ -134,6 +167,16 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+After the pass over shops, night streets, lawns and rain (1 January 2027), `--middle`, window 2560 × 1440, against commit `742b03b`. Three pairs of runs, old and new in turn, load of the machine 9 to 16. Median frame in milliseconds.
+
+| Place | Before | After |
+|---|---|---|
+| S1 plaza 7:20 | 34.2, 35.1, 33.8 | 35.2, 34.2, 33.2 |
+| Vincom 18:10 | 19.5, 19.7, 19.4 | 19.8, 19.9, 19.9 |
+| Lagoon pier 19:50 | 21.2, 21.2, 20.9 | 21.1, 21.3, 21.5 |
+
+So Vincom costs about 0.3 ms more and the pier about 0.2 ms. The S1 plaza took 34 ms in both that night, not the 24 ms of the table below, and single frames there lay up to 20 ms apart. Its pairs alone would not show half a millisecond. `cost_place.gd --lines 1` draws four times the points. There the new shops cost 0.7 to 1.1 ms and the new ground 0 to 1.2 ms, while the control read 0.0. That makes 0.2 to 0.3 ms and 0 to 0.3 ms at the resolution of the game.
 
 After the picture pass of 31 December 2026 (finer lines, car parks, streaks on the water), `--middle`, window 2560 × 1440, against commit `3416606`. Four pairs of runs, old and new in turn. The table gives the median frame in milliseconds of the three pairs in which the machine was fairly quiet. In the other one both took 31 to 42 ms and say nothing.
 

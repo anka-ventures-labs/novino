@@ -21,12 +21,17 @@ var picture: ImageTexture
 var _walls := PackedFloat32Array()      # x, z, x, z, top: one row for each wall
 var _stood := Vector3.INF
 var _task := -1
-var _out: Array[Image] = [null]
+var _out := []
 var lamps := ImageTexture.create_from_image(Image.create(LAMPS, 1, false, Image.FORMAT_RGBAF))
 var _heads := PackedVector3Array()
 var _hung := Vector3.INF
 var _hanging := -1
 var _seen: Array[Image] = [null]
+## The first picture's numbers, and for each of its ways how far off the nearest house is that hides a lamp.
+var _rim := PackedFloat32Array()
+var _hides := PackedFloat32Array()
+## A house of this height stands before the head of a street lamp behind it.
+const HIDES := 7.5
 
 
 func open(buildings: String) -> void:
@@ -38,15 +43,25 @@ func open(buildings: String) -> void:
 
 ## Every frame. `now` waits for it, for a picture.
 func step(eye: Vector3, now := false) -> void:
+	_houses(eye, now)
 	_lamps(eye, now)
+
+
+func _houses(eye: Vector3, now: bool) -> void:
 	if _task >= 0 and (now or WorkerThreadPool.is_task_completed(_task)): _take()
 	if _task >= 0 or eye.distance_to(_stood) < STEP: return
 	_stood = eye
 	var walls := _walls
-	var out: Array[Image] = [null]
+	var out := []
 	_out = out
-	_task = WorkerThreadPool.add_task(func() -> void: out[0] = _round(walls, Vector2(eye.x, eye.z)))
+	_task = WorkerThreadPool.add_task(func() -> void: out.assign(_round(walls, Vector2(eye.x, eye.z))))
 	if now: _take()
+
+
+## Whether the sun, or whatever else stands that way, looks over the roofs to the eye.
+func open_to(way: Vector3) -> bool:
+	if _rim.is_empty(): return true
+	return way.y / maxf(Vector2(way.x, way.z).length(), 1e-3) > _rim[posmod(floori(Vector2(way.x, way.z).angle() / TAU * ROUND), ROUND) * 2]
 
 
 ## Tells of the street lamps. `lies` is the map of what lies where in the town and `frame` its corner and size in metres.
@@ -67,7 +82,8 @@ func _lamps(eye: Vector3, now: bool) -> void:
 	var heads := _heads
 	var out: Array[Image] = [null]
 	_seen = out
-	_hanging = WorkerThreadPool.add_task(func() -> void: out[0] = _brightest(heads, eye))
+	var hides := _hides
+	_hanging = WorkerThreadPool.add_task(func() -> void: out[0] = _brightest(heads, eye, hides))
 	if now: _lamps(eye, true)
 
 
@@ -86,13 +102,15 @@ static func _by_water(heads: PackedVector3Array, lies: String, frame: Array) -> 
 	return out
 
 
-static func _brightest(heads: PackedVector3Array, eye: Vector3) -> Image:
+static func _brightest(heads: PackedVector3Array, eye: Vector3, hides: PackedFloat32Array) -> Image:
 	var rows := PackedVector4Array()
 	rows.resize(LAMPS)
 	for head in heads:
 		var far := eye.distance_to(head)
 		if far > SHINES: continue
 		var i := posmod(floori(Vector2(head.x - eye.x, head.z - eye.z).angle() / TAU * LAMPS), LAMPS)
+		# A house in the way. It is reckoned only every ten metres, and so given some room.
+		if hides.size() and hides[i * ROUND / LAMPS] < far - STEP: continue
 		# Palms and parasols stand before many of them, each time others: a number of the lamp's own says how much is left.
 		var power := LAMP * smoothstep(SHINES, SHINES * 0.7, far) * lerpf(0.12, 1.0, fposmod(head.x * 0.37 + head.z * 0.73, 1.0))
 		if rows[i].w == 0.0 or eye.distance_to(Vector3(rows[i].x, rows[i].y, rows[i].z)) > far: rows[i] = Vector4(head.x, head.y, head.z, power)
@@ -107,10 +125,17 @@ func close() -> void:
 func _take() -> void:
 	Threads.finish(_task)
 	_task = -1
-	picture.update(_out[0])
+	_rim = _out[0]
+	_hides = _out[1]
+	# Other lamps are hidden now.
+	_hung = Vector3.INF
+	picture.update(Image.create_from_data(ROUND, 1, false, Image.FORMAT_RGF, _rim.to_byte_array()))
 
 
-static func _round(walls: PackedFloat32Array, eye: Vector2) -> Image:
+static func _round(walls: PackedFloat32Array, eye: Vector2) -> Array:
+	var hides := PackedFloat32Array()
+	hides.resize(ROUND)
+	hides.fill(REACH)
 	var up := PackedFloat32Array()
 	up.resize(ROUND * 2)
 	for i: int in ROUND:
@@ -127,8 +152,9 @@ static func _round(walls: PackedFloat32Array, eye: Vector2) -> Image:
 			var share := float(k) / many
 			var away := maxf(a.lerp(b, share).length(), 4.0)
 			var at := posmod(floori((from + wide * share) * ROUND), ROUND) * 2
+			if walls[i + 4] > HIDES: hides[at / 2] = minf(hides[at / 2], away)
 			var high := walls[i + 4] / away
 			if high <= up[at]: continue
 			up[at] = high
 			up[at + 1] = away
-	return Image.create_from_data(ROUND, 1, false, Image.FORMAT_RGF, up.to_byte_array())
+	return [up, hides]

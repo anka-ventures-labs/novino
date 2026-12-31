@@ -1,0 +1,76 @@
+extends RefCounted
+## Shop insides that read as lit rooms, by day too. The engine's fronts draw each room in the shader of its pane (fronts/front.gdshaderinc). This puts a few lines
+## into that text when the game starts, as mirror.gd does with the paving, and copies nothing:
+##
+## - Lamps in shops burn while the shops are open, whatever the hour. The engine lit them by the share of windows that glow at night, so by day all were dark, and
+##   at night whole stretches of 41 m, as if they were flats.
+## - A shop's pane is clear glass. The engine used the brown tint of the flats above, which let through four tenths of the light.
+## - Tubes in rows under the ceiling, and a floor of tiles that mirrors them: both run into the depth and tell how deep a room is.
+## - The mirror image of the houses across is soft. Its windows stood in the shop as pale bars.
+## - Goods are read from finer pictures. MetalFX gathers what would have flickered.
+
+const HERE := "res://addons/anka_world/fronts/"
+const CHANGES := [
+	["#include \"../", "#include \"res://addons/anka_world/"],
+	["// Shop floors are deep, bright and full of shelves.", """
+// Share of shops that are open now, and how strong their lamps are.
+uniform float anka_front_trading = 0.0;
+uniform float anka_front_shop_lamp = 0.0;
+
+// What a shop's own pane lets through: hardly a tint, and a tenth less for each of its two faces.
+vec3 anka_shop_glass(vec4 tint) {
+	float most = max(max(tint.r, tint.g), max(tint.b, 1e-3));
+	return mix(vec3(1.0), tint.rgb / most, 0.12) * 0.86 * (1.0 - tint.a);
+}
+
+// Tubes of 1.2 m in rows that run into the room. 1 on a tube.
+float anka_shop_tube(vec3 at, vec3 size, float seed, float wide) {
+	float rows = max(floor(size.x / 1.9), 1.0), x = abs(fract(at.x / size.x * rows) - 0.5) * size.x / rows;
+	float along = fract((at.z - 0.5) / 2.1);
+	return smoothstep(wide + 0.02, wide, x) * step(along, 0.57) * step(0.5, at.z);
+}
+
+// Polished tiles: what stands over them, upside down. `d` is the look that met the floor at `at`.
+vec3 anka_shop_floor(vec3 at, vec3 d, vec3 size, vec3 light, vec3 lamp, float seed) {
+	float slope = max(-d.y, 0.02), flat_ = max(length(d), 1e-3);
+	float back = 0.035 + 0.5 * pow(1.0 - clamp(slope / flat_, 0.0, 1.0), 4.0);
+	vec3 up = at + vec3(d.x, slope, d.z) * (size.y - 0.05) / slope;
+	vec3 seen = up.z < size.z ? lamp * (0.45 + 9.0 * anka_shop_tube(up, size, seed, 0.09)) : light * 0.34;
+	return seen * back;
+}
+
+// Shop floors are deep, bright and full of shelves."""],
+	["(on ? anka_shop_lamp(int(kind), seed) * anka_front_lamp *", "(on ? anka_shop_lamp(int(kind), seed) * max(anka_front_lamp, anka_front_shop_lamp) *"],
+	["on ? anka_shop_lamp(int(kind), seed) * anka_front_lamp : vec3(0.0)", "on ? anka_shop_lamp(int(kind), seed) * max(anka_front_lamp, anka_front_shop_lamp) : vec3(0.0)"],
+	["size.y >= 2.9) return vec3(0.5) * light *", "size.y >= 2.9) return lamp_ * 7.0 * anka_shop_tube(at, size, seed, 0.06) + vec3(0.5) * light *"],
+	["min(fract(at.x / 0.4), fract(at.z / 0.4)))) * light * under;", "min(fract(at.x / 0.4), fract(at.z / 0.4)))) * light * under + anka_shop_floor(at, d, size, light, lamp_, seed) * under;"],
+	["tone = mix(tone, vec3(0.06), hole * 0.6);", "tone = mix(tone, vec3(0.06), hole * 0.22);"],
+	["max((t == tz ? level : aside) + 0.7, 0.0)", "max((t == tz ? level : aside) - 0.4, 0.0)"],
+	["max(level + 0.5, 0.0)", "max(level - 0.5, 0.0)"],
+	["max(level - 1.0, 0.0)", "max(level - 1.7, 0.0)"],
+]
+# What differs between a front near by and one far off. A room counts as a shop if its kind burns more light than any office: see finish.gd.
+const PANES := {
+	"cell": [["room * anka_through(tint)", "room * (t4.w > 7.0 ? anka_shop_glass(tint) : anka_through(tint))"],
+		["vec3 room = t4.w", "if (t6.z > 1.35) share = max(share, anka_front_trading);\n		vec3 room = t4.w"]],
+	"shell": [["room * anka_through(tint)", "room * (t[4].w > 7.0 ? anka_shop_glass(tint) : anka_through(tint))"],
+		["vec3 room = t[4].w", "if (t[6].z > 1.35) share = max(share, anka_front_trading);\n					vec3 room = t[4].w"]]}
+
+
+## The engine's shader of that name with these changes. The engine's own, and a warning, where its text has changed so that one of them no longer fits.
+static func shader(name: String, more := []) -> Shader:
+	var shared := _change(FileAccess.get_file_as_string(HERE + "front.gdshaderinc"), CHANGES)
+	var code := _change(FileAccess.get_file_as_string(HERE + name + ".gdshader"), PANES[name] + [["#include \"front.gdshaderinc\"", shared], ["#include \"../", "#include \"res://addons/anka_world/"]] + more) if shared else ""
+	if code.is_empty():
+		push_warning("The engine's fronts have changed: shops stay as the engine draws them.")
+		return load(HERE + name + ".gdshader")
+	var out := Shader.new()
+	out.code = code
+	return out
+
+
+static func _change(code: String, pairs: Array) -> String:
+	for pair in pairs:
+		if not code.contains(pair[0]): return ""
+		code = code.replace(pair[0], pair[1])
+	return code

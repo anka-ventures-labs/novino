@@ -7,6 +7,7 @@ render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_back;
 #include "res://addons/anka_world/fronts/front.gdshaderinc"
 const float REACH = 2.3;
 uniform float strength = 0.4;
+uniform float anka_front_trading = 0.0;
 varying flat vec3 tone;
 varying vec2 lie;       // metres from the middle of the door, and from the wall
 varying flat float wide;
@@ -17,6 +18,7 @@ void vertex() {
 	bool pane = INSTANCE_CUSTOM.w > 0.5;
 	float lit = texelFetch(anka_front_kinds, ivec2(6, kind), 0).z;
 	float share = pane ? anka_front_lit * lit * texelFetch(anka_front_paint, ivec2(15, palette), 0).r : max(anka_front_lit * lit, 0.0) + step(0.02, anka_front_lit) * 0.6;
+	if (pane && lit > 1.35) share = max(share, anka_front_trading);
 	bool on = anka_dice(vec2(seed * 613.0, seed * 271.0 + 1.0)) < share && (pane || anka_dice(vec2(seed * 431.0, 6.0)) < anka_front_open);
 	int said = anka_front_word_rows > 0.0 ? anka_front_trade[min(anka_row(seed), 47)] : -1;
 	wide = length(MODEL_MATRIX[0].xyz);

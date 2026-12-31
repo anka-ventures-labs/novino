@@ -16,6 +16,7 @@ var groups := {}
 var stepped := 0
 var idle := false
 var _plain: Shader
+var _ground: Shader
 
 
 func _initialize() -> void: run.call_deferred()
@@ -40,7 +41,8 @@ func run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	target.size = root.size
 	target.scaling_3d_mode = root.scaling_3d_mode
-	target.scaling_3d_scale = root.scaling_3d_scale
+	# With `--lines 1` a place has four times the points of `--middle`: what a shader costs a point shows four times as strong, and the noise does not.
+	target.scaling_3d_scale = float(said("--lines", str(root.scaling_3d_scale)))
 	target.texture_mipmap_bias = root.texture_mipmap_bias
 	main.remove_child(main.camera)
 	target.add_child(main.camera)
@@ -56,7 +58,7 @@ func run() -> void:
 			step()
 			await Capture.draw(self)
 		group()
-		print("cost %s, window %s drawn at %.2f" % [id, root.size, root.scaling_3d_scale])
+		print("cost %s, window %s drawn at %.2f" % [id, root.size, target.scaling_3d_scale])
 		if OS.get_cmdline_user_args().has("--list"): await listed()
 		if OS.get_cmdline_user_args().has("--script"): await scripts()
 		if said("--off"): await turns(said("--off").replace("_", " ").split(","))
@@ -155,6 +157,23 @@ func scripts() -> void:
 		print("script %-16s %6.2f ms, worst %6.2f" % [name, took[name][30], took[name][59]])
 
 
+# As the engine draws them, without shops.gd or turf.gd.
+func engine_shops() -> Callable:
+	var fronts = main.parts.finish.fronts
+	var back := []
+	for pair in [[fronts._solid, "cell"], [fronts._shell, "shell"]]: back.append(put(pair[0], "shader", load("res://addons/anka_world/fronts/%s.gdshader" % pair[1])))
+	return func(): for one in back: one.call()
+
+
+func engine_ground() -> Callable:
+	if _ground == null:
+		_ground = Shader.new()
+		_ground.code = FileAccess.get_file_as_string("res://addons/anka_world/paving/laid.gdshader").replace("#include \"../", "#include \"res://addons/anka_world/").replace("#include \"wear", "#include \"res://addons/anka_world/paving/wear")
+	var back := []
+	for mat in main.parts.finish.finish.paving.materials(): back.append(put(mat, "shader", _ground))
+	return func(): for one in back: one.call()
+
+
 func put(object: Object, key: String, value: Variant) -> Callable:
 	var was = object.get(key)
 	object.set(key, value)
@@ -166,6 +185,7 @@ func switches() -> Dictionary:
 	var env: Environment = main.rig.environment
 	return {
 		"nothing": func(): return func(): pass,
+		"nothing too": func(): return func(): pass,        # what this one saves is noise
 		"all things": func(): return without(groups.values().reduce(func(a, b): return a + b, [])),
 		"sun shade": func(): return put(main.rig.sun, "shadow_enabled", false),
 		"one shade map": func(): return put(main.rig.sun, "directional_shadow_mode", DirectionalLight3D.SHADOW_ORTHOGONAL),
@@ -198,6 +218,8 @@ func switches() -> Dictionary:
 		"walls to 46": func(): return walls_to(46.0),
 		"walls to 30": func(): return walls_to(30.0),
 		"sky in water": func(): return sky_in_water(),
+		"engine shops": func(): return engine_shops(),
+		"engine ground": func(): return engine_ground(),
 		"faces": func(): return put(main.parts.faces, "on", false),
 		"lod 4": func(): return put(target, "mesh_lod_threshold", 4.0),
 	}
@@ -315,6 +337,14 @@ func turns(names: PackedStringArray) -> void:
 		for i in took[name].size(): saves.append(took.nothing[i] - took[name][i])
 		saves.sort()
 		print("cost %-34s %6.1f ms, saves %6.1f (half of the rounds %5.1f to %5.1f) | script %4.1f, sending %4.1f | seen %4d draws %8d tri, shade %4d draws %8d tri" % ([name, middle(took[name]), middle(saves), saves[saves.size() / 4], saves[-1 - saves.size() / 4], middle(script[name]), middle(sent[name])] + drew[name]))
+		# Other work on a shared machine only ever adds time, so the quietest quarter of the rounds is nearest to the truth.
+		print("calm %-34s %6.1f ms, saves %6.1f" % [name, calm(took[name]), calm(took.nothing) - calm(took[name])])
+
+
+static func calm(of: Array) -> float:
+	var sorted := of.duplicate()
+	sorted.sort()
+	return middle(sorted.slice(0, maxi(1, sorted.size() / 4)))
 
 
 static func middle(of: Array) -> float:

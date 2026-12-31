@@ -29,6 +29,19 @@
    },
    "from": "estate of 2019 to 2022: Newone - first blue VinFast VF 9 Plus 6 seats 02, 03, 04 (27 March 2023) and Newone - VinBus 01 to 18 show whole asphalt with few patches. How many: estimate",
    "rows": {
+    "concrete": {
+     "grain": 1.0,
+     "contrast": 1.2,
+     "relief": 1.0,
+     "wide": 0.6,
+     "dirt": 0.7,
+     "patches": 0.24,
+     "joint": [3.2, 3.2, 0.014, 0.0],
+     "stone": [0.42, 0.4, 0.36, 0.14],
+     "broken": 0.1,
+     "second": {"scan": "asphalt_cracked", "metres": 3.0, "share": 0.12, "depth": 0.7},
+     "from": "village lanes of concrete poured in fields of some 3 m, stained and cracked here and there: estimate"
+    },
     "road": {
      "dirt": 0.45,
      "tracks": 0.2,
@@ -166,6 +179,12 @@
    }
   },
   "walls": {
+   "kinds": {
+    "n pillar": {"courses": 1.9, "flutes": 2.4, "from": "joints between fields of render, half a storey high, as the walls of the school have them: estimate"}
+   },
+   "palettes": {
+    "vinschool": {"age": 0.3, "from": "a school of some years, with faint streaks of rain: estimate"}
+   },
    "weather": 0.7,
    "bills": 0.0,
    "from": "Newone - first blue VinFast VF 9 Plus 6 seats 02, 03, 04 (27 March 2023): white fronts four years old, faint grey under sills, no bills, no mended render. One estate, painted alike: tins differ by 3 percent, estimate",

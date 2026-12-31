@@ -12,7 +12,7 @@ const Foot := preload("res://addons/anka_world/lighting/foot.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const DATA := "res://data/ground/"
 ## What takes the sky from the ground at its foot and is round enough, or thin enough, to pass for a post.
-const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_scroll", "lamp_park", "post", "signal", "bollard", "cable_pole", "bin", "planter", "hut", "parasol"]
+const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_alley", "lamp_scroll", "lamp_park", "post", "signal", "bollard", "cable_pole", "bin", "planter", "hut", "parasol"]
 ## And what stands square on it, or on several feet.
 const STANDS := ["bench", "booth", "cabin", "gate", "shelter", "charger", "scooter_box", "lounger", "stakes"]
 ## Metres to which things throw a shadow.
@@ -37,6 +37,13 @@ func setup(main) -> void:
 	_main = main
 	book = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture.json"))
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA + "set.json"))
+	var more: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lamps.json"))
+	# Lamps for lanes that the plan of the town leaves dark.
+	var added := []
+	for kind: String in ["lamp_low", "lamp_alley"]:
+		plan.set[kind] = plan.set.get(kind, []) + more[kind]
+		for row in more[kind]: added.append([row[0], row[2], 0.09])
+	main.town.footing.furnish([], added)
 	ware.shader = preload("ware.gdshader")
 	plates.shader = preload("res://addons/anka_world/roadside/plate.gdshader")
 	plates.set_shader_parameter("map", Grove.picture(DATA + "signs.bin"))
@@ -72,7 +79,7 @@ func setup(main) -> void:
 	add_child(lamps)
 	add_child(foot)
 	var lit_ := []
-	for kind in ["lamp", "lamp_double", "lamp_low", "lamp_scroll", "lamp_park"]:
+	for kind in ["lamp", "lamp_double", "lamp_low", "lamp_scroll", "lamp_park", "lamp_alley"]:
 		var style: Dictionary = book.styles[kind]
 		for row in plan.set.get(kind, []):
 			for arm in int(style.get("arms", 1)): lit_.append([pose(row) * Kit.lamp_at(style, arm), style.height])

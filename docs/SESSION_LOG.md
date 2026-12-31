@@ -624,3 +624,28 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - The helmet itself has a smooth rim, a rounded peak and a strap that closes under the chin. Before, the rim had teeth, the peak was a board and the straps hung beside the face. `look_rider.gd` draws a close picture of the head.
 - Passed on the merged code on the MacBook: with the private cast `test_actor` in six parts and with `--fight`, `test_speech`, `test_sandbox_host -- --spar --court --finish`; with the public cast `test_actor` in three parts and with `--fight`, `test_wheels`, `test_workshop`, `test_story_runtime`; here the static checks.
 - `ui/pier.png`, the picture that stands while the game loads and from which the icon is cut, was drawn again with the public cast in the new uniform (`tests/startup.gd -- --cover`).
+
+### Picture pass: shops, night streets, lawns and rain (2026-12-31, Claude Opus)
+- The goal was the list that the last picture pass had left, in its order: what a player at `--play --middle` on the MacBook Air notices first. Every change was judged at full size from the same cameras before and after. [Light of the place](PLACE_LIGHT.md) explains how each part works.
+- **Insides of shops.** By day they were dark and brown because their lamps followed the evening share of lit flats and their panes had the tint of the flats. `shops.gd` gives them opening hours, clear glass, tubes under the ceiling and floors that mirror them.
+- **Copper-red cars at S1.** The red shops were not the only cause. The picture that paint mirrors is taken without shadows, so the shaded walls round the car were lit by the orange morning sun. Where houses hide the sun, that picture is now taken without it.
+- **Black ground at night.** The road at S1 and the Old Village simply had no street lamp near them. `tools/more_lamps.py` sets 1,610 more. The concrete of the alley has poured fields, cracks and stains.
+- **School walls.** The white walls and pillars of Vinschool have joints between fields of render and faint streaks of rain. How far apart the joints are is an estimate.
+- **Lawns.** `tools/lawns.py` removes strips of lawn narrower than two metres and rounds the corners. Beyond the blades of grass the ground shows tufts, clumps and dry places.
+- **Dots in trees and hedges** while they change to the simpler model are gone where MetalFX Temporal runs: the pattern changes in every frame, and MetalFX gathers it into a soft change.
+- **Streaks on the water** of lamps that stand behind a house are left out.
+- **Rain.** A paved street has a film of water on all of it and not only in its puddles. There are more and longer drops, because most thin ones were lost with half of the lines.
+- **Ghosts of MetalFX Temporal:** none seen behind people, posts or trees on a ride of 12 m/s and in turns of up to 120 degrees a second. Thin fence bars break up while one rides past. `tests/look_motion.gd` draws such rows again.
+- `data/finish.json` was changed in two parts only, `over.ground.rows.concrete` and `over.walls` (`kinds`, `palettes`). The texts of the shop signs were not touched.
+- **Frame times on `--middle`**, three pairs of old and new in turn on a fairly quiet machine: S1 plaza 34.2, 35.1, 33.8 ms before and 35.2, 34.2, 33.2 after; Vincom 19.5, 19.7, 19.4 and 19.8, 19.9, 19.9; lagoon pier 21.2, 21.2, 20.9 and 21.1, 21.3, 21.5. That is at most about 0.3 ms more. The first version of the lawn map cost up to 0.8 ms at S1. It is now read only where a plot is divided.
+- **Start**, three pairs, seconds until the first picture: 25.8, 24.5, 17.4 before and 25.6, 22.2, 17.4 after. The first start with an empty shader cache was not timed, so it is not known whether it grew. The changed shaders take the place of the engine's, and no kind of material was added.
+- **Checked on the MacBook:** `test_sandbox_host` (with `--spar --court --finish`), `test_wheels`, `test_pier` and `test_story_runtime` pass, and so do the static checks of `ci.yml`.
+- **Tried and dropped:** pairs of runs at a load of 20 to 40 (the same place took 39 to 78 ms), and the times of the graphics card itself, which Godot does not get from Metal (always zero).
+- **Still open, most noticeable first:** (1) Wet streets on `--middle` mirror neither lamps nor signs, and Hải Âu's road at night looks nearly dry. (2) People beside the houses look simpler than the houses. (3) Large house walls and painted bands are even, without dirt under sills or repairs. (4) The far trees and lawns have one green. (5) A faint speck of green lies on the pavement by the hedge at S1. (6) Fence bars break up in motion.
+- **To run by hand after a new build of the town:** `tools/lawns.py` and `tools/more_lamps.py`.
+
+### Picture pass four merged (2027-01-01 00:25 ICT, coordinator, Claude Opus)
+- Merged `9256031` into `feat/people-and-place-second-pass`. Looked at twelve pairs at full size: shops are lit and have depth by day and at night, the streets at S1 and the old village alley can be read at night, cars are no longer copper-red in the morning, and the slivers of lawn are gone. Wet roads still mirror hardly any lamps. That is the next worst fault.
+- `finish.gd` was changed by two lanes: it takes the names of the shops and the finishes of ground and walls from `data/finish.json`, both.
+- Passed on the merged code on the MacBook: `test_sandbox_host -- --spar --court --finish`, `test_wheels`, `test_pier`, `test_story_runtime`; here the static checks.
+- Novino.app was installed with the studio's hair and the real uniform and started once with nobody at the MacBook: first picture after 17.4 s, no error in its log, 770 MB of memory. It was closed again.
