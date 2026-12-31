@@ -1,6 +1,6 @@
 extends SceneTree
 ## Draws the cast one by one in the town's own light, without the town.
-##   sh tools/mac.sh draw OUT tests/look_people.gd -- [--ids player,linh] [--shots face,side,full] [--at day,night] [--moods smile,angry|all] [--tag before] [--size 960x1080] [--walkers]
+##   sh tools/mac.sh draw OUT tests/look_people.gd -- [--ids player,linh] [--shots face,side,full] [--at day,night] [--moods smile,angry|all] [--talk 12] [--tag before] [--size 960x1080] [--walkers]
 ## The camera is that of a cutscene: 30 degrees across the face at 1.5 m, 34 degrees for the whole figure.
 
 const Wardrobe := preload("res://place/wardrobe.gd")
@@ -119,6 +119,14 @@ func run() -> void:
 					await RenderingServer.frame_post_draw
 					var name := "_".join([id.replace(":", "-"), shot, when, mood, said("tag", "")].filter(func(word): return word != ""))
 					view.get_texture().get_image().save_jpg(out.path_join(name + ".jpg"), 0.93)
+					# --talk 12: that many pictures of somebody who speaks, a fifteenth of a second apart.
+					for k in int(said("talk", "0")):
+						for i in 4:
+							who.life._now += 1.0 / 60
+							who.life._express(1.0 / 60, true)
+						for i in 2: await process_frame
+						await RenderingServer.frame_post_draw
+						view.get_texture().get_image().save_jpg(out.path_join("%s_talk%02d.jpg" % [name, k]), 0.93)
 		who.free()
 	print("LOOK PEOPLE OK ", ids.size())
 	Wardrobe.forget()

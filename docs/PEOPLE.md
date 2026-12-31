@@ -13,13 +13,14 @@ This page explains how the twenty people of the cast are made, how the game puts
 | `walker` | The plain Rocketbox walkers that were used before |
 | `mannequin` | Simple limbs, so that a tree without any assets can still fight |
 
-A figure of the cast has the same skeleton as the plain walker: the same bone names, the same rest pose, facing +Z, unscaled, feet at the origin. Fights, gestures and motion
-therefore need no change. It carries five more bones under the head, for two lids, two eyes and the jaw.
+A figure of the cast has the same bones as the plain walker, with the same names, facing +Z, unscaled, feet at the origin. It carries five more under the head, for two lids, two eyes
+and the jaw. The player's bones also rest in the same places. The other nineteen have a build of their own, so their joints lie a little elsewhere (see "Builds").
 
 | File | What it does |
 | --- | --- |
 | `game/place/people/stock.gd` | Reads meshes and pictures once and shares them. Everybody has materials of their own |
-| `game/place/people/life.gd` | Blinks, moves the eyes, and moves the jaw while the figure's parent is `talking`, as `actor.gd` says |
+| `game/place/people/build.gd` | Who is tall, round, lean or strong, and where their bones lie because of it |
+| `game/place/people/life.gd` | Blinks, moves the eyes, shows a mood, and forms syllables while the figure's parent is `talking`, as `actor.gd` says |
 | `game/place/people/skin.gdshader` | Skin, lips, pores and eyes |
 | `game/place/people/hair.gdshader`, `hair_far.gdshader` | Hair, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
 | `game/place/people/cloth.gdshader` | Clothes, shoes and hands, with one of thirteen weaves for each part, prints, seams and hems |
@@ -32,21 +33,55 @@ Three things are for whoever calls the wardrobe:
 - `wardrobe.lit` is called with every new material, so that the owner of a town can bind its sky. `sandbox.gd` binds the town's own.
 - `nth` in `dress(id, config, nth)` tells people of one role apart. Guards, riders, jocks and the like lend each other their heads (`ALIKE`). A named person always looks the same.
 
+## Moods
+
+There are nine: `neutral`, `smile`, `grin`, `angry`, `worried`, `surprised`, `hurt`, `tired` and `smug`. [This sheet](pictures/people/moods.jpg) shows them on six people.
+
+```gdscript
+actor.mood("worried")            # until the next one
+actor.mood("hurt", 0.8)          # for that many seconds, then back to the one before
+actor.mood("smile", 0.0, 0.6)    # weaker
+```
+
+A figure without an actor has the same call: `figure.mood(...)`. Moods blend into each other. A figure from another source ignores them.
+
+In a cutscene a mood is one more beat of a shot in `game/data/novino/staging.json`: `[second, "mood", who, mood]`, with an optional strength from 0 to 1 at the end. All 28 shots have
+some. Every shot begins neutral, and a beat at second 0 is there from the first picture. If a shot has no `mood` beat at all, its speakers get a weak mood that is guessed from the
+punctuation of their line (`tone` in `scenes.gd`).
+
+In a fight nobody has to ask (`fighter_host.gd`). Fighters look cross, and whoever is hit flinches for 0.7 s. The beaten look hurt and then tired. The player smiles when nobody is left
+standing, and rivals look smug when the player is beaten.
+
+A mood is a mix of seventeen shapes of the face, written down in `MOODS` in `life.gd`. While somebody talks, `GIVES_WAY` says how much of the mood stays in the mouth. The syllables go by
+at about five a second, with breaths between them. They are not the syllables of the very words.
+
+## Builds
+
+[This sheet](pictures/people/bodies.jpg) shows all twenty. Each line of `BUILDS` in `build.gd` holds shares of the body that the clothes were cut for: lengths of legs, back and arms,
+breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are. `belly` is in metres. To change somebody, change their numbers. Nothing has to be built again.
+
+- No bone is scaled. Joints move, and the skin of clothes, neck and hair is bound to them through a stretch. Hands, shoes and head keep their size, so grips and soles still fit.
+- The player keeps the plain body, because the camera, the scooter and the fights were set for it.
+- All builds of one sex share the fight clips of its plain body. `footwork.gd` sets their hips as high as their legs are long. Teaching the clips anew would take 355 ms and 10 MB a build.
+- After a change, run `test_actor.gd` with and without `-- --fight`. `-- --rig nam` (or several ids, or `all`) walks, climbs and sits with these people instead of the usual two.
+
 ## Where they come from
 
-Heads, clothes, hands and shoes start from 25 adults of the Microsoft Rocketbox Avatar Library (MIT). `game/assets/cast/CREDITS.md` has the licence and the exact revision. The method
+Heads, clothes, hands and shoes start from 25 adults of the Microsoft Rocketbox Avatar Library (MIT). The shapes of the face come from the `_facial` files of two of them.
+`game/assets/cast/CREDITS.md` has the licence and the exact revision. The method
 was first written for *Veil* and *Atum World*, which belong to the same owner. No asset of theirs is used.
 
 1. `tools/people/faces.py` mixes two heads into one and reshapes it by numbers for width, jaw, nose, lids and so on. It then paints one picture and one relief for it.
 2. `tools/people/hair.py` lays strips of strands on the skull, along a direction that each style describes, and adds clipped sides, lashes and brows.
 3. `tools/people/dress.py` cuts garments out of several avatars, joins them into one mesh with one picture, removes badges and old colours, and marks which part is shirt, tie, belt or sole.
 4. `tools/people/weave.py` draws the thirteen weaves.
+5. `tools/people/moods.py` makes the seventeen shapes of the face. `faces.py` calls it. All heads of one sex share the points of one skull, so what fits one fits all.
 
 `tools/people/pack.py` writes the files and explains their format. Every file ends in `.bin`, because Godot would otherwise convert it or leave it out of an exported game.
 
 ## Building them again
 
-This needs Python with numpy, scipy and Pillow, about 300 MB of space outside the repository, and no Godot.
+This needs Python 3.14 (or an older one with `zstandard`) with numpy, scipy, Pillow and meshoptimizer, about 300 MB of space outside the repository, and no Godot.
 
 ```sh
 work=/Volumes/NovinoBuild/people/work        # any folder that is not in the repository
@@ -60,46 +95,55 @@ python3 tools/people/faces.py $work $art linh           # one head
 python3 tools/people/hair.py $work $art linh            # always after the head and the outfit, because hair lies on both
 ```
 
+Two short ways save time. `faces.py $work $art bare linh` makes only the shapes and leaves the pictures alone. `hair.py $work $art bald linh` packs only the head, with its lashes and brows.
+
 To change somebody, edit their line in `PEOPLE` (`faces.py`) or their style in `MEN` and `WOMEN` (`hair.py`), run the last two commands for them, and look at the result:
 
 ```sh
 sh tools/mac.sh draw OUT tests/look_people.gd -- --public --ids linh --shots near,face,side,full --at day,night
 ```
 
+`--moods all` draws the nine moods instead, and `--talk 16` adds sixteen pictures of somebody who speaks. `tests/look_people_town.gd` draws people in the town, by day and by night.
+
 A new outfit needs a line in `OUTFITS` of `dress.py`, and one each in `OUTFITS` and `CUTS` of `wardrobe.gd`.
 
 ## What they cost
 
 Measured on the MacBook with `tests/time_people.gd` (add `-- --plain` for the plain stand-ins), at 1920 x 1080 with 4x MSAA and one sun with a shadow. The numbers are what the whole frame
-takes longer than the same frame without people.
+takes longer than the same frame without people. The first column is from the calmer of two runs, the last from one in which other programs kept the machine busy.
 
-| Scene | People of the cast | Each | Plain stand-ins | Each |
-| --- | --- | --- | --- | --- |
-| Close-up, one person at 1.5 m | 1.5 ms | 1.5 ms | 1.5 ms | 1.5 ms |
-| Scene, three people at 2.5 m | 4.6 ms | 1.5 ms | 4.5 ms | 1.5 ms |
-| Fight, sixteen people at 6 m | 6.3 ms | 0.39 ms | 3.4 ms | 0.21 ms |
-| Crowd, twenty people at 15 m | 2.9 ms | 0.15 ms | 0.2 ms | 0.01 ms |
-| Crowd, twenty people at 40 m | too small to measure | - | 2.3 ms | 0.12 ms |
+| Scene | All | Each | Each, busy machine |
+| --- | --- | --- | --- |
+| Close-up, one person at 1.5 m | 2.9 ms | 2.9 ms | 3.6 ms |
+| Scene, three people at 2.5 m | 4.6 ms | 1.5 ms | 2.0 ms |
+| Fight, sixteen people at 6 m | 5.4 ms | 0.34 ms | 0.48 ms |
+| Crowd, twenty people at 15 m | 2.0 ms | 0.10 ms | 0.19 ms |
+| Crowd, twenty people at 40 m | 0.9 ms | 0.05 ms | 0.07 ms |
 
-Other programs were running on that machine (load 10 to 23 on 8 cores). An earlier run gave 3.4 ms for the close-up, and the two crowd rows differ by less than the noise. Read the table as
-"about 1.5 to 3.5 ms for a face that fills the picture, about 0.4 ms in a fight, and little beyond 15 m", and measure again on a quiet machine before relying on it.
+All twenty at once hold 542 MB on the graphics card: 431 for pictures, 90 for shapes, the rest for smaller things. The first pass had reckoned with about 480 MB and never measured it.
+The shapes of the face are about 34 MB of it by calculation. A scene with five people uses roughly a quarter.
 
-Dressing all twenty for the first time takes about 2 s, or 0.1 s each, because their files are read then. Once the files are in memory it takes 9 ms for all twenty. A scene or a fight should
-therefore call `wardrobe.expect(ids)` a few seconds before new people appear, which reads the files beside the game.
+Dressing all twenty for the first time takes 1.3 s, or 2.9 s on a busy machine, because their files are read then. Once the files are in memory it takes 8 ms for all twenty. The first fighter
+of each build costs 12 ms more. A scene or a fight should therefore call `wardrobe.expect(ids)` a few seconds before new people appear, which reads the files beside the game.
 
-## Pictures of all twenty
+## Pictures
 
-Each person by day and by night, before and after: faces [1](pictures/people/face_1.jpg) and [2](pictures/people/face_2.jpg), whole figures [1](pictures/people/full_1.jpg) and
-[2](pictures/people/full_2.jpg). In the face sheets the background of the "before" pictures differs because the camera's exposure had less time to settle.
+Now: [all twenty bodies](pictures/people/bodies.jpg), [all twenty faces by day and by night](pictures/people/faces.jpg), and [the moods](pictures/people/moods.jpg).
+
+The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](pictures/people/face_2.jpg), whole figures [1](pictures/people/full_1.jpg) and
+[2](pictures/people/full_2.jpg). They show the old cast without builds, and with a squint that has since been put right.
 
 ## What is not good enough yet
 
-- All men have one body and all women another. Only the clothes and a little weight at the belly (`STOUT`) differ. Real differences in height and build need a second skeleton size,
-  which fights and gestures would have to know.
+- An expression brings no wrinkles. The shape of the face moves, but its picture stays the same. One shared picture of creases, faded in by the mood, would be the next step.
+- A talking mouth does not follow the words.
 - Cloth does not move by itself. Its folds are part of its shape and picture.
-- There are no expressions and no lip shapes. The jaw opens and shuts with words.
-- From less than about half a metre, the strips that hair is made of can be told apart at the fringe.
-- Pictures are kept uncompressed on the graphics card, because an exported Godot cannot compress them. If all twenty people and fourteen outfits were in use at once, that would be about
-  480 MB. A scene with five people uses roughly a quarter of it.
-- The fringes of `student`, `vinuni_bro` and `nam` end in coarse points, more like a drawing than like hair.
-- At night, away from lamps, people in the town are very dark. That depends on the town's light more than on the skin.
+- From less than about half a metre, the strips that hair is made of can be told apart. Hair that is tied back (`linh`, `co_lan`) has a blocky outline, and the hair edge of `chu_tam` and
+  `chu_hung` is speckled.
+- All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
+- The girls' tie lies over the collar like a ribbon.
+- `test_actor.gd -- --rig all` asks more than the usual run, which passes, and still fails in 22 places. On stairs the feet of `duc`, `varsity_jock` and `vinuni_bro` slide up to 28 mm where
+  20 are allowed. With the plain body it was about 10, so that is a price of the builds. `khanh`, `long`, `vinuni_bro` and `villa_prefect` slide up to 22 mm across a slope. Leather soles go up
+  to 13 mm into the ground, in a run or on stairs, where 10 are allowed, and `co_lan` walks about 1 mm too high.
+- Pictures are kept uncompressed on the graphics card, because an exported Godot cannot compress them.
+- Faces can be read at night away from lamps, because the shaders add a faint light at the lens (`LENS_LIGHT` in `light.gdshaderinc`). It is flat, and no substitute for real light there.
