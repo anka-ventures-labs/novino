@@ -15,7 +15,7 @@ const AT := Vector3(0, 1400, 0)
 const WAYS := [false, false, true, true]
 ## How many kinds take their turn together: one more each time as long as the title's pictures come quickly, and one again as soon as one took longer than this many seconds. In the game only one.
 const SLOW := 0.06
-const MOST := 4
+const MOST := 8
 ## What the title does not have in its picture, but every street has as soon as one is in it: the glass of near cells, both strips of front, and people who sit. [what wears it, layout of its corners]
 const LATER := [["_clear", 0x80000e047], ["_shell", 0x800000017], ["_flat", 0x800000017], ["seated", 0x82000001f]]
 ## The first pictures are those that somebody waits for.
@@ -60,12 +60,12 @@ func _process(dt: float) -> void:
 	_count += 1
 	_late = maxf(_late, dt)
 	if not on or _count <= AFTER: return
+	_look()
 	if _way > 0:
 		_turn()
 		return
 	for one in _shown: one.queue_free()
 	_shown.clear()
-	_look()
 	if _due.is_empty():
 		# Not freed: what comes later needs it again. A view that is not drawn costs nothing.
 		if _view: _view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -75,7 +75,7 @@ func _process(dt: float) -> void:
 	_many = 1 if _late > SLOW or _main.sandbox.started else mini(_many + 1, MOST)
 	_late = 0.0
 	for i in mini(_many, _due.size()):
-		var pair: Array = _due.pop_back()
+		var pair: Array = _due.pop_front()
 		var one := MeshInstance3D.new()
 		one.mesh = pair[1]
 		one.material_override = pair[0]
@@ -98,6 +98,7 @@ func _turn() -> void:
 
 ## What is new in the town, a few hundred things in a picture.
 func _look() -> void:
+	if _new.is_empty(): return
 	var some := _new.slice(0, 400)
 	_new = _new.slice(400)
 	for id in some:

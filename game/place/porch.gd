@@ -19,11 +19,11 @@ var on := true
 var _lamps: Array[SpotLight3D] = []
 
 
-## A round roof with a ring of lamps: `at` is the foot of its trunk. Every third lamp has a pool, wide enough to reach the trunk and people beside it. Its mesh has to be on ROOF.
+## A round roof with a ring of lamps: `at` is the foot of its trunk. Two lamps that face each other have a pool, wide enough to reach the trunk and people beside it. Its mesh has to be on ROOF.
 func roof(at: Vector3, high: float, reach: float, lamps: int, tone: Color, strength: float) -> void:
-	for i in range(0, lamps, 3):
-		var a := TAU * (i + 0.5) / lamps
-		_down(at + Vector3(cos(a) * reach * 0.7, high - 0.1, sin(a) * reach * 0.7), 56.0, 1.5, high * 1.7, tone, 8.4 * (1.0 - MIDST) * strength)
+	for i in 2:
+		var a := PI * i + TAU * 0.5 / lamps
+		_down(at + Vector3(cos(a) * reach * 0.7, high - 0.1, sin(a) * reach * 0.7), 56.0, 1.5, high * 1.7, tone, 16.8 * (1.0 - MIDST) * strength)
 	# Near the trunk it alone is brighter than the ring was, and at the rim darker: as much light in all.
 	var midst := _add(Transform3D(Basis(Vector3.RIGHT, -PI / 2), at + Vector3.UP * (high - 0.4)), 76.0, 2.5, high * 3.0, 0.5, tone, 4.6 * MIDST * strength, false, true)
 	if midst:

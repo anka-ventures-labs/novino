@@ -235,9 +235,37 @@ func porch_part(what: String) -> Callable:
 	return func(): for n in lamps: n.visible = true
 
 
-# What picture pass eight added under a round roof: the light that throws shadows and the one from the street. The ring of lamps was there before, only brighter.
+# A round roof as before picture pass eight: four pools and no light in its middle or from the street.
 func roof_shade() -> Callable:
-	var lamps: Array = main.parts.landmarks.porch.get_children().filter(func(n): return n is Light3D and n.visible and (n.shadow_enabled or n.has_meta("facing")))
+	var lamps: Array = main.parts.landmarks.porch.get_children().filter(func(n): return n is Light3D and n.visible)
+	var pools := lamps.filter(func(n): return is_equal_approx(n.spot_angle, 56.0))
+	var gone := lamps.filter(func(n): return n.shadow_enabled or n.has_meta("facing"))
+	var midst: Array = lamps.filter(func(n): return n.shadow_enabled)
+	var more := []
+	for n in gone: n.visible = false
+	for n in pools:
+		n.light_energy *= 2.0
+		var other: Light3D = n.duplicate()
+		n.get_parent().add_child(other)
+		var off: Vector3 = n.position - midst[0].position
+		other.position += Vector3(off.z, 0, -off.x) - Vector3(off.x, 0, off.z)
+		more.append(other)
+	return func():
+		for n in gone: n.visible = true
+		for n in pools: n.light_energy *= 0.5
+		for n in more: n.free()
+
+
+# The parts of that light one by one: its shadows, the light before the roof, and the pools.
+func roof_part(which: String) -> Callable:
+	var lamps: Array = main.parts.landmarks.porch.get_children().filter(func(n): return n is Light3D and n.visible)
+	if which == "shadows":
+		lamps = lamps.filter(func(n): return n.shadow_enabled)
+		for n in lamps: n.shadow_enabled = false
+		return func(): for n in lamps: n.shadow_enabled = true
+	if which == "facing": lamps = lamps.filter(func(n): return n.has_meta("facing"))
+	else:
+		lamps = lamps.filter(func(n): return is_equal_approx(n.spot_angle, 56.0))
 	for n in lamps: n.visible = false
 	return func(): for n in lamps: n.visible = true
 
@@ -343,6 +371,9 @@ func switches() -> Dictionary:
 		"tufts": func(): return gone(main.parts.finish.tufts),
 		"old fences": func(): return old_fences(),
 		"roof shade": func(): return roof_shade(),
+		"roof shadows": func(): return roof_part("shadows"),
+		"facing": func(): return roof_part("facing"),
+		"ring": func(): return roof_part("pools"),
 		"old green": func(): return old_green(),
 		"engine ground": func(): return engine_ground(),
 		"faces": func(): return put(main.parts.faces, "on", false),

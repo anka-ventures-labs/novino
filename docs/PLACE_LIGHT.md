@@ -29,11 +29,11 @@ Each lamp has a soft glow in the damp air round it. It is stronger in rain. The 
 
 ## Light under roofs and before tall windows: `game/place/porch.gd`
 
-The lamps under Vincom's round roof and in the canopies of the TechnoPark were bright discs that lit nothing, and the shops behind the tall glass were bright rooms beside dark paving. Now every third lamp of the round roof throws a pool wide enough for the trunk and for people beside it, a light from under the paving gives the ribs, the underside and chins what the paving throws back, and each thirteen metres of glass and each second lamp of a canopy have a light too. `--cheap` has none of it, for even half of these lights took about 0.6 ms there and that level may not get slower. How many lights reach one point is what they cost: with six pools and a light for every eight metres of glass it was 1.6 ms under the canopy.
+The lamps under Vincom's round roof and in the canopies of the TechnoPark were bright discs that lit nothing, and the shops behind the tall glass were bright rooms beside dark paving. Now two lamps of the round roof throw pools wide enough for the trunk and for people beside it, a light from under the paving gives the ribs, the underside and chins what the paving throws back, and each thirteen metres of glass and each second lamp of a canopy have a light too. `--cheap` has none of it, for even half of these lights took about 0.6 ms there and that level may not get slower. How many lights reach one point is what they cost: with six pools and a light for every eight metres of glass it was 1.6 ms under the canopy.
 
 - `data/novino/porches.json` says which rows of `data/landmarks.json` throw light and how strongly, and holds the two walls of glass at Vincom. `landmarks.json` itself comes from the Hanoi project and is held by `ocp1.lock.json`, so nothing of ours is written there.
 - Roofs follow the hour of the night show. Windows follow the share of shops that are open (`TRADING` in `finish.gd`), and neither gives anything by day.
-- **People and cars under the round roof have shadows.** One light hangs in the middle of the roof, between its ribs, and gives three quarters of the light (`MIDST`). It alone throws shadows. The four pools of the ring give the rest and fill them, so that a shadow is soft and not black. The roof itself is on a layer of its own (`ROOF`) and left out of these shadows, for the trunk would have stood in the light. Its shadows end 45 m from the eye.
+- **People and cars under the round roof have shadows.** One light hangs in the middle of the roof, between its ribs, and gives three quarters of the light (`MIDST`). It alone throws shadows. Two pools of the ring give the rest and fill them, so that a shadow is soft and not black. There were four before that light came: two of twice the strength keep the number of lights, and with it the cost, where it was. The roof itself is on a layer of its own (`ROOF`) and left out of these shadows, for the trunk would have stood in the light. Its shadows end 45 m from the eye.
 - **The fronts of cars that face the road** get a weak light from low down before the roof (`facing`, row `mall street` in `porches.json`): what the lamps of the road and its pale paving throw back.
 - No other light has a shadow, so it may stand where no lamp could: six metres behind the glass, or five metres under the paving. All fade out between 75 and 105 m.
 - **Do not use `AreaLight3D` for this.** One light as large as the roof or the glass was the first way, and looked the same. Under the canopy eight of them took 10 to 20 ms, while the six narrow lights beside them took nothing that could be measured. They also shone on the dark that the engine draws at the foot of cars (`lighting/foot.gdshader`), which answers no other lamp, and drew a pale box round each parked car.
@@ -46,7 +46,30 @@ A bar of 18 mm is narrower than a point of the picture from some metres on. As s
 
 The first picture with a new kind of thing in it has to wait for a program on the graphics card. The first street at night needed 22 to 28 at once. **What they were:** the whole street once more. By day a picture has light that is thrown from the screen (`ssil_enabled`), which needs a first pass with the slopes of everything in it. In the dark `light_rig.gd` turns that light off, and the first pass becomes a plainer one that no material had a program for. Turning over that one switch in front of the same street compiled 22 programs. Turning over mirrors on the screen, shade in corners, sun or moon compiled none (`tests/look_first.gd -- --flip dry_street`).
 
-`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before a small camera of its own, 1400 m over the town, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way, one kind at a time. Nobody sees the triangles: they are on a layer that no other camera draws. It starts after the third picture, so the first one comes as early as before.
+`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before a small camera of its own, 1400 m over the town, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way. Nobody sees the triangles: they are on a layer that no other camera draws. It starts after the third picture, so the first one comes as early as before. Up to eight kinds take their turn together as long as the title's pictures come quickly, and one in the game.
+
+- **Its small view must not use MetalFX.** A scaler made for it froze the title for 3.4 s. It gathers with `use_taa` in its place, which asks for the same programs.
+- **`LATER`** names what no title has in its picture but every street needs. A new shader that comes into the town only in the game belongs there.
+- **It cannot prepare a shader that is made anew each time**, such as the sparks in `fighter_host.gd`.
+
+What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the same code with `--cold`.
+
+| First time | Without | With |
+|---|---|---|
+| Title | 322 / 91 | 339 / 165 |
+| Dry street by day | 21 / 23 | 0 / 8, 4 / 9 |
+| Rain | 0 / 1 | 0 / 0 |
+| Lawn | 0 / 3 | 0 / 1 |
+| Street at night | 0 / 28 | 0 / 0 |
+| Canopy, lamps off | 0 / 9 | 0 / 2 |
+| Canopy with its lamps, plaza, spray | 0 / 0 | 0 / 0 |
+| First stranger | 0 / 3 | 0 / 0 |
+| First scooter | 0 / 0 | 0 / 0 |
+| First fight | 6 / 2 | 6 / 2 |
+
+What is left in the dry street, the first place after the title, are single programs, one each of walls, plants, goods, lawn, tufts, car park, signs and distant cars (`--who dry_street`). What asks for them was not found. Its pictures took 70 and 80 ms at first and 71 and 69 at worst, and without `early.gd` 75 and 69.
+
+The first picture of the night street took 56 and 81 ms and the worst after it 82 and 76. A first stranger still holds one picture for 260 to 540 ms and a first fight one for 0.7 to 1.6 s, with and without `early.gd`: that is the making of their figures, not a program.
 
 ## Looking at it
 
@@ -237,6 +260,20 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+After the pass over fences, shadows under the canopy and hedges (1 January 2027), window 2560 × 1440. One run draws every place with and without each change in turn (`cost_place.gd --views res://tests/near_views.json --off "nothing_too,old_fences,roof_shade,old_green"`), and "control" is the new against itself. Milliseconds, middle of the rounds.
+
+| Place | Level | What | It costs | Control | Machine |
+|---|---|---|---|---|---|
+| School's fence by day | `--middle` | fences | 0.1 | 0.2 less | quiet, 33 ms a picture |
+| Garden fences by day | `--middle` | fences | 0.1 | 0.1 less | quiet, 33 |
+| Under the canopy at night, dry | `--middle` | its new lights | 0.1 | 0.5 | busy, 38 |
+| Under the canopy at night, rain | `--middle` | its new lights | 0.2 less | 0.4 less | busy, 45 |
+| Hedge by day | `--middle` | hedge and blades | 0.6 less | 0.8 less | busy, 47 |
+| School's fence by day | `--cheap` | fences | 0.1 less | 0.1 less | quiet, 19 |
+| Hedge by day | `--cheap` | hedge and blades | 0.2 | 0.0 | quiet, 21 |
+
+The canopy has 20 rounds, against its four pools as they were. While it still had those four beside the new lights, two runs in the rain read 1.4 and 1.5 ms with controls of 0.3 and 0.4, so two pools took their place. With all lines of the window (`--lines 1`) the fences read 0.1 less at the school (control 0.7 less).
 
 After the pass over the mall's canopy, night lawns, near leaves and spray (1 January 2027), `--middle`, window 2560 × 1440, against commit `cacbd40`. One run draws every place with and without the whole pass in turn (`cost_place.gd --off "nothing_too,pass_seven"`), and "control" is the new against itself. Milliseconds, middle of the rounds; the last column says where half of the rounds lay. `pass_seven` leaves out the canopy's lights, the tufts, the spray and the shader of near leaves. The one multiplication that the pass adds to ground and blades stays in both.
 
