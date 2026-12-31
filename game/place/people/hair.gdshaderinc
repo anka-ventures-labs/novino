@@ -70,4 +70,5 @@ void fragment() {
 	IRRADIANCE = room;
 	AO = roof * mix(0.2, 1.0, open_);
 	AO_LIGHT_AFFECT = 0.3;
+	EMISSION = 3.0 * lens_light(ALBEDO, open_, NORMAL, VIEW);
 }

@@ -154,4 +154,5 @@ void fragment() {
 	IRRADIANCE = bounced;
 	AO = town.x * mix(0.16, 1.0, near_belt ? max(COLOR.r, 0.8) : COLOR.r) * mix(1.0, w.b, bare ? 0.0 : 0.6);
 	AO_LIGHT_AFFECT = 0.30;
+	EMISSION = (bare ? 3.0 : 1.0) * lens_light(ALBEDO, mix(0.3, 1.0, COLOR.r), n0, VIEW);
 }

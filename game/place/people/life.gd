@@ -16,7 +16,7 @@ const EYES := ["LEye", "REye"]
 ## Shares of each shape. `lid` lets the upper lids down (up below nought), `down` lowers the eyes, in radians.
 const MOODS := {
 	"neutral": {},
-	"smile": {"smile_l": 1.0, "smile_r": 0.9, "squint": 0.35, "lid": 0.04},
+	"smile": {"smile_l": 1.0, "smile_r": 0.9, "squint": 0.40, "inner": 0.22, "outer_l": 0.28, "outer_r": 0.28, "lid": 0.03},
 	"grin": {"smile_l": 0.7, "smile_r": 0.75, "grin": 0.8, "squint": 0.65, "outer_l": 0.2, "outer_r": 0.2, "lid": 0.06},
 	"angry": {"frown": 0.85, "sneer": 0.40, "press": 0.55, "sad": 0.25, "squint": 0.25, "lid": 0.02},
 	"worried": {"inner": 0.95, "frown": 0.30, "sad": 0.50, "teeth": 0.12, "lid": -0.10},

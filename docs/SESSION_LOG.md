@@ -216,3 +216,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Fringes end in narrow wisps (`ends` in `hair.py`). The pale specks on clipped sides were stray cards that shone under the stubble; they are as dull as the stubble now.
 - Teaching the fight clips takes 355 ms and 10 MB for each new skeleton, which would freeze the picture when a street fight begins. All builds of one sex share the clips of its plain body, and `footwork.gd` sets their hips as high as their legs are long: 12 ms for a new build.
 - Checked on the MacBook: `test_actor` (also `--fight`), `test_arena -- --only outfits,menu,flags`, `test_guards`, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`.
+- At night, away from the street lamps, faces no longer sink into black: skin, hair and cloth give back a faint light as if a weak lamp stood beside the lens (`LENS_LIGHT` in `light.gdshaderinc`). By day it is about a hundredth of the light and cannot be seen.
