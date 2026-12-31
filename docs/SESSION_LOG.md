@@ -15,8 +15,15 @@
 3. **Minimal Gating + GTA Freedom:** Open entire OCP1 sandbox, free street combat against anyone (with varying offense tiers), and VinFast scooter/car borrowing & wrecking right after brief intro lessons.
 4. **Role Split:** Gemini Neon owns all writing/dialogues/bilingual EN/VI strings/artifacts/cutscene scripts; Claude Opus & Codex Astra own visuals, Wing Chun & mechanics wiring, and world building.
 
-### Active Lanes
-- **Planning (Fable → Astra):**
-  - `novino-arch-plan-fable-r1` (`claude-fable-5-2`, `effort: high`, worktree, `taskId`: `node:delegated-task:command%3Amcp%3Ab32cdd63-84d2-4a8b-93a0-de395515013e%3Adelegate-task%3Anovino-arch-plan-fable-r1`) — running in background to author `docs/ARCHITECTURE_PLAN.md`. Next upon completion: single-pass `gpt-6.3-astra` plan review-and-fix.
-- **Writing (Gemini Neon, local):**
+### Completed Planning & Phase 1 Writing
+- **Architecture Plan (Fable → Astra, SHIPPED):**
+  - `novino-arch-plan-fable-r1` (`claude-fable-5-2`, commit `029d826`) authored `docs/ARCHITECTURE_PLAN.md`.
+  - `novino-arch-plan-astra-review-r1` (`gpt-6.3-astra`, commit `abbf87f`, merged fast-forward onto `main`) completed single-pass adversarial review-and-fix with `VERDICT: SHIP abbf87f7ba0df8eb2e0c0e7ed79c0ddd3fc98f8b`.
+  - Static checks verified: all 1,202 Hanoi engine hashes match Atum pin, proposed `fighting/` & `staging/` edges pass layer/cycle check, `python3 tests/check_story.py` green, inline bilingual `story/` confirmed as canonical contract, independent cross-family review matrix fixed across M0–M3.
+- **Human Cast Policy Confirmed (Owner, 2026-12-31):** Pick human characters from existing Atum World public Rocketbox / `walkers_summer` / `players/pm` assets + optional `ATUM_HUMANS` / V32 local overlay (matching Hanoi `origin/feat/ocean-park` & Veil `docs/ATUM_V32.md`).
+- **Writing (Gemini Neon, local, commit `c3ff36d`):**
   - Completed and validated Phase 1 bilingual `story/` data (`missions.json`, `moves.json`, `artifacts.json`, `barks.json`, `regards.json`, `dialogues_act1.json`, `dialogues_acts2_to_4.json`, `loc/ui_en.json`, `loc/ui_vi.json`, `director_briefs.md`) + `tests/check_story.py`.
+
+### Next Queue (Milestone 0)
+1. Confirm `origin` repo creation (`anka-ventures-labs/novino`) + `/Volumes/My Book` APFS sparsebundle (`/Volumes/NovinoBuild`).
+2. Launch parallel M0 lanes: Astra (disk/guards + Hanoi P0 boot + Atum `feat/veil-reusable-engines` & `integrate/ocean-park` + `fighting/` extraction + `story.gd`/`loc.gd` + `bears.gd`), Opus (Boxing/Muay Thai baked forms on Rocketbox + HUD v0 + `--spar --duel`/`--court` + Wing Chun Steps 1–2 video study), Neon (remaining EN/VI scenes `trang.card`, 3 finale resolution dialogues, conditional epilogue photo variants, extended `tests/check_story.py`).
