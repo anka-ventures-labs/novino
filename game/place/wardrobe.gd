@@ -15,6 +15,7 @@ extends RefCounted
 const Picture := preload("res://ui/picture.gd")
 const CAST := "res://data/novino/cast.json"
 const Stock := preload("people/stock.gd")
+const Life := preload("people/life.gd")
 const PEOPLE := "res://addons/anka_world/people/people.gd"
 
 ## Cloth and trim of the player's four are those of the portrait in the menu. `print` is what is drawn on the chest, see PRINTS. Long legs and sleeves also
@@ -49,6 +50,12 @@ const CUTS := {
 	"haiau_black": {"m": "m_jacket", "f": "f_jacket", "stuffs": [6, 3, 8]},
 	"villa_white": {"m": "m_blazer", "f": "f_blazer", "stuffs": [10, 10, 8]},
 	"master_grey": {"m": "m_master", "f": "f_summer", "stuffs": [12, 2, 8]}}
+
+## People who come in numbers lend each other their heads, so that two of a kind who stand together are not twins. The named cast is never lent.
+const ALIKE := {"bql_guard": ["bql_guard", "varsity_jock"], "varsity_jock": ["varsity_jock", "haiau_rider", "vinuni_bro"], "haiau_rider": ["haiau_rider", "varsity_jock", "vinuni_bro"],
+	"vinuni_bro": ["vinuni_bro", "villa_prefect", "haiau_rider"], "villa_prefect": ["villa_prefect", "vinuni_bro"], "student": ["student", "vinuni_bro"], "adult_resident": ["adult_resident"]}
+## Metres of belly on top of what the clothes were cut for.
+const STOUT := {"chu_hung": 0.022, "nam": 0.014, "chu_tam": 0.006}
 
 ## Hair is blended up to this many metres away, and cut out beyond.
 const SOFT_HAIR := 4.5
@@ -144,6 +151,9 @@ var cast := {}
 var walkers := "res://assets/walkers/rocketbox"
 ## False leaves the public cast out, for a test of the plainer figures.
 var stocked := true
+## func(ShaderMaterial), called once for every material of the public cast: whoever owns a town binds its sky and walls here, as in
+## `wardrobe.lit = main.parts.finish.finish.still.bind`. Without it people stand under an open sky everywhere.
+var lit := Callable()
 var humans: RefCounted
 
 
@@ -160,6 +170,8 @@ class Figure extends Node3D:
 	var face := ""
 	var clothes: MeshInstance3D
 	var locks: Array[MeshInstance3D] = []
+	## Blinks, and speaks when the figure's parent is `talking`.
+	var life: Life
 
 
 func _init(library := OS.get_environment("ATUM_HUMANS")) -> void:
@@ -178,15 +190,35 @@ func dress(id: String, config := {}, nth := 0) -> Figure:
 		return null
 	var out := _human(id)
 	if not out: out = _stocked(id, nth)
+	if out and out.source == "cast" and ALIKE.has(id): expect([id])
 	if not out: out = _public(id)
 	out.id = id
 	out.name = id.to_pascal_case()
 	var hairs: Array = Picture.HAIRS
 	wear(out, {"outfit": WEARS.get(id, "uniform"), "hair": hairs[nth % hairs.size()]}.merged(config, true))
 	for paint in out.paints:
-		paint.set_shader_parameter("tone", [1.0, 0.86, 0.94, 0.78][nth % 4])
+		# The heads of the public cast differ by themselves, and a named one must look the same wherever they are met.
+		var tones: Array = [1.0, 0.86, 0.94, 0.78] if out.source != "cast" else [1.0, 0.94, 1.03, 0.90] if ALIKE.has(id) else [1.0]
+		paint.set_shader_parameter("tone", tones[nth % tones.size()])
 		paint.set_shader_parameter("number", float(nth % 2))
 	return out
+
+
+## Say it before somebody comes on, best with a black picture or while a mission begins: reading one person takes about a tenth of a second, which would
+## be a stutter in a fight. It is done beside the game. People who come in numbers bring every head they may have, and dress() asks for those by itself.
+func expect(ids: Array) -> void:
+	if not stocked: return
+	var shapes := {}
+	var pictures := {}
+	for id: String in ids:
+		if humans and cast.has(id) and cast[id].get("atum_humans_id") is String and humans.offers(cast[id].atum_humans_id): continue
+		for face: String in ALIKE.get(id, [id]):
+			if not cast.has(id) or not Stock.has(face): continue
+			var garment: String = CUTS[WEARS.get(id, "uniform")][Stock.facts(face).sex]
+			for name: String in [face, face + "_brow", face + "_hair", garment]:
+				if Stock.has(name): shapes[name] = true
+			for name: String in ["face_" + face, "face_" + face + "_relief", garment, garment + "_relief"]: pictures[name] = true
+	Stock.expect(shapes.keys(), pictures.keys())
 
 
 ## Other clothes and hair on somebody who may be in the middle of something. Unknown words are left as they were.
@@ -241,7 +273,8 @@ func _human(id: String) -> Figure:
 
 func _stocked(id: String, nth: int) -> Figure:
 	if not stocked: return null
-	var face := id
+	var heads: Array = ALIKE.get(id, [id])
+	var face: String = heads[nth % heads.size()]
 	if not Stock.has(face): return null
 	var out := Figure.new()
 	out.source = "cast"
@@ -263,11 +296,16 @@ func _stocked(id: String, nth: int) -> Figure:
 	for paint in out.paints:
 		paint.set_shader_parameter("grey", facts.grey)
 		paint.set_shader_parameter("seed", float(hash(id) % 97) + nth)
+		if lit.is_valid(): lit.call(paint)
+	cloth.set_shader_parameter("stout", STOUT.get(id, 0.0))
 	Stock.hang(out.skeleton, face, skin)
 	# Lashes and single hairs of the brow are only there for somebody near.
 	var brow := Stock.hang(out.skeleton, face + "_brow", strands)
 	brow.visibility_range_end = 7.0
 	brow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.life = Life.new()
+	out.life.setup(out.skeleton, facts.eyes, hash(id) + nth)
+	out.add_child(out.life)
 	return out
 
 

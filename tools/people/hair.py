@@ -359,12 +359,13 @@ class Groom:
             at, n, much = np.concatenate([at, at[e].mean(1)]), np.concatenate([n, unit(n[e].mean(1))]), np.concatenate([much, much[e].mean(1)])
         _, i = h.tree.query(at, 40)
         spot = Spot(h, at, n)
+        bare = np.clip(h.grown[i].mean(1) * 1.7 - 0.45, 0, 1)
         much = np.clip(h.grown[i].mean(1) * 1.6 - 0.3, 0, 1) * where(spot)
         d = way(spot)
         d = unit(d - n * (d * n).sum(1, keepdims=True))
         high = np.broadcast_to(long_(spot), (len(at),))[:, None]
         uv = np.stack([np.arctan2(spot.x, -spot.z) * 0.085, spot.y], 1)
-        self.shells.append(dict(at=at, normal=n, way=d, much=much, high=high, uv=uv, index=index, layers=layers, slant=slant))
+        self.shells.append(dict(at=at, normal=n, way=d, much=much, bare=bare, high=high, uv=uv, index=index, layers=layers, slant=slant))
 
     def mesh(self):
         """One mesh; the faces of the inner cards, which alone make the hair of somebody far away, are told apart."""
@@ -406,16 +407,16 @@ class Groom:
         skins = []
         for q in self.shells:
             for k in range(q["layers"]):
-                t = (k + 0.35) / q["layers"]
+                t = (k + 0.35) / q["layers"] if k else 0.0      # the lowest is no stubble but the scalp, dark and soft at its edge
                 m = len(q["at"])
-                out["at"].append(q["at"] + q["high"] * t * (q["normal"] * (1 - 0.35 * t) + q["way"] * q["slant"] * t))
+                out["at"].append(q["at"] + q["normal"] * 0.0004 + q["high"] * t * (q["normal"] * (1 - 0.35 * t) + q["way"] * q["slant"] * t))
                 out["normal"].append(q["normal"])
                 out["tangent"].append(np.concatenate([unit(q["way"] * q["slant"] + q["normal"] * 0.5), np.ones((m, 1))], 1))
                 # A negative cover tells the shader that this is a shell. The sheet is in metres.
                 out["uv"].append(q["uv"])
-                out["uv2"].append(np.stack([q["much"], np.full(m, -1.0)], 1))
+                out["uv2"].append(np.stack([q["much"] if k else np.maximum(q["much"], q["bare"]), np.full(m, -1.0)], 1))
                 out["color"].append(np.stack([np.full(m, 0.35 + 0.65 * t), np.full(m, t), np.zeros(m), np.ones(m)], 1))
-                skins.append((k, q["index"][q["much"][q["index"]].max(1) > 0.02] + before))
+                skins.append((k, q["index"][(q["much"] if k else np.maximum(q["much"], q["bare"]))[q["index"]].max(1) > 0.02] + before))
                 before += m
         # Inner cards and a few outer ones; then the inner ones with every second row left out.
         middle = np.concatenate([f[i | (np.arange(len(f)) % 3 == 0)].reshape(-1, 3) for f, i in faces])
@@ -429,7 +430,7 @@ class Groom:
         far = np.concatenate(far) if far else middle
         # Shells lie under the cards, so they come first.
         pick = lambda ks: [i for k, i in skins if k in ks]
-        whole, middle, far = (np.concatenate(pick(ks) + [i]) for ks, i in ((range(99), whole), ((0, 2, 4, 6), middle), ((1, 4), far)))
+        whole, middle, far = (np.concatenate(pick(ks) + [i]) for ks, i in ((range(99), whole), ((0, 2, 4, 6), middle), ((0, 3), far)))
         return {k: np.concatenate(v) for k, v in out.items()}, whole, middle, far
 
 
@@ -593,7 +594,7 @@ def parted(g, at=0.030, long_=0.072, lift=0.007, gel=0.18):
     way = lambda s: unit(np.stack([np.where(s.p[:, 0] > at, 0.35, -1.0), -0.1 + 0 * s.x, -0.55 + 0.25 * s.front], 1))
     sides(g, 0.013, over=0.012)
     cap(g, way, lambda s: long_ * np.where(s.p[:, 0] > at, 0.45, 1.0), room=0.003, steps=7)
-    g.patch(330, lambda s: s.top + 0.06 * step(s.e, 0.05, 0.45), way, lambda s: long_ * np.where(s.p[:, 0] > at, 0.45, 1.0), wide=0.013, kind=LOCK, rise=lambda s: 0.22 + 0.10 * s.front, fall=0.12, room=lift, clump=gel, wander=0.04, steps=8, hold=0.16, cling=0.18)
+    g.patch(330, lambda s: s.top + 0.06 * step(s.e, 0.05, 0.45), way, lambda s: long_ * np.where(s.p[:, 0] > at, 0.45, 1.0), wide=0.013, kind=LOCK, rise=lambda s: 0.12 + 0.06 * s.front, fall=0.10, room=lift, clump=gel, wander=0.035, steps=8, hold=0.22, cling=0.32)
 
 
 def slick(g):
@@ -636,7 +637,7 @@ def bowl(g):
     g.patch(380, lambda s: s.top + 0.25 * step(s.e, -0.05, 0.4), way, lambda s: 0.080 + 0.012 * s.front, wide=0.013, kind=LOCK, rise=0.35, fall=0.20, room=0.011, clump=0.4, wander=0.10, steps=8)
 
 
-MEN = {"nam": bowl, "khanh": parted, "duc": buzz, "tu": wolf, "long": slick, "chu_tam": elder, "chu_hung": lambda g: parted(g, 0.034, 0.050, 0.004), "bql_guard": crop, "varsity_jock": crew, "haiau_rider": tousled, "vinuni_bro": curtain, "villa_prefect": fringe}
+MEN = {"nam": bowl, "khanh": parted, "duc": buzz, "tu": wolf, "long": slick, "chu_tam": elder, "chu_hung": elder, "bql_guard": crop, "varsity_jock": crew, "haiau_rider": tousled, "vinuni_bro": curtain, "villa_prefect": fringe}
 WOMEN = {"linh": ponytail, "my": lambda g: loose(g, end=-0.29, part=-0.020, wave=0.006, turns=2.2), "chi": lambda g: loose(g, end=-0.125, part=0.026, blunt=0.7, room=0.014), "trang": lambda g: ponytail(g, tie=(0.0, -0.025, -0.108), long_=0.24, bangs=0.0),
          "student": lambda g: loose(g, end=-0.18, part=0.0, bangs=1.6, blunt=0.5), "co_lan": bun, "adult_resident": lambda g: loose(g, end=-0.120, part=-0.030, wave=0.007, turns=2.4, room=0.014, lift=0.004)}
 # What long hair has to lie on.

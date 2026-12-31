@@ -85,6 +85,11 @@ func run() -> void:
 		var who := wardrobe.dress(part[0], config)
 		world.add_child(who)
 		_relax(who.skeleton)
+		# A picture of the cast has open eyes. --life 1,0.1,0,0.5 asks for lids, eyes to the left, eyes down and jaw.
+		if who.life:
+			who.life.set_process(false)
+			var how := said("life", "0,0,0,0").split_floats(",")
+			who.life.pose(how[0], Vector2(how[1], how[2]), how[3])
 		var head := who.skeleton.get_bone_global_pose(who.skeleton.find_bone("Head")).origin
 		for when in said("at", "day,night").split(","):
 			clock.hour = HOURS[when]
@@ -108,7 +113,8 @@ func run() -> void:
 					"rear": _aim(camera, Vector3(-0.9, 1.25, -3.3), Vector3(0, 0.90, 0), 34.0)
 					"feet": _aim(camera, Vector3(0.5, 0.55, 1.1), Vector3(0, 0.12, 0), 34.0)
 					"hands": _aim(camera, Vector3(0.75, 1.0, 0.95), Vector3(0.24, 0.80, 0.05), 24.0)
-				for i in 4: await process_frame
+				# The sky needs a few frames before it lights what it should.
+				for i in 4 if shot != said("shots", "face,full").split(",")[0] else 14: await process_frame
 				await RenderingServer.frame_post_draw
 				var name := "%s_%s_%s%s.jpg" % [id.replace(":", "-"), shot, when, "_" + said("tag", "") if said("tag", "") else ""]
 				view.get_texture().get_image().save_jpg(out.path_join(name), 0.93)

@@ -36,6 +36,8 @@ void fragment() {
 		float near = smoothstep(thick + px * 0.5, thick - px * 0.5, length(fract(cell) - mid)) * step(0.01, thick);
 		float mean = UV2.x * mix(0.62, 0.10, COLOR.g) * (0.75 + 0.5 * noise(UV * 700.0));
 		cover = mix(near, mean, smoothstep(0.5, 1.6, px));
+		// The lowest slice is the scalp itself, dark with roots.
+		if (COLOR.g < 0.001) cover = UV2.x * UV2.x * (0.80 + 0.12 * own);
 		s = vec4(own, 0.6 + 0.4 * COLOR.g, 0.0, 1.0);
 	}
 	ALPHA = clamp(cover, 0.0, 1.0);
@@ -46,7 +48,9 @@ void fragment() {
 #else
 	if (ALPHA < 0.03) discard;
 #endif
-	float tone = 0.55 + 0.9 * s.r + 0.35 * (UV2.x - 0.5);
+	// Clipped ends show no long side to the light, so they stay darker than locks and do not shine.
+	float clipped = UV2.y < 0.0 ? 1.0 : 0.0;
+	float tone = (0.55 + 0.9 * s.r + 0.35 * (UV2.x - 0.5)) * (1.0 - 0.45 * clipped);
 	vec3 c = mix(hair, tips, smoothstep(0.25, 0.9, COLOR.g + (s.r - 0.5) * 0.4)) * tone * mix(vec3(1.0), vec3(1.40, 1.10, 0.92), UV2.x * COLOR.g * 0.7);
 	// Grey comes hair by hair.
 	float g = grey * COLOR.a;
@@ -58,7 +62,7 @@ void fragment() {
 	strand = normalize(TANGENT);
 	part = vec4(0.0, 1.0, 0.0, 0.0);
 	float open_ = COLOR.r * mix(0.45, 1.0, s.g);
-	misc = vec4(open_, (s.r - 0.5) * 2.0, 0.0, 0.0);
+	misc = vec4(open_ * (1.0 - 0.75 * clipped), (s.r - 0.5) * 2.0, 0.0, 0.0);
 	wrap = vec3(0.0);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.012;
 	SPECULAR = 0.08;

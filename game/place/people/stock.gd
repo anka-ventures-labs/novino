@@ -16,6 +16,7 @@ static var _meshes := {}
 static var _pictures := {}
 static var _skins := {}
 static var _rigs := {}
+static var _early := {}	# file: [task, where the task puts what it read]
 
 
 static func has(name: String) -> bool: return FileAccess.file_exists(FOLDER + name + ".cast.bin")
@@ -23,12 +24,12 @@ static func has(name: String) -> bool: return FileAccess.file_exists(FOLDER + na
 
 ## What the header of a shape says: its sex, and for a head also tone, iris, grey and the middle of each eye.
 static func facts(name: String) -> Dictionary:
-	mesh(name)
+	if not _facts.has(name) and has(name): _facts[name] = _opened(name)[1]
 	return _facts.get(name, {})
 
 
 static func rig(sex: String) -> Skeleton3D:
-	if _rigs.is_empty(): _rigs = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "rig.json.bin"))
+	_rigs = _bones()
 	var out := Skeleton3D.new()
 	out.name = "Skeleton3D"
 	var at: Array = _rigs.at[sex]
@@ -56,21 +57,36 @@ static func hang(on: Skeleton3D, name: String, material: Material) -> MeshInstan
 
 
 static func mesh(name: String) -> ArrayMesh:
-	if _meshes.has(name): return _meshes[name]
-	_meshes[name] = null
-	if not has(name): return null
+	if not _meshes.has(name):
+		var got: Array = _fetched(name + ".cast") if _early.has(name + ".cast") else _read(name)
+		_meshes[name] = got[0]
+		if got[0]: _facts[name] = got[1]
+		if got[0]: _skins[name] = got[2]
+	return _meshes[name]
+
+
+# The file behind its header, and what the header says.
+static func _opened(name: String) -> Array:
 	var file := FileAccess.open(FOLDER + name + ".cast.bin", FileAccess.READ)
-	if file.get_buffer(4).get_string_from_ascii() != "NVC1":
+	if not file or file.get_buffer(4).get_string_from_ascii() != "NVC1":
 		push_error("Not a shape of the cast: " + name)
-		return null
+		return [null, {}, 0]
 	var head := file.get_32()
 	var size := file.get_32()
-	var fact: Dictionary = JSON.parse_string(file.get_buffer(head).get_string_from_utf8())
-	var blob := file.get_buffer(file.get_length() - file.get_position()).decompress(size, FileAccess.COMPRESSION_DEFLATE)
-	if blob.size() != size:
+	return [file, JSON.parse_string(file.get_buffer(head).get_string_from_utf8()), size]
+
+
+# Mesh, facts and skin. It touches nothing that is shared, so it may run beside the game.
+static func _read(name: String) -> Array:
+	if not has(name): return [null, {}, null]
+	var opened := _opened(name)
+	var file: FileAccess = opened[0]
+	if not file: return [null, {}, null]
+	var fact: Dictionary = opened[1]
+	var blob := file.get_buffer(file.get_length() - file.get_position()).decompress(opened[2], FileAccess.COMPRESSION_DEFLATE)
+	if blob.size() != opened[2]:
 		push_error("Broken shape of the cast: " + name)
-		return null
-	_facts[name] = fact
+		return [null, {}, null]
 	var part := func(what: String) -> PackedByteArray: return blob.slice(int(fact.parts[what][0]), int(fact.parts[what][0]) + int(fact.parts[what][1]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -95,11 +111,13 @@ static func mesh(name: String) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], coarse, flags)
 	var skin := Skin.new()
-	if _rigs.is_empty(): _rigs = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "rig.json.bin"))
-	for bone: String in fact.bones: skin.add_named_bind(bone, Transform3D(Basis(), -_point(_rigs.at[fact.sex][_rigs.names.find(bone)])))
-	_skins[name] = skin
-	_meshes[name] = out
-	return out
+	var bones := _bones()
+	for bone: String in fact.bones: skin.add_named_bind(bone, Transform3D(Basis(), -_point(bones.at[fact.sex][bones.names.find(bone)])))
+	return [out, fact, skin]
+
+
+static func _bones() -> Dictionary:
+	return _rigs if _rigs else JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "rig.json.bin"))
 
 
 ## A material of its own for one person. Pictures are given by name.
@@ -113,15 +131,43 @@ static func paint(kind: String, pictures: Dictionary) -> ShaderMaterial:
 
 
 static func picture(name: String) -> Texture2D:
-	if not _pictures.has(name):
-		var image := _image(name)
-		image.generate_mipmaps()
-		_pictures[name] = ImageTexture.create_from_image(image)
+	if not _pictures.has(name): _pictures[name] = ImageTexture.create_from_image(_fetched(name) if _early.has(name) else _small(name))
 	return _pictures[name]
+
+
+## Reads shapes and pictures beside the game, for people who will be needed soon. Whoever is dressed before it is done waits for the rest of it.
+static func expect(shapes: Array, pictures: Array) -> void:
+	_rigs = _bones()
+	for name: String in shapes:
+		if not _meshes.has(name) and not _early.has(name + ".cast"): _start(name + ".cast", _read.bind(name))
+	for name: String in pictures:
+		if not _pictures.has(name) and not _early.has(name): _start(name, _small.bind(name))
+
+
+static func _start(key: String, work: Callable) -> void:
+	var out := [null]
+	_early[key] = [WorkerThreadPool.add_task(func(): out[0] = work.call()), out]
+
+
+static func _fetched(key: String) -> Variant:
+	WorkerThreadPool.wait_for_task_completion(_early[key][0])
+	var got = _early[key][1][0]
+	_early.erase(key)
+	return got
+
+
+# Ready for the graphics card. The picture of a garment says only two things about a point, so it needs half of the memory.
+static func _small(name: String) -> Image:
+	var image := _image(name)
+	if has(name): image.convert(Image.FORMAT_RG8)
+	image.generate_mipmaps()
+	return image
 
 
 ## Lets go of it all.
 static func forget() -> void:
+	for name: String in _early: WorkerThreadPool.wait_for_task_completion(_early[name][0])
+	_early.clear()
 	for kept: Dictionary in [_facts, _meshes, _pictures, _skins, _rigs]: kept.clear()
 
 

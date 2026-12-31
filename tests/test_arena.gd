@@ -101,8 +101,11 @@ func flags() -> void:
 func outfits() -> void:
 	for library in ["", "relative/folder", "/nowhere/at/all"]:
 		check(Wardrobe.new(library).humans == null, "no library at '%s'" % library)
+	# The two stand-ins, which are what is left when assets/cast is not there.
 	var wardrobe := Wardrobe.new("")
+	wardrobe.stocked = false
 	var plain := Wardrobe.new("")
+	plain.stocked = false
 	plain.walkers = "res://no/such/pack"
 	for from in [wardrobe, plain]:
 		var who = from.dress("player")
@@ -131,10 +134,42 @@ func outfits() -> void:
 		print("  %s slots [vertices, from m, to m] " % who.source, slots)
 		check(slots.size() == 5 and slots.top[1] > 0.7 and slots.legs[2] < 1.2 and slots.shoes[2] < 0.32 and slots.arms[1] > 0.8, "slots lie where garments do")
 		who.free()
+	var public := Wardrobe.new("")
+	var plain_player = wardrobe.dress("player")
+	var stand_in: Skeleton3D = plain_player.skeleton
 	for id in wardrobe.cast:
 		var who = wardrobe.dress(id)
 		check(who and who.skeleton.find_bone("Hips") >= 0 and Wardrobe.OUTFITS.has(who.outfit), "dressed: " + id)
 		if who: who.free()
+		# The public cast: a head of their own, clothes, hair near and far, on the bones that fights and gestures move.
+		who = public.dress(id)
+		check(who.source == "cast" and who.face == id and who.clothes and who.locks.size() == 2, "of the public cast: " + id)
+		check(range(stand_in.get_bone_count()).all(func(i): return who.skeleton.find_bone(stand_in.get_bone_name(i)) >= 0), "every bone of the stand-in: " + id)
+		check(who.skeleton.scale.is_equal_approx(Vector3.ONE), "unscaled: " + id)
+		who.free()
+	cast_clothes(public)
+	plain_player.free()
+
+
+# What the menu can choose has to change the shapes, on the same person and the same bones.
+func cast_clothes(wardrobe) -> void:
+	var who = wardrobe.dress("player")
+	var rig: Skeleton3D = who.skeleton
+	var garments := {}
+	var locks := {}
+	for id in Wardrobe.PLAYER:
+		wardrobe.wear(who, {"hair": Picture.HAIRS[Wardrobe.PLAYER.find(id)], "outfit": id})
+		var paint: ShaderMaterial = who.clothes.get_active_material(0)
+		check(who.skeleton == rig and paint.get_shader_parameter("top") == Picture.OUTFITS[id][0] and paint.get_shader_parameter("trim") == Picture.OUTFITS[id][1], id + " of the cast as in the portrait")
+		garments[who.clothes.mesh] = true
+		locks[who.locks[0].mesh] = true
+	check(garments.size() == 4 and locks.size() == 4, "four garments and four heads of hair")
+	wardrobe.wear(who, {"outfit": "ballgown", "hair": "mohawk"})
+	check(who.outfit == "lagoon" and who.hair == "tousled", "unknown words change nothing on the cast either")
+	who.free()
+	var two = [wardrobe.dress("varsity_jock", {}, 0), wardrobe.dress("varsity_jock", {}, 1), wardrobe.dress("linh", {}, 1)]
+	check(two[0].face != two[1].face and two[2].face == "linh", "two of a kind are not twins, and Linh is always Linh")
+	for one in two: one.free()
 
 
 # --- the court

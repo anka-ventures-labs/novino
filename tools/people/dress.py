@@ -112,7 +112,8 @@ def drawn(cloth, box, keep, skin):
     red, green, blue = c[..., 0], c[..., 1], c[..., 2]
     top, low = c.max(-1), c.min(-1)
     if rule == "stripe":
-        trim = step(low / np.maximum(top, 0.05), 0.42, 0.62) * step(light, 0.22, 0.34)
+        smooth = gaussian_filter(low, 2.5), gaussian_filter(top, 2.5)      # the stripe is worn in the photograph, and its edge would be ragged
+        trim = step(smooth[0] / np.maximum(smooth[1], 0.05), 0.42, 0.56) * step(smooth[1], 0.20, 0.30)
     elif rule == "green":
         trim = step(green - np.maximum(red, blue), 0.10, 0.22)
         away = np.clip(gaussian_filter(np.maximum(trim, step(np.minimum(red, blue) - green, 0.05, 0.15)), 2.5) * 3, 0, 1)
@@ -280,13 +281,15 @@ def ribbon(mesh, slots, bones, high, low, wide, knot):
     ball = strip(mid, one([1, 0, 0], 7), one([0, 0, 1], 7), knot * (0.60 + 0.34 * tall) * np.array([0.90, 0.97, 1, 1, 1, 1, 0.95]), round_, 0.0045 * np.sqrt(1 - round_ ** 2) - 0.0055 * round_ ** 8)
     parts = [blade, ball]
     for side in (1, -1):
-        way = np.array([[0.006, high - 0.006, kz[2] - 0.002], [0.020, high + 0.003, 0.0365], [0.033, high + 0.010, 0.0285], [0.046, high + 0.019, 0.0215], [0.056, high + 0.030, 0.0125], [0.062, high + 0.042, 0.002]])
+        # Inside the collar and all the way round, so that no end shows from any side.
+        way = np.array([[0.006, high - 0.006, kz[2] - 0.002], [0.019, high + 0.000, 0.0335], [0.033, high + 0.008, 0.0225], [0.045, high + 0.018, 0.0095], [0.053, high + 0.030, -0.008], [0.058, high + 0.042, -0.030], [0.056, high + 0.050, -0.058],
+                        [0.040, high + 0.056, -0.084], [0.000, high + 0.058, -0.096]])
         way[:, 0] *= side
         along = unit(np.gradient(way, axis=0))
-        out = unit(np.stack([way[:, 0] * 0.6, 0 * way[:, 0] + 0.012, 0.05 + 0 * way[:, 0]], 1))
+        out = unit(np.stack([way[:, 0], 0 * way[:, 0] + 0.012, way[:, 2] + 0.045], 1))
         out = unit(out - along * (out * along).sum(1, keepdims=True))
         across = np.cross(out, along)
-        parts.append(strip(way, across, out, np.full(6, 0.0085), np.array([-1, -0.8, 0.8, 1.0]), [-0.002, 0.0, 0.0, -0.002]))
+        parts.append(strip(way, across, out, np.full(len(way), 0.0085), np.array([-1, -0.8, 0.8, 1.0]), [-0.002, 0.0, 0.0, -0.002]))
     at, uv, index, before = [], [], [], 0
     for a, u, i in parts:
         at.append(a)
@@ -351,12 +354,21 @@ def main():
         slot = np.array([SLOTS.index(slots[k]) for k in mesh["kind"]])
         at = mesh["at"]
         n = normals(at, mesh["index"])
+        # A tie is flat and lies on the shirt. It takes the shirt's own direction, or a belly would push its two edges apart.
+        tie = np.isin(mesh["kind"], [k for k in range(len(slots)) if slots[k] == "trim"]) if name in ("m_uniform", "m_guard", "f_uniform") else np.zeros(len(at), bool)
+        if tie.any():
+            on = np.flatnonzero((slot == SLOTS.index("top")) & (at[:, 2] > 0))
+            d, i = cKDTree(at[on]).query(at[tie], 24)
+            n[tie] = unit(0.35 * n[tie] + 0.65 * unit((n[on][i] / (d[..., None] + 0.01)).sum(1)))
         sky = open_sky(at, n, [(at, mesh["index"])], reach=0.20, cell=0.005, bias=0.007)
         edge = np.clip(rims(mesh) / 0.08, 0, 1)
-        color = np.stack([sky, edge, slot / 10, belly(at, sex, slot)], 1)
+        heavy = belly(at, sex, slot)
+        if tie.any(): heavy[tie] = heavy[on][i].max(1)
+        color = np.stack([sky, edge, slot / 10, heavy], 1)
         size = save(art / f"{name}.cast.bin", {"kind": "outfit", "sex": sex}, at, n, mesh["uv"], mesh["index"], mesh["bones"], mesh["weights"], bones, color, uv2=metres(mesh, len(slots)), lods=coarser(at, mesh["index"], (0.45, 0.18, 0.06)))
         Image.fromarray((tone * 255).round().astype(np.uint8)).save(art / f"{name}.webp.bin", "WEBP", quality=82, method=6)
-        Image.fromarray((relief * 255).round().astype(np.uint8)).save(art / f"{name}_relief.webp.bin", "WEBP", quality=84, method=6)
+        # The weave comes from elsewhere, so folds and seams are content with half the size and a quarter of the memory.
+        Image.fromarray((relief * 255).round().astype(np.uint8)).resize((ATLAS // 2, ATLAS // 2), Image.LANCZOS).save(art / f"{name}_relief.webp.bin", "WEBP", quality=88, method=6)
         print(name, len(at), "points", len(mesh["index"]), "faces", size // 1024, "KB", [(art / f"{name}{e}.webp.bin").stat().st_size // 1024 for e in ("", "_relief")], flush=True)
 
 
