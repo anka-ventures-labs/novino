@@ -511,11 +511,14 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `tools/people/sew.py` is new. It makes collars, cuffs, the skirt, the shorts under it and its buttons, because no avatar of the library has them. Shirts, trousers, legs and shoes are still cut from Microsoft Rocketbox (MIT).
 - In `build.gd` everybody at school is slimmer, and Nam has lost his belly. The player has a build for the first time, with unchanged lengths of limbs, so fists, grips and feet reach what they reached before. Adults were not changed.
 - Decided against a school backpack: it would stand in the chest of whoever rides behind, and in the ground when its owner falls on their back.
-- The old garments `m_uniform` and `f_uniform` are gone. The four new ones take about 1 MB more than they did.
+- The old garments `m_uniform` and `f_uniform` are gone. The four new ones take about 0.9 MB more than they did.
 - Known limits: the only pictures of the real uniform that could be found show girls, so the boys' trousers follow the same cloth and colour by guess. The skirt follows the legs and does not swing. A faint dotted line can show along a side seam of the dark polo from close by; the shapes and pictures are whole there, and the cause was not found.
 - Passed on the MacBook with the public cast: `test_story_runtime`, `test_arena -- --only outfits,menu,flags`, `test_actor` in three parts, `test_actor -- --fight`, and `test_sandbox_host -- --spar --court --finish`. The static checks of the workflow passed too.
 - Looked at: everybody whole, from behind and close, by day, dusk and night; walking, running, gestures, fights and rides with Nam and with Linh; `open_eighteen`, `act1_start` and `epilogue`; the menu.
 - `time_people.gd` on a busy MacBook: 3.5 ms for one person at 1.5 m, 1.6 ms each for three at 2.5 m, 0.43 ms each for sixteen in a fight. That lies in the range of the table in `docs/PEOPLE.md`. The old clothes were not measured beside them in the same hour.
+- Merged `9215ca5`, the performers' own hair, into this branch, and repeated the work on the merged code. The seven test runs named above pass there with the public and with the private cast, and so do the static checks.
+- Looked at again after the merge, with both casts: the uniform and the formal shirt from three sides by day, rides with Nam and with Linh, `open_eighteen`, `act1_start` and `epilogue`. The private hair lies well on the new collars. Dusk, night, gestures and fights were looked at with the public cast only, before the merge. No private pack was rebuilt.
+- Fault found, not fixed: in the private cast a few locks of Phong's own hair stick out through the top of the scooter helmet. It belongs to the hair, not to the uniform, so it was left to the hair lane. Nam, Linh and Tú do not show it in the same pictures.
 
 ### The performers' own hair (2026-12-31, implementation sub-agent, Claude Opus)
 - The owner saw that Phong's hair was too small for his head and asked for the hair that the performers already have, for everybody. All 28 performers of the casting now wear the hair that the studio made for them. No groom had to be left out or replaced.
