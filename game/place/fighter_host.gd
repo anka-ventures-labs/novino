@@ -30,6 +30,7 @@ const FLAT := Vector3(1, 0, 1)
 const SCENERY := 1
 const PEOPLE := 2
 const EDGE := 8
+const THICK := 6.0        # metres of the edge, outwards: physics pushes whoever is flung past the middle of a thin wall out on its far side
 
 # Gameplay estimates, all of them.
 const PLAYER_WIND := 100.0
@@ -132,6 +133,7 @@ var _said := {}
 var _tick := 0
 var _stop := 0.0
 var _slow := 0.0
+var _still := false
 var _streak
 var _sprint := false
 var _over := false
@@ -174,6 +176,7 @@ class Fighter extends CharacterBody3D:
 	var drops := false
 	var _pace := 0.0
 	var _twist := 0.0
+	var _tries := 5.0         # seconds on the ground after which they no longer wait to lie still
 	var _since := 0.0
 	## Feet and wrists, after every clip.
 	var footwork: Footwork
@@ -230,6 +233,7 @@ class Fighter extends CharacterBody3D:
 		drops = false
 		state = DOWN
 		_since = 0.0
+		_tries = 5.0
 		host.tally.falls += 1
 		_twist = 0.0
 		if figure: figure.rotation.y = 0.0
@@ -246,6 +250,14 @@ class Fighter extends CharacterBody3D:
 			state = FIGHTS
 			busy_until = host.now() + 0.3
 
+	# Propped against a kerb a body twitches, which reacting/body.gd takes for falling, or it has no room to stand. Nobody may lie there for good.
+	func _struggle() -> void:
+		_tries = _since + 1.0
+		if body.rise(): return
+		var middle: Vector2 = host.bounds.get_center()
+		var to: Vector3 = Vector3(middle.x, 0, middle.y) if host.bounds.has_area() else host.player.global_position
+		body.fall(((to - body.ragdoll.bones.Hips.global_position) * FLAT).normalized() * 90.0 + Vector3.UP * 60.0)
+
 	func moved(speed: float) -> void: _pace = speed
 
 	func tick(dt: float) -> void:
@@ -254,7 +266,9 @@ class Fighter extends CharacterBody3D:
 		if body and state != DOWN and body.ragdoll.is_puppet(): body._rest(dt)
 		match state:
 			DOWN:
-				if body: body.go(Vector3.ZERO, dt)
+				if body:
+					body.go(Vector3.ZERO, dt)
+					if _since > _tries and body.state == body.LIES: _struggle()
 				elif _since > 1.6: up()
 			LEAVES: _leave(dt)
 			# Whoever is flying keeps the last picture of it.
@@ -562,6 +576,7 @@ static func _own_moves(all: Forms) -> Dictionary:
 ## Everybody goes, and the clock runs as it should again.
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	if _still: _rest_bodies(false)
 
 
 # --- one tick
@@ -1013,15 +1028,24 @@ func feel(real: float) -> Dictionary:
 	return eye.tick(real, setting("camera_shake"), setting("shockwave") > 0.0)
 
 
+func _rest_bodies(on: bool) -> void:
+	_still = on
+	PhysicsServer3D.space_set_active(get_world_3d().space, not on)
+
+
 func _process(dt: float) -> void:
 	var real := dt / maxf(Engine.time_scale, 0.01)
+	var stood := _stop > 0.0
 	if _stop > 0.0:
 		_stop -= real
 		Engine.time_scale = 0.02
 	elif _slow > 0.0:
 		_slow -= real
 		Engine.time_scale = 0.32
-	elif Engine.time_scale != 1.0: Engine.time_scale = 1.0
+	elif Engine.time_scale != 1.0: Engine.time_scale = 1.0 if _still else minf(1.0, Engine.time_scale * 1.5)
+	# Jolt begins each tick with the pushes of the last one, times the length of this by the length of that. A body that met the floor in a tick
+	# of 0.02 was shot up at fifty times its push afterwards. So bodies rest while the clock stands, and it comes back from slow motion bit by bit.
+	if stood != _still: _rest_bodies(stood)
 	_trail(dt)
 	_glow(real)
 

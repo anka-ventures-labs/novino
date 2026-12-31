@@ -210,7 +210,7 @@ func _floor() -> void:
 	var reach: float = ground[2]
 	for i in 20:
 		var turn := TAU * i / 20.0
-		_solid(Vector3(TAU * reach / 20.0 + 0.4, 5, 0.4), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + 0.2) + Vector3.UP * 1.5, Host.EDGE)
+		_solid(Vector3(TAU * (reach + Host.THICK) / 20.0 + 0.4, 5, Host.THICK), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + Host.THICK * 0.5) + Vector3.UP * 1.5, Host.EDGE)
 		_cut.get_child(-1).rotation.y = turn
 
 

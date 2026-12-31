@@ -64,7 +64,7 @@ func run() -> void:
 		arena.play(Arena.wanted(args))
 		return
 	root.size = Vector2i(1280, 720)
-	var parts := {"flags": flags, "outfits": outfits, "books": books, "bodies1": bodies.bind(BODIES[0]), "bodies2": bodies.bind(BODIES[1]), "bodies3": bodies.bind(BODIES[2]), "bodies4": bodies.bind(THEIRS.keys(), true), "faults": faults, "court": court, "styles": styles, "props": props, "brick": brick, "menu": menu,
+	var parts := {"flags": flags, "outfits": outfits, "books": books, "bodies1": bodies.bind(BODIES[0]), "bodies2": bodies.bind(BODIES[1]), "bodies3": bodies.bind(BODIES[2]), "bodies4": bodies.bind(THEIRS.keys(), true), "faults": faults, "court": court, "styles": styles, "props": props, "brick": brick, "edge": edge, "stops": stops, "menu": menu,
 		"chutam": played.bind("chutam", "wing_chun"), "vincom6": played.bind("vincom6", "boxing"), "lagoon16": played.bind("lagoon16", "muay_thai"), "lost": lost,
 		"chutam_bat": played.bind("chutam", "boxing", "bat"), "vincom6_bat": played.bind("vincom6", "wing_chun", "bat"),
 		"sapphire4_stick": played.bind("sapphire4", "wing_chun", "stick"), "lagoon16_stick": played.bind("lagoon16", "muay_thai", "stick")}
@@ -531,6 +531,89 @@ func court() -> void:
 	check(arena.state == "" and arena.host == null and arena.menu.visible and arena.menu.showing() == "practice", "Esc goes to the menu")
 
 
+# The clock nearly stops where a blow lands. Whoever falls meanwhile falls on afterwards, and is not shot into the air.
+func stops() -> void:
+	var highest := 0.0
+	var n := 0
+	for first in [10, 14, 18, 22, 26]:
+		arena.play("lagoon16")
+		var host: Host = arena.host
+		host.ai = false
+		host.player.global_position = Vector3(0, 0, 6)
+		for i in 8: await physics_frame
+		for i in 4: host.rivals[i].drop(Vector3.RIGHT.rotated(Vector3.UP, i * 1.6) * 60.0)
+		for t in 80:
+			if t >= first and (t - first) % 20 == 0: host._stop = 0.07
+			if t == first + 50: host._slow = 0.2
+			await physics_frame
+			for i in 4: highest = maxf(highest, host.rivals[i].body.ragdoll.bones.Hips.global_position.y)
+		for i in 60:
+			await process_frame
+			if host._stop <= 0.0 and host._slow <= 0.0 and Engine.time_scale == 1.0: break
+		check(not host._still and Engine.time_scale == 1.0 and host.tally.falls == 4, "the clock runs again and four fell")
+		n += 4
+	print("  %d fell through hit stops: hips %.2f m high at most" % [n, highest])
+	check(highest < 1.15, "nobody is shot into the air by a hit stop, %.2f m" % highest)
+	arena.clear()
+
+
+# Whoever is flung at the edge comes to lie on this side of it, and stands up there. For a tick a fast body may be in it.
+func edge() -> void:
+	var sides := [Vector3.FORWARD, Vector3.BACK, Vector3.RIGHT, Vector3.LEFT]
+	var kerb := Vector3(Arena.KERB.x, 0, Arena.KERB.y)
+	var deepest := -INF
+	var lies := -INF
+	var out := 0
+	var n := 0
+	var begins := -INF
+	var stands := -INF
+	var longest := 0
+	var stood := 0
+	for near in [0.5, 1.5]:
+		for push in [300.0, 1600.0]:
+			arena.play("lagoon16")
+			var host: Host = arena.host
+			host.ai = false
+			host.player.global_position = Vector3.ZERO
+			for i in 4: host.rivals[i].global_position = sides[i] * (kerb - Vector3.ONE * near)
+			for i in 8: await physics_frame
+			for i in 4: host.rivals[i].drop(sides[i] * push + Vector3.UP * push * 0.2)
+			var far := [0.0, 0.0, 0.0, 0.0]
+			for t in 70:
+				await physics_frame
+				for i in 4:
+					far[i] = host.rivals[i].body.ragdoll.bones.Hips.global_position.dot(sides[i]) - kerb.dot(sides[i].abs())
+					deepest = maxf(deepest, far[i])
+			check(host.tally.falls == 4, "all four fall")
+			# Right at the kerb every third loses the balance at the end of a rise and does it again, which is up to Atum's reacting/. Lying there for good is not.
+			var rose := [-1, -1, -1, -1]
+			for t in 600:
+				await physics_frame
+				for i in 4:
+					var g: Host.Fighter = host.rivals[i]
+					if g.body.state != g.body.RISES: continue
+					if rose[i] < 0: rose[i] = t
+					begins = maxf(begins, g.global_position.dot(sides[i]) - kerb.dot(sides[i].abs()))
+				if host.rivals.all(func(g): return g.state == Host.Fighter.FIGHTS): break
+			for i in 4:
+				var g: Host.Fighter = host.rivals[i]
+				check(rose[i] >= 0 and rose[i] < 350, "whoever was flung at the edge gets up: side %d, %.1f m, push %.0f, after %d ticks, hips %s" % [i, near, push, rose[i], g.body.ragdoll.bones.Hips.global_position])
+				longest = maxi(longest, rose[i])
+				if g.state != Host.Fighter.FIGHTS: continue
+				stood += 1
+				stands = maxf(stands, g.global_position.dot(sides[i]) - kerb.dot(sides[i].abs()))
+			n += 4
+			lies = maxf(lies, far.max())
+			# The wall begins 0.4 m behind the kerb.
+			out += far.filter(func(x): return x > 0.45).size()
+	print("  flung at the edge %d times: hips lie %.2f m past the kerb at most, %d in or behind the wall. For a tick %.2f m" % [n, lies, out, deepest])
+	print("  they begin to rise after %.1f s at the latest, %.2f m past the kerb at most. %d stand within 11 s, %.2f m past it at most" % [1.2 + longest / 60.0, begins, stood, stands])
+	check(stood >= n / 2, "most stand soon, %d of %d" % [stood, n])
+	check(stands < 0.4, "they stand on this side of the edge: %.2f m" % stands)
+	check(out == 0, "nobody is flung into the edge or through it: %d of %d, %.2f m" % [out, n, lies])
+	arena.clear()
+
+
 # Somebody who can play a little: answers rings, walks up and strikes on the beat.
 func play_out(id: String, longest := 240.0) -> Dictionary:
 	var host: Host = arena.host
@@ -540,6 +623,7 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 	var worst := 0
 	var all := []
 	var theirs := {}
+	var highest := [0.0, null]
 	while arena.state == "fight" and host.now() - began < longest:
 		var edge := ""
 		var move := Vector2.ZERO
@@ -566,9 +650,14 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 		all.append(took)
 		worst = maxi(worst, took)
 		for who in [host.player] + host.rivals:
-			if not who.global_position.is_finite() or absf(who.global_position.y) > 0.5 or absf(who.global_position.x) > 12.6 or absf(who.global_position.z) > 9.6:
-				check(false, "%s left the ground at %s" % [who.name, who.global_position])
+			# Where whoever fell is, their body says. As they begin to rise they are put where the recording fits it, which may be past the edge, and come back from there.
+			var fell: bool = who.state == Host.Fighter.DOWN and who.body
+			var at: Vector3 = who.body.ragdoll.bones.Hips.global_position if fell else who.global_position
+			if fell and at.y > highest[0]: highest = [at.y, host.history.filter(func(row): return row.on == who).back()]
+			if not at.is_finite() or at.y < -0.5 or at.y > (2.0 if fell else 0.5) or absf(at.x) > 12.6 or absf(at.z) > 9.6:
+				check(false, "%s left the ground at %s, %s" % [who.name, at, "fallen" if fell else "standing"])
 				return theirs
+	if highest[1]: print("  hips fly %.2f m high at most, by %s, %.0f J" % [highest[0], highest[1].form, highest[1].energy])
 	check(arena.state == "won", "%s was won: '%s', %d stand, wind %.0f" % [id, arena.state, host.standing().size(), host.player.wind])
 	var used := {}
 	for row in host.history: used[row.form] = used.get(row.form, 0) + 1
@@ -624,7 +713,9 @@ func played(id: String, style: String, hold := "") -> void:
 	var mine := forms().filter(func(form): return form.begins_with(hold + "_" if hold else "wc_"))
 	check(not mine.is_empty() if hold or style == "wing_chun" else mine.is_empty(), "%s: the blows of %s, %s" % [id, hold if hold else style, forms()])
 	if how.has("prop"):
-		check(host.rivals.all(func(g): return g.prop == null) and host.loose.size() >= lay + all, "%s: each %s falls out of the hand, %d lie there" % [id, how.prop, host.loose.size()])
+		# F picks one up when nobody is near enough to grab.
+		var there: int = host.loose.size() + (1 if host.player.prop and host.player.prop.kind == how.prop and hold != how.prop else 0)
+		check(host.rivals.all(func(g): return g.prop == null) and there >= lay + all, "%s: each %s falls out of the hand, %d are there" % [id, how.prop, there])
 		check(theirs.keys().any(func(clip): return clip.begins_with(how.prop + "_")), "%s: they swing them, %s" % [id, theirs.keys()])
 	arena.style = "boxing"
 	arena.held = ""

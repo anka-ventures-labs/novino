@@ -411,3 +411,12 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - It lies at the Brighton gate (M3) and in fights that the player starts in the town. Cars are left out: a stone at a car would be a new offence and could disturb M3.
 - `landed()` adds what Physics taught to a thrown brick as to what is held. New part `brick` in `test_arena`: energy is half its mass by the square of its speed, times 1.3 after Physics. With the old line put back it fails (73.5 J where 95.6 are due).
 - Passed on the MacBook: `test_arena -- --only brick`, `test_actor -- --fight` with the new clip, `test_screen -- --only fight`, `test_sandbox_host`, `test_story_runtime`, `test_ui`, `test_wheels -- --only handover`. Looked at: eight pictures of a throw.
+
+### Bodies that flew away after a hit stop (2026-12-31, novino-clear-fights-opus-r1, Claude Opus)
+- Found in the last full run of `test_arena`: now and then a rival ended up to 7 m behind the edge, and the fight could not be won. Both causes were there since the first arenas, see "The body after a fall" in PLAYABLE_ARENA.md.
+- Measured before and after: hips of twenty people who fall through hit stops 1.95 m high, now 0.95 to 0.98 m. Flung hard at a wall of 0.4 m, 2 of 48 came to lie at or behind it, now none.
+- New parts `stops` and `edge` in `test_arena` fail without either mend. The fights now ask the body where a fallen person is, at the limits they had, and that nobody's hips fly higher than 2 m. The old row looked at the character, which hid the flights and
+  complained about the place where a rise begins.
+- `each bat falls out of the hand` also counts a bat that the test's player has picked up.
+- One of 48 lay propped against the kerb for more than 16 s. Such people now get up by themselves.
+- Left as it is: falling right at the kerb, 6 of 20 lose their balance at the end of the rise, which takes 5 s, and do it again. That is `balance_lost` in Atum's `reacting/body.gd`.

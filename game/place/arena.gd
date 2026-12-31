@@ -630,8 +630,8 @@ func _build(how: Dictionary) -> void:
 	for side in [-1.0, 1.0]:
 		_box(Vector3(KERB.x * 2.0 + 1.6, 0.36, 0.5), Vector3(0, 0.18, side * (KERB.y + 0.55)), stone)
 		_box(Vector3(0.5, 0.36, KERB.y * 2.0 + 0.6), Vector3(side * (KERB.x + 0.55), 0.18, 0), stone)
-		_wall(Vector3(HALF * 2.0, 6, 0.4), Vector3(0, 3, side * (KERB.y + 0.6)))
-		_wall(Vector3(0.4, 6, HALF * 2.0), Vector3(side * (KERB.x + 0.6), 3, 0))
+		_wall(Vector3(HALF * 2.0, 6, Host.THICK), Vector3(0, 3, side * (KERB.y + 0.4 + Host.THICK * 0.5)))
+		_wall(Vector3(Host.THICK, 6, HALF * 2.0), Vector3(side * (KERB.x + 0.4 + Host.THICK * 0.5), 3, 0))
 	_things(how, stone)
 	_behind(how)
 	_people()

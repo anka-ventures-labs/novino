@@ -162,6 +162,16 @@ Nobody throws at the player. A brick does nothing to cars, and outside of a figh
 
 ## The body after a fall
 
+Two things about Jolt that cost a fight:
+
+- Each tick begins with the pushes of the last one, times the ratio of their lengths. The hit stop ran at 0.02 of the time, so a body that met the floor in it was shot up at fifty times its push, up to 3 m. Bodies
+  now rest while the clock stands (`_rest_bodies` in `fighter_host.gd`) and slow motion ends in steps of 1.5. Whoever changes `Engine.time_scale` while bodies fall has to do the same.
+- A body past the middle of a thin wall is pushed out on its far side. The edge of the ground is therefore 6 m thick, outwards (`THICK`).
+
+Whoever is propped against a kerb twitches and was never still enough to get up. After five seconds they try it all the same, and roll towards the middle if there is no room (`_struggle`).
+
+As they begin to rise, `body.gd` puts the character where the recording fits the body, which can be 1.3 m past the kerb, and brings them back while they rise. Until they stand, the body says where they are, not the character.
+
 `reacting/body.gd` leaves a man physical after he gets up and only lets go of him inside `go()`, which this host does not call while he
 fights or walks. His limbs then caught on the kerb: an arm or the whole man was missing in the window, while his animated bones read right.
 He also had no collision layer. `Fighter.tick` now lets the body go as soon as he stands, through `body._rest()`. That is a private call, so a
