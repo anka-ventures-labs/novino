@@ -83,3 +83,15 @@ It is the arena's fight with a floor measured from the streets. `lead` and `lead
 ## Missions, scenes and activities (coordinator)
 
 `game/place/scenes.gd` plays `story/cutscenes.json`, `game/place/missions.gd` hosts every step of `story/missions.json`, `game/place/street.gd` runs a fight in the town with `fighter_host.gd`.
+
+## Lessons, jobs, dates and training, `game/place/activities.gd` (activities lane)
+
+    activities.setup(sandbox)      # sandbox makes it when the file is there
+    activities.tick(dt)            # while the player is free: offers through sandbox.spots, who stands where by the hour
+    activities.due("class", "pe")  # the story asks for this one now: offer it whatever the hour, until it is done
+    activities.clear()             # before a load
+
+## How the picture looks (two photoreal lanes)
+
+- People: `wardrobe.gd`, `story_cast` materials, hair, faces and cloth. A figure keeps `skeleton` with Godot's humanoid bone names, facing +Z, unscaled.
+- Place: light, sky, air, exposure, water, sand, glass and wet ground. `main.gd` only in `_ready`'s light block and `lines()`.

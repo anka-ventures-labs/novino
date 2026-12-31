@@ -196,7 +196,7 @@ func campaign() -> void:
 	host.cinema.skip()
 	check(story.current_step().id == "check_cam" and story.line.current_stop().id == "m1_first_bell", "M00 to M01")
 	host.converse([{"who": "nam", "en": "One {price}", "vi": "Một {price}"}], "", {}, {"price": 5000})
-	for i in 6: host.present(0.1)
+	for i in 9: host.present(0.1)
 	check(host.cinema.words == "One 5,000" and host.blocked(), "a talk with a price")
 	host.cinema.skip()
 	check(not host.blocked(), "after the talk")
