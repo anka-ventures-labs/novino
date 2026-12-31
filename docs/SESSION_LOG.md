@@ -205,3 +205,13 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `test_guards` judges the cost of the guards by the quieter stretches of its run. The plain figures cost as much as the new cast, so only the busy machine had made it fail.
 - Passed on the MacBook: actor (also `--fight`), guards, heat, activities, sandbox host (`--spar --court --finish`), story runtime, interface, languages, pier, all parts of wheels, all parts of the arena, `live.gd`, and the robot through M0 to M16 with all three endings. The arena's limit on tick time fails when three fights run at once on the shared MacBook and passes when each runs alone.
 - On the lighter levels (`--middle`, `--cheap`) water has no mirror and looks too pink in the evening light of the title.
+
+### 90-minute sweep (2026-12-31 18:35 ICT / 11:35 UTC)
+- Moved since the last sweep: motion, Neon's keys, photoreal place and photoreal people are merged into `feat/finish-the-game` (`c61b02e`). Every suite, the start by keys and the robot through all 17 missions pass on the MacBook. Nothing is pushed, and there is no open pull request.
+- Active: the one checkpoint review-and-fix by Astra at high effort (`novino-campaign-review-astra-r1-high`; a first start at medium effort was cancelled after about two minutes), and the second pass on people by Opus (`novino-people-second-pass-opus-r1`), which becomes a pull request of its own after the campaign.
+- Guards, wheels and activities were built by Astra and are reviewed by Astra this time, so no other model family has reviewed them. One batch gets one review; a look by Claude can follow if the owner wants it.
+- Idle on purpose: the cost of the S1 plaza and the pink water on lighter levels. Both must be measured on a quiet MacBook, which the review and another project share now.
+- Quota (T3 cache, 18:23 to 18:28 ICT): Codex weekly 58% used, resets 2027-01-06 08:48 ICT. Claude weekly 59%, Fable 72%, reset 2027-01-02 08:00 ICT. Gemini 5h 14%, weekly 24%. Antigravity's other pool: weekly 24%. No limit binds.
+- Disk: Mac mini 6.3 GB free, NovinoBuild 61 GB, My Book 1.5 TB, MacBook 2.0 GB. Nothing pruned. Because nothing is on GitHub yet, all branches are saved in `/Volumes/My Book/mac-mini-rolling-offload/novino/novino-feat-finish-the-game-c61b02e.bundle`.
+- No paid machine runs for this project. No finished top-level thread to archive.
+- Next sweep: 19:44 ICT (12:44 UTC). Queue: read the review, rerun what it touched, push and open one pull request, green CI on the exact head; then the plaza lane; then merge the second pass on people.
