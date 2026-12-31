@@ -1,9 +1,9 @@
-"""Where lawn lies between paving, without slivers: python3 tools/lawns.py PLAY/game
+"""Where lawn lies between paving, one map for the ground and for the blades: python3 tools/lawns.py PLAY/game
 
-The engine's paving draws plots by a rule: so many metres from a kerb and from a wall are paved, the rest is lawn. Where kerbs run close to each other, or a paved
-place cuts in, that left strips of lawn a hand wide and corners like stairs. This reads the same maps (data/finish/near.bin, land.bin) and writes
-game/data/lawns.bin, which place/turf.gd lays in place of the rule. One dot is a metre. Red: 128 at the edge of a lawn, more inside. Green: full near a road where
-land.bin itself says grass and only a sliver of it is left beside the road: that is paved too. Alpha: full where blades of grass must go because of either.
+The town knows its lawns twice. data/ground/lawn.bin says to half a metre where grass grows, and blades stand by it. The ground itself was divided by a rule (so many
+metres from a kerb and from a wall are paved) and by data/finish/land.bin, whose squares are two metres wide and whose edges wander. The two disagreed: white
+paving with tufts on it inside a hedge, flecks of green on a pavement. This writes game/data/lawns.bin out of the first, and place/turf.gd lays the ground by it.
+One dot is a metre. Red: 128 at the edge of a lawn, more inside, falling by about 0.4 a metre. Alpha: full where blades must go, because what stood there was narrower than two metres.
 """
 import json
 import pathlib
@@ -13,46 +13,44 @@ from PIL import Image, ImageChops, ImageFilter
 
 Image.MAX_IMAGE_PIXELS = None
 HERE = pathlib.Path(__file__).resolve().parent.parent
-FINE = 2            # dots a metre while it is worked out
-PLOT = 255          # what land.bin says of ground that the rule divides
-ROAD, KERB = 1, 4   # what lies.bin calls them
+FINE = 2                     # dots a metre while it is worked out
+EDGE = 20                    # centimetres into a lawn, where lawn.bin begins to say grass
+PLAIN = (5, 6)               # what lies.bin calls ground and grass, which the map divides. All else has a finish of its own on top
 
 
 def main(play):
     finish = json.loads((play / "data/finish/finish.json").read_text())
-    kerb, wall = finish["how"]["ground"]["split"]["metres"]
-    _, off_road, off_wall = Image.open(play / "data/finish/near.bin").convert("RGB").split()
-    size = off_road.size
+    into, _, weeds = Image.open(play / "data/ground/lawn.bin").convert("RGB").split()
+    size = into.size
     fine = (size[0] * FINE, size[1] * FINE)
-    grown = lambda image, table: image.resize(fine, Image.BILINEAR).point(table)
-    lawn = ImageChops.darker(grown(off_road, [255 * (v / 255 * 6.4 > kerb) for v in range(256)]), grown(off_wall, [255 * (v / 255 * 8.0 > wall) for v in range(256)]))
-    # Other ground lies there in squares of two metres. The paving goes a metre round it.
     a, b, c, d = finish["maps"]["town"]
     x, z, wide, deep = finish["maps"]["town_near"]
-    land = Image.open(play / "data/finish/land.bin").convert("RGB").getchannel(0)
-    per = land.size[0] / c
-    land = land.transform(fine, Image.EXTENT, ((x - a) * per, (z - b) * per, (x - a + wide) * per, (z - b + deep) * per), Image.NEAREST)
-    plot = land.point([255 * (v == PLOT) for v in range(256)])
-    lawn = ImageChops.darker(lawn, plot.filter(ImageFilter.MinFilter(5)))
-    grass = land.point([255 * (v == list(finish["how"]["ground"]["rows"]).index("grass")) for v in range(256)])
-    lies = Image.open(play / "data/finish/lies.bin").convert("RGB").getchannel(0)
-    per = lies.size[0] / c
-    open_ = lies.transform(fine, Image.EXTENT, ((x - a) * per, (z - b) * per, (x - a + wide) * per, (z - b + deep) * per), Image.NEAREST).point([255 * (v not in (ROAD, KERB)) for v in range(256)])
-    # A lawn that the map itself knows, a metre deep or more, stays with its blades, however near the road it lies.
-    known = Image.open(play / "data/ground/lawn.bin").convert("RGB").getchannel(0).point([255 * (v >= 100) for v in range(256)]).resize(fine, Image.NEAREST).filter(ImageFilter.MaxFilter(7))
-    green = ImageChops.darker(ImageChops.lighter(lawn, grass), open_).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(7))
-    green = ImageChops.lighter(green, known)
-    beside = off_road.resize(fine, Image.NEAREST).point([255 * (v < 250) for v in range(256)])
-    sliver = ImageChops.darker(beside, ImageChops.invert(green))
-    # Whatever is narrower than two metres is no lawn, and no lawn has sharp corners.
-    lawn = lawn.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(FINE))
+
+    def coarse(name):
+        image = Image.open(play / "data/finish" / name).convert("RGB").getchannel(0)
+        per = image.size[0] / c
+        return image.transform(fine, Image.EXTENT, ((x - a) * per, (z - b) * per, (x - a + wide) * per, (z - b + deep) * per), Image.NEAREST)
+
+    which = lambda image, those: image.point([255 * (v in those) for v in range(256)])
+    rows = list(finish["how"]["ground"]["rows"])
+    said = which(coarse("land.bin"), (rows.index("grass"), rows.index("yard"), 255))
+    plain = ImageChops.darker(which(coarse("lies.bin"), PLAIN), said)
+    grass = into.resize(fine, Image.BILINEAR).point([255 * (v >= EDGE) for v in range(256)])
+    grass = ImageChops.darker(grass, ImageChops.invert(which(weeds.resize(fine, Image.NEAREST), range(128, 256))))
+    # A lawn goes on under the kerb and the wall beside it, or its edge would show a hand before them. So does paving.
+    lawn, paved = ImageChops.darker(grass, plain), ImageChops.darker(ImageChops.invert(grass), plain)
+    for _ in range(4 * FINE):
+        free = ImageChops.invert(ImageChops.lighter(lawn, paved))
+        lawn = ImageChops.lighter(lawn, ImageChops.darker(lawn.filter(ImageFilter.MaxFilter(3)), free))
+        free = ImageChops.invert(ImageChops.lighter(lawn, paved))
+        paved = ImageChops.lighter(paved, ImageChops.darker(paved.filter(ImageFilter.MaxFilter(3)), free))
+    # Whatever is narrower than two metres is no lawn, a gap narrower than one is none, and no lawn has sharp corners.
+    lawn = lawn.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(FINE))
     lawn = lawn.resize(size, Image.BOX).point([min(round(v / 8) * 8, 255) for v in range(256)])
-    paved = ImageChops.darker(lawn.point([255 * (v < 128) for v in range(256)]), plot.resize(size, Image.BOX).point([255 * (v > 127) for v in range(256)]))
-    paved = ImageChops.lighter(paved, ImageChops.darker(sliver, grass).resize(size, Image.BOX).point([255 * (v > 127) for v in range(256)]))
-    paved = ImageChops.darker(paved, ImageChops.invert(known.resize(size, Image.BOX)).point([255 * (v > 127) for v in range(256)]))
-    out = HERE / "game/data/lawns.bin"
+    gone = ImageChops.darker(which(lawn, range(0, 128)), grass.resize(size, Image.BOX).point([255 * (v > 0) for v in range(256)]))
     none = Image.new("L", size)
-    Image.merge("RGBA", (lawn, sliver.resize(size, Image.BOX).point([255 * (v > 127) for v in range(256)]), none, paved)).save(out, "WEBP", lossless=True, exact=True, quality=100, method=4)
+    out = HERE / "game/data/lawns.bin"
+    Image.merge("RGBA", (lawn, none, none, gone)).save(out, "WEBP", lossless=True, exact=True, quality=100, method=4)
     print(out, size, out.stat().st_size)
 
 

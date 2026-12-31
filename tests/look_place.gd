@@ -86,6 +86,15 @@ func run() -> void:
 			for i in 90:
 				main.seen_from(1 / 60.0, main.camera)
 				if i % 3 == 0: await Capture.draw(self)
+			# On a busy machine the bodies of cars are read later than that. Between two of its lists the fleet waits for nothing for a frame, so only many such frames count.
+			var quiet := 0
+			for i in 900:
+				quiet = quiet + 1 if main.parts.life.fleet.waits == 0 else 0
+				if quiet > 20: break
+				main.seen_from(1 / 60.0, main.camera)
+				if i % 3 == 0: await Capture.draw(self)
+				else: await process_frame
+			if quiet <= 20: print("cars near the eye may still be light copies")
 		if pace:
 			var eye: Transform3D = main.camera.global_transform
 			var t: Dictionary = await Pace.measure(self, func():

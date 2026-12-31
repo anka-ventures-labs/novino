@@ -129,7 +129,6 @@ func show_now() -> float: return Finish.between(finish.how.night.show, main.hour
 func step(_dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	finish.weather(main.wet)
-	turf.step(main.get_window())
 	finish.follow(eye)
 
 

@@ -49,7 +49,6 @@ func run() -> void:
 			await Capture.draw(self)
 			if i >= MOVING - 3: save(out.path_join("%s.%d.png" % [name, i - MOVING + 3]))
 		for i in 24:
-			main.parts.finish.turf.step(main.get_window())
 			await Capture.draw(self)
 		save(out.path_join(name + ".rest.png"))
 		print("drew ", name)

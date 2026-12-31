@@ -4,7 +4,7 @@ extends RefCounted
 
 const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const PLANTS := "res://addons/anka_world/vegetation/vegetation.gdshaderinc"
-## Red: 128 at the edge of a lawn, more inside. Green: only a sliver of grass is left there beside a road. Alpha: where no blade may stand. One dot is a metre, out of tools/lawns.py.
+## Red: 128 at the edge of a lawn, more inside. Alpha: where no blade may stand. One dot is a metre, out of tools/lawns.py.
 const LAWNS := "res://data/lawns.bin"
 const GROUND := [
 	["uniform vec4 grain[ROWS];", """uniform vec4 grain[ROWS];
@@ -40,23 +40,26 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 	for (int i = 0; i < cars; i++) light += min(novino_streak(car_lamps[i], n, eye, here, lens, steep), 10.0) * car_tones[i];
 	return light;
 }"""],
-	# The edge lies where the map says and not where a rule of metres from kerb and wall puts it. It falls by four tenths a metre there.
+	# Lawn and paving are divided by one map, the same that the blades stand by, and not by a rule here and by squares of two metres there. It falls by four tenths a metre at the edge.
+	["	if (r > 254) {", "	if (r > 254 || own < 0 && (r == split_rows.x || r == split_rows.y)) {"],
 	["float inner = min(lie.g * 6.4 - split.x, lie.b * 8.0 - split.y);", "float inner = (textureLod(lawns, (p - town_near.xy) / town_near.zw, 0.0).r - 0.5) * 2.5;"],
-	["	r = clamp(r, 0, ROWS - 1);", """	if (own < 0 && r == split_rows.y) {
-		// A sliver, or a fleck that the loose edge of the map carries into a paved plot beside a road.
-		vec2 lawn = textureLod(lawns, (p - town_near.xy) / town_near.zw, 0.0).rg;
-		if (lawn.g > 0.5 || lawn.r < 0.5 && lie.g < 0.55 && textureLod(land, where, 0.0).r > 0.998) r = split_rows.x;
-	}
-	r = clamp(r, 0, ROWS - 1);"""],
 	# Rain leaves a film on the whole of a paved street, not only in its puddles: the sky and the lamps lie in it.
 	["		anka_wet_look(water, colour, rough, shine);", """		bool street = drift[r].w <= 0.0;
+		bool walk = street && look[r].w < 0.5 && !upright;
 		if (street) water.x = max(water.x, 0.82 * wet * step(0.001, water.x));
+		if (walk) {
+			// Slabs have sunk here and there, and small puddles stand on them.
+			float dip = smoothstep(0.6, 0.7, anka_patch(p, 2.1, 86u) * 0.65 + anka_patch(p, 0.7, 87u) * 0.35) * wet * step(0.001, water.x);
+			water = max(water, vec2(dip, dip * 0.85));
+		}
 		anka_wet_look(water, colour, rough, shine);
 		if (street && film > 0.0 && !upright) {
 			// Where the film is thin the stones look out of it and break up what lies in it. x: how much mirrors, y: how steep it is where no pixel shows it.
 			float thin = anka_patch(p, 1.9, 84u) * 0.55 + anka_patch(p, 0.43, 85u) * 0.45;
 			lies = vec2(water.x * mix(mix(0.45, 1.0, smoothstep(0.3, 0.62, thin)), 1.0, water.y), mix(mix(0.17, 0.09, thin), 0.018, water.y));
-			colour *= mix(1.0, look[r].w > 0.5 ? 0.6 : 0.5, min(water.x * 1.4, 1.0));
+			// Pale stone darkens most: its pores fill, and the light that falls in stays there.
+			colour *= mix(1.0, walk ? 0.22 : 0.6, min(water.x * 1.4, 1.0));
+			if (walk) lies = vec2(max(lies.x, water.x * 0.75), min(lies.y, 0.12));
 			rough = mix(rough, mix(0.2, 0.03, water.y), min(water.x * 1.5, 1.0));
 			shine = 0.5;
 		}"""],
@@ -67,16 +70,26 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 			n = normalize(vec3(slope.x * show * 0.25, 1.0, slope.y * show * 0.25));
 			EMISSION = novino_streaks(n, way, at, CAMERA_POSITION_WORLD, lies.y) * (0.02 + 0.98 * pow(1.0 - clamp(dot(n, way), 0.0, 1.0), 5.0)) * lies.x;
 			// What is mirrored on the screen is a clear picture. Leaning a little otherwise at each point and in each frame, it is drawn out as well, and MetalFX makes it smooth. Where nothing gathers, it stays clear.
-			float t = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))) + novino_turn) * 2.0 - 1.0;
-			n = normalize(n + vec3(way.x, 0.0, way.z) * t * abs(t) * step(1e-6, novino_turn) * min(lies.y * 0.6, dot(n, way) * 0.45));
+			// The screen is mirrored in squares of two points, so these lean alike. Far ahead, where a ray that leans meets nothing any more, there is less of it: that drew a weave of dots.
+			float t = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy * 0.5), vec2(0.06711056, 0.00583715))) + novino_turn) * 2.0 - 1.0;
+			n = normalize(n + vec3(way.x, 0.0, way.z) * t * abs(t) * step(1e-6, novino_turn) * min(lies.y * 0.6, dot(n, way) * 0.45) * smoothstep(0.08, 0.2, way.y));
 		}"""],
-	# A scan of a lawn is one green from ten metres on. Tufts, clumps and dry places are what an eye sees there, each until it is smaller than a point of the picture.
-	# Nearer by, the blades themselves stand on it, and need the even ground whose colour they have.
-	["	float rough = mix(look[r].x, look[r].y, t);", """	if (!upright && drift[r].w > 0.0 && !lean) {
-		float clump = anka_patch(p, 0.55, 82u), place = anka_patch(p, 2.3, 83u);
-		vec3 tones = mix(vec3(0.84, 0.9, 0.86), vec3(1.26, 1.1, 1.0), smoothstep(0.3, 0.8, place * 0.75 + clump * 0.25));
-		tones *= 1.0 + (seen < 0.17 ? 0.5 * (anka_patch(p, 0.17, 81u) - 0.5) * smoothstep(0.17, 0.05, seen) : 0.0) + 0.6 * (clump - 0.5) * smoothstep(0.6, 0.15, seen);
-		colour *= mix(vec3(1.0), tones, smoothstep(3.0, 9.0, distance(CAMERA_POSITION_WORLD, at)));
+	# A scan of a lawn is one flat green from some metres on. What an eye sees there are tufts that stand up before each other, the dark between them, and soft worn places. Two
+	# looks into the same scan, at the height of the tips and half as high, make them stand. Nearer by, the blades themselves do, and need the even ground whose colour they have.
+	["	float rough = mix(look[r].x, look[r].y, t);", """	if (!upright && drift[r].w > 0.0) {
+		vec3 way = CAMERA_POSITION_WORLD - at;
+		float far = length(way);
+		way /= far;
+		vec2 leans = way.xz / max(way.y, 0.05);
+		float tips = lean ? light : max(texture(scans, vec3((p + leans * 0.045) / 1.1, lay[r].x), -1.2).b, texture(scans, vec3((p + leans * 0.02) / 1.1 + 0.4, lay[r].x), -1.2).b * 0.8);
+		float clump = anka_patch(p, 0.37, 82u), place = anka_patch(p, 2.9, 83u) * 0.6 + anka_patch(p, 0.9, 81u) * 0.4;
+		// The farther, the more of its light and dark the smaller copy of a scan has lost: it is given back.
+		vec3 tuft = vec3(clamp(1.0 + (tips - 0.5) * mix(2.4, 9.0, smoothstep(0.01, 0.08, seen)), 0.45, 1.7));
+		tuft *= 1.0 + 1.0 * (clump - 0.5) * smoothstep(1.0, 0.25, seen) + 0.9 * (anka_patch(p, 0.15, 80u) - 0.5) * smoothstep(0.35, 0.1, seen);
+		tuft *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, place));
+		// At a low angle one looks at the lit tips and no longer at the soil between them.
+		tuft *= mix(0.9, 1.25, 1.0 - way.y);
+		colour *= mix(vec3(0.82), tuft, smoothstep(2.5, 7.0, far));
 	}
 	float rough = mix(look[r].x, look[r].y, t);"""]]
 ## Two forms of a plant share its pixels by a fixed pattern while one takes the other's place. MetalFX gathers many pictures, and if the pattern is another one in
@@ -94,15 +107,37 @@ const TREES := [["tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.14, 1.08, 1.02), dice
 	tint = mix(vec3(0.68, 0.82, 0.86), vec3(1.5, 1.24, 0.8), clamp(young * 0.85 + dice.x * 0.15, 0.0, 1.0)) * mix(0.9, 1.08, dice.y);"""]]
 ## The wax on a leaf mirrors the sky by day. At night a lamp beside the crown stood in it as white as the lamp itself.
 const WAX := [["SPECULAR = shine * open * open *", "SPECULAR = shine * (1.0 - 0.9 * min(anka_lamp_tone.r, 1.0)) * open * open *"]]
+## A leaf lets through nearly as much of the sun as it throws back, and yellower. The engine's let through a third of that, and crowns were black inside.
+const SUNLIT := [["	BACKLIGHT = colour * through * mix(0.4, 1.5, open) * thin;", "	BACKLIGHT = colour * through * vec3(1.1, 1.0, 0.9) * mix(2.6, 1.0, min(anka_lamp_tone.r, 1.0)) * mix(0.6, 1.5, open) * thin;"],
+	["	EMISSION += anka_through_leaves(colour,", "	EMISSION += 2.2 * anka_through_leaves(colour,"],
+	["	AO = open * street;", "	AO = mix(0.2, 1.0, open) * street;"]]
+const SUNLIT_FAR := [["	BACKLIGHT = ALBEDO * passes;", "	BACKLIGHT = ALBEDO * passes * vec3(1.1, 1.0, 0.9) * mix(2.6, 1.0, min(anka_lamp_tone.r, 1.0));"],
+	["	EMISSION += anka_through_leaves(ALBEDO,", "	EMISSION += 2.2 * anka_through_leaves(ALBEDO,"]]
+## Far from the eye a picture of leaves is a cloud of shares, and one bar for all of them made flat clumps of it. Where MetalFX gathers, each point and each frame has a bar of its
+## own, and what it gathers is a crown with fine holes and soft tips.
+const FINE := [["	ALPHA_SCISSOR_THRESHOLD = cutoff;", """	bool gathers = novino_turn > 0.0 && PROJECTION_MATRIX[3][3] < 0.5;
+	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.1 * smaller), 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = gathers ? mix(cutoff, 0.12 + 0.76 * anka_dither(FRAGCOORD.xy + 41.0), clamp(smaller * 0.7, 0.0, 1.0)) : cutoff;"""]]
+const FINE_FAR := [["	ALPHA_SCISSOR_THRESHOLD = 0.4;", """	bool gathers = novino_turn > 0.0 && PROJECTION_MATRIX[3][3] < 0.5;
+	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.15 * smaller), 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = gathers ? 0.12 + 0.76 * anka_dither(FRAGCOORD.xy + 41.0) : 0.4;"""]]
+## Blades of one lawn are not one green sheet: light at the tip, and each leans another way in the sun. With dark roots they lay on it as litter.
+const BLADES := [["vec3 green = colour * tips * got.rgb / max(mean, vec3(0.01));", "vec3 green = colour * tips * mix(vec3(1.0), got.rgb / max(mean, vec3(0.01)), 0.45) * mix(1.1, 1.7, sqrt(clamp(1.0 - fract(place.y * strip.y), 0.0, 1.0)));"],
+	["	NORMAL = normalize(vec3(blade.x * 0.5, 1.0, blade.z * 0.5));", "	NORMAL = normalize(vec3(blade.x * 0.3 + (k.x - 0.5) * 0.5, 1.0, blade.z * 0.3 + (k.y - 0.5) * 0.5));"],
+	["colour = mix(colour, colour * vec3(1.5, 1.2, 1.1), dry * dry * left);", "colour = mix(colour, colour * vec3(1.3, 1.2, 1.1), dry * dry * left);"],
+	["	AO = sees;", "	AO = mix(sees, 1.0, 0.4);"]]
+const LAWN := "res://addons/anka_world/planting/lawn.gdshaderinc"
 const LEAVES := ["res://addons/anka_world/planting/leaf.gdshader", "res://addons/anka_world/planting/far.gdshaderinc"]
 
 var _plants: ShaderInclude
 var _leaves := []
+var _blades: ShaderInclude
 var _map: Image           # until the blades are cut
 var _count := 0
 
 
 func setup() -> void:
+	RenderingServer.frame_pre_draw.connect(_turn)
 	_change(Paving.SHADER, GROUND, "lawns stay flat and wet streets dull")
 	_plants = load(PLANTS)
 	_change(_plants, DOTS, "plants change form in dots")
@@ -110,6 +145,12 @@ func setup() -> void:
 		_leaves.append(load(path))
 		_change(_leaves[-1], TREES, "trees are of one green")
 	_change(_leaves[0], WAX, "leaves beside a lamp are white at night")
+	_change(_leaves[0], FINE, "crowns are flat clumps")
+	_change(_leaves[1], FINE_FAR, "crowns are flat clumps")
+	_change(_leaves[0], SUNLIT, "no sun comes through leaves")
+	_change(_leaves[1], SUNLIT_FAR, "no sun comes through leaves")
+	_blades = load(LAWN)
+	_change(_blades, BLADES, "blades of grass are one flat green")
 
 
 static func _change(text: Resource, pairs: Array, else_: String) -> void:
@@ -127,7 +168,7 @@ func lay(paving: Paving) -> void:
 	_map = Image.new()
 	_map.load_webp_from_buffer(FileAccess.get_file_as_bytes(LAWNS))
 	var image: Image = _map.duplicate()
-	image.convert(Image.FORMAT_RG8)
+	image.convert(Image.FORMAT_R8)
 	var map := ImageTexture.create_from_image(image)
 	for mat in paving.materials(): mat.set_shader_parameter("lawns", map)
 
@@ -139,8 +180,9 @@ func clear(blades: Image) -> void:
 	_map = null
 
 
-## Every frame.
-func step(window: Window) -> void:
+# Before every picture that is drawn, behind a menu too, where the town itself stands still: MetalFX gathers there as well, and a pattern that stood still lay on leaves and wet streets as dots.
+func _turn() -> void:
 	_count += 1
+	var window: Window = Engine.get_main_loop().root
 	var gathers := window.scaling_3d_mode == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
 	RenderingServer.global_shader_parameter_set("novino_turn", fposmod(_count * 0.61803399, 1.0) if gathers else 0.0)

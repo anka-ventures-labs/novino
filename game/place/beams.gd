@@ -14,6 +14,9 @@ var _many := MultiMesh.new()
 var _node := MultiMeshInstance3D.new()
 var _streets: Array = []
 var _told := 0
+## Which vehicles a house hides, by what traffic.gd made for them. Six of the near ones at most are looked at anew in a frame.
+var _hid := {}
+var _turn := 0
 
 
 ## `streets` are the materials that draw the lamps in the water, none if they have a mirror.
@@ -49,13 +52,21 @@ func step(eye: Vector3, night: float) -> void:
 	near.resize(mini(near.size(), MOST))
 	var n := 0
 	var seen := []
-	for row in near:
+	_turn += 1
+	var was := _hid
+	_hid = {}
+	var skyline = _main.parts.ground.skyline
+	for i in near.size():
+		var row: Array = near[i]
 		var at: Transform3D = row[1]
 		var kind: Dictionary = row[2].kind
 		var bike: bool = kind.get("as", "car") == "motorcycle"
 		var half: float = kind.length * 0.5
 		var side: float = 0.0 if bike else kind.width * 0.36
 		var ahead := -at.basis.z
+		if seen.size() < IN_WATER and _main.wet.amount > 0.01:
+			var key: int = row[2].id
+			_hid[key] = was[key] if was.has(key) and i % 7 != _turn % 7 else skyline.hidden(eye, at.origin + Vector3.UP * 0.8)
 		var share: float = smoothstep(REACH, REACH * 0.7, row[0]) * night
 		for back in [false, true]:
 			var way := -ahead if back else ahead
@@ -66,7 +77,7 @@ func step(eye: Vector3, night: float) -> void:
 			for s in ([0.0] if bike else [-side, side]):
 				_put(n, Transform3D(Basis.from_scale(Vector3.ONE * (0.7 if back else 1.1)), middle + at.basis.x * s), (TAIL if back else HEAD) * power * faces * share, 0.0)
 				n += 1
-			if seen.size() < IN_WATER and not _main.parts.ground.skyline.hidden(eye, middle): seen.append([middle, (9.0 if row[2].brake else 4.0) if back else 9.0 * faces, TAIL if back else HEAD])
+			if seen.size() < IN_WATER and not _hid.get(row[2].id, true): seen.append([middle, (9.0 if row[2].brake else 4.0) if back else 9.0 * faces, TAIL if back else HEAD])
 		# The beam on the road: a square on its back, its foot at the bumper.
 		var lying := Basis(at.basis.x * 9.0, ahead * -17.0, Vector3.UP)
 		_put(n, Transform3D(lying, at.origin + ahead * (half + 8.5) + Vector3.UP * 0.07), HEAD * (0.10 if bike else 0.2) * share * lerpf(1.0, 0.5, _main.wet.amount), 1.0)
