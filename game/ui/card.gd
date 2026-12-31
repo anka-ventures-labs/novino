@@ -73,6 +73,11 @@ func show_busted(kind: String, fine_vnd := 0, seconds := 5.0) -> void:
 	_add({"kind": "busted", "accent": Kit.RED, "title": "hud.busted." + kind, "vars": {"fine": fine_vnd}, "chips": [], "seconds": seconds})
 
 
+## The end of a bout: where it was, how it went and one line under it. Pairs or keys.
+func show_bout(won: bool, place: Variant, title_: Variant, note_: Variant, seconds := 5.0) -> void:
+	_add({"kind": "won" if won else "lost", "accent": Kit.GOLD if won else Kit.RED, "kicker": place, "title": title_, "note": note_, "chips": [], "seconds": seconds})
+
+
 func showing() -> String:
 	return _cards[0].kind if _cards else ""
 

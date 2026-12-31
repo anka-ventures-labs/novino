@@ -1,14 +1,16 @@
 extends Node3D
 ## Four rooms to fight in, each a cut-out of 40 m with nothing of the town behind it. Nothing here reads or writes a save.
 ##
-##   tools/godot.sh --path game -- --spar --duel | --court | --plaza | --pressure [--finish]
+##   tools/godot.sh --path game -- --spar --duel | --court | --plaza | --pressure [--finish] [--style wing_chun] [--hold bat]
 ##
 ##   var arena := Arena.new()
 ##   add_child(arena)
 ##   arena.setup({"loc": loc, "hud": hud, "menu": menu, "card": card})      what the game already has. It makes the rest itself
+##   arena.begin_with(OS.get_cmdline_user_args())                           --style and --hold
 ##   arena.play(Arena.wanted(OS.get_cmdline_user_args()))                   "" opens the title. menu.launch_arena plays too
 ##
-## Keys are in BINDINGS. F8 changes the language in the middle of a blow, Tab holds the fight for the settings, Enter plays again, Esc is back to the menu.
+## Keys are in BINDINGS. 1, 2 and 3 choose a style and Q the next one, F picks up what lies there, 4 changes what is held for practice. F8 changes the
+## language in the middle of a blow, Tab holds the fight for the settings, Enter plays again, Esc is back to the menu.
 
 ## A room was entered, won, lost or left.
 signal entered(id: String)
@@ -35,16 +37,19 @@ const HALF := 20.0          # of the cut-out
 const KERB := Vector2(12.0, 9.0)     # half of the ground that is fought on
 ## One map for keys and mouse. A key that has two meanings would show here.
 const BINDINGS := {"strike": MOUSE_BUTTON_LEFT, "heavy": KEY_R, "counter": KEY_C, "dodge": KEY_SPACE, "grab": KEY_F, "finish": KEY_E, "sprint": KEY_SHIFT,
+	"boxing": KEY_1, "muay_thai": KEY_2, "wing_chun": KEY_3, "style": KEY_Q, "hold": KEY_4,
 	"language": KEY_F8, "settings": KEY_TAB, "again": KEY_ENTER, "skip": KEY_ESCAPE}
+const STYLES := ["boxing", "muay_thai", "wing_chun"]
+const HOLDS := ["", "bat", "stick"]
 const FIGHT := ["strike", "heavy", "counter", "dodge", "grab", "finish"]
 
 ## `waves` are how many stand up at a time, `rounds` how often each has to be put down. Wind and light are gameplay and look, both by eye.
 const ROOMS := {
-	"chutam": {"role": "chu_tam", "waves": [1], "wind": 260.0, "rounds": 3, "won": ["chu_tam_sparring", "boxing"], "opens": ["chu_tam_sparring", "muay_thai"],
+	"chutam": {"role": "chu_tam", "waves": [1], "wind": 260.0, "rounds": 3, "lies": {"bat": Vector3(3.4, 0.1, 4.6), "stick": Vector3(-3.6, 0.1, 4.8)}, "won": ["chu_tam_sparring", "boxing"], "opens": ["chu_tam_sparring", "muay_thai"],
 		"ground": "4a4640", "court": "b5483f", "line": "f0cf7a", "sky": ["31406e", "e8a878"], "sun": [-20.0, 215.0, "ffb080", 0.8], "lamps": "ffcf94", "fog": "7a6660", "ambient": 1.3},
 	"sapphire4": {"role": "varsity_jock", "waves": [4], "wind": 230.0, "won": ["combat_barks", "rival_knockout"], "opens": ["combat_barks", "rival_taunt"],
 		"ground": "8b8f92", "court": "2c67a8", "line": "f4f6fa", "sky": ["4a8fd0", "ffd9a8"], "sun": [-26.0, 235.0, "ffd6a0", 1.35], "lamps": "fff0d0", "fog": "d8cdbd", "ambient": 0.9},
-	"vincom6": {"role": "haiau_rider", "waves": [6], "wind": 190.0, "won": ["combat_barks", "rival_knockout"], "opens": ["combat_barks", "rival_taunt"],
+	"vincom6": {"role": "haiau_rider", "waves": [6], "wind": 190.0, "prop": "bat", "won": ["combat_barks", "rival_knockout"], "opens": ["combat_barks", "rival_taunt"],
 		"ground": "b9b2a6", "court": "d6cfc2", "line": "c8332f", "sky": ["171d3a", "e0708a"], "sun": [-9.0, 250.0, "ff8f7a", 0.5], "lamps": "ffd9e2", "fog": "4b3f5c", "ambient": 0.85},
 	"lagoon16": {"role": "bql_guard", "waves": [4, 4, 4, 4], "wind": 150.0, "won": ["bql_security", "cooldown_lost"], "opens": ["bql_security", "star_1_spot"],
 		"ground": "e3d3ac", "court": "eadcb8", "line": "27b7a4", "sky": ["2f8fd6", "d6f0f4"], "sun": [-58.0, 200.0, "fff4dc", 1.5], "lamps": "", "fog": "dfeef0", "ambient": 1.0}}
@@ -66,6 +71,9 @@ var hands := {}
 ## The senior as the menu last said. It lives as long as the arena and is kept nowhere.
 var senior := {}
 var full_bar := false
+## What a room begins with, and what the player last chose.
+var style := "boxing"
+var held := ""
 var _own_ui := false
 var _pressed := {}
 var _cut: Node3D
@@ -89,6 +97,15 @@ static func wanted(args: PackedStringArray) -> String:
 	if not args.has("--spar"): return ""
 	for flag in FLAGS: if args.has(flag): return FLAGS[flag]
 	return "sapphire4"
+
+
+## Takes `--style wing_chun` and `--hold bat` from the command line, for every fight from now on.
+func begin_with(args: PackedStringArray) -> void:
+	for row in [["--style", STYLES, "style"], ["--hold", HOLDS, "held"]]:
+		var at := args.find(row[0])
+		if at < 0: continue
+		if at + 1 < args.size() and args[at + 1] in row[1]: set(row[2], args[at + 1])
+		else: push_warning("%s is one of %s" % [row[0], ", ".join(row[1])])
 
 
 ## `given` may hold loc, hud, menu and card that a running game has already set up.
@@ -116,6 +133,7 @@ func setup(given := {}) -> void:
 	menu.closed.connect(func():
 		get_tree().paused = false
 		if state == "fight": _mouse(true))
+	hud.number_slots(false)
 	if _own_ui: menu.quit_requested.connect(func(): get_tree().quit())
 	for lang in ["en", "vi"]: _words[lang] = JSON.parse_string(FileAccess.get_file_as_string("res://story/loc/ui_%s.json" % lang))
 	camera.fov = 58.0
@@ -162,9 +180,13 @@ func play(id: String) -> bool:
 	hud.clear_mission()
 	hud.set_slot(1)
 	hud.set_heat(1 if ROOMS[id].role == "bql_guard" else 0)
-	hud.set_style("boxing")
+	host.set_style(style)
+	host.equip(held)
 	hud.set_flow(0)
+	for kind in ROOMS[id].get("lies", {}): _lay(kind, ROOMS[id].lies[kind])
 	_next_wave()
+	# Whoever comes later is dressed now, while the room still opens.
+	for later in range(1, ROOMS[id].waves.size()): for i in ROOMS[id].waves[later]: host.prepare(ROOMS[id].role, 1, _who(later, i))
 	if full_bar: host.fight.combo.flow = host.fight.FULL
 	host.say(ROOMS[id].opens[0], ROOMS[id].opens[1], ROOMS[id].role)
 	yaw = 0.0
@@ -211,7 +233,9 @@ func to_menu() -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
-	if _own_ui: Wardrobe.forget()
+	if _own_ui:
+		Wardrobe.forget()
+		Host.Prop.forget()
 
 
 # --- how it goes
@@ -219,7 +243,6 @@ func _exit_tree() -> void:
 func _next_wave() -> void:
 	var how: Dictionary = ROOMS[room]
 	var many: int = how.waves[wave]
-	var before: int = how.waves.slice(0, wave).reduce(func(sum, n): return sum + n, 0)
 	for i in many:
 		# The first wave stands before the player, the next come from the far side.
 		var turn := (float(i) - (many - 1) * 0.5) * (0.62 if many < 6 else 0.5)
@@ -228,8 +251,24 @@ func _next_wave() -> void:
 		if wave: at = Vector3((float(i) - (many - 1) * 0.5) * 2.2, 0, -signf(centre.z + 0.01) * (KERB.y - 1.4))
 		at = Vector3(clampf(at.x, 1.0 - KERB.x, KERB.x - 1.0), 0, clampf(at.z, 1.0 - KERB.y, KERB.y - 1.0))
 		var way := centre - at
-		host.enter(how.role, at, atan2(way.x, way.z), 1, {"wind": how.wind, "rounds": how.get("rounds", 1), "nth": before + i})
+		host.enter(how.role, at, atan2(way.x, way.z), 1, _who(wave, i))
 	_count()
+
+
+# The `i`th of a wave, in the words that Host.enter takes.
+func _who(of_wave: int, i: int) -> Dictionary:
+	var how: Dictionary = ROOMS[room]
+	var out := {"wind": how.wind, "rounds": how.get("rounds", 1), "nth": how.waves.slice(0, of_wave).reduce(func(sum, n): return sum + n, 0) + i}
+	if how.has("prop"): out.prop = how.prop
+	return out
+
+
+# Something to pick up.
+func _lay(kind: String, at: Vector3) -> void:
+	var body := Host.Prop.loose(Host.Prop.make(kind))
+	host.add_child(body)
+	body.global_transform = Transform3D(Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, PI * 0.5), at)
+	host.loose.append(body)
 
 
 func _count() -> void:
@@ -253,7 +292,7 @@ func _won() -> void:
 	host.finish()
 	hud.hush()
 	var how: Dictionary = ROOMS[room]
-	card.show_mission_complete({"title": _pair("arena." + room), "stinger": _line(how.won)}, {}, 3600.0)
+	card.show_bout(true, "arena." + room, "arena.won.title", _line(how.won), 3600.0)
 	_offer()
 	ended.emit(room, true)
 
@@ -262,19 +301,29 @@ func _lost() -> void:
 	if state != "fight": return
 	state = "lost"
 	host.finish()
-	if ROOMS[room].role == "bql_guard": card.show_busted("bql", 0, 3600.0)
-	else: host.say(ROOMS[room].opens[0], ROOMS[room].opens[1], ROOMS[room].role)
+	hud.hush()
+	card.show_bout(false, "arena." + room, "arena.lost.title", "arena.lost.subtitle", 3600.0)
 	_offer()
 	ended.emit(room, false)
 
 
-# What Enter and Esc do, in words that the story already has.
+# What Enter and Esc do. The story has both in one line, "[Enter] … · [Esc] …", and each gets its own key cap.
 func _offer() -> void:
-	hud.show_prompts([{"key": _pair("arena." + room, "[%s] " % cap("again"))}, {"key": _pair("menu.brawl_practice", "[%s] " % cap("skip"))}])
+	var rows := []
+	for i in _words.en["arena.lost.retry"].split("  ·  ").size():
+		rows.append({"key": {"en": _words.en["arena.lost.retry"].split("  ·  ")[i], "vi": _words.vi["arena.lost.retry"].split("  ·  ")[i]}})
+	hud.show_prompts(rows)
 
 
 func _pair(key: String, before := "") -> Dictionary:
 	return {"en": before + _words.en[key], "vi": before + _words.vi[key]}
+
+
+# The name of what lies at the player's feet, with the key that takes it.
+func _show_reach() -> void:
+	var there = host.within_reach()
+	if there: hud.show_prompts([{"key": _pair("prop." + there.get_meta("prop"), "[%s] " % cap("grab"))}])
+	else: hud.clear_prompts()
 
 
 func _line(from: Array) -> Dictionary:
@@ -311,6 +360,11 @@ func press(id: String) -> void:
 			_mouse(false)
 			get_tree().paused = true
 			menu.open("settings")
+		"boxing", "muay_thai", "wing_chun":
+			style = id
+			if state == "fight": host.set_style(id)
+		"style": if state == "fight": press(STYLES[(STYLES.find(host.style) + 1) % STYLES.size()])
+		"hold": if state == "fight": host.equip(HOLDS[(HOLDS.find(host.player.prop.kind if host.player.prop else "") + 1) % HOLDS.size()])
 		_: if state == "fight": _pressed[id] = true
 
 
@@ -357,6 +411,7 @@ func _physics_process(dt: float) -> void:
 	host.wish = Basis(Vector3.UP, yaw) * Vector3(way.x, 0, -way.y)
 	host.step(dt, _pressed.duplicate(), {"counter": _held("counter"), "sprint": _held("sprint")})
 	_pressed.clear()
+	if state == "fight": _show_reach()
 	if state != "fight" or host.now() < _next: return
 	_next = INF
 	if wave + 1 < ROOMS[room].waves.size():

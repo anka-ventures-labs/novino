@@ -78,3 +78,20 @@
   3. Wire the **Playable Ocean Park 1 Vertical Slice** (`game/main.gd`, `game/project.godot` Jolt switch, `tools/play_cast.sh` local V32 cast loader) and pin `/Volumes/NovinoBuild/play` onto local `integrate/ocean-park`.
   4. Run single-pass cross-family **Claude Fable** checkpoint review-and-fix (`VERDICT: SHIP <SHA>`) on the assembled M0 playable draft batch, then push `main` to `origin` and confirm green public GitHub Linux CI.
   5. Boot `/Volumes/NovinoBuild/play` and visually verify fixed fists close-up, `--spar` 4-arena brawl, Evo200 scooter riding, 1★ BQL guard, and live EN↔VI toggle, then launch Opus on **Wing Chun Baking & Feel (Steps 4–12)** using the 60 Hz + wrist-roll pipeline.
+
+---
+
+## 2026-12-31 · Lane O4: Wing Chun in the arena, bat and broom, hands on `aa4beac8` (Opus)
+
+Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit, not pushed. Atum was only read.
+
+- **Stopped early.** At about 15:45 ICT the owner had all Godot runs on the Mac mini stopped. Code, tests and docs were finished without it. **The new suite has never run**, and it is the next step, on the MacBook.
+  `docs/PLAYABLE_ARENA.md` has the commands and the exact list of what was and was not run.
+- **Added.** `game/place/{forms,prop}.gd`, `game/data/novino/forms/{wing_chun,props_nonlethal}.json`, `research/wing_chun/runtime.py`. Three styles on 1, 2, 3 and Q, bat and broom on F and 4,
+  riders with bats, end cards with Neon's `arena.won.*` and `arena.lost.*`, later waves dressed in advance, a burst of light at contact.
+- **Baseline was broken.** `a88fdca` on Atum `aa4beac8` could not teach anybody to fight: `teach()` reads `book.blend_s`, which the host's own small book lacked. Mended.
+- **Found by looking.** The bat first lay on the backs of both hands while the number said 0 cm, because `fist()` had the palm the wrong way round. A close-up showed it. The test now holds `fist()` to the side the fingers fold to.
+- **For Atum, small.** Fight clips need tracks for the collar bones, the thumb needs its own axis, and jab, cross and hook stand 10 to 15 cm too near and at neck height. The host mends the first two for itself.
+- **Checked without Godot.** `verify_poses.py` 3438 of 3438, `--selftest` 17 of 17, `runtime.py --check`, `check_story.py`, `gdparse` over all changed scripts.
+- **Changed in the checker.** The gap to a thigh may be 0.34 m, for the front thigh is that far ahead on the body. The planted flared elbow moved to a moment at which the arm is bent; the rule is the same.
+- **Next.** Run the commands in `docs/PLAYABLE_ARENA.md` on the MacBook, mend what fails, look at the plaza and the cards, and have a person play it.

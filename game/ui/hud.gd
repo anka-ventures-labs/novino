@@ -131,6 +131,7 @@ func set_style(id: String) -> void:
 	if not STYLES.has(id):
 		push_error("No fighting style called " + id)
 		return
+	if id != _style: _flash(style_text, STYLES[id])
 	_style = id
 	_redraw()
 
@@ -143,6 +144,11 @@ func set_flow(filled: int) -> void:
 
 func flow_full() -> bool:
 	return _flow == FLOW
+
+
+## Whether the four things to hold show their numbers. Where 1 to 3 choose a style they would be wrong.
+func number_slots(shown: bool) -> void:
+	for slot in slots: slot.get_child(0).get_child(0).visible = shown
 
 
 ## 1 to 4, as on the keyboard.

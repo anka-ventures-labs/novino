@@ -385,8 +385,8 @@ def check_hits(data, c, report):
             c.that(box["x"][0] - 0.03 <= x <= box["x"][1] + 0.03, f"{name}: lands {x:.2f} m off his middle, outside {target}")
             c.that(not (THROAT["y"][0] <= y <= THROAT["y"][1] and x < THROAT["x"]), f"{name}: that is the throat on a x{size} defender")
             c.that(not (KNEE[0] <= y <= KNEE[1]), f"{name}: that is the knee on a x{size} defender")
-        # Trunk half-depth is about 0.12 m and a thigh sits a little forward of the root in a stance.
-        c.that(0.04 <= gap <= 0.24, f"{name}: striking point stops {gap:.3f} m from the defender's root line at {apart} m; body surface is about 0.10 to 0.16")
+        # Trunk half-depth is about 0.12 m. The thigh of the leg that comes forward is a stride ahead of the root: 0.32 m on the baked body.
+        c.that(0.04 <= gap <= (0.34 if target.startswith("thigh") else 0.24), f"{name}: striking point stops {gap:.3f} m from the defender's root line at {apart} m; body surface is about 0.10 to 0.16")
         if report:
             print(f"  {name:16s} contact {data['contact'][name]:.3f}s  point x{point[0]:+.3f} y{point[1]:.3f} z{point[2]:.3f}  "
                   f"{point[1]/SHOULDER_HEIGHT:.2f} of shoulder height  {gap:.3f} m to his root  -> {target}")
@@ -527,7 +527,8 @@ def selftest(data):
         "contact outside clip": lambda d: d["contact"].__setitem__("wc_inch", 5.0),
         "beats drift from contact": lambda d: d["beats"]["wc_stop_kick"].__setitem__(0, d["contact"]["wc_stop_kick"] + 0.03),
         "detached wrist": lambda d: hit(d, "wc_chain_l").__setitem__("L", [0.0, 1.3, 1.4]),
-        "elbow flared": lambda d: hit(d, "wc_chain_r").__setitem__("re", [-1.0, 0.1, 0.0]),
+        # On the way out: at contact the arm is nearly straight and has no elbow to flare.
+        "elbow flared": lambda d: at(d, "wc_chain_r", 0.055).__setitem__("re", [-1.0, 0.1, 0.0]),
         "chop to the throat": lambda d: hit(d, "wc_pak_chop").__setitem__("R", [0.0, 1.50, hit(d, "wc_pak_chop")["R"][2]]),
         "kick to the knee": lambda d: hit(d, "wc_stop_kick").__setitem__("rf", [0.0, 0.50, hit(d, "wc_stop_kick")["rf"][2]]),
         "receive out of step": lambda d: d["contact"].__setitem__("blasted", d["contact"]["blasted"] - 0.05),

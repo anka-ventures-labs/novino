@@ -19,6 +19,8 @@ signal noise_made(at: Vector3, loud: float)
 const Blow := preload("res://addons/anka_world/blow.gd")
 const Bears := preload("res://place/bears.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
+const Forms := preload("res://place/forms.gd")
+const Prop := preload("res://place/prop.gd")
 const FIGHTING := "res://addons/anka_world/fighting/"
 const BODY := "res://addons/anka_world/reacting/body.gd"
 const CLIPS := "res://assets/walkers/rocketbox/clips.res"
@@ -36,16 +38,22 @@ const STALK := 1.9
 const WALL_J := 34.0
 ## Techniques of fighting/ that no lesson in story/moves.json teaches. Everybody who boxes has them.
 const BASICS := ["kick", "shoulder", "catch_knee", "wrist_palm", "flying"]
-## What each kind of rival throws. Red ones cannot be blocked.
+## What each kind of rival throws. Red ones cannot be blocked. `armed` counts instead while there is something in the hand, and `ways` are for somebody who
+## fights another way each time they get up.
 const REPERTOIRE := {
 	"varsity_jock": {"blows": ["jab", "cross", "smash"], "red": ["shoulder"], "red_every": 5, "harm": 8.0, "windup": 0.66, "rest": 1.5},
-	"haiau_rider": {"blows": ["cross", "hook", "kick"], "red": ["drive"], "red_every": 5, "harm": 7.0, "windup": 0.62, "rest": 1.7},
+	"haiau_rider": {"blows": ["cross", "hook", "kick"], "red": ["drive"], "red_every": 5, "harm": 7.0, "windup": 0.62, "rest": 1.7,
+		"armed": {"blows": ["bat_swing_r", "bat_swing_l"], "red": ["bat_heavy"], "red_every": 4, "harm": 8.0, "windup": 0.74, "rest": 1.9}},
 	"bql_guard": {"blows": ["jab", "smash"], "red": ["shoulder"], "red_every": 3, "harm": 6.0, "windup": 0.70, "rest": 1.6},
-	"chu_tam": {"blows": ["jab", "cross", "hook", "kick", "rising"], "red": ["sweep_low"], "red_every": 4, "harm": 7.0, "windup": 0.56, "rest": 0.8}}
+	"chu_tam": {"ways": [
+		{"style": "boxing", "blows": ["jab", "cross", "hook", "rising"], "red": ["smash"], "red_every": 4, "harm": 7.0, "windup": 0.56, "rest": 0.8},
+		{"style": "muay_thai", "blows": ["jab", "kick", "cross", "elbow"], "red": ["sweep_low"], "red_every": 4, "harm": 7.0, "windup": 0.56, "rest": 0.8},
+		{"style": "wing_chun", "blows": ["wc_chain_l", "wc_chain_r", "cross", "wc_elbow_in"], "red": ["wc_stop_kick"], "red_every": 4, "harm": 7.0, "windup": 0.54, "rest": 0.7}]}}
+const GUARDS := {"boxing": "fists", "muay_thai": "fists", "wing_chun": "wc_guard"}
 # Poses of the same kind as fighting/forms, for what a fight itself does not need.
 const OWN_MOVES := {
-	"shuffle": [0.46, true, [0.0, {}], [0.115, {"lf": [0.13, 0.15, 0.31], "hip": [0, -0.09, 0.01]}], [0.23, {"hip": [0, -0.06, 0.02]}],
-		[0.345, {"rf": [-0.19, 0.15, -0.19], "hip": [0, -0.09, 0.01]}], [0.46, {}]],
+	"pick_up": [0.56, false, [0.0, {}], [0.2, {"hip": [-0.04, -0.42, 0.02], "lean": 0.85, "turn": -0.2, "R": [-0.2, 0.3, 0.42], "L": [0.26, 0.72, 0.26], "fist": 0.3, "nod": 0.2}],
+		[0.3, {"hip": [-0.04, -0.4, 0.02], "lean": 0.8, "turn": -0.25, "R": [-0.2, 0.36, 0.4], "L": [0.26, 0.76, 0.26], "fist": 1.0, "nod": 0.1}], [0.56, {}]],
 	"sit_down": [0.75, false, [0.0, {"fist": 0.4}], [0.28, {"hip": [0, -0.32, -0.12], "lean": 0.35, "turn": -0.2, "L": [0.3, 0.9, 0.1], "R": [-0.35, 0.8, -0.1], "fist": 0.1}],
 		[0.55, {"hip": [0, -0.74, -0.24], "lean": -0.1, "turn": 0.0, "L": [0.32, 0.35, -0.42], "R": [-0.34, 0.35, -0.42], "lf": [0.16, 0.1, 0.42], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}],
 		[0.75, {"hip": [0, -0.76, -0.24], "lean": 0.05, "turn": 0.0, "L": [0.3, 0.12, -0.46], "R": [-0.32, 0.12, -0.46], "lf": [0.16, 0.1, 0.44], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}]],
@@ -56,7 +64,10 @@ const OWN_MOVES := {
 	"kerb_sit": [1.9, true, [0.0, {"hip": [0, -0.41, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
 		[0.8, {"hip": [0, -0.41, -0.42], "lean": 0.42, "nod": 0.28, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
 		[1.9, {"hip": [0, -0.41, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}]]}
-# There is no recording of a blow in the public bank. These are stand-ins that nobody has judged by ear.
+# Steps from side to side, once for each guard: the arms stay as they are.
+const SHUFFLE := [[0.0, {}], [0.115, {"lf": [0.13, 0.15, 0.31], "hip": [0, -0.09, 0.01]}], [0.23, {"hip": [0, -0.06, 0.02]}],
+	[0.345, {"rf": [-0.19, 0.15, -0.19], "hip": [0, -0.09, 0.01]}], [0.46, {}]]
+# There is no recording of a blow in the public bank. These are stand-ins that nobody has judged by ear. What is in a hand has its own, see place/prop.gd.
 const HEARD := {"light": ["step_wood", 74.0, 1.25], "heavy": ["door_shut", 80.0, 1.7], "impact": ["door_shut", 84.0, 1.0], "guard": ["step_stone", 72.0, 0.9]}
 
 var loc
@@ -77,6 +88,11 @@ var voices
 var settings := {"combat_camera": 1.0, "slow_motion": 1.0, "shockwave": 1.0, "camera_shake": 0.6}
 ## Ids of story/moves.json that the player has been taught.
 var learned := {}
+## What the player fights with: boxing, muay_thai or wing_chun. set_style() changes it at any moment.
+var style := "boxing"
+var forms: Forms
+## Bats and brooms on the ground, for whoever comes by.
+var loose: Array[RigidBody3D] = []
 ## Rivals think and throw. False for a drill in which they only stand.
 var ai := true
 ## World direction the player wants to go, up to a length of 1.
@@ -88,7 +104,14 @@ var _clock := 0.0
 var _crowd: Array = []
 var _story_moves := []
 var _forms_known := {}
-var _styles := {}
+## Every clip that can be played, as it was written.
+var moves := {}
+var _moves := {}
+var _ready_made := []       # who waits unseen for their wave
+var _taking := {}
+var _spark := MeshInstance3D.new()
+var _spark_age := INF
+var _spark_size := 0.0
 var _moved := {}
 var _wind_seconds := 0.0
 var _hit_at := {}
@@ -113,6 +136,7 @@ class Fighter extends CharacterBody3D:
 	var full := 100.0
 	## How often they still have to be put down. Somebody with more than one gets up with new wind.
 	var rounds := 1
+	var lives := 1
 	var bears := Bears.new()
 	var figure: Wardrobe.Figure
 	var player: AnimationPlayer
@@ -120,6 +144,16 @@ class Fighter extends CharacterBody3D:
 	var state := FIGHTS
 	var beaten := false
 	var stance := "fists"
+	## The clip that they stand in, and the one that they block with.
+	var guard := "fists"
+	var shell := "block"
+	## What they hold, a Prop, or null.
+	var prop: Node3D
+	## The last blow sends them back and leaves them standing.
+	var stays := false
+	var _aim := Vector3.UP
+	var _string := -1       # how many blows of a string they have taken
+	var _struck := -INF
 	var busy_until := -INF
 	var attacks := 0
 	var next_blow := {}
@@ -132,12 +166,29 @@ class Fighter extends CharacterBody3D:
 
 	func act(clip: String) -> float:
 		if state != FIGHTS or not player.has_animation("fight/" + clip): return 0.0
+		if host.forms.steps.has(clip): return _next_step(clip, host.forms.steps[clip])
 		_play("fight/" + clip, 0.05)
 		var long := player.get_animation("fight/" + clip).length
 		busy_until = host.now() + long
 		return long
 
+	# One clip answers all blows of a string. The next blow finds it where it should be and only lets it run on.
+	func _next_step(clip: String, begins: Array) -> float:
+		var now: float = host.now()
+		_string = mini(_string + 1, begins.size() - 1) if now - _struck < 0.6 and player.current_animation == "fight/" + clip else 0
+		_struck = now
+		var at: float = begins[_string]
+		if player.current_animation != "fight/" + clip or absf(player.current_animation_position - at) > 0.05:
+			_play("fight/" + clip, 0.05)
+			player.seek(at)
+		var last := _string == begins.size() - 1
+		var long: float = player.get_animation("fight/" + clip).length - at if last else begins[_string + 1] - at + 0.13
+		busy_until = now + long
+		return long
+
+	## fighting/ knows two poses. Which clips those are follows from the style and from what is held.
 	func pose(clip: String) -> void:
+		clip = {"fists": guard, "block": shell}.get(clip, clip)
 		stance = clip
 		if state == FIGHTS and host.now() >= busy_until: _play("fight/" + clip, 0.12, true)
 
@@ -192,13 +243,14 @@ class Fighter extends CharacterBody3D:
 				if body: body.go(Vector3.ZERO, dt)
 				elif _since > 1.6: up()
 			LEAVES: _leave(dt)
-			FIGHTS: if host.now() >= busy_until: _stand()
+			# Whoever is flying keeps the last picture of it.
+			FIGHTS: if host.now() >= busy_until and (self == host.player or not host.fight.record(self).busy): _stand()
 		_pace = 0.0
 
 	func _stand() -> void:
 		if _pace < 0.25: _play("fight/" + stance, 0.14, true)
 		elif _pace < 3.4 or not player.has_animation("Run"):
-			_play("fight/shuffle", 0.12, true)
+			_play("fight/" + guard + "_walk", 0.12, true)
 			player.speed_scale = clampf(_pace / 1.7, 0.7, 2.4)
 		else:
 			_play("Run", 0.14, true)
@@ -216,14 +268,48 @@ class Fighter extends CharacterBody3D:
 			return
 		face(way)
 		host.walk(self, way.normalized() * minf(1.6, way.length() / dt), dt)
-		_play("Walk" if player.has_animation("Walk") else "fight/shuffle", 0.25, true)
+		_play("Walk" if player.has_animation("Walk") else "fight/fists_walk", 0.25, true)
 
 	func _play(clip: String, blend: float, keep := false) -> void:
 		if keep and player.current_animation == clip: return
 		player.speed_scale = 1.0
 		var again := player.current_animation == clip
-		player.play(clip, blend)
+		# A clip may ask to be blended into faster than the rest: a short still beat would be lost in it.
+		player.play(clip, player.get_animation(clip).get_meta("blend_s", blend))
 		if again: player.seek(0.0)
+
+	## Takes something in the right hand, or null for nothing.
+	func hold(what: Node3D) -> void:
+		if prop and prop != what:
+			prop.queue_free()
+			prop = null
+		prop = what
+		if what:
+			if not what.get_parent(): figure.add_child(what)
+			var rig := figure.skeleton
+			if not rig.skeleton_updated.is_connected(_carry): rig.skeleton_updated.connect(_carry)
+			_aim = Vector3(-0.2, 1, -0.2).normalized()
+		var how: Dictionary = host.forms.props.get(what.kind, {}) if what else {}
+		guard = how.get("guard", GUARDS[host.style_of(self)])
+		shell = how.get("block", "block")
+		pose("fists")
+
+	# The thing goes where the drawn hand is, and points as the clip says. Where a clip says nothing it lies across the knuckles.
+	func _carry() -> void:
+		if not prop or not is_instance_valid(prop): return
+		var rig := figure.skeleton
+		if not has_meta("fist"): set_meta("fist", Forms.fist(rig, "Right"))
+		var fist: Dictionary = get_meta("fist")
+		var hand := figure.global_transform.affine_inverse() * rig.global_transform * rig.get_bone_global_pose(rig.find_bone("RightHand"))
+		var clip := String(player.current_animation).trim_prefix("fight/")
+		var want: Vector3 = Forms.tip(host.moves[clip], player.current_animation_position) if state == FIGHTS and host.moves.has(clip) else Vector3.ZERO
+		var says := want != Vector3.ZERO
+		if not says: want = (hand.basis * fist.along).normalized()
+		# A new clip takes over in the time it is blended in.
+		var soon := says and player.current_animation_position > 0.06
+		_aim = want if soon else _aim.slerp(want, 0.35).normalized() if _aim.dot(want) > -0.99 else want
+		var side := _aim.cross(Vector3.FORWARD if absf(_aim.z) < 0.9 else Vector3.RIGHT).normalized()
+		prop.transform = Transform3D(Basis(side, _aim, side.cross(_aim)), hand * fist.middle)
 
 	func _process(dt: float) -> void:
 		if state in [DOWN, SITS] or not figure: return
@@ -244,7 +330,8 @@ func begin(for_loc, for_hud) -> bool:
 	if not ready_to_fight():
 		push_warning("Atum World's fighting/ is not here yet. See docs/PLAYABLE_ARENA.md.")
 		return false
-	fight = load(FIGHTING + "freeflow.gd").new(self)
+	forms = Forms.new()
+	fight = load(FIGHTING + "freeflow.gd").new(self, forms.book)
 	turns = load(FIGHTING + "turns.gd").new()
 	eye = load(FIGHTING + "eye.gd").new()
 	_streak = load(FIGHTING + "streak.gd").new()
@@ -252,11 +339,35 @@ func begin(for_loc, for_hud) -> bool:
 	if not wardrobe: wardrobe = Wardrobe.new()
 	_story_moves = JSON.parse_string(FileAccess.get_file_as_string("res://story/moves.json"))
 	_barks = JSON.parse_string(FileAccess.get_file_as_string("res://story/barks.json"))
-	# Which discipline a blow belongs to is the name of the book it stands in.
-	for file in DirAccess.get_files_at(FIGHTING + "forms"):
-		if file.get_extension() != "json": continue
-		for id in JSON.parse_string(FileAccess.get_file_as_string(FIGHTING + "forms/" + file)).hits: _styles[id] = file.get_basename()
+	_moves = _own_moves(forms)
+	moves = forms.book.moves.merged(_moves)
+	_build_spark()
 	return true
+
+
+## Another style, at once and in the middle of anything. A blow already on its way still lands.
+func set_style(id: String) -> void:
+	if id not in Forms.STYLES: return
+	style = id
+	hud.set_style(id)
+	_use()
+
+
+func style_of(who: Fighter) -> String:
+	return style if who == player else _ways(who).get("style", "boxing")
+
+
+# The keys mean what the hand holds, and with nothing in it what the style says.
+func _use() -> void:
+	fight.book.rules = forms.rules[player.prop.kind if player and player.prop else style]
+	if player: player.hold(player.prop)
+
+
+# What a rival does now.
+func _ways(who: Fighter) -> Dictionary:
+	var can: Dictionary = REPERTOIRE.get(who.role, REPERTOIRE.varsity_jock)
+	if can.has("ways"): return can.ways[clampi(who.lives - who.rounds, 0, can.ways.size() - 1)]
+	return can.armed if who.prop and can.has("armed") else can
 
 
 ## The story ids of what the player knows. With no list, everything of those disciplines.
@@ -272,6 +383,37 @@ func teach(ids: Array, disciplines := []) -> void:
 
 ## Puts somebody of data/novino/cast.json on the ground. Side 0 is the player's. Null if the cast does not know them.
 func enter(id: String, at: Vector3, yaw: float, side := 0, more := {}) -> Fighter:
+	var who: Fighter
+	for one in _ready_made: if one.role == id and one.get_meta("more") == more: who = one
+	if who:
+		_ready_made.erase(who)
+		who.process_mode = PROCESS_MODE_INHERIT
+		who.visible = true
+	else: who = _made(id, side, more)
+	if not who: return null
+	who.global_position = at
+	who.rotation.y = yaw
+	if side == 0 and not player: player = who
+	else:
+		rivals.append(who)
+		_crowd.append(fight.record(who))
+		fight.record(who).reload = 0.6 + 0.35 * rivals.size()
+	who.hold(Prop.make(more.prop) if more.has("prop") else null)
+	return who
+
+
+## Makes somebody ready who comes later. It costs a frame or two each, and enter() with the same words then costs next to nothing.
+func prepare(id: String, side := 0, more := {}) -> void:
+	var who := _made(id, side, more)
+	if not who: return
+	who.set_meta("more", more)
+	who.global_position = Vector3(3.0 * _ready_made.size(), -60, 0)
+	who.visible = false
+	who.process_mode = PROCESS_MODE_DISABLED
+	_ready_made.append(who)
+
+
+func _made(id: String, side: int, more: Dictionary) -> Fighter:
 	var who := Fighter.new()
 	who.host = self
 	who.role = id
@@ -279,6 +421,7 @@ func enter(id: String, at: Vector3, yaw: float, side := 0, more := {}) -> Fighte
 	who.full = more.get("wind", PLAYER_WIND)
 	who.wind = who.full
 	who.rounds = more.get("rounds", 1)
+	who.lives = who.rounds
 	who.figure = wardrobe.dress(id, more.get("config", {}), int(more.get("nth", 0)))
 	if not who.figure:
 		who.free()
@@ -294,16 +437,8 @@ func enter(id: String, at: Vector3, yaw: float, side := 0, more := {}) -> Fighte
 	who.add_child(who.figure)
 	who.name = "%s%d" % [id.to_pascal_case(), get_child_count()]
 	add_child(who)
-	who.global_position = at
-	who.rotation.y = yaw
 	_animate(who)
 	who.bears.surrendered.connect(_surrendered.bind(who))
-	if side == 0 and not player: player = who
-	else:
-		rivals.append(who)
-		_crowd.append(fight.record(who))
-		fight.record(who).reload = 0.6 + 0.35 * rivals.size()
-	who.pose("fists")
 	return who
 
 
@@ -329,16 +464,25 @@ func _animate(who: Fighter) -> void:
 	if not _taught.has(key):
 		var Motions = load(FIGHTING + "motions.gd")
 		var library := AnimationLibrary.new()
-		var own := {"moves": _own_moves(), "hits": {}, "contact": {}, "mirrored": false}
-		var hands := palms(rig, Motions.humanoid(), root)
+		var own := {"moves": _moves, "hits": {}, "contact": {}, "blend_s": {}, "mirrored": false}
+		# Atum finds the palms itself since the book knows wrist rolls. The first fighting/ took the back of the hand for it.
+		var hands := {} if mended(Motions) else palms(rig, Motions.humanoid(), root)
 		if not Motions.teach(library, rig, hands, Motions.humanoid(), fight.book, root) or not Motions.teach(library, rig, hands, Motions.humanoid(), own, root):
 			push_error("This skeleton cannot be taught to fight: " + who.role)
+		Forms.collars(library, rig)
+		Forms.grip(library, rig, moves, root)
+		Forms.thumbs(library, rig, moves)
 		_taught[key] = library
 	who.player.add_animation_library("fight", _taught[key])
 
 
-## Where each palm looks at rest, for Motions.teach. Its own guess is the back of the hand, and fists then close the wrong way. This one follows from which
-## hand it is, so it stays right when the guess is mended. docs/PLAYABLE_ARENA.md has the measurements.
+## True from Atum aa4beac8 on: palms are found the right way round there, and wrists can roll.
+static func mended(Motions: Script) -> bool:
+	return Motions.get_script_constant_map().get("STAND", {}).has("lr")
+
+
+## Only for a fighting/ from before that. Where each palm looks at rest, which its Motions.teach took the back of the hand for. docs/PLAYABLE_ARENA.md has
+## the measurements.
 static func palms(rig: Skeleton3D, names: Dictionary, root: Node3D) -> Dictionary:
 	var model := rig.transform
 	var node := rig.get_parent()
@@ -358,8 +502,12 @@ static func palms(rig: Skeleton3D, names: Dictionary, root: Node3D) -> Dictionar
 	return out
 
 
-static func _own_moves() -> Dictionary:
+static func _own_moves(all: Forms) -> Dictionary:
 	var out := OWN_MOVES.duplicate(true)
+	for guard in ["fists", "wc_guard"] + all.props.values().map(func(row): return row.guard):
+		if out.has(guard + "_walk") or not all.book.moves.has(guard): continue
+		var stands: Dictionary = all.book.moves[guard][2][1]
+		out[guard + "_walk"] = [0.46, true] + SHUFFLE.map(func(key): return [key[0], stands.merged({"lf": [0.13, 0.1, 0.25], "rf": [-0.19, 0.1, -0.25], "hip": [0, -0.07, 0]}, true).merged(key[1], true)])
 	for move in out.values():
 		for i in range(2, move.size()):
 			var pose: Dictionary = move[i][1]
@@ -384,7 +532,10 @@ func step(dt: float, pressed := {}, held := {}) -> void:
 		pressed = {}
 		held = {}
 		wish = Vector3.ZERO
-	if player.state == Fighter.FIGHTS: fight.tick(dt, pressed, held)
+	if player.state == Fighter.FIGHTS:
+		if pressed.get("grab", false) and _reach_for(): pressed = pressed.merged({"grab": false}, true)
+		if _taking and now() >= _taking.at: _take()
+		fight.tick(dt, pressed, held)
 	if player.state == Fighter.FIGHTS and not _over and not _moved.has(player) and now() >= player.busy_until - 0.12 and wish.length() > 0.1:
 		walk(player, wish * (SPRINT if _sprint else JOG), dt)
 		player.face(wish)
@@ -431,7 +582,7 @@ func _throw(crowd: Array, centre: Vector3) -> void:
 	var one = turns.begin(crowd, centre, self)
 	if one == null: return
 	var who: Fighter = one.actor
-	var can: Dictionary = REPERTOIRE.get(who.role, REPERTOIRE.varsity_jock)
+	var can := _ways(who)
 	turns.due = now() + can.windup      # who it is, and so how fast, is known only now
 	who.attacks += 1
 	var red: bool = who.attacks % int(can.red_every) == 0
@@ -451,7 +602,7 @@ func _strike(crowd: Array, centre: Vector3) -> void:
 	if turns.active == null: _calm()
 	if one == null: return
 	var who: Fighter = one.actor
-	var can: Dictionary = REPERTOIRE.get(who.role, REPERTOIRE.varsity_jock)
+	var can := _ways(who)
 	one.reload = can.rest
 	var red: bool = who.next_blow.get("red", false)
 	var share: float = fight.takes(who, red)
@@ -462,7 +613,8 @@ func _hurt(by: Fighter, harm: float, blocked: bool) -> void:
 	player.wind = maxf(0.0, player.wind - harm)
 	var at := player.global_position + Vector3.UP * 1.4
 	eye.jolt(0.25 if blocked else 0.9)
-	cue("guard" if blocked else "light", at)
+	cue(by.next_blow.get("clip", "") if by.prop else "guard" if blocked else "light", at)
+	flash(at - (player.global_position - by.global_position).normalized() * 0.2, 0.5 if blocked else 1.0, Color("ffd27a") if blocked else Color.WHITE)
 	if not blocked: player.act(fight.book.hits[by.next_blow.clip].receive)
 	if player.wind > 0.0 or player.beaten: return
 	# The player is as mortal as the rest: they sit down.
@@ -518,6 +670,7 @@ func clear(at: Vector3, r: float) -> bool:
 ## Along the walls and onto the floor, at once, so that whoever asks next sees the place that was reached.
 func move_fighter(who: Node3D, velocity: Vector3, dt: float) -> void:
 	_moved[who] = true
+	if who == player: velocity = _settled(velocity, dt)
 	var way := velocity * FLAT * dt
 	who.global_position.y += 0.03     # soles that touch the floor would catch on it
 	for i in 3:
@@ -529,6 +682,71 @@ func move_fighter(who: Node3D, velocity: Vector3, dt: float) -> void:
 	who.global_position.y = floor_.position.y if floor_ else at.y - 0.03
 
 
+# Some blows begin with a still beat. fighting/ would spread the way there over all of it, so it is gone at once and he stands.
+func _settled(velocity: Vector3, dt: float) -> Vector3:
+	var hit: Dictionary = fight.book.hits.get(fight.form, {})
+	if not hit.get("settle", false) or not is_instance_valid(fight.target) or player.player.current_animation != "fight/" + fight.form: return velocity
+	if player.player.current_animation_position >= fight.book.contact[fight.form]: return velocity
+	var way: Vector3 = (fight.target.global_position - player.global_position) * FLAT
+	return way.normalized() * clampf((way.length() - hit.spacing) / dt, -11.0, 11.0)
+
+
+# --- things to hold
+
+## The nearest thing on the ground that the player could pick up, or null.
+func within_reach() -> RigidBody3D:
+	if not player or player.prop or player.beaten: return null
+	var best: RigidBody3D
+	for one in loose:
+		if one.global_position.distance_to(player.global_position) < (1.5 if not best else best.global_position.distance_to(player.global_position)): best = one
+	return best
+
+
+## Puts one of place/prop.gd in the player's hand, or with "" nothing. The arena's practice key.
+func equip(kind: String) -> void:
+	_taking = {}
+	player.hold(Prop.make(kind) if kind else null)
+	_use()
+	hud.set_slot(maxi(hud.SLOTS.find(kind), 0) + 1)
+
+
+## Leaves what somebody holds on the ground.
+func lay_down(who: Fighter, push := Vector3.ZERO) -> void:
+	if not who.prop: return
+	var what := who.prop
+	who.prop = null
+	var body := Prop.loose(what, push)
+	add_child(body)
+	loose.append(body)
+	who.hold(null)
+	if who == player:
+		_use()
+		hud.set_slot(1)
+
+
+# F puts down what is held, and picks up what lies there unless somebody stands near enough to be grabbed.
+func _reach_for() -> bool:
+	if player.prop:
+		lay_down(player, player.heading() * 0.8)
+		return true
+	var there := within_reach()
+	if not there or _taking or now() < player.busy_until - 0.1: return false
+	for who in around(player.global_position, 1.45): if who != player: return false
+	player.look_at_point(there.global_position)
+	player.act("pick_up")
+	_taking = {"at": now() + 0.22, "what": there}
+	return true
+
+
+func _take() -> void:
+	var body: RigidBody3D = _taking.what
+	_taking = {}
+	if body not in loose: return
+	loose.erase(body)
+	equip(body.get_meta("prop"))
+	body.queue_free()
+
+
 # --- the contract: what a blow does
 
 func landed(blow: Dictionary, form: String, on: Node3D) -> void:
@@ -537,11 +755,11 @@ func landed(blow: Dictionary, form: String, on: Node3D) -> void:
 	tally.blows += 1
 	history.append({"form": form, "on": who, "by": blow.by, "at": now(), "kind": blow.kind, "energy": blow.energy})
 	who.wind -= blow.energy
-	if _styles.has(form): hud.set_style(_styles[form])
-	# One's own wind-up is lost to anything heavier than a jab.
-	if turns.active != null and is_same(turns.active.actor, who) and blow.energy >= Bears.STAGGER_J: _parried()
-	_judge(who, blow)
 	var hit: Dictionary = fight.book.hits.get(form, {})
+	# One's own wind-up is lost to anything heavier than a jab.
+	if turns.active != null and is_same(turns.active.actor, who) and (blow.energy >= Bears.STAGGER_J or hit.get("interrupts", false)): _parried()
+	who.stays = hit.get("stays", false) and not blow.get("finish", false)
+	_judge(who, blow)
 	# Who is sent flying lands first, and `knocked` follows on a Finisher.
 	if who.drops and not hit.has("sends") and not blow.get("finish", false): who.drop(blow.way * blow.push)
 
@@ -552,6 +770,8 @@ func _judge(who: Fighter, blow: Dictionary) -> void:
 	if who.wind <= 0.0 and who.rounds > 1:
 		who.rounds -= 1
 		who.wind = who.full
+		who.guard = who.guard if who.prop else GUARDS[style_of(who)]
+		who.stance = who.guard
 		felt = blow.merged({"energy": Bears.FALL_J}, true)
 	elif who.wind <= 0.0: felt = blow.merged({"energy": maxf(blow.energy, Bears.SURRENDER_J)}, true)
 	who.bears.felt(who, felt, "Chest" if felt.at.y - who.global_position.y > 1.0 else "Hips")
@@ -560,7 +780,11 @@ func _judge(who: Fighter, blow: Dictionary) -> void:
 func knocked(on: Node3D, impulse: Vector3, last: bool) -> void:
 	var who := on as Fighter
 	if not who: return
-	if _hit_at.get("tick", -1) == _tick and _hit_at.at.distance_to(who.global_position) < 0.1: who.wind -= WALL_J
+	var hard: bool = _hit_at.get("tick", -1) == _tick and _hit_at.at.distance_to(who.global_position) < 0.1
+	if who.stays and not hard and not last and not who.drops and not who.beaten:
+		who.act("rock")
+		return
+	if hard: who.wind -= WALL_J
 	if last: who.wind = 0.0
 	if not who.beaten: _judge(who, Blow.of(who.global_position + Vector3.UP * 1.2, impulse if impulse else -who.heading(), Bears.FALL_J, 0.0, "blunt", {"by": player, "on": who}))
 	who.drop(impulse)
@@ -570,13 +794,14 @@ func _surrendered(who: Fighter) -> void:
 	if who.beaten: return
 	who.beaten = true
 	who.wind = 0.0
+	lay_down(who, -who.heading() * 0.6 + Vector3.UP * 1.2)
 	if who == player:
 		_calm()
 		player_down.emit()
 		return
 	tally.surrenders += 1
 	if turns.active != null and is_same(turns.active.actor, who): _parried()
-	if who.role == "chu_tam": say("chu_tam_sparring", _styles.get(fight.form, "boxing"), "chu_tam")
+	if who.role == "chu_tam": say("chu_tam_sparring", style, "chu_tam")
 	else: say("combat_barks", "rival_knockout", who.role)
 	beaten.emit(who)
 
@@ -612,6 +837,9 @@ func noise(at: Vector3, loud: float) -> void: noise_made.emit(at, loud)
 func cue(id: String, at := Vector3.INF) -> void:
 	if id == "impact": _hit_at = {"tick": _tick, "at": at}
 	if not voices: return
+	if forms.from.get(id) == "props_nonlethal":
+		_thwack(at)
+		return
 	var heavy: bool = fight.book.hits.has(id) and fight.book.hits[id].feel[1] >= 1.4
 	var row: Array = HEARD.get(id, HEARD.heavy if heavy else HEARD.light)
 	var sounds = voices.play(row[0], row[1], at if at.is_finite() else null)
@@ -620,6 +848,7 @@ func cue(id: String, at := Vector3.INF) -> void:
 
 func kick(at: Vector3, impulse: Vector3, force: float, last: bool) -> void:
 	eye.contact(at, impulse, force, last, camera.global_basis if camera else Basis.IDENTITY)
+	flash(_far_end(), force, Color(hud.STYLES[style]).lerp(Color.WHITE, 0.72))
 
 
 ## Hit stop, and slow motion on a Finisher. Both follow the one slider and are timed by a real clock.
@@ -659,22 +888,98 @@ func _process(dt: float) -> void:
 	var real := dt / maxf(Engine.time_scale, 0.01)
 	if _stop > 0.0:
 		_stop -= real
-		Engine.time_scale = 0.06
+		Engine.time_scale = 0.02
 	elif _slow > 0.0:
 		_slow -= real
 		Engine.time_scale = 0.32
 	elif Engine.time_scale != 1.0: Engine.time_scale = 1.0
 	_trail(dt)
+	_glow(real)
+
+
+## A short burst of light where a blow lands, as bright as the shockwave slider allows. It outlives the hit stop by a few frames.
+func flash(at: Vector3, force: float, color: Color) -> void:
+	var much: float = setting("shockwave")
+	if much <= 0.0: return
+	_spark.global_position = at
+	_spark_age = 0.0
+	_spark_size = 0.16 + 0.17 * minf(force, 2.4)
+	var paint: ShaderMaterial = _spark.material_override
+	paint.set_shader_parameter("hue", Color(color, clampf(0.35 + 0.3 * force, 0.0, 1.0) * much))
+	paint.set_shader_parameter("turn", randf() * TAU)
+
+
+func _build_spark() -> void:
+	var quad := QuadMesh.new()
+	var paint := ShaderMaterial.new()
+	paint.shader = Shader.new()
+	paint.shader.code = "
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, depth_test_disabled, fog_disabled;
+uniform vec4 hue : source_color; uniform float age; uniform float turn;
+void vertex() {
+	float s = length(MODEL_MATRIX[0].xyz);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s, INV_VIEW_MATRIX[2] * s, MODEL_MATRIX[3]);
+}
+void fragment() {
+	vec2 q = UV * 2.0 - 1.0;
+	float r = length(q);
+	float a = atan(q.y, q.x) + turn;
+	float rays = pow(abs(cos(a * 3.0)), 14.0) + 0.6 * pow(abs(cos(a * 2.0 + 0.7)), 26.0);
+	float heart = exp(-r * r * 34.0);
+	float star = rays * exp(-r * 4.2) * smoothstep(1.0, 0.55, r);
+	float ring = exp(-pow((r - 0.25 - 0.6 * age) * 16.0, 2.0)) * 0.35;
+	ALBEDO = hue.rgb * (heart * 1.5 + star + ring) * hue.a * (1.0 - age) * (1.0 - age);
+}"
+	_spark.mesh = quad
+	_spark.material_override = paint
+	_spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_spark.top_level = true
+	_spark.visible = false
+	add_child(_spark)
+
+
+func _glow(real: float) -> void:
+	if _spark_age > 1.0:
+		_spark.visible = false
+		return
+	_spark.visible = true
+	_spark.scale = Vector3.ONE * _spark_size * (0.75 + 0.9 * sqrt(_spark_age)) * 2.0
+	_spark.material_override.set_shader_parameter("age", _spark_age)
+	_spark_age += real / 0.15
+
+
+func _thwack(at: Vector3) -> void:
+	var one := AudioStreamPlayer3D.new()
+	one.stream = Prop.thwack()
+	one.pitch_scale = randf_range(0.92, 1.08)
+	one.unit_size = 6.0
+	one.volume_db = -3.0
+	one.finished.connect(one.queue_free)
+	add_child(one)
+	one.global_position = at if at.is_finite() else player.global_position
+	one.play()
+
+
+# The end of what the player strikes with.
+func _far_end() -> Vector3:
+	var ends := _ends()
+	return ends[0].lerp(ends[1], 1.1) if ends else player.global_position + Vector3.UP * 1.2
+
+
+func _ends() -> Array:
+	if player.prop: return [player.prop.global_position, player.prop.far()]
+	var limb: String = fight.book.hits[fight.form].feel[2] if fight.book.hits.has(fight.form) else "R Hand"
+	var side := "Left" if limb.begins_with("L") else "Right"
+	var bones: Array = [side + "LowerLeg", side + "Foot"] if limb.ends_with("Foot") or limb.ends_with("Calf") else [side + "UpperArm", side + "LowerArm"] if limb.ends_with("Forearm") else [side + "LowerArm", side + "Hand"]
+	var rig := player.figure.skeleton
+	return bones.map(func(b): return rig.global_transform * rig.get_bone_global_pose(rig.find_bone(b)).origin)
 
 
 # Light off the hand or foot that strikes, from just before it lands until just after.
 func _trail(dt: float) -> void:
 	if not _streak or not player or not fight.book.hits.has(fight.form): return
 	if player.player.current_animation == "fight/" + fight.form and absf(player.player.current_animation_position - fight.book.contact[fight.form]) < 0.09:
-		var limb: String = fight.book.hits[fight.form].feel[2]
-		var side := "Left" if limb.begins_with("L") else "Right"
-		var bones: Array = [side + "LowerLeg", side + "Foot"] if limb.ends_with("Foot") or limb.ends_with("Calf") else [side + "LowerArm", side + "Hand"]
-		var rig := player.figure.skeleton
-		var ends := bones.map(func(b): return rig.global_transform * rig.get_bone_global_pose(rig.find_bone(b)).origin)
+		var ends := _ends()
 		_streak.add(ends[0].lerp(ends[1], 0.6), ends[0].lerp(ends[1], 1.15))
 	_streak.tick(dt, Color(hud.STYLES[hud._style], 0.5))

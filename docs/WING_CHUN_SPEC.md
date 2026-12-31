@@ -1,15 +1,17 @@
 # Wing Chun · Motion spec
 
-Steps 1 to 3 of [ARCHITECTURE_PLAN.md](ARCHITECTURE_PLAN.md) §3.4 (M0, Lane O). Written 2026-12-31.
+[ARCHITECTURE_PLAN.md](ARCHITECTURE_PLAN.md) §3.4. Steps 1 to 3 and then 4 to 12, both 2026-12-31.
 
-**State.** Poses are authored and pass the geometry checks. They are not baked, not measured on the baked rig, and nobody has seen them move. Steps 4 to 12 are open, checklist below.
+**State.** The poses are baked by Atum's `fighting/` at `aa4beac8`, measured on the `m01` body and seen as still pictures. They are in the arena. The suite that covers
+them is written and has not run yet, and nobody has played them. The checklist at the end says what each step still lacks.
 
 | File in `research/wing_chun/` | What it is |
 | --- | --- |
 | `sources.json` | 21 videos: link, maker, date, fps, angles, seconds studied, what was seen |
 | `tracks/*.json` | 2D joints per frame for the windows that were measured. No picture or video |
 | `reduce.py` → `measures/*.measure.json` | Phase times, 60 fps frame numbers, joints in shoulder heights, median and spread |
-| `wing_chun.json` | 13 moves plus contact, beats, feel, spacing, receives, flags. Goes to `addons/anka_world/fighting/forms/wing_chun.json` |
+| `wing_chun.json` | 13 moves plus contact, beats, feel, spacing, receives, flags |
+| `runtime.py` | Writes `game/data/novino/forms/wing_chun.json`, in the shape of Atum's own books: wrist rolls, rules, energies, blend times and two more clips |
 | `verify_poses.py` | Checks all of the above |
 
 ```sh
@@ -17,6 +19,7 @@ python3 research/wing_chun/reduce.py                    # rebuild measures from 
 python3 research/wing_chun/verify_poses.py              # must print PASS
 python3 research/wing_chun/verify_poses.py --report     # contact point of each strike
 python3 research/wing_chun/verify_poses.py --selftest   # 17 planted faults, each caught by its own rule
+python3 research/wing_chun/runtime.py                   # write the book that the game loads. --check fails if it is stale
 ```
 
 ## What the clips show
@@ -48,10 +51,10 @@ Keys and unlocks are those of `story/moves.json`; the checker compares them.
 
 | `moves.json` | Keys, unlock | Forms | Contact · recovery · distance | Harm · stun · send | Receive |
 | --- | --- | --- | --- | --- | --- |
-| `wc_pak_chop` | `C_perfect`, after M3 | `wc_pak_chop` (outside line) or `wc_tan_chop` (inside), by the side the punch comes from | .19 · .20 · .95 | 30 · 1.4 · 0 | `arm_slapped` → `reel_left`/`reel_right` |
-| `wc_short_elbows` | `LLH`, after M3 | `wc_elbow_in`, then `wc_elbow_across` | .17 · .18 · .78, then .19 · .21 · .78 | 34 · 0, then 34 · 1.2 | Veil's `fold`, then `buckle` |
-| `wc_stop_kick` | `H_sprint`, after M3 | `wc_stop_kick`, foe approaching at 1.2 to 1.9 m | .20 · .19 · 1.15 | 20 · 0.9 · 0, interrupts | `stopped` |
-| `wc_chain_punches` | `LLLH`, after M4 | `wc_chain_l` and `wc_chain_r`, L R L R L | .13 · .11 · .80 | 12 each | `chain_driven` → `rock` |
+| `wc_pak_chop` | `C_perfect`, after M3 | `wc_pak_chop` (outside line) or `wc_tan_chop` (inside), by the side the punch comes from | .19 · .20 · 1.00 | 30 · 1.4 · 0 | `arm_slapped` or `arm_wedged` |
+| `wc_short_elbows` | `LLH`, after M3 | `wc_elbow_in`, then `wc_elbow_across` | .17 · .18 · .75, then .19 · .21 · .76 | 34 · 0, then 34 · 1.2 | Veil's `fold`, then `buckle` |
+| `wc_stop_kick` | `H_sprint`, after M3 | `wc_stop_kick`, running, or from 1.15 m on | .20 · .19 · 1.32 | 20 · 0.9 · 0, interrupts | `stopped` |
+| `wc_chain_punches` | `LLLH`, after M4 | `wc_chain_l` and `wc_chain_r`, L R L R L | .13 · .11 · .88 | 12 each | `chain_driven` → `rock` |
 | `wc_one_inch` | `E_full`, after M4 | `wc_inch` | .28 · .42 · .72 | 60 · 2.6 · 9.5 m/s | `blasted` → knockback |
 
 `L` is LMB, `H` is Heavy, `C` is counter, `E` is finish. The longest unlocked match wins: `LLLH`, then `LLH`, then `LH`. `wc_guard` is the idle once Wing Chun is known.
@@ -62,17 +65,45 @@ Keys and unlocks are those of `story/moves.json`; the checker compares them.
 
 ## Where this differs from the plan
 
-1. **Chain distance is 0.80 m, the plan seeds 0.994 and 1.012.** The clips show no lunge. With arms of 0.557 m a square punch reaches a chest at 0.80 m. At 0.994 m the hips must lunge a further 0.19 m on every punch. Step 5 decides.
+1. **Chain distance is 0.88 m**, the plan seeds 0.994 and 1.012 and the first poses had 0.80. The hips go 5 cm further forward and the arm is longer, so the fist reaches a baked chest without a lunge.
 2. **`feel` zone is `body` or `side`, never `head`.** The plan has `head` for chain punches and elbows. The brief forbids the throat, and the poses land on the chest and collar.
-3. **`chain_driven` is one clip for all five punches.** Start it on punch 1 and do not restart it. Fifth-punch weight 1.5 and the 1.2 m drive are in `sequences.wc_chain.last`.
+3. **`chain_driven` is one clip for all five punches.** `steps` in the book says where in it each punch begins, and the host lets it run on. The fifth punch is its own blow, `wc_chain_5`, with weight 1.7, and sends at 4.3 m/s, which is 1.2 m.
+4. **`arm_wedged` is a clip of its own.** Tan Sao opens the arm outward, and `arm_slapped` drops it across the body.
+5. **LMB LMB LMB R is three punches and then five.** The plan counts five in all. The first three have landed by the time R is known.
 
-## Open points before the first bake
+## On the body
 
-1. **The pose format cannot turn a hand.** `fist` closes the fingers, but nothing rolls the wrist. The upright fist, the knife-edge and the palm-up tan are therefore *not* in the poses. They are written in `hands` as text. The importer needs a wrist roll per hand, or these will read as ordinary punches and slaps.
-2. **Bake at 60 fps.** Veil bakes at 30. Contacts at .17, .19 and .28 fall between those frames, so the baked peak would be short.
-3. **Blend time.** Veil blends 0.09 to 0.115 s into an attack. That would cover almost all of the 0.12 s still beat of `wc_inch`. Use 0.05 s or less there, and about 0.05 s for the first chain punch. Punch to punch needs almost none, since each starts where the last one is.
-4. **New receives need a short blend.** Veil gives 0.05 to 0.074 s only to names in its own tables. Add `chain_driven`, `arm_slapped`, `stopped` and `blasted`.
-5. **Keep `stand`.** It is Veil's `STAND`, and the receives leave fields out on purpose. Every key of the Wing Chun man's own moves is written in full, so his guard does not depend on it.
+`tests/test_arena.gd -- --measure`, attacker and defender both `m01` in full skin at the instant of contact. *Deep* is how far the hand, forearm or foot is inside the
+other body, minus is a gap. *Neck* is the least distance to neck or head.
+
+| Blow | Spacing, m | Deep, cm | Neck, cm |
+| --- | --- | --- | --- |
+| `wc_chain_l`, `wc_chain_r` | 0.88 | −1.0, 2.9 | 19.9, 18.9 |
+| `wc_pak_chop` | 1.00 | **10.3** | 10.8 |
+| `wc_tan_chop` | 1.00 | 3.2 | 8.3 |
+| `wc_elbow_in`, `wc_elbow_across` | 0.75, 0.76 | −1.9, 1.1 | 9.7, 15.3 |
+| `wc_stop_kick` | 1.32 | **7.4** | 46.9 |
+| `wc_inch` | 0.72 | **7.8** | 17.2 |
+| `bat_swing_r`, `bat_swing_l` | 1.40, 1.24 | 5.0, −0.1 | 28.6, 27.8 |
+| `bat_heavy`, `bat_check` | 1.24, 0.80 | 0.7, 4.9 | 9.4, 21.0 |
+| `stick_thrust`, `stick_knock`, `stick_sweep` | 1.70, 1.55, 1.70 | 1.7, 3.2, 19.5 | 17.1, 5.7, 80.5 |
+| *Atum's `jab`, `cross`, `hook`, for comparison* | 0.96, 1.00, 0.90 | 13.8, 14.5, 9.6 | 0.3, 0.2, 0.2 |
+
+The five open points of the first draft are closed: `lr`/`rr` turn the hand, the bake has 60 pictures a second and one exactly on the contact, blend times are in
+`blend_s`, and `stand` is unchanged.
+
+## What the pictures show
+
+Still pictures from `--look --strips`, seven instants from the first movement to rest, side and front, and hands from near by. All on `m01`.
+
+- **Fists.** Closed on both hands. The chain punch and the one-inch are upright with the thumb across the fingers. Good.
+- **Chain punch.** On the middle line, elbows down, the returning hand under the new one. It reads as Wing Chun and not as a jab.
+- **Pak Sao and chop.** The front hand slaps the arm while the other goes out flat, palm down, little finger first. The fingers are a little spread and droop, so the edge is softer than it should be.
+- **Tan Sao.** The palm clearly looks up as the forearm wedges.
+- **Elbows.** Up, over and down, and he folds. The second one is flat and level with the upper chest. In both the rear knee is near the floor.
+- **Stop-kick.** Knee first, then the sole to the hip crease, trunk back, hands up. It lands at the upper edge of the target, close to the belt.
+- **One-inch.** Fist held before the breastbone, no visible wind-up, a few centimetres of travel. The other leaves the ground and skids on his heels. The best of the set.
+- **Weakest.** The rear leg. In several moves it stands so far back and so bent that it reads as half kneeling. The hips were raised 3 to 4 cm for this, and it is better but not gone.
 
 ## How far to trust it
 
@@ -86,12 +117,27 @@ Keys and unlocks are those of `story/moves.json`; the checker compares them.
 
 ## Checklist, Steps 4 to 12
 
-- [ ] **4 · Contact.** Import the JSON (triples to Vector3), bake all 13 on Rocketbox at 60 fps. Confirm full extension falls on `contact`.
-- [ ] **5 · Spacing.** Run `tools/fighting/measure.gd`. Write `spacing`, replace `spacing_est` and `beats[2]`. Look first at chain (0.80), then one-inch (0.72).
-- [ ] **6 · Beats.** Test: `beats[0]` equals the baked contact within 1/60 s. Five punches hold root distance within 4 cm against a retreating man and one against a wall.
-- [ ] **7 · Feel.** Play the weights next to jab .75, cross 1.1, hook 1.7. One-inch (2.4) must be the heaviest. Exactly one hit-stop over the five punches.
-- [ ] **8 · Receives.** Play each pair together. He must not react before the touch. `blasted` hands over to knockback at 0.62 s with both feet in the air.
-- [ ] **9 · Bones.** `bones.gd` and `bones.py` for each move. Look for elbows off the middle line, floating heels, the planted foot sliding, and wrists.
-- [ ] **10 · Sheets.** `sheet.py` at 10 fps, attacker and defender, at 1.2, 2.2 and 3.4 m. This is what gets approved. 10 fps can skip a contact, so add the contact frame itself.
-- [ ] **11 · Suites.** `flow`, `brawls`, `revision`, no `SKIP`, each new test seen failing first. Add the 4-on-1 replay run twice, and one-inch into bench, wall, second attacker and open ground.
-- [ ] **12 · Live.** A person plays `--spar --duel`, then `--spar --court`, camera shake at 0% and 60%, and writes down who and which build.
+A tick means it was run and seen. *Written* means that a test exists in `tests/test_arena.gd` and has not run.
+
+- [x] **4 · Contact.** All 15 clips bake. By Atum's code that is 60 pictures a second and one on the contact. Pictures at contact show the arm at full reach. Written: `books` checks both.
+- [x] **5 · Spacing.** Measured on the body, table above. Written back to `spacing_est` and `beats[2]`.
+- [ ] **6 · Beats.** `verify_poses.py` holds `beats[0]` to the contact. Written: `styles` wants the first four of five punches within 4 cm. A retreating man and one against a wall are not covered.
+- [ ] **7 · Feel.** One-inch 2.4 is the heaviest, chain 0.6, fifth 1.7. Written: one stop of the clock over the five. Nobody has judged the weights by hand.
+- [ ] **8 · Receives.** Pairs seen together as pictures. Nobody reacts before the touch. `blasted` was lengthened to 1.6 s so that he skids for as long as he travels. Not seen live.
+- [ ] **9 · Bones.** No bone sheets were made. Atum has no `bones.gd` yet. The strips show the skinned bodies from the side instead.
+- [ ] **10 · Sheets.** Strips show seven chosen instants, not 10 pictures a second, and one distance. Nothing is approved from them.
+- [ ] **11 · Suites.** Written: bouts in all four rooms, and `faults`, which breaks books, a blend, a frame rate and three palms and wants each noticed. No replay on the same ticks yet, and the one-inch only on open ground.
+- [ ] **12 · Live.** Nobody has played it.
+
+### Acceptance of §3.4
+
+| | Must hold | Today |
+| --- | --- | --- |
+| 1 | Steps 1 to 10 have artefacts | **No.** 9 is missing, 10 is partial. Pictures stay outside Git |
+| 2 | `beats` equal the baked contact within 1/60 s | **By construction**, the bake puts a picture on `contact`. Test written, not run |
+| 3 | The limb ends within 3 cm of the zone, defender ±6 % | **No.** Poses pass for ±6 % on joints. On skin, one size only: chain, Tan and elbows are within 3.2 cm; Pak chop, kick and one-inch are 7 to 10 cm deep |
+| 4 | Root distance within 4 cm over five punches, retreating and at a wall | **Open.** Test written for one who stands |
+| 5 | Ripple on the fifth, on each counter and on the one-inch, none on 1 to 4 | **Set in the weights.** Atum's ring begins at about 1.45. Not seen live |
+| 6 | One-inch into bench, wall, second man and open ground, and the body gets up | **Open.** Open ground written, the rest not |
+| 7 | A 4-on-1 replay gives the same contacts on the same ticks twice | **Open.** Not written |
+| 8 | A person has played it and said so in writing | **Open** |
