@@ -35,15 +35,44 @@
 - Internal `/System/Volumes/Data`: 2.7 GiB free (`197 GiB` used across active apps/repos/DBs; safe >3d regenerable caches < 2 GiB).
 - External APFS sparsebundle created & mounted: `/Volumes/NovinoBuild` (`64 GiB` free, backed by `/Volumes/My Book/mac-mini-rolling-offload/novino/novino.sparsebundle`), store dir `/Volumes/My Book/mac-mini-rolling-offload/novino/store`.
 
-### Active & Recently Merged Milestone 0 Lanes
+### Active & Recently Merged Milestone 0 Lanes (Pre-Sweep #1)
 - **Merged locally on `main` (`ecc7df2`, `af5c87f`):** `novino-m0-bootstrap-astra-r1` & `novino-m0-playtree-boot-astra-r1` (`gpt-6.3-astra`) — `tools/disk.sh`, `tools/godot.sh`, `tools/ocp1.py` + `ocp1.lock.json` (164 Hanoi files), `tools/stage_story.py`, `tests/check_story.py`, `.github/workflows/ci.yml`, incomplete-build detection fix in `tools/try.sh`, `docs/BOOTSTRAP.md`.
 - **Merged locally on `main` (`de02dacf`):** `novino-m0-runtime-core-astra-r1` (`gpt-6.3-astra`) — `game/place/loc.gd`, `game/place/bears.gd` (0 deaths / 4 recoveries), `game/data/novino/*.json` (39 anchors, 20 cast w/ `ATUM_HUMANS`, 7 districts, 6 posts), headless Godot tests, `docs/RUNTIME_CORE.md`.
-- **Merged locally on `main` (`d08fec9`):** `novino-m0-ui-opus-r1` (`claude-opus-5-6`) — `game/ui/{hud,menu,card,artifact,kit,picture}.gd`, `tests/test_ui.gd` (`UI OK`), `docs/UI_DRAFT.md` + Neon added `settings.*` & `speaker.*` bilingual EN/VI keys.
-- **Merged locally on `main` (`f9a340c`):** `novino-m0-wingchun-opus-r1` (`claude-opus-5-6`) — Wing Chun Steps 1–3 (`research/wing_chun/sources.json` 21 real videos, 6 `.measure.json` + tracks + `reduce.py`, `wing_chun.json` 13 moves, `verify_poses.py` 3,438/3,438 PASS + 17/17 selftest, `docs/WING_CHUN_SPEC.md`). Baking notes for Step 4: add wrist roll, bake at 60 fps, One-Inch blend ≤ 0.05 s.
-- **Running:** `novino-m0-playtree-boot-astra-r2` (`gpt-6.3-astra`, `reasoningEffort: high`, worktree) — resuming M0.3 `/Volumes/NovinoBuild/play` Ocean Park 1 build, GPU `numbers middle` benchmark, and `store.py` packs.
-- **Running:** `novino-p1-fighting-astra-r1` (`gpt-6.3-astra`, `reasoningEffort: high`, worktree) — P1 Atum World `feat/fighting` extraction on `/Volumes/NovinoBuild/atum-fighting` (already implemented; running headless `tests/anka_fighting.gd`).
+- **Merged locally on `main` (`d08fec9`, `f4d6ec6`):** `novino-m0-ui-opus-r1` (`claude-opus-5-6`) — `game/ui/{hud,menu,card,artifact,kit,picture}.gd`, `tests/test_ui.gd` (`UI OK`), `docs/UI_DRAFT.md` + Neon added `settings.*` & `speaker.*` bilingual EN/VI keys (64 total UI keys).
+- **Merged locally on `main` (`f9a340c`):** `novino-m0-wingchun-opus-r1` (`claude-opus-5-6`) — Wing Chun Steps 1–3 (`research/wing_chun/sources.json` 21 real videos, 6 `.measure.json` + tracks + `reduce.py`, `wing_chun.json` 13 moves, `verify_poses.py` 3,438/3,438 PASS + 17/17 selftest, `docs/WING_CHUN_SPEC.md`).
 
-### Next Queue (Milestone 0)
-1. Integrate Opus (`novino-m0-wingchun-opus-r1`) + Astra A2 (`novino-m0-runtime-core-astra-r1`) as they finish.
-2. Run batched single-pass cross-family **Fable** checkpoint review-and-fix on the assembled M0 bootstrap + runtime core + Wing Chun research batch, then push to `origin/main` and verify green public Linux CI.
-3. Once `/` headroom recovers above 3 GiB (or verified safe), initialize `/Volumes/NovinoBuild/play` (`engine.py fill`, `tools/try.sh numbers`, `store.py put`) and start Atum World `feat/veil-reusable-engines` landing + `feat/fighting` extraction + `integrate/ocean-park` P2 merge.
+---
+
+## 2026-12-31 · 90-Minute Coordination Sweep #1 (`15:14 ICT` / `08:14 UTC`)
+
+### Telemetry, Disk & Cost Snapshot (`2026-12-31 15:17 ICT` / `08:17 UTC`)
+- **Provider Quota (`~/.t3/caches/{codex,claudeAgent,antigravity}.json`):**
+  - **Codex (`codex` / `gpt-6.3-astra`):** Weekly **39% used** (61% remaining), resets `2027-01-06T01:48:12Z`, reset credits: `0`.
+  - **Claude (`claudeAgent`):** Weekly **53% used** (47% remaining), Fable weekly **66% used** (34% remaining), both reset `2027-01-02T01:00:00Z`.
+  - **Antigravity (`antigravity`):** `gemini-5h` **1.5% used**, `gemini-weekly` **19.6% used**; 3P pool `3p-5h` **0% used**, `3p-weekly` **24.0% used** (resets `2027-01-01T15:39:36Z`).
+  - *Routing check:* All recent lanes followed owner split (Neon = writing/UI keys; Opus = UI, Wing Chun poses, playable arena/fighter host; Astra = M0.3 play tree, Atum P1/P2/P2.1 extraction, `story.gd`/`heat.gd`). Zero overflow to console credits needed.
+- **Host Hardware & Disk:** `Mac14,3` (NM's Mac mini, 8 GiB RAM, 228 GiB SSD): `/` **8.1 GiB free**, `/Volumes/NovinoBuild` **62 GiB free** (`1.9 GiB` used), `/Volumes/My Book` **1.6 TiB free**.
+- **PRs, CI, Idle Threads & Paid Cost:** `anka-ventures-labs/novino` has **0 open PRs** (`main` is 20 commits ahead of `origin/main@77be7bf`, unpushed pending batched Fable checkpoint review). **0 finished `mcp:*` top-level threads** to archive. **$0 paid/idle cloud resources**.
+
+### Completed & Merged Since Kickoff (`main = 5880f79`)
+- **M0.3 External Play Tree & GPU Benchmark (`aef8305` / `b1b8ddd`, Astra `novino-m0-playtree-boot-astra-r2`):** `/Volumes/NovinoBuild/play` built Ocean Park 1 at P0 (`0.77 GiB` total; `/` delta `+1.56 GiB`); **15/15 Hanoi checks PASS**; Mac mini M2 GPU (`middle`, 1920×933) Day `6–33 FPS`, Night `8–29 FPS`, `1.3–1.5 GB VRAM`, worst stock p95 `366 ms` (instrumented max `222.74 ms`, 7 leaked texture RIDs at exit); verified byte-identical `store.json` packs (`ocp1-town-cd59edb843e4` 37.9 MB, `ocp1-pictures-cd59edb843e4` 84.9 MB).
+- **Atum P1 `feat/fighting` (`ec4ab4c1`, handoff `a906fde`, Astra `novino-p1-fighting-astra-r1`):** Extracted Boxing + Muay Thai freeflow (`fighting/`) into `/Volumes/NovinoBuild/atum-fighting`, 39 clips × 3 rigs, `ANKA FIGHTING OK`, `circles.py` 0 violations.
+- **Atum P2 `integrate/ocean-park` (`42a6a124`, handoff `f00d590`, Astra `novino-p2-atum-integrate-astra-r1`):** Merged `origin/feat/ocean-park` + `origin/main@bc671a37` + `origin/feat/veil-reusable-engines@977a03b8` + `feat/fighting@ec4ab4c1` in `/Volumes/NovinoBuild/atum-integrate`; all 66 conflicts resolved; 42 modules / 0 dependency violations; all Godot 4.7.2 suites passed.
+- **M0.7 Story & BQL Heat Runtime (`b5a8141` / `5c35229`, Astra `novino-m0-story-heat-astra-r1`):** Implemented `game/place/story.gd` and `game/place/heat.gd`; Godot 4.7.2 verified all 17 missions + 6 branch combinations, Keep saves, duplicate skips, EN/VI switching, and native `Pursuit` + fallback.
+- **Atum P2.1 Hand-Twist Fix + 60 Hz/Wrist Roll + `ride.take()` & 2-Wheel Rider (Atum `aa4beac8` & `a58c8dfe`, handoff `5880f79`, Astra `novino-p2-hands-vehicles-astra-r1`):**
+  - Fixed backwards finger curl & wrist alignment on `pm Bip01`, `m01`, and `f01` in `fighting/motions.gd` + added 60 Hz baking, mirrored wrist roll (`lr`/`rr`), and `blend_s` clip metadata (`ANKA FIGHTING OK`, deliberate π inversion rejected on all 3 rigs).
+  - Implemented `ride.take()` / `ride.give_up()` (preserving dents/paint/plate/parking across swaps) + cabinless 2-wheel scooter riding (`Evo200` 40.08 km/h, 0.177 rad lean, pillion, fall handoff; `ANKA TAKE RIDE OK`).
+
+### Active Delegated Lanes
+1. **`novino-m0-playable-arena-opus-r1` (`claude-opus-5-6`, effort: high, worktree):** *M0 Playable Yard Brawl Arena, Fighter Host & Wardrobe Adapter* — actively running (`working`, no pending approvals/questions); headless `ARENA OK` passed across all 4 arenas with 0 deaths; finishing final rendered kerb-seat check.
+2. **`novino-p2-staging-steam-astra-r1` (`gpt-6.3-astra`, reasoningEffort: high, worktree):** *P2.2 Atum World `staging/` Cutscene Engine + `vehicles/steam.gd` + `pursuit` Save (G-H1) + VND `currency.group` (G-J1)* — freshly dispatched on `/Volumes/NovinoBuild/atum-integrate`, 100% file-disjoint from Opus O3.
+
+### Sweep Schedule & Next 90-Minute Queue
+- **Last Sweep:** `2026-12-31 15:14:43 ICT` (`2026-12-31T08:14:43Z`)
+- **Next Sweep:** `2026-12-31 16:44:39 ICT` (`2026-12-31T09:44:39Z`)
+- **Next 90-Min Queue:**
+  1. Integrate **Opus O3** (`arena.gd`, `fighter_host.gd`, `wardrobe.gd`, `tests/test_arena.gd`, `docs/PLAYABLE_ARENA.md`) upon completion.
+  2. Integrate **Astra P2.2** (`staging/`, `vehicles/steam.gd`, G-H1, G-J1) upon completion.
+  3. Wire the **Playable Ocean Park 1 Vertical Slice** (`game/main.gd`, `game/project.godot` Jolt switch, `tools/play_cast.sh` local V32 cast loader) and pin `/Volumes/NovinoBuild/play` onto local `integrate/ocean-park`.
+  4. Run single-pass cross-family **Claude Fable** checkpoint review-and-fix (`VERDICT: SHIP <SHA>`) on the assembled M0 playable draft batch, then push `main` to `origin` and confirm green public GitHub Linux CI.
+  5. Boot `/Volumes/NovinoBuild/play` and visually verify fixed fists close-up, `--spar` 4-arena brawl, Evo200 scooter riding, 1★ BQL guard, and live EN↔VI toggle, then launch Opus on **Wing Chun Baking & Feel (Steps 4–12)** using the 60 Hz + wrist-roll pipeline.
