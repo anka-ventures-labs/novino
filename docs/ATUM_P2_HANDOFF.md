@@ -60,3 +60,26 @@ The 83 kJ rear-impact test initially exceeded its upper bound by 0.57 mm. A sepa
 Keep P0 and the Hanoi modules pinned. Run the full Atum suite on a host where its parallel Godot jobs are appropriate. Check live cameras, lighting, buses, parking, player boarding, rider handling, collisions, saves and packaged forms in both places. This session ran focused serial headless checks only. The full harness launches concurrent processes and cleans up recursively. No real-place build or visual review was run here.
 
 When publication is authorized, test the pushed candidate from a separate disposable consumer and run Hanoi's checks and Ocean Park walkthrough under §2.2 of ARCHITECTURE_PLAN.md. The candidate command needs the full SHA reachable from the named remote branch. After upstream landing, pin the actual main commit, add the required walker and player assets, verify `landed`, rebuild changed packs and retest. Keep the current local Atum checkout until handoff is secured.
+
+## P2.2 Systems · local only
+
+Atum World `integrate/ocean-park` advanced from `a58c8dfe4078acf531d0c98a0207b20fd9e39497` to `89b9273e2593d8228b172d1cb5ba143cbd1fcc6b` in `/Volumes/NovinoBuild/atum-integrate`. Novino handoff base `5880f79261b3671ec07cf21af2863f3da5787bcc`. Preserve both local commits. No pin change, push, PR, CI or deployment.
+
+- **Staging** (Things). Add `staging/cinema.gd` to the viewport. Call `play(scene, factory, frame, resolve, controls = null) -> bool`, then `tick(dt)`. Supply `factory(tag, descriptor) -> Node3D` returning a fresh unparented actor, `frame(place_id) -> Transform3D` and `resolve(token) -> String`. Use `{place, cast, shots}` with `put/go`, `cam`, optional `insert: {at, cam}` and `says: [[tag, token, seconds]]` (seconds optional). Bind `mark(kind, row)` for animation and cues. Draw `speaker/words/caption` above the bars and curtain. Call `refresh()` on language change. Keep the clock and skip handler outside controls. Bind double press to `request_skip()` and direct skip to `skip()`. Commit the transition once on `finished(skipped)`. `abort()` only tears down. The shot grammar comes from Veil's game cinema. The independent `staging/light.gd` rig uses `new(mask)` and `aim(camera, focus, strength)`. Enable with scene `night` or `light_mask`. No private study code or assets.
+- **Cooling and steam** (G-V3). Before `wrecks.join(ride)`, set `living = true` and `blunt_stall_joules = 450` for the tested gag (estimate, default disabled). Each blunt hit of at least 60 J contributes up to half the threshold. Three 150 J hits stall with `mortal = false` and no puncture. `wrecks.electric(folder)` can override the sheet flag, which defaults to true. Rider sheets bypass the circuit. One `ride.step(dt, wish)` per physics tick then `wrecks.sync(ride)` handles cooling, lane limits, adaptive shell handoff and visible white steam. Never tick the shared loop again. Standalone `vehicles/steam.gd` uses `vent(loop, car.global_transform)`. Save Ride and Wrecks together, restore Ride first with matching rules, then `wrecks.restore(damage, ride.folder)`. Repair with `wrecks.heal(id)`.
+- **Pursuit** (G-H1). Save `state()`, then `restore(data)` with the same rules for peak, duration, remaining time, outfit descriptions, marked outfit and wanted seconds. Missing fields reset. The host saves pursuing actors and assignments.
+- **Trip** (G-J1). `format_money(amount)` groups whole digits only. Set `currency` to `{"symbol":"₫","minor_unit":1,"decimals":0,"suffix":true,"group":"."}` for `500.000 ₫`. Grouped suffixes get a space. Omitted or empty group preserves legacy output.
+
+Serial Godot 4.7.2 stable `ed1daf0bf`, headless with Dummy audio and no header. Checked Godot PIDs and acquired the shared lock for each launch. Home, caches and test files used `/Volumes/NovinoBuild/tmp/lane-a2`.
+
+| Check | Result |
+| --- | --- |
+| `python3 tests/circles.py` | PASS, 43 modules in 3 layers, zero cycles or later dependencies, 3 dynamic names unfollowed, 17 invented faults detected |
+| `anka_staging.gd` | ANKA STAGING OK, pier handover and dolly, night lineup of five, overhead insert, live translation, mid-line skip and teardown |
+| `anka_steam.gd` | ANKA STEAM OK, EV and bus, side scrape, lane and flight, traffic, parked swap, blunt stall, white-only plume, reload and repair. Bus nose 5.273 m, crush 0.631 m, puncture 0.884 |
+| `anka_gameplay.gd`, `anka_trip.gd` | ANKA GAMEPLAY OK, ANKA TRIP OK (89 checks) |
+| `anka_take_ride.gd`, `anka_fighting.gd` | ANKA TAKE RIDE OK, 40.08285 km/h and 0.17685 rad lean. ANKA FIGHTING OK, 39 clips per rig in 156.574–168.764 ms |
+| `anka_scripts.gd`, `anka_cooling10.gd`, `anka_street_flight.gd` | PASS, 316 scripts and 108 shaders. Both extra suites passed. Shell syntax and diff whitespace passed |
+| Negative controls | Old money formatting failed. Injected cast descriptor, frame, controls restoration, stall accumulation, double thermal tick and outfit faults all failed. Restored suites passed |
+
+Additional `anka_street6.gd` failed the same three missing bumper-cover assertions on the starting and changed code. The Model Y paint mesh has 79,103 triangles and the fascia split expects 109,201. Resolve this separately before pinning. No rendered lighting, plume or motion review, full parallel suite, packaged consumer or real-place run.
