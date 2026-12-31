@@ -248,6 +248,7 @@ func court() -> void:
 	check(foe[0].state != Host.Fighter.FIGHTS and not foe[0].beaten, "thrown down, not beaten")
 	await tick(8.0)
 	check(foe[0].state == Host.Fighter.FIGHTS and host.eligible(foe[0]), "and up again to go on")
+	check(not foe[0].body.ragdoll.is_puppet() and foe[0].collision_layer == Host.PEOPLE, "with nothing left of the fall")
 
 	# A full bar and a Finisher: slow motion, surrender, a bark, a seat.
 	phong.global_position = Vector3(0, 0, 3.2)
@@ -270,8 +271,9 @@ func court() -> void:
 	check(foe[0].state == Host.Fighter.SITS and foe[0].seat >= 0 and foe[0].global_position.distance_to(host.seats[foe[0].seat].origin) < 0.05, "and sits on the kerb")
 	var rig: Skeleton3D = foe[0].figure.skeleton
 	var at := func(bone: String) -> Vector3: return foe[0].global_transform.affine_inverse() * rig.global_transform * rig.get_bone_global_pose(rig.find_bone(bone)).origin
+	await rig.skeleton_updated     # as drawn, with whatever the falling body still does to it
 	var hips: Vector3 = at.call("Hips")
-	check(hips.distance_to(Vector3(0, 0.45, -0.42)) < 0.08 and at.call("LeftFoot").y < 0.16, "hips on the kerb, feet on the floor: %s, %s" % [hips, at.call("LeftFoot")])
+	check(hips.distance_to(Vector3(0, 0.45, -0.40)) < 0.06 and at.call("LeftFoot").y < 0.16, "hips on the kerb, feet on the floor: %s, %s" % [hips, at.call("LeftFoot")])
 	for side in ["Left", "Right"]: check(at.call(side + "Hand").distance_to(at.call(side + "LowerLeg")) < 0.25, "a hand on the %s knee" % side.to_lower())
 	print("  scripted: ", forms())
 
@@ -418,7 +420,9 @@ func look(folder: String) -> void:
 			arena.host.fight.combo.flow = 8
 			arena.host.fight.combo.last = arena.host.now()
 			arena.press("finish")
-			for i in 24: await physics_frame
+			for i in 300:
+				if i >= 24 and arena.host.rivals.any(func(g): return g.beaten): break
+				await physics_frame
 			await shoot(folder.path_join("finish.png"))
 			var sat: Host.Fighter = arena.host.rivals.filter(func(g): return g.beaten)[0]
 			for i in 900:

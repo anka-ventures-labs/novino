@@ -53,9 +53,9 @@ const OWN_MOVES := {
 		[1.0, {"hip": [0, -0.76, -0.24], "lean": 0.14, "nod": 0.2, "turn": 0.0, "L": [0.3, 0.12, -0.46], "R": [-0.32, 0.12, -0.46], "lf": [0.16, 0.1, 0.44], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}],
 		[2.2, {"hip": [0, -0.76, -0.24], "lean": 0.05, "turn": 0.0, "L": [0.3, 0.12, -0.46], "R": [-0.32, 0.12, -0.46], "lf": [0.16, 0.1, 0.44], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}]],
 	# Hands on the knees on a kerb of 0.36 m that begins 0.28 m behind the feet, out of breath.
-	"kerb_sit": [1.9, true, [0.0, {"hip": [0, -0.45, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
-		[0.8, {"hip": [0, -0.45, -0.42], "lean": 0.42, "nod": 0.28, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
-		[1.9, {"hip": [0, -0.45, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}]]}
+	"kerb_sit": [1.9, true, [0.0, {"hip": [0, -0.41, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
+		[0.8, {"hip": [0, -0.41, -0.42], "lean": 0.42, "nod": 0.28, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
+		[1.9, {"hip": [0, -0.41, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}]]}
 # There is no recording of a blow in the public bank. These are stand-ins that nobody has judged by ear.
 const HEARD := {"light": ["step_wood", 74.0, 1.25], "heavy": ["door_shut", 80.0, 1.7], "impact": ["door_shut", 84.0, 1.0], "guard": ["step_stone", 72.0, 0.9]}
 
@@ -168,7 +168,9 @@ class Fighter extends CharacterBody3D:
 		host.tally.falls += 1
 		_twist = 0.0
 		if figure: figure.rotation.y = 0.0
-		if body: body.fall(impulse)
+		if body:
+			body.ragdoll.simulator.influence = 1.0
+			body.fall(impulse)
 		else: _play("fight/sit_down", 0.08)
 
 	func up() -> void:
@@ -183,6 +185,8 @@ class Fighter extends CharacterBody3D:
 
 	func tick(dt: float) -> void:
 		_since += dt
+		# On their feet the clips have them again. A body left physical would catch on kerbs, and have no layer to be hit on.
+		if body and state != DOWN and body.ragdoll.is_puppet(): body._rest(dt)
 		match state:
 			DOWN:
 				if body: body.go(Vector3.ZERO, dt)

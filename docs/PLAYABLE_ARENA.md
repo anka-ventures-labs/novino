@@ -79,7 +79,7 @@ takes what is already there and listens to the menu's `launch_arena` itself. Sig
 Two things to settle with the pin:
 
 - **Physics.** `game/project.godot` does not choose Jolt. The falling body (`reacting/body.gd`) was tuned on it, so
-  without it everybody sits down by an authored clip instead.
+  without it everybody sits down by an authored clip instead. `chutam`, `vincom6` and `lost` pass that way too.
 - **Packs.** Without `assets/walkers` the wardrobe puts up a jointed mannequin. Dressing it is tested, fighting with it is not.
 
 ## Clothes
@@ -121,7 +121,17 @@ guess, so it stays right after the mend and may then go. The test fails if a fis
 With it, the fists of the player and of Chú Tám close properly in the window. The thumb still turns about the same axis as the
 fingers and sticks out a little.
 
-The kerb seat is being checked: in the last window the seated man did not show.
+## The body after a fall
+
+`reacting/body.gd` leaves a man physical after he gets up and only lets go of him inside `go()`, which this host does not call while he
+fights or walks. His limbs then caught on the kerb: an arm or the whole man was missing in the window, while his animated bones read right.
+He also had no collision layer. `Fighter.tick` now lets the body go as soon as he stands, through `body._rest()`. That is a private call, so a
+public one in Atum would be better. The test reads the seat from the skeleton as drawn, and failed before this.
+
+## What was seen in a window
+
+Pictures from `--look` on 31 December 2026, not a person playing: all four rooms, the HUD and rings, the Finisher's
+wave, the nine outfits, closed fists in guard, and a beaten jock on the kerb with his hands on his knees. After the last fix only the court was looked at again.
 
 ## Known limits · 2026-12-31
 
