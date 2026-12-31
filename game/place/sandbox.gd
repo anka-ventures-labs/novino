@@ -188,6 +188,7 @@ func _left() -> void:
 
 
 func layout() -> void:
+	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "walk")
 	# Hanoi recalculates these positions whenever the gear or viewport changes.
 	main.hud.gauge.position.y = 200
 	main.hud.dial.position.y = 280
@@ -448,7 +449,10 @@ func _subtitles() -> void:
 	var words: String = cinema.words if cinema.words else cinema.caption
 	if words != _spoken:
 		_spoken = words
-		if words: hud.say({"who": cinema.speaker, "en": words, "vi": words}, cinema.reading(words))
+		if words:
+			# Both pages of a long line share the time that it really has.
+			var says: Array = cinema._shot.get("says", [])
+			hud.say({"who": cinema.speaker, "en": words, "vi": words}, says[cinema._line][2] if cinema._line >= 0 and cinema._line < says.size() else cinema.reading(words))
 		else: hud.hush()
 	if cinema.asks(): hud.show_prompt("hud.skip_cutscene")
 	else: hud.clear_prompts()
@@ -508,6 +512,7 @@ func _circle(dt: float) -> void:
 
 func _filmed() -> void:
 	main.hud.hide()
+	hud.mode("film")
 	_spoken = ""
 	_subtitles()
 
@@ -541,12 +546,14 @@ func scene_begins(hour: float, moves_on: bool) -> void:
 	main.light()
 
 
-func scene_moves(eye: Vector3) -> void:
+func scene_moves(eye: Vector3, middle := Vector3.INF, room := 0.0) -> void:
+	if main.parts.has("life"): main.parts.life.hush(middle, room)
 	main.fill(eye)
 	main.light()
 
 
 func _scene_over() -> void:
+	if main.parts.has("life"): main.parts.life.hush()
 	missions.show()
 	guards.show()
 	if is_finite(_hour_before):

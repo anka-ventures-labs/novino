@@ -116,6 +116,9 @@ func turn(step: String, waited: int) -> void:
 	elif host._orbit: host.present(1.0)
 	elif host.card.visible: host.card.dismiss()
 	elif host.artifact.visible: host.artifact.close()
+	elif host.choice.visible and host.activities.busy:
+		var item = host.choice._now.ask
+		host.choice.answer(maxi(0, host.story.life.cafe_prices_vnd.keys().find(item.get("item", "")) if item is Dictionary else 0))
 	elif host.choice.visible: host.choice.answer(["broadcast", "pier_clean", "deal"].find(ending))
 	elif host.street.state:
 		_busy += 1
@@ -124,6 +127,11 @@ func turn(step: String, waited: int) -> void:
 		if fight.state == "fight": fight.host.player.wind = 100.0
 		fight._physics_process(1.0 / 60)
 		if not fight.state: return
+		var lesson = host.activities.lesson
+		if lesson:
+			lesson._physics_process(1.0 / 60)
+			if is_finite(lesson.contact) and lesson.contact > fight.host.now() and lesson.contact - fight.host.now() < 0.2: fight.press("dodge" if lesson.passed % 2 == 0 else "counter")
+			return
 		if fight.retry.has("drill"):
 			if _busy % 40 == 0: fight.host.history.append({})
 		elif _busy > 30 + 60.0 * (1.5 + 7.0 * (fight.retry.get("barks", [0]).size() - 1)): fight._won()
@@ -141,7 +149,13 @@ func play(step: String, waited: int) -> void:
 		if condition.begins_with("artifact ") and story.acquired.has(condition.get_slice(" ", 1)) and not story.inspected.has(condition.get_slice(" ", 1)) and waited % 30 == 0:
 			host._read(true)
 			return
-		if not host.activities and condition in ["fact class.pe.1", "fact job.barista.1"]: story.complete_activity(condition.get_slice(" ", 1).get_slice(".", 0), condition.get_slice(".", 1))
+		if condition in ["fact class.pe.1", "fact job.barista.1"] and host.spots.rows.has("life." + condition.get_slice(".", 1)):
+			if ride.seated: ride.leave()
+			var spot: Dictionary = host.spots.rows["life." + condition.get_slice(".", 1)]
+			game.walker.place(spot.at)
+			check(host.spots.near(spot.at).id == spot.id, "%s offered first, not %s" % [spot.id, host.spots.near(spot.at).id])
+			host.spots.use(spot.at)
+			return
 	if host.heat.level() and waited % 260 == 0: host.heat.search.capture(); host.heat._sync("")
 	var goal: Vector3 = host.missions.goal()
 	if not goal.is_finite() and host._target: goal = host._frame(host._target).origin

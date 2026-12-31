@@ -40,6 +40,8 @@ var _asked := Vector3.INF
 var _scooters: Array = []
 var _drawn := true
 var _settled := 0
+# Where a scene is filmed nobody else stands about: the middle and how far, or nothing.
+var _set := []
 
 
 func setup(place) -> void:
@@ -260,7 +262,18 @@ func step(dt: float, eye: Vector3) -> void:
 	visitors.step(dt, eye)
 	fleet.eyes = main.ride.car.mirrors.eyes() if main.ride and main.ride.car.mirrors else []
 	fleet.show_at(dt, main.camera, {"daylight": main.rig.day, "rain": main.rain})
-	if crowd.people: crowd.show_people(eye, strollers.people + fleet.riders + _seated(dt, eye))
+	if crowd.people: crowd.show_people(eye, strollers.people.filter(func(one): return not _filmed(one.at.origin if one.at is Transform3D else one.at)) + fleet.riders + _seated(dt, eye))
+
+
+## Passers-by and parked things leave this much room for a scene. Without a place all of them are back.
+func hush(at := Vector3.INF, room := 0.0) -> void:
+	_set = [at, room] if at.is_finite() else []
+	_asked = Vector3.INF
+	for one in visitors.people: one.visible = not _filmed(one.position)
+	if _set: for v in main.traffic.touched(Transform3D(Basis(), at), Vector2.ONE * room): main.traffic.send_off(v)
+
+
+func _filmed(at: Vector3) -> bool: return not _set.is_empty() and Vector2(at.x - _set[0].x, at.z - _set[0].z).length() < _set[1]
 
 
 # Each always is the same person. By night most have gone home.
@@ -273,7 +286,7 @@ func _seated(dt: float, eye: Vector3) -> Array:
 			var row: Array = _company[i]
 			var at := Vector3(row[1], row[2], row[3])
 			var dice := absi(hash(i * 7919))
-			if at.distance_to(eye) > 70.0 or late and dice % 5: continue
+			if at.distance_to(eye) > 70.0 or late and dice % 5 or _filmed(at): continue
 			var who := dice / 1000 % crowd.people.size()
 			if not crowd.people[who].clips.has(row[0]): continue
 			_guests.append({"who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": row[0], "phase": dice % 101 / 101.0, "helmet": false, "tint": strollers.tints[dice / 7 % strollers.tints.size()]})
@@ -322,6 +335,7 @@ func _park(eye: Vector3) -> void:
 		fleet.standing.append(row)
 		if car.at.origin.distance_to(eye) < 95.0:
 			blocks[row.id] = {"at": car.at.origin + Vector3.UP * 0.8, "size": Vector3(car.kind.width, 1.6, car.kind.length), "rotation": car.at.basis.get_euler().y}
+	if _set: fleet.standing = fleet.standing.filter(func(row): return row.get("returned", false) or row.get("story_vehicle", false) or not _filmed(row.at.origin))
 
 
 func _taken(at: Vector3) -> bool:

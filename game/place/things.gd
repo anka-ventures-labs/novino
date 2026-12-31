@@ -236,8 +236,16 @@ func _micstand(_more: Dictionary) -> void:
 
 
 func _helmet(more: Dictionary) -> void:
-	solid(ball(0.15, 0.92), paint(more.get("color", Color("f2c84f")), 0.25), Vector3(0, 0.02, 0))
-	solid(box(0.21, 0.07, 0.03), paint(Color(0.1, 0.12, 0.15, 0.7), 0.05), Vector3(0, -0.01, -0.13))
+	# A half shell as everybody rides with: open below, a dark rim, a short peak and the strap.
+	var shell := SphereMesh.new()
+	shell.radius = 0.128
+	shell.height = 0.128
+	shell.is_hemisphere = true
+	var one := solid(shell, paint(more.get("color", Color("e0b93c")), 0.22))
+	one.scale = Vector3(0.94, 1.08, 1.12)
+	solid(round_(0.128, 0.126, 0.018), paint(Color("17181b"), 0.8), Vector3(0, 0.002, 0)).scale = Vector3(0.95, 1, 1.13)
+	solid(box(0.17, 0.008, 0.07), paint(Color("17181b"), 0.5), Vector3(0, 0.012, -0.155), Vector3(-12, 0, 0))
+	for x in [-0.115, 0.115]: solid(box(0.004, 0.11, 0.016), paint(Color("1e1f22"), 0.9), Vector3(x, -0.05, 0.0), Vector3(0, 0, 14 * signf(x)))
 
 
 func _stone(_more: Dictionary) -> void: solid(ball(0.045, 0.7), paint(Color("8c867b"), 0.95))
@@ -258,8 +266,7 @@ func _sheet(more: Dictionary) -> void:
 		var page: Control = more.reader._sheet(more.reader.entries[more.artifact])
 		view.add_child(page)
 		add_child(view)
-		var size := page.get_combined_minimum_size()
-		view.size = Vector2i(size.ceil()).max(Vector2i(64, 64))
+		page.scale = Vector2.ONE * 1.6
 		var look := StandardMaterial3D.new()
 		look.albedo_texture = view.get_texture()
 		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -267,8 +274,16 @@ func _sheet(more: Dictionary) -> void:
 		look.cull_mode = BaseMaterial3D.CULL_DISABLED
 		look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		var plane := QuadMesh.new()
-		plane.size = Vector2(wide, wide * size.y / maxf(size.x, 1.0))
 		solid(plane, look)
+		# How tall a page is shows once its lines are broken, which takes a frame or two.
+		var fit := func():
+			var size := page.size.max(Vector2(64, 64))
+			view.size = Vector2i((size * page.scale).ceil())
+			plane.size = Vector2(wide, wide * size.y / size.x)
+			set_meta("size", plane.size)
+		page.resized.connect(fit)
+		page.minimum_size_changed.connect(func(): page.reset_size())
+		fit.call()
 		return
 	solid(box(wide, wide * 1.38, 0.001), paint(more.get("color", Color("fff3b8")), 0.9))
 

@@ -219,13 +219,13 @@ func chase() -> void:
 	wheels.retry()
 	var path := wheels.course
 	ride.set_down(path.pose(0))
-	for i in 400:
+	for i in 800:
 		var s := path.line.get_closest_offset(ride.car.position)
 		var target: float = wheels.state().speed + (wheels.state().gap - 13) * 0.4
 		follow(path, s, minf(path.limit[int(s)], maxf(0, target)))
 		if events: break
 	print("Pursuit ", wheels.state())
-	check(events == [["m11", "cornered"]] and wheels.state().speed == 0, "caught after 40 s, stopped")
+	check(events == [["m11", "cornered"]] and wheels.state().speed == 0, "caught after 45 s, stopped")
 	for i in 850:
 		wheels.tick(0.25)
 		if wheels.state().phase == "parked": break

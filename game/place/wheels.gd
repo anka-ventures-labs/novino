@@ -454,7 +454,7 @@ func _chase(dt: float) -> void:
 			_finish("gap")
 			return
 		if _s.gap <= 25 and ride.seated: _s.close += dt
-		if _s.close >= 40 or _s.rams >= 3: _s.phase = "braking"
+		if _s.close >= 45 or _s.rams >= 3: _s.phase = "braking"
 	if _s.phase == "hold":
 		_s.hold -= dt
 		if _s.hold > 0: return

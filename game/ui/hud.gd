@@ -41,6 +41,8 @@ var spoken := Kit.panel(Kit.plate(Color(Kit.PLATE, 0.94)))
 var spoken_name := Kit.label(14, Kit.GOLD)
 var spoken_text := Kit.label(SPOKEN_SIZE)
 
+var _corners := {}
+var _mode := ""
 var _hour := 7.0
 var _day := 1
 var _days := 10
@@ -78,6 +80,21 @@ func setup(for_loc, cap_of := Callable()) -> void:
 
 
 # --- what the host says
+
+## What the picture needs: "film" shows only who speaks, "walk" leaves out the fighting corner, "fight" the mission. Everything without a mode.
+func mode(id: String) -> void:
+	if id == _mode: return
+	_mode = id
+	_corners.state.visible = id != "film"
+	_corners.mission.visible = id not in ["film", "fight"]
+	_corners.fight.visible = id not in ["film", "walk"]
+	# A film has no plates: white words with a dark edge, on the black under the picture.
+	_corners.middle.offset_bottom = -3.0 if id == "film" else -float(EDGE)
+	if id == "film": spoken.add_theme_stylebox_override("panel", Kit.plate(Color(0, 0, 0, 0)))
+	else: spoken.add_theme_stylebox_override("panel", Kit.plate(Color(Kit.PLATE, 0.94)))
+	for label in [spoken_name, spoken_text]:
+		label.add_theme_constant_override("outline_size", 7 if id == "film" else 0)
+		label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.9))
 
 func set_clock(hour: float, day: int, days := 10) -> void:
 	var same := _minutes(hour) == _minutes(_hour) and day == _day and days == _days
@@ -236,6 +253,7 @@ func _pill(children: Array, to: Control, side := Control.SIZE_SHRINK_END) -> voi
 
 func _build_state() -> void:
 	var at := _corner(Control.PRESET_TOP_RIGHT, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END, 6)
+	_corners.state = at
 	_pill([Kit.icon("day", 18, Kit.MUTE), clock], at)
 	_pill([Kit.icon("coin", 20, Kit.GOLD), wallet], at)
 	var row := []
@@ -258,6 +276,7 @@ func _star(i: int) -> Color:
 
 func _build_mission() -> void:
 	var at := _corner(Control.PRESET_TOP_LEFT, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
+	_corners.mission = at
 	var paper := Kit.plate()
 	paper.border_color = Kit.GOLD
 	paper.border_width_left = 4
@@ -272,6 +291,7 @@ func _build_mission() -> void:
 
 func _build_fight() -> void:
 	var at := _corner(Control.PRESET_BOTTOM_LEFT, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
+	_corners.fight = at
 	var plate := Kit.panel(Kit.plate(Kit.PLATE, 12, Vector2(12, 11)))
 	at.add_child(plate)
 	var rows := Kit.box(false, 10)
@@ -301,6 +321,7 @@ func _build_fight() -> void:
 
 func _build_middle() -> void:
 	var at := _corner(Control.PRESET_CENTER_BOTTOM, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN, 10)
+	_corners.middle = at
 	var cues := Kit.box(true, 26)
 	cues.alignment = BoxContainer.ALIGNMENT_CENTER
 	at.add_child(cues)
@@ -441,14 +462,53 @@ func _turn_page() -> void:
 	spoken_text.text = _pages[mini(int(_said / _lines[0].seconds * _pages.size()), _pages.size() - 1)]
 
 
-## Two lines at a time. A longer line is shown in turns, each for its share of the time.
+## Two lines at a time. A longer line is shown in turns, each for its share of the time. It is parted where the sentence breathes, and into turns that are
+## about as long as each other, so that no word is left alone.
 func pages_of(text: String) -> PackedStringArray:
+	var many := ceili(_broken(text, SPOKEN_WIDTH).size() / 2.0)
+	var out := PackedStringArray()
+	var rest := text.strip_edges()
+	while many > 1:
+		var words := rest.split(" ", false)
+		var share := float(rest.length()) / many
+		var best := -1
+		var least := INF
+		var head := ""
+		for i in words.size() - 1:
+			head = (head + " " + words[i]).strip_edges()
+			if _broken(head, SPOKEN_WIDTH).size() > 2: break
+			var off := absf(head.length() - share) / share
+			if words[i][-1] in [".", "!", "?", "…"] or words[i] == "—": off -= 0.34
+			elif words[i][-1] in [",", ":", ";"]: off -= 0.24
+			if off < least:
+				least = off
+				best = head.length()
+		if best < 0: break
+		out.append(_even(rest.substr(0, best)))
+		rest = rest.substr(best).strip_edges()
+		many = maxi(many - 1, ceili(_broken(rest, SPOKEN_WIDTH).size() / 2.0))
+	out.append(_even(rest))
+	return out
+
+
+# Two lines of about the same length.
+func _even(text: String) -> String:
+	var lines := _broken(text, SPOKEN_WIDTH)
+	if lines.size() != 2: return "\n".join(lines)
+	var wide := float(SPOKEN_WIDTH)
+	while wide > 120.0:
+		var closer := _broken(text, wide - 12.0)
+		if closer.size() > 2: break
+		lines = closer
+		wide -= 12.0
+	return "\n".join(lines)
+
+
+func _broken(text: String, wide: float) -> PackedStringArray:
 	var font := spoken_text.get_theme_font("font")
 	var lines := PackedStringArray([""])
 	for word in text.split(" ", false):
 		var longer := (lines[-1] + " " + word).strip_edges()
-		if lines[-1] and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, SPOKEN_SIZE).x > SPOKEN_WIDTH: lines.append(word)
+		if lines[-1] and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, SPOKEN_SIZE).x > wide: lines.append(word)
 		else: lines[-1] = longer
-	var out := PackedStringArray()
-	for i in range(0, lines.size(), 2): out.append("\n".join(lines.slice(i, i + 2)))
-	return out
+	return lines

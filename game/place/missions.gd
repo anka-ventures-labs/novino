@@ -159,6 +159,10 @@ func talk(run: int, rows: Array, where = "", stands := {}) -> bool:
 ## Said while the game goes on, one after the other.
 func barks(run: int, rows: Array, pause := 1.5) -> void:
 	for row in rows:
+		# The story's own line waits for a guard's shout, where another shout would be dropped.
+		while sandbox.hud._lines.size() >= sandbox.hud.QUEUE:
+			await ticked
+			if run != _run: return
 		sandbox.hud.bark(row)
 		if not await rest(run, sandbox.scenes.reading(row) + pause): return
 
@@ -629,7 +633,7 @@ func _chase_vf9() -> void:
 		sandbox.wheels.chase("m11")
 		stars(3, 120.0)
 		var chase: Dictionary = says("m11/chase")
-		barks(run, [chase.nam[0], chase.long[0], chase.chu_hung[0], chase.long[1], chase.nam[1], chase.chu_hung[1], chase.long[2], chase.nam[2]], 0.9)
+		barks(run, [chase.nam[0], chase.long[0], chase.chu_hung[0], chase.long[1], chase.chu_hung[1]], 0.3)
 		while run == _run and not end[0]:
 			var now: Dictionary = sandbox.wheels.state()
 			_goal = now.get("at", _goal)
@@ -639,6 +643,7 @@ func _chase_vf9() -> void:
 		for pair in [[sandbox.wheels.cornered, corner], [sandbox.wheels.lost, lost]]: if pair[0].is_connected(pair[1]): pair[0].disconnect(pair[1])
 		if run != _run: return
 		if end[0] == "won":
+			sandbox.hud.bark(chase.long[2])
 			story.set_fact("m11.cornered")
 			return
 		fails("chase")
@@ -651,6 +656,7 @@ func _shake_lockdown() -> void:
 	stars(3, 90.0)
 	sandbox.guards.roadblock(_blocks(["ngoc_trai_lake_walk", "technopark_fountain"], [0.35, 0.7]), true)
 	_goal = spot
+	for row in says("m11/chase/nam").slice(1): sandbox.hud.bark(row)
 	if not await near(run, spot, 26.0): return
 	sandbox.guards.roadblock([], false)
 	sandbox.heat.search.capture()

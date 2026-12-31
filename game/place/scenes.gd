@@ -18,6 +18,7 @@ const Kit := preload("res://ui/kit.gd")
 const CINEMA := "res://addons/anka_world/staging/cinema.gd"
 const STEAM := "res://addons/anka_world/vehicles/steam.gd"
 const WALK := 1.35
+const BAR := 0.115        # the black of cinema.gd, above and below
 const INSERT := 3.0
 ## Which shots belong to an event of story.gd where it plays only some of them.
 const PARTS := {
@@ -162,9 +163,13 @@ func _translate(scene: Dictionary, shot: Dictionary, vars: Dictionary) -> Dictio
 
 
 func _camera(cam: Dictionary, at: Transform3D) -> Dictionary:
-	var out := {"from": _list(at * _vector(cam.from)), "look": _list(at * _vector(cam.to)), "fov": cam.fov}
+	var out := {"from": _list(at * _vector(cam.from)), "look": _list(at * _vector(cam.to)), "fov": open_up(cam.fov)}
 	if cam.has("dolly"): out.to = _list(at * (_vector(cam.from) + _vector(cam.dolly)))
 	return out
+
+
+## The black bars take a share of the height. What Neon wants between them needs a wider lens.
+static func open_up(fov: float) -> float: return rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) / (1.0 - 2.0 * BAR)))
 
 
 static func _vector(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2])
@@ -180,7 +185,11 @@ func _point(at: Transform3D, p: Array) -> Array:
 func _pair(token: String) -> Dictionary:
 	var rows = sandbox.story.scenes.get(token.get_slice(":", 0))
 	var which := token.get_slice(":", 1)
-	if rows is Dictionary: return rows[_photo() if token.get_slice(":", 0) == "epilogue_photo_variants" else which]
+	if rows is Dictionary:
+		# Written as in a play, "Trang: '…'". Her name already stands above the line.
+		var pair: Dictionary = rows[_photo() if token.get_slice(":", 0) == "epilogue_photo_variants" else which].duplicate()
+		for lang in ["en", "vi"]: if pair[lang].begins_with("Trang: '") and pair[lang].ends_with("'"): pair[lang] = pair[lang].trim_prefix("Trang: '").trim_suffix("'")
+		return pair
 	return rows[int(which)]
 
 
@@ -269,6 +278,11 @@ func _begin(said: Dictionary) -> bool:
 		said.cast[guest] = {"role": guest}
 		var side := 0.62 if said.cast.size() < 4 else -0.62
 		said.shots[0].put.append([guest, _point(_shots[0].at, [side, 0, -0.05]), rad_to_deg(_shots[0].at.basis.get_euler().y)])
+	if _shots[0].id == "graduation_polaroid" and _photo() == "trang":
+		# With the timer running she is in the picture herself.
+		for row in said.shots[0].put: if row[0] == "trang":
+			row[1] = _point(_shots[0].at, [0.62, 0, -0.05])
+			row[2] = rad_to_deg(_shots[0].at.basis.get_euler().y)
 	if not cinema.play(said, _actor, func(_place): return Transform3D.IDENTITY, sandbox._resolve):
 		_clear()
 		return false
@@ -293,8 +307,10 @@ func _cut(i: int) -> void:
 	_shot = i
 	var now: Dictionary = _shots[i]
 	if not was.is_finite() or was.distance_to(now.at.origin) > 40.0:
-		sandbox.scene_moves(cinema.camera.global_position)
+		sandbox.scene_moves(cinema.camera.global_position, now.at.origin, 3.5 if now.extra.is_empty() else 9.0)
 		_settling = 3
+	if _picture: _picture.queue_free()
+	_picture = null
 	for thing in _things.values(): thing.queue_free()
 	_things.clear()
 	_drives.clear()
@@ -317,7 +333,7 @@ func _stand(row: Dictionary, at: Transform3D) -> void:
 	var one: Node3D
 	if row.has("car"):
 		var with := {}
-		if row.has("pigment"): with.pigment = row.pigment
+		if row.has("pigment"): with.pigment = "#" + Color(row.pigment[0], row.pigment[1], row.pigment[2]).to_html(false)
 		one = Things.car("res://assets/" + row.car, with)
 	else:
 		var more: Dictionary = row.get("more", {}).duplicate()
@@ -376,6 +392,7 @@ func tick(dt: float) -> void:
 		var k := smoothstep(0.0, 1.0, drive.t)
 		drive.what.global_position = drive.from.lerp(drive.to, k)
 		if drive.what.has_method("move"): drive.what.move(dt, drive.from.distance_to(drive.to) / drive.long * 6.0 * drive.t * (1.0 - drive.t), 0.0)
+	_focus()
 	_faces()
 	for actor in cinema.cast.values(): actor.step(dt)
 	if now.id == "township_vignettes": _one_at_a_time(now)
@@ -385,6 +402,20 @@ func tick(dt: float) -> void:
 		_fire += dt
 	_show_title(now, t, dt)
 	_white.color.a = move_toward(_white.color.a, 0.0, dt * 2.2)
+
+
+# As a lens does: sharp where the shot looks, softer further behind.
+func _focus() -> void:
+	var lens: CameraAttributesPractical = cinema.camera.attributes
+	if not lens:
+		lens = CameraAttributesPractical.new()
+		lens.dof_blur_far_enabled = true
+		lens.dof_blur_amount = 0.055
+		cinema.camera.attributes = lens
+	var look := _vector(_shots[_shot].insert.cam.look if _done.get("hidden", false) else cinema._shot.cam.look)
+	var gap: float = cinema.camera.global_position.distance_to(look)
+	lens.dof_blur_far_distance = gap + (0.15 if _done.get("hidden", false) else 1.6 + gap * 0.5)
+	lens.dof_blur_far_transition = gap * 2.5
 
 
 # Whoever speaks moves their hands and mouth, and everybody else looks there.
@@ -428,6 +459,11 @@ func _insert(now: Dictionary, t: float) -> void:
 	var k: float = (t - now.insert.from) / (now.insert.to - now.insert.from)
 	cinema.camera.look_at_from_position(_vector(cam.from).lerp(_vector(cam.look), 0.07 * k), _vector(cam.look))
 	cinema.camera.fov = cam.fov
+	if page and page.has_meta("size"):
+		# The whole page, as large as fits between the bars.
+		var size: Vector2 = page.get_meta("size")
+		var tall: float = 2.0 * _vector(cam.from).distance_to(_vector(cam.look)) * tan(deg_to_rad(cam.fov) * 0.5) * (1.0 - 2.0 * BAR)
+		page.scale = Vector3.ONE * minf(tall * 0.92 / size.y, tall * 1.9 / size.x)
 	if page: for actor in cinema.cast.values(): actor.visible = false
 	_done["hidden"] = page != null
 
@@ -486,9 +522,24 @@ func _fires(at: Transform3D) -> Node3D:
 
 
 # The photograph itself, white rim and all, comes out over the picture and stays.
+# What the camera in the scene saw: without whoever holds it, the bars, the words and the white of its flash.
 func _polaroid() -> void:
 	if DisplayServer.get_name() == "headless": return
-	var taken := ImageTexture.create_from_image(get_viewport().get_texture().get_image())
+	var eye := SubViewport.new()
+	eye.size = Vector2i(640, 640)
+	eye.world_3d = cinema.camera.get_world_3d()
+	eye.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var lens := Camera3D.new()
+	eye.add_child(lens)
+	add_child(eye)
+	var from: Vector3 = _shots[_shot].at * Vector3(0, 1.5, 2.6)
+	lens.look_at_from_position(from, _shots[_shot].at * Vector3(0, 1.32, 0))
+	lens.fov = 38.0
+	lens.make_current()
+	for layer in range(1, 21): lens.set_cull_mask_value(layer, layer != 20)
+	if cinema.cast.has("trang") and _photo() != "trang":
+		for mesh in cinema.cast.trang.find_children("*", "VisualInstance3D", true, false): mesh.layers = 1 << 19
+	var taken := eye.get_texture()
 	_picture = Control.new()
 	_picture.set_anchors_preset(Control.PRESET_CENTER)
 	_overlay.add_child(_picture)
@@ -506,6 +557,7 @@ func _polaroid() -> void:
 	inside.size = Vector2(386, 386)
 	inside.clip_contents = true
 	paper.add_child(inside)
+	_picture.tree_exited.connect(eye.queue_free)
 	_picture.rotation = deg_to_rad(-3.5)
 	_picture.scale = Vector2.ONE * 0.6
 	create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_picture, "scale", Vector2.ONE, 0.5)
