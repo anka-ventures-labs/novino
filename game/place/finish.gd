@@ -6,6 +6,7 @@ extends Node3D
 const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const DATA := "res://data/ground/"
 const Finish := preload("res://addons/anka_world/finish/finish.gd")
+const Walls := preload("walls.gd")
 
 var main: Node
 ## What the lights of the towers show today, a name in data/finish.json `shows` or nothing.
@@ -16,6 +17,11 @@ var fronts: Node3D
 
 func setup(to: Node) -> void:
 	main = to
+	# `-- --all-walls` sends every cell of the fronts to the card, as the engine does, to compare.
+	if not OS.get_cmdline_user_args().has("--all-walls"):
+		finish.fronts.free()
+		finish.fronts = Walls.new()
+		finish.fronts.watched = main.camera
 	fronts = finish.fronts
 	add_child(finish)
 	finish.cheap = OS.get_cmdline_user_args().has("--cheap")

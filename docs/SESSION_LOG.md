@@ -271,3 +271,19 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### Save and load status messages in English and Vietnamese (2026-12-31, Gemini Neon)
 - Added six bilingual save/load status keys (`car.nothing_saved`, `car.save_failed`, `car.save_damaged`, `car.save_partial`, `car.save_locked`, `car.save_newer`) right after `car.loaded` in `story/loc/ui_en.json` and `story/loc/ui_vi.json`, keeping each under 70 characters and stating clearly what happened and what it means. Verified with `tools/stage_story.py`, `tools/stage_story.py --check`, and `tests/check_story.py --staged`.
 - The game now says these messages itself: `Loc.saving()` puts Neon's words in the place of the engine's English, also when the game saves by itself. A save that is damaged is no longer passed over with "Game loaded". `test_loc` fails if the engine ever learns a message without words of ours. `test_loc`, `test_sandbox_host` and the robot through all 17 missions pass on the MacBook.
+
+### A faster S1 plaza, true water on the lighter levels, readable people at night (2026-12-31, Opus 5.6)
+- The plaza was dear because the engine sent every wall cell within reach: 16,900, of which 1,200 were in the picture. `walls.gd` sends only what the eye can see. On a quiet MacBook, old and new alternating in one run: full 31.6 to 25.0 ms, `--middle` 30.2 to 24.5 ms, `--cheap` 20.2 to 19.6 ms, which is no gain beyond the noise. Found and timed with the new `tests/cost_place.gd`.
+- All 14 cameras were drawn both ways. Twelve differ in less than 0.001 % of their points. Technopark differs in 0.1 % (one more light fin at a corner) and the driver's view in 0.06 % (flat walls in the wing mirror).
+- A first version left out the last cell before a corner and lost a window post at Technopark. Four cameras did not show it, all fourteen did.
+- Water on `--middle` and `--cheap` now mirrors the real sky and the town's outline. On the title it lies within 12 of 255 of the full level in each colour, where red had been up to 41 too high. The full level is unchanged.
+- `faces.gd` puts a weak light on people at night, and on nothing else. A face on the dark lawn at Sapphire went from 41 to 79 of 255 in red, the ground stayed at 6.
+- `tests/look_night.gd` first drew the story's own morning. It now sets the story's clock and gets the player off the scooter.
+- Still open: no streaks of lamps in the water without a mirror; the light on people ends at 26 m; the outline has no single houses or lamps in it.
+- Checked: `test_sandbox_host`, `test_pier`, `test_story_runtime` on the MacBook, `tools/ocp1.py check` and `engine.py` here. The volume NovinoBuild came and went during the work, so the engine was read through `NOVINO_ATUM_LOCAL` from a copy of the commit that `tools/mac.sh` usually takes there (`integrate/ocean-park`, `89b9273e`).
+
+### Place merged with the new people (2026-12-31 20:02 ICT, coordinator, Claude Opus)
+- Merged `01ece2e` (walls that the eye cannot see are no longer drawn, true water without a mirror, light on people at night) into `feat/people-and-place-second-pass`.
+- Both lanes had made people brighter at night: the cast by its own shaders, the place by a lamp for people alone. Together a white shirt looked cut out of a dark lawn, so the lamp went from 0.75 and 0.45 down to 0.5 and 0.3 (`game/place/faces.gd`). Looked at on the Sapphire lawn and the beach.
+- On the merged code `test_pier`, `test_sandbox_host`, `test_story_runtime`, the static checks and the robot through all missions pass on the MacBook.
+- No fitted Atum People library lies on the Mac mini, on My Book (six folders deep) or on the MacBook, so the private cast of OR-09 cannot be shown until one is made. A lane looks into making it, outside this repository.
