@@ -1,0 +1,524 @@
+{
+ "technique": "wc_stop_kick",
+ "what_is_measured": "The kicking ankle. load: foot leaves the floor. release: knee is up, shin starts out. extension: leg out. retract: foot starts back.",
+ "units": "seconds in the source video; joints are [forward, up] in shoulder heights, neck at the first event = [0, 1]",
+ "method": "Apple Vision 2D pose per frame, events picked by eye on the frame strip, arithmetic in reduce.py",
+ "limits": [
+  "single camera: no depth",
+  "event picking is good to about one source frame (33 to 42 ms)",
+  "scale_from torso or arm uses body proportions, not feet, and is good to about 10 percent",
+  "teaching and demonstration pace; the game's clip is faster on purpose, see docs/WING_CHUN_SPEC.md"
+ ],
+ "timed_repetitions": 5,
+ "median": {
+  "seconds": {"load": 0.2, "extension": 0.167, "retract": 0.333, "to_contact": 0.36},
+  "frames60": {"load": 12, "extension": 10, "retract": 20, "to_contact": 22},
+  "phase_at": {
+   "load": {"s": 0.0, "frame60": 0},
+   "release": {"s": 0.2, "frame60": 12},
+   "extension": {"s": 0.367, "frame60": 22},
+   "retract": {"s": 0.7, "frame60": 42}
+  },
+  "joints": {
+   "load": {
+    "other": {
+     "wrist": [0.119, 0.797],
+     "elbow": [-0.073, 0.8],
+     "shoulder": [-0.106, 0.995],
+     "hip": [0.019, 0.601],
+     "knee": [0.048, 0.325],
+     "ankle": [-0.026, 0.096]
+    },
+    "striking": {"wrist": [0.241, 0.842], "elbow": [0.195, 0.829], "shoulder": [0.103, 1.0], "hip": [0.076, 0.649], "knee": [0.197, 0.408], "ankle": [0.131, 0.124]}
+   },
+   "release": {
+    "other": {
+     "wrist": [0.141, 0.841],
+     "elbow": [0.08, 0.823],
+     "shoulder": [-0.106, 1.003],
+     "hip": [0.041, 0.653],
+     "knee": [0.016, 0.357],
+     "ankle": [-0.026, 0.102]
+    },
+    "striking": {"wrist": [0.159, 0.88], "elbow": [0.209, 0.957], "shoulder": [0.057, 1.003], "hip": [0.1, 0.665], "knee": [0.347, 0.562], "ankle": [0.2, 0.341]}
+   },
+   "extension": {
+    "other": {"wrist": [0.147, 0.919], "elbow": [0.086, 0.831], "shoulder": [-0.086, 1.01], "hip": [0.06, 0.64], "knee": [0.043, 0.36], "ankle": [0.005, 0.099]},
+    "striking": {"wrist": [0.19, 0.822], "elbow": [0.228, 0.974], "shoulder": [0.024, 1.003], "hip": [0.057, 0.627], "knee": [0.467, 0.459], "ankle": [0.609, 0.296]}
+   },
+   "retract": {
+    "other": {
+     "wrist": [0.156, 0.905],
+     "elbow": [0.104, 0.818],
+     "shoulder": [0.009, 1.013],
+     "hip": [0.076, 0.634],
+     "knee": [0.043, 0.347],
+     "ankle": [0.019, 0.096]
+    },
+    "striking": {"wrist": [0.205, 0.794], "elbow": [0.19, 0.914], "shoulder": [0.024, 1.006], "hip": [0.062, 0.627], "knee": [0.362, 0.47], "ankle": [0.595, 0.284]}
+   }
+  }
+ },
+ "spread": {
+  "seconds": {"load": [0.066, 0.467], "extension": [0.16, 0.3], "retract": [0.16, 0.634], "to_contact": [0.233, 0.767]},
+  "joints": {
+   "load": {
+    "other": {
+     "wrist": {"forward": [0.077, 0.201], "up": [0.768, 0.867], "n": 4},
+     "elbow": {"forward": [-0.147, 0.143], "up": [0.745, 0.839], "n": 5},
+     "shoulder": {"forward": [-0.119, 0.092], "up": [0.973, 1.0], "n": 5},
+     "hip": {"forward": [-0.057, 0.08], "up": [0.588, 0.65], "n": 5},
+     "knee": {"forward": [-0.003, 0.118], "up": [0.301, 0.366], "n": 5},
+     "ankle": {"forward": [-0.043, 0.046], "up": [0.006, 0.106], "n": 5}
+    },
+    "striking": {
+     "wrist": {"forward": [0.071, 0.323], "up": [0.685, 0.973], "n": 4},
+     "elbow": {"forward": [-0.106, 0.231], "up": [0.775, 0.959], "n": 5},
+     "shoulder": {"forward": [-0.092, 0.124], "up": [1.0, 1.027], "n": 5},
+     "hip": {"forward": [-0.019, 0.166], "up": [0.591, 0.653], "n": 5},
+     "knee": {"forward": [0.132, 0.364], "up": [0.339, 0.502], "n": 5},
+     "ankle": {"forward": [0.081, 0.329], "up": [0.028, 0.267], "n": 5}
+    }
+   },
+   "release": {
+    "other": {
+     "wrist": {"forward": [0.117, 0.191], "up": [0.775, 0.981], "n": 4},
+     "elbow": {"forward": [-0.034, 0.137], "up": [0.754, 0.868], "n": 4},
+     "shoulder": {"forward": [-0.147, 0.086], "up": [0.943, 1.062], "n": 5},
+     "hip": {"forward": [-0.052, 0.087], "up": [0.585, 0.678], "n": 5},
+     "knee": {"forward": [-0.01, 0.111], "up": [0.287, 0.424], "n": 5},
+     "ankle": {"forward": [-0.037, 0.049], "up": [-0.002, 0.148], "n": 5}
+    },
+    "striking": {
+     "wrist": {"forward": [0.055, 0.324], "up": [0.681, 1.095], "n": 5},
+     "elbow": {"forward": [-0.113, 0.295], "up": [0.775, 1.076], "n": 5},
+     "shoulder": {"forward": [-0.093, 0.132], "up": [0.995, 1.071], "n": 5},
+     "hip": {"forward": [-0.013, 0.18], "up": [0.652, 0.705], "n": 5},
+     "knee": {"forward": [0.194, 0.389], "up": [0.455, 0.686], "n": 5},
+     "ankle": {"forward": [0.153, 0.397], "up": [0.134, 0.481], "n": 5}
+    }
+   },
+   "extension": {
+    "other": {
+     "wrist": {"forward": [0.098, 0.175], "up": [0.768, 0.943], "n": 5},
+     "elbow": {"forward": [0.024, 0.118], "up": [0.761, 0.929], "n": 5},
+     "shoulder": {"forward": [-0.143, 0.08], "up": [0.891, 1.076], "n": 5},
+     "hip": {"forward": [-0.081, 0.076], "up": [0.522, 0.681], "n": 5},
+     "knee": {"forward": [-0.023, 0.102], "up": [0.224, 0.434], "n": 5},
+     "ankle": {"forward": [-0.029, 0.054], "up": [0.018, 0.148], "n": 5}
+    },
+    "striking": {
+     "wrist": {"forward": [0.061, 0.441], "up": [0.675, 1.081], "n": 5},
+     "elbow": {"forward": [-0.103, 0.347], "up": [0.778, 1.022], "n": 5},
+     "shoulder": {"forward": [-0.096, 0.14], "up": [0.984, 1.067], "n": 5},
+     "hip": {"forward": [-0.025, 0.241], "up": [0.605, 0.748], "n": 5},
+     "knee": {"forward": [0.121, 0.495], "up": [0.382, 0.81], "n": 5},
+     "ankle": {"forward": [0.241, 0.762], "up": [0.076, 0.824], "n": 5}
+    }
+   },
+   "retract": {
+    "other": {
+     "wrist": {"forward": [0.114, 0.258], "up": [0.759, 0.973], "n": 5},
+     "elbow": {"forward": [0.09, 0.172], "up": [0.771, 0.842], "n": 4},
+     "shoulder": {"forward": [-0.157, 0.084], "up": [0.917, 1.076], "n": 5},
+     "hip": {"forward": [-0.076, 0.106], "up": [0.542, 0.677], "n": 5},
+     "knee": {"forward": [0.023, 0.086], "up": [0.253, 0.42], "n": 5},
+     "ankle": {"forward": [-0.032, 0.054], "up": [0.015, 0.134], "n": 5}
+    },
+    "striking": {
+     "wrist": {"forward": [0.084, 0.473], "up": [0.652, 1.057], "n": 5},
+     "elbow": {"forward": [-0.093, 0.398], "up": [0.778, 1.014], "n": 5},
+     "shoulder": {"forward": [-0.102, 0.218], "up": [0.968, 1.062], "n": 5},
+     "hip": {"forward": [-0.035, 0.284], "up": [0.616, 0.748], "n": 5},
+     "knee": {"forward": [0.118, 0.524], "up": [0.369, 0.81], "n": 5},
+     "ankle": {"forward": [0.248, 0.739], "up": [0.06, 0.705], "n": 5}
+    }
+   }
+  }
+ },
+ "clips": [
+  {
+   "source": "pVftM819zf4",
+   "track": "kickwce_a",
+   "scale_from": "legs",
+   "note": "front thrust at waist height, alone; HIGHER than the game's target",
+   "striking_side": "right",
+   "timing": {"load": 0.2, "extension": 0.16, "retract": 0.16, "to_contact": 0.36},
+   "phases": [
+    {
+     "phase": "load",
+     "t": 36.16,
+     "frame60": 0,
+     "neck": [0.0, 1.0],
+     "joints": {
+      "other": {"wrist": null, "elbow": [-0.147, 0.8], "shoulder": [-0.119, 0.995], "hip": [-0.057, 0.596], "knee": [0.048, 0.325], "ankle": [0.024, 0.106]},
+      "striking": {"wrist": null, "elbow": [0.195, 0.829], "shoulder": [0.124, 1.0], "hip": [0.076, 0.591], "knee": [0.162, 0.339], "ankle": [0.081, 0.072]}
+     }
+    },
+    {
+     "phase": "release",
+     "t": 36.36,
+     "frame60": 12,
+     "neck": [-0.048, 1.067],
+     "joints": {
+      "other": {"wrist": null, "elbow": null, "shoulder": [-0.147, 1.062], "hip": [-0.052, 0.653], "knee": [-0.01, 0.424], "ankle": [0.024, 0.148]},
+      "striking": {"wrist": [0.105, 1.095], "elbow": [0.209, 0.967], "shoulder": [0.057, 1.071], "hip": [0.1, 0.705], "knee": [0.347, 0.686], "ankle": [0.2, 0.481]}
+     }
+    },
+    {
+     "phase": "extension",
+     "t": 36.52,
+     "frame60": 22,
+     "neck": [-0.062, 1.071],
+     "joints": {
+      "other": {
+       "wrist": [0.147, 0.919],
+       "elbow": [0.024, 0.929],
+       "shoulder": [-0.143, 1.076],
+       "hip": [-0.081, 0.681],
+       "knee": [0.043, 0.434],
+       "ankle": [0.005, 0.148]
+      },
+      "striking": {"wrist": [0.19, 1.081], "elbow": [0.228, 1.01], "shoulder": [0.024, 1.067], "hip": [0.057, 0.748], "knee": [0.495, 0.81], "ankle": [0.609, 0.824]}
+     }
+    },
+    {
+     "phase": "retract",
+     "t": 36.68,
+     "frame60": 31,
+     "neck": [-0.067, 1.071],
+     "joints": {
+      "other": {"wrist": [0.114, 0.905], "elbow": null, "shoulder": [-0.157, 1.076], "hip": [-0.076, 0.677], "knee": [0.043, 0.42], "ankle": [0.019, 0.134]},
+      "striking": {"wrist": [0.205, 1.057], "elbow": [0.19, 0.986], "shoulder": [0.024, 1.062], "hip": [0.062, 0.748], "knee": [0.362, 0.81], "ankle": [0.595, 0.705]}
+     }
+    }
+   ]
+  },
+  {
+   "source": "FxeXj4nkEwc",
+   "track": "kick_nate_a",
+   "scale_from": "legs",
+   "note": "jeet tek on a dummy's leg; the lift is before the clip starts, so its load is short",
+   "striking_side": "right",
+   "timing": {"load": 0.066, "extension": 0.167, "retract": 0.467, "to_contact": 0.233},
+   "phases": [
+    {
+     "phase": "load",
+     "t": 2.917,
+     "frame60": 0,
+     "neck": [0.0, 1.0],
+     "joints": {
+      "other": {
+       "wrist": [0.077, 0.777],
+       "elbow": [-0.095, 0.745],
+       "shoulder": [-0.106, 0.974],
+       "hip": [0.011, 0.588],
+       "knee": [-0.003, 0.301],
+       "ankle": [-0.043, 0.006]
+      },
+      "striking": {
+       "wrist": [0.321, 0.877],
+       "elbow": [0.221, 0.911],
+       "shoulder": [0.103, 1.026],
+       "hip": [0.166, 0.651],
+       "knee": [0.364, 0.502],
+       "ankle": [0.304, 0.267]
+      }
+     }
+    },
+    {
+     "phase": "release",
+     "t": 2.983,
+     "frame60": 4,
+     "neck": [0.011, 0.994],
+     "joints": {
+      "other": {
+       "wrist": [0.117, 0.857],
+       "elbow": [-0.034, 0.754],
+       "shoulder": [-0.106, 0.966],
+       "hip": [0.02, 0.585],
+       "knee": [-0.006, 0.287],
+       "ankle": [-0.037, -0.002]
+      },
+      "striking": {"wrist": [0.324, 0.88], "elbow": [0.295, 0.957], "shoulder": [0.132, 1.023], "hip": [0.18, 0.665], "knee": [0.389, 0.562], "ankle": [0.389, 0.341]}
+     }
+    },
+    {
+     "phase": "extension",
+     "t": 3.15,
+     "frame60": 14,
+     "neck": [0.026, 0.94],
+     "joints": {
+      "other": {
+       "wrist": [0.169, 0.94],
+       "elbow": [0.086, 0.762],
+       "shoulder": [-0.086, 0.891],
+       "hip": [0.057, 0.522],
+       "knee": [-0.023, 0.224],
+       "ankle": [0.037, 0.018]
+      },
+      "striking": {"wrist": [0.441, 0.822], "elbow": [0.347, 0.974], "shoulder": [0.14, 0.986], "hip": [0.241, 0.605], "knee": [0.493, 0.459], "ankle": [0.762, 0.296]}
+     }
+    },
+    {
+     "phase": "retract",
+     "t": 3.617,
+     "frame60": 42,
+     "neck": [0.115, 0.943],
+     "joints": {
+      "other": {
+       "wrist": [0.258, 0.948],
+       "elbow": [0.172, 0.771],
+       "shoulder": [0.009, 0.917],
+       "hip": [0.106, 0.542],
+       "knee": [0.023, 0.253],
+       "ankle": [0.037, 0.015]
+      },
+      "striking": {"wrist": [0.473, 0.794], "elbow": [0.398, 0.914], "shoulder": [0.218, 0.968], "hip": [0.284, 0.616], "knee": [0.524, 0.47], "ankle": [0.739, 0.284]}
+     }
+    }
+   ]
+  },
+  {
+   "source": "FxeXj4nkEwc",
+   "track": "kick_nate_b",
+   "scale_from": "legs",
+   "note": "jeet tek on a dummy's leg, whole kick",
+   "striking_side": "right",
+   "timing": {"load": 0.233, "extension": 0.2, "retract": 0.634, "to_contact": 0.433},
+   "phases": [
+    {
+     "phase": "load",
+     "t": 5.55,
+     "frame60": 0,
+     "neck": [0.0, 1.0],
+     "joints": {
+      "other": {
+       "wrist": [0.087, 0.867],
+       "elbow": [-0.073, 0.772],
+       "shoulder": [-0.106, 0.973],
+       "hip": [0.019, 0.601],
+       "knee": [0.024, 0.323],
+       "ankle": [0.046, 0.041]
+      },
+      "striking": {"wrist": [0.323, 0.973], "elbow": [0.231, 0.959], "shoulder": [0.109, 1.027], "hip": [0.166, 0.649], "knee": [0.31, 0.408], "ankle": [0.329, 0.139]}
+     }
+    },
+    {
+     "phase": "release",
+     "t": 5.783,
+     "frame60": 14,
+     "neck": [-0.022, 0.967],
+     "joints": {
+      "other": {
+       "wrist": [0.13, 0.981],
+       "elbow": [0.054, 0.818],
+       "shoulder": [-0.114, 0.943],
+       "hip": [0.041, 0.595],
+       "knee": [0.016, 0.307],
+       "ankle": [0.049, 0.049]
+      },
+      "striking": {"wrist": [0.269, 0.959], "elbow": [0.261, 1.076], "shoulder": [0.068, 0.995], "hip": [0.177, 0.698], "knee": [0.37, 0.636], "ankle": [0.397, 0.429]}
+     }
+    },
+    {
+     "phase": "extension",
+     "t": 5.983,
+     "frame60": 26,
+     "neck": [-0.024, 0.938],
+     "joints": {
+      "other": {"wrist": [0.098, 0.943], "elbow": [0.03, 0.761], "shoulder": [-0.136, 0.891], "hip": [0.06, 0.557], "knee": [0.005, 0.274], "ankle": [0.054, 0.049]},
+      "striking": {"wrist": [0.31, 0.897], "elbow": [0.258, 1.022], "shoulder": [0.084, 0.984], "hip": [0.223, 0.641], "knee": [0.467, 0.522], "ankle": [0.734, 0.378]}
+     }
+    },
+    {
+     "phase": "retract",
+     "t": 6.617,
+     "frame60": 64,
+     "neck": [0.033, 0.973],
+     "joints": {
+      "other": {
+       "wrist": [0.168, 0.973],
+       "elbow": [0.09, 0.802],
+       "shoulder": [-0.079, 0.938],
+       "hip": [0.076, 0.576],
+       "knee": [0.035, 0.291],
+       "ankle": [0.054, 0.041]
+      },
+      "striking": {"wrist": [0.391, 0.883], "elbow": [0.321, 1.014], "shoulder": [0.141, 1.008], "hip": [0.234, 0.666], "knee": [0.481, 0.546], "ankle": [0.72, 0.386]}
+     }
+    }
+   ]
+  },
+  {
+   "source": "gZ5XH7BKYfA",
+   "track": "kick_awca",
+   "scale_from": "legs",
+   "note": "jeet gerk at shin height, slow; LOWER than the game's target",
+   "striking_side": "right",
+   "timing": {"load": 0.467, "extension": 0.3, "retract": 0.333, "to_contact": 0.767},
+   "phases": [
+    {
+     "phase": "load",
+     "t": 113.85,
+     "frame60": 0,
+     "neck": [0.0, 1.0],
+     "joints": {
+      "other": {"wrist": [0.151, 0.768], "elbow": [0.1, 0.839], "shoulder": [0.087, 1.0], "hip": [0.077, 0.636], "knee": [0.08, 0.34], "ankle": [-0.026, 0.096]},
+      "striking": {
+       "wrist": [0.071, 0.685],
+       "elbow": [-0.106, 0.775],
+       "shoulder": [-0.09, 1.0],
+       "hip": [-0.019, 0.623],
+       "knee": [0.132, 0.363],
+       "ankle": [0.093, 0.028]
+      }
+     }
+    },
+    {
+     "phase": "release",
+     "t": 114.317,
+     "frame60": 28,
+     "neck": [-0.003, 1.006],
+     "joints": {
+      "other": {
+       "wrist": [0.151, 0.775],
+       "elbow": [0.106, 0.868],
+       "shoulder": [0.084, 1.013],
+       "hip": [0.087, 0.678],
+       "knee": [0.097, 0.385],
+       "ankle": [-0.026, 0.102]
+      },
+      "striking": {
+       "wrist": [0.055, 0.681],
+       "elbow": [-0.113, 0.775],
+       "shoulder": [-0.093, 1.003],
+       "hip": [-0.013, 0.652],
+       "knee": [0.209, 0.479],
+       "ankle": [0.161, 0.138]
+      }
+     }
+    },
+    {
+     "phase": "extension",
+     "t": 114.617,
+     "frame60": 46,
+     "neck": [-0.003, 1.006],
+     "joints": {
+      "other": {"wrist": [0.142, 0.768], "elbow": [0.093, 0.839], "shoulder": [0.08, 1.01], "hip": [0.071, 0.64], "knee": [0.084, 0.366], "ankle": [-0.023, 0.099]},
+      "striking": {
+       "wrist": [0.061, 0.675],
+       "elbow": [-0.103, 0.778],
+       "shoulder": [-0.087, 1.006],
+       "hip": [-0.01, 0.623],
+       "knee": [0.126, 0.382],
+       "ankle": [0.241, 0.076]
+      }
+     }
+    },
+    {
+     "phase": "retract",
+     "t": 114.95,
+     "frame60": 66,
+     "neck": [0.0, 1.01],
+     "joints": {
+      "other": {"wrist": [0.142, 0.759], "elbow": [0.097, 0.842], "shoulder": [0.084, 1.016], "hip": [0.08, 0.659], "knee": [0.084, 0.36], "ankle": [-0.026, 0.096]},
+      "striking": {
+       "wrist": [0.084, 0.652],
+       "elbow": [-0.093, 0.778],
+       "shoulder": [-0.084, 1.006],
+       "hip": [-0.016, 0.617],
+       "knee": [0.119, 0.382],
+       "ankle": [0.248, 0.073]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "source": "gZ5XH7BKYfA",
+   "track": "kick_awca_b",
+   "scale_from": "legs",
+   "note": "jeet gerk at shin height, brisk; starts with the knee already up",
+   "striking_side": "right",
+   "timing": {"load": 0.066, "extension": 0.167, "retract": 0.233, "to_contact": 0.233},
+   "phases": [
+    {
+     "phase": "load",
+     "t": 111.857,
+     "frame60": 0,
+     "neck": [0.0, 1.0],
+     "joints": {
+      "other": {"wrist": [0.201, 0.818], "elbow": [0.143, 0.831], "shoulder": [0.092, 0.997], "hip": [0.08, 0.65], "knee": [0.118, 0.366], "ankle": [-0.032, 0.105]},
+      "striking": {"wrist": [0.162, 0.806], "elbow": [-0.029, 0.79], "shoulder": [-0.092, 1.0], "hip": [-0.01, 0.653], "knee": [0.197, 0.459], "ankle": [0.131, 0.124]}
+     }
+    },
+    {
+     "phase": "release",
+     "t": 111.923,
+     "frame60": 4,
+     "neck": [-0.003, 1.0],
+     "joints": {
+      "other": {
+       "wrist": [0.191, 0.825],
+       "elbow": [0.137, 0.828],
+       "shoulder": [0.086, 1.003],
+       "hip": [0.08, 0.656],
+       "knee": [0.111, 0.357],
+       "ankle": [-0.032, 0.105]
+      },
+      "striking": {
+       "wrist": [0.159, 0.803],
+       "elbow": [-0.032, 0.787],
+       "shoulder": [-0.092, 1.0],
+       "hip": [-0.01, 0.653],
+       "knee": [0.194, 0.455],
+       "ankle": [0.153, 0.134]
+      }
+     }
+    },
+    {
+     "phase": "extension",
+     "t": 112.09,
+     "frame60": 14,
+     "neck": [-0.013, 1.006],
+     "joints": {
+      "other": {"wrist": [0.175, 0.818], "elbow": [0.118, 0.831], "shoulder": [0.07, 1.01], "hip": [0.076, 0.64], "knee": [0.102, 0.36], "ankle": [-0.029, 0.105]},
+      "striking": {
+       "wrist": [0.147, 0.78],
+       "elbow": [-0.048, 0.787],
+       "shoulder": [-0.096, 1.003],
+       "hip": [-0.025, 0.627],
+       "knee": [0.121, 0.382],
+       "ankle": [0.274, 0.076]
+      }
+     }
+    },
+    {
+     "phase": "retract",
+     "t": 112.323,
+     "frame60": 28,
+     "neck": [-0.019, 1.01],
+     "joints": {
+      "other": {
+       "wrist": [0.156, 0.812],
+       "elbow": [0.111, 0.834],
+       "shoulder": [0.067, 1.013],
+       "hip": [0.07, 0.634],
+       "knee": [0.086, 0.347],
+       "ankle": [-0.032, 0.105]
+      },
+      "striking": {
+       "wrist": [0.143, 0.764],
+       "elbow": [-0.054, 0.783],
+       "shoulder": [-0.102, 1.006],
+       "hip": [-0.035, 0.627],
+       "knee": [0.118, 0.369],
+       "ankle": [0.255, 0.06]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
