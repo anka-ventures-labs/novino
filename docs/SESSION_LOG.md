@@ -644,8 +644,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Still open, most noticeable first:** (1) Wet streets on `--middle` mirror neither lamps nor signs, and Hải Âu's road at night looks nearly dry. (2) People beside the houses look simpler than the houses. (3) Large house walls and painted bands are even, without dirt under sills or repairs. (4) The far trees and lawns have one green. (5) A faint speck of green lies on the pavement by the hedge at S1. (6) Fence bars break up in motion.
 - **To run by hand after a new build of the town:** `tools/lawns.py` and `tools/more_lamps.py`.
 
-### Picture pass four merged (2027-01-01 00:25 ICT, coordinator, Claude Opus)
+### Picture pass four merged (2027-01-01 00:16 ICT, coordinator, Claude Opus)
 - Merged `9256031` into `feat/people-and-place-second-pass`. Looked at twelve pairs at full size: shops are lit and have depth by day and at night, the streets at S1 and the old village alley can be read at night, cars are no longer copper-red in the morning, and the slivers of lawn are gone. Wet roads still mirror hardly any lamps. That is the next worst fault.
 - `finish.gd` was changed by two lanes: it takes the names of the shops and the finishes of ground and walls from `data/finish.json`, both.
 - Passed on the merged code on the MacBook: `test_sandbox_host -- --spar --court --finish`, `test_wheels`, `test_pier`, `test_story_runtime`; here the static checks.
 - Novino.app was installed with the studio's hair and the real uniform and started once with nobody at the MacBook: first picture after 17.4 s, no error in its log, 770 MB of memory. It was closed again.
+- The lane had timed the S1 plaza at 34 ms in place of the usual 24, before and after its work, and did not know why. The cause is the order of the test: the plaza is the first place timed, and for about two seconds the cars near the eye are made whole. Timed again in the same run, the merged code takes 24 to 28 ms there, 20 to 21 at Vincom and 21 at the pier. A player meets the same two slow seconds after the title.
