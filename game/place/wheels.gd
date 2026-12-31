@@ -460,6 +460,9 @@ func _chase(dt: float) -> void:
 		if _s.hold > 0: return
 		_s.phase = "plaza"
 	var want := minf(course.limit[int(_s.metres)], sqrt(maxf(0, (course.length - _s.metres) * 9)))
+	# Both cars corner alike, so ground lost in one bend could never be won back.
+	# Long lifts off while the player is in sight but behind, and flees again when close.
+	if _s.phase == "flee" and _s.gap > 22 and _s.gap < 110: want *= 0.78
 	_move(dt, 0.0 if _s.phase == "braking" else want)
 	if _s.phase == "braking":
 		if _s.speed > 0: return

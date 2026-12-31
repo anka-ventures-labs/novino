@@ -656,7 +656,7 @@ func _shake_lockdown() -> void:
 	stars(3, 90.0)
 	sandbox.guards.roadblock(_blocks(["ngoc_trai_lake_walk", "technopark_fountain"], [0.35, 0.7]), true)
 	_goal = spot
-	for row in says("m11/chase/nam").slice(1): sandbox.hud.bark(row)
+	barks(run, says("m11/chase/nam").slice(1), 0.0)
 	if not await near(run, spot, 26.0): return
 	sandbox.guards.roadblock([], false)
 	sandbox.heat.search.capture()

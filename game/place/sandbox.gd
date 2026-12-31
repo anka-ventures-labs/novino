@@ -117,6 +117,10 @@ func setup(place) -> void:
 	artifact.inspected.connect(story.inspect_artifact)
 	artifact.closed.connect(func(_id): _resume())
 	card.closed.connect(_card_closed)
+	var pier: Node3D = load("res://place/pier.gd").new()
+	main.add_child(pier)
+	pier.setup(main)
+	main.parts.pier = pier
 	add_child(scenes)
 	scenes.setup(self)
 	cinema = scenes.cinema

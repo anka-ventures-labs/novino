@@ -7,6 +7,7 @@
     "sets": [{"id": "evo", "car": "bikes/vinfast_evo200", "at": [-1.15, 0, 0.45], "yaw": -0.9, "paint": 1}],
     "beats": [[0, "hold", "nam", "micstand", "left"], [0.3, "act", "nam", "wave"], [5.4, "act", "player", "shrug"], [6.2, "act", "player", "talk_b"], [10.2, "act", "nam", "point"]]},
   "open_eighteen/vf8_foam_trap": {
+    "put": {"nam": [-2.0, 0, -0.1, 0.5], "chu_hung": [-5.2, 0, 1.2, 1.2]}, "go": {"chu_hung": [-3.2, 0, -0.4]},
     "sets": [{"id": "vf8", "car": "cars/vinfast_vf8", "at": [0.5, 0, -2.7], "yaw": 1.5708, "pigment": [0.02, 0.09, 0.34]}, {"id": "trap", "thing": "trap", "at": [0.3, 0, -0.35]},
       {"id": "foam", "thing": "foam", "at": [0.5, 0.62, -2.7], "yaw": 1.5708, "more": {"long": 3.6, "wide": 1.8, "tall": 0.95}, "hidden": true},
       {"id": "cone1", "thing": "cone", "at": [1.35, 1.0, -2.5], "yaw": 0.4, "hidden": true}, {"id": "cone2", "thing": "cone", "at": [-0.7, 0, -1.2], "yaw": 1.0, "hidden": true},
@@ -66,19 +67,21 @@
     "sets": [{"id": "bulb", "thing": "bulb", "at": [0.1, 2.55, 0.1]}, {"id": "mat", "thing": "mat", "at": [0, 0, -0.2]}, {"id": "bag", "thing": "bag_hung", "at": [2.7, 0, -1.7]}],
     "beats": [[0, "hold", "chi", "keys", "right"], [0, "act", "chi", "talk_a"], [7.0, "act", "chu_tam", "nod"], [12.4, "act", "player", "raise_fist"]]},
   "act4_end_broadcast/pier_standoff_a": {
-    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}],
+    "sets": [],
     "beats": [[0, "act", "khanh", "point"], [4.8, "hold", "player", "sheet", "right", {"artifact": "signed_invoice", "wide": 0.17}], [4.8, "act", "player", "hold_slip"], [9.6, "act", "khanh", "hands_up"], [14.4, "act", "player", "nod"]]},
   "act4_end_broadcast/hdmi_projector_fireworks": {
-    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}, {"id": "screen", "thing": "screen", "at": [0, 0, -12.0], "more": {"artifact": "signed_invoice"}}],
+    "sharp": true,
+    "sets": [{"id": "screen", "thing": "screen", "at": [0, 0, -13.0], "more": {"artifact": "signed_invoice", "barge": true}}],
     "beats": [[0.2, "act", "nam", "raise_fist"], [4.8, "hold", "co_lan", "sheet", "right", {"artifact": "probation_notice", "wide": 0.17}], [7.4, "act", "co_lan", "rip"], [8.6, "drop", "co_lan", "right"], [10.8, "act", "khanh", "hands_up"], [14.6, "act", "player", "point"], [14.8, "fireworks"]], "tail": 5.0},
   "act4_end_pier_clean/pier_standoff_b": {
-    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}],
+    "sets": [],
     "beats": [[0, "act", "khanh", "point"], [4.8, "act", "player", "talk_a"], [9.6, "act", "khanh", "hands_up"], [14.4, "act", "player", "nod"]]},
   "act4_end_pier_clean/pull_up_and_open_gates": {
-    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}, {"id": "rope", "thing": "rope", "at": [2.4, 0, -1.6], "yaw": -0.5}],
+    "sets": [{"id": "rope", "thing": "rope", "at": [2.4, 0, -1.6], "yaw": -0.5}],
     "beats": [[0, "act", "khanh", "sit_kerb"], [4.8, "act", "player", "pull_up"], [6.4, "act", "khanh", "stand_easy"], [10.4, "hold", "khanh", "walkie", "right"], [10.4, "act", "khanh", "phone_call"], [12.0, "hide", "rope"], [15.0, "fireworks"], [15.0, "act", "player", "handshake"], [15.0, "act", "khanh", "handshake"]], "tail": 5.0},
   "act4_end_deal/backstage_deal_and_chi": {
-    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}, {"id": "rig", "thing": "speaker", "at": [-2.0, 0, -1.4], "yaw": 0.4}, {"id": "rig2", "thing": "speaker", "at": [-2.6, 0, -1.3], "yaw": 0.4}],
+    "put": {"chi": [3.2, 0, -0.6, -2.0]}, "go": {"chi": [1.95, 0, 0.45]},
+    "sets": [{"id": "rig", "thing": "speaker", "at": [-2.0, 0, -1.4], "yaw": 0.4}, {"id": "rig2", "thing": "speaker", "at": [-2.6, 0, -1.3], "yaw": 0.4}],
     "beats": [[0, "hold", "player", "sheet", "right", {"artifact": "signed_invoice", "wide": 0.17}], [0, "act", "player", "hold_slip"], [5.4, "act", "khanh", "slump"], [7.4, "hold", "khanh", "keys", "right"], [7.4, "act", "khanh", "give"], [9.6, "drop", "khanh", "right"], [9.6, "hold", "player", "keys", "left"], [10.8, "act", "chi", "laugh"], [15.4, "act", "player", "nod"], [15.6, "fireworks"]], "tail": 5.0, "go_at": {"chi": 9.0}},
   "epilogue/graduation_polaroid": {
     "put": {"trang": [0.95, 0, 1.75, 3.6]},

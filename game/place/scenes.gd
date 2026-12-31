@@ -150,8 +150,9 @@ func _translate(scene: Dictionary, shot: Dictionary, vars: Dictionary) -> Dictio
 	var walks := []
 	for tag in shot.get("go", {}):
 		var from := Vector3(stands[tag][0], 0, stands[tag][2])
-		var to := Vector3(shot.go[tag][0], 0, shot.go[tag][2])
-		walks.append([when.call(extra.get("go_at", {}).get(tag, 0.0)), tag, _point(at, shot.go[tag]), clampf(from.distance_to(to) / 6.0, WALK, 3.2)])
+		var goes: Array = extra.get("go", {}).get(tag, shot.go[tag])
+		var to := Vector3(goes[0], 0, goes[2])
+		walks.append([when.call(extra.get("go_at", {}).get(tag, 0.0)), tag, _point(at, goes), clampf(from.distance_to(to) / 6.0, WALK, 3.2)])
 	var beats := []
 	for beat in extra.get("beats", []): beats.append([when.call(beat[0])] + beat.slice(1))
 	var known := {"extra": extra, "at": at, "beats": beats, "walks": walks, "insert": {}, "id": shot.id, "title_at": ours[-1] if extra.get("title", false) else -1.0}
@@ -412,6 +413,8 @@ func _focus() -> void:
 		lens.dof_blur_far_enabled = true
 		lens.dof_blur_amount = 0.055
 		cinema.camera.attributes = lens
+	# Fireworks and the big screen are far away and still what the shot is about.
+	lens.dof_blur_far_enabled = _fire < 0.0 and not _shots[_shot].extra.get("sharp", false)
 	var look := _vector(_shots[_shot].insert.cam.look if _done.get("hidden", false) else cinema._shot.cam.look)
 	var gap: float = cinema.camera.global_position.distance_to(look)
 	lens.dof_blur_far_distance = gap + (0.15 if _done.get("hidden", false) else 1.6 + gap * 0.5)

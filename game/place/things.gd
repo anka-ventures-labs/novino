@@ -385,7 +385,7 @@ func _screen(more: Dictionary) -> void:
 	face.name = "Face"
 	for x in [-4.9, 4.9]: solid(box(0.3, 1.2, 0.3), paint(Color("23252a"), 0.6), Vector3(x, 0.6, -0.12))
 	if more.has("artifact"):
-		var page := make("sheet", {"artifact": more.artifact, "reader": more.get("reader"), "wide": 3.7})
+		var page := make("sheet", {"artifact": more.artifact, "reader": more.get("reader"), "wide": 8.8})
 		page.name = "Page"
 		add_child(page)
 		page.position = Vector3(0, 4.05, 0.05)
@@ -394,6 +394,11 @@ func _screen(more: Dictionary) -> void:
 				var lit: StandardMaterial3D = part.material_override.duplicate()
 				lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				part.material_override = lit
+	if more.get("barge", false):
+		solid(box(13.0, 0.5, 4.5), paint(Color("2a2320"), 0.85), Vector3(0, -0.12, 0.2))
+		for x in [-5.7, 5.7]:
+			solid(box(1.0, 2.6, 0.9), paint(Color("17181b"), 0.8), Vector3(x, 1.42, 0.6))
+			for y in [0.75, 1.55, 2.3]: solid(round_(0.3, 0.3, 0.02), paint(Color("0b0b0d"), 0.6), Vector3(x, y, 1.06), Vector3(90, 0, 0))
 	lamp(Color("9db8ff"), 3.0, 14.0, Vector3(0, 3.5, 3.5))
 
 
@@ -499,7 +504,7 @@ func _foam(more: Dictionary) -> void:
 
 # --- for a moment
 
-static func burst(color: Color, count: int, speed: float, seconds: float, size: float, falls := 9.8) -> CPUParticles3D:
+static func burst(color: Color, count: int, speed: float, seconds: float, size: float, falls := 9.8, mesh: Mesh = null) -> CPUParticles3D:
 	var out := CPUParticles3D.new()
 	out.amount = count
 	out.one_shot = true
@@ -520,8 +525,44 @@ static func burst(color: Color, count: int, speed: float, seconds: float, size: 
 	grain.radial_segments = 6
 	grain.rings = 3
 	grain.material = paint(color, 0.8, 0.0, 4.0 if falls < 5.0 else 0.0)
-	out.mesh = grain
-	out.emitting = true
+	out.mesh = mesh if mesh else grain
+	_soon(out)
+	return out
+
+
+# Whatever flies off at once must first be where it belongs: it is put into the picture, then moved there, and only then let go.
+static func _soon(out: CPUParticles3D) -> void:
+	out.emitting = false
+	out.tree_entered.connect(func(): out.set_deferred("emitting", true), CONNECT_ONE_SHOT)
+
+
+## A shell that opens in the sky: streaks along their own way that slow down, sink and go out.
+static func shell(color: Color, count: int, speed: float, seconds: float) -> CPUParticles3D:
+	var streak := BoxMesh.new()
+	streak.size = Vector3(0.09, 1.5, 0.09)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.vertex_color_use_as_albedo = true
+	glow.albedo_color = Color(color.r * 5.0, color.g * 5.0, color.b * 5.0)
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.disable_fog = true
+	streak.material = glow
+	var out := burst(color, count, speed, seconds, 0.1, 2.6, streak)
+	out.explosiveness = 0.985
+	out.initial_velocity_min = speed * 0.82
+	out.damping_min = speed * 0.42
+	out.damping_max = speed * 0.5
+	out.particle_flag_align_y = true
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.08, 0.55, 1.0])
+	fade.colors = PackedColorArray([Color(1.6, 1.6, 1.6, 1), Color(1, 1, 1, 1), Color(0.8, 0.75, 0.7, 0.85), Color(0.5, 0.3, 0.2, 0.0)])
+	out.color_ramp = fade
+	var thin := Curve.new()
+	thin.add_point(Vector2(0, 1))
+	thin.add_point(Vector2(0.6, 0.7))
+	thin.add_point(Vector2(1, 0.12))
+	out.scale_amount_curve = thin
 	return out
 
 
@@ -531,13 +572,13 @@ static func fireworks(on: Node3D, t: float, before: float) -> void:
 	for i in 40:
 		var at := 0.35 + i * 0.52 + 0.17 * sin(i * 7.1)
 		if at <= before or at > t: continue
-		var one := burst(Color(TINTS[i % TINTS.size()]), 110, 17.0 + 5.0 * sin(i * 3.3), 2.1, 0.16, 2.4)
+		var one := shell(Color(TINTS[i % TINTS.size()]), 190, 21.0 + 6.0 * sin(i * 3.3), 2.6)
 		on.add_child(one)
-		one.position = Vector3(24.0 * sin(i * 2.4), 30.0 + 9.0 * cos(i * 1.7), -46.0 + 10.0 * sin(i * 0.9))
+		one.position = Vector3(44.0 * sin(i * 2.4), 29.0 + 9.0 * cos(i * 1.7), -96.0 + 14.0 * sin(i * 0.9))
 		var flash := OmniLight3D.new()
 		flash.light_color = Color(TINTS[i % TINTS.size()])
-		flash.light_energy = 5.0
-		flash.omni_range = 90.0
+		flash.light_energy = 9.0
+		flash.omni_range = 150.0
 		one.add_child(flash)
 		var fade := on.create_tween()
 		fade.tween_property(flash, "light_energy", 0.0, 0.7)

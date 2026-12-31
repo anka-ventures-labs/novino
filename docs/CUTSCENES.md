@@ -33,3 +33,13 @@ The script and the mission steps disagreed in a few places about what comes firs
 | `act4_start` | at the start of M13 | at the start of M14 | Nam already has the wristbands of M13 in his bag |
 | `act4_end_*`, first shot | with the ending | on reaching the pier, before the choice | the choice comes from what is said there |
 | `busted_*` | not named | before the card with the fine | |
+
+## Moving somebody for one shot
+
+Neon's script decides who stands where. When a person hides another from the camera, `game/data/novino/staging.json` may correct it for that one shot:
+
+- `"put": {"nam": [x, y, z, yaw]}` replaces where a person stands. Only people whom the script already places in the shot can be moved.
+- `"go": {"chu_hung": [x, y, z]}` replaces where a person walks to.
+- `"sharp": true` switches off the blur of the background, for shots in which the background carries the story, such as the invoice on the big screen.
+
+The finale is played on the round pier of `game/place/pier.gd`. Its middle is at (930.6, 118); the anchors `lagoon_pier` and `lagoon_dusk_pier` stand on its planks.
