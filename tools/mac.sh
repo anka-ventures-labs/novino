@@ -41,6 +41,7 @@ python3 tools/stage_story.py >/dev/null
 ssh $wire "$host" "mkdir -p $far/lanes/$lane/addons $far/lanes/$lane/data $far/lanes/$lane/assets $far/lanes/$lane/.godot $far/lanes/$lane/out"
 copy --exclude '*.uid' game/place game/ui game/story tests game/main.gd game/main.tscn game/project.godot "$host:$far/lanes/$lane/"
 copy --exclude '*.uid' "$engine/addons/anka_world" "$host:$far/lanes/$lane/addons/"
+copy game/assets/cast "$host:$far/lanes/$lane/assets/"
 copy game/data/ "$host:$far/lanes/$lane/data/"
 fi
 case $what in

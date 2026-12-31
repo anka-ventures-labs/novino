@@ -99,3 +99,10 @@ It is the arena's fight with a floor measured from the streets. `lead` and `lead
 
 - People: `wardrobe.gd`, `story_cast` materials, hair, faces and cloth. A figure keeps `skeleton` with Godot's humanoid bone names, facing +Z, unscaled.
 - Place: light, sky, air, exposure, water, sand, glass and wet ground. `main.gd` only in `_ready`'s light block and `lines()`.
+
+## People (`game/place/wardrobe.gd`, details in `docs/PEOPLE.md`)
+
+- `expect(ids)` reads the files of people beside the game. Call it a few seconds before a scene or a fight brings in somebody new. Without it, each new person costs about 0.1 s once.
+- `lit` is a Callable that gets every new material, so that the town's sky can light it. `sandbox.gd` sets it.
+- Roles that come in numbers lend each other heads by `nth`. A named person always keeps their own.
+- `Figure.life` blinks and moves the eyes by itself, and it opens the jaw while the actor's `talking` is true.

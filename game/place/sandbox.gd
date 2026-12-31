@@ -85,6 +85,9 @@ static func bind_keys(old) -> void:
 
 func setup(place) -> void:
 	main = place
+	# People stand in the same shade of walls as the ground they stand on, and those who are met first are read while the town opens.
+	if main.parts.has("finish"): _wardrobe.lit = main.parts.finish.finish.still.bind
+	_wardrobe.expect(["player", "nam", "linh", "bql_guard"])
 	add_child(guards)
 	guards.setup(self)
 	guards.barked.connect(_guard_bark)
