@@ -51,7 +51,7 @@ case $what in
     *) echo "base, sync, test, play or draw" >&2; exit 1 ;;
 esac
 code=0
-ssh $wire "$host" "cd $far/lanes/$lane && LIMIT=$limit KIND=$what sh -s -- $run $*" <<'FAR' || code=$?
+ssh $wire "$host" "cd $far/lanes/$lane && LIMIT=$limit KIND=$what TAG=$$ sh -s -- $run $*" <<'FAR' || code=$?
 set -eu
 for one in ../../base/data/*; do name=${one##*/}; [ -e "data/$name" ] || ln -s "../../../base/data/$name" "data/$name"; done
 for one in ../../base/assets/*; do name=${one##*/}; [ -e "assets/$name" ] || ln -s "../../../base/assets/$name" "assets/$name"; done
@@ -68,8 +68,12 @@ if [ "$KIND" = play ] || [ "$KIND" = draw ]; then
     echo $$ > "$lock/pid"
     trap 'rm -f "$lock/pid"; rmdir "$lock"' EXIT
 fi
-[ "$KIND" != draw ] || find out -type f -delete
-export OUT="$PWD/out"
+# Each run saves into its own folder, for the next one may begin before this one's pictures are fetched. Yesterday's are not kept.
+if [ "$KIND" = draw ]; then
+    mkdir -p "out/$TAG"
+    find out -type f -mtime +0 -delete
+    export OUT="$PWD/out/$TAG"
+fi
 godot="/Applications/Godot 4.7.2.app/Contents/MacOS/Godot"
 if [ "$KIND" = play ]; then "$godot" "$@"; exit; fi
 "$godot" "$@" &
@@ -84,5 +88,5 @@ done
 wait $pid || code=$?
 exit $code
 FAR
-if [ -n "$out" ]; then mkdir -p "$out"; rsync -a -e "ssh -o BatchMode=yes" "$host:$far/lanes/$lane/out/" "$out/"; fi
+if [ -n "$out" ]; then mkdir -p "$out"; rsync -a -e "ssh -o BatchMode=yes" "$host:$far/lanes/$lane/out/$$/" "$out/" && ssh $wire "$host" "rm -rf $far/lanes/$lane/out/$$"; fi
 exit $code

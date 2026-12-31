@@ -138,7 +138,7 @@ func thanks() -> String:
 	for from in ([game.parts.life.fleet.credits()] if game.parts.has("life") else []) + ([game.ride.car.sheet.get("credit", "")] if game.ride else []):
 		for line in from.split("\n", false):
 			if line not in lines: lines.append(line)
-	return "\n".join(lines + PackedStringArray([out]))
+	return "   ·   ".join(lines + PackedStringArray([out.replace("\n", "   ·   ")]))
 
 
 func tell(key: String, vars := {}) -> void: say(loc.t(key, vars))
@@ -209,6 +209,11 @@ func show_now(dt: float) -> void:
 	hint.show_rows([] if guide.visible else rows)
 	trip.reset_size()
 	gauge.reset_size()
+	# Beside the key list stand the licences of everything on wheels: a small block of its own under the list, which moves up for it.
+	var open := guide.visible
+	credit.add_theme_font_size_override("font_size", 9 if open else 12)
+	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if open else TextServer.AUTOWRAP_OFF
+	credit.custom_minimum_size.x = guide.size.x if open else 0.0
 	credit.reset_size()
 	trip.position = Vector2(16, 16)
 	gauge.position = Vector2(room.x - gauge.size.x - 16, 16)
@@ -216,6 +221,9 @@ func show_now(dt: float) -> void:
 	hint.position = Vector2((room.x - hint.size.x) * 0.5, room.y - hint.size.y - 28)
 	guide.position = (room - guide.size) * 0.5
 	credit.position = room - credit.size - Vector2(8, 6)
+	if open:
+		guide.position.y = maxf(12.0, (room.y - guide.size.y - credit.size.y - 12.0) * 0.5)
+		credit.position = guide.position + Vector2(0, guide.size.y + 12.0)
 	numbers.position = Vector2(16, 24 + trip.size.y)
 
 

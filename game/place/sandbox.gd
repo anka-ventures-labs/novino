@@ -65,6 +65,9 @@ var _fallen: CharacterBody3D
 var _body
 var _down := 0.0
 var _wardrobe := Wardrobe.new()
+var vista: Node3D
+# Whether the player has been in the town since the game was opened. Until then the title has its own view of it.
+var _been := false
 
 
 static func available() -> bool:
@@ -143,6 +146,12 @@ func setup(place) -> void:
 	main.hud.loc = loc
 	main.hud.speak()
 	menu.settings_changed.connect(func(settings): main.keep.write("settings", settings))
+	vista = load("res://place/vista.gd").new()
+	add_child(vista)
+	vista.setup(self)
+	menu.live = true
+	menu.worn.connect(vista.wear)
+	vista.wear(menu.config().hair, menu.config().outfit)
 	_initial = main.snapshot().duplicate(true)
 	layout()
 
@@ -150,6 +159,8 @@ func setup(place) -> void:
 func title(saved: bool) -> void:
 	started = saved
 	menu.set_has_save(saved)
+	menu.dim = 0.32 if _been else 0.0
+	hud.visible = false
 	menu.open()
 	_ui(true)
 
@@ -168,6 +179,8 @@ func start_new_game(config: Dictionary) -> void:
 
 func _resume() -> void:
 	if arena.state or street.state or scenes.playing(): return
+	_been = true
+	vista.leave()
 	main.camera.make_current()
 	_ui(false)
 	hud.visible = true
@@ -183,6 +196,8 @@ func _ui(open: bool) -> void:
 
 
 func _entered(_id: String) -> void:
+	vista.leave()
+	hud.visible = true
 	_practice.show()
 	_ui(true)
 	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -196,6 +211,7 @@ func _left() -> void:
 func layout() -> void:
 	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "walk")
 	# Hanoi recalculates these positions whenever the gear or viewport changes.
+	hud.visible = not main.hud.guide.visible
 	main.hud.gauge.position.y = 200
 	main.hud.dial.position.y = 280
 	if street.state: main.hud.gauge.visible = false
@@ -467,6 +483,11 @@ func _subtitles() -> void:
 
 
 func present(dt: float) -> void:
+	if menu.visible and not arena.state:
+		if menu.showing() == "custom": vista.step(dt, "custom")
+		elif not _been: vista.step(dt, "title")
+		else: vista.leave()
+		return
 	if not started or arena.state or menu.visible or card.visible or artifact.visible: return
 	if street.state:
 		main.seen_from(dt, street.camera)

@@ -24,12 +24,24 @@ const QUALITY := ["cheap", "middle", "full"]
 const FEEL := {"combat_camera": "camera", "slow_motion": "slow", "shockwave": "shock", "camera_shake": "shake"}
 const LONGEST := 12
 
+## Hair and clothes that are being tried on.
+signal worn(hair: String, outfit: String)
+
 var loc
 ## From 0 to 1, apart from the tier. The language is Loc's own.
 var settings := {"quality": "middle", "combat_camera": 1.0, "slow_motion": 1.0, "shockwave": 1.0, "camera_shake": 0.6}
 var buttons := {}
 var sliders := {}
 var backdrop := Kit.picture(Vector2.ZERO, Picture.view)
+## The host shows the town behind the menus. Without a town, as in the practice alone, the drawing is there.
+var live := false:
+	set(to):
+		live = to
+		_frame.get_parent().visible = not live
+		# The senior stands in the town on the left, so the page is on the right.
+		_panels.custom.anchor_left = 0.36 if live else 0.0
+## How far the town behind is darkened: little at the title, more over a game that waits.
+var dim := 0.0
 var game_name := Kit.label(76)
 var game_line := Kit.label(30, Kit.GOLD)
 var name_edit := LineEdit.new()
@@ -37,6 +49,8 @@ var name_count := Kit.label(15, Kit.MUTE)
 var portrait: Picture
 var portrait_name := Kit.label(22)
 var _shade := ColorRect.new()
+var _side := TextureRect.new()
+var _frame: PanelContainer
 var _panels := {}
 var _texts := []
 var _names := {}
@@ -59,6 +73,18 @@ func _init() -> void:
 	_shade.color = Color(0.02, 0.04, 0.09, 0.45)
 	add_child(Kit.full(_shade))
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Darker on the side where the words of the title are.
+	var fall := Gradient.new()
+	fall.set_color(0, Color(0.02, 0.035, 0.07, 0.72))
+	fall.set_color(1, Color(0.02, 0.035, 0.07, 0.0))
+	var side := GradientTexture2D.new()
+	side.gradient = fall
+	side.width = 256
+	side.height = 4
+	_side.texture = side
+	_side.stretch_mode = TextureRect.STRETCH_SCALE
+	add_child(Kit.full(_side))
+	_side.anchor_right = 0.55
 	_build_title()
 	_build_practice()
 	_build_custom()
@@ -98,8 +124,9 @@ func show_panel(panel: String) -> void:
 		_check_name(name_edit.text)
 	_now = panel
 	for id in _panels: _panels[id].visible = id == panel
-	backdrop.visible = _from == "title"
-	_shade.color.a = 0.12 if panel == "title" else 0.5
+	backdrop.visible = _from == "title" and not live
+	_shade.color.a = dim if live and panel in ["title", "custom"] else 0.12 if panel == "title" else 0.5
+	_side.visible = live and panel == "title"
 	_redraw()
 	if is_inside_tree(): (name_edit if panel == "custom" else buttons[{"title": "new", "practice": "sapphire4", "settings": "language_settings"}[panel]]).grab_focus()
 
@@ -232,6 +259,7 @@ func _build_custom() -> void:
 	var left := Kit.box(false, 8)
 	sides.add_child(left)
 	var frame := Kit.panel(Kit.plate(Color("7fc4dd"), 14, Vector2(0, 0)))
+	_frame = frame
 	portrait = Kit.picture(Vector2(280, 320), func(size): return Picture.portrait(size, _hair, _outfit))
 	portrait.clip_contents = true
 	frame.add_child(portrait)
@@ -334,6 +362,7 @@ func _setting_row(id: String, icon: String, what: Control) -> Control:
 func _wear(hair: String, outfit: String) -> void:
 	_hair = hair
 	_outfit = outfit
+	worn.emit(hair, outfit)
 	portrait.queue_redraw()
 	for id in Picture.HAIRS:
 		buttons["hair_" + id].set_pressed_no_signal(id == hair)

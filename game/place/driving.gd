@@ -7,6 +7,7 @@ const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const FOLDER := "res://assets/cars/"
 const SEATS := ["seat", "behind", "bonnet"]
 const Astride := preload("astride.gd")
+const Actor := preload("actor.gd")
 const HELMETS := [Color("e0b93c"), Color("2f7f86")]
 const LAMPS := ["car.lights_auto", "car.lights_on", "car.lights_off"]
 
@@ -23,6 +24,8 @@ var wrecks
 var hulls
 var rider
 var passenger
+## Nam on their feet beside the scooter, while the player has got off it on the way to school.
+var waiting: Actor
 const EVO := "res://assets/bikes/vinfast_evo200"
 const Blow := preload("res://addons/anka_world/blow.gd")
 var dash := Dash.new()
@@ -310,6 +313,7 @@ func after_motion(dt: float) -> void:
 
 
 func _pose_riders(dt: float) -> void:
+	_nam_waits(dt)
 	for person in [rider, passenger]:
 		if not person: continue
 		person.visible = ride.seated and ride.bike and (person == rider or with_nam())
@@ -321,8 +325,40 @@ func _pose_riders(dt: float) -> void:
 				"speed": ride.driver.speed(), "helmet": HELMETS[int(person == passenger)]})
 
 
-func with_nam() -> bool:
-	if not ride.seated or ride.folder != EVO or not ride.car.sheet.has("pillion") or not passenger: return false
+# Nam gets off too, and stands on the kerb side of the scooter until the player comes back to it.
+func _nam_waits(dt: float) -> void:
+	var there: bool = not ride.seated and _nam_comes() and ride.away(main.walker.body) < 60.0
+	if not there:
+		if waiting: waiting.hide()
+		return
+	if not waiting:
+		waiting = Actor.new()
+		add_child(waiting)
+		waiting.setup(main.sandbox._wardrobe.dress("nam"), main.town.footing.floor_height_at)
+		waiting.hide()
+	if not waiting.visible:
+		var pose: Transform3D = ride.car.global_transform
+		var side: float = -signf((pose.affine_inverse() * main.walker.body).x)
+		if side == 0.0: side = 1.0
+		var spot: Vector3 = pose * Vector3(0.95 * side, 0, 0.35)
+		if not main.town.footing.room(spot): spot = pose * Vector3(-0.95 * side, 0, 1.0)
+		var floor_y: float = main.town.footing.floor_height_at(spot + Vector3.UP)
+		if is_finite(floor_y): spot.y = floor_y
+		waiting.global_position = spot
+		var way: Vector3 = (main.walker.body - spot) * Vector3(1, 0, 1)
+		if way.length() > 0.1: waiting.global_basis = Basis.looking_at(way)
+		waiting.reset()
+		waiting.show()
+	var eye: Vector3 = main.walker.body + Vector3.UP * 1.6
+	waiting.look(eye if waiting.global_position.distance_to(eye) < 9.0 else null)
+	waiting.step(dt)
+
+
+func with_nam() -> bool: return ride.seated and _nam_comes()
+
+
+func _nam_comes() -> bool:
+	if ride.folder != EVO or not ride.car.sheet.has("pillion") or not passenger: return false
 	var story = main.sandbox.story
 	return story.presentation().get("id") == "open_eighteen" or story.current_step().get("id") == "ride_school"
 
