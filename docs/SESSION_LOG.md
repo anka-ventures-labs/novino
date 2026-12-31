@@ -257,3 +257,6 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 
 ### The build volume attaches itself (2026-12-31 19:55 ICT, coordinator, Claude Opus)
 - `/Volumes/NovinoBuild` was gone twice within half an hour while My Book stayed attached. No script of ours or of the machine's timers detaches it, and the system log says nothing. `tools/mac.sh` now attaches the image itself when the engine folder is missing.
+
+### Save and load status messages in English and Vietnamese (2026-12-31, Gemini Neon)
+- Added six bilingual save/load status keys (`car.nothing_saved`, `car.save_failed`, `car.save_damaged`, `car.save_partial`, `car.save_locked`, `car.save_newer`) right after `car.loaded` in `story/loc/ui_en.json` and `story/loc/ui_vi.json`, keeping each under 70 characters and stating clearly what happened and what it means. Verified with `tools/stage_story.py`, `tools/stage_story.py --check`, and `tests/check_story.py --staged`.
