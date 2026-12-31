@@ -245,6 +245,8 @@ $py tools/people/studio/fit.py $work --hair linh             # only the hair, on
 NOVINO_PRIVATE=1 sh tools/mac.sh draw $work/pictures/x tests/look_people.gd -- --ids linh,student:::1 --shots near,side,back
 ```
 
+After each successful transfer the MacBook keeps checksums in `~/novino-run/studio-cast/.receipt`. The next bake and `--clean` refuse linked, changed or unrecognised folders. If an older bake or an interrupted transfer left one, inspect it and move the folder aside before baking again.
+
 A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"grey": 0.4, "dark": 0.5}}`, which now counts for the brows and lashes alone. `mend` there takes something that the camera saw and that is no part of the face, such as a loose
 lock on the forehead, out of the picture: an outline in shares of the sheet, and either `from`, where the grain comes from, or nothing, and then the other half of the face takes its place.
 
