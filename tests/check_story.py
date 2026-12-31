@@ -9,6 +9,7 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import check_texts
 import stage_story
 
 VARIABLES = set(
@@ -650,8 +651,10 @@ def main(staged):
     anchors, cast, life = check_runtime(doc, regards, artifacts, en)
     check_activities(read("activities"), cast, anchors, life, regards, en)
     n_cutscenes, n_shots = check_cutscenes(read("cutscenes"), scenes, anchors, cast)
+    n_texts, n_excused = check_texts.check()
     print(f"OK: {len(en)} EN/VI UI keys, 17 missions, 4 acts, {n_cutscenes} cutscenes ({n_shots} shots), "
-          f"{len(artifacts)} artifacts, {len(moves)} moves, 4 regards, dialogues and barks")
+          f"{len(artifacts)} artifacts, {len(moves)} moves, 4 regards, dialogues and barks; "
+          f"{n_texts - n_excused} of {n_texts} texts are shown, {n_excused} are excused")
 
 
 if __name__ == "__main__":

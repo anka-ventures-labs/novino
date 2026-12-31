@@ -128,12 +128,12 @@ func _visit(token: int, friend: Dictionary) -> void:
 			if group:
 				groups.append(group)
 				choices.append({"text": "place." + place})
-	var pick: int = await life._ask(stage.title, choices)
+	var pick: int = await life._ask(stage.title, choices, {"over": friend.role})
 	if token != life.run or pick < 0: return
 	if pick >= 2 and groups:
 		gifts = groups[pick - 2]
 		choices = gifts.map(func(item): return {"text": "hud.prompt.gift", "vars": {"item": "item." + item, "who": friend.name}})
-		pick = await life._ask(stage.title, choices)
+		pick = await life._ask(stage.title, choices, {"over": friend.role})
 		if pick < 0: return
 		pick += 2
 	if token != life.run or pick < 0: return
@@ -163,7 +163,7 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	var place: String = friend.date_spots[pick]
 	var at: Vector3 = life._at(place)
 	meeting = {"id": id, "place": place, "at": at}
-	var arrival: int = await life.travel(at, "hud.prompt.sit_with", {"who": friend.name}, 160.0)
+	var arrival: int = await life.travel(at, "hud.prompt.sit_with", {"who": friend.name}, 160.0, INF, 0, place)
 	if token != life.run: return
 	meeting = {}
 	if arrival < 0:
@@ -181,7 +181,8 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	await _sit([response.reply, rows.bye.pick_random()], place)
 	if token != life.run: return
 	story.counters["date." + id] = story.trip.day
-	if response.good: _regard(id, 1)
+	# Civic Ed: whoever has learned to talk is liked a little sooner.
+	if response.good: _regard(id, 1 + int(story.trained("civic", "charm", 0.0)))
 
 
 func _sit(rows: Array, place: String) -> void:

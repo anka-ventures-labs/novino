@@ -212,3 +212,12 @@ Every key story beat is backed by a tangible, bilingual inspectable artifact (no
 - **Writing, Story, Cutscene Scripts, Bilingual EN/VI Strings & Artifacts:** Antigravity Gemini Neon.
 - **Visuals, Mechanics Wiring & World Building:** Claude Opus & Codex Astra (with batched single-pass cross-family checkpoint review-and-fix per the T3 Code Playbook).
 - **Foundation Reuse Rule:** Build directly on **Atum World** (`addons/anka_world`) and **Hanoi (`origin/feat/ocean-park`)**; extract any reusable systems from **Veil** (freeflow combat, `regard.gd` romance, `cinema.gd` cutscenes, visual artifact reader, `story.gd`/`missions.gd`, `watch/` heat) cleanly into Atum World per `AGENTS.md` rather than duplicating code.
+
+## Texts that must be seen
+
+`python3 tests/check_texts.py` lists every text of `story/` that no code or
+data shows. `check_story.py` runs it, and so does CI. `--all` prints what
+shows each text. A text that has no place in the game stands in `ALLOWED`
+with the reason. A new text needs code that shows it, or a reason there.
+The check reads code, it does not play: whether a text appears at the right
+moment still has to be tried.

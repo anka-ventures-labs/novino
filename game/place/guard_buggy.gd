@@ -17,9 +17,13 @@ var sure := 0.0
 var block := false
 var beacon := StandardMaterial3D.new()
 var clock := 0.0
+## When the player last drove into it, in the seconds of the sandbox.
+var rammed := -INF
+var feet
 
 
 func setup(guards, pose: Transform3D) -> void:
+	feet = guards.feet
 	net = guards.net
 	heat = guards.heat
 	global_transform = pose
@@ -32,6 +36,19 @@ func setup(guards, pose: Transform3D) -> void:
 	beacon.emission = Color("ffad08")
 	for x in [-0.84, 0.84]:
 		box(self, Vector3(x, 0.89, 0), Vector3(0.045, 0.09, 1.64), Color("dcf356"))
+	solid(true)
+
+
+## Neither feet nor wheels go through it. It lifts its own block while it drives, or it would stand in its own way.
+func solid(on: bool) -> void:
+	if on: feet.blocks[name] = {"at": global_position + Vector3.UP * 0.8, "size": Vector3(HALF.x * 2.0, 1.6, HALF.y * 2.0), "rotation": global_rotation.y}
+	else: feet.blocks.erase(name)
+
+
+## Whether a point lies in it, or within `more` metres of it.
+func holds(at: Vector3, more := 0.0) -> bool:
+	var local := to_local(at)
+	return absf(local.x) < HALF.x + more and absf(local.z) < HALF.y + more
 
 
 static func box(parent: Node3D, at: Vector3, size: Vector3, colour: Color) -> StandardMaterial3D:
@@ -171,6 +188,7 @@ func drive(dt: float, guards) -> void:
 	if not route: return
 	speed = move_toward(speed, 10.5, 4.5 * dt)
 	var left := speed * dt
+	solid(false)
 	while left > 0 and route:
 		var lane := route[0]
 		var end: float = stop if route.size() == 1 else net.length(lane)
@@ -185,6 +203,7 @@ func drive(dt: float, guards) -> void:
 		if metres >= end - 0.001:
 			route.remove_at(0)
 			metres = 0
+	solid(true)
 	if not route: speed = 0
 	car.move(dt, speed, 0)
 
