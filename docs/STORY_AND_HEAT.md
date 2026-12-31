@@ -157,3 +157,31 @@ and duplicate completion. Both pursuit implementations pass the same
 offence, cooldown, outfit, save and capture checks. These are headless
 adapter tests. Real sight rays, driving, guard steering and cinematic
 playback remain host integration work.
+
+## BQL on foot
+
+The host adds a Guards node and calls setup(self), then tick(dt) even at zero heat.
+Use sees(at) for an offence. The tick reports confirmed sight after 0.28 s
+and a gap in metres. Sandbox still owns outfit identification, the continuous
+grab clock, fines and detention. Patrols use the town's actual floor and walls.
+
+Post guards stream at 90/130 m. Brighton uses the existing brighton_gate
+anchor in addition to Heat's active posts. Call lure(landing) and check
+lured("brighton_gate"). Take nearby(at, radius) rows with take(row), then
+give_back(at, beaten) in the same order. A beaten guard rests for ten seconds.
+The sandbox registers the node in main.parts for in_the_way(), connects barked
+to the story bark reader and calls clear() on restore and capture.
+
+A report starts the search. Only confirmed sight updates it. Steering and
+sight run at 10 Hz, with interpolated actors. Three stars add Chú Hùng,
+a cone line and a third VF 3. A scripted roadblock(points, true) replaces
+the automatic line until roadblock([], false). Points can be world vectors,
+[x,z] pairs or anchor ids. Vehicle routing and steering both exclude the
+village. Its foot pursuit deadline comes from zones.json. The VF 3 body
+is kept at setup to avoid reading it again in the middle of a chase.
+
+On the MacBook, use `NOVINO_LIMIT=90 sh tools/mac.sh test tests/test_guards.gd`
+with optional `-- --only NAME` for grab, parked, sight, escape, village, lure,
+sapphire, haiau or ngoctrai. The last three time 3,600 ticks each including
+streaming. For the three stills use
+`NOVINO_LIMIT=90 sh tools/mac.sh draw out/guards tests/test_guards.gd -- --only draw`.
