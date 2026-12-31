@@ -671,3 +671,13 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Pull request #2 is merged as `83290cb`. CI was green on its exact head `de7b689`. Before the merge, `test_arena -- --only lagoon16_stick` and `chutam_bat` were repeated on the MacBook and both passed (longest tick 61.8 ms and 23.1 ms). They had each failed the timing limit once on a loaded machine.
 - `Novino.app` on the MacBook was updated from `83290cb` with the studio cast. It started and was still running after 47 s. A quit request by script did not close it, and the MacBook, at a load of 188 from several projects, refused logins for five minutes. The coordinator then ended its own copy of the game with a normal termination signal, and it closed. Quitting from the game's own menu was not tried on this version.
 - New work goes on `feat/living-town`. The ledger rows for the second pass now say live.
+
+### Sweep (2027-01-01 00:44 ICT / 2026-12-31 17:44 UTC, coordinator, Claude Opus)
+- **Done since the last sweep:** review `906d17c` (Codex Astra, SHIP) merged; pull request #2 merged to `main` as `83290cb`; app on the MacBook updated.
+- **Running, neither waits for an answer:** `novino-picture-pass-five-opus-r1` (wet streets, walls) and `novino-living-people-opus-r1` (hair and cloth that swing, talking passers-by). Both began at `2e7faee`, have uncommitted work and changed files within the last 15 minutes.
+- **Routing:** picture and people went to Claude Opus, the names to Gemini Neon, the review of the batch to Codex Astra. The next batch is built by Opus, so Astra reviews it.
+- **Quota (T3 caches, 17:40 UTC):** Codex weekly 83 % used, resets 2027-01-06 01:48 UTC. Claude weekly 66 %, resets 2027-01-02 01:00 UTC. Gemini weekly 26 %, 5 h 12 %. Antigravity's Claude and GPT pool 24 % weekly. The feed of codex-resets.com announces a reset for 2027-01-01 08:00 UTC; nothing is planned on it.
+- **Disk:** Mac mini 9.2 GB free, `/Volumes/NovinoBuild` 56 GB, My Book 1.5 TB, MacBook 5.7 GB. Nothing was deleted.
+- **Pull requests and CI:** none open; the last four runs are green. **Cost:** the project runs no paid machine. **Threads:** no finished top-level thread of ours to archive.
+- **Not started and why:** the list of small faults in `docs/BACKLOG.md`. A third lane would need the MacBook for every test, and its load was between 77 and 188 with two lanes and another project.
+- **Next:** merge both lanes on `feat/living-town`, look at the pictures at full size, test both casts, one review by Astra, one pull request, update the app. Next sweep 2027-01-01 01:44 ICT / 2026-12-31 18:44 UTC.
