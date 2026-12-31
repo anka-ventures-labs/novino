@@ -398,7 +398,7 @@ func borrow(at: Vector3) -> bool:
 		face(0.0)
 		borrowed.emit(donor)
 		if not donor.get("returned", false):
-			main.sandbox.offence("jack_scooter" if ride.bike else "jack_car", at, occupied)
+			main.sandbox.offence("jack_scooter" if ride.bike else "jack_car", at, occupied, ride.folder)
 		return true
 	return false
 
@@ -443,7 +443,7 @@ func strike(at: Vector3) -> bool:
 	wrecks.place(id, pose)
 	wrecks.hit(id, folder, Blow.of(at + Vector3.UP * 0.6 + way * nearest, way, 150, 12))
 	if story_vehicle: struck_story.emit(id)
-	main.sandbox.offence("wreck_car" if car.stalled else "smash_car", at, id is int)
+	main.sandbox.offence("wreck_car" if car.stalled else "smash_car", at, id is int, folder)
 	return true
 
 

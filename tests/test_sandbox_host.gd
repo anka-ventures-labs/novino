@@ -227,6 +227,7 @@ func vehicles() -> void:
 	donor.v = 0.2
 	game.act("ride")
 	check(ride.folder == CAR and ride.seated and donor.has("gone") and host.heat.level() == 2, "witnessed car")
+	check(host.hud._lines.any(func(row): return row.line.en.begins_with("Get out of my VF 7!")), "the owner shouts")
 	if ride.folder != CAR: return
 	var wrecks = drive.wrecks
 	check(wrecks.living and wrecks.blunt_stall_joules == 450, "living wrecks")
@@ -330,6 +331,12 @@ func challenges() -> void:
 		check(host.street.state == "fight" and host.street.host.rivals[0].role == role, "challenge " + role)
 		if not host.street.state: break
 		check(host.heat.level() == (2 if role == "adult_resident" else 0), "unseen offence " + role)
+		var kind: String = {"student": "student_react", "adult_resident": "adult_resident_react"}.get(role, "rival_taunt")
+		check(host.street._barks.size() == 1 and host._guard_lines.combat_barks[kind].any(func(row): return row.en == host.street._barks[0].en), "answer of " + role)
+		while host.hud._lines.size() < host.hud.QUEUE: host.hud.bark(host.shout("combat_barks", "rival_knockout", role))
+		host.street._bark = 0.0
+		host.street._physics_process(DT)
+		check(host.street._barks.size() == 1, "a line of the fight waits for the shouts before it")
 		host.street._end(false)
 		check(not life._set, "return passer-by")
 	game.parts.erase("life")

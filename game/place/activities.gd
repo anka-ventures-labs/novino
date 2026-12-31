@@ -261,7 +261,8 @@ func _tasks(token: int, rows: Dictionary, config: Dictionary) -> int:
 		var task: Dictionary = rows.tasks[i].text
 		sandbox.hud.say(task)
 		var at := _at(config.place, steps[i].x, steps[i].y)
-		if await travel(at, task, {}, 20.0) < 0 or token != run: return -1
+		# The words are Neon's. Only the cap of the key goes before them, as every other prompt has it.
+		if await travel(at, {"en": "[E] " + task.en, "vi": "[E] " + task.vi}, {}, 20.0) < 0 or token != run: return -1
 		sandbox.sound("stamp")
 	return 0
 
@@ -275,7 +276,7 @@ func _courier(token: int, rows: Dictionary) -> int:
 		sandbox.hud.say(parcel.text)
 		var to := _at(parcel.to)
 		var seconds: float = 30 + sandbox.position().distance_to(to) / 5.0
-		var result := await travel(to, parcel.text, {}, 160.0, seconds, i)
+		var result := await travel(to, "hud.prompt.deliver", {}, 160.0, seconds, i)
 		if token != run or result < 0: return -1
 		if result: tips += 10000
 		sandbox.sound("serve")
@@ -286,9 +287,10 @@ func _courier(token: int, rows: Dictionary) -> int:
 
 ## Waiting in the world never pauses movement. A detour is fine, but walking
 ## well past the closest approach, or away again after arrival, ends the trip.
+## Only feet arrive: a scooter on the road may pass the door and turn round.
 func travel(at: Vector3, label, vars: Dictionary, slack: float, seconds := INF, delivered := 0) -> int:
 	route = {"to": at, "best": sandbox.position().distance_to(at), "slack": slack,
-		"left": seconds, "delivered": delivered}
+		"there": false, "left": seconds, "delivered": delivered}
 	var delivery := is_finite(seconds)
 	ticket.visible = delivery
 	ticket.text = ""
@@ -307,7 +309,8 @@ func _arrive() -> void:
 func _travel(dt: float) -> void:
 	var gap: float = sandbox.position().distance_to(route.to)
 	route.best = minf(route.best, gap)
-	if gap > route.best + (14.0 if route.best < 6 else route.slack):
+	if gap < 6.0 and sandbox.main.state() == "foot": route.there = true
+	if gap > route.best + (14.0 if route.there else route.slack):
 		answered.emit(-1)
 		return
 	var label: String = sandbox.loc.t("hud.goal.distance", {"metres": roundi(gap)})

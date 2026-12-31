@@ -476,9 +476,18 @@ func _chase(dt: float) -> void:
 	if _s.phase == "flee":
 		_finish("escaped")
 		return
+	_park_star()
+
+
+## The player can reach the fountain before Long. Then Long's car is put where it was going, so that there is only one.
+func arrive() -> void:
+	if _s.get("phase", "") in ["hold", "plaza"]: _park_star()
+
+
+func _park_star() -> void:
 	main.town.footing.blocks.erase(RIVAL)
 	drive.story_road.erase(RIVAL)
-	var yaw := rival.rotation.y
+	var yaw := course.pose(course.length).basis.get_euler().y
 	rival.free()
 	rival = null
 	_s.phase = "parked"
