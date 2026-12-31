@@ -26,11 +26,12 @@ from scipy.spatial import cKDTree
 from out import normals
 
 MEAN = {
-    "m": dict(face=(145.5, 4.0), jaw=(115.6, 5.0), long=(117.3, 4.5), nose=(39.2, 2.2), tip=(16.0, 1.4), lips=(51.5, 2.8), inner=(35.4, 2.2), outer=(87.5, 3.4),
+    "m": dict(face=(145.5, 4.0), jaw=(115.6, 5.0), long=(117.3, 4.5), nose=(39.2, 2.2), tip=(16.0, 1.4), lips=(48.5, 2.8), inner=(35.4, 2.2), outer=(87.5, 3.4),
               open=(8.7, 0.8), tilt=(4.5, 1.8), root=(5.2, 1.3), brow=(6.6, 1.5), breadth=(157.2, 5.0), deep=(187.0, 5.0), cheek=(0.0, 1.0), lid=(2.2, 1.2), full=(0.0, 1.0), mouth=(0.0, 1.0), chin=(0.0, 1.0)),
-    "f": dict(face=(137.5, 3.8), jaw=(108.0, 5.0), long=(109.5, 4.5), nose=(36.1, 2.0), tip=(14.6, 1.2), lips=(48.5, 2.6), inner=(34.6, 2.0), outer=(85.0, 3.2),
+    "f": dict(face=(137.5, 3.8), jaw=(108.0, 5.0), long=(109.5, 4.5), nose=(36.1, 2.0), tip=(14.6, 1.2), lips=(44.5, 2.6), inner=(34.6, 2.0), outer=(85.0, 3.2),
               open=(8.6, 0.7), tilt=(5.0, 1.6), root=(3.2, 1.2), brow=(4.6, 1.2), breadth=(150.5, 5.0), deep=(178.0, 5.0), cheek=(0.0, 1.0), lid=(2.6, 1.2), full=(0.0, 1.0), mouth=(0.0, 1.0), chin=(0.0, 1.0)),
 }
+# The breadth of the lips is set 3 and 4 mm under the table, because on these heads the painted corner runs on past the landmark.
 # The figures stand 1.81 and 1.74 m, taller than most people of Hanoi, and must
 # not be scaled. Their heads are made a little larger than measured, or they
 # would look small on such bodies.
@@ -138,7 +139,7 @@ def shaped(at, sex, kind, uv, who):
     put("tip", dz=tip + base)
     put("base", dz=base)
     put("wing", dx=want["nose"] / 2 - m["wing"][0], dz=base * 0.5)
-    put("corner", dx=want["lips"] / 2 - m["corner"][0])
+    put("corner", dx=want["lips"] / 2 - m["corner"][0], dy=1.6 * who.get("smile", 0.6), dz=-0.3 * who.get("smile", 0.6))   # a face at rest, not a sour one
     # Fuller or thinner lips, a pointed or a broad chin.
     lips = want["mouth"]
     put("bow", dy=0.55 * lips, dz=0.55 * lips)

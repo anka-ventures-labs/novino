@@ -10,6 +10,7 @@ uniform float grey = 0.0;
 uniform vec2 iris = vec2(0.2796, 0.9150);
 uniform float ruddy = 0.35;
 uniform float stubble = 0.0;
+uniform float lips = 0.0;	// how red
 uniform float seed = 0.0;
 uniform float tone = 1.0;	// lighter or darker, for people who share a face
 uniform float sweat = 0.0;
@@ -37,6 +38,9 @@ void fragment() {
 	vec2 even = vec2(UV.x, UV.y < 0.72 ? UV.y : 0.72 + (UV.y - 0.72) * 4.1);
 	float blood = noise(even * 38.0 + seed * 1.7) * 0.6 + noise(even * 105.0 + seed) * 0.4 - 0.5;
 	c *= vec3(1.0) + vec3(0.05, -0.07, -0.08) * blood * 1.4 * skin;
+	vec2 m = vec2(abs(UV.x - 0.5) / 0.068, UV.y);
+	float mouth = smoothstep(-0.003, 0.004, m.y - mix(0.5385, 0.5600, m.x * m.x) - 0.0030 * exp(-m.x * m.x * 60.0)) * smoothstep(0.003, -0.005, m.y - mix(0.5885, 0.5610, m.x * m.x)) * smoothstep(0.98, 0.74, m.x) * (1.0 - COLOR.a) * skin;
+	c = mix(c, vec3(1.42, 0.52, 0.50) * dot(c, vec3(0.35, 0.5, 0.15)), mouth * lips);
 	float pore = 0.5;
 	if (skin > 0.001) {
 		vec4 a = texture(weave, vec3(even * 9.0, 11.0));
@@ -64,7 +68,7 @@ void fragment() {
 		c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.82, 0.76, 0.72), much * 0.36);
 		c = mix(c, mix(hair * 1.5, vec3(0.30), grey * 0.8), root * much * 0.75);
 	}
-	c = mix(c, mix(hair * 1.1, vec3(0.42, 0.41, 0.39), grey * 0.6), locks * 0.85);
+	c = mix(c, mix(hair * 0.6, vec3(0.30, 0.29, 0.28), grey * 0.5), locks * 0.92);
 	float wet = 0.0;
 	if (eye > 0.5) {
 		// Drawn, not pictured. One unit of the sheet is about 0.30 m on the ball; an iris is 11.3 mm across.
@@ -78,7 +82,7 @@ void fragment() {
 		float vein = smoothstep(0.075, 0.0, abs(noise(vec2(turn * 9.0 + 1.6 * noise(e * 90.0 + seed), mm * 0.063) + seed) - 0.5)) * smoothstep(20.0, 40.0, mm);
 		c = mix(c, vec3(0.40, 0.13, 0.09), vein * (0.12 + 0.20 * corner));
 		float streak = noise(vec2(turn * 11.0, mm * 0.10 + 3.0)) * 0.6 + noise(vec2(turn * 26.0, mm * 0.25)) * 0.4;
-		vec3 brown = mix(vec3(0.075, 0.032, 0.013), vec3(0.024, 0.010, 0.005), smoothstep(8.0, 17.0, mm)) * (0.50 + 1.0 * streak);
+		vec3 brown = mix(vec3(0.046, 0.021, 0.010), vec3(0.016, 0.0075, 0.004), smoothstep(8.0, 17.0, mm)) * (0.50 + 1.0 * streak);
 		brown *= mix(1.0, 0.25, smoothstep(14.5, 18.5, mm));
 		brown = mix(vec3(0.0015), brown, smoothstep(5.6, 6.6, mm));
 		c = mix(c, brown, smoothstep(20.6, 17.6, mm));
@@ -88,18 +92,19 @@ void fragment() {
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		NORMAL = normalize(mix(smooth_normal, normalize(smooth_normal + up * 0.9), wet));
 	}
-	ALBEDO = c;
+	ALBEDO = c * mix(0.90, 1.0, eye);
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * (UV.x - 0.5) * 1.4);
 	part = vec4(skin, locks, eye, 0.0);
-	misc = vec4(mix(COLOR.r, 1.0, eye), 0.0, 0.0, 0.0);
+	misc = vec4(mix(COLOR.r, 1.0, eye) * 0.25, 0.0, 0.0, 0.0);	// hair on the scalp lies in the shade of the rest
 	wrap = clamp(FREE_PATH * max(COLOR.g * 200.0 * (1.0 - eye), 14.0), vec3(0.0), vec3(0.55));
 	LIGHT_VERTEX = VERTEX + smooth_normal * 0.010;
-	SPECULAR = 0.418 * skin + 0.3 * locks + 0.395 * eye;
+	SPECULAR = 0.418 * skin + 0.08 * locks + 0.395 * eye;
 	ROUGHNESS = clamp(mix(0.60, 0.38, smoothstep(0.02, 0.5, r.b)) + (pore - 0.5) * 0.14 - sweat * 0.16, 0.2, 0.8) * skin + 0.5 * locks + 0.09 * eye;
+	ROUGHNESS = mix(ROUGHNESS, 0.36, mouth * 0.7);
 	vec4 bounced;
 	vec3 town = surroundings((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, bounced);
 	IRRADIANCE = bounced;
-	AO = town.x * mix(0.22, 1.0, smoothstep(0.0, 0.75, COLOR.r)) * mix(1.0, 0.5, COLOR.a);
+	AO = town.x * mix(0.22, 1.0, smoothstep(0.0, 0.75, COLOR.r)) * mix(1.0, 0.5, COLOR.a) * mix(1.0, 0.45, locks);
 	AO_LIGHT_AFFECT = 0.35;
 }

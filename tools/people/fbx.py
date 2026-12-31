@@ -97,6 +97,10 @@ class Avatar:
         for g in things.values():
             if g[0] != "Geometry" or not _kid(g, "PolygonVertexIndex"): continue
             self._mesh(g, things, up, down, ids, turn, world)
+        # Female_Adult_14 hangs 1.19 m under her own skeleton.
+        low = min(p["at"][:, 1].min() for p in self.parts.values())
+        if low < -0.1:
+            for p in self.parts.values(): p["at"][:, 1] -= low
 
     def _mesh(self, g, things, up, down, ids, turn, world):
         at = np.asarray(_kid(g, "Vertices")[1][0]).reshape(-1, 3)

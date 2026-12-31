@@ -5,10 +5,10 @@ extends RefCounted
 ##   Stock.hang(rig, "player", paint)              a mesh on it, or null if there is no such shape
 ##   Stock.paint("skin", {"picture": "face_player"})
 ##
-## A .cast file is a small header and plain numbers, deflated. tools/people/pack.py writes it and says what lies where.
+## Every file ends in .bin so that Godot neither imports it nor leaves it out of an exported game. A .cast file is a small header and plain numbers, deflated. tools/people/pack.py writes it and says what lies where.
 
 const FOLDER := "res://assets/cast/"
-const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "cloth": preload("cloth.gdshader")}
+const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "hair_far": preload("hair_far.gdshader"), "cloth": preload("cloth.gdshader")}
 const WEAVES := 13
 
 static var _facts := {}
@@ -18,7 +18,7 @@ static var _skins := {}
 static var _rigs := {}
 
 
-static func has(name: String) -> bool: return FileAccess.file_exists(FOLDER + name + ".cast")
+static func has(name: String) -> bool: return FileAccess.file_exists(FOLDER + name + ".cast.bin")
 
 
 ## What the header of a shape says: its sex, and for a head also tone, iris, grey and the middle of each eye.
@@ -28,7 +28,7 @@ static func facts(name: String) -> Dictionary:
 
 
 static func rig(sex: String) -> Skeleton3D:
-	if _rigs.is_empty(): _rigs = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "rig.json"))
+	if _rigs.is_empty(): _rigs = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "rig.json.bin"))
 	var out := Skeleton3D.new()
 	out.name = "Skeleton3D"
 	var at: Array = _rigs.at[sex]
@@ -59,7 +59,7 @@ static func mesh(name: String) -> ArrayMesh:
 	if _meshes.has(name): return _meshes[name]
 	_meshes[name] = null
 	if not has(name): return null
-	var file := FileAccess.open(FOLDER + name + ".cast", FileAccess.READ)
+	var file := FileAccess.open(FOLDER + name + ".cast.bin", FileAccess.READ)
 	if file.get_buffer(4).get_string_from_ascii() != "NVC1":
 		push_error("Not a shape of the cast: " + name)
 		return null
@@ -95,7 +95,7 @@ static func mesh(name: String) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], coarse, flags)
 	var skin := Skin.new()
-	if _rigs.is_empty(): _rigs = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "rig.json"))
+	if _rigs.is_empty(): _rigs = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "rig.json.bin"))
 	for bone: String in fact.bones: skin.add_named_bind(bone, Transform3D(Basis(), -_point(_rigs.at[fact.sex][_rigs.names.find(bone)])))
 	_skins[name] = skin
 	_meshes[name] = out
@@ -107,7 +107,7 @@ static func paint(kind: String, pictures: Dictionary) -> ShaderMaterial:
 	var out := ShaderMaterial.new()
 	out.shader = SHADERS[kind]
 	out.set_shader_parameter("dots", _chance())
-	if kind != "hair": out.set_shader_parameter("weave", _weave())
+	if not kind.begins_with("hair"): out.set_shader_parameter("weave", _weave())
 	for key: String in pictures: out.set_shader_parameter(key, picture(pictures[key]))
 	return out
 
@@ -127,7 +127,7 @@ static func forget() -> void:
 
 static func _image(name: String) -> Image:
 	var image := Image.new()
-	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(FOLDER + name + ".webp")) != OK:
+	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(FOLDER + name + ".webp.bin")) != OK:
 		push_error("No picture of the cast: " + name)
 		image = Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
 	return image

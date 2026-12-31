@@ -49,14 +49,14 @@ PEOPLE = {
     "vinuni_bro": ([("m003", 0.5), ("m017", 0.5)], (198, 156, 130), {}, dict(face=0.0, jaw=1.0, long=0.2, nose=-0.2, tip=0.5, root=0.7, brow=0.4, open=0.2, lid=0.8, full=0.5, chin=-0.6)),
     "villa_prefect": ([("m008", 0.5), ("m017", 0.5)], (203, 162, 137), {}, dict(face=-0.8, jaw=-1.0, long=0.2, nose=-0.4, tip=0.1, root=0.2, open=-0.3, lid=0.0, tilt=-0.2, full=0.3, mouth=-0.5, chin=0.3)),
     # The girls of the story, 18
-    "linh": ([("f003", 0.65), ("f011", 0.35)], (207, 166, 141), {}, dict(face=-0.4, jaw=-1.3, long=0.1, nose=-0.4, tip=0.1, root=0.4, cheek=0.5, open=0.8, outer=0.5, tilt=0.7, lid=0.7, mouth=0.6, chin=0.8, full=0.2)),
+    "linh": ([("f003", 0.65), ("f011", 0.35)], (207, 166, 141), {}, dict(face=-0.4, jaw=-1.3, long=0.1, nose=-0.9, tip=0.1, root=0.4, cheek=0.5, open=1.5, outer=0.5, tilt=0.7, lid=0.7, mouth=0.6, chin=0.8, full=0.2)),
     "my": ([("f011", 0.55), ("f022", 0.45)], (191, 147, 119), {}, dict(face=0.3, jaw=-0.6, long=-0.3, nose=0.1, tip=0.0, root=0.1, cheek=0.8, open=0.1, outer=0.5, tilt=0.2, lid=-0.5, mouth=1.1, full=0.3)),
     "chi": ([("f152", 0.6), ("f201", 0.4)], (204, 162, 136), {}, dict(face=-0.7, jaw=-0.9, long=0.7, nose=-0.5, tip=0.6, root=0.7, cheek=0.9, open=0.6, outer=0.7, tilt=1.3, lid=0.5, mouth=0.3, chin=1.0, full=-0.8)),
     "trang": ([("f013", 0.6), ("f006", 0.4)], (185, 140, 112), {}, dict(face=0.6, jaw=-0.5, long=-0.5, nose=0.2, tip=0.0, root=-0.2, cheek=1.2, open=1.0, outer=0.8, tilt=0.4, lid=1.0, lips=0.8, mouth=0.9, full=0.8)),
     "student": ([("f013", 0.45), ("f152", 0.55)], (195, 152, 125), {}, dict(face=0.5, jaw=-0.3, long=-0.7, nose=0.3, tip=-0.3, root=-0.5, cheek=0.6, open=0.4, tilt=-0.4, lid=-0.9, full=1.0, mouth=0.3)),
     # Women grown
     "co_lan": ([("f152", 0.55), ("f014", 0.45)], (194, 150, 122), {"old": 0.40, "grey": 0.1}, dict(face=0.0, jaw=0.1, long=0.7, nose=0.1, tip=0.4, root=0.6, cheek=1.0, open=-0.3, tilt=0.3, lid=0.1, old=0.40, full=-0.7, lips=0.2)),
-    "adult_resident": ([("f011", 0.5), ("f017", 0.5)], (184, 139, 111), {"old": 0.2}, dict(face=0.8, jaw=0.4, long=0.0, nose=0.5, root=-0.2, cheek=0.5, open=-0.2, tilt=-0.3, lid=-0.6, old=0.15, full=0.9)),
+    "adult_resident": ([("f011", 0.5), ("f201", 0.5)], (184, 139, 111), {"old": 0.2}, dict(face=0.8, jaw=0.4, long=0.0, nose=0.5, root=-0.2, cheek=0.5, open=-0.2, tilt=-0.3, lid=-0.6, old=0.15, full=0.9)),
 }
 WOMEN = ("linh", "my", "chi", "trang", "student", "co_lan", "adult_resident")
 BRIGHT = ("f202", "f007", "f201", "f022", "f018", "f153", "f014", "f006", "f017", "m003", "m013", "m014")
@@ -373,9 +373,8 @@ def throat(rgb, relief, mesh):
     y = np.mgrid[0:size, 0:size][0] / size
     k = (step(y, 0.665, 0.715) * mask)[..., None]
     base = np.median(rgb[int(0.63 * size):int(0.66 * size), int(0.3 * size):int(0.7 * size)], axis=(0, 1))
-    # The sheet is squeezed fourfold from top to bottom there.
     r = np.random.default_rng(5).normal(size=(size, size))
-    spots = sum(a * (lambda q: q / q.std())(gaussian_filter(r, (s / 4, s))) for s, a in ((1.0, 0.018), (4, 0.016), (22, 0.022)))
+    spots = sum(a * (lambda q: q / q.std())(gaussian_filter(r, s)) for s, a in ((1.0, 0.012), (4, 0.008), (22, 0.012)))
     plain = base * (1 + spots[..., None] * [0.8, 1.0, 1.1])
     level = np.array([0.5, 0.5, np.median(relief[int(0.6 * size):int(0.66 * size), :, 2])])
     return rgb * (1 - k) + plain * k, relief * (1 - k) + level * k
@@ -451,8 +450,8 @@ def main():
             a = resample(share[..., None], SIZE)
             nm = resample(np.concatenate([normal[..., :2] * 0.5 + 0.5, gloss[..., None]], -1), SIZE)
             c, nm = throat(c, nm, bases[sex])
-            Image.fromarray(np.clip(np.concatenate([c, a * 255], -1), 0, 255).round().astype(np.uint8), "RGBA").save(art / f"face_{name}.webp", quality=90, method=6, exact=True, alpha_quality=80)
-            Image.fromarray(np.clip(nm * 255, 0, 255).round().astype(np.uint8)).save(art / f"face_{name}_relief.webp", quality=92, method=6)
+            Image.fromarray(np.clip(np.concatenate([c, a * 255], -1), 0, 255).round().astype(np.uint8), "RGBA").save(art / f"face_{name}.webp.bin", "WEBP", quality=90, method=6, exact=True, alpha_quality=80)
+            Image.fromarray(np.clip(nm * 255, 0, 255).round().astype(np.uint8)).save(art / f"face_{name}_relief.webp.bin", "WEBP", quality=92, method=6)
         n = normals(at, mesh["index"])
         eye = mesh["kind"] == 2
         bend = curvature(at, n, mesh["index"])

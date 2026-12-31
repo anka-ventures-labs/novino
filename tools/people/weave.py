@@ -87,4 +87,4 @@ def sheets():
 
 if __name__ == "__main__":
     s = np.concatenate(sheets())
-    Image.fromarray((np.clip(s, 0, 1) * 255).round().astype(np.uint8), "RGBA").save(Path(sys.argv[1]) / "weave.webp", quality=88, method=6, exact=True, alpha_quality=88)
+    Image.fromarray((np.clip(s, 0, 1) * 255).round().astype(np.uint8), "RGBA").save(Path(sys.argv[1]) / "weave.webp.bin", "WEBP", quality=88, method=6, exact=True, alpha_quality=88)

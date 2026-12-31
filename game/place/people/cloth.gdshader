@@ -11,6 +11,7 @@ uniform vec3 top : source_color = vec3(1.0);
 uniform vec3 trim : source_color = vec3(1.0);
 uniform vec3 legs : source_color = vec3(0.1);
 uniform vec3 shoes : source_color = vec3(0.9);
+uniform vec3 tie : source_color = vec3(1.0);
 uniform vec3 shirt : source_color = vec3(0.92);	// what shows under an open jacket
 uniform vec3 leather : source_color = vec3(0.05, 0.045, 0.042);
 uniform vec3 sole : source_color = vec3(0.85);
@@ -27,7 +28,7 @@ uniform float tone = 1.0;
 uniform float stout = 0.0;	// metres of belly
 uniform float seed = 0.0;
 // By stuff, in the order of tools/people/weave.py: one over metres a tile, roughness, fuzz, strength of relief.
-const vec4 STUFFS[13] = {vec4(31.25, 0.80, 0.22, 0.75), vec4(27.8, 0.82, 0.28, 0.8), vec4(27.8, 0.80, 0.25, 0.8), vec4(27.8, 0.86, 0.30, 0.9), vec4(25.0, 0.92, 0.75, 0.9), vec4(27.8, 0.86, 0.45, 0.8), vec4(31.25, 0.52, 0.06, 0.6),
+const vec4 STUFFS[13] = {vec4(31.25, 0.80, 0.22, 0.75), vec4(27.8, 0.82, 0.28, 0.8), vec4(27.8, 0.80, 0.25, 0.8), vec4(27.8, 0.86, 0.30, 0.9), vec4(25.0, 0.92, 0.75, 0.9), vec4(27.8, 0.86, 0.45, 0.8), vec4(31.25, 0.80, 0.12, 0.9),
 	vec4(13.3, 0.62, 0.10, 0.8), vec4(16.7, 0.50, 0.0, 0.8), vec4(25.0, 0.90, 0.55, 1.0), vec4(22.2, 0.88, 0.65, 0.9), vec4(20.0, 0.55, 0.0, 0.5), vec4(33.3, 0.84, 0.25, 0.9)};
 varying flat float slot_;
 varying vec3 at;
@@ -61,12 +62,12 @@ void fragment() {
 	float light = pic.r * 2.0;
 	bool bare = slot == 3;
 	int stuff = slot == 0 ? stuff_top : slot == 1 ? stuff_legs : slot == 2 ? stuff_shoes : slot == 3 ? 11 : slot == 4 ? 1 : slot == 5 ? 0 : slot == 8 ? 9 : 8;
-	vec3 c = slot == 0 ? top : slot == 1 ? legs : slot == 2 ? shoes : slot == 3 ? skin * tone : slot == 4 ? trim : slot == 5 ? shirt : slot == 6 ? leather : slot == 7 ? sole : sock;
+	vec3 c = slot == 0 ? top : slot == 1 ? legs : slot == 2 ? shoes : slot == 3 ? skin * tone : slot == 4 ? tie : slot == 5 ? shirt : slot == 6 ? leather : slot == 7 ? sole : sock;
 	float edge = COLOR.g * 0.08;
 	if (slot == 0 || slot == 1) {
 		c = mix(c, trim, pic.g);
 		if (print == 4 && slot == 0) {	// palm leaves of the lagoon, pale on teal
-			vec2 q = vec2(at.x + sign(at.x) * max(abs(at.x) - 0.17, 0.0) * -0.3, at.y) * 8.5;
+			vec2 q = vec2(at.x + sign(at.x) * max(abs(at.x) - 0.17, 0.0) * -0.3, at.y) * 10.5;
 			if (at.z < 0.0) q.x += 0.37;
 			vec2 id = floor(q);
 			float l = 0.0;
@@ -87,7 +88,7 @@ void fragment() {
 			vec2 q = vec2(at.x * sign(at.z), at.y - 1.24);
 			float ring = inside(length((q - vec2(0.040, 0.0)) * vec2(1.35, 1.0)) - 0.050, 0.011);
 			float bar = number > 0.5 ? inside(q.x + 0.050, 0.011) * inside(q.y, 0.061) : inside(length((q + vec2(0.050, 0.0)) * vec2(1.35, 1.0)) - 0.050, 0.011);
-			c = mix(c, trim, max(ring, bar) * step(abs(at.x), 0.13));
+			c = mix(c, mix(trim, top, step(0.5, pic.g)), max(ring, bar) * step(abs(at.x), 0.13));
 		}
 	}
 	vec4 table = STUFFS[stuff];
@@ -117,9 +118,10 @@ void fragment() {
 		if (slot == 2 || slot >= 6) rough = mix(0.68, 0.36, smoothstep(0.05, 0.6, r.b));
 		if (!FRONT_FACING) c *= 0.72;
 	}
-	ALBEDO = clamp(c, vec3(0.0), vec3(0.92));
+	// Real white cloth throws back about three quarters of the light.
+	ALBEDO = clamp(c * (bare ? 0.90 : 0.82), vec3(0.0), vec3(0.80));
 	ROUGHNESS = clamp(rough + (broad - 0.5) * 0.08, 0.15, 1.0);
-	SPECULAR = bare ? 0.418 : 0.38;
+	SPECULAR = bare ? 0.418 : stuff == 6 ? 0.26 : 0.38;
 	flat_n = n0;
 	strand = vec3(0.0, 1.0, 0.0);
 	part = vec4(bare ? 1.0 : 0.0, 0.0, 0.0, bare ? 0.0 : 1.0);

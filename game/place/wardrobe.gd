@@ -50,6 +50,9 @@ const CUTS := {
 	"villa_white": {"m": "m_blazer", "f": "f_blazer", "stuffs": [10, 10, 8]},
 	"master_grey": {"m": "m_master", "f": "f_summer", "stuffs": [12, 2, 8]}}
 
+## Hair is blended up to this many metres away, and cut out beyond.
+const SOFT_HAIR := 4.5
+
 const LOOK := "
 shader_type spatial;
 render_mode cull_disabled;
@@ -156,7 +159,7 @@ class Figure extends Node3D:
 	## The public cast: whose head it is, the mesh of the clothes and that of the hair.
 	var face := ""
 	var clothes: MeshInstance3D
-	var locks: MeshInstance3D
+	var locks: Array[MeshInstance3D] = []
 
 
 func _init(library := OS.get_environment("ATUM_HUMANS")) -> void:
@@ -252,8 +255,10 @@ func _stocked(id: String, nth: int) -> Figure:
 	var cloth := Stock.paint("cloth", {})
 	var skin := Stock.paint("skin", {"picture": "face_" + face, "relief": "face_" + face + "_relief"})
 	var strands := Stock.paint("hair", {"strands": "strands"})
-	out.paints = [cloth, skin, strands]
+	var cut := Stock.paint("hair_far", {"strands": "strands"})
+	out.paints = [cloth, skin, strands, cut]
 	skin.set_shader_parameter("iris", Vector2(facts.iris[0], facts.iris[1]))
+	skin.set_shader_parameter("lips", 0.60 if facts.sex == "f" else 0.22)
 	cloth.set_shader_parameter("skin", Color8(facts.tone[0], facts.tone[1], facts.tone[2]))
 	for paint in out.paints:
 		paint.set_shader_parameter("grey", facts.grey)
@@ -277,13 +282,16 @@ func _change(who: Figure) -> void:
 		who.skeleton.move_child(who.clothes, 0)
 		who.paints[0].set_shader_parameter("picture", Stock.picture(garment))
 		who.paints[0].set_shader_parameter("relief", Stock.picture(garment + "_relief"))
+	who.paints[0].set_shader_parameter("tie", Color(cut.tie) if cut.has("tie") else colours(who.outfit).trim)
 	for i in 3: who.paints[0].set_shader_parameter(["stuff_top", "stuff_legs", "stuff_shoes"][i], cut.stuffs[i])
 	var hair := "%s_hair_%s" % [who.face, who.hair]
 	if not Stock.has(hair): hair = who.face + "_hair"
-	if not who.locks or who.locks.get_meta("hair") != hair:
-		if who.locks: who.locks.free()
-		who.locks = Stock.hang(who.skeleton, hair, who.paints[2])
-		who.locks.set_meta("hair", hair)
+	if who.locks.is_empty() or who.locks[0].get_meta("hair") != hair:
+		for old in who.locks: old.free()
+		who.locks.assign([Stock.hang(who.skeleton, hair, who.paints[2]), Stock.hang(who.skeleton, hair, who.paints[3])])
+		who.locks[0].set_meta("hair", hair)
+		who.locks[0].visibility_range_end = SOFT_HAIR
+		who.locks[1].visibility_range_begin = SOFT_HAIR
 
 
 func _public(id: String) -> Figure:
