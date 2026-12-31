@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "story"
 STAGED = ROOT / "game/story"
 FILES = {f"{name}.json" for name in (
-    "artifacts", "barks", "cutscenes", "dialogues_act1", "dialogues_acts2_to_4", "missions",
+    "activities", "artifacts", "barks", "cutscenes", "dialogues_act1", "dialogues_acts2_to_4", "missions",
     "moves", "regards", "loc/ui_en", "loc/ui_vi",
 )}
 

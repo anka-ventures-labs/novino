@@ -1,0 +1,3028 @@
+{
+  "version": 1,
+  "classes": {
+    "pe": {
+      "title": {
+        "en": "PE · Boxing & Footwork",
+        "vi": "Thể Dục · Di Chuyển & Phản Đòn"
+      },
+      "intro": [
+        {
+          "who": "coach_minh",
+          "en": "Morning, {player}! Put the phone in your pocket, knees soft, and keep your elbows tucked. Today we drill slips and clean counters.",
+          "vi": "Chào buổi sáng, {player}! Cất điện thoại đi, chùng gối nhẹ và khép chặt khuỷu tay. Hôm nay cả lớp tập né đòn và phản đòn gọn."
+        },
+        {
+          "who": "player",
+          "en": "Copy that, Coach Minh. One clean session so Cô Lan keeps my name on the graduation list.",
+          "vi": "Rõ rồi thầy Minh. Em tập nghiêm túc một tiết để cô Lan giữ tên trong danh sách tốt nghiệp ạ."
+        }
+      ],
+      "cues": {
+        "slip": {
+          "who": "coach_minh",
+          "en": "Red swing incoming — tap Dodge and step off the line!",
+          "vi": "Đòn nặng sắp tới — bấm Né để lách sang bên ngay!"
+        },
+        "counter": {
+          "who": "coach_minh",
+          "en": "Gold flash! Tap Counter right now and answer clean!",
+          "vi": "Vòng vàng lóe rồi! Bấm Phản đòn đúng nhịp trả lại luôn!"
+        },
+        "good": {
+          "who": "coach_minh",
+          "en": "Sharp! Light feet, calm eyes — that's textbook!",
+          "vi": "Gọn lắm! Chân nhẹ, mắt tỉnh — chuẩn sách giáo khoa luôn!"
+        },
+        "miss": {
+          "who": "coach_minh",
+          "en": "Too early! Breathe, watch the shoulder, and go again!",
+          "vi": "Hơi sớm rồi! Thở đều, nhìn vai người ta rồi làm lại nào!"
+        }
+      },
+      "done": [
+        {
+          "who": "coach_minh",
+          "en": "Bell's rung! Grab some water, {player}. Your balance is twice as steady as last week — I'm signing your attendance slip.",
+          "vi": "Trống hết tiết rồi! Uống ngụm nước đi {player}. Trụ chân của em vững gấp đôi tuần trước đấy — thầy ký xác nhận chuyên cần luôn."
+        },
+        {
+          "who": "player",
+          "en": "Thanks, Coach! Feels good to actually dodge something besides BQL whistles.",
+          "vi": "Em cảm ơn thầy! Cảm giác né đòn thật đúng là đã hơn né tiếng còi bảo vệ."
+        }
+      ]
+    },
+    "civic": {
+      "title": {
+        "en": "Civic Ed · Ocean Park Etiquette & Debate",
+        "vi": "Giáo Dục Công Dân · Nội Quy & Tranh Biện"
+      },
+      "intro": [
+        {
+          "who": "co_lan",
+          "en": "Take a seat, {player}. Since you already know half our security team by first name, today's Civic Ed quiz should feel very personal.",
+          "vi": "Ngồi xuống đi, {player}. Vì em đã quen mặt gần nửa tổ bảo vệ khu đô thị nên bài kiểm tra Giáo dục Công dân hôm nay chắc sẽ rất gần gũi."
+        },
+        {
+          "who": "player",
+          "en": "Fair enough, Cô Lan. Hit me with question one.",
+          "vi": "Hợp lý luôn cô Lan. Cô đọc câu hỏi đầu tiên đi ạ."
+        }
+      ],
+      "questions": [
+        {
+          "ask": {
+            "en": "A Vinhomes BQL guard blows his whistle because you rode across the S1 courtyard grass. What gets you out with zero trouble?",
+            "vi": "Chú bảo vệ BQL thổi còi vì em lỡ chạy xe điện cắt ngang bãi cỏ sảnh S1. Cách xử lý nào êm đẹp nhất?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Stop right away, step off the scooter, apologize politely, and walk it back to the asphalt.",
+                "vi": "Dừng xe ngay, xuống dắt bộ ra lại mặt đường và xin lỗi chú bảo vệ tử tế."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Correct. Chú Hùng respects manners ten times more than excuses.",
+                "vi": "Chuẩn xác. Chú Hùng trọng thái độ lịch sự gấp mười lần mấy câu chống chế."
+              }
+            },
+            {
+              "text": {
+                "en": "Rev the Evo200 and yell that electric scooters are eco-friendly lawnmowers.",
+                "vi": "Vặn ga con Evo200 rồi hét lớn xe điện chạy pin nên thân thiện với cỏ."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Creative, {player}, and also a guaranteed ticket straight to my office.",
+                "vi": "Sáng tạo đấy {player}, và cũng là tấm vé một chiều lên phòng cô luôn."
+              }
+            },
+            {
+              "text": {
+                "en": "Pretend you don't live in Sapphire and blame a tourist from Cầu Giấy.",
+                "vi": "Giả vờ mình không ở Sapphire rồi đổ thừa cho khách bên Cầu Giấy sang chơi."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "You are wearing a Vinschool blazer with your name tag pinned to the pocket.",
+                "vi": "Em đang mặc nguyên áo đồng phục Vinschool gắn bảng tên ngay ngực đấy."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "Class 12A1 collected 68 million VND for Graduation Night. By school rules, how must a class fund be managed?",
+            "vi": "Lớp 12A1 góp 68 triệu tiền quỹ cho Đêm Trưởng Thành. Theo nội quy trường, quỹ lớp phải được quản lý thế nào?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Hand it all to one senior's cousin to invest in a mystery VIP gala.",
+                "vi": "Giao trọn cho ông anh họ của một bạn trong lớp đem đi đầu tư gala bí mật."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Funny how that answer sounds oddly familiar. Incorrect — and very expensive.",
+                "vi": "Lạ ghê, đáp án này nghe quen quen. Sai nhé — và cái giá cũng hơi đắt đấy."
+              }
+            },
+            {
+              "text": {
+                "en": "Keep receipts public, vote on major expenses with the whole class, and give every student access.",
+                "vi": "Công khai đầy đủ hóa đơn, lấy ý kiến cả lớp trước khi chi lớn và đảm bảo quyền lợi cho mọi học sinh."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Spot on. Transparent receipts keep friendships — and graduation nights — intact.",
+                "vi": "Đúng rồi. Hóa đơn minh bạch thì tình bạn — lẫn đêm tốt nghiệp — mới bền được."
+              }
+            },
+            {
+              "text": {
+                "en": "Spend it secretly on gold flyers and let everyone guess where the rest went.",
+                "vi": "Âm thầm in tờ rơi ép nhũ vàng rồi để cả lớp tự đoán phần còn lại đi đâu."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Save the sarcasm for the Student Council meeting, {player}. Try transparency next time.",
+                "vi": "Để dành giọng châm biếm đó cho buổi họp Hội học sinh nhé {player}. Lần sau chọn minh bạch."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "Someone starts a wild rumor about you in the Sapphire residents' Zalo group. What is the smartest civic response?",
+            "vi": "Có người tung tin đồn thất thiệt về em trong nhóm Zalo cư dân Sapphire. Cách phản ứng văn minh nhất là gì?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Spam forty crying-laughing stickers until the admin locks the chat.",
+                "vi": "Thả liền bốn chục cái nhãn dán cười chảy nước mắt tới khi trưởng ban khóa nhóm."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Mrs. Hạnh from S2.08 would mute you in three seconds flat.",
+                "vi": "Cô Hạnh bên S2.08 sẽ khóa mõm em trong đúng ba giây."
+              }
+            },
+            {
+              "text": {
+                "en": "Bring clear facts — like a timestamped receipt or photo — and state your side calmly.",
+                "vi": "Đưa ra bằng chứng rõ ràng như hóa đơn hay ảnh có mốc giờ rồi trình bày bình tĩnh."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Exactly. One clear receipt beats an hour of shouting every single time.",
+                "vi": "Chính xác. Một tờ bằng chứng rõ ràng lúc nào cũng thắng một tiếng cãi nhau."
+              }
+            },
+            {
+              "text": {
+                "en": "Challenge the apartment building's HOA board to a basketball rematch.",
+                "vi": "Thách cả ban quản trị tòa nhà ra sân bóng rổ đấu lại một trận phân thắng bại."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Please do not drag the residents' committee onto the Sapphire court.",
+                "vi": "Cô xin em đừng lôi ban quản trị cư dân ra sân bóng rổ Sapphire."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "At 21:30 outside Hải Âu 2 shophouses, your friend wants to test a concert speaker at full blast. What does township etiquette say?",
+            "vi": "21 giờ 30 tối ngoài dãy shophouse Hải Âu 2, bạn em đòi bật thử dàn loa sân khấu hết công suất. Nội quy khu đô thị nói sao?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Keep noise down after evening quiet hours so families upstairs can rest.",
+                "vi": "Giữ âm lượng nhỏ sau khung giờ yên tĩnh buổi tối để các gia đình phía trên nghỉ ngơi."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Good answer. Tell Nam to test his guitar pedals with headphones until graduation night.",
+                "vi": "Trả lời tốt lắm. Nhắn Nam cắm tai nghe mà thử đàn cho tới đêm tốt nghiệp nhé."
+              }
+            },
+            {
+              "text": {
+                "en": "Turn it up louder so people at Vincom Mega Mall can hear the bassline too.",
+                "vi": "Vặn to thêm nữa cho khách bên Vincom Mega Mall cũng nghe ké tiếng bass."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "And five minutes later Chú Hùng arrives with a megaphone louder than Nam's amp.",
+                "vi": "Và năm phút sau chú Hùng tới với cái loa phóng thanh to hơn cả loa của Nam."
+              }
+            },
+            {
+              "text": {
+                "en": "Tell the neighbors it's a mandatory school music exam.",
+                "vi": "Bảo hàng xóm đây là bài thi môn Âm nhạc bắt buộc của trường."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "We do not hold music exams on shophouse sidewalks at half past nine.",
+                "vi": "Trường mình không tổ chức thi Âm nhạc ngoài vỉa hè shophouse lúc chín rưỡi tối đâu."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "A classmate drops their wallet near the Vinschool drop-off lane. What is the right civic habit?",
+            "vi": "Một bạn cùng trường đánh rơi ví ngay làn trả khách cổng Vinschool. Cách làm đúng đắn là gì?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Check for a student card and hand it directly to them or the school front desk.",
+                "vi": "Xem thẻ học sinh rồi trả tận tay bạn ấy hoặc gửi ngay cho bàn lễ tân trường."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Simple, honest, and zero drama. Well done.",
+                "vi": "Đơn giản, tử tế và không rắc rối. Làm tốt lắm."
+              }
+            },
+            {
+              "text": {
+                "en": "Buy peach tea for the whole row first and call it a finder's fee.",
+                "vi": "Mua trà đào mời cả tổ uống trước rồi tính là phí nhặt hộ."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "That is not a finder's fee, {player}, that is an extra week of whiteboard duty.",
+                "vi": "Đó không phải phí nhặt hộ đâu {player}, đó là thêm một tuần trực lau bảng."
+              }
+            },
+            {
+              "text": {
+                "en": "Leave it on a traffic cone and hope the wind doesn't take it.",
+                "vi": "Đặt đại lên đỉnh cái cọc tiêu giao thông rồi cầu mong gió đừng thổi bay."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "It takes ten steps to walk inside the gate. Do it properly.",
+                "vi": "Đi bộ vào cổng có mười bước chân thôi. Làm cho đàng hoàng."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "You turn 18 today — legally an adult citizen. Which mindset actually shows maturity?",
+            "vi": "Hôm nay em tròn 18 tuổi — chính thức là công dân trưởng thành. Thái độ nào mới thật sự chín chắn?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Own your choices, stand up for your friends fairly, and settle disputes without hurting anyone.",
+                "vi": "Dám làm dám chịu, bảo vệ bạn bè công bằng và giải quyết chuyện thẳng thắn không gây hại ai."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "That is the exact student I want walking across the graduation stage, {player}.",
+                "vi": "Đó đúng là người học sinh cô muốn thấy bước lên sân khấu Lễ Trưởng Thành, {player}."
+              }
+            },
+            {
+              "text": {
+                "en": "Brag about whose parents own the biggest villa in Ngọc Trai.",
+                "vi": "Đi khoe xem bố mẹ nhà ai có căn biệt thự to nhất đảo Ngọc Trai."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "A house key is not a personality. Try again.",
+                "vi": "Chìa khóa nhà không làm nên nhân cách đâu. Suy nghĩ lại nào."
+              }
+            },
+            {
+              "text": {
+                "en": "Never admit a mistake even when there's a receipt with your signature on it.",
+                "vi": "Không bao giờ nhận sai kể cả khi đã có tờ hóa đơn ký tên rõ ràng."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Sound advice for nobody. Honesty saves everyone a headache.",
+                "vi": "Lời khuyên chẳng nên nghe theo chút nào. Thẳng thắn bao giờ cũng đỡ đau đầu nhất."
+              }
+            }
+          ]
+        }
+      ],
+      "done": [
+        {
+          "who": "co_lan",
+          "en": "Good debate today, {player}. Keep that calm voice when Chú Hùng waves you down and you might actually save fifty thousand VND.",
+          "vi": "Hôm nay tranh biện khá đấy, {player}. Giữ cái giọng bình tĩnh đó lúc chú Hùng vẫy lại thì có khi tiết kiệm được năm chục nghìn thật đấy."
+        },
+        {
+          "who": "player",
+          "en": "Noted, Cô Lan. Polite tone, clear receipts, zero flowerbeds harmed.",
+          "vi": "Em ghi nhớ rồi cô Lan. Ăn nói nhỏ nhẹ, hóa đơn rõ ràng, không đụng vào bồn hoa nào."
+        }
+      ]
+    },
+    "physics": {
+      "title": {
+        "en": "Physics · Scooters, Brakes & Alley Turns",
+        "vi": "Vật Lý · Xe Điện, Quãng Phanh & Cua Ngõ Hẹp"
+      },
+      "intro": [
+        {
+          "who": "co_lan",
+          "en": "Welcome to Physics workshop, {player}. Since everybody in 12A1 rides electric scooters around Ocean Park, today's problems are straight off the boulevard.",
+          "vi": "Chào mừng vào tiết thực hành Vật lý, {player}. Vì cả lớp 12A1 ai cũng chạy xe điện quanh Ocean Park nên bài hôm nay lấy thẳng từ ngoài đường vào luôn."
+        },
+        {
+          "who": "player",
+          "en": "Finally, physics I can actually use between Sapphire and the Old Village.",
+          "vi": "Cuối cùng cũng có môn Vật lý áp dụng được ngay từ Sapphire tới ngõ làng cũ."
+        }
+      ],
+      "tasks": [
+        {
+          "ask": {
+            "en": "You double your Evo200 speed from 20 km/h to 40 km/h down Hải Âu 2. Assuming the same brakes, how much longer is your braking distance?",
+            "vi": "Em tăng tốc con Evo200 gấp đôi từ 20 km/h lên 40 km/h trên phố Hải Âu 2. Lực phanh như cũ thì quãng đường phanh dài thêm mấy lần?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Four times longer — kinetic energy grows with the square of your speed.",
+                "vi": "Gấp bốn lần — vì động năng tỉ lệ với bình phương vận tốc."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Right! Remember that before you race Tú into the Vincom roundabout.",
+                "vi": "Chính xác! Nhớ công thức đó trước khi ôm cua vòng xuyến Vincom cùng Tú nhé."
+              }
+            },
+            {
+              "text": {
+                "en": "Twice as long — double the speed, double the distance.",
+                "vi": "Gấp đôi thôi — tốc độ gấp đôi thì quãng phanh gấp đôi."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "That is how kids end up in the hedge. Speed is squared in kinetic energy!",
+                "vi": "Tính thế là dễ lao thẳng vào hàng rào cây đấy. Vận tốc phải bình phương trong công thức động năng!"
+              }
+            },
+            {
+              "text": {
+                "en": "The same distance if you lean forward dramatically.",
+                "vi": "Vẫn như cũ miễn là rạp người về trước thật ngầu."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Leaning forward does not rewrite Newton's laws, {player}.",
+                "vi": "Rạp người xuống không viết lại định luật Newton được đâu {player}."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "The Old Village lane by Chú Tám's shack is 2 metres wide with a sharp 90-degree brick corner. Why can your Evo200 clear it while a BQL buggy gets stuck?",
+            "vi": "Con ngõ làng cũ chỗ xưởng chú Tám rộng đúng 2 mét và có khúc cua gạch 90 độ. Tại sao con Evo200 lọt gọn còn xe điện BQL thì chịu chết?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "The buggy's wide track and long wheelbase give it a turning radius wider than the 2-metre alley.",
+                "vi": "Xe điện BQL có bề ngang rộng và chiều dài cơ sở lớn nên bán kính quay vòng vượt quá độ rộng 2 mét của ngõ."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Exactly. Geometry beats horsepower in a narrow Hanoi lane every time.",
+                "vi": "Đúng chuẩn. Trong ngõ nhỏ Hà Nội thì hình học luôn thắng mã lực."
+              }
+            },
+            {
+              "text": {
+                "en": "BQL buggies are allergic to the smell of alley bún chả.",
+                "vi": "Vì xe điện BQL bị dị ứng mùi khói bún chả trong ngõ."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Chú Hùng loves bún chả. It's the wheelbase and turning circle keeping him out.",
+                "vi": "Chú Hùng mê bún chả lắm đấy. Là do chiều dài cơ sở với bán kính quay vòng cản xe chú thôi."
+              }
+            },
+            {
+              "text": {
+                "en": "Scooters weigh less, so gravity turns off inside narrow alleys.",
+                "vi": "Xe máy điện nhẹ hơn nên vào ngõ hẹp thì hết trọng lực."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "If gravity turned off in Gia Lâm, we'd have bigger news than graduation.",
+                "vi": "Gia Lâm mà mất trọng lực thì báo đài đưa tin to hơn cả Lễ Trưởng Thành rồi."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "When you lean an electric scooter into a fast curve around Ngọc Trai Lake, what force actually keeps your tires from sliding straight off the road?",
+            "vi": "Khi nghiêng xe điện ôm cua nhanh quanh hồ Ngọc Trai, lực nào thực sự giữ bánh xe không trượt thẳng ra ngoài?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Static friction between the rubber tires and the asphalt supplying centripetal force.",
+                "vi": "Lực ma sát nghỉ giữa lốp cao su và mặt đường nhựa tạo ra lực hướng tâm."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Spot on! And that is why wet tiles or loose sand cut your grip in half.",
+                "vi": "Chuẩn luôn! Cũng vì thế mà gạch ướt hay cát rời sẽ làm giảm độ bám đi một nửa."
+              }
+            },
+            {
+              "text": {
+                "en": "Wind pushing sideways off the lake water.",
+                "vi": "Gió từ mặt hồ thổi ngang đẩy xe vào trong."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Never bet your front tire on a lake breeze. Static friction does the work.",
+                "vi": "Đừng bao giờ đặt cược bánh trước vào gió hồ. Lực ma sát nghỉ mới là thứ giữ xe."
+              }
+            },
+            {
+              "text": {
+                "en": "Pure willpower and honking the horn twice.",
+                "vi": "Ý chí sắt đá cộng thêm bấm còi hai tiếng thật giòn."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Sound waves have almost zero push on a 90-kilogram scooter, {player}.",
+                "vi": "Sóng âm không đẩy nổi chiếc xe nặng chín chục cân đâu {player}."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "You load heavy PA speakers into the back of a van. How does that extra mass change how you should drive to the Salt Lagoon?",
+            "vi": "Em chất nguyên dàn loa nặng lên thùng chiếc xe tải điện. Khối lượng tăng thêm khiến em phải lái ra Biển Hồ thế nào cho an toàn?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "More mass means more inertia — brake earlier and take corners smoother so the load doesn't slam around.",
+                "vi": "Khối lượng lớn thì quán tính lớn — phải phanh sớm hơn và vào cua êm hơn kẻo loa xô đập trong thùng."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Correct. Smooth braking saves both bumpers and Nam's borrowed amplifiers.",
+                "vi": "Đúng rồi. Phanh mượt vừa giữ nguyên cản xe vừa cứu dàn âm-ly đi mượn của Nam."
+              }
+            },
+            {
+              "text": {
+                "en": "Extra weight makes the van stop faster like a boat anchor.",
+                "vi": "Xe càng nặng thì càng dừng nhanh như thả mỏ neo."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Opposite! More mass means more momentum to shed before you stop.",
+                "vi": "Ngược lại nhé! Khối lượng càng lớn thì động lượng càng nhiều, cần quãng dài hơn để dừng."
+              }
+            },
+            {
+              "text": {
+                "en": "Hit every speed bump at top speed so the speakers stay airborne.",
+                "vi": "Lao hết ga qua mọi gờ giảm tốc để dàn loa bay lơ lửng đỡ bị xóc."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "What goes up comes straight back down onto the woofer cones.",
+                "vi": "Bay lên xong rồi rơi đánh rầm xuống gãy luôn màng loa đấy."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "Why does a compact, short-range punch driven from your legs and hips transfer more momentum than flailing your arm wide?",
+            "vi": "Vì sao một cú đấm cự ly ngắn dồn lực từ chân và hông lại truyền động lượng tốt hơn là vung tay vòng thật rộng?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Shorter travel reaches peak speed faster and aligns your whole body mass behind the impact.",
+                "vi": "Quãng đường ngắn đạt tốc độ đỉnh nhanh hơn và dồn được cả khối lượng cơ thể thẳng vào điểm chạm."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Impressive! Chú Tám would give you an A+ on biomechanics too.",
+                "vi": "Ấn tượng đấy! Kiểu này chú Tám cũng cho em điểm 10 môn cơ sinh học luôn."
+              }
+            },
+            {
+              "text": {
+                "en": "Wide swings lose energy because air resistance slows your sleeve down.",
+                "vi": "Vung tay rộng bị mất hết lực vì sức cản không khí kéo ống tay áo lại."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Air drag on a school shirt is tiny — the real secret is aligned mass and short impulse.",
+                "vi": "Sức cản không khí lên tay áo sơ mi nhỏ lắm — bí quyết nằm ở khối lượng thẳng trục và xung lực ngắn."
+              }
+            },
+            {
+              "text": {
+                "en": "Because fists automatically get heavier when your elbow is bent.",
+                "vi": "Vì nắm đấm tự động nặng thêm vài cân khi mình gập khuỷu tay."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Conservation of mass still applies in Ocean Park, {player}.",
+                "vi": "Định luật bảo toàn khối lượng vẫn có hiệu lực ở Ocean Park nhé {player}."
+              }
+            }
+          ]
+        }
+      ],
+      "done": [
+        {
+          "who": "co_lan",
+          "en": "Good head on your shoulders, {player}. Drive smarter out there — your bike handling and aim will thank you for it.",
+          "vi": "Đầu óc sáng dạ đấy, {player}. Ra đường lái xe tính toán hơn một chút — tay lái lẫn cú ném của em sẽ chuẩn hơn nhiều."
+        },
+        {
+          "who": "player",
+          "en": "Got it, Cô Lan. Square of speed, turning radius, and smooth brakes.",
+          "vi": "Em nhớ rồi cô Lan. Bình phương vận tốc, bán kính quay vòng và phanh cho mượt."
+        }
+      ]
+    },
+    "english_art": {
+      "title": {
+        "en": "English & Art · Café Chat & Poster Design",
+        "vi": "Tiếng Anh & Mỹ Thuật · Giao Tiếp & Thiết Kế"
+      },
+      "intro": [
+        {
+          "who": "co_lan",
+          "en": "Afternoon, {player}. Today's joint English and Art period covers hospitality phrases and clean visual design — useful for both café shifts and graduation posters.",
+          "vi": "Chào buổi chiều, {player}. Tiết ghép Tiếng Anh và Mỹ thuật hôm nay ôn câu giao tiếp dịch vụ và bố cục áp phích — rất hữu ích cho cả đi làm thêm lẫn thiết kế đêm tốt nghiệp."
+        },
+        {
+          "who": "player",
+          "en": "Higher café tips and better posters? Count me in.",
+          "vi": "Tăng tiền bo ở quán cà phê lại thêm mắt thẩm mỹ làm áp phích? Em sẵn sàng luôn."
+        }
+      ],
+      "questions": [
+        {
+          "ask": {
+            "en": "A visiting parent at My's Hải Âu café asks, 'Could I get this less sweet, please?' What is the friendliest natural reply?",
+            "vi": "Một vị khách nước ngoài ở quán cà phê Hải Âu hỏi 'Could I get this less sweet, please?'. Câu đáp nào tự nhiên và lịch sự nhất?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "'Of course! Half sugar coming right up — would you like less ice too?'",
+                "vi": "'Of course! Half sugar coming right up — would you like less ice too?' (Dạ được ngay ạ! Năm mươi đường — anh chị có muốn ít đá luôn không ạ?)"
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Warm, clear, and thoughtful. That phrasing earns tips in any café in Hanoi.",
+                "vi": "Ấm áp, rõ ràng và tinh tế. Nói câu này ở quán nào tại Hà Nội cũng dễ nhận thêm tiền bo."
+              }
+            },
+            {
+              "text": {
+                "en": "'Sugar is already in the cup, good luck!'",
+                "vi": "'Sugar is already in the cup, good luck!' (Đường lỡ đổ rồi, chúc quý khách may mắn!)"
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "My would hand you the broom and send you to sweep the patio.",
+                "vi": "Nói thế là My đưa ngay cây chổi bắt em ra quét sân đấy."
+              }
+            },
+            {
+              "text": {
+                "en": "'No sweet, only bitter, very strong!'",
+                "vi": "'No sweet, only bitter, very strong!' (Không ngọt đâu, chỉ có đắng ngắt thôi!)"
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "A little abrupt! Keep the tone welcoming and offer options.",
+                "vi": "Hơi cộc lốc nhé! Giữ giọng niềm nở và gợi ý nhẹ nhàng cho khách."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "You're designing an 'Everyone's Invited' graduation poster to hang outside Vincom Mega Mall at dusk. Which color pairing reads best from ten metres away?",
+            "vi": "Em thiết kế áp phích tốt nghiệp 'Ai Cũng Được Mời' treo trước sảnh Vincom lúc chập tối. Cặp màu nào dễ đọc nhất từ khoảng cách mười mét?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Pale yellow letters on a white background so it looks dreamy.",
+                "vi": "Chữ vàng nhạt trên nền trắng tinh cho thơ mộng."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Nobody past two steps away will see a single word. Contrast matters!",
+                "vi": "Đứng cách hai bước là không ai đọc nổi chữ nào đâu. Phải có độ tương phản!"
+              }
+            },
+            {
+              "text": {
+                "en": "Bold cream or warm gold text over deep navy with one clear headline.",
+                "vi": "Chữ màu kem hoặc vàng ấm đậm nét trên nền xanh navy sâu với một tiêu đề thật rõ."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Clean hierarchy and crisp contrast — even Nam's Canva drafts would shine with that.",
+                "vi": "Phân cấp rõ ràng, tương phản sắc nét — bản vẽ Canva của Nam áp dụng mẹo này là sáng bừng ngay."
+              }
+            },
+            {
+              "text": {
+                "en": "Six different neon fonts crammed edge to edge with zero margins.",
+                "vi": "Nhét kín sáu phông chữ dạ quang khác nhau sát mép không chừa lề."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "That gives people a headache before they even read the time of the party.",
+                "vi": "Nhìn xong hoa mắt luôn trước khi kịp đọc giờ bắt đầu bữa tiệc."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "What does the English idiom 'face the music' mean — especially on Graduation Night?",
+            "vi": "Thành ngữ tiếng Anh 'face the music' có nghĩa là gì — nhất là trong Đêm Trưởng Thành?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Stand directly in front of the subwoofer until your ears ring.",
+                "vi": "Đứng dí mặt thẳng vào thùng loa trầm tới khi ù tai."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Please protect your hearing, {player}. Look past the literal words!",
+                "vi": "Giữ lấy đôi tai nhé {player}. Nghĩa bóng chứ không phải nghĩa đen!"
+              }
+            },
+            {
+              "text": {
+                "en": "Accept the honest consequences of what you did instead of running away.",
+                "vi": "Thẳng thắn đối diện với kết quả việc mình làm thay vì trốn tránh."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Exactly right — and a lesson certain Student Council officers desperately need.",
+                "vi": "Chính xác luôn — và là bài học mà vài cán bộ lớp đang rất cần thuộc lòng."
+              }
+            },
+            {
+              "text": {
+                "en": "Memorize the lyrics to an acoustic guitar song in five minutes.",
+                "vi": "Học thuộc lời một bài hát ghi-ta mộc trong đúng năm phút."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Handy for an open mic at Hải Âu, but not what the idiom means.",
+                "vi": "Hữu ích khi lên hát ở Hải Âu thôi, chứ không phải nghĩa của thành ngữ này."
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "Trang asks for your opinion on a sunset shot of the Salt Lagoon. What makes a photo feel balanced using the Rule of Thirds?",
+            "vi": "Trang hỏi góp ý cho tấm ảnh hoàng hôn Biển Hồ. Theo quy tắc một phần ba, bố cục thế nào giúp khung hình cân đối và có chiều sâu?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "Place the horizon along the upper or lower third line and set the pier off-center.",
+                "vi": "Đặt đường chân trời dọc đường một phần ba trên hoặc dưới và đặt cầu cảng hơi lệch tâm."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Wonderful eye! Say that on your next walk by TechnoPark and Trang will be impressed.",
+                "vi": "Con mắt thẩm mỹ tốt đấy! Nhớ câu đó lúc đi dạo cạnh TechnoPark là Trang nể ngay."
+              }
+            },
+            {
+              "text": {
+                "en": "Tilt the camera forty-five degrees and put a thumb over the sun.",
+                "vi": "Nghiêng máy ảnh bốn lăm độ rồi lấy ngón tay cái che mặt trời."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Bold avant-garde choice, zero thirds involved.",
+                "vi": "Phong cách hơi táo bạo quá, chẳng còn bóng dáng quy tắc một phần ba nào."
+              }
+            },
+            {
+              "text": {
+                "en": "Zoom in so tight that only one single palm leaf fills the whole frame.",
+                "vi": "Phóng to hết cỡ sao cho chỉ còn đúng một chiếc lá dừa kín khung."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "Pretty leaf, missing the entire lagoon!",
+                "vi": "Lá đẹp đấy nhưng mất tiêu cả cái Biển Hồ rồi!"
+              }
+            }
+          ]
+        },
+        {
+          "ask": {
+            "en": "When a café guest says 'Keep the change!', what are they telling you?",
+            "vi": "Khi khách uống cà phê mỉm cười bảo 'Keep the change!', ý họ là gì?"
+          },
+          "answers": [
+            {
+              "text": {
+                "en": "They're leaving the leftover cash as a tip for your good service.",
+                "vi": "Họ gửi luôn phần tiền thừa làm tiền bo khen em phục vụ chu đáo."
+              },
+              "right": true,
+              "reply": {
+                "who": "co_lan",
+                "en": "Spot on! Smile, say 'Thank you so much!', and drop it straight into the tip jar.",
+                "vi": "Chuẩn luôn! Cười tươi cảm ơn khách rồi cho ngay vào hũ tiền bo nhé."
+              }
+            },
+            {
+              "text": {
+                "en": "They want you to switch their iced coffee for a completely different drink.",
+                "vi": "Họ muốn em đổi ly cà phê đá sang một món khác hoàn toàn."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "'Change' here means leftover money, not changing the menu.",
+                "vi": "'Change' ở đây là tiền thối lại, không phải đổi món đâu nhé."
+              }
+            },
+            {
+              "text": {
+                "en": "They're reminding you to change the café playlist right away.",
+                "vi": "Họ đang nhắc em chuyển bài nhạc đang phát trong quán."
+              },
+              "right": false,
+              "reply": {
+                "who": "co_lan",
+                "en": "No need to touch My's speaker — just thank them for the tip!",
+                "vi": "Khỏi cần đụng vào loa của My — cứ cảm ơn khách vì tiền bo là được!"
+              }
+            }
+          ]
+        }
+      ],
+      "done": [
+        {
+          "who": "co_lan",
+          "en": "Well done, {player}. Polished English and a sharp eye for color — customers and crews alike will notice.",
+          "vi": "Tốt lắm, {player}. Tiếng Anh gọn gàng lại có con mắt nhìn màu sắc — khách quán cà phê lẫn anh em đều sẽ khen."
+        },
+        {
+          "who": "player",
+          "en": "Thanks, Cô Lan! Time to go test that charm for real tips.",
+          "vi": "Em cảm ơn cô Lan! Tới lúc ra ngoài áp dụng kiếm tiền bo thật rồi."
+        }
+      ]
+    }
+  },
+  "jobs": {
+    "barista": {
+      "title": {
+        "en": "Hải Âu 2 Café Barista",
+        "vi": "Pha Chế Quán Cà Phê Hải Âu 2"
+      },
+      "intro": [
+        {
+          "who": "my",
+          "en": "Apron on, {player}! Afternoon rush is rolling in from the beach — listen close to each order and pass the right cup.",
+          "vi": "Đeo tạp dề lên nào {player}! Khách chiều từ bãi biển bắt đầu kéo vào rồi — nghe kỹ từng đơn rồi đưa đúng ly nhé."
+        },
+        {
+          "who": "player",
+          "en": "Ice scooped, cups lined up. Send them in!",
+          "vi": "Đá sẵn, ly xếp hàng ngay ngắn rồi. Mời khách vào đi!"
+        }
+      ],
+      "orders": [
+        {
+          "who": "customer",
+          "item": "peach_tea",
+          "en": "Hey! One Peach Lemongrass Tea, half sugar — I just walked all the way from Sapphire S1!",
+          "vi": "Em ơi! Cho chị một ly Trà Đào Cam Sả, ít đường nhé — vừa đi bộ từ tận Sapphire S1 sang nóng quá!"
+        },
+        {
+          "who": "customer",
+          "item": "peach_tea",
+          "en": "Got any Peach Lemongrass Tea left? Something cold and fruity to beat this Gia Lâm sun.",
+          "vi": "Quán còn Trà Đào Cam Sả không cháu? Cho cô ly mát lạnh cho đỡ nắng Gia Lâm."
+        },
+        {
+          "who": "customer",
+          "item": "peach_tea",
+          "en": "One Peach Lemongrass Tea to go, please — extra peach slices if you're feeling generous!",
+          "vi": "Cho anh một ly Trà Đào Cam Sả mang đi nhé — thêm miếng đào nếu em đang vui tính!"
+        },
+        {
+          "who": "customer",
+          "item": "iced_latte",
+          "en": "Iced Milk Latte, please! Big mock exam at Vinschool tomorrow and I need caffeine now.",
+          "vi": "Cho mình một ly Bạc Xỉu Đá nhé! Mai thi thử ở Vinschool nên cần nạp cà phê gấp."
+        },
+        {
+          "who": "customer",
+          "item": "iced_latte",
+          "en": "One Iced Milk Latte — lots of creamy milk, light coffee, just the way Hải Âu makes it.",
+          "vi": "Một Bạc Xỉu Đá nhé em — nhiều sữa béo, ít cà phê thôi, đúng vị quán Hải Âu hay pha."
+        },
+        {
+          "who": "customer",
+          "item": "iced_latte",
+          "en": "Make me an Iced Milk Latte, kid. Nothing beats sweet iced coffee on a plastic stool.",
+          "vi": "Pha chú ly Bạc Xỉu Đá cháu ơi. Ngồi ghế nhựa vỉa hè làm ngụm bạc xỉu là hết sảy."
+        },
+        {
+          "who": "customer",
+          "item": "coconut_coffee",
+          "en": "One Coconut Iced Coffee! I could smell the toasted coconut from down the block.",
+          "vi": "Cho chị một Cà Phê Cốt Dừa nhé! Đi từ đầu phố đã nghe mùi cốt dừa thơm phức rồi."
+        },
+        {
+          "who": "customer",
+          "item": "coconut_coffee",
+          "en": "Give me a Coconut Iced Coffee — extra slushy so it tastes like a beach vacation.",
+          "vi": "Cho anh một ly Cà Phê Cốt Dừa — xay đá thật mịn uống cho giống đang đi biển."
+        },
+        {
+          "who": "customer",
+          "item": "coconut_coffee",
+          "en": "Can I get a Coconut Iced Coffee? My friend at TechnoPark swears yours is the best in Ocean Park.",
+          "vi": "Mình gọi một Cà Phê Cốt Dừa nhé? Bạn làm bên TechnoPark khen quán này pha ngon nhất Ocean Park."
+        },
+        {
+          "who": "customer",
+          "item": "bubble_tea",
+          "en": "One Brown Sugar Bubble Tea, please! Extra chewy pearls — I earned a treat today.",
+          "vi": "Cho em một ly Trà Sữa Trân Châu nhé! Nhiều trân châu dai giòn nha — hôm nay tự thưởng bản thân chút."
+        },
+        {
+          "who": "customer",
+          "item": "bubble_tea",
+          "en": "Do you have Brown Sugar Bubble Tea? My little sister will not let me go home without one.",
+          "vi": "Quán có Trà Sữa Trân Châu không bạn? Không mua về là em gái ở nhà không mở cửa cho mình vào luôn."
+        },
+        {
+          "who": "customer",
+          "item": "bubble_tea",
+          "en": "One Brown Sugar Bubble Tea with extra ice — keep the cup sealed for my scooter hook!",
+          "vi": "Cho tớ một Trà Sữa Trân Châu nhiều đá — ép màng kỹ hộ tớ để treo móc xe điện nhé!"
+        }
+      ],
+      "right": [
+        {
+          "who": "customer",
+          "en": "Ooh, spot on! Ice-cold and exact — keep the change!",
+          "vi": "Ôi chuẩn vị luôn! Mát lạnh đúng ý — em giữ tiền thừa nhé!"
+        },
+        {
+          "who": "customer",
+          "en": "Fast hands! Best drink on Hải Âu 2, hands down.",
+          "vi": "Nhanh tay ghê! Ngon nhất phố Hải Âu 2 không ai bằng."
+        },
+        {
+          "who": "my",
+          "en": "Clean pour, {player}! Didn't even splash the counter.",
+          "vi": "Rót gọn gàng đấy {player}! Không văng giọt nào ra quầy luôn."
+        },
+        {
+          "who": "customer",
+          "en": "Exactly what I ordered! You're a natural behind the bar.",
+          "vi": "Đúng món mình gọi luôn! Ông đứng quầy chuyên nghiệp phết."
+        }
+      ],
+      "wrong": [
+        {
+          "who": "customer",
+          "en": "Uh, looks tasty, man, but that's definitely not what I ordered.",
+          "vi": "Ờ nhìn cũng ngon đấy bạn, nhưng nhầm món mình gọi mất rồi."
+        },
+        {
+          "who": "customer",
+          "en": "Wait — wrong cup! Check the ticket again before the ice melts!",
+          "vi": "Khoan — nhầm ly rồi em ơi! Nhìn lại đơn kẻo tan hết đá!"
+        },
+        {
+          "who": "my",
+          "en": "Oops — wrong drink, {player}. Take a breath and read the order!",
+          "vi": "Ối — nhầm món rồi {player}. Bình tĩnh nghe lại đơn khách gọi nhé!"
+        },
+        {
+          "who": "customer",
+          "en": "Close, kid, close... just a completely different drink!",
+          "vi": "Gần đúng rồi cháu ơi... chỉ khác mỗi cái món thôi!"
+        }
+      ],
+      "done": [
+        {
+          "who": "my",
+          "en": "Rush is over! Nice shift, {player} — here's your pay and your cut from the tip jar.",
+          "vi": "Hết giờ cao điểm rồi! Làm ca này ngon lành đấy {player} — tiền công với phần chia trong hũ bo của ông đây."
+        },
+        {
+          "who": "player",
+          "en": "Still zero spilled milk on the guitar case. Put me down for tomorrow too.",
+          "vi": "Vẫn giữ kỷ lục không đổ giọt sữa nào lên bao đàn ghi-ta. Mai có ca cứ gọi tôi nhé."
+        }
+      ]
+    },
+    "courier": {
+      "title": {
+        "en": "Ocean Park Scooter Courier",
+        "vi": "Giao Hàng Xe Điện Nội Khu"
+      },
+      "intro": [
+        {
+          "who": "dispatch",
+          "en": "Welcome to the S1 dispatch rack, {player}! Orders are hot, customers are hungry, and both wheels stay on the road — mostly.",
+          "vi": "Chào mừng tới điểm gom đơn sảnh S1, {player}! Hàng đang nóng, khách đang đói, nhớ giữ hai bánh chạm đất — phần lớn thời gian là được."
+        },
+        {
+          "who": "player",
+          "en": "Battery's full and the Evo's warmed up. Give me the address!",
+          "vi": "Pin đầy ắp, con Evo sẵn sàng rồi. Đọc địa chỉ luôn đi!"
+        }
+      ],
+      "parcels": [
+        {
+          "to": "sapphire_s1",
+          "text": {
+            "who": "dispatch",
+            "en": "Run four iced coffees over to Sapphire S1.02 lobby before the ice turns to soup!",
+            "vi": "Phi ngay bốn ly cà phê đá về sảnh S1.02 Sapphire trước khi đá tan hết thành nước!"
+          },
+          "thanks": {
+            "who": "adult_resident",
+            "en": "Still frosty! You're faster than the elevator at rush hour — thank you!",
+            "vi": "Vẫn lạnh buốt tay! Cháu chạy còn nhanh hơn thang máy giờ cao điểm — cảm ơn cháu nhé!"
+          }
+        },
+        {
+          "to": "vinschool_gate",
+          "text": {
+            "who": "dispatch",
+            "en": "A panicked tenth-grader forgot his gym shoes. Drop the bag at Vinschool Main Gate!",
+            "vi": "Có bé lớp 10 quên giày thể dục đang cuống cuồng. Giao túi đồ ra Cổng Vinschool ngay nhé!"
+          },
+          "thanks": {
+            "who": "student",
+            "en": "Life saver!! Coach Minh was two minutes from making me run laps in loafers!",
+            "vi": "Cứu tinh đời em!! Còn hai phút nữa là thầy Minh bắt em chạy sân bằng giày lười rồi!"
+          }
+        },
+        {
+          "to": "vinuni_arches",
+          "text": {
+            "who": "dispatch",
+            "en": "Urgent print folder heading to the VinUni Arches — don't bend the corners!",
+            "vi": "Tập tài liệu in gấp giao tới Mái Vòm VinUni — nhớ giữ phẳng đừng gập góc nhé!"
+          },
+          "thanks": {
+            "who": "student",
+            "en": "Not a single crease! If I pass this presentation, half the grade is yours!",
+            "vi": "Không một nếp nhăn! Bài thuyết trình này mà qua môn thì nửa công là của ông đấy!"
+          }
+        },
+        {
+          "to": "technopark_lobby",
+          "text": {
+            "who": "dispatch",
+            "en": "Six coconut coffees for the fourth-floor dev team at TechnoPark Lobby. Smooth throttle!",
+            "vi": "Sáu ly cà phê cốt dừa cho đội kỹ sư tầng bốn ở Sảnh TechnoPark. Giữ tay ga cho êm nhé!"
+          },
+          "thanks": {
+            "who": "customer",
+            "en": "Zero spills and still slushy! The whole office thanks you, kid!",
+            "vi": "Không tràn giọt nào mà đá vẫn mịn! Cả văn phòng cảm ơn em nhiều!"
+          }
+        },
+        {
+          "to": "saobien_shop",
+          "text": {
+            "who": "dispatch",
+            "en": "Fresh tube of glossy poster paper going straight to the Sao Biển Print Shop!",
+            "vi": "Cuộn giấy in ảnh bóng mới về, chạy thẳng sang Tiệm In Sao Biển giao giúp nhé!"
+          },
+          "thanks": {
+            "who": "customer",
+            "en": "Right on time! Tell the dispatch desk you've got the smoothest wheels in Gia Lâm.",
+            "vi": "Đúng giờ quá! Nhắn bên điều phối là tay lái em mượt nhất Gia Lâm luôn."
+          }
+        },
+        {
+          "to": "ngoc_trai_villa",
+          "text": {
+            "who": "dispatch",
+            "en": "Hot Old Village bún chả headed to Ngọc Trai Villas — keep the broth lid tight!",
+            "vi": "Suất bún chả nóng hổi từ ngõ làng cũ giao sang Biệt Thự Ngọc Trai — giữ chặt nắp nước chấm nhé!"
+          },
+          "thanks": {
+            "who": "adult_resident",
+            "en": "Still piping hot and smells amazing! Here's a little extra for the quick ride.",
+            "vi": "Vẫn nóng hổi thơm lừng! Cô gửi thêm chút tiền nước cảm ơn cháu chạy nhanh nhé."
+          }
+        },
+        {
+          "to": "lagoon_beach",
+          "text": {
+            "who": "dispatch",
+            "en": "Three cold peach teas for the boardwalk crew at Crystal Salt Lagoon Beach!",
+            "vi": "Ba ly trà đào lạnh cho nhóm khách ngoài Bãi Cát Biển Hồ Nước Mặn!"
+          },
+          "thanks": {
+            "who": "guest",
+            "en": "Cold peach tea by the white sand — you just made our whole afternoon!",
+            "vi": "Trà đào mát lạnh ngay bên bãi cát trắng — đúng thứ tụi mình cần cả buổi chiều!"
+          }
+        },
+        {
+          "to": "vincom_plaza",
+          "text": {
+            "who": "dispatch",
+            "en": "Last rush ticket: brown sugar bubble tea drop-off right outside Vincom Mega Mall Plaza!",
+            "vi": "Đơn gấp cuối cùng: giao trà sữa trân châu ngay trước Sảnh Vincom Mega Mall!"
+          },
+          "thanks": {
+            "who": "customer",
+            "en": "Pearls still chewy, tea still cold! Five stars on the app, bro!",
+            "vi": "Trân châu vẫn mềm, trà vẫn lạnh! Tặng ngay năm sao trên ứng dụng luôn bạn ơi!"
+          }
+        }
+      ],
+      "late": [
+        {
+          "who": "customer",
+          "en": "Whoa, took the scenic route, huh? Lukewarm now, so no bonus tip this time.",
+          "vi": "Chà, đi đường vòng ngắm cảnh hả em? Hơi nguội mất rồi nên lần này không có tiền bo nhé."
+        },
+        {
+          "who": "dispatch",
+          "en": "Clock ran out on that ticket, {player}. Shake it off and take the straight line on the next one!",
+          "vi": "Hết giờ giao đơn đó rồi {player}. Đừng nản, chuyến sau đi đường thẳng cho nhanh hơn nhé!"
+        }
+      ],
+      "done": [
+        {
+          "who": "dispatch",
+          "en": "Route cleared! Solid riding, {player} — your courier pay is ready at the rack.",
+          "vi": "Trả hết đơn rồi! Chạy quá cứng tay đấy {player} — tiền công giao hàng sẵn sàng rồi nhé."
+        },
+        {
+          "who": "player",
+          "en": "Every corner of Ocean Park memorized — and zero angry residents.",
+          "vi": "Thuộc lòng từng ngóc ngách Ocean Park rồi — lại còn không làm phiền cư dân nào."
+        }
+      ]
+    },
+    "beach_attendant": {
+      "title": {
+        "en": "Crystal Salt Lagoon Attendant",
+        "vi": "Nhân Viên Bãi Biển Hồ Nước Mặn"
+      },
+      "intro": [
+        {
+          "who": "dispatch",
+          "en": "Sun's up and the Salt Lagoon is packed, {player}! Keep the sand tidy, help the guests out, and enjoy the breeze.",
+          "vi": "Nắng lên rồi và Biển Hồ đang đông khách lắm, {player}! Giữ bãi cát gọn gàng, hỗ trợ khách chu đáo rồi tranh thủ hóng gió biển nhé."
+        },
+        {
+          "who": "player",
+          "en": "White sand, palm huts, and actual pay? Best after-school gig in Gia Lâm.",
+          "vi": "Cát trắng, chòi lá dừa mà vẫn có lương? Việc làm thêm sướng nhất Gia Lâm luôn."
+        }
+      ],
+      "tasks": [
+        {
+          "text": {
+            "en": "Line up the wooden beach loungers along the front row before the sunset crowd arrives.",
+            "vi": "Xếp ngay ngắn hàng ghế gỗ bãi biển ở dãy đầu trước khi khách đón hoàng hôn tới."
+          }
+        },
+        {
+          "text": {
+            "en": "Chase down a guest's runaway straw hat bouncing toward the water.",
+            "vi": "Nhặt lại chiếc mũ cói bị gió thổi bay lăn sát mép nước cho khách."
+          }
+        },
+        {
+          "text": {
+            "en": "Politely ask a pair of selfie-shooters to park their scooter off the wooden boardwalk.",
+            "vi": "Nhắc khéo đôi bạn đang chụp ảnh dắt xe điện ra khỏi lối gỗ đi bộ."
+          }
+        },
+        {
+          "text": {
+            "en": "Carry a stack of fresh beach towels out to the east palm huts.",
+            "vi": "Mang chồng khăn tắm sạch ra bổ sung cho dãy chòi lá dừa phía đông."
+          }
+        },
+        {
+          "text": {
+            "en": "Sweep stray coconut cups and plastic straws off the sand by the pier steps.",
+            "vi": "Thu gọn mấy chiếc cốc dừa và ống hút nhựa vương gần bậc thang cầu cảng."
+          }
+        }
+      ],
+      "done": [
+        {
+          "who": "dispatch",
+          "en": "Boardwalk's spotless and the guests are smiling! Here's your shift pay, {player}.",
+          "vi": "Bờ cát sạch bong, khách khen nức nở luôn! Lương ca của em đây nhé {player}."
+        },
+        {
+          "who": "player",
+          "en": "Got a little sand in my sneakers, but worth every đồng.",
+          "vi": "Hơi dính ít cát vào giày nhưng đáng từng đồng luôn."
+        }
+      ]
+    },
+    "garage_helper": {
+      "title": {
+        "en": "Chú Tám's Alley Garage Helper",
+        "vi": "Phụ Xưởng Sửa Xe Chú Tám"
+      },
+      "intro": [
+        {
+          "who": "chu_tam",
+          "en": "Grab a rag and a wrench, {player}. Half of Sapphire wore their brake pads thin this week — help me clear the bench and I'll pay you fair.",
+          "vi": "Cầm lấy giẻ lau với cờ lê đi {player}. Tuần này nửa khu Sapphire chạy mòn sạch má phanh rồi — phụ chú dọn gọn đám xe này rồi chú trả công hậu hĩnh."
+        },
+        {
+          "who": "player",
+          "en": "Say no more, Chú Tám. I know these Evo bolts better than my math formulas.",
+          "vi": "Để cháu lo, chú Tám. Mấy con ốc xe Evo này cháu thuộc hơn cả công thức Toán."
+        }
+      ],
+      "tasks": [
+        {
+          "text": {
+            "en": "Tighten the front brake cable on a Sapphire resident's squeaky Evo200.",
+            "vi": "Chỉnh lại dây phanh trước cho chiếc Evo200 kêu cót két của cư dân Sapphire."
+          }
+        },
+        {
+          "text": {
+            "en": "Top up the tire pressure on a pink Klara before its owner heads to Vincom.",
+            "vi": "Bơm căng lại đôi lốp chiếc Klara hồng trước khi chủ xe chạy sang Vincom."
+          }
+        },
+        {
+          "text": {
+            "en": "Take a freshly repainted scooter for a quick balance check down the alley mouth.",
+            "vi": "Chạy thử một vòng ngắn ra đầu ngõ để kiểm tra độ đầm của chiếc xe vừa sơn xong."
+          }
+        },
+        {
+          "text": {
+            "en": "Wipe stray chain grease off the back corner of Chú Tám's sparring mat.",
+            "vi": "Lau sạch vết dầu nhớt bắn vào góc thảm tập võ sau xưởng chú Tám."
+          }
+        },
+        {
+          "text": {
+            "en": "Swap a cracked rearview mirror and polish the headlight glass clean.",
+            "vi": "Thay chiếc gương chiếu hậu bị nứt rồi lau sáng bóng mặt kính đèn pha."
+          }
+        }
+      ],
+      "done": [
+        {
+          "who": "chu_tam",
+          "en": "Good hands — steady on the wrench, steady in a fight. Take your pay, {player}, and grab a bowl of noodles down the lane.",
+          "vi": "Khéo tay lắm — cầm cờ lê vững thì ra đòn cũng vững. Cầm tiền công đi {player}, ra đầu ngõ làm bát bún cho lại sức."
+        },
+        {
+          "who": "player",
+          "en": "Thanks, Chú Tám! Best garage and best dojo in Gia Lâm.",
+          "vi": "Cháu cảm ơn chú Tám! Vừa là xưởng xe xịn nhất vừa là võ đường xịn nhất Gia Lâm."
+        }
+      ]
+    }
+  },
+  "dates": {
+    "linh": {
+      "ask": [
+        {
+          "who": "player",
+          "en": "Hey Vice-Rep — survive five minutes off duty and hang out with me?",
+          "vi": "Này lớp phó — nghỉ làm cán bộ năm phút rồi đi chơi với tôi nhé?"
+        },
+        {
+          "who": "linh",
+          "en": "Only if you promise not to start a BQL chase before I finish my tea. Lead the way, {player}.",
+          "vi": "Chỉ đi nếu ông hứa không kéo bảo vệ đuổi theo trước khi tôi uống hết cốc trà. Dẫn đường đi, {player}."
+        }
+      ],
+      "busy": [
+        {
+          "who": "linh",
+          "en": "Can't right now, {player} — Cô Lan has me checking the 12A1 attendance sheets. Catch me later!",
+          "vi": "Giờ tôi bận rồi {player} — cô Lan nhờ dò lại bảng điểm danh lớp 12A1. Lát gặp sau nhé!"
+        },
+        {
+          "who": "linh",
+          "en": "Rain check! Half the class just texted me about mock-exam notes. Ask me again in a bit.",
+          "vi": "Khất ông một nhịp nhé! Nửa lớp đang nhắn hỏi đề cương thi thử. Lát nữa rủ lại đi."
+        }
+      ],
+      "gift": {
+        "liked": [
+          {
+            "who": "linh",
+            "en": "Wait — you actually remembered I love this? Careful, {player}, I might stop roasting your conduct score.",
+            "vi": "Khoan — ông nhớ thật là tôi thích món này à? Cẩn thận đấy {player}, tôi mà cảm động là hết trêu điểm hạnh kiểm của ông luôn đấy."
+          },
+          {
+            "who": "linh",
+            "en": "Okay, you win this round. Best gift anybody's handed me all month — thank you!",
+            "vi": "Thôi được, ván này ông thắng. Món quà xịn nhất tôi nhận được cả tháng nay — cảm ơn ông nhiều!"
+          }
+        ],
+        "fine": [
+          {
+            "who": "linh",
+            "en": "Huh — unexpected, but actually pretty sweet. Thanks, {player}!",
+            "vi": "Ồ — hơi bất ngờ nhưng dễ thương phết đấy. Cảm ơn ông nhé {player}!"
+          },
+          {
+            "who": "linh",
+            "en": "Not my usual pick, yet somehow it fits your chaotic energy. I'll keep it!",
+            "vi": "Không đúng gu thường ngày của tôi lắm, nhưng lại rất hợp kiểu bất ngờ của ông. Tôi giữ nhé!"
+          }
+        ]
+      },
+      "spots": {
+        "s1_coffee": [
+          {
+            "who": "linh",
+            "en": "Two iced peach teas under S1.02, zero whistles within a hundred metres. Did the universe finally give us a calm afternoon?",
+            "vi": "Hai cốc trà đào cam sả dưới chân S1.02, bán kính trăm mét không một tiếng còi bảo vệ. Vũ trụ cuối cùng cũng cho mình một buổi chiều yên bình rồi à?"
+          },
+          {
+            "who": "player",
+            "en": "Don't jinx it. Every time I relax, Nam texts me a new plan involving a traffic cone.",
+            "vi": "Đừng nói gở. Cứ mỗi lần tôi định ngồi thở là thằng Nam lại nhắn một kế hoạch mới dính tới cọc tiêu."
+          },
+          {
+            "who": "linh",
+            "en": "You know, half the building thinks you're a menace, and the other half quietly cheers whenever you rattle Khánh.",
+            "vi": "Ông biết không, nửa tòa nhà tưởng ông là đầu gấu, còn nửa kia thì âm thầm vỗ tay mỗi lần ông làm thằng Khánh nóng mặt."
+          },
+          {
+            "who": "player",
+            "en": "Which half are you in, Vice-Rep?",
+            "vi": "Thế lớp phó thuộc nửa nào?"
+          },
+          {
+            "who": "linh",
+            "en": "The half that stole a CCTV receipt from Chú Hùng's desk for you. Now tell me honestly — why are you working this hard over a beach party?",
+            "vi": "Nửa đã lén chôm tờ ảnh camera trên bàn chú Hùng cho ông đấy. Giờ nói thật xem — sao ông phải vất vả thế này chỉ vì một đêm tiệc biển?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "Because our whole class earned that night — and I wanted to see you there too.",
+                  "vi": "Vì cả lớp xứng đáng có đêm đó — và tôi cũng muốn thấy bà ở trên bãi cát nữa."
+                },
+                "good": true,
+                "reply": {
+                  "who": "linh",
+                  "en": "...Smooth, {player}. Save me a seat near the front when Nam plugs in the guitars.",
+                  "vi": "...Khéo mồm phết đấy {player}. Nhớ giữ cho tôi chỗ ngồi gần sân khấu lúc Nam cắm đàn nhé."
+                }
+              },
+              {
+                "text": {
+                  "en": "Mostly because Khánh has way too much hair gel for one teenager.",
+                  "vi": "Chủ yếu vì tôi ngứa mắt kiểu vuốt keo bóng lộn của thằng Khánh thôi."
+                },
+                "good": false,
+                "reply": {
+                  "who": "linh",
+                  "en": "Haha, fair point — though I was hoping for a slightly deeper answer than hair gel!",
+                  "vi": "Haha cũng có lý — cơ mà tôi cứ tưởng câu trả lời sẽ sâu sắc hơn chuyện keo vuốt tóc cơ!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Wait, isn't there a free seafood buffet at the Lagoon?",
+                  "vi": "Khoan, ngoài Biển Hồ chẳng phải có tiệc buffet hải sản miễn phí sao?"
+                },
+                "good": false,
+                "reply": {
+                  "who": "linh",
+                  "en": "Oh, so you're risking detention for free grilled squid? Unbelievable, {player}!",
+                  "vi": "À hóa ra ông liều cả hạnh kiểm chỉ vì mực nướng miễn phí? Hết nói nổi luôn {player}!"
+                }
+              }
+            ]
+          }
+        ],
+        "ngoc_trai_sunset": [
+          {
+            "who": "linh",
+            "en": "Look at the water turning orange across Ngọc Trai Lake. Hard to believe we've walked past this view every morning for three years.",
+            "vi": "Nhìn mặt hồ Ngọc Trai chuyển màu cam kìa. Khó tin thật, sáng nào tụi mình cũng đi qua đây suốt ba năm rồi."
+          },
+          {
+            "who": "player",
+            "en": "Usually at 7:18 while sprinting so Cô Lan doesn't lock the gate.",
+            "vi": "Thường là lúc 7 giờ 18 đang cắm đầu chạy kẻo cô Lan đóng cổng."
+          },
+          {
+            "who": "linh",
+            "en": "Speak for yourself — I'm always seven minutes early. Still, after graduation everything changes. University, new districts, new routines.",
+            "vi": "Ông nói mình ông thôi — tôi lúc nào cũng đến sớm bảy phút. Cơ mà tốt nghiệp xong mọi thứ đổi hết. Đại học, khu mới, lịch sinh hoạt mới."
+          },
+          {
+            "who": "player",
+            "en": "You're not worried about exams, Linh. You're going to crush them.",
+            "vi": "Bà có bao giờ phải lo thi cử đâu Linh. Kiểu gì bà cũng đỗ ngon ơ."
+          },
+          {
+            "who": "linh",
+            "en": "I'm not worried about the grades. I just... don't want us all scattering and forgetting this little corner of Gia Lâm.",
+            "vi": "Tôi đâu lo điểm số. Tôi chỉ... không muốn cả đám tan tác mỗi đứa một nơi rồi quên mất góc nhỏ Gia Lâm này."
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "No chance. Wherever we end up, S1 peach tea on Fridays stays on the calendar.",
+                  "vi": "Không có chuyện đó đâu. Dù sau này đi đâu thì kèo trà đào dưới S1 mỗi thứ Sáu vẫn giữ nguyên."
+                },
+                "good": true,
+                "reply": {
+                  "who": "linh",
+                  "en": "You better keep that promise, {player}. I'm writing it in my planner in permanent pen.",
+                  "vi": "Ông nhớ giữ lời đấy {player}. Tôi ghi thẳng vào sổ tay bằng bút bi không tẩy được luôn."
+                }
+              },
+              {
+                "text": {
+                  "en": "Don't worry, my Evo200 can reach every university in Hanoi in one charge.",
+                  "vi": "Yên tâm, một lần sạc con Evo200 của tôi chạy đủ vòng các trường đại học Hà Nội."
+                },
+                "good": false,
+                "reply": {
+                  "who": "linh",
+                  "en": "Haha, optimistic battery math! Still, I appreciate the effort.",
+                  "vi": "Haha lạc quan về pin quá đấy! Nhưng tôi vẫn ghi nhận tinh thần."
+                }
+              },
+              {
+                "text": {
+                  "en": "Relax, we've still got ten days before we have to act like adults.",
+                  "vi": "Thoải mái đi, còn tận mười ngày nữa mới phải giả vờ làm người lớn mà."
+                },
+                "good": false,
+                "reply": {
+                  "who": "linh",
+                  "en": "Classic {player} — always waiting until the night before the deadline!",
+                  "vi": "Đúng kiểu {player} — chuyện gì cũng để nước đến chân mới nhảy!"
+                }
+              }
+            ]
+          }
+        ],
+        "vinschool_bench": [
+          {
+            "who": "linh",
+            "en": "This west-wing bench is the quietest spot on campus after the last bell. Nobody checks here.",
+            "vi": "Cái ghế đá cánh Tây này là chỗ yên tĩnh nhất trường sau tiếng trống tan học. Chẳng ai ra đây soi đâu."
+          },
+          {
+            "who": "player",
+            "en": "Wait — does the straight-A Vice-Rep actually have a secret hideout at Vinschool?",
+            "vi": "Khoan — lớp phó gương mẫu hóa ra cũng có chỗ trốn bí mật ở Vinschool à?"
+          },
+          {
+            "who": "linh",
+            "en": "Every overachiever needs ten minutes where nobody asks to copy homework. Even me.",
+            "vi": "Đứa học giỏi nào cũng cần mười phút không ai tới hỏi mượn vở chép bài. Tôi cũng thế thôi."
+          },
+          {
+            "who": "player",
+            "en": "Okay, I promise I won't ask for your Physics notes. Today, anyway.",
+            "vi": "Được rồi, tôi hứa không mượn vở Lý của bà. Ít nhất là trong hôm nay."
+          },
+          {
+            "who": "linh",
+            "en": "Ha! Honestly, sitting here with you is way less stressful than I expected. What should we do after the bell clears out?",
+            "vi": "Ha! Thật ra ngồi đây nói chuyện với ông dễ chịu hơn tôi tưởng nhiều. Đợi sân vắng hẳn mình làm gì tiếp đây?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "Walk slow along the lake — no errands, no schemes, just us.",
+                  "vi": "Đi bộ chậm dọc bờ hồ — không chạy việc, không bày mưu, chỉ hai đứa thôi."
+                },
+                "good": true,
+                "reply": {
+                  "who": "linh",
+                  "en": "Zero schemes? Now that's a rare offer from you. Deal, {player}.",
+                  "vi": "Không bày mưu gì luôn? Lời mời hiếm có từ ông đấy. Chốt kèo, {player}."
+                }
+              },
+              {
+                "text": {
+                  "en": "Let's test if we can time Chú Hùng's afternoon buggy loop to the second.",
+                  "vi": "Thử bấm giờ xem vòng tuần tra chiều của chú Hùng chính xác từng giây không."
+                },
+                "good": false,
+                "reply": {
+                  "who": "linh",
+                  "en": "You really cannot turn off mischief mode for five minutes, can you?",
+                  "vi": "Ông đúng là không tắt chế độ quậy phá được quá năm phút thật à?"
+                }
+              },
+              {
+                "text": {
+                  "en": "Race back to S1.02 — loser buys tomorrow's breakfast bánh mì!",
+                  "vi": "Chạy thi về S1.02 đi — ai thua mai khao bánh mì ăn sáng!"
+                },
+                "good": false,
+                "reply": {
+                  "who": "linh",
+                  "en": "I'm wearing school loafers, {player}, that's a trap and you know it!",
+                  "vi": "Tôi đang đi giày đồng phục đấy {player}, rõ ràng là bẫy mà!"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "bye": [
+        {
+          "who": "linh",
+          "en": "That was actually fun, {player}. Text me when you get back to S1 — and stay off the flowerbeds.",
+          "vi": "Hôm nay vui thật đấy {player}. Về tới S1 thì nhắn tôi nhé — và tránh xa mấy cái bồn hoa ra."
+        },
+        {
+          "who": "linh",
+          "en": "See you tomorrow before first bell, troublemaker. Don't forget my peach tea order.",
+          "vi": "Mai gặp trước trống vào lớp nhé ông chuyên gây rối. Đừng quên công thức trà đào của tôi đấy."
+        }
+      ]
+    },
+    "my": {
+      "ask": [
+        {
+          "who": "player",
+          "en": "Hey My — take your apron off for a bit and hang out with your favorite bouncer?",
+          "vi": "Này My — cởi tạp dề nghỉ tay chút rồi đi chơi với anh bảo kê xịn nhất quán nhé?"
+        },
+        {
+          "who": "my",
+          "en": "Wait till I flip the sign to 'Be Back Soon.' Okay — let's roll, {player}.",
+          "vi": "Đợi tớ lật biển 'Quay lại sau ít phút' đã. Xong rồi — đi thôi {player}."
+        }
+      ],
+      "busy": [
+        {
+          "who": "my",
+          "en": "Espresso machine's steaming nonstop right now, {player}. Catch me when the rush cools down!",
+          "vi": "Máy pha đang chạy hết công suất luôn {player}. Chờ vãn khách chút rồi rủ lại tớ nhé!"
+        },
+        {
+          "who": "my",
+          "en": "Gotta tune two strings before the evening crowd shows up — give me a bit, okay?",
+          "vi": "Tớ phải chỉnh lại hai dây đàn trước khi khách tối tới — hẹn ông lát nữa nhé?"
+        }
+      ],
+      "gift": {
+        "liked": [
+          {
+            "who": "my",
+            "en": "No way — how did you know I needed this? You're officially promoted from part-timer to VIP.",
+            "vi": "Không thể nào — sao ông biết tớ đang cần đúng món này? Chính thức thăng chức từ làm thêm lên khách VIP luôn."
+          },
+          {
+            "who": "my",
+            "en": "Whoa, thank you, {player}! I'm putting this right in my guitar bag so I don't lose it.",
+            "vi": "Ồ cảm ơn ông nhiều nhé {player}! Tớ cất ngay vào bao đàn ghi-ta kẻo thất lạc."
+          }
+        ],
+        "fine": [
+          {
+            "who": "my",
+            "en": "Hey, that's really thoughtful, {player}. Thanks!",
+            "vi": "Ồ chu đáo ghê đấy {player}. Cảm ơn ông nhé!"
+          },
+          {
+            "who": "my",
+            "en": "Sweet — didn't expect a gift today. Next iced latte's on me.",
+            "vi": "Dễ thương ghê — nay tự dưng có quà. Ly bạc xỉu tới tớ mời."
+          }
+        ]
+      },
+      "spots": {
+        "haiau_closing_shift": [
+          {
+            "who": "my",
+            "en": "Love this half-hour after we stack the patio chairs. Streetlamps come on, Hải Âu goes quiet, and nobody's filming a fake unboxing video.",
+            "vi": "Thích nhất nửa tiếng sau khi xếp xong ghế ngoài sân. Đèn đường bật sáng, phố Hải Âu yên ắng hẳn, không còn ai đứng quay clip làm màu nữa."
+          },
+          {
+            "who": "player",
+            "en": "You've got your acoustic guitar out. Are you finally letting me hear the chorus you wrote for Graduation Night?",
+            "vi": "Bà lôi đàn ghi-ta ra rồi kìa. Cuối cùng cũng cho tôi nghe đoạn điệp khúc bà viết cho Đêm Trưởng Thành à?"
+          },
+          {
+            "who": "my",
+            "en": "Maybe four chords — don't laugh if the bridge still needs work. It's about leaving high school without turning into a boring grown-up.",
+            "vi": "Nghe thử bốn hợp âm thôi — cấm cười nếu đoạn chuyển chưa mượt nhé. Bài này viết về chuyện rời cấp ba mà không biến thành người lớn nhàm chán."
+          },
+          {
+            "who": "player",
+            "en": "Play it. Best seat in Ocean Park is a plastic stool right here.",
+            "vi": "Đánh đi. Chỗ ngồi xịn nhất Ocean Park là cái ghế nhựa ngay đây."
+          },
+          {
+            "who": "my",
+            "en": "There — rough draft done. Honest verdict, barista partner?",
+            "vi": "Đấy — bản nháp xong rồi. Nhận xét thật lòng xem nào, đồng nghiệp pha chế?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "It hits right in the chest. Play that on Nam's speakers and the whole beach goes quiet.",
+                  "vi": "Nghe chạm tim thật sự luôn. Lên dàn loa của Nam đánh bài này là cả bãi biển im phăng phắc nghe ngay."
+                },
+                "good": true,
+                "reply": {
+                  "who": "my",
+                  "en": "Okay, now I'm grinning like an idiot. Thank you, {player} — I'm definitely finishing the last verse tonight.",
+                  "vi": "Thôi chết, tớ đang cười tít mắt rồi này. Cảm ơn ông nhé {player} — tối nay tớ nhất định viết nốt lời cuối."
+                }
+              },
+              {
+                "text": {
+                  "en": "Solid! Needs about three airhorns and a dubstep drop from Nam.",
+                  "vi": "Ổn đấy! Thêm ba tiếng còi hơi với đoạn nhạc sàn của Nam nữa là chuẩn."
+                },
+                "good": false,
+                "reply": {
+                  "who": "my",
+                  "en": "Keep Nam's airhorns ten metres away from my acoustic guitar, please!",
+                  "vi": "Làm ơn giữ mấy cái còi hơi của Nam cách xa cây đàn mộc của tớ mười mét nhé!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Sounds awesome — though I mostly watched to see if my latte art improved.",
+                  "vi": "Nghe hay lắm — cơ mà nãy giờ tôi vẫn mải nghĩ cách vẽ bọt sữa cho đẹp hơn."
+                },
+                "good": false,
+                "reply": {
+                  "who": "my",
+                  "en": "Haha, fair — your last heart looked more like a potato, so keep practicing!",
+                  "vi": "Haha cũng đúng — hình trái tim hồi chiều ông vẽ giống củ khoai tây lắm, cố tập thêm đi!"
+                }
+              }
+            ]
+          }
+        ],
+        "haiau_scooter_cruise": [
+          {
+            "who": "my",
+            "en": "Night breeze down Hải Âu 2 hits way better from the back of an Evo than behind the espresso counter!",
+            "vi": "Gió tối dọc phố Hải Âu 2 ngồi sau yên Evo mát hơn đứng sau quầy pha chế bao nhiêu!"
+          },
+          {
+            "who": "player",
+            "en": "Hold on tight — we've got green lights all the way past the shophouses.",
+            "vi": "Ôm chắc nhé — đèn xanh thông một mạch dọc dãy shophouse luôn."
+          },
+          {
+            "who": "my",
+            "en": "You know, when you first walked into my café looking for work, I thought you'd quit after ten minutes of wiping mugs.",
+            "vi": "Ông biết không, lúc đầu thấy ông bước vào quán xin việc, tớ cứ nghĩ ông lau cốc được mười phút là bỏ cuộc."
+          },
+          {
+            "who": "player",
+            "en": "Instead I cleared three varsity jocks off your patio and still made four lattes.",
+            "vi": "Ai ngờ tôi vừa dọn ba thằng đội bóng rổ ngoài sân vừa pha đủ bốn ly bạc xỉu."
+          },
+          {
+            "who": "my",
+            "en": "True. Where should we pull over before we loop back to the café?",
+            "vi": "Chuẩn luôn. Trước khi vòng về quán mình dừng lại chỗ nào một chút đây?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "Park by the water edge — no rush, let's watch the Lagoon lights reflect.",
+                  "vi": "Đỗ sát mép nước đi — khỏi vội, ngồi ngắm đèn Biển Hồ soi xuống mặt nước một lúc."
+                },
+                "good": true,
+                "reply": {
+                  "who": "my",
+                  "en": "Best idea all night. Cut the motor and let's just listen to the breeze.",
+                  "vi": "Ý hay nhất tối nay luôn. Tắt máy xe đi rồi hai đứa nghe gió thổi chút nào."
+                }
+              },
+              {
+                "text": {
+                  "en": "Do three noisy doughnuts around the roundabout to test Chú Hùng's reflexes.",
+                  "vi": "Làm ba vòng cua thật gắt quanh vòng xuyến kiểm tra phản xạ chú Hùng."
+                },
+                "good": false,
+                "reply": {
+                  "who": "my",
+                  "en": "Nope! I am not explaining another traffic cone to Chú Hùng in my apron!",
+                  "vi": "Thôi xin! Tớ không muốn mặc tạp dề ra giải trình chuyện cọc tiêu với chú Hùng đâu!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Go straight back so we can wash every saucer in the sink.",
+                  "vi": "Về thẳng quán rửa sạch hết đống đĩa lót ly trong bồn."
+                },
+                "good": false,
+                "reply": {
+                  "who": "my",
+                  "en": "Wait — did you just turn a midnight scooter ride into dishwashing duty? Come on!",
+                  "vi": "Khoan — ông vừa biến chuyến đi dạo nửa đêm thành ca rửa bát đấy à? Chịu ông luôn!"
+                }
+              }
+            ]
+          }
+        ],
+        "vincom_snacks": [
+          {
+            "who": "my",
+            "en": "Forget fancy villa catering — crispy street bánh mì and grilled skewers outside Vincom beat everything.",
+            "vi": "Quên mấy bữa tiệc kiểu cách nhà biệt thự đi — bánh mì giòn với xiên nướng trước Vincom ăn đứt hết."
+          },
+          {
+            "who": "player",
+            "en": "One extra chili sauce for you, zero cilantro for me. Look how fast I'm learning.",
+            "vi": "Thêm tương ớt cho bà, không rau mùi cho tôi. Thấy tôi thuộc bài nhanh chưa."
+          },
+          {
+            "who": "my",
+            "en": "Impressive! Most people don't notice small stuff like that when they're busy fighting half the neighborhood.",
+            "vi": "Ấn tượng đấy! Ít ai bận đi đánh nhau khắp khu mà vẫn nhớ mấy chi tiết nhỏ thế này."
+          },
+          {
+            "who": "player",
+            "en": "Well, you make the best coffee in Ocean Park and you backed me up on Day One. Hard to forget.",
+            "vi": "Thì bà pha cà phê ngon nhất Ocean Park lại còn tin tôi từ ngày đầu tiên. Sao quên được."
+          },
+          {
+            "who": "my",
+            "en": "Careful, {player}, keep talking like that and I'll drag you onstage to sing backup at the Lagoon.",
+            "vi": "Cẩn thận đấy {player}, nói ngọt thêm câu nữa là tớ kéo ông lên sân khấu Biển Hồ hát bè luôn đấy."
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "Deal — I'll be awful on the mic, as long as I'm up there beside you.",
+                  "vi": "Chốt luôn — tôi hát lệch tông cũng chịu, miễn là đứng cạnh bà trên đó."
+                },
+                "good": true,
+                "reply": {
+                  "who": "my",
+                  "en": "Ha! We'll turn your mic down half a notch and call it indie charm. Deal!",
+                  "vi": "Ha! Tớ vặn nhỏ mic của ông xuống nửa nấc rồi gọi là phong cách indie. Chốt kèo!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Only if I can do a Wing Chun warm-up during your guitar solo.",
+                  "vi": "Chỉ lên nếu được múa quyền Vịnh Xuân lúc bà đang solo ghi-ta."
+                },
+                "good": false,
+                "reply": {
+                  "who": "my",
+                  "en": "Please don't chop my music stand in half mid-chorus!",
+                  "vi": "Làm ơn đừng chặt đôi cái giá nhạc của tớ giữa đoạn điệp khúc!"
+                }
+              },
+              {
+                "text": {
+                  "en": "No way — I'm strictly a silent-listener guy.",
+                  "vi": "Thôi chịu — tôi chỉ hợp làm khán giả ngồi im vỗ tay thôi."
+                },
+                "good": false,
+                "reply": {
+                  "who": "my",
+                  "en": "Chicken! You'll fight six scooter riders at once, yet one microphone scares you!",
+                  "vi": "Nhát thế! Đánh sáu ông hội xe điện không sợ mà nhìn cái micro đã chạy!"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "bye": [
+        {
+          "who": "my",
+          "en": "Best break I've had all week, {player}. Swing by Hải Âu anytime — I'll keep an iced latte ready.",
+          "vi": "Buổi nghỉ xả hơi đã nhất cả tuần luôn, {player}. Khi nào rảnh cứ tạt qua Hải Âu — tớ để sẵn ly bạc xỉu cho."
+        },
+        {
+          "who": "my",
+          "en": "Ride safe back to Sapphire! And bring your apron tomorrow if you want extra cash.",
+          "vi": "Chạy về Sapphire cẩn thận nhé! Mai muốn kiếm thêm tiền thì nhớ mang tạp dề qua quán."
+        }
+      ]
+    },
+    "chi": {
+      "ask": [
+        {
+          "who": "player",
+          "en": "Hey Chi — feel like ditching the Ngọc Trai gates and stirring up some harmless trouble?",
+          "vi": "Này Chi — muốn trốn khỏi mấy cái cổng biệt thự Ngọc Trai đi lượn một vòng xả hơi không?"
+        },
+        {
+          "who": "chi",
+          "en": "Finally! I was two minutes from alphabetizing my dad's golf tees out of boredom. Let's go, {player}!",
+          "vi": "Cuối cùng cũng rủ! Tớ suýt nữa ngồi xếp gậy golf của bố theo bảng chữ cái vì chán rồi. Đi luôn, {player}!"
+        }
+      ],
+      "busy": [
+        {
+          "who": "chi",
+          "en": "Stuck at a family lunch in Ngọc Trai right now — Khánh won't stop bragging about his blazer. Catch me later!",
+          "vi": "Đang kẹt bữa trưa gia đình bên Ngọc Trai — ông Khánh cứ khoe mãi cái áo vest. Lát rủ lại tớ nhé!"
+        },
+        {
+          "who": "chi",
+          "en": "Give me a little bit, {player} — I'm sneaking my bat past the villa guard. Text you soon!",
+          "vi": "Đợi tớ xíu nhé {player} — đang tuồn cây gậy bóng chày qua mắt bảo vệ biệt thự. Lát gặp!"
+        }
+      ],
+      "gift": {
+        "liked": [
+          {
+            "who": "chi",
+            "en": "Oh, YES! You actually get me, {player}! My brother would never in a million years buy something this cool.",
+            "vi": "Ối, CHUẨN BÀI LUÔN! Ông hiểu ý tớ ghê {player}! Có đợi một triệu năm ông anh tớ cũng không biết mua món xịn thế này."
+          },
+          {
+            "who": "chi",
+            "en": "Instant ten out of ten! Keep bringing stuff like this and I might let you borrow the villa golf cart.",
+            "vi": "Mười điểm không có nhưng! Cứ tặng đúng gu thế này có khi tớ cho ông mượn luôn xe điện sân golf nhà tớ."
+          }
+        ],
+        "fine": [
+          {
+            "who": "chi",
+            "en": "Haha, nice! Didn't expect you to show up with a gift — thanks, {player}!",
+            "vi": "Haha hay đấy! Không ngờ ông lại mang quà tới — cảm ơn nhé {player}!"
+          },
+          {
+            "who": "chi",
+            "en": "Cute! Way better than another VIP gala flyer from Khánh.",
+            "vi": "Dễ thương phết! Xịn hơn mấy cái tờ rơi tiệc VIP nhàm chán của Khánh nhiều."
+          }
+        ]
+      },
+      "spots": {
+        "saobien_smash_yard": [
+          {
+            "who": "chi",
+            "en": "Welcome to my favorite stress-relief spot in Ocean Park: ten empty shipping crates behind Sao Biển and zero villa neighbors in earshot.",
+            "vi": "Chào mừng tới góc xả stress ruột của tớ ở Ocean Park: mười cái thùng gỗ rỗng sau Sao Biển và chẳng có hàng xóm biệt thự nào soi."
+          },
+          {
+            "who": "player",
+            "en": "Wait — you bring a taped aluminum bat out here just to whack old delivery crates?",
+            "vi": "Khoan — bà vác cây gậy bóng chày nhôm ra đây chỉ để phang mấy cái thùng gỗ cũ thôi à?"
+          },
+          {
+            "who": "chi",
+            "en": "Try living eighteen years across the hall from Khánh practicing his Student Council speeches in the mirror. One swing and I'm zen again.",
+            "vi": "Ông thử sống mười tám năm đối diện phòng thằng Khánh ngày nào cũng đứng trước gương tập diễn văn Lớp trưởng đi. Vung gậy một phát là tâm tịnh liền."
+          },
+          {
+            "who": "player",
+            "en": "Fair enough. Toss me a crate — let's see if my Boxing footwork works with a bat.",
+            "vi": "Hợp lý luôn. Đẩy cái thùng qua đây — xem bộ chân Boxing của tôi cầm gậy có ăn khớp không."
+          },
+          {
+            "who": "chi",
+            "en": "Whoa, clean swing! Hey — real talk for two seconds: when you finally catch Khánh at the Lagoon, are you gonna totally wreck him?",
+            "vi": "Ái chà, vung gậy đẹp đấy! Này — hỏi thật hai giây thôi: lúc ông tóm được Khánh ngoài Biển Hồ, ông định cho nó bẽ mặt tới cùng luôn à?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "I'll make him open the gates and own up, but I won't cross the line with your family.",
+                  "vi": "Tôi sẽ bắt nó mở cổng và nhận lỗi, nhưng sẽ không làm quá tới mức ảnh hưởng gia đình bà."
+                },
+                "good": true,
+                "reply": {
+                  "who": "chi",
+                  "en": "...Thanks, {player}. He's a giant idiot, but knowing you've got a heart under all that attitude means a lot.",
+                  "vi": "...Cảm ơn ông, {player}. Nó dở hơi thật, nhưng biết ông vẫn có chừng mực làm tớ thấy nhẹ lòng lắm."
+                }
+              },
+              {
+                "text": {
+                  "en": "I'm printing his face on fifty giant banners and hanging them on Ngọc Trai bridge.",
+                  "vi": "Tôi định in mặt nó lên năm chục tấm băng rôn khổng lồ treo kín cầu Ngọc Trai."
+                },
+                "good": false,
+                "reply": {
+                  "who": "chi",
+                  "en": "Whoa, easy! Tease him, sure — just remember my dad drives across that bridge every morning!",
+                  "vi": "Ối từ từ thôi! Trêu nó thì được — chứ sáng nào bố tớ cũng lái xe qua cây cầu đó đấy!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Relax, I'll let you swing the bat at his blazer instead.",
+                  "vi": "Yên tâm, tôi nhường bà cầm gậy xử cái áo vest của nó luôn."
+                },
+                "good": false,
+                "reply": {
+                  "who": "chi",
+                  "en": "Tempting, haha — though Mom would ground me until I'm twenty-five!",
+                  "vi": "Nghe cũng hấp dẫn đấy haha — cơ mà mẹ sẽ cấm túc tớ tới năm hai lăm tuổi mất!"
+                }
+              }
+            ]
+          }
+        ],
+        "lagoon_dusk_pier": [
+          {
+            "who": "chi",
+            "en": "See? Before Khánh roped this pier off for 'VIPs,' I used to sneak out here at dusk just to watch the purple sky hit the salt water.",
+            "vi": "Thấy chưa? Trước khi ông Khánh chăng dây làm khu 'VIP', chiều nào tớ cũng trốn ra cầu cảng này ngắm trời tím soi xuống mặt nước mặn."
+          },
+          {
+            "who": "player",
+            "en": "No velvet ropes, no speeches, just warm wind and palm trees. Feels miles away from Hanoi traffic.",
+            "vi": "Không dây nhung, không diễn văn, chỉ có gió ấm với hàng dừa. Cảm giác xa hẳn cảnh tắc đường nội thành."
+          },
+          {
+            "who": "chi",
+            "en": "People look at a Ngọc Trai address and assume we have everything figured out. Honestly, half the time I'm jealous of how real your Sapphire crew is.",
+            "vi": "Người ngoài nhìn địa chỉ biệt thự Ngọc Trai cứ tưởng tụi tớ sướng lắm. Thật lòng thì nhiều lúc tớ ghen tị với kiểu chơi thật lòng của hội Sapphire bên ông."
+          },
+          {
+            "who": "player",
+            "en": "Hey, you're already in the crew, Chi. You handed me the bat and the chat leak.",
+            "vi": "Này, bà vốn đã là người trong hội rồi Chi. Bà vừa đưa gậy vừa tung tin nhắn giúp tụi tôi còn gì."
+          },
+          {
+            "who": "chi",
+            "en": "True! Once graduation's over and the gates are wide open, what's our first move?",
+            "vi": "Chuẩn! Tốt nghiệp xong, cổng mở toang hết rồi, kèo đầu tiên của hai đứa là gì?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "You take the wheel of a shiny VF 7 and we cruise the whole lake loop at sunset.",
+                  "vi": "Bà cầm lái một chiếc VF 7 bóng loáng rồi hai đứa lượn trọn vòng hồ lúc hoàng hôn."
+                },
+                "good": true,
+                "reply": {
+                  "who": "chi",
+                  "en": "YES! Now you're talking, {player}! Shotgun is all yours — hold onto your hat!",
+                  "vi": "CHUẨN LUÔN! Nói thế mới đúng điệu chứ {player}! Ghế phụ của ông hết — nhớ giữ chặt mũ đấy!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Sit quietly in the library and sort receipts in alphabetical order.",
+                  "vi": "Vào thư viện ngồi im xếp hóa đơn theo thứ tự bảng chữ cái."
+                },
+                "good": false,
+                "reply": {
+                  "who": "chi",
+                  "en": "Boooo! Who are you and what did you do to {player}?!",
+                  "vi": "Chê nhé! Ông là ai mà nhập vào người {player} thế này?!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Ask Khánh to host a polite tea party on the villa patio.",
+                  "vi": "Nhờ Khánh tổ chức tiệc trà chiều thật trang trọng ngoài sân biệt thự."
+                },
+                "good": false,
+                "reply": {
+                  "who": "chi",
+                  "en": "Haha, only if Nam plays punk rock from the bushes while we drink!",
+                  "vi": "Haha chỉ đi nếu Nam núp trong bụi cây đánh nhạc rock lúc tụi mình uống trà!"
+                }
+              }
+            ]
+          }
+        ],
+        "old_village_bun_cha": [
+          {
+            "who": "chi",
+            "en": "Smell that charcoal grill! Low blue stools, sizzling pork patties, fresh herbs — this alley beats every white-tablecloth restaurant in town.",
+            "vi": "Nghe mùi than hoa chưa! Ghế nhựa xanh thấp, chả nướng xèo xèo, rau sống tươi rói — con ngõ này ăn đứt mọi nhà hàng sang chảnh."
+          },
+          {
+            "who": "player",
+            "en": "Wait till the villa kids find out Khánh's twin sister is a regular down Chú Tám's lane.",
+            "vi": "Chờ hội con nhà biệt thự biết em gái song sinh của Khánh là khách quen trong ngõ chú Tám đi."
+          },
+          {
+            "who": "chi",
+            "en": "Let them stare. Auntie here gives me extra crispy nem whenever I help carry the tea kettle. Pass the garlic chili, {player}!",
+            "vi": "Kệ họ nhìn. Cô chủ quán ở đây toàn cho thêm nem rán giòn mỗi lần tớ phụ bê ấm trà. Đưa tớ hũ tỏi ớt nào {player}!"
+          },
+          {
+            "who": "player",
+            "en": "Easy on the chili — last time Nam put three spoons in and couldn't talk till sixth period.",
+            "vi": "Ít ớt thôi — lần trước thằng Nam xúc ba thìa xong câm luôn tới tiết sáu."
+          },
+          {
+            "who": "chi",
+            "en": "Good thing I'm tougher than Nam. Quick — who's picking up the check on our secret Old Village bún chả run?",
+            "vi": "May quá tớ cứng hơn Nam nhiều. Nói nhanh — chầu bún chả bí mật trong ngõ cũ hôm nay ai khao?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "On me — and we're ordering an extra plate of fried spring rolls to split.",
+                  "vi": "Tôi khao hết — gọi thêm hẳn một đĩa nem cua bể hai đứa chia đôi luôn."
+                },
+                "good": true,
+                "reply": {
+                  "who": "chi",
+                  "en": "Extra nem?! Okay, {player}, you officially know the direct path to my heart.",
+                  "vi": "Thêm đĩa nem luôn?! Thôi xong {player}, ông nắm đúng đường tắt vào tim tớ rồi đấy."
+                }
+              },
+              {
+                "text": {
+                  "en": "Put it on Khánh's tab — consider it a tiny refund from the class fund.",
+                  "vi": "Ghi sổ tính vào hóa đơn của Khánh — coi như hoàn tạm chút tiền quỹ lớp."
+                },
+                "good": false,
+                "reply": {
+                  "who": "chi",
+                  "en": "Haha, Auntie doesn't take 'my brother owes me' as payment — pay up, smooth talker!",
+                  "vi": "Haha cô bán bún không nhận ghi nợ tên ông anh tớ đâu — móc ví ra đi ông khéo mồm!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Let's arm-wrestle on the plastic table for it!",
+                  "vi": "Vật tay ngay trên bàn nhựa phân thắng bại!"
+                },
+                "good": false,
+                "reply": {
+                  "who": "chi",
+                  "en": "We're gonna flip both bowls of broth onto our shoes, you goof!",
+                  "vi": "Lật cả hai bát nước chấm vào giày bây giờ, đồ ngốc này!"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "bye": [
+        {
+          "who": "chi",
+          "en": "Best escape all week, {player}! Ping me whenever you want backup — or another bowl of bún chả.",
+          "vi": "Buổi trốn nhà đã nhất tuần luôn, {player}! Lúc nào cần tiếp ứng — hay thèm bún chả — cứ nhắn tớ."
+        },
+        {
+          "who": "chi",
+          "en": "Later, {player}! Keep that bat warm and don't let my brother get the last word.",
+          "vi": "Gặp sau nhé {player}! Giữ nóng tay gậy và đừng để ông anh tớ lên mặt đấy."
+        }
+      ]
+    },
+    "trang": {
+      "ask": [
+        {
+          "who": "player",
+          "en": "Hey Trang — light's looking good right now. Want a subject who actually holds still?",
+          "vi": "Này Trang — nắng lúc này đẹp lắm đấy. Cần mẫu ảnh biết đứng yên cho bà chụp không?"
+        },
+        {
+          "who": "trang",
+          "en": "You never hold still for more than three seconds, {player} — which actually makes great candids. Come on, grab your jacket!",
+          "vi": "Ông có bao giờ đứng yên quá ba giây đâu {player} — nhưng chụp bắt khoảnh khắc thế lại đẹp. Đi thôi, cầm áo khoác nào!"
+        }
+      ],
+      "busy": [
+        {
+          "who": "trang",
+          "en": "Sorting a fresh roll of 35mm scans for the photo club right now — catch me in a bit, {player}!",
+          "vi": "Đang lọc cuộn phim 35mm mới tráng cho câu lạc bộ nhiếp ảnh — lát gặp nhé {player}!"
+        },
+        {
+          "who": "trang",
+          "en": "Almost done backing up my SD cards! Give me a few minutes and I'm all yours.",
+          "vi": "Sắp chép xong thẻ nhớ rồi! Đợi tớ mấy phút nữa nhé."
+        }
+      ],
+      "gift": {
+        "liked": [
+          {
+            "who": "trang",
+            "en": "Wait — seriously?! This is literally on my wish list! Hold still, I'm taking a thank-you shot right now!",
+            "vi": "Khoan — thật luôn á?! Đúng món tớ ghi trong danh sách thích nhất luôn! Đứng yên nào, tớ chụp tặng một kiểu cảm ơn ngay!"
+          },
+          {
+            "who": "trang",
+            "en": "Oh, you actually listened! Thank you, {player} — I can't wait to use this on our next sunset walk.",
+            "vi": "Ồ ông nhớ lời tớ nói thật luôn! Cảm ơn {player} nhiều nhé — chiều hoàng hôn tới tớ dùng ngay."
+          }
+        ],
+        "fine": [
+          {
+            "who": "trang",
+            "en": "Aw, sweet surprise! Thank you, {player}!",
+            "vi": "Ôi bất ngờ dễ thương ghê! Cảm ơn ông nhé {player}!"
+          },
+          {
+            "who": "trang",
+            "en": "Nice pick — totally unexpected, totally welcome. Thanks!",
+            "vi": "Khéo chọn đấy — hơi bất ngờ nhưng tớ thích lắm. Cảm ơn nhé!"
+          }
+        ]
+      },
+      "spots": {
+        "technopark_blue_hour": [
+          {
+            "who": "trang",
+            "en": "Wait for it... three, two, one — BOOM! Look at the TechnoPark glass turning deep cobalt against the red star.",
+            "vi": "Chờ nhé... ba, hai, một — BÙM! Nhìn mặt kính TechnoPark chuyển sang xanh thẫm nổi bật ngôi sao đỏ kìa."
+          },
+          {
+            "who": "player",
+            "en": "Okay, I take back every joke about you checking sunset charts like a pilot. That view is unreal.",
+            "vi": "Thôi tôi rút lại mọi câu trêu bà soi giờ nắng như phi công. Góc này đẹp thật sự."
+          },
+          {
+            "who": "trang",
+            "en": "You only get twelve minutes of real blue hour before the sky goes pitch black. Good thing I dragged you here on time.",
+            "vi": "Chỉ có đúng mười hai phút giờ xanh đẹp nhất trước khi trời tối hẳn thôi. May mà tớ kéo ông ra kịp."
+          },
+          {
+            "who": "player",
+            "en": "And zero VinUni gym-bros trying to snatch your camera tonight.",
+            "vi": "Lại còn không có ông tập gym VinUni nào lởn vởn đòi giật máy ảnh tối nay nữa."
+          },
+          {
+            "who": "trang",
+            "en": "Still owe you for saving that 50mm lens. Step two paces left by the fountain — what pose are you giving me for the cover shot?",
+            "vi": "Vẫn nợ ông một ân tình vụ cứu ống kính 50mm đấy. Bước sang trái hai bước cạnh đài phun nước nào — định tạo dáng kiểu gì cho tấm ảnh bìa đây?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "Skip the solo shot — set the timer and jump into the frame with me.",
+                  "vi": "Khỏi chụp một mình — bật hẹn giờ rồi nhảy vào khung hình chụp chung với tôi đi."
+                },
+                "good": true,
+                "reply": {
+                  "who": "trang",
+                  "en": "Now THAT is the frame I actually wanted! Ten-second timer's blinking — lean in, {player}!",
+                  "vi": "ĐÚNG kiểu ảnh tớ mong ông nói luôn! Đèn hẹn giờ mười giây nháy rồi — ghé lại đây nào {player}!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Full Wing Chun chain-punch stance right in front of the lobby doors!",
+                  "vi": "Vào thế Liên Hoàn Quyền Vịnh Xuân ngay trước cửa sảnh!"
+                },
+                "good": false,
+                "reply": {
+                  "who": "trang",
+                  "en": "Haha, cool silhouette — except the lobby guard is already squinting at us!",
+                  "vi": "Haha dáng cũng ngầu — mỗi tội chú bảo vệ sảnh đang nheo mắt nhìn tụi mình rồi kìa!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Stand totally stiff like a passport ID photo.",
+                  "vi": "Đứng nghiêm thẳng đơ như chụp ảnh làm căn cước."
+                },
+                "good": false,
+                "reply": {
+                  "who": "trang",
+                  "en": "Come on, {player}! We've got a forty-storey LED skyline and you're giving me driver's-license face!",
+                  "vi": "Thôi nào {player}! Cả tòa tháp đèn LED bốn chục tầng đằng sau mà ông diễn mặt chụp bằng lái xe thế à!"
+                }
+              }
+            ]
+          }
+        ],
+        "vinuni_arches": [
+          {
+            "who": "trang",
+            "en": "Afternoon light pours straight through these white VinUni arches like a movie set. Way nicer when Anh Long isn't parked in the middle of my shot.",
+            "vi": "Nắng chiều đổ xiên qua hàng mái vòm trắng VinUni đẹp như phim trường ấy. Dễ chịu hơn hẳn lúc không có chiếc xe của anh Long chắn giữa khung."
+          },
+          {
+            "who": "player",
+            "en": "You really aren't scared of anything when you've got a camera in your hands, are you?",
+            "vi": "Bà cầm máy ảnh trên tay là chẳng biết sợ ai thật đúng không?"
+          },
+          {
+            "who": "trang",
+            "en": "Hey, somebody had to catch Long flashing that mezzanine pass. Besides, I had a pretty good bodyguard standing ten feet away.",
+            "vi": "Thì phải có người chụp lại cảnh anh Long khoe thẻ tầng lửng chứ. Với lại ngay cách đó ba mét có anh vệ sĩ xịn thế còn gì."
+          },
+          {
+            "who": "player",
+            "en": "Anytime. What's the first thing you want to shoot once exams are done?",
+            "vi": "Lúc nào cũng sẵn sàng. Thi xong rồi bà muốn đi chụp bộ ảnh đầu tiên ở đâu?"
+          },
+          {
+            "who": "trang",
+            "en": "I want a whole summer photo zine — Ocean Park 1, then east across the bridge to Ocean Park 2 and 3. Need a co-pilot?",
+            "vi": "Tớ muốn làm hẳn một tập ảnh mùa hè — Ocean Park 1, rồi sang phía đông qua cầu tới Ocean Park 2 và 3. Cần một anh bạn đồng hành lắm đấy?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "I'll carry the tripod, drive the scooter, and watch your back on every shoot.",
+                  "vi": "Tôi vác chân máy, cầm lái xe điện và canh chừng cho bà trong mọi buổi chụp luôn."
+                },
+                "good": true,
+                "reply": {
+                  "who": "trang",
+                  "en": "Hired for life! No take-backs, {player} — I've got you on audio and on film.",
+                  "vi": "Tuyển trọn đời luôn! Cấm rút lời nhé {player} — tớ lưu cả tiếng lẫn hình rồi."
+                }
+              },
+              {
+                "text": {
+                  "en": "Sure, as long as I get to test my phone's 100x digital zoom.",
+                  "vi": "Được luôn, miễn là cho tôi lấy điện thoại phóng đại trăm lần chụp ké."
+                },
+                "good": false,
+                "reply": {
+                  "who": "trang",
+                  "en": "Digital zoom?! Don't say that out loud in front of my 50mm prime lens!",
+                  "vi": "Phóng đại kỹ thuật số á?! Cấm nói câu đó trước mặt ống kính 50mm của tớ!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Only if we don't wake up before noon for sunrise shots.",
+                  "vi": "Chỉ đi nếu không bắt tôi dậy trước trưa đi săn bình minh."
+                },
+                "good": false,
+                "reply": {
+                  "who": "trang",
+                  "en": "Golden hour waits for nobody, sleepyhead — I'll bring iced coffee to bribe you!",
+                  "vi": "Giờ vàng không đợi ai đâu ông sâu ngủ — để tớ mua cà phê đá hối lộ ông dậy sớm!"
+                }
+              }
+            ]
+          }
+        ],
+        "lagoon_palm_huts": [
+          {
+            "who": "trang",
+            "en": "Five o'clock by the Lagoon palm huts — warm gold light, soft shadows, and coconut coffee in hand. Tell me this doesn't look like Phú Quốc.",
+            "vi": "Năm giờ chiều bên chòi lá dừa Biển Hồ — nắng vàng dịu, bóng đổ mềm, tay cầm ly cà phê cốt dừa. Nói xem có khác gì đang ở Phú Quốc không."
+          },
+          {
+            "who": "player",
+            "en": "Phú Quốc with a VinBus stop five minutes away. Not a bad deal.",
+            "vi": "Phú Quốc phiên bản cách bến VinBus năm phút đi bộ. Quá lời luôn."
+          },
+          {
+            "who": "trang",
+            "en": "Look through the viewfinder for a second — see how the palm leaves frame the round pier? Tomorrow night that whole beach is gonna be lit up with our whole grade.",
+            "vi": "Nhìn thử qua ống ngắm một giây đi — thấy tán lá dừa đóng khung cầu cảng tròn đẹp chưa? Tối mai cả bãi cát này sẽ rực đèn với đủ mặt cả khối."
+          },
+          {
+            "who": "player",
+            "en": "And you're taking the class polaroid when the fireworks hit.",
+            "vi": "Và bà sẽ là người bấm tấm ảnh kỷ yếu cả lớp lúc pháo hoa nổ."
+          },
+          {
+            "who": "trang",
+            "en": "Already loaded a fresh pack of film just for us. One last question before the sun dips — what's your favorite frame from these crazy ten days?",
+            "vi": "Nạp sẵn hộp phim mới tinh dành riêng cho tụi mình rồi. Hỏi câu cuối trước khi mặt trời lặn — khoảnh khắc nào trong mười ngày điên rồ vừa rồi ông nhớ nhất?"
+          },
+          {
+            "choice": [
+              {
+                "text": {
+                  "en": "Right here — catching our breath under the palm huts with you.",
+                  "vi": "Ngay lúc này — ngồi thở phào dưới chòi lá dừa ngắm hoàng hôn cùng bà."
+                },
+                "good": true,
+                "reply": {
+                  "who": "trang",
+                  "en": "Stop, my cheeks are turning brighter than the sunset... click! Keeping that memory forever, {player}.",
+                  "vi": "Thôi đi, má tớ đỏ hơn cả nắng hoàng hôn rồi này... tách! Lưu mãi khoảnh khắc này nhé {player}."
+                }
+              },
+              {
+                "text": {
+                  "en": "Watching Anh Long's leased VF 9 hiss white steam under TechnoPark.",
+                  "vi": "Cảnh chiếc VF 9 đi thuê của anh Long xì hơi nước trắng dưới chân TechnoPark."
+                },
+                "good": false,
+                "reply": {
+                  "who": "trang",
+                  "en": "Okay, comedy gold — I did get a killer photo of his face, haha!",
+                  "vi": "Công nhận hài đỉnh cao — tớ cũng chụp kịp một tấm mặt anh ta tái mét haha!"
+                }
+              },
+              {
+                "text": {
+                  "en": "Drifting a green VinBus past Hải Âu 2 with Nam screaming in the back.",
+                  "vi": "Pha cua chiếc VinBus xanh lá qua phố Hải Âu 2 trong lúc thằng Nam hét ầm phía sau."
+                },
+                "good": false,
+                "reply": {
+                  "who": "trang",
+                  "en": "Legend move, though I was hoping I'd beat a VinBus for top memory!",
+                  "vi": "Pha đó huyền thoại thật, nhưng tớ cứ tưởng mình đứng trên chiếc VinBus trong bảng xếp hạng chứ!"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "bye": [
+        {
+          "who": "trang",
+          "en": "Got at least six keepers on this roll! See you soon, {player} — I'll save you a print.",
+          "vi": "Cuộn phim này ít nhất sáu tấm xuất sắc luôn! Gặp lại sớm nhé {player} — tớ rửa tặng ông một tấm."
+        },
+        {
+          "who": "trang",
+          "en": "Best golden hour all spring! Text me when you want to go exploring again.",
+          "vi": "Buổi giờ vàng đẹp nhất mùa xuân luôn! Khi nào muốn đi lượn tiếp thì nhắn tớ nhé."
+        }
+      ]
+    }
+  },
+  "missions": {
+    "m1": {
+      "snitch": {
+        "run": [
+          {
+            "who": "villa_prefect",
+            "en": "Hey—that's the Sapphire kid from the foam video! Wait till I tell Đức and the gate guards!",
+            "vi": "Kìa—thằng bên Sapphire trong clip xịt bọt! Chờ tao báo Đức với mấy chú bảo vệ cổng ngay!"
+          },
+          {
+            "who": "villa_prefect",
+            "en": "Security!! Over here! He's chasing me past the courtyard!",
+            "vi": "Bảo vệ ơi!! Bên này! Nó đang đuổi theo em qua sân trường!"
+          }
+        ],
+        "cornered": [
+          {
+            "who": "villa_prefect",
+            "en": "Whoa, okay, chill! Don't swing — Đức just told me to watch the Vinschool gate and report if you skipped PE!",
+            "vi": "Ối từ từ, bình tĩnh! Đừng đấm — thằng Đức chỉ nhờ tao canh cổng Vinschool xem mày có trốn tiết Thể dục không thôi!"
+          },
+          {
+            "who": "player",
+            "en": "Tell Đức I passed PE — and next time mind your own homeroom. Now duck before Chú Hùng spots us!",
+            "vi": "Nhắn thằng Đức tao học xong Thể dục rồi — lần sau lo chuyện lớp mày đi. Giờ lách vào ngõ trước khi chú Hùng thấy!"
+          }
+        ]
+      },
+      "drill": {
+        "jab": {
+          "who": "chu_tam",
+          "en": "Start crisp: snap the lead jab straight out and bring it right back to your cheek!",
+          "vi": "Bắt đầu thật gọn: tung cú đấm thẳng tay trước rồi thu ngay về sát má!"
+        },
+        "cross": {
+          "who": "chu_tam",
+          "en": "Now turn the back heel and drive the right cross straight through the middle!",
+          "vi": "Giờ xoay gót chân sau, đẩy cú đấm chéo tay phải xuyên thẳng vào giữa!"
+        },
+        "hook": {
+          "who": "chu_tam",
+          "en": "Pivot the hip and whip that hook tight — elbow up, chin down!",
+          "vi": "Xoay hông quất gọn cú móc ngang — nâng khuỷu tay, thu cằm lại!"
+        },
+        "well_done": {
+          "who": "chu_tam",
+          "en": "Now THAT is a real 1-2-Hook! Clean footing, quick hands — you're ready for Ocean Park's loudmouths.",
+          "vi": "ĐÚNG bài thẳng-chéo-móc rồi đấy! Chân vững, tay nhanh — đủ sức tiếp mấy đứa to mồm ngoài Ocean Park rồi."
+        }
+      }
+    },
+    "m2": {
+      "patio": {
+        "arrive": [
+          {
+            "who": "varsity_jock",
+            "en": "Look who's wearing an apron! Đức said to make sure nobody hires the foam kid on Hải Âu 2!",
+            "vi": "Xem ai đang đeo tạp dề kìa! Đức dặn không cho ai thuê thằng xịt bọt làm thêm ở Hải Âu 2!"
+          },
+          {
+            "who": "varsity_jock",
+            "en": "Nice plastic chairs you got out here, barista. Shame if we tip a few over!",
+            "vi": "Ghế nhựa bày ngoài sân đẹp đấy anh pha chế. Đá đổ vài cái cho vui nhé!"
+          },
+          {
+            "who": "player",
+            "en": "Step off My's patio before I sweep the sidewalk with all three of you.",
+            "vi": "Bước ra khỏi sân quán của My ngay trước khi tao lấy cán chổi quét cả ba thằng xuống đường."
+          }
+        ],
+        "after": [
+          {
+            "who": "my",
+            "en": "Okay, best bouncer hire of the year — not a single mug broken! Grab your apron and go, I hear BQL whistles!",
+            "vi": "Công nhận tuyển bảo kê chuẩn nhất năm — không vỡ cái cốc nào! Cởi tạp dề chạy nhanh đi, tớ nghe tiếng còi bảo vệ rồi!"
+          }
+        ]
+      },
+      "escape": [
+        {
+          "who": "my",
+          "en": "Grab any parked VinFast out front and cut down the side street — Chú Hùng's unit is rounding the corner!",
+          "vi": "Nhảy đại lên chiếc xe VinFast nào trước cửa rồi rẽ phố nhánh đi — tổ chú Hùng sắp cua tới góc rồi!"
+        },
+        {
+          "who": "player",
+          "en": "On it! Save my iced latte — I'll lose the patrol and loop right back!",
+          "vi": "Rõ luôn! Giữ hộ tôi ly bạc xỉu — cắt đuôi xong tôi quay lại liền!"
+        }
+      ]
+    },
+    "m3": {
+      "bench": [
+        {
+          "who": "bql_guard",
+          "en": "Huh? What was that clink by the bushes? Kids tossing stones near Brighton again...",
+          "vi": "Ơ? Tiếng gì lạch cạch trong bụi cây thế kia? Lại mấy cậu học sinh ném đá gần cổng Brighton rồi..."
+        },
+        {
+          "who": "bql_guard",
+          "en": "Hold on, let me walk over and check that fence corner.",
+          "vi": "Để chú đi bộ ra góc hàng rào ngó xem sao đã."
+        }
+      ],
+      "ringers": {
+        "before": [
+          {
+            "who": "varsity_jock",
+            "en": "Hey! Hands off Đức's gym bag! You're not even on the Brighton scrimmage roster!",
+            "vi": "Này! Bỏ tay khỏi túi tập của Đức ngay! Mày có nằm trong đội giao hữu Brighton đâu!"
+          },
+          {
+            "who": "varsity_jock",
+            "en": "Four of us right here, Sapphire boy — drop the bag and walk away!",
+            "vi": "Bốn thằng ở đây đấy ông em Sapphire — thả túi xuống rồi biến ngay!"
+          },
+          {
+            "who": "player",
+            "en": "Just grabbing the pink foam receipt inside. Won't take long.",
+            "vi": "Tao chỉ lấy tờ hóa đơn bọt hồng bên trong thôi. Nhanh lắm, không làm mất thời gian tụi mày đâu."
+          }
+        ],
+        "after": [
+          {
+            "who": "varsity_jock",
+            "en": "Ow—alright, take the stupid bag! Tell Đức he owes us new jerseys!",
+            "vi": "Á—thôi cầm luôn cái túi đó đi! Nhắn thằng Đức nó nợ tụi tao bộ áo mới đấy!"
+          }
+        ]
+      }
+    },
+    "m4": {
+      "duc_fight": [
+        {
+          "who": "duc",
+          "en": "This is my court, Sapphire boy! Nobody out-hustles the varsity captain!",
+          "vi": "Đây là sân của tao, ông em chung cư! Không ai bật nổi đội trưởng bóng rổ đâu!"
+        },
+        {
+          "who": "duc",
+          "en": "Whoa—fast jab! Quit bobbing around and stand still!",
+          "vi": "Ối—đấm nhanh thế! Đừng lách nữa, đứng yên một chỗ xem nào!"
+        },
+        {
+          "who": "duc",
+          "en": "Come on, boys, box him in! Don't let him work the centerline!",
+          "vi": "Vào áp sát nó đi anh em! Đừng để nó ép giữa sân!"
+        }
+      ]
+    },
+    "m5": {
+      "banner": [
+        {
+          "who": "player",
+          "en": "One down! Khánh's gold VIP standee swapped for Nam's cartoon masterpiece.",
+          "vi": "Xong tấm đầu tiên! Đổi biển VIP dát vàng của Khánh sang bức biếm họa để đời của Nam."
+        },
+        {
+          "who": "nam",
+          "en": "Two swapped! Oh man, the mall shoppers are already stopping to take photos!",
+          "vi": "Xong tấm thứ hai! Trời ơi khách đi Vincom đang đứng lại chụp ảnh ầm ầm rồi!"
+        },
+        {
+          "who": "player",
+          "en": "Three down — one left! Keep an eye on those BQL scooters looping the plaza.",
+          "vi": "Ba tấm rồi — còn đúng một tấm nữa! Để mắt tới mấy xe điện bảo vệ đang lượn quanh sảnh nhé."
+        },
+        {
+          "who": "nam",
+          "en": "Four for four! 'Everyone's Invited' is officially trending across Vincom — time to bounce!",
+          "vi": "Đủ bốn trên bốn! Áp phích 'Ai Cũng Được Mời' phủ sóng toàn Vincom rồi — rút quân thôi!"
+        }
+      ]
+    },
+    "m6": {
+      "crew": {
+        "panic": [
+          {
+            "who": "haiau_rider",
+            "en": "Whoa, hey! Put that aluminum bat down! Those fairings were waxed this morning!",
+            "vi": "Ối trời ơi! Bỏ cây gậy nhôm xuống! Dàn áo xe mới đánh bóng sáng nay đấy!"
+          },
+          {
+            "who": "haiau_rider",
+            "en": "Cut the livestream!! Cut the livestream — he's smashing the promo row!",
+            "vi": "Tắt livestream ngay!! Tắt đi — nó đang phang cả hàng xe trưng bày rồi!"
+          },
+          {
+            "who": "haiau_rider",
+            "en": "Somebody call Tú!! Our LED strips are flying across Hải Âu 2!",
+            "vi": "Gọi anh Tú mau!! Dây đèn LED bay tung tóe khắp phố Hải Âu 2 rồi!"
+          },
+          {
+            "who": "haiau_rider",
+            "en": "Wait — is that Khánh's sister cheering him on?! What is happening today?!",
+            "vi": "Khoan — kia có phải em gái thằng Khánh đang cổ vũ nó không?! Hôm nay chuyện gì xảy ra thế này?!"
+          }
+        ],
+        "car": [
+          {
+            "who": "chi",
+            "en": "Hahaha, step on it! Did you see their faces when that fifth mirror popped off?!",
+            "vi": "Hahaha đạp ga đi! Ông thấy mặt tụi nó lúc cái gương thứ năm bay ra không?!"
+          },
+          {
+            "who": "chi",
+            "en": "Watch the roundabout — two BQL buggies right behind us! Cut past the shophouses!",
+            "vi": "Coi chừng vòng xuyến — hai chiếc xe điện bảo vệ bám sát đuôi kìa! Rẽ cắt qua dãy shophouse đi!"
+          },
+          {
+            "who": "chi",
+            "en": "Smooth wheelwork, {player}! Lose those stars and I'll send you the iPad screenshot naming Anh Long.",
+            "vi": "Tay lái mượt đấy {player}! Cắt hết sao đi rồi tớ gửi luôn ảnh chụp iPad vạch mặt anh Long."
+          }
+        ]
+      }
+    },
+    "m7": {
+      "bay": {
+        "loading": [
+          {
+            "who": "nam",
+            "en": "Easy with the left subwoofer, {player} — I'm still paying installments on that cable!",
+            "vi": "Nhẹ tay cái loa trầm bên trái thôi {player} — dây cắm đó tôi vẫn đang trả góp đấy!"
+          },
+          {
+            "who": "nam",
+            "en": "Amp rack's strapped in! One more cabinet and we roll straight past the VIP standees!",
+            "vi": "Chằng xong cục đẩy rồi! Nốt thùng loa này nữa là mình phóng thẳng qua hàng biển VIP luôn!"
+          },
+          {
+            "who": "nam",
+            "en": "All loaded! Close the doors and floor it — security just spotted us at the bay!",
+            "vi": "Chất đủ rồi! Đóng cửa xe rồi đạp ga đi — bảo vệ vừa thấy tụi mình ở bãi hậu cần!"
+          }
+        ],
+        "arrival": [
+          {
+            "who": "chu_tam",
+            "en": "Haha, you really drove a whole van right up to my alley mouth! Kill the headlights — my boys will help carry the speakers inside.",
+            "vi": "Haha cháu lái thẳng cả xe tới tận đầu ngõ nhà chú thật à! Tắt đèn đi — để chú phụ khiêng dàn loa vào xưởng."
+          },
+          {
+            "who": "chu_tam",
+            "en": "Not a scratch on the cabinets either. Safe behind these brick walls till Graduation Night!",
+            "vi": "Thùng loa không xước vết nào luôn. Cất kỹ sau bức tường gạch này chờ tới Đêm Trưởng Thành!"
+          }
+        ]
+      }
+    },
+    "m8": {
+      "start": {
+        "line": [
+          {
+            "who": "tu",
+            "en": "Midnight on Hải Âu 2, empty asphalt, zero excuses. Let's see if your little Evo can keep up with a tuned Theon S!",
+            "vi": "Nửa đêm phố Hải Âu 2, đường vắng tanh, hết lý do nhé. Xem con Evo nhỏ của em theo kịp con Theon S độ của anh không!"
+          },
+          {
+            "who": "tu",
+            "en": "Follow the glowing gates through the whole loop back to Vincom Plaza. First wheel across wins — ready on three!",
+            "vi": "Chạy qua hết các cổng đèn dọc vòng phố về lại sảnh Vincom. Bánh ai chạm vạch trước người đó thắng — đếm đến ba là vọt!"
+          }
+        ],
+        "race": [
+          {
+            "who": "tu",
+            "en": "Not bad off the line, Sapphire kid — wait till we hit the straightaway!",
+            "vi": "Đề-pa cũng bốc đấy ông em chung cư — chờ ra đoạn thẳng xem sao!"
+          },
+          {
+            "who": "tu",
+            "en": "Whoa, tight corner! Chú Tám really tuned your suspension, didn't he?!",
+            "vi": "Ái chà, ôm cua gắt phết! Chú Tám căn lại giảm xóc cho em rồi đúng không?!"
+          },
+          {
+            "who": "tu",
+            "en": "Final stretch toward Vincom! Don't blink now!",
+            "vi": "Đoạn nước rút về Vincom rồi! Đừng chớp mắt đấy!"
+          }
+        ],
+        "win": [
+          {
+            "who": "tu",
+            "en": "No way — you actually beat my Theon by half a wheel! Respect on two wheels... now let's see your fists on the plaza!",
+            "vi": "Không thể tin nổi — em ăn con Theon của anh đúng nửa thân bánh xe! Nể tay lái rồi đấy... giờ xem tay đấm ngoài sảnh thế nào!"
+          }
+        ],
+        "loss": [
+          {
+            "who": "tu",
+            "en": "Haha, close run, kid — Theon S still owns Hải Âu 2! Roll back to the line if you want a rematch.",
+            "vi": "Haha bám sát phết đấy ông em — nhưng Theon S vẫn làm chủ phố Hải Âu 2! Quay lại vạch xuất phát nếu muốn đua lại."
+          }
+        ]
+      },
+      "brawl": [
+        {
+          "who": "tu",
+          "en": "You won the race fair and square, {player} — now earn the Hải Âu crew's respect the street way! Square up, boys!",
+          "vi": "Đua xe thì em thắng sòng phẳng rồi {player} — giờ thắng cả nắm đấm thì hội Hải Âu mới phục! Lên đi anh em!"
+        },
+        {
+          "who": "haiau_rider",
+          "en": "Six riders on our home plaza — show us what Chú Tám taught you in that alley!",
+          "vi": "Sáu tay lái ngay sân nhà — cho bọn anh xem chú Tám dạy em chiêu gì trong ngõ cũ nào!"
+        }
+      ]
+    },
+    "m9": {
+      "bros": {
+        "before": [
+          {
+            "who": "vinuni_bro",
+            "en": "You heard Anh Long, high-schooler — hand over the camera and jog back to Sapphire!",
+            "vi": "Nghe anh Long nói rồi đấy cậu cấp ba — đưa máy ảnh đây rồi chạy bộ về Sapphire đi!"
+          },
+          {
+            "who": "vinuni_bro",
+            "en": "We hit the VinUni gym six days a week, kid. You sure you want this?",
+            "vi": "Tụi anh tập gym VinUni tuần sáu buổi đấy nhóc. Chắc là muốn thử không?"
+          },
+          {
+            "who": "player",
+            "en": "Six days of biceps and zero days of footwork? Give me Trang's memory card.",
+            "vi": "Tập tay sáu buổi mà bỏ tập chân à? Trả thẻ nhớ của Trang đây."
+          }
+        ],
+        "after": [
+          {
+            "who": "vinuni_bro",
+            "en": "Ugh... okay, okay, here's the SD card! Dude hits like a scooter doing forty!",
+            "vi": "Ui... thôi thôi thẻ nhớ đây! Cậu này đấm rát như xe điện tông bốn chục cây số giờ!"
+          }
+        ]
+      }
+    },
+    "m10": {
+      "vest": [
+        {
+          "who": "player",
+          "en": "Orange lanyard, courier vest, four iced Americanos. Walk calm, look mildly annoyed, and nobody at TechnoPark asks a question.",
+          "vi": "Dây thẻ cam, áo giao hàng, bốn ly Americano đá. Đi thong thả, mặt hơi cau có bận rộn là ở TechnoPark chẳng ai hỏi nửa lời."
+        }
+      ],
+      "lobby": [
+        {
+          "who": "bql_guard",
+          "en": "Hold on there, delivery — who ordered four iced coffees to the mezzanine event hall?",
+          "vi": "Khoan đã cậu giao hàng — ai đặt bốn ly cà phê đá lên phòng sự kiện tầng lửng thế?"
+        },
+        {
+          "who": "player",
+          "en": "Anh Long's 'Beach Gala' team. Said the investors are already asking for caffeine before the slides start.",
+          "vi": "Đội 'Gala Biển Hồ' của anh Long ạ. Anh ấy bảo các nhà đầu tư đang đòi cà phê gấp trước giờ chiếu slide."
+        },
+        {
+          "who": "bql_guard",
+          "en": "Badge #118 checks out. Take the side stairs, keep off the carpet, and don't interrupt the pitch.",
+          "vi": "Thẻ số 118 đúng rồi. Đi cầu thang bên hông, đừng làm đổ ra thảm và đừng làm ồn trong hội trường."
+        },
+        {
+          "who": "player",
+          "en": "Promise you won't hear a peep out of me — just the projector.",
+          "vi": "Cháu hứa không nói nửa lời — chỉ có cái máy chiếu lên tiếng thôi."
+        }
+      ],
+      "reel": [
+        {
+          "who": "guest",
+          "en": "Wait a second — is that a meme edit of his unpaid bar tab in Hoàn Kiếm?! Hahaha!",
+          "vi": "Khoan đã — kia có phải bản chế hóa đơn nợ quán bar trên phố cổ của anh ta không?! Hahaha!"
+        },
+        {
+          "who": "guest",
+          "en": "'Twenty-five million for pink party foam'?! Oh my god, somebody film this slide!",
+          "vi": "'Hai mươi lăm triệu mua bọt tiệc màu hồng'?! Trời ơi ai quay lại cái slide này đi!"
+        },
+        {
+          "who": "guest",
+          "en": "Hahaha! Sorry, 'founder' — I think we'll keep our angel funding in our pockets today!",
+          "vi": "Hahaha! Xin lỗi 'nhà sáng lập' nhé — chắc hôm nay tụi tôi cất lại tiền đầu tư vào túi thôi!"
+        }
+      ]
+    },
+    "m11": {
+      "chase": {
+        "long": [
+          {
+            "who": "long",
+            "en": "Get off my bumper, you crazy high-schooler! Do you know what a scratch on a leased VF 9 costs?!",
+            "vi": "Tránh xa cản sau ra thằng cấp ba điên này! Mày biết xước một vết trên con VF 9 đi thuê đền bao nhiêu tiền không?!"
+          },
+          {
+            "who": "long",
+            "en": "Stay back!! I'm looping Ngọc Trai Lake and shaking you at the roundabout!",
+            "vi": "Lùi lại!! Tao vòng qua hồ Ngọc Trai cắt đuôi mày ngay vòng xuyến bây giờ!"
+          },
+          {
+            "who": "long",
+            "en": "No, no, the east road's blocked — fine, straight back toward TechnoPark!",
+            "vi": "Thôi chết, đường phía đông kẹt rồi — đành phóng thẳng ngược về TechnoPark vậy!"
+          }
+        ],
+        "chu_hung": [
+          {
+            "who": "chu_hung",
+            "en": "[Megaphone] White VF 9 and pursuing vehicle — pull over immediately! Cone barricades are up on Ngọc Trai loop!",
+            "vi": "[Loa phóng thanh] Xe VF 9 trắng và phương tiện bám đuổi dừng lại ngay! Hàng rào cọc tiêu đã dựng kín vòng hồ Ngọc Trai!"
+          },
+          {
+            "who": "chu_hung",
+            "en": "[Megaphone] {player}, I recognize that riding posture from two hundred metres! Mind the curbs!",
+            "vi": "[Loa phóng thanh] {player}, đứng cách hai trăm mét chú vẫn nhận ra dáng lái của cháu đấy! Cẩn thận vỉa hè!"
+          }
+        ],
+        "nam": [
+          {
+            "who": "nam",
+            "en": "{player}, I'm tracking Long's location on speakerphone! Stay glued to his tail around the lake!",
+            "vi": "{player} ơi, tôi đang mở loa ngoài theo dõi hướng chạy của Long! Cứ bám chặt đuôi hắn vòng quanh hồ nhé!"
+          },
+          {
+            "who": "nam",
+            "en": "Heads up — Chú Hùng dropped cones across the straightaway! Swing wide around the buggy!",
+            "vi": "Cẩn thận — chú Hùng vừa xếp cọc tiêu chắn ngang đường thẳng! Lách rộng né chiếc xe điện ra!"
+          },
+          {
+            "who": "nam",
+            "en": "He's running out of road — push him toward the TechnoPark fountain plaza, he can't escape there!",
+            "vi": "Hắn hết đường chạy rồi — ép hắn về quảng trường đài phun nước TechnoPark, tới đó là hết lối thoát!"
+          }
+        ]
+      }
+    },
+    "m12": {
+      "long_fight": [
+        {
+          "who": "long",
+          "en": "You ruined my investor pitch AND scratched my rental! Boys, flatten him under the fountain lights!",
+          "vi": "Mày phá tan buổi gọi vốn của tao LẠI CÒN làm xước xe thuê! Mấy đứa, xử đẹp nó ngay dưới đèn đài phun nước!"
+        },
+        {
+          "who": "long",
+          "en": "Watch the blazer! This jacket costs more than your whole Evo200!",
+          "vi": "Tránh cái áo vest ra! Áo này đắt hơn cả con Evo200 của mày đấy!"
+        },
+        {
+          "who": "long",
+          "en": "Hey—quit trapping my arm! What kind of kung fu are they teaching in Vinschool?!",
+          "vi": "Ơ—đừng khóa tay tao nữa! Trường Vinschool dạy môn võ quái gì thế này?!"
+        }
+      ],
+      "trunk": [
+        {
+          "who": "long",
+          "en": "Hey!! Step away from my white VF 9! The invoice is locked in the trunk and you're not getting it!",
+          "vi": "Này!! Tránh xa con VF 9 trắng của tao ra! Hóa đơn khóa kín trong cốp rồi, mơ đi mà lấy!"
+        },
+        {
+          "who": "long",
+          "en": "Whoa, stop hitting the tailgate!! One more dent and the rental agency will eat me alive!",
+          "vi": "Á đừng đập cửa cốp nữa!! Móp thêm một vết nữa là bên cho thuê xe lột da tao mất!"
+        }
+      ]
+    },
+    "m13": {
+      "prefects": {
+        "before": [
+          {
+            "who": "villa_prefect",
+            "en": "Stop right there! Khánh gave strict orders — nobody from Sapphire touches the Sao Biển print pickup!",
+            "vi": "Đứng lại ngay! Khánh dặn kỹ rồi — không ai bên Sapphire được đụng vào lô hàng in ở Sao Biển!"
+          },
+          {
+            "who": "villa_prefect",
+            "en": "Those gold wristbands are for the VIP list only! Back off before we call the island guards!",
+            "vi": "Đám vòng tay vàng này chỉ dành cho danh sách VIP! Lùi lại ngay kẻo tụi tao gọi bảo vệ đảo!"
+          },
+          {
+            "who": "player",
+            "en": "Class 12A1 paid for them, so Class 12A1 is taking them. Move aside.",
+            "vi": "Cả lớp 12A1 góp tiền mua nên cả lớp 12A1 tới lấy. Tránh ra."
+          }
+        ],
+        "after": [
+          {
+            "who": "villa_prefect",
+            "en": "Ugh... fine, take the whole box! We're not getting paid enough to block Wing Chun!",
+            "vi": "Ui... thôi lấy nguyên thùng đi! Tiền công không đủ để tụi tao đứng chắn đòn Vịnh Xuân đâu!"
+          }
+        ]
+      }
+    },
+    "m14": {
+      "tea": {
+        "ask": [
+          {
+            "who": "chu_hung",
+            "en": "Wait a second — {player}, don't run! I'm off the megaphone for five minutes. Got a favor to ask, resident to resident.",
+            "vi": "Khoan đã — {player}, đừng chạy! Chú tắt loa phóng thanh năm phút rồi. Chú nhờ cháu một việc riêng, coi như hàng xóm giúp nhau."
+          },
+          {
+            "who": "player",
+            "en": "Chief Hùng asking ME for a favor? Wait, is this a detention trap?",
+            "vi": "Chú Hùng trưởng BQL lại nhờ CHÁU giúp á? Khoan, có phải bẫy mời về văn phòng không đấy chú?"
+          },
+          {
+            "who": "chu_hung",
+            "en": "Scout's honor. My spare patrol radio fell off my buggy when the tow cart hauled a broken scooter near Sao Biển. Grab it before the night shift inspector notices.",
+            "vi": "Chú nói thật. Bộ đàm dự phòng của chú rơi khỏi xe điện lúc đội cứu hộ kéo chiếc xe hỏng gần Sao Biển. Cháu nhặt giúp chú trước khi thanh tra ca tối phát hiện."
+          },
+          {
+            "who": "player",
+            "en": "Bring your radio back, and maybe you suddenly remember you're overdue for a tea break away from the south bridge?",
+            "vi": "Cháu đem bộ đàm về thì khéo chú lại nhớ ra tới giờ nghỉ uống trà đá rời chốt cầu Nam một lát chứ ạ?"
+          }
+        ],
+        "back": [
+          {
+            "who": "player",
+            "en": "One patrol radio, antenna still straight and volume knob intact. All yours, Chú Hùng.",
+            "vi": "Bộ đàm tuần tra đây ạ, ăng-ten thẳng tắp, nút âm lượng còn nguyên. Gửi lại chú Hùng."
+          },
+          {
+            "who": "chu_hung",
+            "en": "Bless you, kid! You know... I suddenly feel terribly thirsty. Think I'll pull my buggies off Ngọc Trai south bridge for a thirty-minute iced tea break.",
+            "vi": "Cảm ơn cháu nhiều nhé! Tự dưng... chú thấy khát nước quá. Chắc chú cho anh em rút xe khỏi cầu Nam Ngọc Trai nghỉ uống trà đá ba mươi phút đây."
+          },
+          {
+            "who": "player",
+            "en": "Enjoy the trà đá, Chú Hùng. Promise we'll watch the flowerbeds tonight.",
+            "vi": "Chú uống trà đá ngon miệng nhé chú Hùng. Cháu hứa tối nay không giẫm bồn hoa nào."
+          }
+        ]
+      },
+      "decoy": {
+        "plan": [
+          {
+            "who": "tu",
+            "en": "Alright, {player}, here's the Hải Âu special: my riders line up east of the bridge with confetti poppers and party firecrackers.",
+            "vi": "Nghe nhé {player}, bài tủ của hội Hải Âu đây: anh em của anh xếp hàng phía đông cây cầu cùng pháo giấy và pháo tép tiệc."
+          },
+          {
+            "who": "player",
+            "en": "Zero real explosives, right? Chú Tám's rule — loud noise, zero damage.",
+            "vi": "Không có thuốc nổ nguy hiểm nhé anh? Đúng luật chú Tám — ồn ào vui tai thôi, không làm hỏng gì."
+          },
+          {
+            "who": "tu",
+            "en": "Pure paper confetti and loud pops — enough to make every BQL buggy on Ngọc Trai south bridge sprint over to check the fuss!",
+            "vi": "Toàn pháo giấy với tiếng nổ giòn — đủ để cả dàn xe điện bảo vệ chốt cầu Nam Ngọc Trai phóng hết sang bên này xem chuyện gì!"
+          },
+          {
+            "who": "player",
+            "en": "Love it. Give me the lighter — let's pull that checkpoint wide open.",
+            "vi": "Đỉnh luôn. Đưa bật lửa đây — kéo sạch chốt cầu Nam ra nào."
+          }
+        ],
+        "go": [
+          {
+            "who": "tu",
+            "en": "BOOM! Confetti rain! Rev the Theons, boys — lead those buggies on a nice scenic loop!",
+            "vi": "BÙM! Mưa pháo giấy luôn! Nẹt pô Theon đi anh em — dẫn dàn xe điện bảo vệ đi dạo một vòng ngắm cảnh nào!"
+          },
+          {
+            "who": "chu_hung",
+            "en": "[Megaphone] All south-bridge units, move east! Somebody just set off a birthday cannon in the middle of the boulevard!",
+            "vi": "[Loa phóng thanh] Các tổ chốt cầu Nam di chuyển ngay sang phía đông! Có ai vừa bắn pháo giấy sinh nhật giữa đại lộ!"
+          },
+          {
+            "who": "player",
+            "en": "South bridge is empty! Calling Nam to roll the speaker van out right now!",
+            "vi": "Cầu Nam trống trơn rồi! Gọi Nam đánh xe tải chở loa ra ngay thôi!"
+          }
+        ]
+      }
+    },
+    "m15": {
+      "drive": [
+        {
+          "who": "nam",
+          "en": "Speakers are humming, playlist is armed, and I'm holding the mixer with both knees! Drive smooth, {player}!",
+          "vi": "Loa sẵn sàng, nhạc nạp đủ, tôi đang kẹp chặt bàn chỉnh âm bằng hai đầu gối! Lái êm tay nhé {player}!"
+        },
+        {
+          "who": "chi",
+          "en": "BQL buggies on the Ngọc Trai curve! Stick to the wide lane — don't clip the cones!",
+          "vi": "Xe điện bảo vệ ngay khúc cua Ngọc Trai kìa! Bám làn rộng vào — đừng quệt vào cọc tiêu nhé!"
+        },
+        {
+          "who": "nam",
+          "en": "Whoa, watch the speed bump! My bass amp just jumped two inches off the floor!",
+          "vi": "Ối coi chừng gờ giảm tốc! Cục âm-ly bass của tôi vừa nảy lên năm phân rồi!"
+        },
+        {
+          "who": "chi",
+          "en": "I see the string lights over the Crystal Salt Lagoon! Straight to the south gate, {player} — we made it!",
+          "vi": "Thấy dây đèn sáng rực trên Biển Hồ Nước Mặn rồi! Thẳng tới cổng Nam đi {player} — tới nơi rồi!"
+        }
+      ],
+      "gate": {
+        "bouncers": [
+          {
+            "who": "villa_prefect",
+            "en": "No speaker vans past the Lagoon rope! Khánh said this boardwalk is VIP-only!",
+            "vi": "Cấm xe chở loa đi qua dây chắn Biển Hồ! Khánh bảo lối đi gỗ này chỉ dành cho khách VIP!"
+          },
+          {
+            "who": "villa_prefect",
+            "en": "Turn that van around right now or we're locking the beach gate!",
+            "vi": "Quay đầu xe lại ngay không tụi tao khóa chặt cổng bãi biển bây giờ!"
+          }
+        ],
+        "player": [
+          {
+            "who": "player",
+            "en": "We've got fifty gold wristbands and the whole class right behind us. Step aside or get sat on the sand!",
+            "vi": "Bọn tao có năm chục vòng tay vàng và cả khối đang đứng ngay sau lưng. Tránh đường hay muốn ngồi thở trên cát!"
+          }
+        ]
+      }
+    },
+    "m16": {
+      "sand": {
+        "allies": {
+          "nam": {
+            "who": "nam",
+            "en": "Soundcheck's live, {player}! Clear the sand and I'll drop the graduation anthem!",
+            "vi": "Loa lên tiếng rồi {player} ơi! Dọn sạch bãi cát đi rồi tôi thả bài tủ tốt nghiệp luôn!"
+          },
+          "tu": {
+            "who": "tu",
+            "en": "Hải Âu's got your left flank! Nobody's laying a finger on our speakers tonight!",
+            "vi": "Hội Hải Âu giữ cánh trái cho em! Tối nay không đứa nào đụng nổi vào dàn loa đâu!"
+          },
+          "chi": {
+            "who": "chi",
+            "en": "Bat's warmed up! Leave the loudmouths by the palm huts to me — go get my brother on the pier!",
+            "vi": "Gậy nóng tay rồi! Đám to mồm bên chòi lá dừa để tớ lo — ông lên cầu cảng xử ông anh tớ đi!"
+          },
+          "chu_tam": {
+            "who": "chu_tam",
+            "en": "Keep your chin tucked and stay on the centerline, {player}! Show them ten days of real training!",
+            "vi": "Thu cằm lại, giữ vững trung tuyến nhé {player}! Cho tụi nó thấy thành quả mười ngày khổ luyện đi!"
+          }
+        },
+        "clique": [
+          {
+            "who": "villa_prefect",
+            "en": "Hold the palm huts! Don't let the Sapphire crowd reach the round pier!",
+            "vi": "Giữ chặt dãy chòi lá dừa! Đừng để hội Sapphire tràn lên cầu cảng tròn!"
+          },
+          {
+            "who": "villa_prefect",
+            "en": "Khánh's watching from the stage — push them back off the sand!",
+            "vi": "Khánh đang nhìn từ sân khấu kìa — đẩy tụi nó lùi khỏi bãi cát mau!"
+          }
+        ]
+      },
+      "duel": [
+        {
+          "who": "khanh",
+          "en": "Stop swinging! You're ruining the one night I worked all year to pull off!",
+          "vi": "Dừng tay lại! Mày đang phá nát đêm duy nhất tao tốn cả năm chuẩn bị!"
+        },
+        {
+          "who": "khanh",
+          "en": "You think I wanted Long to lose the class fund?! Back off — I'm not letting you embarrass me in front of the whole grade!",
+          "vi": "Mày tưởng tao muốn anh Long làm mất quỹ lớp lắm à?! Lùi lại — tao không để mày làm tao mất mặt trước cả khối đâu!"
+        },
+        {
+          "who": "khanh",
+          "en": "Ugh—how are you still standing?! Fine, come on — settle it right here on the pier!",
+          "vi": "Ui—sao mày đánh mãi vẫn đứng vững thế?! Được rồi, bước lên — chốt sổ ngay trên cầu cảng này!"
+        }
+      ]
+    }
+  }
+}
