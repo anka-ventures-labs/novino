@@ -2,6 +2,7 @@ extends "res://tests/look_motion.gd"
 ## The people of the street from near: with faces of their own (place/strangers.gd), and as the crowd draws them.
 ##   sh tools/mac.sh draw OUT tests/look_strangers.gd -- --play [--middle] [--view s1-plaza]
 ## NAME_faces.jpg and NAME_crowd.jpg show the same corner, NAME_speaks.jpg is a row of pictures of the nearest who says a line.
+## --pace times the same corner in turns with nobody, three and six of them, and draws nothing.
 
 func run() -> void:
 	var out := OS.get_environment("OUT")
@@ -42,6 +43,9 @@ func run() -> void:
 	main.walker.body = eye.global_position - Vector3.UP * 1.6
 	await goes(120)
 	print("faces: ", faces.rows.keys(), " kept ", faces._kept.keys())
+	if OS.get_cmdline_user_args().has("--pace"):
+		await _pace(faces)
+		return quit()
 	save_jpg(out.path_join(name + "_faces.jpg"))
 	var was: int = faces.most
 	faces.most = 0
@@ -83,3 +87,23 @@ func save_jpg(path: String) -> void:
 	var image := target.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
 	image.save_jpg(path, 0.92)
+
+
+func _pace(faces) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	target.size = root.size
+	target.scaling_3d_mode = root.scaling_3d_mode
+	target.scaling_3d_scale = root.scaling_3d_scale
+	var took := {0: [], 3: [], 6: []}
+	for turn in 7:
+		for n: int in took:
+			faces.most = n
+			faces.clear()
+			await goes(40)
+			var t: Dictionary = await preload("res://addons/anka_world/lab/pace.gd").measure(self, func(): main.seen_from(1 / 60.0, main.camera), 40, 5)
+			# The first turn warms up.
+			if turn: took[n].append(t.median)
+			if turn == 1: print("%d wanted, %d there" % [n, faces.rows.size()])
+	for n: int in took:
+		took[n].sort()
+		print("%d strangers: median %.1f ms, turns %s" % [n, (took[n][2] + took[n][3]) / 2.0, took[n].map(func(t): return snappedf(t, 0.1))])
