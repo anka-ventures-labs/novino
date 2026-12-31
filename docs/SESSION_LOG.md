@@ -397,3 +397,21 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 
 ### Neon is back, the words merged (2026-12-31 21:10 ICT, coordinator, Claude Opus)
 - The owner changed the exit location of the VPN, and Neon could be reached again. Merged `4a58b4b`: eight lines for talking a guard round and the texts of the workshop screen. No existing text was changed. A lane builds the screen and puts the lines in the guards' mouths.
+
+
+### Mouths that follow the words (2026-12-31, Opus 5.6)
+- A mouth says the line on the screen, in the language that is shown, in scenes, missions, meetings, guards' shouts and fights. New: `game/place/people/words.gd` (text to timed shapes, pure) and
+  `game/place/speech.gd` (who says it). `docs/PEOPLE.md`, "Talking", explains both. Nothing under `story/` and no face file was changed, and only shapes that exist are used.
+- Decided: the subtitle is the only clock, so nobody has to stop a mouth. A changed language used to start the subtitle's time again in a scene; now it goes on where it was (`_subtitles` in `sandbox.gd`).
+- The blue inside of mouths was the sky, mirrored in wet flesh. Lamps also made the cheeks inside glint like gold, and gaps in the lining showed the street. All three are mended in `skin.gdshader`.
+- `tests/test_words.gd`: 1,848 lines (924 in each language), 55,662 checks, no failure. Every line has shapes and ends before it disappears, and lips close on every m, b and p. Middle speed 4.2 syllables a second
+  in Vietnamese and 4.6 in English with pauses, the fastest line 7.4.
+- Passed on the MacBook: `test_words`, `test_speech` (new), `test_actor` in four parts and `--fight`, `test_story_runtime`, `test_sandbox_host` with and without `--spar --court --finish`, `test_guards`,
+  `test_arena -- --only outfits,menu,flags`. Looked at: one line in both languages, open mouths of three people by day and night, four moods while speaking, and scenes of Chi, Phong and Khánh.
+- Not checked: the private library, whose people move only their jaw by the line, the rest of `test_arena`, and a whole game played by hand.
+- After the last change of code, which only reads the *'s* of Vietnamese names in English (Tú's), `test_words`, `test_speech`, `test_story_runtime` and `test_sandbox_host` were run again and the others not.
+
+### Mouths that follow the words merged (2026-12-31 21:20 ICT, coordinator, Claude Opus)
+- Merged `3c97f75` into `feat/people-and-place-second-pass`. In `sandbox.gd` two lanes had added a helper at the same place; both are kept.
+- On the merged code `test_words`, `test_speech`, `test_guards`, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`, `test_actor` (part 1 and `--fight`), `test_arena -- --only outfits,menu,flags`, the static checks and the robot through all missions pass on the MacBook. The word strips of both languages and the close-ups of two scenes were looked at.
+- Nobody has watched the mouths, nods and brows in motion yet. That needs an eye on the running game.

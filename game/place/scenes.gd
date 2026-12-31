@@ -446,8 +446,9 @@ func _light(now: Dictionary) -> void:
 		_key.light_energy = own[3]
 
 
-# Whoever speaks moves their hands and mouth, and everybody else looks there.
-func _faces() -> void:
+## Who of the cast says the line that stands there now, or "".
+func talker() -> String:
+	if not playing(): return ""
 	var who := ""
 	var says: Array = cinema._shot.get("says", [])
 	if cinema._line >= 0 and cinema._line < says.size(): who = says[cinema._line][0]
@@ -457,13 +458,21 @@ func _faces() -> void:
 		elif who == "multi_jealous":
 			var share: float = float(cinema.words.find(" · ")) / cinema.words.length()
 			who = "linh" if cinema._time < cinema._ends[0] + says[0][2] * share else "chi"
+	return who
+
+
+# Whoever speaks moves their hands and mouth, and everybody else looks there.
+func _faces() -> void:
+	var who := talker()
+	var says: Array = cinema._shot.get("says", [])
 	if who and _done.get("said") != cinema._line:
 		_done["said"] = cinema._line
 		# In a scene without a word about faces, a line says itself how it is meant.
 		if cinema.cast.has(who) and not _shots[_shot].beats.any(func(b): return b[1] == "mood"): cinema.cast[who].mood(tone(says[cinema._line][1]), 0.0, 0.6)
 	for tag in cinema.cast:
 		var actor = cinema.cast[tag]
-		actor.talking = tag == who
+		# When all is said the hands rest too, however long the words stay on the screen.
+		actor.talking = tag == who and not (actor.figure.says and actor.figure.says.over())
 		if _done.has("look " + tag): continue
 		if tag != who: actor.look(cinema.cast[who].global_position + Vector3.UP * (1.55 + cinema.cast[who].figure.lift) if cinema.cast.has(who) else null)
 		else:
