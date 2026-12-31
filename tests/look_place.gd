@@ -1,0 +1,138 @@
+extends SceneTree
+# Pictures and frame times of the place, always from the cameras of place_views.json.
+#   sh tools/mac.sh draw OUT tests/look_place.gd -- --only s1-plaza,lagoon-pier        --size 1600x900 is usual, --views res://tests/x.json another list
+#   sh tools/mac.sh draw OUT tests/look_place.gd -- --pace --middle                    frame times at the views marked `play`, as the game draws them in a window of this size
+#   ... --set NAME=VALUE,NAME=X:Y          a number of the Environment, or `profile.NAME` of the light rig, tried without changing a file.
+#                                          `look.KEY` puts a value, or three as X:Y:Z, into every row of data/look.json. With a slash
+#                                          between them several are drawn after one another, VIEW@1.png and so on
+
+const Capture := preload("res://addons/anka_world/lab/capture.gd")
+const Pace := preload("res://addons/anka_world/lab/pace.gd")
+var main: Node
+var tried := {}
+var held := {}
+
+
+func _initialize() -> void: run.call_deferred()
+
+
+func said(name: String, usual := "") -> String:
+	var args := OS.get_cmdline_user_args()
+	var i := args.find(name)
+	return args[i + 1] if i >= 0 and i + 1 < args.size() else usual
+
+
+func run() -> void:
+	var out := OS.get_environment("OUT")
+	var began := Time.get_ticks_msec()
+	var views: Array = JSON.parse_string(FileAccess.get_file_as_string(said("--views", "res://tests/place_views.json"))).views
+	var only := said("--only")
+	if only: views = views.filter(func(v): return v.id in only.split(","))
+	var sets := Array(said("--set").split("/"))
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.keep = null
+	main.hud.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	print("open after %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
+	var target := Capture.attach(root)
+	var size := said("--size", "1600x900")
+	target.size = Vector2i(int(size.get_slice("x", 0)), int(size.get_slice("x", 1)))
+	# A picture has every line of its own. The window of a dense screen draws one in two and makes it larger, which is what --pace times.
+	target.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	target.scaling_3d_scale = 1.0
+	main.remove_child(main.camera)
+	target.add_child(main.camera)
+	main.camera.current = true
+	var pace := OS.get_cmdline_user_args().has("--pace")
+	if pace:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		views = views.filter(func(v): return v.has("play"))
+		# As the window that the player gets: main.lines() and Panel_.fit() say how much of it is really drawn.
+		target.size = root.size
+		target.scaling_3d_mode = root.scaling_3d_mode
+		target.scaling_3d_scale = root.scaling_3d_scale
+		print("window %s drawn at %.2f" % [root.size, root.scaling_3d_scale])
+	var rows := []
+	for view in views:
+		for i in sets.size(): rows.append([view, sets[i], view.id + ("@%d" % i if sets.size() > 1 else "")])
+	for row in rows:
+		var view: Dictionary = row[0]
+		try_on(row[1])
+		main.show_view(view)
+		for i in 14:
+			# The light of the sky comes round over some frames. That needs no town, which takes long to draw.
+			for node: Node3D in [main.town] + main.parts.values(): node.visible = i > 8 or view.has("car")
+			again()
+			main.drops.sync(1 / 60.0, main.camera.global_position, main.rain, main.rig.day)
+			await Capture.draw(self)
+		var mirror = main.parts.finish.finish.mirror
+		for i in 30:
+			if mirror == null or mirror.whole(): break
+			await Capture.draw(self)
+		if pace:
+			var eye: Transform3D = main.camera.global_transform
+			var rids := [target.get_viewport_rid()]
+			for one in main.find_children("*", "SubViewport", true, false): rids.append(one.get_viewport_rid())
+			for rid in rids: RenderingServer.viewport_set_measure_render_time(rid, true)
+			var card := []
+			var t: Dictionary = await Pace.measure(self, func():
+				main._sky += 1 / 60.0
+				if main._sky > 0.25:
+					main._sky = 0.0
+					main.light()
+				main.seen_from(1 / 60.0, main.camera)
+				var sum := 0.0
+				for rid in rids: sum += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+				card.append(sum), 90, 10)
+			card.sort()
+			print("pace %s card %.1f ms (tenth %.1f), whole frame mean %.1f median %.1f p95 %.1f worst %.1f ms, %d draws" % [row[2], card[card.size() / 2], card[card.size() / 10], t.mean, t.median, t.p95, t.worst, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+			main.camera.global_transform = eye
+			continue
+		var image := target.get_texture().get_image()
+		image.convert(Image.FORMAT_RGB8)
+		image.save_png(out.path_join(row[2] + ".png"))
+		var under = main.parts.ground.mirror
+		if OS.get_cmdline_user_args().has("--mirror") and under:
+			print("light mirror %s for %d, eye %s" % [under._view.size, under._using.size(), under._eye.global_transform])
+			var below: Image = under._view.get_texture().get_image()
+			below.convert(Image.FORMAT_RGB8)
+			below.linear_to_srgb()
+			below.save_png(out.path_join(row[2] + ".mirror.png"))
+		var rig = main.rig
+		var env: Environment = rig.environment
+		print("light %s sun %.1f day %.2f gain %.2f direct %s sky %s exposure %.2f fill %.2f x %s share %.2f" % [row[2], rad_to_deg(asin(rig.sun_direction.y)), rig.day, rig.gain, few(rig.sun_light()), few(rig.sky_light()), env.tonemap_exposure, env.ambient_light_energy, env.ambient_light_color, env.ambient_light_sky_contribution])
+		print("drew %s at %.1f s" % [row[2], (Time.get_ticks_msec() - began) / 1000.0])
+	quit()
+
+
+static func few(v: Vector3) -> String: return "(%.3f %.3f %.3f)" % [v.x, v.y, v.z]
+
+
+# Gives back what the last trial changed, and takes up the next.
+func try_on(what: String) -> void:
+	for key: String in held: put(key, held[key])
+	held = {}
+	tried = {}
+	for pair in what.split(",", false):
+		var key := pair.get_slice("=", 0)
+		held[key] = main.rig.look.by_sun.duplicate(true) if key.begins_with("look.") else main.rig.profile[key.trim_prefix("profile.")] if key.begins_with("profile.") else main.rig.environment.get(key)
+		var text := pair.get_slice("=", 1)
+		var parts := Array(text.split(":")).map(func(t): return float(t))
+		tried[key] = parts if key.begins_with("look.") and parts.size() == 3 else Vector2(parts[0], parts[1]) if parts.size() == 2 else str_to_var(text)
+
+
+func put(key: String, value: Variant) -> void:
+	if key.begins_with("look."):
+		if value is Array and value[0] is Dictionary: main.rig.look.by_sun = value
+		else: for hour in main.rig.look.by_sun: hour[key.trim_prefix("look.")] = value
+	elif key.begins_with("profile."): main.rig.profile[key.trim_prefix("profile.")] = value
+	else: main.rig.environment.set(key, value)
+
+
+func again() -> void:
+	main.light()
+	for key: String in tried: put(key, tried[key])

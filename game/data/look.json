@@ -1,0 +1,30 @@
+{
+ "about": "How the picture is exposed and developed, for place/rig.gd. `by_sun` is read by the height of the sun in degrees, straight lines between the rows. All chosen by eye, from the cameras of tests/place_views.json, beside photographs of Ocean Park named in research/ and Veil's and Wanderlust's pictures.",
+ "keys": {
+  "exposure": "stops of the camera, as a factor on everything",
+  "trust": "white balance: 0 leaves the light its colour, 1 makes a grey card grey. A telephone stands at about 0.6 by day and lets dusk stay blue",
+  "tint": "a last colour on sun, sky and haze, not on lamps",
+  "cloud": "share of the photographed fair weather clouds",
+  "fill": "light that walls and paving round about throw into the shade: red, green, blue, linear, times the light of that hour",
+  "night_fill": "the same by night, in units of the picture",
+  "city": "the dome of light over the town at night",
+  "dusk": "the blue of the sky between sunset and night, which the model of the air has fade twice as fast as a camera sees it, red green blue overhead",
+  "white": "where AgX reaches white",
+  "contrast": "of AgX",
+  "colour": "saturation",
+  "curve": "0 to 1, an S on the finished picture",
+  "low": "colour of the darkest parts",
+  "high": "of the brightest"
+},
+ "by_sun": [
+  {"sun": -90, "exposure": 1.05, "trust": 0.0, "tint": [0.95, 0.98, 1.05], "cloud": 0.5, "fill": [0, 0, 0], "night_fill": [0.042, 0.037, 0.034], "city": [0.03, 0.021, 0.019], "dusk": [0, 0, 0], "white": 12.0, "contrast": 1.35, "colour": 1.0, "curve": 0.12, "low": [0.0, 0.002, 0.006], "high": [1.0, 0.99, 0.97]},
+  {"sun": -18, "exposure": 1.05, "trust": 0.0, "tint": [0.95, 0.98, 1.05], "cloud": 0.5, "fill": [0, 0, 0], "night_fill": [0.042, 0.037, 0.034], "city": [0.03, 0.021, 0.019], "dusk": [0, 0, 0], "white": 12.0, "contrast": 1.35, "colour": 1.0, "curve": 0.12, "low": [0.0, 0.002, 0.006], "high": [1.0, 0.99, 0.97]},
+  {"sun": -14, "exposure": 1.05, "trust": 0.0, "tint": [0.95, 0.98, 1.05], "cloud": 0.5, "fill": [0, 0, 0], "night_fill": [0.042, 0.037, 0.034], "city": [0.03, 0.021, 0.019], "dusk": [0.006, 0.013, 0.034], "white": 12.0, "contrast": 1.35, "colour": 1.0, "curve": 0.12, "low": [0.0, 0.002, 0.006], "high": [1.0, 0.99, 0.97]},
+  {"sun": -8, "exposure": 1.1, "trust": 0.1, "tint": [0.96, 0.99, 1.04], "cloud": 0.5, "fill": [0.03, 0.03, 0.03], "night_fill": [0.026, 0.024, 0.025], "city": [0.018, 0.013, 0.012], "dusk": [0.016, 0.04, 0.105], "white": 13.0, "contrast": 1.35, "colour": 1.0, "curve": 0.12, "low": [0.0, 0.002, 0.008], "high": [1.0, 0.99, 0.97]},
+  {"sun": -2, "exposure": 1.15, "trust": 0.5, "tint": [1.0, 1.0, 1.0], "cloud": 0.55, "fill": [0.05, 0.048, 0.045], "night_fill": [0, 0, 0], "city": [0, 0, 0], "dusk": [0, 0, 0], "white": 15.0, "contrast": 1.35, "colour": 1.02, "curve": 0.2, "low": [0.0, 0.002, 0.007], "high": [1.0, 0.99, 0.97]},
+  {"sun": 8, "exposure": 1.42, "trust": 0.88, "tint": [0.935, 1.0, 1.085], "cloud": 0.5, "fill": [0.06, 0.056, 0.05], "night_fill": [0, 0, 0], "city": [0, 0, 0], "dusk": [0, 0, 0], "white": 16.3, "contrast": 1.35, "colour": 1.04, "curve": 0.32, "low": [0.0, 0.002, 0.006], "high": [1.0, 0.995, 0.98]},
+  {"sun": 20, "exposure": 0.8, "trust": 0.8, "tint": [0.965, 1.0, 1.045], "cloud": 0.6, "fill": [0.06, 0.057, 0.052], "night_fill": [0, 0, 0], "city": [0, 0, 0], "dusk": [0, 0, 0], "white": 16.3, "contrast": 1.35, "colour": 1.05, "curve": 0.3, "low": [0.0, 0.002, 0.005], "high": [1.0, 1.0, 0.99]},
+  {"sun": 45, "exposure": 0.64, "trust": 0.75, "tint": [0.98, 1.0, 1.03], "cloud": 0.65, "fill": [0.06, 0.058, 0.054], "night_fill": [0, 0, 0], "city": [0, 0, 0], "dusk": [0, 0, 0], "white": 16.3, "contrast": 1.35, "colour": 1.05, "curve": 0.3, "low": [0.0, 0.002, 0.004], "high": [1.0, 1.0, 1.0]}
+ ],
+ "rig": {"twilight_meter": 2e-07, "adaptation": 0.45, "moon": 0.13, "moon_tone": [0.62, 0.76, 1.0]}
+}

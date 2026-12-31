@@ -89,7 +89,7 @@ func _ready() -> void:
 	if not capturing and (args.has("--play") or get_tree().current_scene == self) and Sandbox.available():
 		sandbox = Sandbox.new()
 		saves = "user://novino"
-	rig = Rig.new()
+	rig = preload("res://place/rig.gd").new()
 	drops = Rain.new()
 	town = Town.new()
 	camera = Camera3D.new()
@@ -218,13 +218,12 @@ func light() -> void:
 	rig.cover = clampf(maxf(rain * 2.0, grey), 0.0, 1.0)
 	rig.toward = -camera.global_basis.z
 	# Under a closed sky by day nothing is brighter than the sky, so white may lie lower and there is a little more light: walls and road come up, the dark stays. In the sun, from the last light on and by night all is as usual.
-	var usual: float = rig.profile.tonemap_white
 	var how: Dictionary = parts.finish.finish.how if parts.has("finish") else {}
 	var sky: Dictionary = how.get("sky", {})
 	var by_day := smoothstep(0.1, 0.35, rig.sun_direction.y)
 	if sky.has("closed_gain"): rig.profile.overcast_gain = float(sky.overcast) * lerpf(1.0, float(sky.closed_gain), by_day)
+	rig.closed_white = float(sky.get("closed_white", 0.0))
 	rig.update_light()
-	rig.environment.tonemap_agx_white = exp(lerpf(log(usual), log(float(sky.get("closed_white", usual))), rig.cover * by_day))
 	rig.update_sky()
 	for part in parts.values():
 		if part.has_method("lit"): part.lit(rig.sun_direction.y)

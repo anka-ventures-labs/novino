@@ -23,8 +23,13 @@ func setup(to: Node) -> void:
 	if not finish.open("res://data/finish", "res://assets/finish"):
 		push_error("No data/finish. Run tools/dress.py")
 		return
+	# Contact shade besides the light that walls throw at each other: dear, so on the full level only.
+	if not finish.cheap and not finish.middle: finish.depth = "both"
+	var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/finish.json"))
+	# What this place says of the night counts at once, without dressing the whole town again.
+	finish.how.night.merge(said.over.night, true)
 	finish.dress(main.town)
-	_put_on(JSON.parse_string(FileAccess.get_file_as_string("res://data/finish.json")).get("shows", {}))
+	_put_on(said.get("shows", {}))
 	mow()
 	finish.sky(main.rig)
 
