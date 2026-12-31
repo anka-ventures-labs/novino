@@ -7,7 +7,7 @@ Nobody here is a scan or a portrait of a real person of Hanoi. Each head is mixe
 `tools/people/faces.py` (`FILES` and `PEOPLE`) names the two sources of every head, and `tools/people/dress.py` (`OUTFITS`) names the avatars that every outfit
 is cut from. The shapes of the face, for expressions and speech, come from the same library's `Business_Male_04_facial` and `Female_Adult_11_facial` (`tools/people/moods.py`). English badges and a maker's stitching were removed from the cloth.
 
-Hair, eyebrows, eyelashes, the girls' tie, the strand picture (`strands.webp.bin`) and the thirteen weaves (`weave.webp.bin`) were made by the programs in
+Hair, eyebrows, eyelashes, the ties, the collars, cuffs, skirt and shorts of the school uniform with its emblem, the strand picture (`strands.webp.bin`) and the thirteen weaves (`weave.webp.bin`) were made by the programs in
 `tools/people` from nothing but numbers. The method for heads, hair and light was first written for *Veil* and *Atum World*, which belong to the same owner as
 this game. No picture, scan or model of those two projects is in this folder.
 

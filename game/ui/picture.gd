@@ -8,7 +8,7 @@ const HAIRS := ["crop", "fringe", "quiff", "tousled"]
 const SKIN := Color("e8b58c")
 const HAIR := Color("1d1a20")
 ## Garment, trim.
-const OUTFITS := {"uniform": [Color("f4f6fa"), Color("c62f3b")], "sapphire": [Color("2b66d9"), Color("9fd0ff")],
+const OUTFITS := {"uniform": [Color("11204a"), Color("f4f6fa")], "sapphire": [Color("2b66d9"), Color("9fd0ff")],
 	"haiau": [Color("22262e"), Color("ff8a3d")], "lagoon": [Color("27b7a4"), Color("ffe7a0")]}
 
 var shapes := Callable():
@@ -156,7 +156,12 @@ static func portrait(z: Vector2, hair: String, outfit: String) -> Array:
 	var out := [["poly", _at([.42, .55, .58, .55, .6, .76, .4, .76], z), SKIN.darkened(0.14)],
 		["poly", _at([.38, .69, .62, .69, .86, .78, .95, 1, .05, 1, .14, .78], z), cloth]]
 	match outfit:
-		"uniform": out += [["poly", _at([.4, .68, .5, .8, .6, .68, .66, .74, .54, .88, .46, .88, .34, .74], z), cloth.darkened(0.12)], ["poly", _at([.47, .79, .53, .79, .55, 1, .45, 1], z), trim]]
+		"uniform":
+			out += [["poly", _at([.43, .7, .57, .7, .51, .86], z), SKIN.darkened(0.14)], ["line", _at([.505, .85, .505, .98], z), cloth.darkened(0.4), 1.5], ["disc", z * Vector2(.505, .92), z.x * .01, cloth.lightened(0.35)]]
+			for side in [-1, 1]:
+				out.append(["poly", _at([.5 + .1 * side, .67, .5 + .17 * side, .75, .5 + .1 * side, .92, .5 + .01 * side, .845], z), cloth.lightened(0.07)])
+				out.append(["line", _at([.5 + .155 * side, .75, .5 + .098 * side, .895, .5 + .022 * side, .835], z), trim, z.x * .012])
+			out += [_ring(z * Vector2(.71, .92), z.x * .035, trim, z.x * .009), ["line", _at([.69, .915, .71, .93, .73, .915], z), trim, z.x * .012]]
 		"sapphire": out += [["line", _at([.35, .72, .42, .82, .58, .82, .65, .72], z), cloth.darkened(0.3), z.x * .05], ["line", _at([.45, .83, .44, .96], z), trim, 2.0], ["line", _at([.55, .83, .56, .96], z), trim, 2.0]]
 		"haiau": out += [["poly", _at([.42, .7, .58, .7, .55, 1, .45, 1], z), Color("e8edf3")], ["line", _at([.16, .82, .4, .92], z), trim, z.x * .035], ["line", _at([.84, .82, .6, .92], z), trim, z.x * .035]]
 		"lagoon": out += [["poly", _at([.42, .69, .58, .69, .5, .86], z), SKIN], ["disc", z * Vector2(.26, .88), z.x * .035, trim], ["disc", z * Vector2(.72, .85), z.x * .035, trim], ["disc", z * Vector2(.62, .95), z.x * .03, trim], ["disc", z * Vector2(.39, .94), z.x * .025, trim]]

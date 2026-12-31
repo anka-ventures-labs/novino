@@ -37,12 +37,12 @@ func run() -> void:
 	world.add_child(camera)
 	camera.make_current()
 	var closet := Wardrobe.new()
-	for row in [["vinfast_evo200", "player", 0.0, 0.0], ["vinfast_evo200", "nam", 9.0, 0.35], ["vinfast_theon_s", "tu", 9.0, -0.2]]:
+	for row in [["vinfast_evo200", "player", 0.0, 0.0], ["vinfast_evo200", "nam", 9.0, 0.35], ["vinfast_theon_s", "tu", 9.0, -0.2], ["vinfast_evo200", "player", 0.0, 0.0, "linh"]]:
 		var car = Ride.Car.new()
 		world.add_child(car)
 		car.open("res://assets/bikes/" + row[0], {"probe": false, "pigment": "#d9a21e"})
 		var riders := []
-		for id in [row[1]] + (["nam"] if row[1] == "player" else []):
+		for id in [row[1]] + ([row[4] if row.size() > 4 else "nam"] if row[1] == "player" else []):
 			var one := Astride.new()
 			world.add_child(one)
 			one.dress(closet.dress(id))
@@ -56,7 +56,7 @@ func run() -> void:
 			await Capture.draw(self)
 			var picture := view.get_texture().get_image()
 			picture.convert(Image.FORMAT_RGB8)
-			picture.save_jpg(OS.get_environment("OUT").path_join("%s_%s_%s.jpg" % [row[1], row[0], shot[0]]), 0.88)
+			picture.save_jpg(OS.get_environment("OUT").path_join("%s_%s%s_%s.jpg" % [row[1], row[0], "_" + row[4] if row.size() > 4 else "", shot[0]]), 0.88)
 		car.free()
 		for one in riders: one.free()
 	quit()

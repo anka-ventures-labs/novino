@@ -22,7 +22,7 @@ FACES = """Business_Male_02 Male_Adult_09 Male_Adult_10 Military_Male_02 Busines
 Female_Adult_03 Female_Adult_11 Sports_Female_02 Medical_Female_01 Female_Adult_06 Female_Adult_07 Female_Adult_10 Female_Party_02 Female_Adult_15 Medical_Female_02
 Business_Female_01 Female_Adult_17 Female_Adult_14""".split()
 CLOTHES = """Business_Male_06 Male_Adult_01 Male_Adult_14 Male_Adult_17 Male_Adult_20 Sports_Male_04 Police_Male_01 Security_Male_01 Male_Adult_11
-Female_Adult_01 Female_Adult_12 Female_Adult_08 Business_Female_02 Female_Adult_05 Female_Adult_09 Pilot_Female_01""".split()
+Female_Adult_01 Female_Adult_12 Female_Adult_08 Business_Female_02 Female_Adult_05 Female_Adult_09 Pilot_Female_02 Sports_Female_01""".split()
 
 # The two heads whose points all others share. Their expressions are used for everybody (moods.py).
 SKULLS = ("Business_Male_04", "Female_Adult_11")

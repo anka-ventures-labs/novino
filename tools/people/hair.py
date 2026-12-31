@@ -659,7 +659,7 @@ MEN = {"nam": bowl, "khanh": parted, "duc": buzz, "tu": wolf, "long": slick, "ch
 WOMEN = {"linh": ponytail, "my": lambda g: loose(g, end=-0.29, part=-0.020, wave=0.006, turns=2.2), "chi": lambda g: loose(g, end=-0.125, part=0.026, blunt=0.7, room=0.014), "trang": lambda g: ponytail(g, tie=(0.0, -0.025, -0.108), long_=0.24, bangs=0.0),
          "student": lambda g: loose(g, end=-0.18, part=0.0, bangs=1.6, blunt=0.5), "co_lan": bun, "adult_resident": lambda g: loose(g, end=-0.120, part=-0.030, wave=0.007, turns=2.4, room=0.014, lift=0.004)}
 # What long hair has to lie on.
-WEARS = {"linh": ["f_uniform"], "my": ["f_summer"], "chi": ["f_jacket"], "trang": ["f_hoodie"], "student": ["f_uniform"], "co_lan": ["f_blazer"], "adult_resident": ["f_tee"], "tu": ["m_jacket"]}
+WEARS = {"linh": ["f_polo"], "my": ["f_summer"], "chi": ["f_jacket"], "trang": ["f_hoodie"], "student": ["f_polo"], "co_lan": ["f_blazer"], "adult_resident": ["f_tee"], "tu": ["m_jacket"]}
 
 
 # --- lashes and brows

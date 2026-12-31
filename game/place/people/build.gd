@@ -10,26 +10,27 @@ extends RefCounted
 ## the head keep their size, and the shoes stay exactly where they were: grips, soles and eyes know nothing of all this.
 
 ## Shares of the body as it was cut. legs, back, reach: lengths. chest, waist, hips: breadth. deep: from front to back. arm, thigh, neck: how thick.
-## belly: metres that weight settles in front, in cloth.gdshader. Whoever is missing has the plain body: the player, whom the camera, the scooter and the
-## fights were set for.
+## belly: metres that weight settles in front, in cloth.gdshader. Whoever is missing has the plain body.
+## Everybody at school is slim for eighteen. The player keeps the plain lengths, because the camera, the scooter and the fights were set for them.
 const BUILDS := {
-	"nam": {"legs": 0.945, "back": 0.975, "reach": 0.955, "chest": 1.068, "waist": 1.189, "hips": 1.135, "deep": 1.175, "arm": 1.216, "thigh": 1.202, "neck": 1.175, "belly": 0.040},
-	"khanh": {"legs": 1.025, "back": 1.01, "reach": 1.01, "chest": 0.958, "waist": 0.928, "hips": 0.94, "deep": 0.916, "arm": 0.904, "thigh": 0.928, "neck": 0.928},
-	"duc": {"legs": 1.015, "back": 1.02, "reach": 1.01, "chest": 1.143, "waist": 1.013, "hips": 1.026, "deep": 1.117, "arm": 1.286, "thigh": 1.169, "neck": 1.247},
-	"tu": {"legs": 0.985, "back": 0.97, "reach": 0.99, "chest": 0.92, "waist": 0.884, "hips": 0.899, "deep": 0.87, "arm": 0.841, "thigh": 0.855, "neck": 0.884},
+	"player": {"legs": 1.0, "back": 1.0, "reach": 1.0, "chest": 0.905, "waist": 0.90, "hips": 0.925, "deep": 0.885, "arm": 0.88, "thigh": 0.90, "neck": 0.90},
+	"nam": {"legs": 0.945, "back": 0.975, "reach": 0.955, "chest": 0.952, "waist": 0.968, "hips": 0.975, "deep": 0.95, "arm": 0.965, "thigh": 0.975, "neck": 0.955},
+	"khanh": {"legs": 1.025, "back": 1.01, "reach": 1.01, "chest": 0.915, "waist": 0.895, "hips": 0.915, "deep": 0.88, "arm": 0.875, "thigh": 0.90, "neck": 0.895},
+	"duc": {"legs": 1.015, "back": 1.02, "reach": 1.01, "chest": 0.985, "waist": 0.915, "hips": 0.94, "deep": 0.94, "arm": 0.985, "thigh": 0.965, "neck": 0.975},
+	"tu": {"legs": 0.985, "back": 0.97, "reach": 0.99, "chest": 0.885, "waist": 0.865, "hips": 0.885, "deep": 0.85, "arm": 0.83, "thigh": 0.85, "neck": 0.87},
 	"long": {"legs": 0.995, "back": 1.012, "reach": 1.0, "chest": 1.042, "waist": 1.036, "hips": 1.012, "deep": 1.048, "arm": 1.06, "thigh": 1.036, "neck": 1.072},
 	"chu_tam": {"legs": 0.93, "back": 0.92, "reach": 0.965, "chest": 0.906, "waist": 0.865, "hips": 0.892, "deep": 0.852, "arm": 0.784, "thigh": 0.825, "neck": 0.838, "belly": 0.004},
 	"chu_hung": {"legs": 0.955, "back": 0.99, "reach": 0.98, "chest": 1.113, "waist": 1.225, "hips": 1.162, "deep": 1.212, "arm": 1.225, "thigh": 1.175, "neck": 1.275, "belly": 0.046},
 	"bql_guard": {"legs": 0.965, "back": 0.98, "reach": 0.98, "chest": 1.024, "waist": 1.048, "hips": 1.018, "deep": 1.048, "arm": 1.072, "thigh": 1.036, "neck": 1.084, "belly": 0.008},
-	"varsity_jock": {"legs": 1.005, "back": 1.005, "reach": 1.0, "chest": 1.078, "waist": 1.0, "hips": 1.006, "deep": 1.06, "arm": 1.144, "thigh": 1.096, "neck": 1.132},
+	"varsity_jock": {"legs": 1.005, "back": 1.005, "reach": 1.0, "chest": 0.965, "waist": 0.915, "hips": 0.935, "deep": 0.93, "arm": 0.96, "thigh": 0.955, "neck": 0.955},
 	"haiau_rider": {"legs": 0.96, "back": 0.965, "reach": 0.97, "chest": 0.961, "waist": 0.948, "hips": 0.954, "deep": 0.935, "arm": 0.935, "thigh": 0.935, "neck": 0.961},
-	"vinuni_bro": {"legs": 1.01, "back": 0.99, "reach": 1.0, "chest": 0.985, "waist": 0.98, "hips": 0.985, "deep": 0.97, "arm": 0.96, "thigh": 0.98, "neck": 0.97},
-	"villa_prefect": {"legs": 0.98, "back": 0.985, "reach": 0.985, "chest": 0.942, "waist": 0.928, "hips": 0.942, "deep": 0.922, "arm": 0.909, "thigh": 0.928, "neck": 0.935},
-	"linh": {"legs": 0.965, "back": 0.965, "reach": 0.965, "chest": 0.939, "waist": 0.919, "hips": 0.946, "deep": 0.932, "arm": 0.879, "thigh": 0.919, "neck": 0.932},
+	"vinuni_bro": {"legs": 1.01, "back": 0.99, "reach": 1.0, "chest": 0.935, "waist": 0.93, "hips": 0.945, "deep": 0.92, "arm": 0.92, "thigh": 0.935, "neck": 0.925},
+	"villa_prefect": {"legs": 0.98, "back": 0.985, "reach": 0.985, "chest": 0.905, "waist": 0.895, "hips": 0.915, "deep": 0.89, "arm": 0.88, "thigh": 0.905, "neck": 0.90},
+	"linh": {"legs": 0.965, "back": 0.965, "reach": 0.965, "chest": 0.92, "waist": 0.915, "hips": 0.94, "deep": 0.915, "arm": 0.87, "thigh": 0.915, "neck": 0.92},
 	"my": {"legs": 0.98, "back": 0.985, "reach": 0.98, "chest": 1.0, "waist": 0.955, "hips": 1.067, "deep": 1.03, "arm": 1.0, "thigh": 1.075, "neck": 0.97},
 	"chi": {"legs": 1.025, "back": 0.99, "reach": 1.01, "chest": 1.014, "waist": 0.937, "hips": 0.965, "deep": 0.93, "arm": 0.958, "thigh": 0.944, "neck": 0.958},
-	"trang": {"legs": 0.905, "back": 0.945, "reach": 0.93, "chest": 1.027, "waist": 1.095, "hips": 1.122, "deep": 1.081, "arm": 1.108, "thigh": 1.135, "neck": 1.054, "belly": 0.004},
-	"student": {"legs": 0.93, "back": 0.94, "reach": 0.94, "chest": 0.958, "waist": 0.976, "hips": 0.988, "deep": 0.964, "arm": 0.94, "thigh": 0.988, "neck": 0.964},
+	"trang": {"legs": 0.905, "back": 0.945, "reach": 0.93, "chest": 0.955, "waist": 0.985, "hips": 1.0, "deep": 0.975, "arm": 0.96, "thigh": 1.0, "neck": 0.965},
+	"student": {"legs": 0.93, "back": 0.94, "reach": 0.94, "chest": 0.935, "waist": 0.95, "hips": 0.965, "deep": 0.935, "arm": 0.91, "thigh": 0.955, "neck": 0.935},
 	"co_lan": {"legs": 0.95, "back": 0.97, "reach": 0.96, "chest": 1.028, "waist": 1.084, "hips": 1.084, "deep": 1.098, "arm": 1.056, "thigh": 1.07, "neck": 1.0, "belly": 0.006},
 	"adult_resident": {"legs": 0.935, "back": 0.96, "reach": 0.95, "chest": 1.078, "waist": 1.182, "hips": 1.149, "deep": 1.169, "arm": 1.195, "thigh": 1.169, "neck": 1.104, "belly": 0.014}}
 

@@ -24,7 +24,8 @@ const PEOPLE := "res://addons/anka_world/people/people.gd"
 ## Cloth and trim of the player's four are those of the portrait in the menu. `print` is what is drawn on the chest, see PRINTS. Long legs and sleeves also
 ## dye the skin that the public figure shows there.
 const OUTFITS := {
-	"uniform": {"legs": "26324a", "shoes": "f1f1ee", "print": "tie", "long_legs": true},
+	"uniform": {"legs": "cdb287", "shoes": "f1f1ee", "print": "polo", "long_legs": true},
+	"formal": {"top": "f4f6fa", "trim": "11204a", "legs": "cdb287", "shoes": "f1f1ee", "print": "tie", "long_legs": true},
 	"sapphire": {"legs": "20242c", "shoes": "f4f6fa", "print": "hood", "long_legs": true, "long_sleeves": true},
 	"haiau": {"legs": "39414f", "shoes": "17181b", "print": "zip", "long_legs": true, "long_sleeves": true},
 	"lagoon": {"legs": "e9dcc0", "shoes": "f4f6fa", "print": "dots"},
@@ -33,7 +34,7 @@ const OUTFITS := {
 	"haiau_black": {"top": "191b20", "trim": "e5484d", "legs": "2a2d34", "shoes": "0f1012", "print": "zip", "long_legs": true, "long_sleeves": true},
 	"villa_white": {"top": "f5f1e8", "trim": "c9a24a", "legs": "c8bda6", "shoes": "6b4b33", "print": "placket", "long_legs": true},
 	"master_grey": {"top": "8d8f8a", "trim": "f2ead8", "legs": "23262b", "shoes": "1a1a1a", "print": "placket", "long_legs": true, "hair": "8d8c88"}}
-const PRINTS := ["plain", "tie", "hood", "zip", "dots", "bands", "number", "placket"]
+const PRINTS := ["plain", "tie", "hood", "zip", "dots", "bands", "number", "placket", "polo"]
 const PLAYER := ["uniform", "sapphire", "haiau", "lagoon"]
 ## Everybody the cast names and what they come in. Whoever is missing wears the uniform.
 const WEARS := {"player": "uniform", "nam": "uniform", "linh": "uniform", "student": "uniform", "chu_tam": "master_grey", "my": "lagoon", "chi": "haiau",
@@ -44,7 +45,8 @@ const WEARS := {"player": "uniform", "nam": "uniform", "linh": "uniform", "stude
 ## What each outfit is cut from: the garment for men and for women, the stuffs of top, legs and shoes (the order of tools/people/weave.py), and
 ## colours that the plain figures have no place for.
 const CUTS := {
-	"uniform": {"m": "m_uniform", "f": "f_uniform", "stuffs": [0, 2, 8]},
+	"uniform": {"m": "m_polo", "f": "f_polo", "stuffs": [5, 2, 12]},
+	"formal": {"m": "m_formal", "f": "f_formal", "stuffs": [0, 2, 12]},
 	"sapphire": {"m": "m_hoodie", "f": "f_hoodie", "stuffs": [4, 2, 8]},
 	"haiau": {"m": "m_jacket", "f": "f_jacket", "stuffs": [6, 3, 8]},
 	"lagoon": {"m": "m_lagoon", "f": "f_summer", "stuffs": [0, 12, 8]},
@@ -119,6 +121,7 @@ vec3 chest(vec3 p) {
 		return mix(top, trim, max(number > 0.5 ? max(ring, bar) : ring, inside(abs(p.x) - 0.185, 0.02)));
 	}
 	if (print == 7) return mix(top, trim, max(ahead * inside(p.x, 0.007) * step(1.2, p.y), smoothstep(1.455, 1.465, p.y)));
+	if (print == 8) return mix(top, trim, max(ahead * inside(length(p.xy - vec2(0.085, 1.33)) - 0.014, 0.003), inside(p.y - 1.452, 0.003)));	// polo with an emblem
 	return top;
 }
 
@@ -367,8 +370,8 @@ func _change(who: Figure) -> void:
 		Stock.put(who.paints[0], "picture", garment)
 		Stock.put(who.paints[0], "relief", garment + "_relief")
 	who.paints[0].set_shader_parameter("tie", Color(cut.tie) if cut.has("tie") else colours(who.outfit).trim)
-	# Neon's "Vinschool Uniform (Untucked)" is how the player wears it.
-	who.paints[0].set_shader_parameter("untucked", float(who.id == "player" and who.outfit == "uniform"))
+	var badge: Array = Stock.facts(garment).get("badge", [0, 0])
+	who.paints[0].set_shader_parameter("badge", Vector2(badge[0], badge[1]))
 	for i in 3: who.paints[0].set_shader_parameter(["stuff_top", "stuff_legs", "stuff_shoes"][i], cut.stuffs[i])
 	var hair := "%s_hair_%s" % [who.shape, who.hair]
 	if not Stock.has(hair): hair = who.shape + "_hair"

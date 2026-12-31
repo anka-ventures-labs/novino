@@ -108,7 +108,7 @@
     "beats": [[0, "hold", "player", "sheet", "right", {"artifact": "signed_invoice", "wide": 0.17}], [0, "act", "player", "hold_slip"], [5.4, "act", "khanh", "slump"], [7.4, "hold", "khanh", "keys", "right"], [7.4, "act", "khanh", "give"], [9.6, "drop", "khanh", "right"], [9.6, "hold", "player", "keys", "left"], [10.8, "act", "chi", "laugh"], [15.4, "act", "player", "nod"], [15.6, "fireworks"],
       [0, "mood", "player", "smug", 0.8], [0, "mood", "khanh", "worried", 0.8], [5.5, "mood", "khanh", "tired"], [10.3, "mood", "chi", "smug"], [10.6, "mood", "khanh", "surprised", 0.8], [12.4, "mood", "khanh", "worried", 0.6], [14.8, "mood", "player", "grin", 0.9], [14.8, "mood", "chi", "smile", 0.8]], "tail": 5.0, "go_at": {"chi": 9.0}},
   "epilogue/graduation_polaroid": {
-    "put": {"trang": [0.95, 0, 1.75, 3.6]},
+    "put": {"trang": [0.95, 0, 1.75, 3.6]}, "wears": {"player": "formal", "linh": "formal", "my": "formal", "chi": "formal", "trang": "formal"},
     "beats": [[0, "hold", "trang", "camera", "right"], [0, "act", "trang", "photo"], [0, "act", "player", "stand_easy"], [5.2, "flash"], [5.4, "polaroid"],
       [0, "mood", "player", "smile", 0.8], [0, "mood", "trang", "smile", 0.7], [0, "mood", "linh", "smile"], [0, "mood", "my", "smile"], [0, "mood", "chi", "smile"], [4.2, "mood", "player", "grin", 0.8]], "tail": 3.0},
   "epilogue/township_vignettes": {
