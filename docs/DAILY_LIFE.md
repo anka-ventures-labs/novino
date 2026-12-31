@@ -46,9 +46,11 @@ saved, so an older save with the lesson has the effect too.
 | Physics | A bat, stick or brick in the hand hits 30 % harder, on people and on cars. Every vehicle steers, grips and brakes 12 % better. |
 | English/Art | Tips are multiplied, as before. |
 
-No text announces these effects. What the player says to the guard is the
-right answer to the first question of the Civic Ed lesson, followed by
-Cô Lan's reply to it. A lesson only counts in the town, not in the
+Civic Ed opens four paired apologies and answers. During a one-star
+warning, riding over grass or exceeding the nearest lane's speed picks
+the corresponding exchange. Neither adds heat. Other warnings use the
+two general apologies, as does a repeat of the previous offence. The save
+remembers the last exchange and any current reason. A lesson only counts in the town, not in the
 practice arena from the menu.
 
 ## Friends and training

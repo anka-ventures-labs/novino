@@ -60,6 +60,8 @@ var _mission := ""
 var _target := ""
 var _last_read := ""
 var _grab := 0.0
+var _excuse := -1
+var _last_pair := -1
 var _practice := SubViewportContainer.new()
 var _stage := SubViewport.new()
 var _fallen: CharacterBody3D
@@ -308,7 +310,7 @@ func _read(objective_only := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "heat": heat.snapshot(), "now_s": now_s, "grab": _grab}
+	return {"story": story.snapshot(), "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair}
 
 
 func restore(data: Dictionary) -> void:
@@ -336,6 +338,8 @@ func restore(data: Dictionary) -> void:
 	heat.restore(data.heat)
 	now_s = data.now_s
 	_grab = data.get("grab", 0.0)
+	_excuse = data.get("excuse", -1)
+	_last_pair = data.get("last_pair", -1)
 	arena.senior = {"player_name": loc.player_name, "hair": story.hair, "outfit": story.outfit}
 	if started and not menu.visible:
 		_resume()
@@ -390,12 +394,13 @@ func _patience() -> float: return heat.rules.grab_seconds if heat.level() > 1 el
 
 
 func _warning(gap: float) -> void:
+	if heat.level() == 0: _excuse = -1
 	var guard = guards.after() if heat.level() == 1 and gap < 5.0 and main.state() == "foot" and story.line.has_fact("class.civic.1") and guards.has_method("after") else null
 	if guard: spots.offer("talk.bql", guard, 5.0, "hud.prompt.talk", _talk_over, {"who": "speaker.bql_guard"}, {"first": true})
 	else: spots.drop("talk.bql")
 
 
-# What Cô Lan has taught, in her words: first what to do, then why it works.
+# Rows 1 and 3 are about grass and speed. The other two work for any warning.
 func _talk_over() -> void:
 	spots.drop("talk.bql")
 	guards.calm()
@@ -403,13 +408,27 @@ func _talk_over() -> void:
 	heat._sync(story.outfit)
 	_grab = 0.0
 	hud.set_heat(0)
-	var taught: Dictionary = activities.words.classes.civic.questions[0].answers.filter(func(row): return row.right)[0]
-	hud.say(taught.text.merged({"who": ""}))
-	hud.bark(taught.reply)
+	var n := _excuse
+	if n < 0 or n == _last_pair:
+		n = 2 if _last_pair == 0 else 0 if _last_pair == 2 else [0, 2].pick_random()
+	_last_pair = n
+	_excuse = -1
+	hud.say(_guard_lines.bql_security.talked_over_player[n].merged({"who": "player"}))
+	hud.bark(_guard_lines.bql_security.talked_over_guard[n].merged({"who": "bql_guard"}))
 
 
 # What need not be known every tick: which quarter this is and what stands there to be borrowed.
 func _look_round() -> void:
+	if heat.level() == 1 and main.state() == "car" and story.line.has_fact("class.civic.1"):
+		# Remember what happened before the rider got off. Neither adds a new offence.
+		var at := position()
+		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.18, at + Vector3.DOWN * 0.35, 1)
+		var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(ray)
+		if hit and hit.collider.has_meta("surfaces") and hit.collider.get_meta("surfaces")[hit.shape] == "grass":
+			_excuse = 1
+		elif _excuse != 1:
+			var road: Dictionary = main.traffic.net.nearest(at)
+			if road and absf(main.ride.driver.speed()) > main.traffic.net.lanes[road.lane].speed: _excuse = 3
 	_to_borrow = {}
 	if main.state() == "foot" and main.parts.has("driving") and main.parts.driving.wrecks:
 		var driving = main.parts.driving

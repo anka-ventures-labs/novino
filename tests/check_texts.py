@@ -101,6 +101,8 @@ TIPS = {"strike", "counter", "dodge", "heavy", "prop", "styles"}
 
 # Where a pair of a story file lies (dots between keys, * for any one, ** for the rest) and the code that takes it from there.
 READERS = [
+    ("barks.bql_security.talked_over_guard.*", ["bql_security.talked_over_guard[n]"]),
+    ("barks.bql_security.talked_over_player.*", ["bql_security.talked_over_player[n]"]),
     ("activities.classes.*.title", ['{"subject": words.classes[id].title}']),
     ("activities.classes.*.intro.*", ["converse(rows.intro"]),
     ("activities.classes.*.done.*", ["converse(rows.done"]),
@@ -185,8 +187,6 @@ ALLOWED = {
     "dialogues_acts2_to_4.scenes.classes_and_jobs_intro.*": FIRST_DRAFT,
     "cutscenes.cutscenes.*.title": "The name of a scene for whoever makes it. The picture tells the player.",
     "cutscenes.cutscenes.*.story_goal": "What a scene is for, written for its makers.",
-    "barks.bql_security.talked_over_player.*": SCREEN_PENDING,
-    "barks.bql_security.talked_over_guard.*": SCREEN_PENDING,
     "barks.chu_tam_workshop.new_look.*": SCREEN_PENDING,
 }
 

@@ -397,3 +397,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 
 ### Neon is back, the words merged (2026-12-31 21:10 ICT, coordinator, Claude Opus)
 - The owner changed the exit location of the VPN, and Neon could be reached again. Merged `4a58b4b`: eight lines for talking a guard round and the texts of the workshop screen. No existing text was changed. A lane builds the screen and puts the lines in the guards' mouths.
+
+### Civic Ed guard exchanges (2026-12-31)
+- One-star warnings now use Neon's matching player and BQL rows. The last pair and current reason survive a save. The game has no grass or speeding charge, so during a warning the host samples the surface under the rider and compares speed with the nearest lane. No new penalty.
+- MacBook Godot 4.7.2 passed test_guard_pairs on the sandbox fixture with a grass collider and a lane speed. The text check now counts the eight guard lines. The workshop follows separately.
