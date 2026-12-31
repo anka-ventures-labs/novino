@@ -91,6 +91,8 @@ func setup(who: Wardrobe.Figure, ground := Callable()) -> void:
 		"arm": (wrists.hands.right.to_elbow.length() + wrists.hands.right.to_wrist.length()) / Gestures.WROTE.arm}
 	_fit.short = maxf(0.0, Gestures.WROTE.chest.y - _fit.chest.y + Gestures.WROTE.arm * (1.0 - _fit.arm))
 	_faces()
+	# A person of the library gets new meshes with new clothes, the face among them.
+	if figure.person: figure.person.dressed.connect(_faces)
 	for i in 2: _shades.append(_shade())
 
 
@@ -391,6 +393,8 @@ func _aim(side: String) -> Basis:
 
 # The public figures have neither lids nor a mouth that opens. Whoever has them uses them.
 func _faces() -> void:
+	_lids.clear()
+	_mouths.clear()
 	for mesh: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
 		if not mesh.mesh: continue
 		for i in mesh.get_blend_shape_count():

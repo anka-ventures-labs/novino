@@ -62,13 +62,13 @@ for base in (os.getenv("ATUM_HUMANS"), os.getenv("NOVINO_CAST_DIR"),
         except (OSError, TypeError, ValueError):
             print("Invalid People library metadata.", file=sys.stderr)
             continue
-        if not aliases <= complete or len(complete) < 100:
+        if not complete or not aliases <= complete:
             print(f"Incomplete cast ({len(complete)} usable looks, {len(aliases - complete)} missing Novino aliases).", file=sys.stderr)
             continue
         print(root.resolve())
         print(f"Private People library found ({len(complete)} looks, all Novino aliases).", file=sys.stderr)
         sys.exit(0)
-sys.exit("No compatible private V32 cast found.")
+sys.exit("No compatible private People library found.")
 PY
 ); then
     usage >&2
