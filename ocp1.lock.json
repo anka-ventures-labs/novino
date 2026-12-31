@@ -230,20 +230,10 @@
       "sha256": "c4839808700712ef87a8ad4d574d2ff705ab7b682bea994deab7459732b17310",
       "source": "hanoi/game/data/driving.json"
     },
-    "game/data/finish.json": {
-      "mode": "100644",
-      "sha256": "2eefc934d8928e388e2ce8a49a22373b6b22d3e4406e01d5c6a93c647a9cd3ce",
-      "source": "hanoi/game/data/finish.json"
-    },
     "game/data/fronts.json": {
       "mode": "100644",
       "sha256": "668248f151c0624ab97170bb7abcb8563ada5f4a368ddbdd774249a67544d416",
       "source": "hanoi/game/data/fronts.json"
-    },
-    "game/data/furniture.json": {
-      "mode": "100644",
-      "sha256": "81f504e3f9b8a1f4928eabcc87e8238f9730a50601ee8de43d188d238ad58405",
-      "source": "hanoi/game/data/furniture.json"
     },
     "game/data/gardens.json": {
       "mode": "100644",
@@ -300,31 +290,6 @@
       "sha256": "e3163d1ca9de577234556a806451dca3fbb05fa8a899187322fa88c873eb38ba",
       "source": "hanoi/game/place/delta.gdshader"
     },
-    "game/place/finish.gd": {
-      "mode": "100644",
-      "sha256": "2bd92ec23f1d6019cc7c2d74cb36bc61c1b3211c5a91a684422cddf0adef7161",
-      "source": "hanoi/game/place/finish.gd"
-    },
-    "game/place/furniture.gd": {
-      "mode": "100644",
-      "sha256": "ddbe6f4de38767e5c5a71ab88de7f67b5fe016b5d032f9d284c5010c50e64c0a",
-      "source": "hanoi/game/place/furniture.gd"
-    },
-    "game/place/ground.gd": {
-      "mode": "100644",
-      "sha256": "75782642d27da65025afd893b5f85afd602e23630b5b2920ca2198b8bf2a435c",
-      "source": "hanoi/game/place/ground.gd"
-    },
-    "game/place/hud.gd": {
-      "mode": "100644",
-      "sha256": "51944a8372fa936e20e2d154b4cdd38f786c45b60de00444abaf658a07df46bf",
-      "source": "hanoi/game/place/hud.gd"
-    },
-    "game/place/landmarks.gd": {
-      "mode": "100644",
-      "sha256": "a50cccaf5c2b438654f315fda43c6e9e790a6fee62c88ab0ad52ca6aa3acbcc6",
-      "source": "hanoi/game/place/landmarks.gd"
-    },
     "game/place/rim.gdshader": {
       "mode": "100644",
       "sha256": "f821abdeeaf1b0ce46c8adbd24d74fb64372c1359a4a226cf5c5fa77ed79a152",
@@ -334,11 +299,6 @@
       "mode": "100644",
       "sha256": "6bf6001d6fd61d54b2759e3dd4b644d6d87e2d9a2eef637008dcba8cba72ea32",
       "source": "hanoi/game/place/sand.gdshader"
-    },
-    "game/place/sound.gd": {
-      "mode": "100644",
-      "sha256": "3bec066418b157f79767e4a96ca2a95ef33ffce3cb7e163af67e7103b350c50e",
-      "source": "hanoi/game/place/sound.gd"
     },
     "game/place/village.gdshader": {
       "mode": "100644",
@@ -831,6 +791,16 @@
       "sha256": "6616c762c5fe54fb47042f10a429278478ab7e3941b38b5eaabcd81da1546115",
       "source": "hanoi/engine.py"
     },
+    "game/data/finish.json": {
+      "mode": "100644",
+      "sha256": "2eefc934d8928e388e2ce8a49a22373b6b22d3e4406e01d5c6a93c647a9cd3ce",
+      "source": "hanoi/game/data/finish.json"
+    },
+    "game/data/furniture.json": {
+      "mode": "100644",
+      "sha256": "81f504e3f9b8a1f4928eabcc87e8238f9730a50601ee8de43d188d238ad58405",
+      "source": "hanoi/game/data/furniture.json"
+    },
     "game/export_presets.cfg": {
       "mode": "100644",
       "sha256": "1f1a62278e41b8ceb30ed69eb7869e3fdd745efe57865b4a1152df333ba53a2f",
@@ -851,10 +821,40 @@
       "sha256": "4bc493b90bca8ed73142911f55a2e801640617ef80c26ac6c58b47dd69c153e7",
       "source": "hanoi/game/place/driving.gd"
     },
+    "game/place/finish.gd": {
+      "mode": "100644",
+      "sha256": "2bd92ec23f1d6019cc7c2d74cb36bc61c1b3211c5a91a684422cddf0adef7161",
+      "source": "hanoi/game/place/finish.gd"
+    },
+    "game/place/furniture.gd": {
+      "mode": "100644",
+      "sha256": "ddbe6f4de38767e5c5a71ab88de7f67b5fe016b5d032f9d284c5010c50e64c0a",
+      "source": "hanoi/game/place/furniture.gd"
+    },
+    "game/place/ground.gd": {
+      "mode": "100644",
+      "sha256": "75782642d27da65025afd893b5f85afd602e23630b5b2920ca2198b8bf2a435c",
+      "source": "hanoi/game/place/ground.gd"
+    },
+    "game/place/hud.gd": {
+      "mode": "100644",
+      "sha256": "51944a8372fa936e20e2d154b4cdd38f786c45b60de00444abaf658a07df46bf",
+      "source": "hanoi/game/place/hud.gd"
+    },
+    "game/place/landmarks.gd": {
+      "mode": "100644",
+      "sha256": "a50cccaf5c2b438654f315fda43c6e9e790a6fee62c88ab0ad52ca6aa3acbcc6",
+      "source": "hanoi/game/place/landmarks.gd"
+    },
     "game/place/life.gd": {
       "mode": "100644",
       "sha256": "695136102e9d76386175c7e0fc346a0d5e8866435d0905a3f6aa2ab63d049501",
       "source": "hanoi/game/place/life.gd"
+    },
+    "game/place/sound.gd": {
+      "mode": "100644",
+      "sha256": "3bec066418b157f79767e4a96ca2a95ef33ffce3cb7e163af67e7103b350c50e",
+      "source": "hanoi/game/place/sound.gd"
     },
     "game/project.godot": {
       "mode": "100644",

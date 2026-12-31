@@ -18,6 +18,9 @@ REF = "origin/feat/ocean-park"
 PREFIX = "hanoi/"
 SEEDS = {".gitignore", "engine.py", "try.json", "tools/try.sh", "tools/all.sh",
          "game/place/driving.gd", "game/place/life.gd",
+         # Novino's own light, ground, words and key list since 2026-12-31. A later Hanoi never overwrites them.
+         "game/place/finish.gd", "game/place/furniture.gd", "game/place/ground.gd", "game/place/hud.gd",
+         "game/place/landmarks.gd", "game/place/sound.gd", "game/data/finish.json", "game/data/furniture.json",
          "game/main.gd", "game/main.tscn", "game/project.godot", "game/export_presets.cfg"}
 RESERVED = {"tools/disk.sh", "tools/godot.sh", "tools/ocp1.py", "tools/stage_story.py",
             "tests/check_story.py"}
