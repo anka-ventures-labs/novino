@@ -1,7 +1,7 @@
 extends SceneTree
 ## The contract of game/place/actor.gd, and what its feet and wrists measure on both public figures: docs/MOTION.md has the numbers.
 ##   sh tools/mac.sh test tests/test_actor.gd                    everything but the fight
-##   ... -- --rig nam --only stairs,pull_up                      some rows of one figure, while working on them
+##   ... -- --rig nam --only stairs,pull_up                      some rows of one figure or several, or of `all`
 ##   sh tools/mac.sh test tests/test_actor.gd -- --fight         every clip of the fight, frame by frame, and fighters that move
 const Actor := preload("res://place/actor.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
@@ -35,8 +35,9 @@ func run() -> void:
 		quit(1 if bad else 0)
 		return
 	contract()
-	for id in ["nam", "linh"]:
-		if "--rig" in args and args[args.find("--rig") + 1] != id: continue
+	var ids := ["nam", "linh"]
+	if "--rig" in args: ids = Array(args[args.find("--rig") + 1].split(",")) if args[args.find("--rig") + 1] != "all" else Wardrobe.new().cast.keys()
+	for id: String in ids:
 		feet(id)
 		hands(id)
 	Wardrobe.forget()

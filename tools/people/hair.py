@@ -2,6 +2,7 @@
 
     python3 tools/people/hair.py WORK game/assets/cast strands          draws the picture of strands
     python3 tools/people/hair.py WORK game/assets/cast [id ...]         <id>.cast (head) and <id>_hair[_style].cast, after faces.py
+    python3 tools/people/hair.py WORK game/assets/cast bald [id ...]    the head alone, with its lashes and brows
 
 Every lock is walked out from its root: it starts the way it is combed, stands off the skin, falls by its weight, keeps clear of head, shoulders and
 clothes, and gathers with its neighbours. The picture of strands and the lashes follow Veil's people/make/hair.py, same owner."""
@@ -14,6 +15,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from scipy.spatial import cKDTree
 
+import moods
 from faces import PEOPLE
 from out import normals
 from pack import coarser, save
@@ -455,13 +457,18 @@ def sides(g, long_=0.012, fade=0.45, count=150, room=0.0012, over=0.0):
     low = lambda s: step(s.e, -0.45, 0.50)
     g.shell(lambda s: (0.35 + 0.65 * low(s)) * (1 - 0.6 * s.top), down, lambda s: 0.0025 + (long_ * 0.55 + over * 0.3) * (0.25 + 0.75 * low(s)), layers=6)
     size = lambda s: 0.010 + long_ * 0.5 + over * low(s)
-    g.patch(count + int(over * 14000), lambda s: (1 - s.top) * step(s.e, -0.15, 0.45), down, size, wide=0.0085, kind=HALF, rise=0.10, fall=0.05, room=room + 0.002, steps=5, clump=0.10, wander=0.08, thin=0.85, cling=0.45)
-    edge(g, down, 0.009, 120)
+    g.patch(count + int(over * 14000), lambda s: (1 - s.top) * step(s.e, -0.15, 0.45), down, size, wide=0.0085, kind=HALF, rise=0.10, fall=0.05, room=room + 0.002, steps=5, clump=0.10, wander=0.08, thin=0.85, cling=0.45, under=0.6)
+    edge(g, down, 0.009, 120, 0.7)
 
 
-def edge(g, way, long_=0.013, count=240):
-    """Fine short hairs where hair begins, so that no line is drawn round it."""
-    g.patch(count, lambda s: step(s.hem, 0.016, 0.004), way, long_, wide=0.0075, kind=WISP, rise=0.15, fall=0.02, room=0.001, steps=4, clump=0, wander=0.22, cling=0.3)
+def edge(g, way, long_=0.013, count=240, under=0.0):
+    """Fine short hairs where hair begins, so that no line is drawn round it. `under` keeps those beside clipped hair as dull as that is."""
+    g.patch(count, lambda s: step(s.hem, 0.016, 0.004), way, long_, wide=0.0075, kind=WISP, rise=0.15, fall=0.02, room=0.001, steps=4, clump=0, wander=0.22, cling=0.3, under=under)
+
+
+def ends(g, way, long_, count=130, rise=0.35, room=0.010, fall=0.18, **more):
+    """What a fringe ends in: narrow wisps over the locks, a little longer than they are, each on its own way."""
+    g.patch(count, lambda s: s.top * step(s.front, 0.25, 0.75), way, long_, wide=0.0075, kind=WISP, rise=rise, fall=fall, room=room, clump=0.22, wander=0.15, steps=8, taper=0.40, **more)
 
 
 def cap(g, way, long_, count=90, room=0.002, body=False, steps=5, where=None, **more):
@@ -481,7 +488,8 @@ def fringe(g):
     way = lambda s: unit(whorl(s) + np.stack([0.25 + 0 * s.x, 0 * s.x, 0.7 * s.top], 1))
     sides(g, 0.016, over=0.018)
     cap(g, way, 0.070)
-    g.patch(300, lambda s: s.top + 0.12 * step(s.e, 0.05, 0.45), way, lambda s: 0.066 + 0.014 * s.front, wide=0.013, kind=HALF, rise=0.30, fall=0.16, room=0.008, clump=0.55, wander=0.16, steps=7, hold=0.05)
+    g.patch(300, lambda s: s.top + 0.12 * step(s.e, 0.05, 0.45), way, lambda s: 0.066 + 0.014 * s.front, wide=lambda s: 0.013 - 0.004 * s.front, kind=HALF, rise=0.30, fall=0.16, room=0.008, clump=0.45, wander=0.16, steps=7, hold=0.05, taper=0.5)
+    ends(g, way, 0.084)
     g.patch(90, lambda s: s.top * (0.3 + s.front), way, 0.074, wide=0.011, kind=WISP, rise=0.4, fall=0.15, room=0.010, clump=0.5, wander=0.28, steps=7)
 
 
@@ -570,8 +578,8 @@ def airy(g, long_=0.052, full=1.0):
     where = lambda s: step(s.a, 0.78, 0.55) * step(s.e, 0.35, 0.5) * step(s.e, 1.05, 0.85)
     way = lambda s: np.stack([s.x * 4.0, -0.4 + 0 * s.x, 1.0 + 0 * s.x], 1)
     long2 = lambda s: long_ + 0.030 * step(np.abs(s.x), 0.024, 0.050) + 0.022 * step(s.e, 0.55, 0.95)
-    g.patch(int(70 * full), where, way, long2, wide=0.010, kind=HALF, rise=0.50, fall=0.24, room=0.006, steps=8, clump=0.45, locks=int(16 * full), wander=0.05, taper=0.7)
-    g.patch(int(60 * full), where, way, long2, wide=0.012, kind=WISP, rise=0.55, fall=0.22, room=0.008, steps=8, clump=0.2, wander=0.10)
+    g.patch(int(85 * full), where, way, long2, wide=0.008, kind=HALF, rise=0.50, fall=0.24, room=0.006, steps=8, clump=0.40, locks=int(20 * full), wander=0.06, taper=0.45)
+    g.patch(int(110 * full), where, way, long2, wide=0.0075, kind=WISP, rise=0.55, fall=0.22, room=0.008, steps=8, clump=0.2, wander=0.12, taper=0.4)
 
 
 def buzz(g):
@@ -611,7 +619,8 @@ def curtain(g):
     sides(g, 0.015, over=0.030)
     cap(g, way, 0.085, steps=7)
     g.patch(80, lambda s: s.top * step(np.abs(s.x), 0.022, 0.006), lambda s: whorl(s) + ahead(s) * 0.5, 0.050, wide=0.018, kind=LOCK, rise=0.05, fall=0.05, room=0.002, steps=5, clump=0, inner=True, wander=0.05, under=0.3)
-    g.patch(330, lambda s: s.top + 0.12 * step(s.e, 0.05, 0.45), way, lambda s: 0.080 + 0.020 * s.front, wide=0.013, kind=LOCK, rise=lambda s: 0.45 + 0.3 * s.front, fall=0.24, room=0.009, clump=0.5, wander=0.09, steps=9, keep=0.052)
+    g.patch(330, lambda s: s.top + 0.12 * step(s.e, 0.05, 0.45), way, lambda s: 0.080 + 0.020 * s.front, wide=lambda s: 0.013 - 0.004 * s.front, kind=LOCK, rise=lambda s: 0.45 + 0.3 * s.front, fall=0.24, room=0.009, clump=0.28, wander=0.09, steps=9, keep=0.046, taper=0.5)
+    ends(g, way, 0.098, 200, rise=0.6, fall=0.24, keep=0.040)
 
 
 def wolf(g):
@@ -634,7 +643,8 @@ def bowl(g):
     way = lambda s: unit(whorl(s) + np.stack([0 * s.x, 0 * s.x, 0.6 * s.top], 1))
     sides(g, 0.018, over=0.034, room=0.004)
     cap(g, way, 0.082, room=0.004, steps=7)
-    g.patch(380, lambda s: s.top + 0.25 * step(s.e, -0.05, 0.4), way, lambda s: 0.080 + 0.012 * s.front, wide=0.013, kind=LOCK, rise=0.35, fall=0.20, room=0.011, clump=0.4, wander=0.10, steps=8)
+    g.patch(380, lambda s: s.top + 0.25 * step(s.e, -0.05, 0.4), way, lambda s: 0.080 + 0.012 * s.front, wide=lambda s: 0.013 - 0.004 * s.front, kind=LOCK, rise=0.35, fall=0.20, room=0.011, clump=0.16, wander=0.10, steps=8, taper=0.45)
+    ends(g, way, 0.094, 260)
 
 
 MEN = {"nam": bowl, "khanh": parted, "duc": buzz, "tu": wolf, "long": slick, "chu_tam": elder, "chu_hung": elder, "bql_guard": crop, "varsity_jock": crew, "haiau_rider": tousled, "vinuni_bro": curtain, "villa_prefect": fringe}
@@ -746,12 +756,19 @@ def balls(a):
     return out
 
 
-def build(work, art, name):
+def build(work, art, name, bald=False):
     outfits = [o for o in WEARS.get(name, []) if (art / f"{o}.cast.bin").exists()]
     h = Head(work, art, name, outfits)
     a, sex = h.a, h.info["sex"]
     j, w = plain(h.names, a["joint"], a["weight"])
-    size = save(art / f"{name}.cast.bin", {"kind": "head", "sex": sex, "iris": h.info["iris"], "grey": h.info["grey"], "tone": PEOPLE[name][1], "eyes": balls(a)}, a["at"], a["normal"], a["uv"], a["index"], j, w, h.names, a["color"], lods=coarser(a["at"], a["index"], (0.45, 0.16, 0.05), 3.5))
+    whole = normals(a["at"], a["index"])
+    turned = lambda by: np.where((np.abs(by).max(1) > 0)[:, None] | near, unit(a["normal"] + normals(a["at"] + by, a["index"]) - whole), a["normal"])
+    acts = {}
+    for k, act in enumerate(moods.ACTS):
+        by = a["acts"][:, k]
+        near = (cKDTree(a["at"][np.abs(by).max(1) > 0]).query(a["at"])[0] < 0.007)[:, None]
+        acts[act] = (a["at"] + by, turned(by))
+    size = save(art / f"{name}.cast.bin", {"kind": "head", "sex": sex, "iris": h.info["iris"], "grey": h.info["grey"], "tone": PEOPLE[name][1], "eyes": balls(a)}, a["at"], a["normal"], a["uv"], a["index"], j, w, h.names, a["color"], lods=coarser(a["at"], a["index"], (0.45, 0.16, 0.05), 3.5), acts=acts)
     said = [size // 1024]
     # Lashes and brows are one mesh, seen only from near by.
     g = Groom(h, 3)
@@ -764,7 +781,15 @@ def build(work, art, name):
     m["color"][:len(p) * 6, 3] = 0
     lj, lw = plain(h.names, lj, lw)
     bj = np.tile(np.eye(1, lj.shape[1], dtype=int) * h.names.index("Head"), (len(bp) * 6, 1))
-    said.append(save(art / f"{name}_brow.cast.bin", {"kind": "brow", "sex": sex}, m["at"], m["normal"], m["uv"], whole, np.concatenate([np.repeat(lj, 6, 0), bj]), np.concatenate([np.repeat(lw, 6, 0), np.tile(np.eye(1, lj.shape[1]), (len(bj), 1))]), h.names, m["color"], uv2=m["uv2"], tangent=m["tangent"]) // 1024)
+    # Each hair goes where the skin at its root goes.
+    roots = np.concatenate([p[:, 0], bp[:, 0]])
+    on = a["kind"] == 0
+    by = np.repeat(moods.carried(roots, a["at"][on], a["acts"][on]), 6, 0)
+    acts = {act: (m["at"] + by[:, k], m["normal"]) for k, act in enumerate(moods.ACTS)}
+    said.append(save(art / f"{name}_brow.cast.bin", {"kind": "brow", "sex": sex}, m["at"], m["normal"], m["uv"], whole, np.concatenate([np.repeat(lj, 6, 0), bj]), np.concatenate([np.repeat(lw, 6, 0), np.tile(np.eye(1, lj.shape[1]), (len(bj), 1))]), h.names, m["color"], uv2=m["uv2"], tangent=m["tangent"], acts=acts) // 1024)
+    if bald:
+        print(name, *said, flush=True)
+        return
     styles = STYLES if name == "player" else {"": WOMEN.get(name) or MEN[name]}
     for s, make in styles.items():
         g = Groom(h, 7)
@@ -781,4 +806,5 @@ if __name__ == "__main__":
     work, art = Path(sys.argv[1]), Path(sys.argv[2])
     if sys.argv[3:] == ["strands"]: picture(art)
     else:
-        for one in sys.argv[3:]: build(work, art, one)
+        for one in sys.argv[3:]:
+            if one != "bald": build(work, art, one, "bald" in sys.argv)

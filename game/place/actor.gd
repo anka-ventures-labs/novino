@@ -89,6 +89,7 @@ func setup(who: Wardrobe.Figure, ground := Callable()) -> void:
 	var arms: Array = ["left", "right"].map(func(s): return skeleton.get_bone_global_rest(wrists.hands[s].upper).origin)
 	_fit = {"chest": (arms[0] + arms[1]) * 0.5, "head": _rest("Head").origin, "hips": _rest("Hips").origin.y / Gestures.WROTE.hips,
 		"arm": (wrists.hands.right.to_elbow.length() + wrists.hands.right.to_wrist.length()) / Gestures.WROTE.arm}
+	_fit.short = maxf(0.0, Gestures.WROTE.chest.y - _fit.chest.y + Gestures.WROTE.arm * (1.0 - _fit.arm))
 	_faces()
 	for i in 2: _shades.append(_shade())
 
@@ -108,6 +109,10 @@ func act(id: String, seconds := 0.0) -> bool:
 ## What they are doing, or "".
 func doing() -> String:
 	return "" if _plays.is_empty() or _plays[-1].ends else _plays[-1].id
+
+
+## An expression, one of people/life.gd MOODS: neutral, smile, grin, angry, worried, surprised, hurt, tired, smug. It stays, or passes after `seconds`.
+func mood(id: String, seconds := 0.0, much := 1.0) -> void: figure.mood(id, seconds, much)
 
 
 ## Lets go of a gesture that is held.
@@ -270,6 +275,8 @@ func _body(poses: Array) -> Dictionary:
 			var behind := figure.global_transform * Vector3(0, 0, -0.32)
 			high = clampf(floor_at.call(behind) - global_position.y, 0.0, 0.6) if floor_at.is_valid() and is_finite(floor_at.call(behind)) else 0.0
 		hip.y += (high + 0.115 - _rest("Hips").origin.y) * _plays[i].share() * _seated(_plays[i])
+	# The bar hangs where it hangs. Whoever is shorter jumps higher to it.
+	for i in poses.size(): if _plays[i].one.get("to") == "root" and poses[i].has("hip"): hip.y += clampf(poses[i].hip.y / 0.10, 0.0, 1.0) * _fit.short * _plays[i].share()
 	if hip != Vector3.ZERO:
 		var i: int = _bones.Hips
 		skeleton.set_bone_pose_position(i, skeleton.get_bone_pose_position(i) + (skeleton.get_bone_global_pose(skeleton.get_bone_parent(i)).basis.inverse() * hip if skeleton.get_bone_parent(i) >= 0 else hip))

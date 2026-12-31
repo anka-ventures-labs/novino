@@ -360,7 +360,8 @@ func _walk(leg: Leg, dt: float, at: Transform3D, to_world: Transform3D, goal: Ve
 	# It has come down as soon as it touches, even if the clip would carry it a little farther.
 	# Half a shoe on a stair is no stand: such a foot stays up for a moment more and goes to where all of it has room.
 	var late := swing < 0.0 and not leg.down and low < 0.05 and fposmod(how.phase - row.from, 1.0) < 0.12 and not _level(leg, goal, turned, floor_at, at.origin.y)
-	if swing < 0.0 and not late and (leg.down or low < 0.05) or swing > 0.82 and (leg.down or leg.gap + leg.falls < 0.010 and _level(leg, goal, turned, floor_at, at.origin.y)):
+	# A foot that was still in the air when the walk began has to come down first.
+	if swing < 0.0 and not late and (leg.down or low < 0.05 and leg.gap < 0.03) or swing > 0.82 and (leg.down or leg.gap + leg.falls < 0.010 and _level(leg, goal, turned, floor_at, at.origin.y)):
 		if not leg.down: _set_down(leg, goal, turned)
 		_hold(leg, goal, turned)
 		return
@@ -551,7 +552,7 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 			var swing := maxf(0.0, carries(row, phase))
 			var lifts := free - least
 			free = least + maxf(lifts, (0.020 if absf(ball - heel) < EDGE else 0.036) * smoothstep(0.0, 0.12, swing)) * (1.0 - smoothstep(0.74, 1.0, swing))
-			free = maxf(free, before + AIR - (tip_at.y - ankle.y) + 0.014 * smoothstep(-0.01, 0.07, swing) * (1.0 - smoothstep(0.7, 0.85, swing)))
+			free = maxf(free, before + AIR - (tip_at.y - ankle.y) + 0.014 * smoothstep(-0.03, 0.03, swing) * (1.0 - smoothstep(0.7, 0.85, swing)))
 		# The toes clear an edge before they come to it.
 		var ahead := ((foot * Vector3.BACK) * Vector3(1, 0, 1)).normalized()
 		for d: float in [0.0, 0.03, 0.07, 0.13]:

@@ -233,3 +233,18 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - PR #1 merged as `46131ce` with green CI on the exact head `13ec206`. The ledger rows now say what is live.
 - To play it on the MacBook: `sh tools/mac.sh play --play --middle` from the main checkout. It opens a window there and has no time limit.
 - Two lanes run for the next pull request, both from the reviewed campaign: people, second pass (bodies, expressions, hair) and place (cost of the S1 plaza, water on the lighter levels, people at night). They are put together on `feat/people-and-place-second-pass`.
+
+### People, second pass: faces that feel something, and bodies of their own (2026-12-31, Opus 5.6)
+- Every head carries seventeen shapes of the face now, taken from the `_facial` files of the same MIT avatars (`tools/people/moods.py`). `actor.mood("worried")` shows one of nine expressions, and a talking mouth forms syllables. The moods of all 28 shots are `mood` beats in `staging.json`. Fighters are cross, flinch when hit, and look beaten or pleased at the end.
+- Nineteen people have a build of their own (`game/place/people/build.gd`). No bone is scaled: joints move, and the skins are bound through a stretch, so hands, shoes and head keep their size.
+- In everybody one eye looked 11 to 15 degrees past the other, because both eyes shared one place for the iris and their sheets do not lie alike. `faces.py` now turns both to a point 1.5 m ahead.
+- `feet.gd`: the toes leave the ground as soon as the foot lets go, and a foot that is in the air when a walk begins lands before it holds. The women's shoes slid up to 73 mm on a kerb in one picture; now it is 9 mm.
+- Shorter people jump higher to the pull-up bar.
+- Checked on the MacBook: `test_actor` with and without `--fight`.
+- Fringes end in narrow wisps (`ends` in `hair.py`). The pale specks on clipped sides were stray cards that shone under the stubble; they are as dull as the stubble now.
+- Teaching the fight clips takes 355 ms and 10 MB for each new skeleton, which would freeze the picture when a street fight begins. All builds of one sex share the clips of its plain body, and `footwork.gd` sets their hips as high as their legs are long: 12 ms for a new build.
+- Checked on the MacBook: `test_actor` (also `--fight`), `test_arena -- --only outfits,menu,flags`, `test_guards`, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`.
+- At night, away from the street lamps, faces no longer sink into black: skin, hair and cloth give back a faint light as if a weak lamp stood beside the lens (`LENS_LIGHT` in `light.gdshaderinc`). By day it is about a hundredth of the light and cannot be seen.
+- `docs/PEOPLE.md` explains moods, builds, costs and what is still missing. New sheets of all twenty bodies, all twenty faces and the moods are in `docs/pictures/people`. `look_people.gd -- --talk 16` draws somebody who speaks, and `time_people.gd` measures memory: 542 MB for all twenty, where 480 had been reckoned before.
+- Final state, checked on the MacBook: `test_actor` (also `--fight`), `test_arena -- --only outfits,menu,flags`, `test_guards`, `test_sandbox_host -- --spar --court --finish` and `test_story_runtime` pass. `test_actor -- --rig all`, which nobody had asked for, fails in 22 places; `docs/PEOPLE.md` names them. Three of them, on stairs, came with the builds.
+- Where it stands: branch `t3/people-second-pass-bodies-of-their-own`, local commits only. Next: creases for the moods, then the feet of long-legged and heavy builds on stairs.

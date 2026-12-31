@@ -107,4 +107,5 @@ void fragment() {
 	IRRADIANCE = bounced;
 	AO = town.x * mix(0.22, 1.0, smoothstep(0.0, 0.75, COLOR.r)) * mix(1.0, 0.5, COLOR.a) * mix(1.0, 0.45, locks);
 	AO_LIGHT_AFFECT = 0.35;
+	EMISSION = 3.0 * lens_light(ALBEDO, mix(0.3, 1.0, COLOR.r), smooth_normal, VIEW);
 }

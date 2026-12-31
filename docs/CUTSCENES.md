@@ -6,7 +6,7 @@ line. Three files turn them into a picture:
 | File | What it holds |
 |---|---|
 | `game/data/novino/stages.json` | For each of the 39 anchors, where in the town a scene stands (`stage`: x, z, yaw) and where a fight has room (`fight`: x, z, radius). Made by `tests/find_stages.gd`. |
-| `game/data/novino/staging.json` | For each shot, `"<cutscene>/<shot>"`: the props that stand there (`sets`) and who does what when (`beats`: `[second, what, who, …]`). |
+| `game/data/novino/staging.json` | For each shot, `"<cutscene>/<shot>"`: the props that stand there (`sets`) and who does what when (`beats`: `[second, what, who, …]`). `mood` is one of them: see `docs/PEOPLE.md`. |
 | `game/place/scenes.gd` | Reads both and Neon's shot, puts everything into town coordinates, and gives it to Atum World's `staging/cinema.gd`. |
 
 `game/place/things.gd` makes the props (cupcake, polaroid, cones, standee, stage screen, foam and so on) and `game/place/actor.gd` the people.

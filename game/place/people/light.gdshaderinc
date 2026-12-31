@@ -41,6 +41,11 @@ float schlick(float f0, float c) {
 
 float gauss(float b, float x) { return exp(-0.5 * x * x / (b * b)) / (sqrt(TAU) * b); }
 
+// Between two street lamps a camera would find a black shape. Eyes would not, and films cheat with a weak light beside the lens. This is that light: too
+// little to be seen by day, when it is a hundredth of the rest, and enough for the longer exposure of the night.
+const float LENS_LIGHT = 0.020;	// on cloth; skin gets three times as much, for faces are what is looked for
+vec3 lens_light(vec3 albedo, float open_, vec3 n, vec3 v) { return albedo * vec3(1.0, 0.90, 0.78) * (LENS_LIGHT * open_ * (0.25 + 0.75 * max(dot(n, v), 0.0))); }
+
 // What the town lets in here: its sky share, and light thrown back by walls.
 vec3 surroundings(vec3 world_normal, out vec4 bounced) {
 	vec2 env = anka_field_surface(place, world_normal);

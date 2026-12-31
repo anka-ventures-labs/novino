@@ -2,6 +2,7 @@
 
     avatar = Avatar("work/fbx/Male_Adult_10.fbx")
     avatar.parts      {"head": Part, "body": Part, "opacity": Part}. at, normal, uv (V down), index (counterclockwise), bones, weights
+    avatar.moved("AU_12_LipCornerPuller")       what a point does in one of the 170 shapes of a <name>_facial.fbx
     avatar.names, avatar.parents, avatar.bind   the skeleton as it stands in the bind pose
 
 Metres, Y up, facing +Z, as the figures of the game."""
@@ -93,7 +94,8 @@ class Avatar:
             p = next((q for q in up.get(i, []) if q in limbs), None)
             while p is not None and p not in world: p = next((q for q in up.get(p, []) if q in limbs), None)
             self.parents.append(ids.index(p) if p is not None else -1)
-        self.parts = {}
+        self.parts, self.points = {}, {}
+        self.shapes = {_name(g[1][1]): g for g in things.values() if g[0] == "Geometry" and g[1][2] == b"Shape"}
         for g in things.values():
             if g[0] != "Geometry" or not _kid(g, "PolygonVertexIndex"): continue
             self._mesh(g, things, up, down, ids, turn, world)
@@ -174,9 +176,18 @@ class Avatar:
             order = np.argsort(-weights[poly[c]], 1)[:, :4]
             w = np.take_along_axis(weights[poly[c]], order, 1)
             word = next((q for q in ("head", "opacity", "body", "equipment", "hat", "glasses") if q in paint.lower()), paint)
+            self.points[word] = (poly[c], turned[poly[c]])
             part = dict(at=place[poly[c]], normal=way[c], uv=uv[c] * [1, -1] + [0, 1], index=to[mine], bones=np.take_along_axis(bones[poly[c]], order, 1), weights=w / w.sum(1, keepdims=True))
             assert word not in self.parts, (word, paints)
             self.parts[word] = part
+
+    def moved(self, shape, word="head"):
+        """How far each point of a part goes with one of the shapes that only the _facial files have, in metres."""
+        g, (point, turned) = self.shapes[shape], self.points[word]
+        i = np.asarray(_kid(g, "Indexes")[1][0])
+        by = np.zeros((max(point.max(), i.max()) + 1, 3))
+        by[i] = np.asarray(_kid(g, "Vertices")[1][0]).reshape(-1, 3)
+        return np.einsum("nab,nb->na", turned, by[point])
 
 
 if __name__ == "__main__":

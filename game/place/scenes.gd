@@ -338,6 +338,8 @@ func _cut(i: int) -> void:
 		cinema.cast[tag].hold(null, "right")
 		cinema.cast[tag].hold(null, "left")
 		cinema.cast[tag].talking = false
+		cinema.cast[tag].mood("neutral")
+		if cinema.cast[tag].figure.life: cinema.cast[tag].figure.life.at_once = true
 
 
 func _stand(row: Dictionary, at: Transform3D) -> void:
@@ -450,11 +452,15 @@ func _faces() -> void:
 		elif who == "multi_jealous":
 			var share: float = float(cinema.words.find(" · ")) / cinema.words.length()
 			who = "linh" if cinema._time < cinema._ends[0] + says[0][2] * share else "chi"
+	if who and _done.get("said") != cinema._line:
+		_done["said"] = cinema._line
+		# In a scene without a word about faces, a line says itself how it is meant.
+		if cinema.cast.has(who) and not _shots[_shot].beats.any(func(b): return b[1] == "mood"): cinema.cast[who].mood(tone(says[cinema._line][1]), 0.0, 0.6)
 	for tag in cinema.cast:
 		var actor = cinema.cast[tag]
 		actor.talking = tag == who
 		if _done.has("look " + tag): continue
-		if tag != who: actor.look(cinema.cast[who].global_position + Vector3.UP * 1.55 if cinema.cast.has(who) else null)
+		if tag != who: actor.look(cinema.cast[who].global_position + Vector3.UP * (1.55 + cinema.cast[who].figure.lift) if cinema.cast.has(who) else null)
 		else:
 			var near: Variant = null
 			var least := 6.0
@@ -462,8 +468,18 @@ func _faces() -> void:
 				var gap: float = cinema.cast[other].global_position.distance_to(actor.global_position)
 				if other != tag and cinema.cast[other].visible and gap < least:
 					least = gap
-					near = cinema.cast[other].global_position + Vector3.UP * 1.55
+					near = cinema.cast[other].global_position + Vector3.UP * (1.55 + cinema.cast[other].figure.lift)
 			actor.look(near)
+
+
+## A mood of people/life.gd from the marks of a line, the English one. Rough on purpose, and weak where it is used.
+static func tone(line: Variant) -> String:
+	var text: String = line.get("en", "") if line is Dictionary else str(line)
+	if "haha" in text.to_lower(): return "grin"
+	if "?!" in text or "!?" in text: return "surprised"
+	if "!!" in text: return "angry"
+	if text.begins_with("..."): return "worried"
+	return "smile" if text.ends_with("!") else "neutral"
 
 
 # Three beats of four seconds: each speaker has the picture alone.
@@ -512,6 +528,7 @@ func _beat(beat: Array, now: Dictionary) -> void:
 			if more.has("artifact"): more.reader = sandbox.artifact
 			if actor: actor.hold(Things.make(beat[3], more), beat[4])
 		"drop": if actor: actor.hold(null, beat[3])
+		"mood": if actor: actor.mood(beat[3], 0.0, beat[4] if beat.size() > 4 else 1.0)
 		"out":
 			if actor and actor.held.has(beat[3]):
 				for part in ["Flame", "Glow"]: for node in actor.held[beat[3]].find_children(part, "", true, false): node.hide()
