@@ -154,4 +154,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Merged the motion lane (`docs/MOTION.md`): feet hold their place on level ground, kerbs, stairs and slopes, wrists stay within what a person can do, and the player on foot now has a body, seen over the shoulder. C switches to first person.
 - Added the three gestures that the script needed and nobody had: `raise_fist`, `stand_easy` and `punch`.
 - The body steps aside while a street fight shows its own figure, appears in the closing circle of a mission even in first person, and carries the bat in M6 (`sandbox.player_holds`).
-- Checked on the MacBook: `test_actor`, `test_sandbox_host` and the robot through M4 to M7, all without failures.
+- Checked on the MacBook: `test_sandbox_host` and the robot through M4 to M7 without failures. `test_actor` first found the hand of the new `punch` too fast (9.1 m/s, 9.0 allowed); it is slower now and was measured again.

@@ -67,9 +67,9 @@ static func table() -> Dictionary:
 	var eased := {"hip": v.call(0.035, -0.012, 0.0), "side": -0.035, "tilt": 0.03, "L": v.call(0.215, 0.93, 0.085), "Lp": v.call(-0.75, 0.0, -0.45), "Le": v.call(1.0, -0.35, -0.75), "Lh": "relaxed"}
 	t.stand_easy = {"hold": [0.7, 4.7], "lasts": 5.0, "keys": [[0.0, {}], [0.7, eased], [2.7, eased.merged({"hip": v.call(0.028, -0.010, 0.0), "nod": 0.03}, true)], [4.7, eased], [5.4, {}]]}
 	# A friend who helps in a fight.
-	t.punch = {"keys": [[0.0, {}], [0.12, {"R": v.call(-0.17, 1.27, 0.20), "Rp": v.call(0.8, -0.3, 0.0), "Rh": "fist", "twist": -0.18, "L": v.call(0.10, 1.36, 0.25), "Lp": v.call(-0.8, 0, -0.3), "Lh": "fist"}],
-		[0.24, {"R": v.call(-0.03, 1.42, 0.60), "Rp": v.call(0.15, -1, 0.0), "Ra": v.call(0.05, 0.0, 1), "Re": v.call(-0.7, -0.7, 0), "Rh": "fist", "twist": 0.34, "lean": 0.10, "L": v.call(0.10, 1.36, 0.22), "Lp": v.call(-0.8, 0, -0.3), "Lh": "fist"}],
-		[0.42, {"R": v.call(-0.13, 1.33, 0.30), "Rp": v.call(0.7, -0.4, 0.0), "Rh": "fist", "twist": 0.05, "L": v.call(0.10, 1.34, 0.25), "Lp": v.call(-0.8, 0, -0.3), "Lh": "fist"}], [0.85, {}]]}
+	t.punch = {"keys": [[0.0, {}], [0.20, {"R": v.call(-0.17, 1.27, 0.20), "Rp": v.call(0.8, -0.3, 0.0), "Rh": "fist", "twist": -0.18, "L": v.call(0.10, 1.36, 0.25), "Lp": v.call(-0.8, 0, -0.3), "Lh": "fist"}],
+		[0.34, {"R": v.call(-0.03, 1.42, 0.60), "Rp": v.call(0.15, -1, 0.0), "Ra": v.call(0.05, 0.0, 1), "Re": v.call(-0.7, -0.7, 0), "Rh": "fist", "twist": 0.34, "lean": 0.10, "L": v.call(0.10, 1.36, 0.22), "Lp": v.call(-0.8, 0, -0.3), "Lh": "fist"}],
+		[0.54, {"R": v.call(-0.13, 1.33, 0.30), "Rp": v.call(0.7, -0.4, 0.0), "Rh": "fist", "twist": 0.05, "L": v.call(0.10, 1.34, 0.25), "Lp": v.call(-0.8, 0, -0.3), "Lh": "fist"}], [1.0, {}]]}
 	# --- two people. Both stand 1.05 m apart, face to face, and the hands meet half way
 	var knock := {"R": v.call(-0.06, 1.24, 0.485), "Rp": v.call(0.45, -0.9, 0.0), "Ra": v.call(0.10, 0.0, 1), "Rh": "fist", "Re": v.call(-0.8, -1, 0.0), "twist": 0.12, "lean": 0.04}
 	t.fist_bump = {"to": "root", "keys": [[0.0, {}], [0.34, {"R": v.call(-0.16, 1.20, 0.30), "Rp": v.call(0.55, -0.8, 0.0), "Ra": v.call(0.10, 0.1, 1), "Rh": "fist"}], [0.52, knock], [0.66, knock], [1.2, {}]]}

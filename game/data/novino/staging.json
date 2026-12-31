@@ -4,8 +4,8 @@
     "sets": [{"id": "room", "thing": "kitchen", "at": [0, 0, 0]}],
     "beats": [[0, "hold", "player", "cupcake", "right"], [0, "act", "player", "hold_slip"], [1.2, "look", "player", [0.67, 1.45, -0.2]], [3.6, "look", "player", null], [5.4, "act", "player", "blow_candle"], [6.4, "out", "player", "right"]]},
   "open_eighteen/plaza_evo_handoff": {
-    "sets": [{"id": "evo", "car": "bikes/vinfast_evo200", "at": [-1.15, 0, 0.45], "yaw": -0.9, "paint": 1}],
-    "beats": [[0, "hold", "nam", "micstand", "left"], [0.3, "act", "nam", "wave"], [5.4, "act", "player", "shrug"], [6.2, "act", "player", "talk_b"], [10.2, "act", "nam", "point"]]},
+    "sets": [{"id": "evo", "car": "bikes/vinfast_evo200", "at": [-1.15, 0, 0.45], "yaw": -0.9, "paint": 1}, {"id": "stand", "thing": "micstand", "at": [1.2, 0.56, -0.1]}],
+    "beats": [[0.3, "act", "nam", "wave"], [5.4, "act", "player", "shrug"], [6.2, "act", "player", "talk_b"], [10.2, "act", "nam", "point"]]},
   "open_eighteen/vf8_foam_trap": {
     "put": {"nam": [-2.0, 0, -0.1, 0.5], "chu_hung": [-5.2, 0, 1.2, 1.2]}, "go": {"chu_hung": [-3.2, 0, -0.4]},
     "sets": [{"id": "vf8", "car": "cars/vinfast_vf8", "at": [0.5, 0, -2.7], "yaw": 1.5708, "pigment": [0.02, 0.09, 0.34]}, {"id": "trap", "thing": "trap", "at": [0.3, 0, -0.35]},
