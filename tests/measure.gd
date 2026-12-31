@@ -73,11 +73,30 @@ func frame(floor_at: Callable) -> void:
 				if not _was[i].has(key): continue
 				var went: Vector3 = (now[key] - _was[i][key]) * Vector3(1, 0, 1)
 				if went.length_squared() < least.length_squared(): least = went
-			if least.is_finite(): _drift[i] += least
+			if least.is_finite() and not _pivots(_was[i], now): _drift[i] += least
 			slid = maxf(slid, _drift[i].length())
 		_touching[i] = touches
 		_was[i] = now
 	low = maxf(low, minf(lows[0], lows[1]))
+
+
+# Whether a shoe only turned about a place under itself, as people do on the ball or the heel. Nothing slides then, though no vertex lies just there.
+static func _pivots(was: Dictionary, now: Dictionary) -> bool:
+	var both := now.keys().filter(func(key): return was.has(key))
+	if both.size() < 2: return false
+	var a = both[0]
+	var b = a
+	for key in both: if now[key].distance_squared_to(now[a]) > now[b].distance_squared_to(now[a]): b = key
+	var flat := func(v: Vector3) -> Vector2: return Vector2(v.x, v.z)
+	var before: Vector2 = flat.call(was[b] - was[a])
+	var by: float = before.angle_to(flat.call(now[b] - now[a]))
+	if before.length() < 0.02 or absf(by) < 0.004: return false
+	# The place that stays under a turn by `by` that takes a there.
+	var from: Vector2 = flat.call(was[a])
+	var went: Vector2 = flat.call(now[a]) - from
+	var centre := from + went * 0.5 + went.orthogonal() * -0.5 / tan(by * 0.5)
+	for key in both: if centre.distance_to(flat.call(now[key])) < 0.03: return true
+	return false
 
 
 ## Two of the three angles from the places of elbow, wrist and knuckles alone. For the twist one has to know the pose at rest.
@@ -89,8 +108,10 @@ func wrists(of) -> Dictionary:
 		var ahead: Vector3 = (at.call("MiddleProximal") - at.call("Hand")).normalized()
 		var across: Vector3 = (at.call("IndexProximal") - at.call("LittleProximal")).slide(ahead).normalized()
 		var palm := ahead.cross(across)
-		var row := {"flex": absf(rad_to_deg(asin(clampf(fore.dot(palm), -1, 1)))), "side": absf(rad_to_deg(atan2(fore.dot(across), fore.dot(ahead)))), "twist": absf(of.angles(side.to_lower()).twist)}
-		if fore.dot(ahead) < 0.0: row.flex = 180.0 - row.flex
+		# How far the hand leans from the forearm, and how much of that is to the palm or back and how much to the side.
+		var leans := fore.angle_to(ahead)
+		var towards := Vector2(fore.dot(palm), fore.dot(across)).normalized() * leans
+		var row := {"flex": absf(rad_to_deg(towards.x)), "side": absf(rad_to_deg(towards.y)), "twist": absf(of.angles(side.to_lower()).twist)}
 		for key in row:
 			worst[key] = maxf(worst[key], row[key])
 			wrist[key] = maxf(wrist[key], row[key])

@@ -108,3 +108,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 
 - `game/place/{feet,wrists,gestures,shoulder}.gd` are new and `actor.gd` is rewritten to the same contract. The player on foot in the town has a dressed body and a camera over the shoulder. C changes to first person, and the save keeps that.
 - `tests/test_actor.gd` measures feet and wrists on both figures from the drawn shoes and joints. All rows pass. `docs/MOTION.md` has the numbers and the commands.
+- Fighters use the same feet and wrists through `game/place/footwork.gd`. The baked fight clips had the shoes in the floor, and seven clips with bat or broom bent a wrist by up to 167 degrees. Both are mended after the clip, not in it, and blows land when and where they did.
+- `tests/test_sandbox_host.gd` fails at "cinema resolves player" and "live F8". It did so before this work too (`c5721de`): they are about the opening line of the story.

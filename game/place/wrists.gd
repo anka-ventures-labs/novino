@@ -56,6 +56,11 @@ class Hand:
 	var palm := Vector3.ZERO
 	## The way the forearm goes when the elbow bends.
 	var bends := Vector3.ZERO
+	## How this hand is turned round the bar that it holds, from how the clip has it, and how far the bar lies aslant in the palm, and how far the
+	## elbow is lifted for it.
+	var grips := Vector3.ZERO
+	var asks := 0
+	var gripped := false
 	## Middle of what a closed hand holds, and how far its fingers are from there.
 	var hollow := Vector3.ZERO
 	var fingers := []
@@ -163,9 +168,11 @@ func _read(h: Hand, fore: Basis, hand: Basis) -> Vector3:
 func angles(side: String) -> Dictionary:
 	var h: Hand = hands[side]
 	var fore := _turned(h, h.lower)
-	var read := _read(h, fore, _turned(h, h.hand))
+	var q := (fore.inverse() * _turned(h, h.hand)).get_rotation_quaternion()
+	var axis := h.to_wrist.normalized()
+	var leans := _lean(h, q.inverse() * axis)
 	var elbow := (_turned(h, h.upper).inverse() * fore).get_rotation_quaternion()
-	return {"flex": rad_to_deg(read.x), "side": rad_to_deg(read.y), "twist": rad_to_deg(read.z), "fore": rad_to_deg(_twist(elbow, h.to_wrist.normalized()))}
+	return {"flex": rad_to_deg(leans.x), "side": rad_to_deg(leans.y), "twist": rad_to_deg(_twist(q, axis)), "fore": rad_to_deg(_twist(elbow, h.to_wrist.normalized()))}
 
 
 ## Keeps both wrists inside their range. What is too much about the length goes to the forearm, so the hand still looks where it did.
@@ -178,16 +185,30 @@ func _limit(h: Hand) -> void:
 	var upper := _turned(h, h.upper)
 	var fore := _turned(h, h.lower)
 	var hand := _turned(h, h.hand)
-	var now := _read(h, fore, hand)
-	var held := Vector3(_soft(now.x, FLEX), _soft(now.y, SIDE), _soft(now.z, TWIST))
+	var q := (fore.inverse() * hand).get_rotation_quaternion()
+	# The forearm as the hand sees it.
+	var seen := q.inverse() * axis
+	var leans := _lean(h, seen)
+	var held := Vector2(_soft(leans.x, FLEX), _soft(leans.y, SIDE))
+	# A wrist that is bent far has no way to the side left.
+	held.y *= clampf(1.4 - absf(held.x) / deg_to_rad(FLEX.y), 0.4, 1.0)
+	var fixed := not held.is_equal_approx(leans)
+	if fixed:
+		var out := (h.palm * held.x + h.across * held.y).normalized()
+		q = q * Quaternion((h.ahead * cos(held.length()) + out * sin(held.length())).normalized(), seen)
+	var turned := _twist(q, axis)
+	var kept := _soft(turned, TWIST)
 	var rolled := _twist((upper.inverse() * fore).get_rotation_quaternion(), axis)
-	var over := clampf(rolled + now.z - held.z, -deg_to_rad(ROLL), deg_to_rad(ROLL)) - rolled
+	var over := clampf(rolled + turned - kept, -deg_to_rad(ROLL), deg_to_rad(ROLL)) - rolled
 	# A forearm that the clip itself has turned further than that is left where it is.
 	if absf(rolled) > deg_to_rad(ROLL): over = 0.0
-	if held.is_equal_approx(now) and absf(over) < 1e-4: return
-	fore = fore * Basis(axis, over)
-	hand = fore * _wrist(h, held)
-	_write(h, upper, fore, hand)
+	if not fixed and is_equal_approx(kept, turned) and absf(over) < 1e-4: return
+	_write(h, upper, fore * Basis(axis, over), fore * Basis(axis, over) * Basis(axis, kept - turned) * Basis(q))
+
+
+# How far a hand leans from its forearm, to the palm and to the first finger, in radians. `seen` is the way of the forearm as the hand at rest would see it.
+static func _lean(h: Hand, seen: Vector3) -> Vector2:
+	return Vector2(seen.dot(h.palm), seen.dot(h.across)).normalized() * seen.angle_to(h.ahead)
 
 
 func _write(h: Hand, upper: Basis, fore: Basis, hand: Basis) -> void:
@@ -238,8 +259,102 @@ func place(side: String, at: Vector3, elbow: Vector3, palm: Vector3, ahead := Ve
 	_write(h, solved[0], solved[1], solved[1] * solved[2])
 
 
+## A hand that a clip has closed round a bar may go round it, for a bar does not care. This finds the way round, and up to 25 degrees aslant across the palm,
+## that a wrist likes best, and moves the arm for it. The hollow of the fist stays where it is. `bar` is in the space of the skeleton. Call it every frame.
+func regrip(side: String, bar: Vector3, dt: float) -> void:
+	if not hands.has(side): return
+	var h: Hand = hands[side]
+	bar = bar.normalized()
+	var shoulder := rig.get_bone_global_pose(h.upper).origin
+	var hand := _turned(h, h.hand)
+	var middle := rig.get_bone_global_pose(h.hand).origin + hand * h.hollow - shoulder
+	var elbow := (rig.get_bone_global_pose(h.lower).origin - shoulder)
+	# The hand with its knuckles along the bar, whichever way round it has it.
+	var across := bar * signf((hand * h.across).dot(bar) + 1e-6)
+	var straight := _frame(across, hand * h.palm) * _frame(h.across, h.palm).transposed()
+	# Round the bar, aslant over it, and the elbow round the line from shoulder to hand.
+	var best := h.grips
+	var least := _strain(h, middle, elbow, straight, bar, best)
+	var tries: Array[Vector3] = []
+	if h.gripped: for by: float in [0.08, 0.25, 0.7]: for axis: Vector3 in [Vector3.RIGHT, Vector3.UP * 0.4, Vector3.BACK]: tries.append_array([axis * by, axis * -by])
+	else: for n in range(-11, 13): for swing: float in [-0.7, 0.0, 0.7]: tries.append(Vector3(n * PI / 12.0, 0, swing) - best)
+	for by in tries:
+		var to := best + by if h.gripped else h.grips + by
+		to = Vector3(wrapf(to.x, -PI, PI), clampf(to.y, -0.44, 0.44), clampf(to.z, -1.1, 1.1))
+		var much := _strain(h, middle, elbow, straight, bar, to)
+		if much < least - 0.01:
+			least = much
+			best = to
+	# What is near may be the wrong side of a hill. Some far ones are asked every time.
+	if h.gripped and least > 1.2:
+		for n in 6:
+			h.asks = (h.asks + 7) % 72
+			@warning_ignore("integer_division")
+			var to := Vector3((h.asks / 3 - 12) * PI / 12.0, 0, (h.asks % 3 - 1) * 0.7)
+			var much := _strain(h, middle, elbow, straight, bar, to)
+			if much < least * 0.6:
+				least = much
+				best = to
+	var most := dt * 14.0 if h.gripped else INF
+	h.grips.x = wrapf(h.grips.x + clampf(wrapf(best.x - h.grips.x, -PI, PI), -most, most), -PI, PI)
+	h.grips.y = move_toward(h.grips.y, best.y, most)
+	h.grips.z = move_toward(h.grips.z, best.z, most)
+	h.gripped = true
+	hand = _held(h, straight, bar, h.grips)
+	var to := middle - hand * h.hollow
+	var arm := _arm(h, to, elbow.rotated(to.normalized(), h.grips.z))
+	var fore: Basis = arm[1]
+	var turn := clampf(_read(h, fore, hand).z, -deg_to_rad(ROLL), deg_to_rad(ROLL))
+	fore = fore * Basis(h.to_wrist.normalized(), turn * (1.0 - SHARE))
+	_turn(h, h.upper, arm[0], rig.get_bone_global_pose(rig.get_bone_parent(h.upper)).basis.orthonormalized())
+	_write(h, arm[0], fore, hand)
+
+
+## The hand has let go of a bar.
+func let_go() -> void: for h: Hand in hands.values(): h.gripped = false
+
+
+func _held(h: Hand, straight: Basis, bar: Vector3, by: Vector3) -> Basis:
+	var turned := Basis(bar, by.x) * straight
+	return Basis((turned * h.palm).normalized(), by.y) * turned
+
+
+# What such a grip asks of a wrist. 1 is as far as any part of it goes at ease, and it grows steeply from there.
+func _strain(h: Hand, middle: Vector3, elbow: Vector3, straight: Basis, bar: Vector3, by: Vector3) -> float:
+	var hand := _held(h, straight, bar, by)
+	var to := middle - hand * h.hollow
+	var arm := _arm(h, to, elbow.rotated(to.normalized(), by.z))
+	var q: Quaternion = ((arm[1] as Basis).inverse() * hand).get_rotation_quaternion()
+	var axis := h.to_wrist.normalized()
+	var leans := _lean(h, q.inverse() * axis)
+	var far := maxf(0.0, to.length() - (h.to_elbow.length() + h.to_wrist.length()) * 0.99)
+	# Nobody swings with an elbow over the shoulder or before the chin if there is another way.
+	var joint := (arm[0] as Basis) * h.to_elbow
+	var high := maxf(0.0, joint.y + 0.07) + maxf(0.0, -joint.x * h.side - 0.02)
+	return pow(leans.x / deg_to_rad(48.0), 4.0) + pow(leans.y / deg_to_rad(22.0), 4.0) + pow(_twist(q, axis) / deg_to_rad(90.0), 4.0) + 0.3 * by.y * by.y + 0.3 * by.z * by.z + 0.05 * by.x * by.x + far * 60.0 + pow(high / 0.05, 2.0)
+
+
 # Upper arm, forearm, the hand on the forearm and where the wrist comes to, all seen from the shoulder.
 func _solve(h: Hand, to: Vector3, elbow: Vector3, palm: Vector3, ahead: Vector3, bend: float) -> Array:
+	var arm := _arm(h, to, elbow)
+	var fore: Basis = arm[1]
+	# How the forearm is turned about itself until the palm looks there.
+	var axis := h.to_wrist.normalized()
+	var by := Vector3(bend, 0, 0)
+	var roll := 0.0
+	if ahead != Vector3.ZERO:
+		var read := _read(h, fore, _frame(ahead.normalized(), palm) * _frame(h.ahead, h.palm).transposed())
+		by = Vector3(read.x, read.y, 0)
+		roll = read.z
+	else:
+		var flat := (fore.inverse() * palm.normalized()).slide(axis)
+		if flat.length() > 0.02: roll = h.palm.slide(axis).normalized().signed_angle_to(flat.normalized(), axis)
+	roll = clampf(roll, -deg_to_rad(ROLL), deg_to_rad(ROLL))
+	return [arm[0], fore * Basis(axis, roll * (1.0 - SHARE)), _wrist(h, Vector3(_soft(by.x, FLEX), _soft(by.y, SIDE), roll * SHARE)), arm[2]]
+
+
+# Two links: the upper arm, a forearm that is not turned about itself, and the wrist, seen from the shoulder.
+static func _arm(h: Hand, to: Vector3, elbow: Vector3) -> Array:
 	var a := h.to_elbow.length()
 	var b := h.to_wrist.length()
 	var far := clampf(to.length(), absf(a - b) + 0.05, (a + b) * 0.996)
@@ -256,19 +371,7 @@ func _solve(h: Hand, to: Vector3, elbow: Vector3, palm: Vector3, ahead: Vector3,
 	bends = bends.normalized() if bends.length() > 0.05 else -pole.slide(up_way).normalized()
 	var upper := _frame(up_way, bends) * _frame(h.to_elbow.normalized(), h.bends).transposed()
 	var fore := _frame(fore_way, _thumb(up_way, fore_way, bends)) * _frame(h.to_wrist.normalized(), _thumb(h.to_elbow.normalized(), h.to_wrist.normalized(), h.bends)).transposed()
-	# How the forearm is turned about itself until the palm looks there.
-	var axis := h.to_wrist.normalized()
-	var by := Vector3(bend, 0, 0)
-	var roll := 0.0
-	if ahead != Vector3.ZERO:
-		var read := _read(h, fore, _frame(ahead.normalized(), palm) * _frame(h.ahead, h.palm).transposed())
-		by = Vector3(read.x, read.y, 0)
-		roll = read.z
-	else:
-		var flat := (fore.inverse() * palm.normalized()).slide(axis)
-		if flat.length() > 0.02: roll = h.palm.slide(axis).normalized().signed_angle_to(flat.normalized(), axis)
-	roll = clampf(roll, -deg_to_rad(ROLL), deg_to_rad(ROLL))
-	return [upper, fore * Basis(axis, roll * (1.0 - SHARE)), _wrist(h, Vector3(_soft(by.x, FLEX), _soft(by.y, SIDE), roll * SHARE)), end]
+	return [upper, fore, end]
 
 
 static func _towards(was: Basis, along: Vector3, goal: Basis, share: float) -> Basis:

@@ -33,6 +33,8 @@ var drop := 0.0
 var drop_most := DROP
 ## Metres that a clip has its soles under its own floor, as clips do that were recorded on another body. The hips go up by that, and the legs keep their shape.
 var sunk := 0.0
+## The most of that. 0 keeps the hips where the clip has them, and only the feet come up: a blow has to stay as high as it was made.
+var sunk_most := 0.06
 var _lag := 0.0
 var _at := Vector3.INF
 var _still := 0.0
@@ -69,6 +71,7 @@ class Leg:
 	var ease_y := 0.0
 	## A step on the spot from 0 to 1, or -1.
 	var going := -1.0
+	var lifts := 0.0
 	var from := Vector3.ZERO
 	var from_turn := 0.0
 	var ground := 0.0
@@ -157,6 +160,10 @@ func reset() -> void:
 		leg.turn = 0.0
 		leg.ease_y = 0.0
 		leg.shift = 0.0
+		leg.gap = 0.0
+		leg.falls = 0.0
+		leg.lifts = 0.0
+		leg.over = 0.0
 
 
 # --- what a walk does
@@ -213,6 +220,25 @@ static func gait(clip: Animation, on: Skeleton3D) -> Dictionary:
 		var k := 0 if first[0].y < first[1].y else 1
 		var rolls: float = first[k].z - feet.legs[i].points[k].z - ankles[i][from].origin.z
 		out.legs.append({"from": float(from) / N, "to": float(from + best[1]) / N, "land": ankles[i][from].origin, "low": least, "rolls": rolls})
+	_gaits[key] = out
+	return out
+
+
+## Where a clip has both ankles at its start, in the space of the figure, for step()'s `stand`.
+static func standing(clip: Animation, on: Skeleton3D) -> Array:
+	var key := "stand %d %s" % [clip.get_instance_id(), on.get_bone_global_rest(on.find_bone("LeftFoot"))]
+	if _gaits.has(key): return _gaits[key]
+	var out := []
+	for side in ["Left", "Right"]:
+		var at := Transform3D.IDENTITY
+		for bone in ["Hips", side + "UpperLeg", side + "LowerLeg", side + "Foot"]:
+			var local := on.get_bone_rest(on.find_bone(bone))
+			for t in clip.get_track_count():
+				if String(clip.track_get_path(t).get_concatenated_subnames()) != bone: continue
+				if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D: local.basis = Basis(clip.rotation_track_interpolate(t, 0.0))
+				if clip.track_get_type(t) == Animation.TYPE_POSITION_3D: local.origin = clip.position_track_interpolate(t, 0.0) * on.motion_scale
+			at = at * local
+		out.append(at.origin)
 	_gaits[key] = out
 	return out
 
@@ -289,7 +315,7 @@ func step(dt: float, at: Transform3D, floor_at := Callable(), velocity := Vector
 		if walks: _walk(leg, dt, at, to_world, goal, turned, low, floor_at, velocity, walks.legs[i], how, stretch, way)
 		else: _stand(leg, legs[1 - i], dt, goal, turned, low, at, floor_at, velocity)
 		shows.append(_place(leg, dt, goal, turned, flat * (worlds[i][1] as Basis), low, at, floor_at, how.phase if walks else -1.0, walks.legs[i] if walks else {}))
-	var deep := clampf(-lowest, 0.0, 0.06)
+	var deep := clampf(-lowest, 0.0, sunk_most)
 	sunk = deep if fresh else sunk + (deep - sunk) * (1.0 - exp(-(9.0 if deep > sunk else 0.8) * dt))
 	# The hips come down for whichever leg would be too short, and go up again slowly.
 	var need := 0.0
@@ -403,6 +429,8 @@ func _stand(leg: Leg, other: Leg, dt: float, goal: Vector3, turned: Basis, low: 
 	var fast := velocity.length()
 	if leg.going >= 0.0:
 		var long := lerpf(0.30, 0.17, maxf(smoothstep(0.3, 3.0, fast), smoothstep(0.8, 4.0, absf(_spins))))
+		# The other one is being left behind.
+		if other.down: long *= 1.0 - 0.35 * smoothstep(0.2, 0.4, other.offset.length())
 		leg.going = minf(1.0, leg.going + dt / long)
 		var lead := velocity * long * (1.0 - leg.going + 0.55)
 		var ahead := lead.normalized() if fast > 0.1 else at.basis.z
@@ -416,7 +444,8 @@ func _stand(leg: Leg, other: Leg, dt: float, goal: Vector3, turned: Basis, low: 
 		var there := _height(floor_at, to, at.origin.y)
 		leg.ground = lerpf(leg.left_ground, there, smoothstep(0.0, 0.6, leg.going) if there > leg.left_ground else smoothstep(0.3, 1.0, leg.going))
 		var big := clampf(((to - leg.from) * Vector3(1, 0, 1)).length() / 0.22, 0.45, 1.0)
-		leg.ground += (0.055 * big + (0.05 if absf(there - leg.left_ground) > 0.05 else 0.0)) * sin(PI * leg.going)
+		leg.lifts = (0.055 * big + (0.05 if absf(there - leg.left_ground) > 0.05 else 0.0)) * sin(PI * pow(leg.going, 0.7))
+		leg.ground += leg.lifts
 		if leg.going < 1.0: return
 		leg.going = -1.0
 		_set_down(leg, goal, turned)
@@ -436,7 +465,7 @@ func _stand(leg: Leg, other: Leg, dt: float, goal: Vector3, turned: Basis, low: 
 	var calm := smoothstep(0.15, 0.5, _still)
 	var bad := maxf(off / lerpf(0.11, 0.035, calm), twist / lerpf(0.5, 0.16, calm))
 	var worse := maxf(other.offset.length() / 0.11, absf(other.turn) / 0.5)
-	if bad > 1.0 and (other.going < 0.0 or bad > 2.2 and other.going > 0.75) and (other.down or bad > 3.0 and fast > 2.0) and (off / 0.11 + twist / 0.5 >= worse * 0.98):
+	if bad > 1.0 and (other.going < 0.0 or bad > 3.0 and other.going > 0.88) and (other.down or bad > 3.0 and fast > 2.0) and (off / 0.11 + twist / 0.5 >= worse * 0.98):
 		leg.going = 0.0
 		leg.down = false
 		leg.from = goal + leg.offset
@@ -482,7 +511,7 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 	if absf(heel - ball) > 0.002 or absf(ball - usual) > 0.002:
 		var ahead := (foot * (leg.points[1] - leg.points[0])) * Vector3(1, 0, 1)
 		var long := maxf(ahead.length(), 0.05)
-		ahead /= long
+		ahead = ahead.normalized() if ahead.length() > 0.001 else at.basis.z
 		var side := ahead.cross(Vector3.UP)
 		var beside := _height(floor_at, ankle + foot * leg.points[1] + side * 0.06, usual) - _height(floor_at, ankle + foot * leg.points[1] - side * 0.06, usual)
 		var pitch := atan((ball - heel) / long) if absf(ball - heel) < EDGE + long * 0.35 and absf(ball - heel) < 0.09 else 0.0
@@ -523,7 +552,8 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 		for d: float in [0.0, 0.03, 0.07, 0.13]:
 			var there := before if d == 0.0 else _height(floor_at, tip_at + ahead * d, usual)
 			if there > leg.left_ground + EDGE and there > maxf(heel, ball): free = maxf(free, lerpf(leg.left_ground, there, 1.0 - maxf(0.0, d - 0.03) / 0.17) + 0.02 - (tip_at.y - ankle.y))
-		free = maxf(free, least + 0.004 * float(leg.going >= 0.0))
+		free = maxf(free, least + (0.004 + 0.7 * leg.lifts if leg.going >= 0.0 else 0.0))
+		if leg.going >= 0.0: free = maxf(free, before + AIR + 0.5 * leg.lifts - (tip_at.y - ankle.y))
 		if row and not _level(leg, goal, turned, floor_at, usual): free = maxf(free, least + 0.0065)
 		want = free
 		leg.gap = want - least

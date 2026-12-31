@@ -236,7 +236,7 @@ func thing(id: String) -> Array:
 			cone.mesh.bottom_radius = 0.03
 			cone.mesh.height = 0.26
 			cone.rotation.z = PI * 0.5
-			cone.position = Vector3(-0.08, 0.10, 0.0)
+			cone.position = Vector3(-0.02, 0.10, 0.0)
 			horn.add_child(cone)
 			return [horn, "right", "grip"]
 		"raise_bat": return [Prop.make("bat"), "right", "grip"]
@@ -310,3 +310,60 @@ func draw_hands(id: String) -> void:
 		who.free()
 	sheet("hands_" + id, 9)
 	size = Vector2i(300, 400)
+
+
+# Fighters in the arena of Chú Tám. Each clip at one moment: as it was baked, and with place/footwork.gd, from two sides.
+func draw_fight() -> void:
+	size = Vector2i(250, 330)
+	var arena: Node3D = load("res://place/arena.gd").new()
+	view.add_child(arena)
+	arena.setup()
+	arena.play("chutam")
+	arena.set_physics_process(false)
+	arena.set_process(false)
+	for i in 3: await process_frame
+	for one in arena.find_children("*", "CanvasLayer", true, false) + arena.find_children("*", "Control", true, false): one.visible = false
+	var host = arena.host
+	host.set_process(false)
+	for who in [host.player] + host.rivals:
+		who.set_process(false)
+		who.footwork.active = false
+		if who != host.player: who.visible = false
+	camera.make_current()
+	var who = host.player
+	var at: Transform3D = who.global_transform
+	for row in [["", "fists", 0.2], ["", "wc_guard", 0.2], ["", "jab", 0.12], ["", "kick", 0.3], ["bat", "bat_guard", 0.2], ["bat", "bat_swing_r", 0.16], ["bat", "bat_swing_r", 0.4], ["bat", "bat_swing_l", 0.4], ["bat", "bat_heavy", 0.3], ["stick", "stick_sweep", 0.3]]:
+		var clip: String = "fight/" + row[1]
+		if not who.player.has_animation(clip): continue
+		if row[0] != (who.prop.kind if who.prop else ""): host.equip(row[0])
+		for mends in [false, true]:
+			who.footwork.feet.reset()
+			who.player.speed_scale = 1.0
+			who.player.play(clip, 0.0)
+			who.player.seek(0.0)
+			for i in roundi(row[2] / DT):
+				who.figure.skeleton.reset_bone_poses()
+				who.player.advance(DT)
+				if mends: who.footwork.apply(DT)
+				who._carry()
+			who.player.pause()
+			await shot(at * Vector3(1.8, 1.3, 3.4), at * Vector3(0, 0.86, 0))
+			await shot(at * Vector3(-3.6, 1.3, 1.1), at * Vector3(0, 0.86, 0))
+	sheet("fight", 8)
+	# A jog across the yard, eight pictures on.
+	host.equip("")
+	who.footwork.feet.reset()
+	for n in 8:
+		for i in 6:
+			who.global_position += at.basis.z * 3.0 * DT
+			who.moved(3.0)
+			who.busy_until = -INF
+			who._stand()
+			who.footwork.went(DT)
+			who.figure.skeleton.reset_bone_poses()
+			who.player.advance(DT)
+			who.footwork.apply(DT)
+		await shot(who.global_transform * Vector3(-3.7, 1.0, 0.3), who.global_transform * Vector3(0, 0.86, 0))
+	sheet("jog", 8)
+	size = Vector2i(300, 400)
+	arena.free()

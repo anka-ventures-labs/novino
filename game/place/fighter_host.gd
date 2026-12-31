@@ -21,6 +21,7 @@ const Bears := preload("res://place/bears.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Forms := preload("res://place/forms.gd")
 const Prop := preload("res://place/prop.gd")
+const Footwork := preload("res://place/footwork.gd")
 const FIGHTING := "res://addons/anka_world/fighting/"
 const BODY := "res://addons/anka_world/reacting/body.gd"
 const CLIPS := "res://assets/walkers/rocketbox/clips.res"
@@ -163,6 +164,8 @@ class Fighter extends CharacterBody3D:
 	var _pace := 0.0
 	var _twist := 0.0
 	var _since := 0.0
+	## Feet and wrists, after every clip.
+	var footwork: Footwork
 
 	func act(clip: String) -> float:
 		if state != FIGHTS or not player.has_animation("fight/" + clip): return 0.0
@@ -246,10 +249,11 @@ class Fighter extends CharacterBody3D:
 			# Whoever is flying keeps the last picture of it.
 			FIGHTS: if host.now() >= busy_until and (self == host.player or not host.fight.record(self).busy): _stand()
 		_pace = 0.0
+		if footwork: footwork.went(dt)
 
 	func _stand() -> void:
 		if _pace < 0.25: _play("fight/" + stance, 0.14, true)
-		elif _pace < 3.4 or not player.has_animation("Run"):
+		elif _pace < 2.8 or not player.has_animation("Run"):
 			_play("fight/" + guard + "_walk", 0.12, true)
 			player.speed_scale = clampf(_pace / 1.7, 0.7, 2.4)
 		else:
@@ -474,6 +478,9 @@ func _animate(who: Fighter) -> void:
 		Forms.thumbs(library, rig, moves)
 		_taught[key] = library
 	who.player.add_animation_library("fight", _taught[key])
+	# The last of all modifiers, so it sees what is drawn.
+	who.footwork = Footwork.new(who)
+	rig.add_child(who.footwork)
 
 
 ## True from Atum aa4beac8 on: palms are found the right way round there, and wrists can roll.

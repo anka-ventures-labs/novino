@@ -29,6 +29,11 @@ func _initialize() -> void: run.call_deferred()
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--only" in args: only = args[args.find("--only") + 1].split(",")
+	if "--fight" in args:
+		await fight()
+		print("FIGHT FAILED: %d" % bad if bad else "FIGHT OK")
+		quit(1 if bad else 0)
+		return
 	contract()
 	for id in ["nam", "linh"]:
 		if "--rig" in args and args[args.find("--rig") + 1] != id: continue
@@ -153,13 +158,13 @@ func feet(id: String) -> void:
 	who.free()
 
 
-func told(id: String, what: String, m: Measure, flies: bool) -> void:
+func told(id: String, what: String, m: Measure, flies: bool, slides := 0.020) -> void:
 	measured += 1
 	print("%-5s %-20s lower sole at most %5.1f mm over, any at most %5.1f mm under, slid %4.1f mm, %d steps" % [id, what, m.low * 1000.0, m.deep * 1000.0, m.slid * 1000.0, m.steps])
 	# A shoe that lies on the edge of a stair may be a little higher.
 	check(flies or m.low < (0.013 if what.begins_with("stairs") else 0.010), "%s %s floats" % [id, what])
 	check(m.deep < 0.010, "%s %s sinks: %s" % [id, what, m.deepest])
-	check(m.slid < 0.020, "%s %s skates" % [id, what])
+	check(m.slid < slides, "%s %s skates" % [id, what])
 
 
 func hands(id: String) -> void:
@@ -193,3 +198,93 @@ func hands(id: String) -> void:
 		who.free()
 	worst.sort_custom(func(a, b): return a[0] > b[0])
 	print(id, " wrists at most ", all, ". Nearest to the limit: ", worst.slice(0, 6).map(func(w): return w[1]))
+
+
+# --- the fight: place/footwork.gd on a real fighter, with the clock of the test and not that of the screen
+
+func fight() -> void:
+	var arena: Node3D = load("res://place/arena.gd").new()
+	root.add_child(arena)
+	arena.setup()
+	arena.play("chutam")
+	arena.set_physics_process(false)
+	arena.set_process(false)
+	for i in 3: await process_frame
+	var host = arena.host
+	host.set_process(false)
+	for who in [host.player] + host.rivals: who.set_process(false)
+	var done := 0
+	for who in [host.player] + host.rivals.slice(0, 1):
+		var m := Measure.new(who.figure.skeleton)
+		var at: Transform3D = who.global_transform
+		var ground := func(_p: Vector3) -> float: return at.origin.y
+		var id: String = who.role
+		var worst := []
+		var mended := []
+		for clip in who.player.get_animation_list():
+			if not clip.begins_with("fight/") or clip.ends_with("_walk") or only and clip.trim_prefix("fight/") not in only: continue
+			who.global_transform = at
+			who.footwork.feet.reset()
+			who.player.speed_scale = 1.0
+			who.player.play(clip, 0.0)
+			who.player.seek(0.0)
+			m.begin()
+			var raw := {"flex": 0.0, "side": 0.0, "twist": 0.0}
+			var kept := raw.duplicate()
+			var high := 0.0
+			for i in maxi(2, floori(who.player.get_animation(clip).length / DT)):
+				frame(who)
+				var now := m.wrists(who.footwork.wrists)
+				for key in raw: raw[key] = maxf(raw[key], now[key])
+				var hand := palm(who)
+				who.footwork.apply(DT)
+				now = m.wrists(who.footwork.wrists)
+				for key in kept: kept[key] = maxf(kept[key], now[key])
+				high = maxf(high, hand.distance_to(palm(who)))
+				m.frame(ground)
+			var what: String = clip.trim_prefix("fight/")
+			done += 1
+			if raw.flex > FLEX or raw.side > SIDE or raw.twist > TWIST: mended.append("%s %d/%d/%d to %d/%d/%d" % [what, raw.flex, raw.side, raw.twist, kept.flex, kept.side, kept.twist])
+			worst.append([maxf(m.deep, m.slid * 0.5), "%s under %.1f slid %.1f mm, palm moved %.1f cm" % [what, m.deep * 1000.0, m.slid * 1000.0, high * 100.0]])
+			check(kept.flex < FLEX and kept.side < SIDE and kept.twist < TWIST, "%s wrists of %s: %s" % [id, what, kept])
+			check(m.deep < 0.010, "%s %s sinks %.1f mm: %s" % [id, what, m.deep * 1000.0, m.deepest])
+			# A whole turn on one foot goes over from heel to ball on the way.
+			check(m.slid < (0.035 if what == "spin" else 0.020), "%s %s skates %.1f mm" % [id, what, m.slid * 1000.0])
+		worst.sort_custom(func(a, b): return a[0] > b[0])
+		print("fight %s: beyond a wrist before place/wrists.gd, as palm/side/twist: %s" % [id, mended])
+		print("fight %s: worst feet: %s" % [id, worst.slice(0, 8).map(func(w): return w[1])])
+		# name, way seen from the front, metres a second
+		for row in [["closes in", Vector3(0, 0, 1), 1.9], ["circles", Vector3(1, 0, 0), 1.9], ["circles fast", Vector3(-1, 0, 0), 2.56], ["backs off", Vector3(0, 0, -1), 1.9], ["jogs", Vector3(0, 0, 1), 3.0], ["sprints", Vector3(0, 0, 1), 4.6]]:
+			if only and row[0] not in only: continue
+			who.global_transform = at
+			who.footwork.feet.reset()
+			who.busy_until = -INF
+			var pace := 0.0
+			for i in 200:
+				if i == 20: m.begin()
+				pace = lerpf(pace, row[2], 0.2) if i < 150 else pace * 0.7
+				who.global_position += at.basis * row[1] * pace * DT
+				who._pace = pace
+				who._stand()
+				who.footwork.went(DT)
+				frame(who)
+				who.footwork.apply(DT)
+				m.wrists(who.footwork.wrists)
+				m.frame(ground)
+			done += 1
+			told(id, row[0], m, row[2] > 2.6, 0.035 if row[2] > 4.0 else 0.020)
+			check(m.wrist.flex < FLEX and m.wrist.side < SIDE and m.wrist.twist < TWIST, "%s wrists while it %s: %s" % [id, row[0], m.wrist])
+		who.global_transform = at
+	check(only or done > 100, "every clip was measured, not %d" % done)
+	arena.queue_free()
+
+
+func frame(who) -> void:
+	who.figure.skeleton.reset_bone_poses()
+	who.player.advance(DT)
+
+
+func palm(who) -> Vector3:
+	var rig: Skeleton3D = who.figure.skeleton
+	return rig.global_transform * rig.get_bone_global_pose(rig.find_bone("RightHand")).origin
+
