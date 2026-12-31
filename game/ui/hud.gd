@@ -421,7 +421,12 @@ func _draw_spoken() -> void:
 	var now: Dictionary = _lines[0]
 	_pages = pages_of(Kit.words(loc, now.line, now.vars, caps))
 	_turn_page()
-	var who: Variant = now.line.get("name", _names.get(now.line.get("who", ""), ""))
+	var who_id: String = str(now.line.get("who", ""))
+	var who: Variant = now.line.get("name", _names.get(who_id, ""))
+	if (not who or str(who) == "") and who_id != "" and loc != null:
+		var sp_key := "speaker." + who_id
+		if loc.t(sp_key) != sp_key:
+			who = sp_key
 	spoken_name.text = Kit.words(loc, who) if who else ""
 	spoken_name.visible = spoken_name.text != ""
 

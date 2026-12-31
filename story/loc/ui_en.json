@@ -53,5 +53,14 @@
   "district.technopark": "TechnoPark & VinUni",
   "district.ngoctrai": "Ngọc Trai & Sao Biển Villas",
   "district.lagoon": "Crystal Salt Lagoon",
-  "district.village": "Old Village Alley (Safe Haven)"
+  "district.village": "Old Village Alley (Safe Haven)",
+  "settings.quality": "Graphics Quality",
+  "settings.combat_camera": "Fight Camera",
+  "settings.slow_motion": "Slow Motion",
+  "settings.shockwave": "Impact Shockwave",
+  "settings.camera_shake": "Camera Shake",
+  "speaker.nam": "Nam",
+  "speaker.chu_tam": "Chú Tám",
+  "speaker.co_lan": "Vice Principal Lan",
+  "speaker.chu_hung": "Chief Hùng"
 }

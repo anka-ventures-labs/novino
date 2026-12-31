@@ -53,5 +53,14 @@
   "district.technopark": "Tòa TechnoPark & VinUni",
   "district.ngoctrai": "Biệt Thự Ngọc Trai & Sao Biển",
   "district.lagoon": "Biển Hồ Nước Mặn",
-  "district.village": "Ngõ Làng Cũ (Vùng An Toàn)"
+  "district.village": "Ngõ Làng Cũ (Vùng An Toàn)",
+  "settings.quality": "Chất Lượng Đồ Họa",
+  "settings.combat_camera": "Góc Quay Chiến Đấu",
+  "settings.slow_motion": "Làm Chậm Khi Đánh",
+  "settings.shockwave": "Sóng Xung Kích Va Chạm",
+  "settings.camera_shake": "Rung Máy Quay",
+  "speaker.nam": "Nam",
+  "speaker.chu_tam": "Chú Tám",
+  "speaker.co_lan": "Cô Hiệu Phó Lan",
+  "speaker.chu_hung": "Chú Hùng (Trưởng BQL)"
 }
