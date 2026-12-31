@@ -109,8 +109,67 @@ def check_dialogues(documents):
                     pair(line, f"{key}[{i}]")
     needed = set(SCENES.values()) | set(TALKS.values()) | set(special)
     needed |= {"m16_" + fact.replace(".", "_") for fact in FINALE.values()}
-    needed |= {"m1_chu_tam_meet", "m4_duc_showdown", "chu_tam_wingchun_unlock"}
+    needed |= {"m1_chu_tam_meet", "m4_duc_showdown", "chu_tam_wingchun_unlock",
+               "busted_bql", "busted_school", "act3_end_khanh_panic", "epilogue_vignettes"}
     require(needed <= scenes.keys(), f"missing scenes: {sorted(needed - scenes.keys())}")
+    return scenes
+
+
+CUTSCENE_IDS = {
+    "open_eighteen", "act1_start", "act1_end", "act2_start", "act2_end",
+    "act3_start", "act3_end", "act4_start", "act4_end_broadcast",
+    "act4_end_pier_clean", "act4_end_deal", "epilogue", "busted_bql", "busted_school",
+}
+
+
+def check_cutscenes(doc, scenes, anchors, cast):
+    require(isinstance(doc, dict) and doc.get("version") == 1
+            and doc.get("schema") == "anka_world.staging.cinema.v1",
+            "cutscenes: expected version 1 anka_world.staging.cinema.v1")
+    cutscenes = indexed(doc["cutscenes"], "cutscenes")
+    require(cutscenes.keys() == CUTSCENE_IDS,
+            f"cutscenes: expected {sorted(CUTSCENE_IDS)}, got {sorted(cutscenes.keys())}")
+    total_shots = 0
+    for cid, scene in cutscenes.items():
+        fields(scene, "title story_goal", cid)
+        require(type(scene["act"]) is int and 0 <= scene["act"] <= 4, f"{cid}: bad act")
+        require(scene["kind"] in {"story_anchor", "busted_gag"}, f"{cid}: bad kind")
+        require(scene["place"] in anchors, f"{cid}: unknown anchor {scene['place']!r}")
+        require(type(scene["hour"]) in (int, float) and 0 <= scene["hour"] <= 24, f"{cid}: bad hour")
+        require(type(scene["night"]) is bool and type(scene["skippable"]) is bool, f"{cid}: bad flags")
+        cast_map = scene["cast"]
+        require(isinstance(cast_map, dict) and cast_map, f"{cid}: empty cast")
+        for tag, desc in cast_map.items():
+            require(re.fullmatch(ID, tag) and isinstance(desc, dict) and desc.get("role") in cast,
+                    f"{cid}: bad cast entry {tag!r}")
+        shots = indexed(scene["shots"], f"{cid}.shots")
+        total_shots += len(shots)
+        for sid, shot in shots.items():
+            at = f"{cid}/{sid}"
+            require(type(shot["duration"]) in (int, float) and shot["duration"] > 0, f"{at}: bad duration")
+            if "place" in shot:
+                require(shot["place"] in anchors, f"{at}: unknown shot anchor {shot['place']!r}")
+            cam = shot["cam"]
+            require(isinstance(cam, dict) and len(cam.get("from", [])) == 3 and len(cam.get("to", [])) == 3,
+                    f"{at}: invalid cam")
+            for placement in ("put", "go"):
+                for tag in shot.get(placement, {}):
+                    require(tag in cast_map, f"{at}: {placement} unknown tag {tag!r}")
+            for line_ref in rows(shot["says"], f"{at}.says"):
+                require(isinstance(line_ref, list) and len(line_ref) == 3, f"{at}: bad says tuple")
+                tag, token, sec = line_ref
+                require(tag in cast_map and type(sec) in (int, float) and sec > 0, f"{at}: bad says timing/tag")
+                require(":" in token, f"{at}: token must be scene:index ({token!r})")
+                scene_key, idx = token.split(":", 1)
+                require(scene_key in scenes, f"{at}: unknown dialogue scene {scene_key!r}")
+                target = scenes[scene_key]
+                if isinstance(target, dict):
+                    require(idx in target, f"{at}: unknown variant {token!r}")
+                else:
+                    require(idx.isdigit() and 0 <= int(idx) < len(target), f"{at}: out-of-range {token!r}")
+                    require(target[int(idx)]["who"] == cast_map[tag]["role"],
+                            f"{at}: speaker mismatch for {token!r} ({tag} vs {target[int(idx)]['who']})")
+    return len(cutscenes), total_shots
 
 
 def check_artifacts(artifacts):
@@ -347,6 +406,7 @@ def check_runtime(doc, regards, artifacts, ui):
         "detailing fee must match both versions of the probation notice")
     print(f"OK: {len(anchors)} anchors, {len(cast)} cast, {len(zones)} districts, "
           f"{len(posts)} posts, heat, offences and economy")
+    return anchors, cast
 
 
 def main(staged):
@@ -370,7 +430,7 @@ def main(staged):
             "default name must be Phong")
     for key in en:
         pair({"en": en[key], "vi": vi[key]}, f"UI.{key}")
-    check_dialogues(dialogues)
+    scenes = check_dialogues(dialogues)
     artifacts = indexed(read("artifacts"), "artifacts")
     moves = indexed(read("moves"), "moves")
     check_artifacts(artifacts)
@@ -379,9 +439,10 @@ def main(staged):
     rewards = check_missions(doc, artifacts, moves)
     regards = indexed(read("regards"), "regards")
     check_regards(regards, rewards)
-    check_runtime(doc, regards, artifacts, en)
-    print(f"OK: {len(en)} EN/VI UI keys, 17 missions, 4 acts, {len(artifacts)} artifacts, "
-          f"{len(moves)} moves, 4 regards, dialogues and barks")
+    anchors, cast = check_runtime(doc, regards, artifacts, en)
+    n_cutscenes, n_shots = check_cutscenes(read("cutscenes"), scenes, anchors, cast)
+    print(f"OK: {len(en)} EN/VI UI keys, 17 missions, 4 acts, {n_cutscenes} cutscenes ({n_shots} shots), "
+          f"{len(artifacts)} artifacts, {len(moves)} moves, 4 regards, dialogues and barks")
 
 
 if __name__ == "__main__":

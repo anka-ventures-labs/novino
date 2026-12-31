@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage only the nine runtime JSON documents. Never prune an unknown file."""
+"""Stage only the ten runtime JSON documents. Never prune an unknown file."""
 import argparse
 from pathlib import Path
 import sys
@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "story"
 STAGED = ROOT / "game/story"
 FILES = {f"{name}.json" for name in (
-    "artifacts", "barks", "dialogues_act1", "dialogues_acts2_to_4", "missions",
+    "artifacts", "barks", "cutscenes", "dialogues_act1", "dialogues_acts2_to_4", "missions",
     "moves", "regards", "loc/ui_en", "loc/ui_vi",
 )}
 
