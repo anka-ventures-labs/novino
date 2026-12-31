@@ -66,8 +66,9 @@
 - **M0 Playable Yard Brawl Arenas (`23f530f` / `6f19851`, Opus `novino-m0-playable-arena-opus-r1`):** Built `game/place/{arena,fighter_host,wardrobe}.gd`, `tests/test_arena.gd`, `docs/PLAYABLE_ARENA.md`. `ARENA OK` on Atum's real `fighting/` with 0 errors/warnings across all 4 rooms (`chutam`, `sapphire4`, `vincom6`, `lagoon16`, 27/27 surrenders, 0 deaths); fixed kerb-seat ragdoll handoff; verified closed fists & kerb seat in rendered window. Neon added missing `arena.won.title` & `arena.lost.*` EN/VI defeat strings (68 total UI keys).
 
 ### Active Delegated Lanes
-1. **`novino-p2-staging-steam-astra-r1` (`gpt-6.3-astra`, reasoningEffort: high, worktree):** *P2.2 Atum World `staging/` Cutscene Engine + `vehicles/steam.gd` + `pursuit` Save (G-H1) + VND `currency.group` (G-J1)* — running on `/Volumes/NovinoBuild/atum-integrate`.
-2. **`novino-m0-wingchun-bake-opus-r1` (`claude-opus-5-6`, effort: high, worktree):** *Wing Chun Baking & Combat Feel (Steps 4–12) + Non-Lethal Props (Bat/Stick) + Rendered `aa4beac8` Fist Check* — freshly dispatched in an isolated Novino worktree (read-only against `/Volumes/NovinoBuild/atum-integrate/addons/anka_world/fighting`, 100% file-disjoint from Astra P2.2).
+- **STANDING HOST POLICY (`2026-12-31 15:42 ICT`, OR-11):** **ZERO Godot runs (headless or windowed) on the Mac mini** — owner is actively using the Mac mini. All Godot testing & rendered `--look` verification now run strictly on linked **`Minh's MacBook Air M2`** (`053e6e10-728e-4a9e-9a6a-833aba2f6e74`, `/Users/NM/Projects/novino` + `/Users/NM/atum-world`).
+1. **`novino-m0-playable-host-astra-r1` (`gpt-6.3-astra`, reasoningEffort: high, worktree):** *Playable Ocean Park 1 Host Wiring (`main.gd`, `sandbox.gd`, `driving.gd`, `play_cast.sh`, `try.sh`)* — steered to finish code/syntax checks locally WITHOUT launching Godot on the Mac mini.
+2. **`novino-m0-wingchun-bake-opus-r1` (`claude-opus-5-6`, effort: high, worktree):** *Wing Chun Baking & Combat Feel (Steps 4–12), Non-Lethal Props* — steered to finish form/code edits locally WITHOUT launching Godot on the Mac mini (all Godot verification & `--look` renders will run on Minh's MacBook Air M2).
 
 ### Sweep Schedule & Next 90-Minute Queue
 - **Last Sweep:** `2026-12-31 15:14:43 ICT` (`2026-12-31T08:14:43Z`)
