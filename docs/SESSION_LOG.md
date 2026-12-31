@@ -37,8 +37,9 @@
 
 ### Active & Recently Merged Milestone 0 Lanes
 - **Merged locally on `main` (`ecc7df2`):** `novino-m0-bootstrap-astra-r1` (`gpt-6.3-astra`) — `tools/disk.sh`, `tools/godot.sh`, `tools/ocp1.py` + `ocp1.lock.json` (164 Hanoi files pinned), `tools/stage_story.py`, upgraded `tests/check_story.py`, `.github/workflows/ci.yml`, `docs/BOOTSTRAP.md`.
+- **Merged locally on `main` (`de02dacf`):** `novino-m0-runtime-core-astra-r1` (`gpt-6.3-astra`) — `game/place/loc.gd`, `game/place/bears.gd` (0 deaths / 4 recoveries across 50/90 km/h & 112 J head impacts), `game/data/novino/{anchors,cast,heat,offence,zones,posts,life}.json` (39 anchors, 20 cast entries w/ `ATUM_HUMANS` overlay, 7 districts, 6 posts), headless Godot unit tests (`test_loc.gd`, `test_bears.gd`), `docs/RUNTIME_CORE.md`.
 - **Running:** `novino-m0-wingchun-opus-r1` (`claude-opus-5-6`, `effort: high`, worktree, `taskId`: `node:delegated-task:command%3Amcp%3Ab32cdd63-84d2-4a8b-93a0-de395515013e%3Adelegate-task%3Anovino-m0-wingchun-opus-r1`) — Wing Chun Steps 1–3 (`research/wing_chun/`, `docs/WING_CHUN_SPEC.md`).
-- **Running:** `novino-m0-runtime-core-astra-r1` (`gpt-6.3-astra`, `reasoningEffort: high`, worktree, `taskId`: `node:delegated-task:command%3Amcp%3Ab32cdd63-84d2-4a8b-93a0-de395515013e%3Adelegate-task%3Anovino-m0-runtime-core-astra-r1`) — `game/place/loc.gd`, `game/place/bears.gd`, `game/data/novino/*.json` (including `ATUM_HUMANS` cast overlay), headless Godot unit tests, `docs/RUNTIME_CORE.md`.
+- **Launching:** `novino-m0-playtree-boot-astra-r1` (`gpt-6.3-astra`, `reasoningEffort: high`, worktree) — M0.3 external `/Volumes/NovinoBuild/play` P0 build (`engine.py fill`, `tools/try.sh numbers middle`, `store.py put`, measured GiB & FPS recorded into `store.json` + `docs/BOOTSTRAP.md`).
 
 ### Next Queue (Milestone 0)
 1. Integrate Opus (`novino-m0-wingchun-opus-r1`) + Astra A2 (`novino-m0-runtime-core-astra-r1`) as they finish.
