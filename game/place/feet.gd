@@ -72,6 +72,12 @@ class Leg:
 	var prints := PackedVector3Array()
 	var airs := PackedFloat32Array()
 	var last := Vector3.INF
+	## What the ground was like round the ball of the shoe when it was last asked: where that was, the height there, which way was ahead, how much higher it is
+	## on one side than on the other, and under the tip.
+	var felt := Vector3.INF
+	var felt_way := Vector3.ZERO
+	var felt_beside := 0.0
+	var felt_tip := 0.0
 	## How far the toes have gone flat on the ground, from 0 to 1.
 	var spread := 0.0
 	## The way the shoe points in the world while it is down.
@@ -270,6 +276,7 @@ func reset() -> void:
 		leg.holds = -1
 		leg.prints.clear()
 		leg.last = Vector3.INF
+		leg.felt = Vector3.INF
 		leg.spread = 0.0
 
 
@@ -641,28 +648,34 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 	if not leg.down: heel = maxf(heel, _height(floor_at, ankle + foot * (leg.points[0] + Vector3(0, 0.05, -0.015)), usual))
 	var step_ := absf(ball - heel) > EDGE
 	# There may be one under the toes alone.
-	var edge := step_ or floor_at.is_valid() and absf(_height(floor_at, ball_at + toes * (leg.tip + Vector3(0, 0, 0.018)), usual) - ball) > EDGE
+	var ahead_ := (foot * (leg.points[1] - leg.points[0])) * Vector3(1, 0, 1)
+	var long := maxf(ahead_.length(), 0.05)
+	ahead_ = ahead_.normalized() if ahead_.length() > 0.001 else at.basis.z
+	var side := ahead_.cross(Vector3.UP)
+	# A shoe that stands has the same ground under it as in the last picture.
+	if floor_at.is_valid() and not (leg.down and ahead_.dot(leg.felt_way) > 0.9999 and Vector3(ball_at.x, ball, ball_at.z).distance_squared_to(leg.felt) < 1e-6):
+		leg.felt = Vector3(ball_at.x, ball, ball_at.z)
+		leg.felt_way = ahead_
+		leg.felt_tip = _height(floor_at, ball_at + toes * (leg.tip + Vector3(0, 0, 0.018)), usual)
+		leg.felt_beside = _height(floor_at, ball_at + side * 0.06, usual) - _height(floor_at, ball_at - side * 0.06, usual)
+	var edge := step_ or floor_at.is_valid() and absf(leg.felt_tip - ball) > EDGE
 	# A slope turns the shoe, as far as it is near the ground. An edge does not: the shoe lies on the higher part.
 	var near := 1.0 - smoothstep(0.02, 0.12, leg.gap)
 	# Metres that the ground rises for each metre along x and z.
 	var rises := Vector3.ZERO
 	var up := Vector3.UP
 	if floor_at.is_valid():
-		var ahead := (foot * (leg.points[1] - leg.points[0])) * Vector3(1, 0, 1)
-		var long := maxf(ahead.length(), 0.05)
-		ahead = ahead.normalized() if ahead.length() > 0.001 else at.basis.z
-		var side := ahead.cross(Vector3.UP)
-		var beside := _height(floor_at, ball_at + side * 0.06, usual) - _height(floor_at, ball_at - side * 0.06, usual)
+		var beside := leg.felt_beside
 		var pitch := atan((ball - heel) / long) if absf(ball - heel) < EDGE + long * 0.35 and absf(ball - heel) < 0.09 else 0.0
 		var roll := atan(beside / 0.12) if absf(beside) < 0.06 else 0.0
 		pitch = clampf(pitch, -0.5, 0.5)
 		roll = clampf(roll, -0.35, 0.35)
 		if pitch != 0.0 or roll != 0.0:
-			var lean := Basis(side, pitch * near) * Basis(ahead, -roll * near)
+			var lean := Basis(side, pitch * near) * Basis(ahead_, -roll * near)
 			foot = lean * foot
 			toes = lean * toes
-			up = Basis(side, pitch) * Basis(ahead, -roll) * Vector3.UP
-		if not step_: rises = ahead * tan(pitch) + side * tan(roll)
+			up = Basis(side, pitch) * Basis(ahead_, -roll) * Vector3.UP
+		if not step_: rises = ahead_ * tan(pitch) + side * tan(roll)
 	# The clip tips a shoe onto its side as it was recorded, on another shoe. Whoever puts weight on it lays it flat across.
 	foot = Basis(Quaternion.IDENTITY.slerp(Quaternion(foot.x, foot.x.slide(up).normalized()), near)) * foot
 	toes = Basis(Quaternion.IDENTITY.slerp(Quaternion(toes.x, toes.x.slide(up).normalized()), near)) * toes
@@ -699,7 +712,7 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 		if edge and before > ball + EDGE: free = maxf(free, least + 0.012)
 		free = maxf(free, least + (0.004 + 0.7 * leg.lifts if leg.going >= 0.0 else 0.0))
 		if leg.going >= 0.0: free = maxf(free, before + AIR + 0.5 * leg.lifts - (tip_at.y - ankle.y))
-		if row and not _level(leg, goal, turned, floor_at, usual): free = maxf(free, least + 0.0065)
+		if row and free < least + 0.0065 and not _level(leg, goal, turned, floor_at, usual): free = least + 0.0065
 		# Once the heel is past the edge of a stair the next one is far below. A leg lets a foot down, it does not drop it.
 		if row and leg.last.is_finite(): free = maxf(free, leg.last.y - DOWN * dt)
 		want = free
@@ -717,9 +730,12 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 		for p in Transform3D(toes, joint) * leg.sole_toes:
 			var floor_ := ball + rises.dot(p - ball_at)
 			if edge or not leg.down:
+				# The floor is asked only about what could be in it: this is most of the work of a shoe in the air.
+				if p.y >= AIR + maxf(floor_, ball + EDGE): continue
 				var there := _height(floor_at, p, usual)
 				if absf(there - ball) <= EDGE: floor_ = there
 			var lacks := floor_ + AIR - p.y
+			if lacks <= 0.0: continue
 			under = maxf(under, lacks)
 			var off := (p - joint).dot(toes.z)
 			if off > 0.02 and lacks > ahead:
@@ -729,6 +745,11 @@ func _place(leg: Leg, dt: float, goal: Vector3, turned: Basis, toes: Basis, low:
 		var across := toes.x.slide(Vector3.UP).normalized()
 		toes = Basis(across, -minf(ahead / far, 0.35)) * toes
 	if under > 0.0003: ankle.y += under
+	leg.last = ankle
+	if not leg.down and leg.going != 0.0 and leg.gap > 0.03:
+		# Nothing of it touches, and nothing will in the next picture that touched in this one.
+		leg.prints.clear()
+		return [ankle, foot, toes]
 	# The point of the sole that carries stays where it is.
 	var spots := Transform3D(foot, Vector3.ZERO) * leg.sole_foot
 	var first := spots.size()

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Draws place/actor.gd so that somebody can judge it. Several pictures go on one sheet.
 ##   sh tools/mac.sh draw build/look tests/look_actor.gd                          all sheets
-##   sh tools/mac.sh draw build/look tests/look_actor.gd -- --only walk,hands     some of: stand walk run turn kerb slope shoes gestures hands fight
+##   sh tools/mac.sh draw build/look tests/look_actor.gd -- --only walk,hands     some of: stand walk run turn kerb slope shoes gestures hands fight (with faces)
 ##   ... -- --rig linh                                                            one rig, nam (m01) or linh (f01)
 const Actor := preload("res://place/actor.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
@@ -373,6 +373,28 @@ func draw_fight() -> void:
 			await shot(at * Vector3(1.8, 1.3, 3.4), at * Vector3(0, 0.86, 0))
 			await shot(at * Vector3(-3.6, 1.3, 1.1), at * Vector3(0, 0.86, 0))
 	sheet("fight", 8)
+	# Faces in a fight from near by: on guard, in a blow, hit and beaten.
+	size = Vector2i(720, 720)
+	camera.fov = 22
+	for one in [host.player, host.rivals[0]]:
+		one.visible = true
+		var there: Transform3D = one.global_transform
+		for row in [["fists", 0.2, "angry"], ["jab", 0.12, "angry"], ["fists", 0.4, "hurt"], ["fists", 0.6, "tired"]]:
+			one.figure.life.mood(row[2])
+			one.figure.life.at_once = true
+			one.player.play("fight/" + row[0], 0.0)
+			one.player.seek(0.0)
+			one.figure.skeleton.reset_bone_poses()
+			one.player.advance(row[1])
+			one._carry()
+			one.player.pause()
+			for i in 2: await process_frame
+			var head: Vector3 = one.figure.skeleton.global_transform * one.figure.skeleton.get_bone_global_pose(one.figure.skeleton.find_bone("Head")).origin
+			await shot(head + there.basis * Vector3(0.45, 0.08, 1.25), head + Vector3.UP * 0.07)
+		one.visible = one == host.player
+	sheet("fight_faces", 4)
+	camera.fov = 30
+	size = Vector2i(250, 330)
 	# A jog across the yard, eight pictures on.
 	host.equip("")
 	who.footwork.feet.reset()

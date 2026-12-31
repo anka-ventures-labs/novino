@@ -286,3 +286,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Clipped hair begins thinner as well as sparser, and hairs thinner than a pixel show their share of grey instead of dashes.
 - Tried and dropped: fading strips that are seen from their edge (the outline broke up), and narrow strips for sides of middle length (it moved the locks over the brow of `khanh` and `haiau_rider`).
 - Rebuilt: all hair but that of `my`, `chi`, `student` and `adult_resident`. The tool gave the old files bit by bit before it was changed. The twenty hold 472 MB, 70 less than this morning.
+
+### What planted feet cost (2026-12-31, Opus 5.6)
+- `test_guards` missed its time budget once on the busy MacBook. The old code did so too under the same load, but a comparison in one process showed that the new feet were indeed up to 55 % dearer.
+  Most of that was asking for the height of the floor. A shoe that stands now remembers the ground round its ball, and a shoe in the air asks only for points that could be in the floor.
+- One step of a guard over the ground of the town, old / first version / now: standing 235 / 298 / 233 µs, walking 338 / 526 / 398 µs, running 400 / 534 / 430 µs.
+- `look_actor.gd -- --only fight` draws faces in a fight from near by as well (`fight_faces.jpg`).
