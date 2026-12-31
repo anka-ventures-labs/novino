@@ -7,7 +7,7 @@ Feet that stay where they are put, wrists that a person could have, gestures tha
 | `actor.gd` | One person of the cast. The contract is in `HOST_CONTRACTS.md`. |
 | `feet.gd` | Legs. Holds the foot that carries, places the next one, keeps every shoe over the ground, bends the knees for it. |
 | `wrists.gd` | Arms, hands and fingers. Reaches for a place with the palm, shapes the fingers, and limits every wrist last of all. |
-| `gestures.gd` | The 36 gestures as keyed poses, measured on the body and not on a bone, so both figures use the same table. |
+| `gestures.gd` | The 41 gestures as keyed poses, measured on the body and not on a bone, so both figures use the same table. |
 | `footwork.gd` | The same feet and wrists for the fighters of `fighter_host.gd`, as the last modifier of the skeleton. |
 | `shoulder.gd` | The player on foot in the town: the dressed body and the camera over the shoulder. `main.parts.shoulder`. |
 

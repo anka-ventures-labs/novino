@@ -26,7 +26,8 @@ var _wide := 1.0	# of the build
 var _thigh := 1.0
 var _hangs := 0.0	# metres of hair that hang free
 var _root := 0.0
-var _on_back := false	# its ends lie on the back and go with the chest
+var _lies := []	# for hair on the back: what carries its middle and its ends, as stock.gd says
+var _off_back := [1.15, 1.15]	# how far from the middle of the chest those two lie at rest, in chests
 var _hem := 0.0	# metres that the weight at the hips may go
 var _skirt := false
 var _cords := false
@@ -78,10 +79,11 @@ func wears(hang: Dictionary) -> void:
 
 
 ## Other hair: it hangs from `up` metres over the joint of the head to `down` metres under it, as stock.gd says.
-func combs(up: float, down: float, on_back: bool) -> void:
+func combs(up: float, down: float, lies: Array) -> void:
 	_hangs = up + down if down > 0.045 else 0.0
 	_root = up
-	_on_back = on_back
+	_lies = lies
+	for i in lies.size(): _off_back[i] = _off(_carried(lies[i], true) - rig.get_bone_global_rest(_b.UpperChest).origin - Vector3(0, 0, CHEST[_sex].z)).length()
 	_cut = true
 
 
@@ -149,9 +151,15 @@ func _hair(dt: float, world: Transform3D, to: Basis, head: Transform3D, pull: Ve
 	var up := head.basis.orthonormalized().y
 	var root := head.origin + up * _root + head.basis.z.normalized() * -0.07
 	var chest: Transform3D = world * rig.get_bone_global_pose(_b.UpperChest)
-	# As it was combed: down from the head, or for ends that lie on the back, down between the head and the chest.
-	var hung := (-up - chest.basis.y.normalized()).normalized() if _on_back else -up
-	var lie := root + hung * _hangs
+	# As it was combed: down from the head, or where the bones have taken what lies on the back.
+	var lie := root - up * _hangs
+	var bow := root - up * _hangs * 0.5
+	if _lies:
+		bow = world * _carried(_lies[0])
+		lie = world * _carried(_lies[1])
+	var hung := (lie - root).normalized()
+	var long := root.distance_to(lie)
+	var part := clampf((bow - root).dot(hung) / long, 0.3, 0.7)
 	# As the weight wants it. Hair is stiff enough to keep a little of its comb.
 	var way := hung.lerp(pull.normalized(), 0.8).normalized()
 	var half := _hangs * 0.5
@@ -174,20 +182,20 @@ func _hair(dt: float, world: Transform3D, to: Basis, head: Transform3D, pull: Ve
 	var middle := chest.origin + turned.z * form.z
 	var knee_was := _mid
 	var tip_was := _tip
-	_mid = _outside(_mid, root + hung * half, middle, turned, form)
-	_tip = _outside(_tip, lie, middle, turned, form)
+	_mid = _outside(_mid, minf(_off_back[0], 0.95) if _lies else minf(_off((bow - middle) * turned).length(), 1.15), middle, turned)
+	_tip = _outside(_tip, minf(_off_back[1], 1.15) if _lies else minf(_off((lie - middle) * turned).length(), 1.15), middle, turned)
 	if _mid != knee_was: _mid_v = _mid_v.lerp(_go, 0.35)
 	if _tip != tip_was: _tip_v = _tip_v.lerp(_go, 0.35)
 	# Whoever lies has it on the ground and not in it.
 	var ground := rig.global_position.y + 0.03
 	_mid.y = maxf(_mid.y, minf(ground, root.y))
 	_tip.y = maxf(_tip.y, minf(ground, root.y))
-	var m := to * (_mid - root - hung * half)
+	var m := to * (_mid - bow)
 	var t := to * (_tip - lie)
 	# A bend through both of them, nought at the root.
-	var a := 4.0 * m - t
-	var b := 2.0 * t - 4.0 * m
-	var n := to * up / -_hangs
+	var b := (m - t * part) / (part * part - part)
+	var a := t - b
+	var n := to * hung / long
 	var o := to * (root - world.origin)
 	_in_hair[0] = Vector4(a.x, a.y, a.z, 0.0)
 	_in_hair[1] = Vector4(b.x, b.y, b.z, 0.0)
@@ -200,16 +208,26 @@ func _hair(dt: float, world: Transform3D, to: Basis, head: Transform3D, pull: Ve
 	_in_hair[4] = Vector4(ahead.x, ahead.y, ahead.z, -ahead.dot(middle))
 
 
-# Out of the oval of the chest: no nearer to its middle than where it hangs at rest.
-func _outside(at: Vector3, rest: Vector3, middle: Vector3, turned: Basis, form: Vector3) -> Vector3:
-	var size := Vector2(form.x * _wide, form.y)
+# Out of the oval of the chest: no nearer to its middle than `least`, where it hangs at rest.
+func _outside(at: Vector3, least: float, middle: Vector3, turned: Basis) -> Vector3:
 	var q := (at - middle) * turned
-	var o := (rest - middle) * turned
-	var flat := Vector2(q.x, q.z) / size
-	var least := minf((Vector2(o.x, o.z) / size).length(), 1.15)
+	var flat := _off(q)
 	if flat.length() >= least: return at
 	flat = flat.normalized() * least if flat.length() > 0.05 else Vector2(0, -least)
-	return middle + turned * Vector3(flat.x * size.x, q.y, flat.y * size.y)
+	return middle + turned * Vector3(flat.x * CHEST[_sex].x * _wide, q.y, flat.y * CHEST[_sex].y)
+
+
+# How far a point is from the middle of the chest, to the side and to the back. One is the skin.
+func _off(q: Vector3) -> Vector2: return Vector2(q.x / (CHEST[_sex].x * _wide), q.z / CHEST[_sex].y)
+
+
+# A point of the hair that several bones carry, in the space of the skeleton.
+func _carried(row: Array, rest := false) -> Vector3:
+	var out := Vector3.ZERO
+	for one: Array in row:
+		var bone := rig.find_bone(one[0])
+		out += (rig.get_bone_global_rest(bone) if rest else rig.get_bone_global_pose(bone)) * (one[2] as Vector3) * float(one[1])
+	return out
 
 
 # --- cloth

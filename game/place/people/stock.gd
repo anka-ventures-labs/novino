@@ -61,12 +61,15 @@ static func rig(sex: String, who := "") -> Skeleton3D:
 
 
 ## Metres from the joint of the head up to where that hair begins to hang and down to its ends, whether these lie on the back, and how
-## high over the ground they are.
+## high over the ground they are. Last, for the middle and the ends of hair that lies on the back, the points of the bones that carry them: name, share, place.
 static func falls(name: String) -> Array:
 	var shape := mesh(name)
 	var fact := facts(name)
 	var head: float = _point(_bones().at[fact.sex][_bones().names.find("Head")]).y
-	return [fact.tie - head if fact.has("tie") else 0.02, head - shape.get_aabb().position.y, "UpperChest" in fact.bones, shape.get_aabb().position.y]
+	var lies := []
+	for row: Dictionary in fact.get("lies", []):
+		lies.append(row.keys().map(func(bone): return [bone, row[bone][0], row[bone][1] - _point(_bones().at[fact.sex][_bones().names.find(bone)])]))
+	return [fact.tie - head if fact.has("tie") else 0.02, head - shape.get_aabb().position.y, lies, shape.get_aabb().position.y]
 
 
 static func build(sex: String, who: String) -> RefCounted: return Build.of(who, sex, _bones())
@@ -181,6 +184,7 @@ static func _read(name: String) -> Array:
 		var row: Array = HANGS.get(name, [])
 		if row.size() > 2: _drawn_in(arrays, row[2])
 		_slim_shoes(arrays)
+		if name == "m_guard": _soft_seat(arrays, fact.bones)
 		var hangs := _hang_of(name, fact, arrays)
 		for i in hangs.size():
 			var p: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
@@ -192,6 +196,7 @@ static func _read(name: String) -> Array:
 		var sway: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		for i in sway.size(): if sway[i].b > 0.55: fact.tied = true
 		if fact.get("tied"): fact.tie = Array(range(sway.size())).reduce(func(top, i): return maxf(top, arrays[Mesh.ARRAY_VERTEX][i].y) if sway[i].b > 0.03 else top, 0.0)
+	if fact.kind == "hair" and "UpperChest" in fact.bones: fact.lies = _lies_of(fact, arrays)
 	var coarse := {}
 	for k in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()
 	# What the face can do, see life.gd.
@@ -246,6 +251,32 @@ static func _slim_shoes(arrays: Array) -> void:
 	arrays[Mesh.ARRAY_VERTEX] = at
 
 
+# The seat of the guards' trousers went with the hips alone and stood out as a corner under whoever sat. Its lower half goes with the thighs as well.
+static func _soft_seat(arrays: Array, names: Array) -> void:
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var slots: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var shares: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var many := shares.size() / at.size()
+	for i in at.size():
+		if roundi(slots[i].b * 10.0) != 1 or at[i].z > -0.03 or at[i].y < 0.74 or at[i].y > 0.90: continue
+		var legs := {names.find("LeftUpperLeg"): smoothstep(-0.05, 0.05, at[i].x), names.find("RightUpperLeg"): smoothstep(0.05, -0.05, at[i].x)}
+		var now := {}
+		for k in many: if shares[i * many + k] > 0.0: now[bones[i * many + k]] = now.get(bones[i * many + k], 0.0) + shares[i * many + k]
+		var has := 0.0
+		for bone: int in legs: has += now.get(bone, 0.0)
+		var wants := lerpf(0.72, 0.10, smoothstep(0.78, 0.90, at[i].y))
+		if has >= wants: continue
+		for bone: int in now: now[bone] *= (1.0 - wants) / (1.0 - has) if not legs.has(bone) else 0.0
+		for bone: int in legs: now[bone] = wants * legs[bone]
+		var row := now.keys()
+		for k in many:
+			bones[i * many + k] = row[k] if k < row.size() else 0
+			shares[i * many + k] = now[row[k]] if k < row.size() else 0.0
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = shares
+
+
 # How every point of a garment hangs, for cloth.gdshader: up to one is a hem (0.4 for FREE metres), from one on a skirt (below nought
 # on the turned hem inside it), from two on a tie or a string.
 # What swing.gd has to know of it goes into the facts.
@@ -276,6 +307,33 @@ static func _hang_of(name: String, fact: Dictionary, arrays: Array) -> PackedFlo
 	# A tie hangs from the knot, and the short strings of a hood swing as far as they can.
 	if strings: for i in at.size(): if roundi(slots[i].b * 10.0) == 4 and name != "m_blazer": out[i] = 2.0 + clampf((top - at[i].y) / 0.45 * (2.2 if name == "m_hoodie" else 0.8) - 0.02, 0.0, 0.9)
 	fact.hang = {"skirt": skirt, "cords": strings > 0, "free": 0.055 if skirt else 0.05 if row[1] > 0.0 else 0.0}
+	return out
+
+
+# Long hair whose ends lie on the back: which bones take its middle and its ends along, how much each does, and what point that is.
+static func _lies_of(fact: Dictionary, arrays: Array) -> Array:
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var shares: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var many := shares.size() / at.size()
+	var low := INF
+	for p in at: low = minf(low, p.y)
+	var out := []
+	for high: float in [0.12, 0.03]:
+		var row := {}
+		var all := 0.0
+		for i in range(0, at.size(), 5):
+			if absf(at[i].y - low - high) > 0.02 or at[i].z > -0.06: continue
+			for k in many:
+				var share := shares[i * many + k]
+				if share <= 0.0: continue
+				var bone: String = fact.bones[bones[i * many + k]]
+				var sum: Array = row.get(bone, [0.0, Vector3.ZERO])
+				row[bone] = [sum[0] + share, sum[1] + at[i] * share]
+				all += share
+		if not row: return []
+		for bone: String in row: row[bone] = [row[bone][0] / all, row[bone][1] / row[bone][0]]
+		out.append(row)
 	return out
 
 
@@ -323,6 +381,13 @@ static func expect(shapes: Array, pictures: Array) -> void:
 static func there(shapes: Array, pictures: Array) -> bool:
 	var done := func(key: String) -> bool: return not _early.has(key) or WorkerThreadPool.is_task_completed(_early[key][0])
 	return shapes.all(func(name): return done.call(name + ".cast")) and pictures.all(done)
+
+
+## Makes one mesh or picture of these that are read. True as soon as all are made.
+static func hand_over(shapes: Array, pictures: Array) -> bool:
+	for name: String in shapes: if not _meshes.has(name): return mesh(name) == null
+	for name: String in pictures: if not _pictures.has(name): return picture(name) == null
+	return true
 
 
 static func _start(key: String, work: Callable) -> void:

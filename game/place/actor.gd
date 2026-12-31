@@ -61,6 +61,8 @@ var _mouths := []
 var _blink := 2.0
 var _reach := {}
 static var _shade_mesh: PlaneMesh
+## Kept, or everybody who comes on would have all clips copied for their skeleton anew.
+static var _clips: AnimationLibrary
 
 
 func setup(who: Wardrobe.Figure, ground := Callable()) -> void:
@@ -80,7 +82,8 @@ func setup(who: Wardrobe.Figure, ground := Callable()) -> void:
 	wrists = Wrists.new(skeleton)
 	if ResourceLoader.exists(CLIPS):
 		skeleton.motion_scale = skeleton.get_bone_global_rest(skeleton.find_bone("Hips")).origin.y
-		player.add_animation_library("", load(BODY).fitted(load(CLIPS), skeleton.name))
+		if not _clips: _clips = load(BODY).fitted(load(CLIPS), skeleton.name)
+		player.add_animation_library("", _clips if String(_clips.get_animation("Idle").track_get_path(0)).get_slice(":", 0) == skeleton.name else load(BODY).fitted(load(CLIPS), skeleton.name))
 		for clip in ["Walk", "Run"]: _gaits[clip] = Feet.gait(player.get_animation(clip), skeleton)
 	if player.has_animation("Idle"):
 		player.play("Idle")
@@ -91,6 +94,7 @@ func setup(who: Wardrobe.Figure, ground := Callable()) -> void:
 	_fit = {"chest": (arms[0] + arms[1]) * 0.5, "head": _rest("Head").origin, "hips": _rest("Hips").origin.y / Gestures.WROTE.hips,
 		"arm": (wrists.hands.right.to_elbow.length() + wrists.hands.right.to_wrist.length()) / Gestures.WROTE.arm}
 	_fit.short = maxf(0.0, Gestures.WROTE.chest.y - _fit.chest.y + Gestures.WROTE.arm * (1.0 - _fit.arm))
+	_fit.sits = Gestures.WROTE.head.y - Gestures.WROTE.hips - (_fit.head.y - _rest("Hips").origin.y)
 	_faces()
 	# A person of the library gets new meshes with new clothes, the face among them.
 	if figure.person: figure.person.dressed.connect(_faces)
@@ -144,6 +148,35 @@ func hold(thing: Node3D, hand := "right") -> void:
 func reset() -> void:
 	_last = Vector3.INF
 	_plays.clear()
+
+
+## Has walked like this before anybody looked: how fast, and at which share of the clip.
+func goes_on(velocity: Vector3, share: float) -> void:
+	reset()
+	_last = global_position
+	_facing = global_rotation.y
+	_velocity = velocity
+	speed = velocity.length()
+	_lag = 0.0
+	feet.reset()
+	if speed < STROLL or not player.has_animation("Walk"): return
+	player.play("Walk", 0.0)
+	_phase = fposmod(share - _gaits.Walk.legs[0].from, 1.0)
+
+
+## Sits as this gesture has it, at that share of its round, and sat there before. "" lets them stand.
+func sits(id: String, share := 0.0) -> void:
+	if not _plays or _plays[-1].id != id or _plays[-1].rate != 0.0:
+		_plays.clear()
+		if not id or not act(id, INF): return
+		_plays[-1].rate = 0.0
+		_plays[-1].weight = 1.0
+	var hold: Array = _plays[-1].one.hold
+	_plays[-1].t = lerpf(hold[0], hold[1], share)
+
+
+## Other shoes stand on other soles.
+func shod() -> void: feet = Feet.new(skeleton)
 
 
 ## A point in the world to look at, or null.
@@ -276,7 +309,7 @@ func _body(poses: Array) -> Dictionary:
 	var hip: Vector3 = _sum(poses, "hip", Vector3.ZERO) * _fit.hips
 	for i in poses.size():
 		if not _plays[i].one.has("seat"): continue
-		var high := seat
+		var high: float = seat if is_finite(seat) or _plays[i].one.seat is bool else _plays[i].one.seat
 		if is_nan(high):
 			var behind := figure.global_transform * Vector3(0, 0, -0.32)
 			high = clampf(floor_at.call(behind) - global_position.y, 0.0, 0.6) if floor_at.is_valid() and is_finite(floor_at.call(behind)) else 0.0
@@ -347,6 +380,8 @@ func _frame(to: String, at: Vector3, side: String) -> Array:
 			var now := skeleton.get_bone_global_pose(_bones.Head) * _rest("Head").affine_inverse()
 			return [now.orthonormalized() * (_fit.head + at - Gestures.WROTE.head), now.basis.orthonormalized()]
 		"root": return [at, Basis.IDENTITY]
+		# What lies on the table is where it is, and the mouth of somebody short is lower.
+		"table": return [at - Vector3(0, _fit.sits * smoothstep(0.40, 0.74, at.y - (skeleton.get_bone_global_pose(_bones.Hips).origin.y - 0.115)), 0), Basis.IDENTITY]
 		"knees":
 			var name := side.capitalize() + "LowerLeg"
 			var wrote := Vector3(0.109 if side == "left" else -0.109, 0.497, 0.016)
