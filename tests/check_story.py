@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Check the authored EN/VI contract and, optionally, the exact runtime copy."""
+"""Check the EN/VI story, Novino gameplay bindings and optional staged copy."""
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -11,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import stage_story
 
 VARIABLES = set("player amount fine item job subject vehicle who".split())
+ACTIONS = {"use", "ride", "skip", "heavy"}
 PEOPLE = set("linh my chi trang".split())
 SPEAKERS = PEOPLE | set("player chu_hung chu_tam co_lan duc khanh nam long tu".split())
 SCENES = {
@@ -67,7 +69,7 @@ def indexed(value, at):
 def tokens(text, at):
     require(isinstance(text, str) and text.strip(), f"{at}: expected nonempty string")
     names = re.findall(r"\{([^{}]*)\}", text)
-    require(text.count("{") == text.count("}") == len(names) and set(names) <= VARIABLES,
+    require(text.count("{") == text.count("}") == len(names) and set(names) <= VARIABLES | ACTIONS,
             f"{at}: malformed or unknown placeholder {names}")
     return sorted(names)
 
@@ -256,6 +258,97 @@ def check_missions(doc, artifacts, moves):
     return rewards
 
 
+def point(at):
+    return (isinstance(at, list) and len(at) == 2
+            and all(type(n) in (int, float) and math.isfinite(n) for n in at))
+
+
+def inside(at, polygon):
+    x, z = at
+    crossings = 0
+    for (a, b), (c, d) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (b > z) != (d > z) and x < a + (z - b) * (c - a) / (d - b):
+            crossings += 1
+    return crossings % 2 == 1
+
+
+def check_runtime(doc, regards, artifacts, ui):
+    def read(name):
+        path = stage_story.ROOT / "game" / (name + ".json")
+        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+    def table(name):
+        data = read("data/novino/" + name)
+        require(isinstance(data, dict) and data, f"{name}: expected object")
+        entries = {"rules": data} if name in ("heat", "life") else data
+        for key, row in entries.items():
+            require(re.fullmatch(ID, key) and row["source"] in {"estimated", "from_hanoi", "measured"},
+                    f"{name}/{key}: invalid id or provenance")
+        return data
+
+    anchors, zones, posts = table("anchors"), table("zones"), table("posts")
+    cast, life, heat, offence = table("cast"), table("life"), table("heat"), table("offence")
+    require(set(zones) == {k[9:] for k in ui if k.startswith("district.")}, "district UI mismatch")
+    for key, zone in zones.items():
+        polygon = rows(zone["polygon"], key)
+        require(len(polygon) >= 3 and all(map(point, polygon)), f"{key}: invalid polygon")
+        require(zone.get("cover", "open") in heat["cooling"], f"{key}: unknown cover")
+    for key, anchor in anchors.items():
+        require(point(anchor["at"]) and anchor["zone"] in zones
+                and inside(anchor["at"], zones[anchor["zone"]]["polygon"]), f"{key}: outside district")
+    for key, post in posts.items():
+        require(point(post["at"]), f"{key}: invalid post")
+    village = zones["village"]
+    require(village["allow_buggy"] is False and village["alley_width_m"] == 2
+            and village["cover"] == "village" and heat["cooling"]["village"] == 6, "village rules")
+    require(posts["south_gate"]["remove_if"] == "hung.friend"
+            and heat["cooling_multiplier_by_fact"]["hung.friend"] == 1.5, "Hùng favour")
+
+    # All dialogue, bark and mission speakers have already passed the SPEAKERS allowlist.
+    missing = (SPEAKERS | regards.keys()) - cast.keys()
+    require(not missing, f"missing cast members: {sorted(missing)}")
+    public = {row["person"] for row in read("assets/people/crowd")["people"]}
+    looks = {row["like"] for row in read("data/people")["rows"] if "like" in row}
+    walkers = json.loads((stage_story.ROOT / "atum/tools/reacting/people.json").read_text())["people"]
+    for who, actor in cast.items():
+        look = actor["atum_humans_id"]
+        require(actor["crowd"] in public and actor["walker"] in walkers
+                and (look is None or look in looks), f"{who}: invalid public rig or optional look id")
+    for key, rule in offence.items():
+        require(set(rule.get("roles", [])) <= cast.keys(), f"{key}: missing crowd role")
+
+    prices = life["cafe_prices_vnd"] | life["gift_prices_vnd"]
+    require(all(type(p) is int and p > 0 for p in prices.values()), "invalid gift or café price")
+    for who, arc in regards.items():
+        places = {arc["home"], *arc["date_spots"], *(s["place"] for s in arc["schedule"])}
+        require(places <= anchors.keys(), f"{who}: missing anchors {sorted(places - anchors.keys())}")
+        require(set(arc["favorite_gifts"]) <= prices.keys(), f"{who}: unpriced gift")
+    for group in ("classes", "jobs"):
+        for key, slot in life[group].items():
+            require(slot["place"] in anchors and 0 <= slot["from"] < slot["to"] <= 24,
+                    f"{key}: invalid place or hours")
+    for mission in doc["missions"]:
+        for step in mission["steps"]:
+            mark = step.get("mark", {})
+            if "place" in mark:
+                require(mark["place"] in anchors, f"{step['id']}: missing anchor {mark['place']}")
+            for event in step["done"]:
+                if event.startswith("near "):
+                    require(event.split()[1] in anchors, f"{step['id']}: unknown {event}")
+                elif event.startswith(("class.", "job.")):
+                    kind, activity, _ = event.split(".")
+                    require(activity in life["jobs" if kind == "job" else "classes"], f"unknown {event}")
+
+    require(life["initial_allowance_vnd"] == doc["missions"][0]["rewards"]["vnd"] == 1_000_000,
+            "allowance must match the prologue")
+    notice = artifacts["probation_notice"]["rows"]
+    require(life["detailing_fine_vnd"] == 500_000 and any(
+        "500,000 VND" in r["value"]["en"] and "500.000đ" in r["value"]["vi"] for r in notice),
+        "detailing fee must match both versions of the probation notice")
+    print(f"OK: {len(anchors)} anchors, {len(cast)} cast, {len(zones)} districts, "
+          f"{len(posts)} posts, heat, offences and economy")
+
+
 def main(staged):
     if staged:
         stage_story.stage(check=True)
@@ -284,7 +377,9 @@ def main(staged):
     check_moves(moves)
     check_barks(read("barks"))
     rewards = check_missions(doc, artifacts, moves)
-    check_regards(indexed(read("regards"), "regards"), rewards)
+    regards = indexed(read("regards"), "regards")
+    check_regards(regards, rewards)
+    check_runtime(doc, regards, artifacts, en)
     print(f"OK: {len(en)} EN/VI UI keys, 17 missions, 4 acts, {len(artifacts)} artifacts, "
           f"{len(moves)} moves, 4 regards, dialogues and barks")
 

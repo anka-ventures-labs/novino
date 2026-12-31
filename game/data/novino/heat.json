@@ -1,0 +1,9 @@
+{
+  "source": "estimated",
+  "wanted_from": 0, "wanted_level": 2, "wanted_seconds": 60, "remember_seconds": 120,
+  "cooling": {"open": 1, "unseen": 2, "hidden": 3, "village": 6, "home": 4},
+  "weights": {"running": 0.2, "prop_in_hand": 0.35, "recognised": 0.4, "wanted": 0.95},
+  "unmistakable": 0.9,
+  "cooling_multiplier_by_fact": {"hung.friend": 1.5},
+  "grab_seconds": 1.2
+}

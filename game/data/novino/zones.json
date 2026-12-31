@@ -1,0 +1,32 @@
+{
+  "sapphire": {
+    "source": "estimated", "basis": "S1 sports pitches, S1/S2 and Masteri tower footprints",
+    "polygon": [[-900,-325],[-210,-325],[-180,165],[-290,310],[-410,395],[-505,515],[-660,450],[-775,280],[-775,100],[-900,80]]
+  },
+  "vinschool": {
+    "source": "estimated", "basis": "Vinschool secondary parcel and Brighton College stop",
+    "polygon": [[-1190,-40],[-900,-65],[-900,80],[-775,100],[-775,280],[-940,235],[-1150,105]]
+  },
+  "haiau": {
+    "source": "estimated", "basis": "Hải Âu 2 plots, scooter start, mall and VinBus stops",
+    "polygon": [[510,220],[1070,220],[1100,-90],[1610,-90],[1610,395],[1100,620],[510,700]]
+  },
+  "technopark": {
+    "source": "estimated", "basis": "TechnoPark, VinUni campus and OCP 2-3 bus stop",
+    "polygon": [[-785,540],[-660,450],[-505,515],[-410,395],[-290,310],[210,310],[210,900],[-530,960],[-790,735]]
+  },
+  "ngoctrai": {
+    "source": "estimated", "basis": "Lake west walk, Ngọc Trai villas and Sao Biển 01–11",
+    "polygon": [[-210,-325],[115,-600],[530,-510],[1100,-90],[720,-90],[690,220],[510,220],[210,310],[-180,165]]
+  },
+  "lagoon": {
+    "source": "estimated", "basis": "Hồ Biển Mặn way/761986887 and south beach approach",
+    "polygon": [[720,-90],[1100,-90],[1070,220],[690,220]]
+  },
+  "village": {
+    "source": "estimated", "basis": "Đa Tốn service alleys way/953253132 and way/896917350, design width",
+    "polygon": [[-1338,703],[-1300,672],[-1244,678],[-1225,718],[-1231,738],[-1316,774],[-1345,751]],
+    "cover": "village", "alley_width_m": 2, "allow_buggy": false, "allow_scooter": true,
+    "foot_give_up_seconds": 8
+  }
+}
