@@ -46,6 +46,11 @@ func setup(to: Node) -> void:
 	# So do the finishes of the ground, and how the parts of fronts are built. Which part stands where is baked.
 	_over(finish.how.ground.rows, said.over.ground.rows)
 	for what in ["kinds", "palettes"]: _over(finish.how.walls[what], said.over.walls[what])
+	# And how old and how wet the town is. A paint that names no age takes that of `base`, and the engine's 0.15 if that has none.
+	for what in ["weather", "mended"]: finish.how.walls[what] = said.over.walls[what]
+	for name: String in finish.how.walls.palettes:
+		var paint: Dictionary = finish.how.walls.palettes[name]
+		if paint.has("age") or not paint.has("like"): paint.age = minf(paint.get("age", 0.15) + said.over.walls.years, 1.0)
 	# A board without a word on it looks unfinished, so each says what is sold there, in the words of data/finish.json.
 	for kind: Dictionary in finish.how.walls.kinds.values(): if kind.get("hood_slot", "") == "sign": kind.signs = 1.0
 	# A shop without a board is a shop too.

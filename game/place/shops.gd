@@ -12,6 +12,15 @@ extends RefCounted
 const HERE := "res://addons/anka_world/fronts/"
 const CHANGES := [
 	["#include \"../", "#include \"res://addons/anka_world/"],
+	# Sun and monsoon do not reach a wall evenly. In fields far larger than a window, of two sizes that never meet twice, paint is bleached or grey with damp.
+	["	float joint = anka_wall_line(min(p.y, size.y - p.y), 0.014, pixel);", """	float on = world.x * 0.8 + world.z * 0.6;
+	float field = anka_soft(vec2(on * 0.049, world.y * 0.083) + 19.0) * 0.55 + anka_soft(vec2(on * 0.23 + world.y * 0.05, world.y * 0.17) + 3.0) * 0.45;
+	float bleached = smoothstep(0.5, 0.78, field), damp = smoothstep(0.5, 0.22, field) * mix(0.6, 1.0, age);
+	color = mix(color, mix(vec3(dot(color, vec3(0.3, 0.6, 0.1))), color, 0.72) * 1.1 + 0.02, bleached * 0.8);
+	color *= mix(vec3(1.0), vec3(0.72, 0.745, 0.7), damp);
+	float joint = anka_wall_line(min(p.y, size.y - p.y), 0.014, pixel);"""],
+	# Mended render was painted over since: a shade beside the old paint, not raw cement.
+	["mix(vec3(0.58, 0.57, 0.55), vec3(0.84, 0.82, 0.78), c / 0.6) : vec3(1.2, 1.19, 1.16)", "mix(vec3(0.76, 0.76, 0.74), vec3(0.93, 0.92, 0.89), c / 0.6) : vec3(1.1, 1.09, 1.07)"],
 	["// Shop floors are deep, bright and full of shelves.", """
 // Share of shops that are open now, and how strong their lamps are.
 uniform float anka_front_trading = 0.0;

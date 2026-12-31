@@ -17,6 +17,7 @@ var stepped := 0
 var idle := false
 var _plain: Shader
 var _ground: Shader
+var _even := {}
 
 
 func _initialize() -> void: run.call_deferred()
@@ -165,6 +166,20 @@ func engine_shops() -> Callable:
 	return func(): for one in back: one.call()
 
 
+# Walls without the fields of bleached and damp paint that shops.gd adds.
+func even_walls() -> Callable:
+	var fronts = main.parts.finish.fronts
+	var back := []
+	for mat: ShaderMaterial in [fronts._solid, fronts._shell]:
+		if not _even.has(mat):
+			var code: String = mat.shader.code
+			var from := code.find("	float on = world.x")
+			_even[mat] = Shader.new()
+			_even[mat].code = code.erase(from, code.find("	float joint = anka_wall_line", from) - from)
+		back.append(put(mat, "shader", _even[mat]))
+	return func(): for one in back: one.call()
+
+
 func engine_ground() -> Callable:
 	if _ground == null:
 		_ground = Shader.new()
@@ -219,6 +234,7 @@ func switches() -> Dictionary:
 		"walls to 30": func(): return walls_to(30.0),
 		"sky in water": func(): return sky_in_water(),
 		"engine shops": func(): return engine_shops(),
+		"even walls": func(): return even_walls(),
 		"engine ground": func(): return engine_ground(),
 		"faces": func(): return put(main.parts.faces, "on", false),
 		"lod 4": func(): return put(target, "mesh_lod_threshold", 4.0),
