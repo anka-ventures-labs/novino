@@ -1,0 +1,22 @@
+{
+  "player": {"source": "from_hanoi", "crowd": "summer_6", "walker": "m01", "boarding": "players/pm", "driver": "m08", "atum_humans_id": "lead"},
+  "nam": {"source": "from_hanoi", "crowd": "summer_7", "walker": "m01", "atum_humans_id": null},
+  "chu_tam": {"source": "from_hanoi", "crowd": "summer_8", "walker": "m01", "atum_humans_id": null},
+  "linh": {"source": "from_hanoi", "crowd": "summer_1", "walker": "f01", "atum_humans_id": "bea"},
+  "my": {"source": "from_hanoi", "crowd": "summer_2", "walker": "f01", "atum_humans_id": "mina"},
+  "chi": {"source": "from_hanoi", "crowd": "summer_3", "walker": "f01", "atum_humans_id": "lucia"},
+  "trang": {"source": "from_hanoi", "crowd": "summer_4", "walker": "f01", "atum_humans_id": "cass"},
+  "khanh": {"source": "from_hanoi", "crowd": "summer_5", "walker": "m01", "atum_humans_id": null},
+  "duc": {"source": "from_hanoi", "crowd": "summer_8", "walker": "m01", "atum_humans_id": null},
+  "tu": {"source": "from_hanoi", "crowd": "summer_7", "walker": "m01", "atum_humans_id": null},
+  "long": {"source": "from_hanoi", "crowd": "summer_5", "walker": "m01", "atum_humans_id": "grant"},
+  "co_lan": {"source": "from_hanoi", "crowd": "summer_4", "walker": "f01", "atum_humans_id": "vera"},
+  "chu_hung": {"source": "from_hanoi", "crowd": "summer_6", "walker": "m01", "atum_humans_id": null},
+  "bql_guard": {"source": "from_hanoi", "crowd": "summer_5", "walker": "m01", "atum_humans_id": null},
+  "varsity_jock": {"source": "from_hanoi", "crowd": "summer_8", "walker": "m01", "atum_humans_id": null},
+  "haiau_rider": {"source": "from_hanoi", "crowd": "summer_7", "walker": "m01", "atum_humans_id": null},
+  "vinuni_bro": {"source": "from_hanoi", "crowd": "summer_6", "walker": "m01", "atum_humans_id": null},
+  "villa_prefect": {"source": "from_hanoi", "crowd": "summer_5", "walker": "m01", "atum_humans_id": null},
+  "student": {"source": "from_hanoi", "crowd": "summer_2", "walker": "f01", "atum_humans_id": null},
+  "adult_resident": {"source": "from_hanoi", "crowd": "summer_3", "walker": "f01", "atum_humans_id": null}
+}

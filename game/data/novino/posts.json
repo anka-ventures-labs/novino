@@ -1,0 +1,8 @@
+{
+  "school": {"at": [-1077,93.1], "source": "from_hanoi", "basis": "map.osm way/1227145555 gate crossing"},
+  "sapphire": {"at": [-471,32], "source": "from_hanoi", "basis": "driving: sapphire"},
+  "mall": {"at": [1122.5,78.7], "source": "from_hanoi", "basis": "stops: opposite Vincom"},
+  "campus": {"at": [-208.7,353.8], "source": "from_hanoi", "basis": "stops: Đại học VinUni"},
+  "villas": {"at": [606.5,-329.2], "source": "from_hanoi", "basis": "stops: Sao Biển 06"},
+  "south_gate": {"at": [826,193], "source": "estimated", "basis": "east of lagoon_gate", "remove_if": "hung.friend"}
+}
