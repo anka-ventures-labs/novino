@@ -295,8 +295,21 @@ func step(_dt: float, eye: Vector3) -> void:
 	# Without the mirror, what is mirrored on the screen pays for finer lines (main.lines). Only a wet street shows the difference.
 	else: _main.rig.environment.ssr_enabled = _main.wet.amount > 0.01
 	skyline.step(eye, _dt <= 0.0)
+	_shaded()
 	_rim.position = Vector3(eye.x, eye.y * 0.5, eye.z)
 	_rim.scale.y = maxf(eye.y, 0.1)
+
+
+## The picture that paint and glass of vehicles mirror is taken without shadows, for these are dear. In a street that lies in shade every wall in it was lit by the
+## sun, and in the morning wheels and windows there looked like copper. So where houses hide the sun, that picture is taken without it.
+func _shaded() -> void:
+	var probe: ReflectionProbe = _main.parts.finish.finish.mirror
+	if probe == null: return
+	var layer: int = 1 if skyline.open_to(_main.rig.sun_direction) else Surroundings.LAYER
+	if _main.rig.sun.layers == layer: return
+	_main.rig.sun.layers = layer
+	# Another light, so a new picture.
+	probe._light = -1.0
 
 
 func fill(eye: Vector3) -> void: step(0.0, eye)

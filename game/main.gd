@@ -132,7 +132,9 @@ func _ready() -> void:
 	rig.environment.ssr_fade_out = 1.0
 	add_child(world)
 	add_child(drops)
-	drops.setup()
+	# More drops than usual, and longer ones: drawn with half of the lines, most thin ones were lost.
+	drops.setup(null, 4200)
+	drops.drops.set_shader_parameter("shutter", 0.032)
 	add_child(town)
 	_mark("light")
 	# Four sections by four are one mesh for each finish, and all level ground is one: see place/ground.gd.
@@ -358,7 +360,7 @@ func seen_from(dt: float, eye: Camera3D) -> void:
 	town.follow(eye.global_position)
 	for part in parts.values():
 		if part.has_method("step"): part.step(dt, eye.global_position)
-	drops.sync(dt, eye.global_position, rain, rig.day)
+	drops.sync(dt, eye.global_position, rain, maxf(rig.day, 0.5))
 
 
 ## Whoever walks and drives, without any picture.
@@ -484,7 +486,7 @@ func capture(folder: String, only: PackedStringArray) -> void:
 		for i in 12:
 			for node: Node3D in [town] + parts.values(): node.visible = i > 8 or view.has("car")
 			light()
-			drops.sync(1 / 60.0, camera.global_position, rain, rig.day)
+			drops.sync(1 / 60.0, camera.global_position, rain, maxf(rig.day, 0.5))
 			await Capture.draw(get_tree())
 		# What paint mirrors is taken face by face, and until all of it is there cars mirror the sky alone.
 		var mirror = parts.finish.finish.mirror if parts.has("finish") else null

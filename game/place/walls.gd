@@ -8,6 +8,7 @@ extends "res://addons/anka_world/fronts/fronts.gd"
 ## rooms reach round the corner. Stretches that were left out stand there as the engine's flat strip: nobody sees that in the picture itself, but water, car
 ## mirrors and paint look the other way.
 
+const Shops := preload("shops.gd")
 const APART := 24.0        # metres of wall in one stretch
 const SPARE := 0.17        # radians to each side of the picture
 const TURN := 0.996        # the choice is made anew when the eye has turned by some five degrees
@@ -32,12 +33,11 @@ var _wide := 0.0
 
 func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	var rule := "<= (shade ? anka_front_shade : anka_front_near)"
-	var code := FileAccess.get_file_as_string(HERE + "shell.gdshader")
-	if code.contains(rule):
+	_solid.shader = Shops.shader("cell")
+	_shell.shader = Shops.shader("shell")
+	if _shell.shader.code.contains(rule):
 		# The strip that the engine draws past the reach of the cells, here within it.
-		var shader := Shader.new()
-		shader.code = code.replace(rule, "> anka_front_near").replace("#include \"../", "#include \"res://addons/anka_world/").replace("#include \"front.", "#include \"" + HERE + "front.")
-		_flat.shader = shader
+		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]])
 		_more.append(_flat)
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)
@@ -47,6 +47,16 @@ func materials() -> Array[ShaderMaterial]:
 	var all := super.materials()
 	if _flat.shader: all.append(_flat)
 	return all
+
+
+# Most shops here have plain white walls and an air conditioner over the shelves. Brick with pictures is for cafés and noodle shops, not for everybody.
+func _rooms(folder: String) -> void:
+	super._rooms(folder)
+	var uppers = _solid.get_shader_parameter("anka_front_upper")
+	if uppers == null: return
+	var over: Array = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("rooms.json"))).layers.filter(func(name): return name.begins_with("over."))
+	for i in _trades.size(): if _trades[i] in ["books", "clothes"]: uppers[i] = over.find("over.plain") + 4 * (int(uppers[i]) >> 2)
+	tell("anka_front_upper", uppers)
 
 
 ## The stretches of a section. Runs on any thread.

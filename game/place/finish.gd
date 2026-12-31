@@ -8,16 +8,22 @@ const DATA := "res://data/ground/"
 const Finish := preload("res://addons/anka_world/finish/finish.gd")
 const Walls := preload("walls.gd")
 const Garage := preload("garage.gd")
+const Turf := preload("turf.gd")
+## Share of shops that are open, by the hour, and how strong their lamps are by day against the light in the shade outside.
+const TRADING := [[0, 0.0], [6, 0.1], [7, 0.6], [8.5, 0.9], [21, 0.9], [22, 0.5], [23, 0.1], [24, 0.0]]
+const SHOP_LAMP := 0.8
 
 var main: Node
 ## What the lights of the towers show today, a name in data/finish.json `shows` or nothing.
 var show := ""
 var finish := Finish.new()
 var fronts: Node3D
+var turf := Turf.new()
 
 
 func setup(to: Node) -> void:
 	main = to
+	turf.setup()
 	# `-- --all-walls` sends every cell of the fronts to the card, as the engine does, to compare.
 	if not OS.get_cmdline_user_args().has("--all-walls"):
 		finish.fronts.free()
@@ -35,14 +41,26 @@ func setup(to: Node) -> void:
 	var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/finish.json"))
 	# What this place says of the night counts at once, without dressing the whole town again.
 	finish.how.night.merge(said.over.night, true)
+	# So do the finishes of the ground, and how the parts of fronts are built. Which part stands where is baked.
+	_over(finish.how.ground.rows, said.over.ground.rows)
+	for what in ["kinds", "palettes"]: _over(finish.how.walls[what], said.over.walls[what])
 	# A board without a word on it looks unfinished, so each says what is sold there, in the words of data/finish.json.
 	for kind: Dictionary in finish.how.walls.kinds.values(): if kind.get("hood_slot", "") == "sign": kind.signs = 1.0
+	# A shop without a board is a shop too.
+	for name: String in finish.how.walls.kinds: if name.contains("shop") or name.contains("storefront"): finish.how.walls.kinds[name].lit = maxf(finish.how.walls.kinds[name].get("lit", 0.0), 1.4)
 	Garage.opened(finish.how.walls.kinds)
 	finish.dress(main.town)
+	turf.lay(finish.paving)
 	if finish._spill.shader: finish._spill.shader = preload("spill.gdshader")
 	_put_on(said.get("shows", {}))
 	mow()
 	finish.sky(main.rig)
+
+
+static func _over(rows: Dictionary, said: Dictionary) -> void:
+	for key in said:
+		if said[key] is Dictionary and rows.get(key) is Dictionary: _over(rows[key], said[key])
+		else: rows[key] = said[key]
 
 
 ## Blades at one's feet, wherever tools/green.py says lawn or weeds.
@@ -57,6 +75,7 @@ func mow() -> void:
 ## Nothing grows on a playing field, whatever the map under it says.
 func _without_courts(map: ImageTexture, town: Array) -> ImageTexture:
 	var image := map.get_image()
+	turf.clear(image)
 	var metres := Vector2(town[2], town[3]) / Vector2(image.get_size())
 	var whole := Rect2i(Vector2i.ZERO, image.get_size())
 	var bare := Color(0, 0, 0, 1)
@@ -103,6 +122,7 @@ func show_now() -> float: return Finish.between(finish.how.night.show, main.hour
 func step(_dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	finish.weather(main.wet)
+	turf.step(main.get_window())
 	finish.follow(eye)
 
 
@@ -115,3 +135,7 @@ func fill(eye: Vector3) -> void:
 func lit(_sun: float) -> void:
 	if finish.how.is_empty(): return
 	finish.light(main.rig, main.hour)
+	# Shops burn their lamps while they are open. By day the camera stands less open than at night, and so they look a good deal weaker than the street.
+	var outside: Vector3 = main.rig.sky_light() + main.rig.sun_light() * 0.15 * maxf(main.rig.sun_direction.y, 0.0)
+	fronts.tell("anka_front_trading", Finish.between(TRADING, main.hour))
+	fronts.tell("anka_front_shop_lamp", SHOP_LAMP * outside.y * main.rig.day)
