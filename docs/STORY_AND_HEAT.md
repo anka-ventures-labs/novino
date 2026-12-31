@@ -180,8 +180,19 @@ the automatic line until roadblock([], false). Points can be world vectors,
 village. Its foot pursuit deadline comes from zones.json. The VF 3 body
 is kept at setup to avoid reading it again in the middle of a chase.
 
+A guard who gets nowhere for four seconds leaves only when the player
+cannot see them. In plain sight they turn round, walk to the nearest free
+spot and try again from there. On a round that spot becomes their post.
+
+A guards' buggy is solid for feet and wheels: it keeps a box in
+`footing.blocks` and lifts it while it drives itself.
+[knocks.gd](../game/place/knocks.gd) reports `ram_bql` when the player drives
+into one at 2.5 m/s or more, at most once in three seconds for the same
+buggy. It reports `hit_pedestrian` once for each walker who is run over.
+The walker falls, gets up after a few seconds and walks on.
+
 On the MacBook, use `NOVINO_LIMIT=90 sh tools/mac.sh test tests/test_guards.gd`
-with optional `-- --only NAME` for grab, parked, sight, escape, village, lure,
+with optional `-- --only NAME` for grab, parked, stuck, sight, escape, village, lure,
 sapphire, haiau or ngoctrai. The last three time 3,600 ticks each including
 streaming. For the three stills use
 `NOVINO_LIMIT=90 sh tools/mac.sh draw out/guards tests/test_guards.gd -- --only draw`.

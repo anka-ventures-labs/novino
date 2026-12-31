@@ -102,7 +102,10 @@ func _offers() -> void:
 
 
 func _rest(hours: float, price: int) -> void:
-	if story.trip.cash < price: return
+	if story.trip.cash < price:
+		_notice("train.short_of_cash")
+		sandbox.sound("wrong")
+		return
 	story.perform(("take cash %d" % price).split(" "))
 	story.perform(("hours %s" % hours).split(" "))
 	story.increment("noodles" if price else "rest")
@@ -128,8 +131,17 @@ func _ask(question, answers: Array, options := {}) -> int:
 	return await answered
 
 
-func _notice(key: String, vars := {}) -> void:
-	sandbox.hud.say({"en": sandbox.loc._ui.en[key], "vi": sandbox.loc._ui.vi[key]}, 3.0, vars)
+func _pair(key: String) -> Dictionary: return {"en": sandbox.loc._ui.en[key], "vi": sandbox.loc._ui.vi[key]}
+
+
+func _notice(key: String, vars := {}, seconds := 3.0) -> void:
+	sandbox.hud.say(_pair(key), seconds, vars)
+
+
+# How the last thing went, and then what comes next.
+func _next(verdict: String, task: Dictionary) -> void:
+	_notice(verdict, {}, 1.6)
+	sandbox.hud.bark(task)
 
 
 func _time(hour: float) -> String:
@@ -240,15 +252,22 @@ func _barista(token: int, rows: Dictionary, config: Dictionary) -> int:
 	var orders: Array = rows.orders.duplicate()
 	orders.shuffle()
 	var tips := 0
+	var served := 0
+	var verdict := "work.start"
 	for order in orders.slice(0, int(config.orders)):
 		await sandbox.converse([order], config.place)
 		if token != run: return -1
-		var index := await _ask(order, answers, {"over": rows.title, "seconds": 12.0})
+		var count := _pair("hud.goal.orders")
+		var over := {"en": count.en + "   ·   " + _pair(verdict).en, "vi": count.vi + "   ·   " + _pair(verdict).vi}
+		var index := await _ask(order, answers, {"over": over, "seconds": 12.0, "vars": {"done": served, "of": int(config.orders)}})
 		if token != run: return -1
 		var left: float = sandbox.choice._left
 		if index < 0 and left > 0: return -1
 		var right: bool = index >= 0 and drinks[index] == order.item
-		if right: tips += 5000 + 500 * ceili(left)
+		if right:
+			tips += 5000 + 500 * ceili(left)
+			served += 1
+		verdict = "work.too_late" if index < 0 else "work.poor" if not right else "work.perfect" if left > 6.0 else "work.good"
 		sandbox.sound("serve" if right else "wrong")
 		await sandbox.converse([(rows.right if right else rows.wrong).pick_random()], config.place)
 		if token != run: return -1
@@ -259,7 +278,7 @@ func _tasks(token: int, rows: Dictionary, config: Dictionary) -> int:
 	var steps := [Vector2(4, 1), Vector2(3, 5), Vector2(-2, 5), Vector2(-4, 1), Vector2(0, -2)]
 	for i in rows.tasks.size():
 		var task: Dictionary = rows.tasks[i].text
-		sandbox.hud.say(task)
+		_next("work.good" if i else "work.start", task)
 		var at := _at(config.place, steps[i].x, steps[i].y)
 		# The words are Neon's. Only the cap of the key goes before them, as every other prompt has it.
 		if await travel(at, {"en": "[E] " + task.en, "vi": "[E] " + task.vi}, {}, 20.0) < 0 or token != run: return -1
@@ -271,14 +290,16 @@ func _courier(token: int, rows: Dictionary) -> int:
 	var parcels: Array = rows.parcels.duplicate()
 	parcels.shuffle()
 	var tips := 0
+	var verdict := "work.start"
 	for i in 3:
 		var parcel: Dictionary = parcels[i]
-		sandbox.hud.say(parcel.text)
+		_next(verdict, parcel.text)
 		var to := _at(parcel.to)
 		var seconds: float = 30 + sandbox.position().distance_to(to) / 5.0
-		var result := await travel(to, "hud.prompt.deliver", {}, 160.0, seconds, i)
+		var result := await travel(to, "hud.prompt.deliver", {}, 160.0, seconds, i, parcel.to)
 		if token != run or result < 0: return -1
 		if result: tips += 10000
+		verdict = "work.perfect" if result else "work.too_late"
 		sandbox.sound("serve")
 		await sandbox.converse([parcel.thanks if result else rows.late.pick_random()], "")
 		if token != run: return -1
@@ -288,9 +309,9 @@ func _courier(token: int, rows: Dictionary) -> int:
 ## Waiting in the world never pauses movement. A detour is fine, but walking
 ## well past the closest approach, or away again after arrival, ends the trip.
 ## Only feet arrive: a scooter on the road may pass the door and turn round.
-func travel(at: Vector3, label, vars: Dictionary, slack: float, seconds := INF, delivered := 0) -> int:
+func travel(at: Vector3, label, vars: Dictionary, slack: float, seconds := INF, delivered := 0, place := "") -> int:
 	route = {"to": at, "best": sandbox.position().distance_to(at), "slack": slack,
-		"there": false, "left": seconds, "delivered": delivered}
+		"there": false, "left": seconds, "delivered": delivered, "place": place}
 	var delivery := is_finite(seconds)
 	ticket.visible = delivery
 	ticket.text = ""
@@ -314,6 +335,7 @@ func _travel(dt: float) -> void:
 		answered.emit(-1)
 		return
 	var label: String = sandbox.loc.t("hud.goal.distance", {"metres": roundi(gap)})
+	if route.place: label = sandbox.loc.t("place." + route.place) + "  ·  " + label
 	if is_finite(route.left):
 		# The host binds Use only on foot. Riding through the mark hands it over.
 		if sandbox.main.state() == "car" and gap <= 5.0:

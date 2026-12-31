@@ -98,6 +98,8 @@ var loose: Array[RigidBody3D] = []
 var ai := true
 ## World direction the player wants to go, up to a length of 1.
 var wish := Vector3.ZERO
+## How much harder than others the player hits with what they hold.
+var impact := 1.0
 var tally := {"blows": 0, "surrenders": 0, "deaths": 0, "falls": 0}
 var history: Array[Dictionary] = []
 
@@ -772,6 +774,7 @@ func _take() -> void:
 func landed(blow: Dictionary, form: String, on: Node3D) -> void:
 	var who := on as Fighter
 	if not who or who.beaten: return
+	if impact != 1.0 and blow.by == player and player.prop: blow = blow.merged({"energy": blow.energy * impact, "push": blow.push * impact}, true)
 	tally.blows += 1
 	history.append({"form": form, "on": who, "by": blow.by, "at": now(), "kind": blow.kind, "energy": blow.energy})
 	who.wind -= blow.energy

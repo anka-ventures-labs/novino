@@ -78,6 +78,7 @@ func _drop(row: Dictionary) -> void:
 
 func _remove(car: Buggy) -> void:
 	buggies.erase(car)
+	car.solid(false)
 	car.free()
 
 
@@ -225,6 +226,8 @@ func can_park(pose: Transform3D, except = null) -> bool:
 
 func _park(pose: Transform3D) -> Buggy:
 	var buggy := Buggy.new()
+	_serial += 1
+	buggy.name = "Buggy%d" % _serial
 	add_child(buggy)
 	buggy.setup(self, pose)
 	buggies.append(buggy)
@@ -383,13 +386,52 @@ func _walk(row: Dictionary, goal: Vector3, dt: float, speed: float) -> void:
 		row.start = end
 		row.stuck = 0
 	if row.stuck >= 4:
-		_drop(row)
-		_refresh = 0
+		if _hidden(row.at):
+			_drop(row)
+			_refresh = 0
+		else: _turn_round(row)
 		return
 	if end == start: return
 	end.y = feet.floor_height_at(end)
 	row.actor.global_basis = Basis.looking_at((end - start) * FLAT)
 	row.at = end
+
+
+# Nobody vanishes before the player's eyes. Whoever gets no further turns round and goes where there is most room, and tries again from there. On a round
+# they give it up and stay where they are.
+func _turn_round(row: Dictionary) -> void:
+	row.stuck = 0.0
+	row.side = -row.side
+	row.heard = 0.0
+	row.actor.look(null)
+	if row.chase <= 0:
+		row.home = row.at
+		row.beat = row.at
+	var back: Vector3 = row.actor.global_basis.z * FLAT
+	for turn in [0.0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]:
+		for far in [4.0, 2.0]:
+			var spot: Vector3 = row.at + back.normalized().rotated(Vector3.UP, turn * row.side) * far
+			if not _space(spot, row.id) or not feet.opens(row.at, spot, RADIUS, STEP): continue
+			row.waypoint = spot
+			row.plan = far / 1.35
+			if row.chase <= 0:
+				spot.y = feet.floor_height_at(spot)
+				row.home = spot
+				row.beat = spot
+			return
+	row.actor.rotate_y(PI)
+
+
+## The nearest of those who are after the player, or null.
+func after() -> Node3D:
+	var best: Dictionary = {}
+	for row in people:
+		if row.chase > 0 and row.heard <= 0 and row.rest <= 0 and (not best or row.at.distance_squared_to(host.position()) < best.at.distance_squared_to(host.position())): best = row
+	return best.actor if best else null
+
+
+## It has been talked over. Nobody calls after the player that they have lost them.
+func calm() -> void: _quiet = 8.0
 
 
 func _move(row: Dictionary, hot: bool, dt: float) -> void:

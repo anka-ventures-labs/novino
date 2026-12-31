@@ -140,6 +140,9 @@ func run() -> void:
 		interruptions()
 		photos()
 		challenges()
+		lessons()
+		knocks()
+		await giving_up()
 		host.title(true)
 		host.menu.launch_arena.emit("sapphire4")
 		check(host.arena.room == "sapphire4" and host.blocked() and not host.menu.visible, "embedded practice")
@@ -198,6 +201,11 @@ func campaign() -> void:
 	host.present(DT)
 	host.cinema.skip()
 	check(story.current_step().id == "check_cam" and story.line.current_stop().id == "m1_first_bell", "M00 to M01")
+	host.tick(DT)
+	check(host.card.showing() == "act" and host.card._cards[0].note == story.acts[0].line, "the first act opens")
+	host.card.dismiss()
+	host.tick(DT)
+	check(not host.card.showing(), "and only once")
 	host.converse([{"who": "nam", "en": "One {price}", "vi": "Một {price}"}], "", {}, {"price": 5000})
 	for i in 9: host.present(0.1)
 	check(host.cinema.words == "One 5,000" and host.blocked(), "a talk with a price")
@@ -299,6 +307,121 @@ func photos() -> void:
 			var pair: Dictionary = host.story.scenes.epilogue_photo_variants[variant]
 			check(host.cinema.words == host.loc.pick(pair) and not host.hud.spoken_name.visible, "verbatim " + variant + " " + lang)
 		host.scenes.skip()
+
+
+## What the lessons leave behind, where it is felt.
+func lessons() -> void:
+	var line = host.story.line
+	for id in ["pe", "civic", "physics"]: line.facts.erase("class.%s.1" % id)
+	var how := {"ground": [game.walker.body.x, game.walker.body.z, 6.0], "who": "varsity_jock", "waves": [2]}
+	ride.set_down(Transform3D(Basis(), Vector3(0, 0, 40)))
+	ride.enter()
+	drive.after_motion(DT)
+	var felt := []
+	for learned in [false, true]:
+		if learned: for id in ["pe", "civic", "physics"]: line.set_fact("class.%s.1" % id)
+		drive.after_motion(DT)
+		drive.after_motion(DT)
+		check(host.street.fight(how), "a fight")
+		var street = host.street
+		street.host.fight.combo.flow += 2
+		street._count_flow()
+		street.host.fight.combo.flow += 2
+		street._count_flow()
+		host.heat.search.alert(1, 30.0, "", 0)
+		felt.append({"wind": street.host.player.full, "flow": street.host.fight.combo.flow, "bat": street.host.impact, "grip": ride.driver.drive.car.authority, "stop": ride.driver.drive.car.brake,
+			"patience": host._patience()})
+		host.heat.search.capture()
+		street._end(false)
+	print("Lessons ", felt)
+	check(is_equal_approx(felt[1].wind, felt[0].wind * 1.25) and felt[0].flow == 4 and felt[1].flow == 6, "PE")
+	check(is_equal_approx(felt[1].bat, 1.3) and is_equal_approx(felt[1].grip, felt[0].grip * 1.12) and is_equal_approx(felt[1].stop, felt[0].stop * 1.12), "Physics, once per vehicle")
+	check(felt[1].patience > felt[0].patience, "Civic Ed")
+	# A warning can be talked over, a chase cannot.
+	game.walker.place(ride.leave())
+	host.guards._add("", host.position() + Vector3.FORWARD * 3.0)
+	var row: Dictionary = host.guards.people.back()
+	host.heat.search.alert(1, 30.0, "", 0)
+	row.chase = 1.0
+	host._warning(3.0)
+	check(host.spots.near(host.position()).get("id") == "talk.bql", "a guard who listens")
+	host.spots.use(host.position())
+	check(host.heat.level() == 0 and not host.spots.rows.has("talk.bql"), "talked over")
+	host.heat.search.alert(2, 30.0, "", 0)
+	host._warning(3.0)
+	check(not host.spots.rows.has("talk.bql"), "too late for talking")
+	host.heat.search.capture()
+	host.guards.clear()
+
+
+## One knock is one offence, however long it lasts, and whoever is hit gets up again.
+func knocks() -> void:
+	var life := preload("res://place/life.gd").new()
+	game.add_child(life)
+	life.main = game
+	for child in [life.crowd, life.visitors, life.fleet]: life.add_child(child)
+	game.parts.life = life
+	life.crowd.people = [{"person": host._wardrobe.cast.adult_resident.crowd}]
+	var start := Transform3D(Basis(), Vector3(0, 0, 60))
+	life.strollers.people.assign([{"id": 5, "who": 0, "body": Vector3(0, 0, 50), "yaw": 0.0, "phase": 0.0}])
+	ride.set_down(start)
+	ride.enter()
+	for i in 240:
+		ride.driver.drive.speed = 8.0
+		ride.step(DT, Vector2.ZERO)
+		host.knocks.tick(DT)
+	# Every report adds a star.
+	check(host.heat.level() == 1, "one walker, one report: %d" % host.heat.level())
+	if host.knocks.down: check(host.knocks.down[0].body.state != host.knocks.down[0].body.STANDS or host.knocks.down[0].up, "knocked over")
+	ride.driver.drive.speed = 0.0
+	for i in 600: host.knocks.tick(DT)
+	check(host.knocks.down.is_empty() and life.strollers.people.size() == 1, "up again and walking")
+	life.strollers.people.clear()
+	host.heat.search.capture()
+	# A guards' buggy in the way. It is solid: whoever drives into it stands there and pushes.
+	var buggy = host.guards._park(Transform3D(Basis(), Vector3(0, 0, 40)))
+	buggy.crew = true
+	ride.set_down(start)
+	var rams := {}
+	for i in 120:
+		host.now_s += DT
+		if is_finite(buggy.rammed): rams[buggy.rammed] = true
+		if i < 90: ride.driver.drive.speed = maxf(ride.driver.speed(), 9.0 if i < 60 else 1.0)
+		ride.step(DT, Vector2(0, 1))
+	check(rams.size() == 1 and host.heat.level() == 3, "one ram, one report: %d" % rams.size())
+	check(ride.car.position.z > 41.0, "the buggy is solid: %.1f" % ride.car.position.z)
+	check(game.town.footing.blocks.has(buggy.name), "a block for the buggy")
+	var block = buggy.name
+	host.guards.clear()
+	check(not game.town.footing.blocks.has(block), "nothing left on the road")
+	host.heat.search.capture()
+	ride.driver.drive.speed = 0.0
+	game.walker.place(ride.leave())
+	game.parts.erase("life")
+	life.free()
+
+
+## Whoever gives a mission's fight up sees the rivals stand there, and not an empty yard.
+func giving_up() -> void:
+	var missions = host.missions
+	var jock := Node3D.new()
+	missions.add_child(jock)
+	missions.people = {"jock0": jock}
+	jock.hide()
+	var how := {"ground": [game.walker.body.x, game.walker.body.z, 6.0], "who": "varsity_jock", "waves": [1]}
+	missions.fight(missions._run, how)
+	check(host.street.state == "fight" and not jock.visible, "the fight has them")
+	host.street._end(false)
+	missions.ticked.emit()
+	check(jock.visible, "there again before any key")
+	host.spots.use(host.position())
+	missions.ticked.emit()
+	check(host.street.state == "fight" and not jock.visible, "and in the fight again")
+	host.street._end(true)
+	missions.ticked.emit()
+	await process_frame
+	missions.people = {}
+	jock.free()
 
 
 func challenges() -> void:
