@@ -1,0 +1,97 @@
+{
+  "source": "How the shots of story/cutscenes.json are played: what stands there and who does what when. The words, the order and the cameras are Neon's and stay in story/.",
+  "open_eighteen/birthday_cupcake": {
+    "sets": [{"id": "room", "thing": "kitchen", "at": [0, 0, 0]}],
+    "beats": [[0, "hold", "player", "cupcake", "right"], [0, "act", "player", "hold_slip"], [1.2, "look", "player", [0.67, 1.45, -0.2]], [3.6, "look", "player", null], [5.4, "act", "player", "blow_candle"], [6.4, "out", "player", "right"]]},
+  "open_eighteen/plaza_evo_handoff": {
+    "sets": [{"id": "evo", "car": "bikes/vinfast_evo200", "at": [-1.15, 0, 0.45], "yaw": -0.9, "paint": 1}],
+    "beats": [[0, "hold", "nam", "micstand", "left"], [0.3, "act", "nam", "wave"], [5.4, "act", "player", "shrug"], [6.2, "act", "player", "talk_b"], [10.2, "act", "nam", "point"]]},
+  "open_eighteen/vf8_foam_trap": {
+    "sets": [{"id": "vf8", "car": "cars/vinfast_vf8", "at": [0.5, 0, -2.7], "yaw": 1.5708, "pigment": [0.02, 0.09, 0.34]}, {"id": "trap", "thing": "trap", "at": [0.3, 0, -0.35]},
+      {"id": "foam", "thing": "foam", "at": [0.5, 0.62, -2.7], "yaw": 1.5708, "more": {"long": 3.6, "wide": 1.8, "tall": 0.95}, "hidden": true},
+      {"id": "cone1", "thing": "cone", "at": [1.35, 1.0, -2.5], "yaw": 0.4, "hidden": true}, {"id": "cone2", "thing": "cone", "at": [-0.7, 0, -1.2], "yaw": 1.0, "hidden": true},
+      {"id": "cone3", "thing": "cone", "at": [1.6, 0, -1.1], "yaw": 2.0, "hidden": true}, {"id": "cone4", "thing": "cone", "at": [0.3, 0, -0.9], "yaw": 0.2, "hidden": true}],
+    "insert_for": 1.1,
+    "beats": [[0, "hold", "khanh", "phone", "right"], [0, "act", "khanh", "hold_phone"], [0, "act", "duc", "arms_crossed"], [0.6, "act", "player", "point"], [2.4, "look", "player", [0, 2.6, 0]],
+      [3.3, "hide", "trap"], [3.4, "splash", [0.5, 1.9, -2.4]], [3.5, "show", "foam"], [3.5, "show", "cone1"], [3.6, "show", "cone2"], [3.6, "show", "cone3"], [3.7, "show", "cone4"], [3.6, "act", "player", "hands_up"], [3.6, "act", "nam", "hands_up"],
+      [8.6, "act", "duc", "laugh"], [10.6, "hold", "chu_hung", "whistle", "right"], [10.6, "act", "chu_hung", "whistle"], [12.2, "act", "chu_hung", "point"]]},
+  "open_eighteen/probation_stamp_title": {
+    "put": {"player": [0.62, 0, 0.75, 3.55], "co_lan": [-0.25, 0, -0.55, 0.35]},
+    "sets": [{"id": "desk", "thing": "desk", "at": [-0.15, 0, 0.05]}, {"id": "slip", "thing": "sheet", "at": [-0.1, 0.77, 0.02], "pitch": -90, "more": {"artifact": "probation_notice"}}],
+    "beats": [[0, "hold", "co_lan", "stamp", "right"], [0.3, "act", "co_lan", "talk_a"], [5.6, "act", "co_lan", "stamp"], [6.1, "thud"], [7.2, "act", "player", "slump"]], "title": true},
+  "act1_start/gate_two_shot": {
+    "beats": [[0, "hold", "player", "sheet", "right", {"artifact": "probation_notice", "wide": 0.16}], [0, "act", "linh", "arms_crossed"], [4.4, "act", "player", "talk_b"], [8.6, "act", "linh", "talk_a"]]},
+  "act1_start/cctv_slip_insert": {
+    "insert_for": 3.4,
+    "beats": [[0, "drop", "player", "right"], [0, "act", "linh", "give"], [3.6, "hold", "player", "sheet", "right", {"artifact": "gate_cam_slip", "wide": 0.16}], [3.6, "act", "player", "hold_slip"], [8.0, "act", "linh", "talk_c"], [12.6, "act", "player", "nod"]], "go_at": {"linh": 15.0}},
+  "act1_end/duc_confession": {
+    "beats": [[0, "act", "duc", "sit_kerb"], [0, "act", "player", "arms_crossed"], [0, "act", "nam", "stand_easy"], [4.0, "act", "player", "point"], [8.4, "act", "duc", "talk_a"]]},
+  "act1_end/purple_stamp_and_buggy": {
+    "sets": [{"id": "buggy", "thing": "buggy", "at": [9.5, 0, 6.4], "yaw": 2.5}],
+    "insert_for": 3.2,
+    "beats": [[0, "act", "duc", "sit_kerb"], [0, "hold", "player", "sheet", "right", {"artifact": "vip_lagoon_flyer", "wide": 0.16}], [0, "act", "player", "hold_slip"], [4.2, "act", "duc", "hands_up"], [8.6, "drive", "buggy", [5.2, 0, 3.6], 3.6], [9.2, "act", "nam", "point"], [9.6, "hold", "chu_hung", "whistle", "right"], [9.6, "act", "chu_hung", "whistle"]], "go_at": {"chu_hung": 9.0}},
+  "act2_start/scooter_crescent_roll": {
+    "sets": [{"id": "theon", "car": "bikes/vinfast_theon_s", "at": [2.1, 0, -0.9], "yaw": 2.3, "pigment": [0.015, 0.015, 0.018], "lamp": true}, {"id": "s1", "car": "bikes/vinfast_vento_s", "at": [3.5, 0, -1.7], "yaw": 2.2, "lamp": true}, {"id": "s2", "car": "bikes/vinfast_klara_s", "at": [3.3, 0, 0.6], "yaw": 2.7, "lamp": true},
+      {"id": "poster", "thing": "standee", "at": [0.2, 0, -1.6], "yaw": 0.3, "more": {"top": [0.42, 0.12, 0.42], "bottom": [0.95, 0.7, 0.2]}}],
+    "beats": [[0.2, "act", "tu", "rip"], [1.6, "hold", "tu", "sheet", "right", {"color": [0.42, 0.12, 0.42], "wide": 0.24}], [2.4, "act", "tu", "toss"], [2.9, "drop", "tu", "right"], [4.8, "act", "nam", "hands_up"], [0, "act", "rider_1", "arms_crossed"], [0, "act", "rider_2", "stand_easy"], [8.8, "act", "player", "talk_b"]]},
+  "act2_start/visor_flip_challenge": {
+    "sets": [{"id": "theon", "car": "bikes/vinfast_theon_s", "at": [2.1, 0, -1.1], "yaw": 2.3, "pigment": [0.015, 0.015, 0.018], "lamp": true}],
+    "beats": [[0, "act", "tu", "arms_crossed"], [4.8, "act", "player", "shrug"], [8.6, "act", "tu", "point"]]},
+  "act2_end/keys_and_fistbump": {
+    "sets": [{"id": "theon", "car": "bikes/vinfast_theon_s", "at": [1.35, 0, -0.75], "yaw": 2.2, "pigment": [0.015, 0.015, 0.018], "lamp": true}],
+    "beats": [[0, "act", "tu", "laugh"], [0, "hold", "chi", "bat", "right"], [5.0, "act", "player", "talk_a"], [8.6, "hold", "tu", "keys", "right"], [9.2, "act", "tu", "toss"], [9.6, "drop", "tu", "right"], [9.6, "act", "player", "catch"], [9.8, "hold", "player", "keys", "right"], [12.0, "act", "tu", "fist_bump"], [12.0, "act", "player", "fist_bump"]]},
+  "act2_end/technopark_skyline_push": {
+    "stage": [-164.0, 96.0, 2.44],
+    "beats": [[0, "hold", "chi", "bat", "right"], [0.2, "act", "chi", "point"], [4.6, "act", "tu", "talk_a"], [10.2, "act", "player", "nod"]]},
+  "act3_start/colonnade_confrontation": {
+    "sets": [{"id": "vf9", "car": "cars/vinfast_vf9", "at": [2.6, 0, -2.9], "yaw": 1.35, "pigment": [0.86, 0.87, 0.88]}],
+    "beats": [[0, "hold", "trang", "camera", "right"], [0, "act", "trang", "hold_slip"], [0.2, "act", "long", "point"], [0, "act", "bro_1", "arms_crossed"], [0, "act", "bro_2", "arms_crossed"], [8.4, "act", "player", "pluck_glasses"], [9.2, "hold", "player", "sunglasses", "right"]]},
+  "act3_start/arches_reverse_shots": {
+    "sets": [{"id": "vf9", "car": "cars/vinfast_vf9", "at": [2.6, 0, -2.9], "yaw": 1.35, "pigment": [0.86, 0.87, 0.88]}],
+    "beats": [[0, "hold", "trang", "camera", "right"], [0, "act", "trang", "talk_a"], [4.8, "act", "long", "talk_c"], [9.6, "act", "player", "wave"]]},
+  "act3_end/vf9_steam_invoice": {
+    "sets": [{"id": "vf9", "car": "cars/vinfast_vf9", "at": [2.3, 0, -2.3], "yaw": 2.2, "pigment": [0.86, 0.87, 0.88], "steam": true}],
+    "insert_for": 3.6,
+    "beats": [[0, "act", "long", "hands_up"], [5.0, "act", "player", "point"], [10.4, "act", "long", "give"], [14.7, "hold", "player", "sheet", "right", {"artifact": "signed_invoice", "wide": 0.17}], [14.7, "act", "player", "hold_slip"], [18.4, "hold", "nam", "phone", "right"], [18.4, "act", "nam", "hold_phone"]]},
+  "act3_end/khanh_villa_panic": {
+    "sets": [{"id": "lamp", "thing": "lights", "at": [0, 0, -3.4], "more": {"wide": 7.0}}],
+    "beats": [[0, "hold", "khanh", "phone", "right", {"bright": true}], [0, "act", "khanh", "hold_phone"], [4.4, "act", "khanh", "shake_head"], [9.0, "hold", "khanh", "walkie", "right"], [9.0, "act", "khanh", "phone_call"]]},
+  "act4_start/alley_hand_wrap_dolly": {
+    "sets": [{"id": "bulb", "thing": "bulb", "at": [0.1, 2.55, 0.1]}, {"id": "mat", "thing": "mat", "at": [0, 0, -0.2]}, {"id": "bag", "thing": "bag_hung", "at": [2.7, 0, -1.7]}, {"id": "stool", "thing": "stool", "at": [-1.9, 0, 0.7]}],
+    "beats": [[0, "hold", "chu_tam", "tape", "right"], [0, "act", "chu_tam", "wrap_hands"], [0, "act", "player", "give"], [0, "act", "tu", "arms_crossed"], [5.6, "act", "nam", "talk_a"], [11.0, "act", "tu", "point"]]},
+  "act4_start/ally_sendoff": {
+    "sets": [{"id": "bulb", "thing": "bulb", "at": [0.1, 2.55, 0.1]}, {"id": "mat", "thing": "mat", "at": [0, 0, -0.2]}, {"id": "bag", "thing": "bag_hung", "at": [2.7, 0, -1.7]}],
+    "beats": [[0, "hold", "chi", "keys", "right"], [0, "act", "chi", "talk_a"], [7.0, "act", "chu_tam", "nod"], [12.4, "act", "player", "raise_fist"]]},
+  "act4_end_broadcast/pier_standoff_a": {
+    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}],
+    "beats": [[0, "act", "khanh", "point"], [4.8, "hold", "player", "sheet", "right", {"artifact": "signed_invoice", "wide": 0.17}], [4.8, "act", "player", "hold_slip"], [9.6, "act", "khanh", "hands_up"], [14.4, "act", "player", "nod"]]},
+  "act4_end_broadcast/hdmi_projector_fireworks": {
+    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}, {"id": "screen", "thing": "screen", "at": [0, 0, -12.0], "more": {"artifact": "signed_invoice"}}],
+    "beats": [[0.2, "act", "nam", "raise_fist"], [4.8, "hold", "co_lan", "sheet", "right", {"artifact": "probation_notice", "wide": 0.17}], [7.4, "act", "co_lan", "rip"], [8.6, "drop", "co_lan", "right"], [10.8, "act", "khanh", "hands_up"], [14.6, "act", "player", "point"], [14.8, "fireworks"]], "tail": 5.0},
+  "act4_end_pier_clean/pier_standoff_b": {
+    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}],
+    "beats": [[0, "act", "khanh", "point"], [4.8, "act", "player", "talk_a"], [9.6, "act", "khanh", "hands_up"], [14.4, "act", "player", "nod"]]},
+  "act4_end_pier_clean/pull_up_and_open_gates": {
+    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}, {"id": "rope", "thing": "rope", "at": [2.4, 0, -1.6], "yaw": -0.5}],
+    "beats": [[0, "act", "khanh", "sit_kerb"], [4.8, "act", "player", "pull_up"], [6.4, "act", "khanh", "stand_easy"], [10.4, "hold", "khanh", "walkie", "right"], [10.4, "act", "khanh", "phone_call"], [12.0, "hide", "rope"], [15.0, "fireworks"], [15.0, "act", "player", "handshake"], [15.0, "act", "khanh", "handshake"]], "tail": 5.0},
+  "act4_end_deal/backstage_deal_and_chi": {
+    "sets": [{"id": "lights", "thing": "lights", "at": [0, 0, -2.6]}, {"id": "rig", "thing": "speaker", "at": [-2.0, 0, -1.4], "yaw": 0.4}, {"id": "rig2", "thing": "speaker", "at": [-2.6, 0, -1.3], "yaw": 0.4}],
+    "beats": [[0, "hold", "player", "sheet", "right", {"artifact": "signed_invoice", "wide": 0.17}], [0, "act", "player", "hold_slip"], [5.4, "act", "khanh", "slump"], [7.4, "hold", "khanh", "keys", "right"], [7.4, "act", "khanh", "give"], [9.6, "drop", "khanh", "right"], [9.6, "hold", "player", "keys", "left"], [10.8, "act", "chi", "laugh"], [15.4, "act", "player", "nod"], [15.6, "fireworks"]], "tail": 5.0, "go_at": {"chi": 9.0}},
+  "epilogue/graduation_polaroid": {
+    "beats": [[0, "hold", "trang", "camera", "right"], [0, "act", "trang", "photo"], [0, "act", "player", "stand_easy"], [5.2, "flash"], [5.4, "polaroid"]], "tail": 3.0},
+  "epilogue/township_vignettes": {
+    "solo": true,
+    "sets": [{"id": "vf8", "car": "cars/vinfast_vf8", "at": [-3.4, 0, -2.4], "yaw": 1.4, "pigment": [0.02, 0.09, 0.34]}, {"id": "buggy", "thing": "buggy", "at": [0.6, 0, -2.6], "yaw": 1.8}, {"id": "bag", "thing": "bag_hung", "at": [3.6, 0, -1.4]}, {"id": "stool", "thing": "stool", "at": [2.2, 0, -0.5]}],
+    "beats": [[0, "act", "co_lan", "wipe_board"], [4.4, "hold", "chu_hung", "glass", "right"], [4.4, "act", "chu_hung", "hold_slip"], [9.2, "hold", "chu_tam", "polaroid", "right"], [9.2, "act", "chu_tam", "hold_slip"]]},
+  "epilogue/ocp23_bus_east_hook": {
+    "sets": [{"id": "bus", "car": "cars/vinfast_vinbus", "at": [16.0, 0, -4.6], "yaw": 1.5708}, {"id": "stop", "thing": "stand", "at": [2.4, 0, -1.4]}],
+    "insert_for": 3.4,
+    "beats": [[0, "drive", "bus", [1.0, 0, -4.6], 4.0], [0, "hold", "player", "cup", "right"], [0.2, "act", "nam", "wave"], [4.2, "act", "nam", "give"], [7.8, "hold", "nam", "sheet", "right", {"artifact": "epilogue_ticket", "wide": 0.16}], [10.8, "act", "player", "shrug"], [16.0, "drive", "bus", [-34.0, 0, -4.6], 7.0]], "tail": 5.0},
+  "busted_bql/bql_desk_lecture": {
+    "sets": [{"id": "table", "thing": "table", "at": [0, 0, 0.05]}, {"id": "tea", "thing": "glass", "at": [-0.25, 0.75, 0.05]}, {"id": "tea2", "thing": "glass", "at": [0.25, 0.75, 0.1]}, {"id": "helmet", "thing": "helmet", "at": [0.05, 0.86, -0.1]}, {"id": "buggy", "thing": "buggy", "at": [2.4, 0, -2.4], "yaw": 2.2}],
+    "beats": [[0, "act", "chu_hung", "talk_a"], [5.0, "act", "player", "shrug"], [8.4, "act", "chu_hung", "give"], [10.2, "hide", "helmet"], [10.2, "hold", "player", "helmet", "left"]]},
+  "busted_school/whiteboard_wipe": {
+    "sets": [{"id": "board", "thing": "whiteboard", "at": [-0.6, 0, -0.75]}],
+    "put": {"player": [-0.6, 0, -0.2, 3.3]},
+    "beats": [[0, "hold", "player", "eraser", "right"], [0, "act", "player", "wipe_board"], [0, "act", "co_lan", "arms_crossed"], [5.0, "act", "player", "talk_b"], [8.2, "act", "co_lan", "talk_a"]]}
+}

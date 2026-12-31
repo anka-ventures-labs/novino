@@ -103,3 +103,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Story staging replaces files whole, so that tests may start side by side.
 - Merged the Wing Chun, bat and broom lane. On the MacBook: flags, outfits, books, faults, styles, props, menu and Chú Tám pass. Open: one bat of six was not counted on the ground in `vincom6`, and two timing limits fail while another project loads that machine.
 - `docs/HOST_CONTRACTS.md` divides the rest of the build: actor and motion, guards, wheels, activities, scenes and missions. `game/place/actor.gd` is the first small version of the shared actor.
+
+## 2026-12-31 — Cutscene player, prop set and stages (not run yet)
+
+- `game/place/scenes.gd`, `game/place/things.gd`, `game/data/novino/staging.json` and `stages.json`: Neon's 28 shots with props, gestures and camera, placed in the
+  town. `docs/CUTSCENES.md` explains the three layers. `tests/find_stages.gd` found a stage and a fight ground for all 39 anchors. Nothing here has been drawn yet.
+- Merged Neon's 183 new interface keys and `story/activities.json` (classes, jobs, dates and mission lines).
