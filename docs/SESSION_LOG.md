@@ -287,3 +287,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Both lanes had made people brighter at night: the cast by its own shaders, the place by a lamp for people alone. Together a white shirt looked cut out of a dark lawn, so the lamp went from 0.75 and 0.45 down to 0.5 and 0.3 (`game/place/faces.gd`). Looked at on the Sapphire lawn and the beach.
 - On the merged code `test_pier`, `test_sandbox_host`, `test_story_runtime`, the static checks and the robot through all missions pass on the MacBook.
 - No fitted Atum People library lies on the Mac mini, on My Book (six folders deep) or on the MacBook, so the private cast of OR-09 cannot be shown until one is made. A lane looks into making it, outside this repository.
+
+### Local wardrobe check (2026-12-31)
+- `tools/play_cast.sh` now accepts a library that covers all aliases in the game's cast table. The old minimum rejected complete installations because it counted unrelated entries.
+- Shell syntax and ShellCheck passed. An isolated fixture passed with just the mapped look and failed with an empty part or missing alias. The local check and prepare modes passed, and the MacBook loaded every mapped alias through the wardrobe. File presence alone cannot establish a library's origin.

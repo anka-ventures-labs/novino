@@ -96,9 +96,9 @@ verify an existing installation without downloading, fitting or launching.
 Discovery tries `ATUM_HUMANS`, `NOVINO_CAST_DIR`, the external volume's
 `cast32` and the ignored `build/cast32`. The selected root must contain
 `library/looks.json` and the matching `library/game/*.res` inventory for
-at least 100 looks including Novino's mapped aliases. Verification checks
-metadata and file presence. It cannot authenticate provenance or validate
-the rigs. Use trusted private builds only.
+every alias mapped in `game/data/novino/cast.json`. Extra looks are optional.
+Verification checks metadata and file presence. It cannot authenticate
+provenance or validate the rigs. Use trusted private builds only.
 
 For authorized studio recovery, run outside Novino with Git LFS, Python
 3.11 or newer and room for a fresh destination.
