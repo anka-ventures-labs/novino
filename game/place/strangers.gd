@@ -54,7 +54,6 @@ var _next := 0.0
 var _new := 1.0	# seconds in which nobody has seen anybody yet
 var _eye := Vector3.INF
 var _time := 0.0
-var _numbers := 1000000	# ids for owners. The walkers of the town count from one, the guests of life.gd below nought
 
 
 class Member:
@@ -183,6 +182,7 @@ func join(one: Dictionary) -> bool:
 
 func _leave(id) -> void:
 	var actor: Actor = rows[id].actor
+	if rows[id].says > 0.0: _resume(rows[id])
 	rows.erase(id)
 	actor.talking = false
 	actor.look(null)
@@ -194,6 +194,12 @@ func _waits(actor: Actor) -> void:
 	actor.process_mode = Node.PROCESS_MODE_DISABLED
 
 
+# In strollers.gd an idle walker with no wait stands there for good.
+func _resume(row: Dictionary) -> void:
+	row.one.clip = row.does
+	row.one.wait = row.wait
+
+
 func _go(row: Dictionary, dt: float) -> void:
 	var one: Dictionary = row.one
 	var actor: Actor = row.actor
@@ -203,12 +209,11 @@ func _go(row: Dictionary, dt: float) -> void:
 		row.says -= dt
 		var to: Vector3 = sandbox.position() - at.origin
 		if row.says <= 0.0:
-			one.clip = row.does
+			_resume(row)
 			actor.look(null)
 		else:
 			# They stand and turn to whom they speak to. Whoever sits only looks up.
 			if not sits:
-				one.clip = "idle"
 				one.yaw = lerp_angle(one.get("yaw", 0.0), atan2(-to.x, -to.z), 1.0 - exp(-5.0 * dt))
 				one.at = Transform3D(Basis(Vector3.UP, one.yaw), at.origin)
 				at = one.at
@@ -240,7 +245,10 @@ func speaker(at: Vector3) -> Node3D:
 func speaks(one: Dictionary) -> Node3D:
 	if not one.has("clip") or not join(one): return null
 	var row: Dictionary = rows[one.id]
-	if row.says <= 0.0: row.does = one.clip
+	if row.says <= 0.0:
+		row.does = one.clip
+		row.wait = one.get("wait", 0.0)
+	if not DO.get(one.clip, ""): one.clip = "idle"
 	one.merge({"wait": 0.0, "speed": 0.0}, true)
 	row.says = 4.5
 	return row.actor.figure
@@ -253,9 +261,8 @@ func owner(at: Vector3) -> Node3D:
 	var spot: Vector3 = main.town.footing.standing(at)
 	var way := _way(at)
 	if not spot.is_finite() or spot.distance_to(at) > 3.0 or not way: return null
-	_numbers += 1
 	var one: Dictionary = life.strollers._person(way, 0.0)
-	one.merge({"id": _numbers, "who": randi() % life.crowd.people.size(), "clip": "walk", "body": spot, "stepped": one.phase}, true)
+	one.merge({"who": randi() % life.crowd.people.size(), "clip": "walk", "body": spot, "stepped": one.phase}, true)
 	one.at = Transform3D(Basis(Vector3.UP, one.yaw), spot)
 	life.strollers.people.append(one)
 	return speaks(one)

@@ -806,3 +806,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **A correction to the entry above:** the game does show this already. `tools/mac.sh` and `Novino.app` run on the local engine tree. Only a game built from GitHub and the pin alone has to wait until the engine is published (OR-02). `docs/PLACE_LIGHT.md` says so now.
 - **Backup of the engine's nine unpublished commits:** `~/.t3/novino-atum-integrate-bf10d98d.bundle` on the Mac mini and `~/novino-run/base-atum-bf10d98d.bundle` on the MacBook.
 - **Started:** the full test of this batch with both casts, and the one review of `main..feat/living-town` with the engine's last commit. Results come in the next entry.
+
+### Living town review (2027-01-01, Codex)
+- A walker who leaves the picture mid-sentence resumes walking. Someone stopped at a crossing keeps the original wait through repeated lines. Both cases used to leave people standing indefinitely. Vehicle owners now keep the unique ID assigned by the walker list.
+- The two speech checks failed before the fix. The MacBook public-cast `test_speech.gd` passed after it, including a check at the old ID collision boundary. The engine at `bf10d98d` was read only. The coordinator owns the full run and integration.
