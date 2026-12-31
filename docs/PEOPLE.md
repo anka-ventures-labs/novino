@@ -20,7 +20,9 @@ and the jaw. The player's bones also rest in the same places. The other nineteen
 | --- | --- |
 | `game/place/people/stock.gd` | Reads meshes and pictures once and shares them. Everybody has materials of their own |
 | `game/place/people/build.gd` | Who is tall, round, lean or strong, and where their bones lie because of it |
-| `game/place/people/life.gd` | Blinks, moves the eyes, shows a mood, and forms syllables while the figure's parent is `talking`, as `actor.gd` says |
+| `game/place/people/life.gd` | Blinks, moves the eyes, shows a mood, and moves the mouth to the line that the figure `says` |
+| `game/place/people/words.gd` | Turns a line, Vietnamese or English, into timed shapes of a mouth. Pure, without a node |
+| `game/place/speech.gd` | Finds whoever says the line on the screen and gives it to them |
 | `game/place/people/skin.gdshader` | Skin, lips, pores and eyes |
 | `game/place/people/hair.gdshader`, `hair_far.gdshader` | Hair, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
 | `game/place/people/cloth.gdshader` | Clothes, shoes and hands, with one of thirteen weaves for each part, prints, seams and hems |
@@ -57,8 +59,35 @@ punctuation of their line (`tone` in `scenes.gd`).
 In a fight nobody has to ask (`fighter_host.gd`). Fighters look cross, and whoever is hit flinches for 0.7 s. The beaten look hurt and then tired. The player smiles when nobody is left
 standing, and rivals look smug when the player is beaten.
 
-A mood is a mix of seventeen shapes of the face, written down in `MOODS` in `life.gd`. While somebody talks, `GIVES_WAY` says how much of the mood stays in the mouth. The syllables go by
-at about five a second, with breaths between them. They are not the syllables of the very words.
+A mood is a mix of seventeen shapes of the face, written down in `MOODS` in `life.gd`. While somebody talks, `GIVES_WAY` says how much of the mood stays in the mouth. Lips that
+close on m, b or p close on a grinning face too.
+
+## Talking
+
+There is no recorded speech. The mouth follows the text on the screen, in the language that is shown. [These strips](pictures/people/words.jpg) show one line in both, a tenth of a second apart.
+
+- **What is read.** `words.gd` turns words into syllables and syllables into sounds. A Vietnamese word is one syllable, and its letters say how it sounds. English is read by rules, and `EXTRA`
+  lists the words that break them. Numbers, times and names such as `500k`, `S1.02`, `7:22` and `BQL` are read as somebody would say them. `SOUNDS` says how lips and jaw stand for each sound,
+  in six of the seventeen shapes: `open`, `oh`, `eh`, `ff`, `shut` and `teeth`. Sounds that look alike are one, so b, m and p are all `M`.
+- **How fast.** About 4.7 syllables a second in Vietnamese and 5 in English, with a pause at each mark. Only a line with too little time is said faster. When it is said, mouth and hands rest, however
+  long the words stay there.
+- **Who.** `speech.gd` looks at `hud.speaks()` in every frame. In a scene the speaker is `scenes.talker()`, elsewhere the nearest visible figure whose id is the line's `who`. Where several share a role,
+  a line can name one: `hud.bark({"who": "haiau_rider", "from": figure, "en": …, "vi": …})`. Nothing else has to be called. A new line that goes through `hud.say` or `hud.bark` moves a mouth.
+- **When it stops.** The subtitle is the clock. A skip, the next line, a menu, a card or a paused fight stops the mouth, and a change of language goes on in the other one.
+- **Beside the mouth.** At most one word of a sentence lifts the brows, most often in a question, and some statements have a small nod (1.5 to 3 degrees). The same line always looks the same.
+- An actor who is `talking` without a line shapes syllables of no language, as before.
+
+To see how every word of the story is read, and to draw somebody who says a line:
+
+```sh
+sh tools/mac.sh test tests/test_words.gd -- --read
+sh tools/mac.sh draw OUT tests/look_people.gd -- --public --ids linh --shots near --at day --line dialogues_acts2_to_4/scenes/m6_chi_bat/0/vi --step 0.1
+```
+
+`tests/test_words.gd` reads the whole story in both languages. `tests/test_speech.gd` checks who speaks and when they stop.
+
+The inside of a mouth was blue because it mirrored the sky. `skin.gdshader` keeps the sky and most of the sun out of it. Where its lining has gaps, the inside of the head is drawn dark instead of the
+street behind it. [Here](pictures/people/mouths.jpg) it is by day and by night.
 
 ## Builds
 
@@ -135,6 +164,9 @@ All twenty at once hold 472 MB on the graphics card: 358 for pictures, 96 for sh
 own: a graphics card has no format for three values and kept a fourth byte for nothing (`_small` in `stock.gd`). The gloss at half its size differs by 1 in 100, the relief itself by nothing.
 The shapes of the face are about 34 MB of it by calculation. A scene with five people uses roughly a quarter.
 
+Somebody who speaks near by costs the processor about 0.02 to 0.03 ms a frame, where a silent face costs 0.01 ms. Reading a new line takes 0.2 to 0.4 ms once. Drawing the inside of heads costs
+about 0.3 ms in a close-up and nothing that could be told from noise farther away.
+
 Dressing all twenty for the first time takes 1.3 s, or 2.9 s on a busy machine, because their files are read then. Once the files are in memory it takes 8 ms for all twenty. The first fighter
 of each build costs 12 ms more. A scene or a fight should therefore call `wardrobe.expect(ids)` a few seconds before new people appear, which reads the files beside the game.
 
@@ -147,7 +179,9 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 
 ## What is not good enough yet
 
-- A talking mouth does not follow the words.
+- A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
+- Lines of the plain walkers of the town (owners of cars, passers-by) and voices on the radio move no mouth, because those people have none or are not there.
+- The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth does not move by itself. Its folds are part of its shape and picture.
 - From less than about half a metre, the strips that hair is made of can be told apart. The side of `khanh` shows pale flecks where wide short strips catch the sun, and a few strands of
   `co_lan` and `trang` lie across the top of the ear.

@@ -43,6 +43,7 @@ var spots := preload("spots.gd").new()
 var choice := preload("res://ui/choice.gd").new()
 var street := Street.new()
 var missions := Missions.new()
+var speech := preload("speech.gd").new()
 ## Story vehicles, and lessons, jobs and dates, where those parts are there.
 var wheels
 var activities
@@ -146,6 +147,8 @@ func setup(place) -> void:
 		get(part).setup(self)
 	add_child(missions)
 	missions.setup(self)
+	add_child(speech)
+	speech.setup(self)
 	loc.changed.connect(_language)
 	var prefs: Dictionary = main.keep.read("settings")
 	menu.apply_settings(prefs)
@@ -506,6 +509,8 @@ func _subtitles() -> void:
 			# Both pages of a long line share the time that it really has.
 			var says: Array = cinema._shot.get("says", [])
 			hud.say({"who": cinema.speaker, "en": words, "vi": words}, says[cinema._line][2] if cinema._line >= 0 and cinema._line < says.size() else cinema.reading(words))
+			# In another language it goes on where it was.
+			if cinema.words: hud._said = maxf(0.0, cinema._time - cinema._ends[cinema._line])
 		else: hud.hush()
 	if cinema.asks(): hud.show_prompt("hud.skip_cutscene")
 	else: hud.clear_prompts()

@@ -368,4 +368,13 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - In the first shot of `act2_start` Phong praises Tú's matte-black Theon S, but Tú stood right in front of it, so only a red and a blue scooter could be seen. The Theon now stands beside Tú, and the red one a little further out. Looked at from first to last.
 
 ### Mouths that follow the words (2026-12-31, Opus 5.6)
+- A mouth says the line on the screen, in the language that is shown, in scenes, missions, meetings, guards' shouts and fights. New: `game/place/people/words.gd` (text to timed shapes, pure) and
+  `game/place/speech.gd` (who says it). `docs/PEOPLE.md`, "Talking", explains both. Nothing under `story/` and no face file was changed, and only shapes that exist are used.
+- Decided: the subtitle is the only clock, so nobody has to stop a mouth. A changed language used to start the subtitle's time again in a scene; now it goes on where it was (`_subtitles` in `sandbox.gd`).
 - The blue inside of mouths was the sky, mirrored in wet flesh. Lamps also made the cheeks inside glint like gold, and gaps in the lining showed the street. All three are mended in `skin.gdshader`.
+- `tests/test_words.gd`: 1,848 lines (924 in each language), 55,662 checks, no failure. Every line has shapes and ends before it disappears, and lips close on every m, b and p. Middle speed 4.2 syllables a second
+  in Vietnamese and 4.6 in English with pauses, the fastest line 7.4.
+- Passed on the MacBook: `test_words`, `test_speech` (new), `test_actor` in four parts and `--fight`, `test_story_runtime`, `test_sandbox_host` with and without `--spar --court --finish`, `test_guards`,
+  `test_arena -- --only outfits,menu,flags`. Looked at: one line in both languages, open mouths of three people by day and night, four moods while speaking, and scenes of Chi, Phong and Khánh.
+- Not checked: the private library, whose people move only their jaw by the line, the rest of `test_arena`, and a whole game played by hand.
+- After the last change of code, which only reads the *'s* of Vietnamese names in English (Tú's), `test_words`, `test_speech`, `test_story_runtime` and `test_sandbox_host` were run again and the others not.

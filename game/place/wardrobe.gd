@@ -168,8 +168,10 @@ class Figure extends Node3D:
 	var face := ""
 	var clothes: MeshInstance3D
 	var locks: Array[MeshInstance3D] = []
-	## Blinks, and speaks when the figure's parent is `talking`.
+	## Blinks, and speaks what the figure `says`, or anything while its parent is `talking`.
 	var life: Life
+	## A line of people/words.gd, or null. place/speech.gd puts it here and moves its time on.
+	var says: RefCounted
 	## Metres that the head is higher than on the plain body, or lower.
 	var lift := 0.0
 	## Somebody with a build of their own moves by clips that were made for the plain body: "m" or "f" says which, "" is for the plain body itself. `legs` is
@@ -202,6 +204,7 @@ func dress(id: String, config := {}, nth := 0) -> Figure:
 	if not out: out = _public(id)
 	out.id = id
 	out.name = id.to_pascal_case()
+	out.add_to_group("figures")	# speech.gd looks here for whoever says a line
 	var hairs: Array = Picture.HAIRS
 	wear(out, {"outfit": WEARS.get(id, "uniform"), "hair": hairs[nth % hairs.size()]}.merged(config, true))
 	for paint in out.paints:

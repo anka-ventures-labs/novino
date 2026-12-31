@@ -6,8 +6,10 @@ extends Node
 ##   life.mood("worried")           until the next one
 ##   life.mood("hurt", 0.8)         for that many seconds, then back to the one before
 ##
-## A mouth moves while whoever carries the figure says `talking`, as place/actor.gd does. It shapes syllables, but not those of the very words.
+## A mouth says what the figure `says`, a line of place/people/words.gd whose time somebody else moves on (place/speech.gd). Whoever is `talking` without a
+## line, as place/actor.gd may be, shapes syllables of no language.
 
+const Words := preload("res://place/people/words.gd")
 const NEAR := 8.0	# metres, a little farther than the lashes are drawn
 const SEEN := 22.0	# as far as an expression changes the look of a face at all
 const SHUT := 0.66	# radians from an open lid to a shut one
@@ -26,7 +28,9 @@ const MOODS := {
 	"smug": {"smile_l": 1.0, "smile_r": 0.10, "press": 0.15, "outer_l": 0.70, "squint": 0.25, "frown": 0.12, "lid": 0.15}}
 ## What words leave of a mood's mouth.
 const GIVES_WAY := {"grin": 0.35, "teeth": 0.35, "press": 0.15, "open": 0.4, "sad": 0.7, "smile_l": 0.75, "smile_r": 0.75}
-## Mouths of a syllable, open and then half shut, as [shape, how much].
+## Shapes that go as fast as lips do.
+const QUICK := ["open", "oh", "eh", "ff", "shut"]
+## Mouths of a syllable that nobody wrote down, open and then half shut, as [shape, how much].
 const VOWELS := [[["open", 0.34]], [["open", 0.22], ["eh", 0.4]], [["oh", 0.75]], [["eh", 0.8]], [["open", 0.14], ["oh", 0.5]], [["open", 0.42], ["eh", 0.2]]]
 const CONSONANTS := [[["shut", 0.9]], [["ff", 0.7]], [["eh", 0.25]], [["shut", 0.4], ["oh", 0.2]], [["eh", 0.35], ["open", 0.05]], []]
 
@@ -66,6 +70,7 @@ func setup(skeleton: Skeleton3D, eyes: Array, lifted: Vector3, faces: Array, own
 	rig = skeleton
 	skin = paint
 	name = "Life"
+	process_priority = 2	# after speech.gd
 	for p: Array in eyes: _middles.append(Vector3(p[0], p[1], p[2]) + lifted)
 	for bone: String in LIDS + EYES: _bones[bone] = rig.find_bone(bone)
 	_faces.assign(faces.filter(func(f): return f and f.mesh.get_blend_shape_count() > 0))
@@ -116,7 +121,7 @@ func _process(delta: float) -> void:
 		_turn = _now + _rng.randf_range(0.4, 2.2)
 		_aim = Vector2(_rng.randfn(0.0, 0.035), _rng.randfn(0.0, 0.018)).clampf(-0.12, 0.12)
 	_gaze = _gaze.lerp(_aim, 1.0 - exp(-delta * 45.0))
-	_express(delta, get_parent().get_parent() != null and get_parent().get_parent().get("talking") == true)
+	_express(delta, _talks())
 	_lids(maxf(lid, _eased.x + lid * (1.0 - _eased.x)), _gaze + Vector2(0.0, _eased.y))
 
 
@@ -128,27 +133,45 @@ func pose(lid: float, gaze: Vector2, jaw: float, id := "neutral") -> void:
 	_lids(maxf(lid, row.get("lid", 0.0)), gaze + Vector2(0.0, row.get("down", 0.0)))
 
 
+# Whoever has a line speaks until its last word. Whoever has none, as long as their actor is talking.
+func _talks() -> bool:
+	var line = get_parent().get("says")
+	if line: return not line.over()
+	var actor := get_parent().get_parent()
+	return actor != null and actor.get("talking") == true
+
+
 func _express(delta: float, speaks: bool) -> void:
 	if _names.is_empty(): return
+	var line = get_parent().get("says") if speaks else null
 	var now: Array = _brief if _brief[0] else _rests
 	var row: Dictionary = MOODS[now[0]]
 	# Nobody holds a face quite still.
 	var much: float = now[1] * (1.0 + 0.07 * sin(_now * 0.9 + _blink))
-	if speaks: _speak()
+	if line: for i in line.mouth.size(): _mouth[Words.SHAPES[i]] = line.mouth[i]
+	elif speaks: _speak()
 	elif _speaks: _mouth = {}
 	_speaks = speaks
-	_stress = move_toward(_stress, 0.0, delta * 1.6)
+	_stress = line.brow if line else move_toward(_stress, 0.0, delta * 1.6)
+	# Lips that meet do so on a smiling face too, and a round mouth cannot be a wide one.
+	var parts: float = 1.0 - _mouth.get("shut", 0.0) if speaks else 1.0
+	var wide: float = 1.0 - 0.4 * _mouth.get("oh", 0.0) if speaks else 1.0
 	for i in _names.size():
 		var shape := _names[i]
 		var want: float = row.get(shape, 0.0) * much
-		if speaks: want = want * GIVES_WAY.get(shape, 1.0) + _mouth.get(shape, 0.0)
+		if speaks:
+			want *= GIVES_WAY.get(shape, 1.0)
+			if shape in ["open", "teeth", "grin"]: want *= parts
+			elif shape in ["smile_l", "smile_r"]: want *= wide
+			want += _mouth.get(shape, 0.0)
 		if _stress > 0.0 and shape in ["inner", "outer_l", "outer_r"]: want += _stress * 0.45
 		_wants[i] = want
 	# A mood comes over a face in a quarter of a second, pain at once, and lips are quicker than all of it.
 	var soft := 1.0 if at_once else 1.0 - exp(-delta * (16.0 if _brief[0] else 6.5))
 	at_once = false
-	var quick := 1.0 - exp(-delta * 24.0)
-	for i in _names.size(): _shown[i] = lerpf(_shown[i], _wants[i], quick if _names[i] in ["open", "oh", "eh", "ff", "shut"] else soft)
+	# A line has its own softness. Syllables of no language get theirs here.
+	var quick := 1.0 - exp(-delta * (70.0 if line else 24.0))
+	for i in _names.size(): _shown[i] = lerpf(_shown[i], _wants[i], quick if _names[i] in QUICK or line and _names[i] == "teeth" else soft)
 	_eased = _eased.lerp(Vector2(row.get("lid", 0.0), row.get("down", 0.0)) * now[1], soft)
 	_draw()
 
