@@ -63,7 +63,8 @@ breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are
 - No bone is scaled. Joints move, and the skin of clothes, neck and hair is bound to them through a stretch. Hands, shoes and head keep their size, so grips and soles still fit.
 - The player keeps the plain body, because the camera, the scooter and the fights were set for it.
 - All builds of one sex share the fight clips of its plain body. `footwork.gd` sets their hips as high as their legs are long. Teaching the clips anew would take 355 ms and 10 MB a build.
-- After a change, run `test_actor.gd` with and without `-- --fight`. `-- --rig nam` (or several ids, or `all`) walks, climbs and sits with these people instead of the usual two.
+- After a change, run `test_actor.gd` with and without `-- --fight`. `-- --rig nam` (or several ids) walks, climbs and sits with these people only. Without it all twenty are
+  measured; `-- --part 1/4` to `4/4` split that into parts of less than a minute.
 
 ## Where they come from
 
@@ -142,8 +143,6 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
   `chu_hung` is speckled.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
 - The girls' tie lies over the collar like a ribbon.
-- `test_actor.gd -- --rig all` asks more than the usual run, which passes, and still fails in 22 places. On stairs the feet of `duc`, `varsity_jock` and `vinuni_bro` slide up to 28 mm where
-  20 are allowed. With the plain body it was about 10, so that is a price of the builds. `khanh`, `long`, `vinuni_bro` and `villa_prefect` slide up to 22 mm across a slope. Leather soles go up
-  to 13 mm into the ground, in a run or on stairs, where 10 are allowed, and `co_lan` walks about 1 mm too high.
+- All twenty people pass `test_actor.gd` with their feet, on stairs and slopes too. What is still not perfect at other speeds than those of the test is written down in `docs/MOTION.md`.
 - Pictures are kept uncompressed on the graphics card, because an exported Godot cannot compress them.
 - Faces can be read at night away from lamps, because the shaders add a faint light at the lens (`LENS_LIGHT` in `light.gdshaderinc`). It is flat, and no substitute for real light there.

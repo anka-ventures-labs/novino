@@ -264,3 +264,10 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Also found: a walk that began in the middle of a swing lifted the shoe to the height of a stair at once, toes of high heels were bent up for good, and after a cut the feet were set down out of half a step.
 - `test_actor.gd` measures all twenty people now, in four parts of 40 to 50 s (`-- --part 1/4`). `docs/MOTION.md` has the commands and the numbers. `look_actor.gd -- --only shoes` draws a run, stairs and a side slope at the height of the shoes.
 - Checked on the MacBook: `test_actor` parts 1 to 4 and `--fight`, `test_guards`, `test_story_runtime`, `test_arena -- --only outfits,menu,flags`, `test_sandbox_host -- --spar --court --finish`.
+
+### Two shots mended (2026-12-31, Opus 5.6)
+- `act2_start/scooter_crescent_roll`: Nam stood nearest to the path of the camera and slid out of the picture on the left while he spoke. He and Phong now stand two steps further in, side by side,
+  and stay in the picture from first to last. Where a head falls was worked out along the whole path of the camera first.
+- `busted_bql/bql_desk_lecture`: the stage lies in the shade of a tower, and the shot had no light of its own because it plays by day. Phong and Chief Hùng also swapped depth, so that both faces
+  are turned to the camera. A shot can bring a reflector now (`"key"` in `staging.json`, see `docs/CUTSCENES.md`). Nothing under `story/` was touched.
+- Looked at: both scenes with `look_scenes.gd -- --play --middle --scenes act2_start,busted_bql`.

@@ -435,10 +435,15 @@ func _focus() -> void:
 
 
 func _light(now: Dictionary) -> void:
-	_key.visible = cinema._scene.get("night", false) and _fire < 0.0 and not now.extra.get("unlit", false)
-	var eye: Transform3D = cinema.camera.global_transform
-	_key.global_position = eye * Vector3(1.1, 0.7, 0.2)
-	_key.light_energy = 0.3
+	# A shot in the shade or at dusk may bring a reflector of its own: "key": [x, y, z, strength] in the frame of the shot.
+	var own: Array = now.extra.get("key", [])
+	_key.visible = (not own.is_empty() or cinema._scene.get("night", false)) and _fire < 0.0 and not now.extra.get("unlit", false)
+	if own.is_empty():
+		_key.global_position = cinema.camera.global_transform * Vector3(1.1, 0.7, 0.2)
+		_key.light_energy = 0.3
+	else:
+		_key.global_position = now.at * _vector(own)
+		_key.light_energy = own[3]
 
 
 # Whoever speaks moves their hands and mouth, and everybody else looks there.
