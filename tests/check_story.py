@@ -11,7 +11,11 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import stage_story
 
-VARIABLES = set("player amount fine item job subject vehicle who".split())
+VARIABLES = set(
+    "player amount fine item job subject vehicle who "
+    "price style metres done of percent seconds left place pay tips from to move".split()
+)
+EXTRA_SPEAKERS = {"coach_minh", "dispatch", "customer", "guest"}
 ACTIONS = {"use", "ride", "skip", "heavy"}
 PEOPLE = set("linh my chi trang".split())
 SPEAKERS = PEOPLE | set("player chu_hung chu_tam co_lan duc khanh nam long tu".split())
@@ -406,7 +410,211 @@ def check_runtime(doc, regards, artifacts, ui):
         "detailing fee must match both versions of the probation notice")
     print(f"OK: {len(anchors)} anchors, {len(cast)} cast, {len(zones)} districts, "
           f"{len(posts)} posts, heat, offences and economy")
-    return anchors, cast
+    return anchors, cast, life
+
+
+def check_activities(doc, cast, anchors, life, regards, ui):
+    require(isinstance(doc, dict) and doc.get("version") == 1, "activities: expected version 1 object")
+    require(set(doc.keys()) == {"version", "classes", "jobs", "dates", "missions"},
+            f"activities: unexpected top-level keys {sorted(doc.keys())}")
+    speakers = set(cast.keys()) | EXTRA_SPEAKERS
+    cafe_items = set(life["cafe_prices_vnd"].keys())
+    all_items = cafe_items | set(life["gift_prices_vnd"].keys())
+
+    # Verify UI speaker, place, and item keys exist for every cast/extra, anchor, and life item.
+    missing_speakers = speakers - {k[8:] for k in ui if k.startswith("speaker.")}
+    require(not missing_speakers, f"UI missing speaker keys: {sorted(missing_speakers)}")
+    missing_places = set(anchors.keys()) - {k[6:] for k in ui if k.startswith("place.")}
+    require(not missing_places, f"UI missing place keys: {sorted(missing_places)}")
+    missing_items = all_items - {k[5:] for k in ui if k.startswith("item.")}
+    require(not missing_items, f"UI missing item keys: {sorted(missing_items)}")
+
+    def spoken(line, at):
+        require(isinstance(line, dict) and line.get("who") in speakers,
+                f"{at}: unknown speaker {line.get('who') if isinstance(line, dict) else line!r}")
+        pair(line, at)
+
+    def spoken_list(items, at, *, exact=None, min_len=1, max_len=None):
+        seq = rows(items, at)
+        if exact is not None:
+            require(len(seq) == exact, f"{at}: expected {exact} lines, got {len(seq)}")
+        require(len(seq) >= min_len and (max_len is None or len(seq) <= max_len),
+                f"{at}: line count {len(seq)} out of bounds")
+        for i, line in enumerate(seq):
+            spoken(line, f"{at}[{i}]")
+        return seq
+
+    def check_quiz(items, at, exact):
+        seq = rows(items, at)
+        require(len(seq) == exact, f"{at}: expected {exact} questions, got {len(seq)}")
+        for i, q in enumerate(seq):
+            qat = f"{at}[{i}]"
+            require(isinstance(q, dict), f"{qat}: expected object")
+            pair(q["ask"], f"{qat}.ask")
+            answers = rows(q["answers"], f"{qat}.answers")
+            require(len(answers) >= 2, f"{qat}: expected at least 2 answers")
+            right_count = 0
+            for j, ans in enumerate(answers):
+                aat = f"{qat}.answers[{j}]"
+                require(isinstance(ans, dict) and type(ans.get("right")) is bool, f"{aat}: bad right flag")
+                pair(ans["text"], f"{aat}.text")
+                spoken(ans["reply"], f"{aat}.reply")
+                if ans["right"]:
+                    right_count += 1
+            require(right_count == 1, f"{qat}: expected exactly 1 right answer, got {right_count}")
+
+    # Classes
+    classes = doc["classes"]
+    require(isinstance(classes, dict) and set(classes.keys()) == set(life["classes"].keys()),
+            f"activities.classes: key mismatch {sorted(classes.keys()) if isinstance(classes, dict) else classes!r}")
+    for cid, cls in classes.items():
+        cat = f"activities.classes.{cid}"
+        pair(cls["title"], f"{cat}.title")
+        spoken_list(cls["intro"], f"{cat}.intro")
+        spoken_list(cls["done"], f"{cat}.done")
+    pe_cues = classes["pe"]["cues"]
+    require(isinstance(pe_cues, dict) and set(pe_cues.keys()) == {"slip", "counter", "good", "miss"},
+            "activities.classes.pe.cues: wrong cue keys")
+    for k, line in pe_cues.items():
+        spoken(line, f"activities.classes.pe.cues.{k}")
+    check_quiz(classes["civic"]["questions"], "activities.classes.civic.questions", 6)
+    check_quiz(classes["physics"]["tasks"], "activities.classes.physics.tasks", 5)
+    check_quiz(classes["english_art"]["questions"], "activities.classes.english_art.questions", 5)
+
+    # Jobs
+    jobs = doc["jobs"]
+    require(isinstance(jobs, dict) and set(jobs.keys()) == set(life["jobs"].keys()),
+            f"activities.jobs: key mismatch {sorted(jobs.keys()) if isinstance(jobs, dict) else jobs!r}")
+    for jid, job in jobs.items():
+        jat = f"activities.jobs.{jid}"
+        pair(job["title"], f"{jat}.title")
+        spoken_list(job["intro"], f"{jat}.intro")
+        spoken_list(job["done"], f"{jat}.done")
+    barista = jobs["barista"]
+    orders = rows(barista["orders"], "activities.jobs.barista.orders")
+    require(len(orders) == 12, f"barista.orders: expected 12, got {len(orders)}")
+    seen_cafe = set()
+    for i, order in enumerate(orders):
+        oat = f"activities.jobs.barista.orders[{i}]"
+        spoken(order, oat)
+        require(order.get("item") in cafe_items, f"{oat}: unknown cafe item {order.get('item')!r}")
+        seen_cafe.add(order["item"])
+    require(seen_cafe == cafe_items, f"barista.orders: missing cafe items {sorted(cafe_items - seen_cafe)}")
+    spoken_list(barista["right"], "activities.jobs.barista.right", exact=4)
+    spoken_list(barista["wrong"], "activities.jobs.barista.wrong", exact=4)
+
+    courier = jobs["courier"]
+    parcels = rows(courier["parcels"], "activities.jobs.courier.parcels")
+    require(len(parcels) == 8, f"courier.parcels: expected 8, got {len(parcels)}")
+    for i, parcel in enumerate(parcels):
+        pat = f"activities.jobs.courier.parcels[{i}]"
+        require(isinstance(parcel, dict) and parcel.get("to") in anchors,
+                f"{pat}: unknown anchor {parcel.get('to') if isinstance(parcel, dict) else parcel!r}")
+        spoken(parcel["text"], f"{pat}.text")
+        spoken(parcel["thanks"], f"{pat}.thanks")
+    spoken_list(courier["late"], "activities.jobs.courier.late")
+
+    for jid in ("beach_attendant", "garage_helper"):
+        tasks = rows(jobs[jid]["tasks"], f"activities.jobs.{jid}.tasks")
+        require(len(tasks) == 5, f"{jid}.tasks: expected 5, got {len(tasks)}")
+        for i, task in enumerate(tasks):
+            require(isinstance(task, dict), f"activities.jobs.{jid}.tasks[{i}]: expected object")
+            pair(task["text"], f"activities.jobs.{jid}.tasks[{i}].text")
+
+    # Dates
+    dates = doc["dates"]
+    require(isinstance(dates, dict) and set(dates.keys()) == set(regards.keys()),
+            f"activities.dates: key mismatch {sorted(dates.keys()) if isinstance(dates, dict) else dates!r}")
+    for girl, entry in dates.items():
+        dat = f"activities.dates.{girl}"
+        spoken_list(entry["ask"], f"{dat}.ask")
+        spoken_list(entry["busy"], f"{dat}.busy", exact=2)
+        gift = entry["gift"]
+        require(isinstance(gift, dict) and set(gift.keys()) == {"liked", "fine"}, f"{dat}.gift: wrong keys")
+        spoken_list(gift["liked"], f"{dat}.gift.liked", exact=2)
+        spoken_list(gift["fine"], f"{dat}.gift.fine", exact=2)
+        spoken_list(entry["bye"], f"{dat}.bye", exact=2)
+        spots = entry["spots"]
+        expected_spots = set(regards[girl]["date_spots"])
+        require(isinstance(spots, dict) and set(spots.keys()) == expected_spots,
+                f"{dat}.spots: expected {sorted(expected_spots)}, got {sorted(spots.keys()) if isinstance(spots, dict) else spots!r}")
+        for sid, beat in spots.items():
+            sat = f"{dat}.spots.{sid}"
+            require(sid in anchors, f"{sat}: unknown anchor")
+            seq = rows(beat, sat)
+            require(len(seq) >= 5, f"{sat}: expected 4..6 lines plus choice")
+            spoken_list(seq[:-1], sat, min_len=4, max_len=6)
+            tail = seq[-1]
+            require(isinstance(tail, dict) and set(tail.keys()) == {"choice"},
+                    f"{sat}[-1]: expected choice object")
+            choices = rows(tail["choice"], f"{sat}.choice")
+            require(len(choices) == 3, f"{sat}.choice: expected 3 options, got {len(choices)}")
+            good_count = 0
+            for j, opt in enumerate(choices):
+                cat = f"{sat}.choice[{j}]"
+                require(isinstance(opt, dict) and type(opt.get("good")) is bool, f"{cat}: bad good flag")
+                pair(opt["text"], f"{cat}.text")
+                spoken(opt["reply"], f"{cat}.reply")
+                if opt["good"]:
+                    good_count += 1
+            require(good_count == 1, f"{sat}.choice: expected 1 good option, got {good_count}")
+
+    # Missions (m1..m16)
+    missions = doc["missions"]
+    expected_m = {f"m{i}" for i in range(1, 17)}
+    require(isinstance(missions, dict) and set(missions.keys()) == expected_m,
+            f"activities.missions: expected m1..m16, got {sorted(missions.keys()) if isinstance(missions, dict) else missions!r}")
+    m = missions
+    spoken_list(m["m1"]["snitch"]["run"], "m1.snitch.run", exact=2)
+    spoken_list(m["m1"]["snitch"]["cornered"], "m1.snitch.cornered", exact=2)
+    require(set(m["m1"]["drill"].keys()) == {"jab", "cross", "hook", "well_done"}, "m1.drill: wrong keys")
+    for k, line in m["m1"]["drill"].items():
+        spoken(line, f"m1.drill.{k}")
+    spoken_list(m["m2"]["patio"]["arrive"], "m2.patio.arrive", exact=3)
+    spoken_list(m["m2"]["patio"]["after"], "m2.patio.after", exact=1)
+    spoken_list(m["m2"]["escape"], "m2.escape", exact=2)
+    spoken_list(m["m3"]["bench"], "m3.bench", exact=2)
+    spoken_list(m["m3"]["ringers"]["before"], "m3.ringers.before", exact=3)
+    spoken_list(m["m3"]["ringers"]["after"], "m3.ringers.after", exact=1)
+    spoken_list(m["m4"]["duc_fight"], "m4.duc_fight", exact=3)
+    spoken_list(m["m5"]["banner"], "m5.banner", exact=4)
+    spoken_list(m["m6"]["crew"]["panic"], "m6.crew.panic", exact=4)
+    spoken_list(m["m6"]["crew"]["car"], "m6.crew.car", exact=3)
+    spoken_list(m["m7"]["bay"]["loading"], "m7.bay.loading", exact=3)
+    spoken_list(m["m7"]["bay"]["arrival"], "m7.bay.arrival", exact=2)
+    spoken_list(m["m8"]["start"]["line"], "m8.start.line", exact=2)
+    spoken_list(m["m8"]["start"]["race"], "m8.start.race", exact=3)
+    spoken_list(m["m8"]["start"]["win"], "m8.start.win", exact=1)
+    spoken_list(m["m8"]["start"]["loss"], "m8.start.loss", exact=1)
+    spoken_list(m["m8"]["brawl"], "m8.brawl", exact=2)
+    spoken_list(m["m9"]["bros"]["before"], "m9.bros.before", exact=3)
+    spoken_list(m["m9"]["bros"]["after"], "m9.bros.after", exact=1)
+    spoken_list(m["m10"]["vest"], "m10.vest", exact=1)
+    spoken_list(m["m10"]["lobby"], "m10.lobby", exact=4)
+    spoken_list(m["m10"]["reel"], "m10.reel", exact=3)
+    spoken_list(m["m11"]["chase"]["long"], "m11.chase.long", exact=3)
+    spoken_list(m["m11"]["chase"]["chu_hung"], "m11.chase.chu_hung", exact=2)
+    spoken_list(m["m11"]["chase"]["nam"], "m11.chase.nam", exact=3)
+    spoken_list(m["m12"]["long_fight"], "m12.long_fight", exact=3)
+    spoken_list(m["m12"]["trunk"], "m12.trunk", exact=2)
+    spoken_list(m["m13"]["prefects"]["before"], "m13.prefects.before", exact=3)
+    spoken_list(m["m13"]["prefects"]["after"], "m13.prefects.after", exact=1)
+    spoken_list(m["m14"]["tea"]["ask"], "m14.tea.ask", exact=4)
+    spoken_list(m["m14"]["tea"]["back"], "m14.tea.back", exact=3)
+    spoken_list(m["m14"]["decoy"]["plan"], "m14.decoy.plan", exact=4)
+    spoken_list(m["m14"]["decoy"]["go"], "m14.decoy.go", exact=3)
+    spoken_list(m["m15"]["drive"], "m15.drive", exact=4)
+    spoken_list(m["m15"]["gate"]["bouncers"], "m15.gate.bouncers", exact=2)
+    spoken_list(m["m15"]["gate"]["player"], "m15.gate.player", exact=1)
+    allies = m["m16"]["sand"]["allies"]
+    require(isinstance(allies, dict) and set(allies.keys()) == {"nam", "tu", "chi", "chu_tam"},
+            "m16.sand.allies: expected nam, tu, chi, chu_tam")
+    for who, line in allies.items():
+        spoken(line, f"m16.sand.allies.{who}")
+        require(line["who"] == who, f"m16.sand.allies.{who}: speaker mismatch")
+    spoken_list(m["m16"]["sand"]["clique"], "m16.sand.clique", exact=2)
+    spoken_list(m["m16"]["duel"], "m16.duel", exact=3)
+    print(f"OK: activities ({len(classes)} classes, {len(jobs)} jobs, {len(dates)} dates, {len(missions)} missions)")
 
 
 def main(staged):
@@ -439,7 +647,8 @@ def main(staged):
     rewards = check_missions(doc, artifacts, moves)
     regards = indexed(read("regards"), "regards")
     check_regards(regards, rewards)
-    anchors, cast = check_runtime(doc, regards, artifacts, en)
+    anchors, cast, life = check_runtime(doc, regards, artifacts, en)
+    check_activities(read("activities"), cast, anchors, life, regards, en)
     n_cutscenes, n_shots = check_cutscenes(read("cutscenes"), scenes, anchors, cast)
     print(f"OK: {len(en)} EN/VI UI keys, 17 missions, 4 acts, {n_cutscenes} cutscenes ({n_shots} shots), "
           f"{len(artifacts)} artifacts, {len(moves)} moves, 4 regards, dialogues and barks")

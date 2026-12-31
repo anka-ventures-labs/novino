@@ -109,3 +109,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `game/place/scenes.gd`, `game/place/things.gd`, `game/data/novino/staging.json` and `stages.json`: Neon's 28 shots with props, gestures and camera, placed in the
   town. `docs/CUTSCENES.md` explains the three layers. `tests/find_stages.gd` found a stage and a fight ground for all 39 anchors. Nothing here has been drawn yet.
 - Merged Neon's 183 new interface keys and `story/activities.json` (classes, jobs, dates and mission lines).
+- Added 183 bilingual EN/VI UI keys (`story/loc/ui_{en,vi}.json`) and `story/activities.json` (classes, jobs, dates, M1–M16 encounter lines), wired `"activities"` into `tools/stage_story.py`, and extended `tests/check_story.py` (all checks green, unstaged & `--staged`).
