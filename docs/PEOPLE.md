@@ -102,6 +102,11 @@ python3 tools/people/hair.py $work $art linh            # always after the head 
 ```
 
 Two short ways save time. `faces.py $work $art bare linh` makes only the shapes and leaves the pictures alone. `hair.py $work $art bald linh` packs only the head, with its lashes and brows.
+A folder with `fbx`, `tex` and `tree.json` of `fetch.py` is enough to begin with: `faces.py ... bare` puts into it what `hair.py` needs.
+
+Two rules keep the outline of hair clean. A strip that lies on the head all along is laid with `close=True`, and the shader then never shows its inside: beyond the horizon of the head the insides
+of strips were what made the outline of tied-back hair blocky. And a strip must not be as wide as it is long, or it looks like a scale. Any change in how many strips a style begins with moves all
+later ones, because they share one row of chance, so look at everybody who wears it.
 
 To change somebody, edit their line in `PEOPLE` (`faces.py`) or their style in `MEN` and `WOMEN` (`hair.py`), run the last two commands for them, and look at the result:
 
@@ -126,7 +131,7 @@ takes longer than the same frame without people. The first column is from the ca
 | Crowd, twenty people at 15 m | 2.0 ms | 0.10 ms | 0.19 ms |
 | Crowd, twenty people at 40 m | 0.9 ms | 0.05 ms | 0.07 ms |
 
-All twenty at once hold 466 MB on the graphics card: 358 for pictures, 90 for shapes, the rest for smaller things. It was 542 MB until the gloss of each relief became a small picture of its
+All twenty at once hold 472 MB on the graphics card: 358 for pictures, 96 for shapes, the rest for smaller things. It was 542 MB until the gloss of each relief became a small picture of its
 own: a graphics card has no format for three values and kept a fourth byte for nothing (`_small` in `stock.gd`). The gloss at half its size differs by 1 in 100, the relief itself by nothing.
 The shapes of the face are about 34 MB of it by calculation. A scene with five people uses roughly a quarter.
 
@@ -144,8 +149,8 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 
 - A talking mouth does not follow the words.
 - Cloth does not move by itself. Its folds are part of its shape and picture.
-- From less than about half a metre, the strips that hair is made of can be told apart. Hair that is tied back (`linh`, `co_lan`) has a blocky outline, and the hair edge of `chu_tam` and
-  `chu_hung` is speckled.
+- From less than about half a metre, the strips that hair is made of can be told apart. The side of `khanh` shows pale flecks where wide short strips catch the sun, and a few strands of
+  `co_lan` and `trang` lie across the top of the ear.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
 - The girls' tie lies over the collar like a ribbon.
 - All twenty people pass `test_actor.gd` with their feet, on stairs and slopes too. What is still not perfect at other speeds than those of the test is written down in `docs/MOTION.md`.

@@ -277,3 +277,12 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - The twenty hold 466 MB instead of 542 (`tests/time_people.gd`), because the gloss of the 34 relief pictures is kept apart at half its size. A first try took the wrong byte of three and made all skin
   shine; the engine keeps the middle one of three when it shrinks to the nearest. Checked against the file at 500 points: no difference beyond rounding.
 - A neutral face looks the same as before. Looked at: all nine moods of `chi`, `nam` and `chu_hung` at 1.5 m.
+
+### Hair without corners and specks (2026-12-31, Opus 5.6)
+- The blocky outline of tied-back hair (`co_lan`, `trang`, `linh`) was made of strips beyond the horizon of the head that were seen from their inside. A trial that painted insides red showed it.
+  Hair that lies on the head shows only its outside now (`close` in `tools/people/hair.py`, the sign of the tangent in the file), the strips are half as wide and lie flat, and some loose hairs stand off.
+- The specks of `chu_tam` and `chu_hung` had three causes. The short hair of the sides was strips of 8.5 mm by 10 mm, which look like scales. Whether a strip was grey was decided once for the whole
+  strip, so black ones stayed in white hair. And Godot turns the normal of a surface that is seen from behind, so tufts on the far side took their light from the ground and went black.
+- Clipped hair begins thinner as well as sparser, and hairs thinner than a pixel show their share of grey instead of dashes.
+- Tried and dropped: fading strips that are seen from their edge (the outline broke up), and narrow strips for sides of middle length (it moved the locks over the brow of `khanh` and `haiau_rider`).
+- Rebuilt: all hair but that of `my`, `chi`, `student` and `adult_resident`. The tool gave the old files bit by bit before it was changed. The twenty hold 472 MB, 70 less than this morning.
