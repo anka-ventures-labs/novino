@@ -157,3 +157,10 @@ and duplicate completion. Both pursuit implementations pass the same
 offence, cooldown, outfit, save and capture checks. These are headless
 adapter tests. Real sight rays, driving, guard steering and cinematic
 playback remain host integration work.
+
+## BQL on foot
+
+The host adds a Guards node and calls setup(self), then tick(dt) even at zero heat.
+Use sees(at) for an offence. The tick reports confirmed sight after 0.28 s
+and a gap in metres. Sandbox still owns outfit identification, the continuous
+grab clock, fines and detention. Patrols use the town's actual floor and walls.
