@@ -307,7 +307,7 @@ twice the lines draws the finer levels twice as far away.
 
 ### Not good enough yet
 
-- In the shade straight dark hair loses its single hairs and looks nearly black. The studio's lamps show more of them there.
+- In the shade straight dark hair still shows fewer single hairs than under the studio's lamps.
 - The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
 - The greying bob of p054, a resident of the crowd, shows broader stripes of grey than in the studio, for one strip there stands for five hairs.
 - The menu's small drawing of `crop` shows a short cut, and Phong's own hair is longer.
@@ -354,6 +354,9 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 - From less than about half a metre, the strips that hair is made of can be told apart. The side of `khanh` shows pale flecks where wide short strips catch the sun, and a few strands of
   `co_lan` and `trang` lie across the top of the ear.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
+- In the middle of a running stride the skirt lies close to the back of the thighs.
+- When the head bows far forward, long hair that lies on the back makes a sharp bend at the nape, because its ends stay with the chest.
+- When a guard sits on the ground, a corner of the trousers hangs below the seat.
 - The boys' polo follows the hips. In a high kick its hem goes up with the thigh and does not fold.
 - All twenty people pass `test_actor.gd` with their feet, on stairs and slopes too. What is still not perfect at other speeds than those of the test is written down in `docs/MOTION.md`.
 - Pictures are kept uncompressed on the graphics card, because an exported Godot cannot compress them.

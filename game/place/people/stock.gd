@@ -180,6 +180,7 @@ static func _read(name: String) -> Array:
 		var rest := PackedFloat32Array()
 		var row: Array = HANGS.get(name, [])
 		if row.size() > 2: _drawn_in(arrays, row[2])
+		_slim_shoes(arrays)
 		var hangs := _hang_of(name, fact, arrays)
 		for i in hangs.size():
 			var p: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
@@ -219,6 +220,30 @@ static func _drawn_in(arrays: Array, much: float) -> void:
 		at[i] = Vector3(flat.x, at[i].y, flat.y + 0.012)
 	arrays[Mesh.ARRAY_VERTEX] = at
 	arrays[Mesh.ARRAY_COLOR] = slots
+
+
+# Under long trousers the shafts of the shoes are narrow, or they come through the cloth when somebody bends their feet.
+static func _slim_shoes(arrays: Array) -> void:
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var slots: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var middle := [Vector3.ZERO, Vector3.ZERO]
+	var count := [0, 0]
+	var shafts := []
+	var lowest := INF
+	for i in at.size():
+		var slot := roundi(slots[i].b * 10.0)
+		if slot == 1: lowest = minf(lowest, at[i].y)
+		if slot in [2, 8] and at[i].y > 0.075:
+			shafts.append(i)
+			middle[int(at[i].x > 0.0)] += at[i]
+			count[int(at[i].x > 0.0)] += 1
+	if lowest > 0.07: return
+	for i in shafts:
+		var side := int(at[i].x > 0.0)
+		var off: Vector3 = at[i] - middle[side] / count[side]
+		off.y = 0.0
+		at[i] -= off * 0.4 * smoothstep(0.075, 0.105, at[i].y)
+	arrays[Mesh.ARRAY_VERTEX] = at
 
 
 # How every point of a garment hangs, for cloth.gdshader: up to one is a hem (0.4 for FREE metres), from one on a skirt (below nought
