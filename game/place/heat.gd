@@ -162,26 +162,26 @@ func bust(pos: Vector2, story_adapter) -> Dictionary:
 		"drop_anchor": "vinschool_gate" if school else "sapphire_s1_plaza"}
 
 
-## G-H1: Pursuit at 977a03b8 has no state API. Keep its scalar fields and
-## description timers together here until the upstream save API lands.
+## Native Pursuit and the older standalone search use the same save shape.
 func snapshot() -> Dictionary:
-	return {
+	var data: Dictionary = search.state() if search.has_method("state") else {
 		"peak": search._peak, "duration": search._duration, "left": search._left,
-		"described": search._described.duplicate(), "outfit": search._outfit,
-		"wanted": search._wanted, "recognised": recognised,
-		"wrecks": _wrecks.duplicate(), "guards_down": _guards_down,
+		"described": search._described.duplicate(), "outfit": search._outfit, "wanted": search._wanted,
 	}
+	return data.merged({"recognised": recognised, "wrecks": _wrecks.duplicate(), "guards_down": _guards_down})
 
 
 func restore(data: Dictionary) -> void:
-	if data.is_empty():
-		return
-	search._peak = int(data.peak)
-	search._duration = data.duration
-	search._left = data.left
-	search._described = data.described.duplicate()
-	search._outfit = data.outfit
-	search._wanted = data.wanted
+	if data.is_empty(): return
+	if search.has_method("restore"):
+		search.restore(data)
+	else:
+		search._peak = int(data.peak)
+		search._duration = data.duration
+		search._left = data.left
+		search._described = data.described.duplicate()
+		search._outfit = data.outfit
+		search._wanted = data.wanted
 	recognised = data.recognised
 	_wrecks = data.wrecks.duplicate()
 	_guards_down = int(data.guards_down)

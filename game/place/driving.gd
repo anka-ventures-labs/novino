@@ -10,7 +10,15 @@ const LAMPS := ["Lights by themselves", "Lights on", "Lights off"]
 
 var main
 var data: Dictionary
-var ride := Ride.new()
+# Dynamic dispatch keeps the P2-only methods out of P0's static checks.
+var ride = Ride.new()
+var wrecks
+var hulls
+var rider
+var passenger
+const EVO := "res://assets/bikes/vinfast_evo200"
+const PLAYER := "res://assets/people/players/pm"
+const Blow := preload("res://addons/anka_world/blow.gd")
 var dash := Dash.new()
 var destination := 0
 var lamps := 0
@@ -32,24 +40,35 @@ func setup(place) -> void:
 	if data.has("driver") and FileAccess.file_exists(data.driver.folder + "/person.glb.bin"):
 		with.driver = data.driver.folder
 		with.driver_wheel = main.vector(data.driver.wheel)
-	ride.setup(main.town, {"own": folder, "with": with, "drive": data.drive, "traffic": main.traffic, "models": [], "mirror": main.parts.finish.finish.mirror if main.parts.has("finish") else null})
+	var setup_options := {"own": folder, "with": with, "drive": data.drive, "traffic": main.traffic, "models": [], "mirror": main.parts.finish.finish.mirror if main.parts.has("finish") else null}
+	if main.sandbox and ride.has_method("take"):
+		if main.parts.has("life"): setup_options.fleet = main.parts.life.fleet
+		if FileAccess.file_exists(EVO + "/body.glb.bin"):
+			setup_options.own = EVO
+			setup_options.drive = {}
+			with.erase("plate")
+			with.erase("front")
+	ride.setup(main.town, setup_options)
 	ride.hands = data.hands
 	ride.driver.queued = data.patience
 	ride.stuck.connect(func(): main.hud.curtain.across(ride.rescue))
 	ride.arrived.connect(func(): main.hud.say("Arrived · " + data.destinations[destination].name))
-	dash.setup(ride)
-	# Street lamps reach into the cabin.
-	if main.parts.has("furniture"): main.parts.furniture.lamps.reach(ride.car.cabin.materials)
+	_dashboard()
+	if main.sandbox and ride.has_method("take"): _join()
 	main.ride = ride
 	start()
 
 
 ## At the wheel, in the lane that the data name.
 func start() -> void:
-	put(Vector3(data.start.at[0], 0, data.start.at[1]), Vector3(data.start.heading[0], 0, data.start.heading[1]))
+	if wrecks:
+		var at: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/anchors.json")).sapphire_s1.at
+		put(Vector3(at[0], 0, at[1]), Vector3.LEFT)
+	else: put(Vector3(data.start.at[0], 0, data.start.at[1]), Vector3(data.start.heading[0], 0, data.start.heading[1]))
 	ride.enter()
 	shut()
 	sit(data.start.view)
+	if wrecks: _pose_riders(0.0)
 
 
 ## Whoever begins in the seat, or comes back to it with a saved game, has been sitting there: no door swings shut behind them.
@@ -77,14 +96,15 @@ func sit(where: String) -> void:
 ## True if that key is the car's.
 func act(id: String) -> bool:
 	match id:
-		"enter":
+		"ride", "enter":
+			if wrecks and borrow(main.walker.body): return true
 			if ride.near(main.walker.body):
 				ride.enter(main.camera)
 				face(0.0)
 			else: main.hud.say("Too far from the car · R goes there")
 		"leave":
 			_seen = main.camera.global_transform
-			var at := ride.leave()
+			var at: Vector3 = ride.leave()
 			if at == Vector3.INF:
 				main.hud.say("Stop first" if absf(ride.driver.speed()) > 0.6 else "No room to get out")
 				return true
@@ -95,7 +115,9 @@ func act(id: String) -> bool:
 			if beside.is_finite():
 				main.walker.place(beside)
 				face(ride.car.rotation.y)
-		"view": sit(SEATS[(SEATS.find(seat()) + 1) % SEATS.size()])
+		"view":
+			if wrecks: ride.next_view()
+			else: sit(SEATS[(SEATS.find(seat()) + 1) % SEATS.size()])
 		"where":
 			destination = (destination + 1) % data.destinations.size()
 			if ride.driver.driving_itself(): go(destination)
@@ -143,7 +165,7 @@ func go(id: int) -> void:
 
 
 func left_to_go() -> float:
-	var from := ride.driver.pose.origin
+	var from: Vector3 = ride.driver.pose.origin
 	return Vector2(point(destination).x - from.x, point(destination).z - from.z).length()
 
 
@@ -183,10 +205,17 @@ func street(dt: float) -> String:
 
 ## For a saved game, and back.
 func trip() -> Dictionary:
-	return {"to": data.destinations[destination].id, "itself": ride.driver.driving_itself(), "lamps": lamps}
+	var saved := {"to": data.destinations[destination].id, "itself": ride.driver.driving_itself(), "lamps": lamps}
+	if wrecks: saved.damage = wrecks.state()
+	return saved
 
 
 func resume(from: Dictionary) -> void:
+	# main.restore has already selected the saved model and parked returns.
+	if wrecks:
+		_dashboard()
+		wrecks.restore(from.get("damage", {}), ride.folder)
+		_safe_car()
 	for i in data.destinations.size():
 		if data.destinations[i].id == from.get("to"): destination = i
 	lamps = clampi(from.get("lamps", 0), 0, LAMPS.size() - 1)
@@ -218,3 +247,138 @@ func view(row: Dictionary) -> void:
 		ride._since = 1.0
 		look(0.0)
 	step(1.0, main.camera.position)
+
+
+# Car.open replaces its screen, including the old dashboard.
+func _dashboard() -> void:
+	if not is_instance_valid(dash) or dash.get_parent():
+		if is_instance_valid(dash): dash.queue_free()
+		dash = Dash.new()
+	dash.setup(ride)
+	if main.parts.has("furniture") and ride.car.cabin:
+		main.parts.furniture.lamps.reach(ride.car.cabin.materials)
+
+
+func _join() -> void:
+	var solid = load("res://addons/anka_world/streets/solid.gd").new()
+	add_child(solid)
+	solid.take(main.town)
+	wrecks = load("res://addons/anka_world/streets/wrecks.gd").new()
+	add_child(wrecks)
+	wrecks.living = true
+	wrecks.blunt_stall_joules = 450
+	wrecks.join(ride)
+	hulls = load("res://addons/anka_world/streets/hulls.gd").new()
+	add_child(hulls)
+	hulls.reach = 32.0
+	wrecks.feel(hulls)
+	_safe_car()
+	ride.fell.connect(main.sandbox.fell)
+	if FileAccess.file_exists(PLAYER + "/player.json"):
+		rider = _person()
+		passenger = _person()
+
+
+func _person():
+	var person = load("res://addons/anka_world/people/player.gd").new()
+	add_child(person)
+	if person.open(PLAYER):
+		person.hide()
+		return person
+	person.free()
+	return null
+
+
+func _safe_car() -> void:
+	wrecks.of("own", ride.folder).mortal = false
+
+
+func after_motion(dt: float) -> void:
+	if not wrecks: return
+	wrecks.sync(ride)
+	var eye: Vector3 = ride.car.position if ride.seated else main.walker.body
+	var rows: Array = ride.hull_rows()
+	rows.append_array(hulls.driving(ride.traffic, ride.models))
+	for row in ride.fleet.standing:
+		if row.get("returned", false) or row.at.origin.distance_to(eye) > hulls.reach: continue
+		var path: String = ride.models[row.model].folder
+		rows.append({"id": row.id, "folder": path, "at": hulls.axles_of(path, row.at)})
+	hulls.sync(rows, eye)
+	_pose_riders(dt)
+
+
+func _pose_riders(dt: float) -> void:
+	for person in [rider, passenger]:
+		if not person: continue
+		person.visible = ride.seated and ride.bike and (person == rider or with_nam())
+		if person.visible:
+			person.step(dt, {"how": "astride", "at": ride.car.global_transform, "car": ride.car, "pillion": person == passenger})
+
+
+func with_nam() -> bool:
+	if not ride.seated or ride.folder != EVO or not ride.car.sheet.has("pillion") or not passenger: return false
+	var story = main.sandbox.story
+	return story.presentation().get("id") == "open_eighteen" or story.current_step().get("id") == "ride_school"
+
+
+# Measure to the body, so the far side of the bonnet is also reachable.
+func donors(at: Vector3) -> Array:
+	var near := []
+	if not wrecks or ride.seated: return near
+	for v in ride.traffic.vehicles + ride.fleet.standing:
+		if v.get("away", false) or v.has("gone") or absf(v.get("v", 0.0)) > 0.6: continue
+		var model: int = v.get("kind", v).get("model", -1)
+		if model < 0 or model >= ride.models.size(): continue
+		var spec: Dictionary = ride.models[model]
+		if spec.get("as") == "bus" or not spec.folder.get_file().begins_with("vinfast_"): continue
+		var pose: Transform3D = ride.traffic.pose(v) if v.has("kind") else v.at
+		if pose.origin.distance_squared_to(at) > 25.0: continue
+		var size: Array = Ride.Car.sheet_of(spec.folder).size
+		var p: Vector3 = (pose.affine_inverse() * at).abs()
+		var gap := Vector2(maxf(0, p.x - size[1] * 0.5), maxf(0, p.z - size[0] * 0.5)).length()
+		if p.y < 2.5 and gap < ride.arm and main.town.footing.hit(at, pose.origin, 0.01) < 0:
+			near.append({"v": v, "gap": gap, "folder": spec.folder})
+	near.sort_custom(func(a, b): return a.gap < b.gap)
+	return near
+
+
+func borrow(at: Vector3) -> bool:
+	if not ride.has_method("take") or ride.seated: return false
+	for row in donors(at):
+		if ride.near(at) and ride.away(at) <= row.gap: break
+		var donor: Dictionary = row.v
+		var occupied := donor.has("kind")
+		if not ride.take(donor, {}): continue
+		_dashboard()
+		_safe_car()
+		ride.enter(main.camera)
+		face(0.0)
+		if not donor.get("returned", false):
+			main.sandbox.offence("jack_scooter" if ride.bike else "jack_car", at, occupied)
+		return true
+	return false
+
+
+## An on-foot blow at the nearest reachable car. A stall can only count once.
+func strike(at: Vector3) -> bool:
+	if not wrecks or ride.seated: return false
+	var id = "own"
+	var folder: String = ride.folder
+	var nearest: float = ride.away(at) if ride.near(at) else INF
+	for row in donors(at):
+		if row.gap >= nearest: break
+		if not row.folder.contains("/cars/"): continue
+		id = row.v.id
+		folder = row.folder
+		nearest = row.gap
+		break
+	if not is_finite(nearest) or not folder.contains("/cars/") or not hulls.bodies.has(id): return false
+	var car = wrecks.of(id, folder)
+	car.mortal = false
+	if car.stalled: return false
+	var pose: Transform3D = hulls.bodies[id].global_transform
+	var way := (pose.origin - at).slide(Vector3.UP).normalized()
+	wrecks.place(id, pose)
+	wrecks.hit(id, folder, Blow.of(at + Vector3.UP * 0.6 + way * nearest, way, 150, 12))
+	main.sandbox.offence("wreck_car" if car.stalled else "smash_car", at, id is int)
+	return true

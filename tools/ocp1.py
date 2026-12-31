@@ -17,6 +17,7 @@ REPO = "https://github.com/minhnkn22/wanderlust"
 REF = "origin/feat/ocean-park"
 PREFIX = "hanoi/"
 SEEDS = {".gitignore", "engine.py", "try.json", "tools/try.sh", "tools/all.sh",
+         "game/place/driving.gd", "game/place/life.gd",
          "game/main.gd", "game/main.tscn", "game/project.godot", "game/export_presets.cfg"}
 RESERVED = {"tools/disk.sh", "tools/godot.sh", "tools/ocp1.py", "tools/stage_story.py",
             "tests/check_story.py"}

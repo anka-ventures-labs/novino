@@ -286,7 +286,9 @@ func _park(eye: Vector3) -> void:
 	var blocks: Dictionary = main.town.footing.blocks
 	for key in blocks.keys():
 		if key is String and key.begins_with("parked "): blocks.erase(key)
-	fleet.standing.clear()
+	# A borrowed vehicle stays claimed and Ride owns its parked returns.
+	if main.sandbox: fleet.standing = fleet.standing.filter(func(row): return row.get("returned", false))
+	else: fleet.standing.clear()
 	# Buses that stand in their depot, by tools/furniture.py.
 	for i in _depot.size():
 		var at: Transform3D = _depot[i]
@@ -299,6 +301,7 @@ func _park(eye: Vector3) -> void:
 		var at := Transform3D(Basis(Vector3.UP, _stands[i][3]), Vector3(_stands[i][0], _stands[i][1], _stands[i][2]))
 		if at.origin.distance_to(eye) > STANDS: continue
 		var id := "parked scooter %d" % i
+		if main.sandbox and fleet.claimed.has(id): continue
 		fleet.standing.append({"id": id, "model": _scooters[i * 7 % _scooters.size()].model, "at": at, "awake": false, "lean": 0.14, "empty": true})
 		if at.origin.distance_to(eye) < 60.0: blocks[id] = {"at": at.origin + Vector3.UP * 0.6, "size": Vector3(0.7, 1.2, 1.85), "rotation": at.basis.get_euler().y}
 	for i in _lot.size():
@@ -306,12 +309,14 @@ func _park(eye: Vector3) -> void:
 		var off: float = car.at.origin.distance_to(eye)
 		if off > 260.0: continue
 		var id := "parked lot %d" % i
+		if main.sandbox and fleet.claimed.has(id): continue
 		var stands := {"id": id, "model": car.kind.model, "at": car.at, "awake": false}
 		if car.has("paint"): stands.paint = car.paint
 		fleet.standing.append(stands)
 		if off < 95.0: blocks[id] = {"at": car.at.origin + Vector3.UP * 0.8, "size": Vector3(car.kind.width, 1.6, car.kind.length), "rotation": car.at.basis.get_euler().y}
 	for car in parked.cars:
 		var row := {"id": "parked " + car.id, "model": car.kind.model, "at": car.at, "awake": false}
+		if main.sandbox and fleet.claimed.has(row.id): continue
 		# On its side stand, and nobody on it.
 		if car.kind.as == "motorcycle": row.merge({"lean": 0.14, "empty": true})
 		fleet.standing.append(row)
