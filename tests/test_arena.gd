@@ -425,7 +425,9 @@ func court() -> void:
 	arena.hud.hush()
 	await tick(0.28, "finish", AHEAD)
 	var slowest := 1.0
-	for i in 60:
+	# Slow motion runs on the real clock, and frames without a window are short: count time, not frames.
+	var since := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - since < 4000 and not (slowest < 0.1 and Engine.time_scale == 1.0):
 		slowest = minf(slowest, Engine.time_scale)
 		await process_frame
 	check(slowest < 0.1 and Engine.time_scale == 1.0, "time stops and goes on: %.2f, %.2f" % [slowest, Engine.time_scale])

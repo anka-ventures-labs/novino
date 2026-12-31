@@ -138,3 +138,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - M11: Long and the player obeyed the same corner speeds, so a player who lost ground could never win it back. Long now lifts off while the player is 22 to 110 m behind (`wheels.gd _chase`). Nam's last line waits for room instead of being dropped.
 - Checked on the MacBook: `test_pier`, `test_story_runtime`, `test_wheels --only chase` and `--only race`, and the robot through M11 (every line spoken) all pass. The endings and the opening gate scene were drawn and looked at.
 - Open: gestures still wait for the motion lane; everybody still looks like one mannequin until the people lane is merged.
+- `tests/look_street.gd` draws a street fight that a simple robot plays with the player's keys. The first pictures on the Sapphire court show readable fights. The arena test now waits for slow motion on the real clock, because frames without a window are too short to count.
