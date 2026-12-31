@@ -4,9 +4,10 @@ extends "res://tests/look_place.gd"
 # NAME.0.png to NAME.2.png follow each other in motion. NAME.rest.png is the last of them again, after the eye and the town have stood still for 24 pictures.
 # Whatever is in the last one of the row and not in the one at rest is a ghost or a smear.
 
-# From a view of place_views.json: how far to turn first, degrees to the left, metres a second straight on, and degrees a second to the left.
+# From a view of place_views.json or near_views.json: how far to turn first, degrees to the left, metres a second straight on, and degrees a second to the left.
 const MOVES := {"ride": {"view": "vinschool-gate", "first": 34.0, "go": 12.0, "turn": 0.0}, "turn": {"view": "sapphire-court", "first": 25.0, "go": 0.0, "turn": -120.0},
-	"night": {"view": "village-alley", "first": 20.0, "go": 3.0, "turn": -90.0}, "plaza": {"view": "s1-plaza", "first": 20.0, "go": 4.0, "turn": -60.0}}
+	"night": {"view": "village-alley", "first": 20.0, "go": 3.0, "turn": -90.0}, "plaza": {"view": "s1-plaza", "first": 20.0, "go": 4.0, "turn": -60.0},
+	"leaves": {"view": "leaf-lane-back", "first": 8.0, "go": 1.5, "turn": -20.0}, "lawn": {"view": "lawn-day", "first": 0.0, "go": 4.0, "turn": 0.0}, "lawn_night": {"view": "court-night", "first": 0.0, "go": 4.0, "turn": 0.0}}
 const STEP := 1.0 / 30.0
 const MOVING := 14
 
@@ -14,7 +15,7 @@ const MOVING := 14
 func run() -> void:
 	var out := OS.get_environment("OUT")
 	var views := {}
-	for view in JSON.parse_string(FileAccess.get_file_as_string("res://tests/place_views.json")).views: views[view.id] = view
+	for list in ["place", "near"]: for view in JSON.parse_string(FileAccess.get_file_as_string("res://tests/%s_views.json" % list)).views: views[view.id] = view
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

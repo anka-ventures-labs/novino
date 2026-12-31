@@ -1,0 +1,8 @@
+{
+ "about": "Light under roofs and before tall windows, for place/porch.gd. `throws`: how strongly the lamps of a row of data/landmarks.json light what stands below them. That file belongs to the Hanoi project (ocp1.lock.json) and stays as it is. `rows` are made like the rows there.",
+ "throws": {"techno canopy avenue": 0.3, "techno canopy lake": 0.3, "techno canopy entry": 0.3, "mall parasol": 1.0},
+ "rows": [
+  {"id": "mall window wing", "make": "window", "from": [1165.6, 45.3], "to": [1229.8, 82.0], "out": -1.9, "low": 0.2, "high": 6.8, "light": "ffe6c4", "throws": 0.3, "source": "Its glass stands two metres behind the columns (fronts.json, mall foot). How strong: by eye beside the shops of S1"},
+  {"id": "mall window east", "make": "window", "from": [1229.8, 82.0], "to": [1242.0, 104.9], "out": -1.9, "low": 0.2, "high": 6.8, "light": "e9efe6", "throws": 0.25, "source": "As the wing. Its direction was read off a picture of the game, good to a metre or two, which is enough for so wide a light"}
+ ]
+}

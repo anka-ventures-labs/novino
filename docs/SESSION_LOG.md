@@ -786,3 +786,12 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Not checked:** `--cheap` in pictures, and timings on a quiet machine. Single steps of up to 45 ms were seen while the fourteen people are made after the start. The even start lane works on those seconds, so this is timed again when both are merged.
 - **Private packs:** `play_cast.sh` now takes `/Volumes/NovinoBuild/cast32/street` (35 performers) before `cast32` (28). The older folder stays as it was.
 - **Next:** wait for `novino-even-start-opus-r1`, then the full test with both casts, one review, one pull request, update the app.
+
+### Picture pass seven: the mall's canopy, lawns at night, near leaves, spray (2027-01-01, Claude Opus)
+- **Vincom's canopy lights what stands below it.** The paving, the trunk, the ribs, cars and people were nearly dark under bright lamps. `porch.gd` gives each such roof one large soft light, one from below for what the paving throws back, and narrow ones for pools, and gives the tall shop windows a light of the size of the glass. The canopies of the TechnoPark have theirs too. How strong each is stands in `data/novino/porches.json`.
+- **Lawns.** Grass and leaves under lamps are green and no longer mustard. Low tufts stand from 4 to 26 m, where a lawn had been a drawn surface (`tufts.gd`).
+- **Leaves at 2 to 6 m** differ in light, tone and gloss from one to the next, and cards seen along their edge are gone (`CLOSE` in `turf.gd`).
+- **Spray** hangs behind the wheels of moving cars and scooters on wet roads, by day and in lamplight, by speed and wetness (`spray.gd`).
+- **On `full`** wet roads draw streaks of car lamps as well.
+- **Tried and dropped:** the scan of the near blades for the far tufts, because it is nine tenths empty and vanished at ten metres; tufts of half a metre at any angle, because those seen from the end lay on the lawn like leaves; a stronger gloss on all near leaves, because crowns turned grey and palm fronds seen from below white.
+- **Two faults found on the way.** `data/landmarks.json` belongs to the Hanoi project and may not be changed here, which `tools/ocp1.py check` noticed; what was needed stands in a file of our own. The engine moves the dark below a near car to the car's own layer, and area lights then draw its box on the road; `porch.gd` moves it back, and PLACE_LIGHT.md says what the engine should do.

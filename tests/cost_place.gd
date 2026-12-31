@@ -5,6 +5,8 @@ extends SceneTree
 #   sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --off "sun shade,grove,fronts"  each of these left out by itself. A + between two leaves out both
 #   A name of two words is written with an underscore: every_cell
 #   ... --script                             what the parts' own work takes
+#   ... --views res://tests/near_views.json  another list of cameras
+#   ... --off "pass_seven,nothing_too"       what picture pass seven costs: its light under roofs, spray, tufts and near leaves, in turns with the picture without them
 #   ... --rounds 6 --frames 12 --middle       A switch is one of those in switches() below, or a part of the name of groups that --list prints,
 #                                             or `shade:` before such a name, which keeps the things and takes away only their shadows
 
@@ -18,6 +20,8 @@ var idle := false
 var _plain: Shader
 var _ground: Shader
 var _even := {}
+var _flat: Shader
+var _leafy := []
 
 
 func _initialize() -> void: run.call_deferred()
@@ -49,7 +53,7 @@ func run() -> void:
 	target.add_child(main.camera)
 	main.camera.current = true
 	RenderingServer.viewport_set_measure_render_time(target.get_viewport_rid(), true)
-	var views: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/place_views.json")).views
+	var views: Array = JSON.parse_string(FileAccess.get_file_as_string(said("--views", "res://tests/place_views.json"))).views
 	for id in said("--view", "s1-plaza").split(","):
 		var view: Dictionary = views.filter(func(v): return v.id == id)[0]
 		if said("--hour"): view.hour = float(said("--hour"))
@@ -180,6 +184,45 @@ func even_walls() -> Callable:
 	return func(): for one in back: one.call()
 
 
+# Near leaves as they were before picture pass seven.
+func flat_leaves() -> Callable:
+	var turf = main.parts.finish.turf
+	var now: Shader = turf._leaves[0]
+	if _flat == null:
+		var code: String = now.code
+		for pairs in [turf.NIGHT, turf.CLOSE]:
+			for i in range(pairs.size() - 1, -1, -1):
+				if not code.contains(pairs[i][1]): push_error("The leaves have changed.")
+				code = code.replace(pairs[i][1], pairs[i][0])
+		_flat = Shader.new()
+		_flat.code = code.replace("#include \"../", "#include \"res://addons/anka_world/").replace("#include \"sway", "#include \"res://addons/anka_world/planting/sway")
+		var found := {}
+		for node: GeometryInstance3D in main.find_children("*", "GeometryInstance3D", true, false):
+			var mesh: Mesh = node.mesh if node is MeshInstance3D else node.multimesh.mesh if node is MultiMeshInstance3D and node.multimesh else null
+			var worn := [node.material_override]
+			if mesh: for i in mesh.get_surface_count(): worn.append(mesh.surface_get_material(i))
+			for mat in worn: if mat is ShaderMaterial and mat.shader == now: found[mat] = true
+		_leafy = found.keys()
+		print("leaves of %d materials" % _leafy.size())
+	var backs := _leafy.map(func(mat): return put(mat, "shader", _flat))
+	return func(): for back in backs: back.call()
+
+
+func gone(node: Node3D) -> Callable: return without(node.find_children("*", "GeometryInstance3D", true, false) + ([node] if node is GeometryInstance3D else [])) if node else func(): pass
+
+
+# Lights under roofs, which come and go by the hour: their reach is what a frame pays for.
+func no_porch() -> Callable:
+	var lamps: Array = main.parts.landmarks.porch.get_children().filter(func(n): return n is Light3D and n.visible)
+	for n in lamps: n.visible = false
+	return func(): for n in lamps: n.visible = true
+
+
+func pass_seven() -> Callable:
+	var backs := [flat_leaves(), no_porch(), gone(main.parts.ground.spray), gone(main.parts.finish.tufts)]
+	return func(): for back in backs: back.call()
+
+
 func engine_ground() -> Callable:
 	if _ground == null:
 		_ground = Shader.new()
@@ -235,6 +278,11 @@ func switches() -> Dictionary:
 		"sky in water": func(): return sky_in_water(),
 		"engine shops": func(): return engine_shops(),
 		"even walls": func(): return even_walls(),
+		"pass seven": func(): return pass_seven(),
+		"near leaves": func(): return flat_leaves(),
+		"porch": func(): return no_porch(),
+		"spray": func(): return gone(main.parts.ground.spray),
+		"tufts": func(): return gone(main.parts.finish.tufts),
 		"engine ground": func(): return engine_ground(),
 		"faces": func(): return put(main.parts.faces, "on", false),
 		"lod 4": func(): return put(target, "mesh_lod_threshold", 4.0),

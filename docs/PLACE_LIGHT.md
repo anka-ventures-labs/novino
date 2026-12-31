@@ -27,6 +27,15 @@ The town is drawn a second time from under the water, at half of the lines, and 
 
 Each lamp has a soft glow in the damp air round it. It is stronger in rain. The strength is `night.halo` in `data/furniture.json`.
 
+## Light under roofs and before tall windows: `game/place/porch.gd`
+
+The lamps under Vincom's round roof and in the canopies of the TechnoPark were bright discs that lit nothing, and the shops behind the tall glass were bright rooms beside dark paving. Now each roof and each wall of glass has one large, soft light of its own size (`AreaLight3D`). Under the round roof there is a second one just above the paving, for what the paving throws back at the ribs, the underside and people's chins, and six narrow lights that make the pools. `--cheap` has only the first.
+
+- `data/novino/porches.json` says which rows of `data/landmarks.json` throw light and how strongly, and holds the two walls of glass at Vincom. `landmarks.json` itself comes from the Hanoi project and is held by `ocp1.lock.json`, so nothing of ours is written there.
+- Roofs follow the hour of the night show. Windows follow the share of shops that are open (`TRADING` in `finish.gd`), and neither gives anything by day.
+- No light has a shadow. All fade out between 75 and 105 m.
+- **Pale boxes round parked cars.** The dark that the engine draws at the foot of cars and posts (`lighting/foot.gdshader`) answers no lamp, but an area light shines on it all the same. So these lights leave out the layer of that dark. The engine puts a whole car near the eye on another layer together with its dark (`streets/fleet.gd` and `streets/lot_cars.gd`, `Surroundings.adopt(car, ...)`), and `porch.gd` puts the dark back.
+
 ## Looking at it
 
 `tests/look_place.gd` always draws from the seventeen cameras in `tests/place_views.json`.
@@ -40,6 +49,13 @@ sh tools/mac.sh draw OUT tests/look_place.gd -- --pace --middle
 The second line tries two gradings without changing a file. The third prints frame times.
 
 Without more words a picture has every line of its own and no traffic. `--played` draws it as the player's window does, with cars and people. `--still N` waits N frames before the picture while the town stands still, as it does behind a menu, and `--walk N` walks sideways for N frames, which shows what the upscaler drags behind. With `--played` it first waits until the cars near the eye are whole, which takes longer on a busy machine. `tests/startup.gd -- --settle` draws the street a second time after five seconds. A car close by is a coarse copy in the first moments after the title and whole after that.
+
+`tests/near_views.json` holds cameras for light under the canopy, lawns under lamps and leaves at 2 to 6 m. `tests/look_motion.gd -- --middle --only leaves,lawn,lawn_night` draws leaves and lawns while the eye moves. `tests/look_spray.gd` follows the fastest vehicle through rain:
+
+```sh
+sh tools/mac.sh draw OUT tests/look_place.gd -- --middle --played --views res://tests/near_views.json --only canopy-under,court-night
+sh tools/mac.sh draw OUT tests/look_spray.gd -- --middle --hour 16.5,20 --kinds car,motorcycle --from behind,beside
+```
 
 ## Light of the shops: `game/place/spill.gdshader`
 
@@ -69,8 +85,11 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 
 - **One map says where a lawn is.** The ground and the blades of grass used to ask two different ones. The engine's ground divided plots by a rule (so many metres from a kerb and a wall are paved) and by squares of two metres, while the blades stood where `data/ground/lawn.bin` has a lawn. Where the two disagreed, blades stood on white paving: on about 80,000 m² of the whole town, among them the island inside the hedge of the S1 plaza. `python3 tools/lawns.py PLAY/game` now makes `data/lawns.bin` out of `lawn.bin` and lets roads, paths, kerbs, water and houses cut into it. `turf.gd` gives that one map to both. Blades are still counted on 3,300 m² of paving, and about 22,000 m² along the edges of lawns have none. The tool also removes every lawn narrower than two metres and rounds the corners. It takes 20 seconds. Run it again after a new town build.
 - **Mown grass near and far.** Blades stand up to 9 m from the eye on `--middle`. Between 2.5 and 7 m the ground under them turns from the even, darker green that they need into a lawn of its own: two looks into the scan of the lawn at two heights make tufts that stand before each other, and clumps of 15 and 37 cm and soft worn places some metres wide follow until each is smaller than a point of the picture. Blades are lighter than the ground and lean differently in the sun. Their roots are hardly darker than their tips, for dark roots lay on the lawn like litter.
+- **Tufts out to 26 m: `game/place/tufts.gd`, `tufts.gdshader`.** Beyond the blades a lawn was a drawn surface. From 4 to 26 m low tufts now stand before each other, 4 to 7 cm high and one in each square of 22 cm. The scan of the blades near by is nine tenths empty and nothing of it is left from ten metres, so these blades are reckoned in the shader, each as softly as a pixel is wide; far off a pixel holds a share of many. Tufts turn to the eye by and large, for seen from its end a tuft looked like a leaf on the lawn. Sixteen meshes are made at the start, and nothing after that. They stand by the same map as the blades. Not on `--cheap`.
+- **Lawns and leaves under lamps.** The lamps are warm, and all grass and leaves in their light were mustard or neon yellow. `lamplit` (lawns, blades, tufts) and `NIGHT` (leaves) take red away and give blue back while the lamps are up.
 - **No yellow bands.** The built town tints its lawns by up to 3 to 1 in red. `over.ground.rows.grass.drift` in `data/finish.json` takes that down to 1.32 without a new build.
 - **Crowns with sun in them.** Leaves let through 2.6 times as much sun as in the engine, and more light of the sky reaches the inside of a crown, which was black. By night both stay as they were near lamps. Where MetalFX Temporal gathers, each point of a distant leaf has its own threshold in every frame, so a crown gets fine holes and soft tips in place of flat clumps. Shadows keep the fixed threshold.
+- **Leaves near the eye** (`CLOSE` in `turf.gd`). From 14 m on, and fully from 5 m, a crown is no longer lit as one round thing. Leaflets of palms are lit by the plane in which each lies. All other leaves lean more than twice as strongly by their picture of slopes, and take a lighter or darker tone from it. They are glossier, but only where their upper side looks at the eye: a leaf seen from below was as white as the sky otherwise. A card seen along its edge looked like a ribbon and now goes.
 - **The map is read only where a plot is divided into lawn and paving.** Read for every point of the ground, it cost up to 0.8 ms at S1.
 - **Dots.** Two models of a plant share their pixels by a fixed pattern while one takes the other's place. With MetalFX Temporal the pattern now changes in every frame (`novino_turn`), and MetalFX gathers it into a soft change. Where MetalFX Temporal is not used, the pattern stands still as before.
 
@@ -89,11 +108,15 @@ On `full` a wet street has a real mirror (`mirror.gd`). `--middle` and `--cheap`
 
 The engine's own lamps shine half as strongly in the wet, for the street draws them itself. All of it follows the hour at which the lamps come on, so it is there at dusk too. `tests/wet_views.json` has the views.
 
+**Spray: `game/place/spray.gd`, `spray.gdshader`.** Tyres throw up water from a wet road: mist that stays behind and drops in it. One bundle of 42 squares hangs behind each wheel of the twelve nearest moving vehicles within 70 m, the player's as well, all in one draw. No particle is simulated. Each square asks the clock how old it is, and that says where it is, how large and how thin. It begins at 3.5 m/s, is full at 14 m/s, and grows with the wetness of the street. The light of the day, of the street lamps and of the headlamps falls on it, and it shines most with a lamp behind it. Not on `--cheap`.
+
 On `full` the mirror smears its picture with another pattern in every frame (`novino_turn`), as the leaves do. The pattern used to stand still and lay on the road as a weave of dots.
 
 ## Lamps of the traffic: `game/place/beams.gd`, `beams.gdshader`
 
 The engine lights the lamps on a car but not what they throw, except for the player's. At night each moving vehicle within 130 m now has a glow round its lamps and the light of its low beams on the road, all in one draw. The twelve nearest that no house hides are told to the wet street, which draws them as white and red streaks. `skyline.gd` answers whether a house hides one: by the outline of the high houses, which is reckoned every ten metres, and by a walk through `data/finish/lies.bin` from the lamp to the eye in steps of 1.5 m, which also knows the low houses of the villages. Each vehicle is asked again every seventh frame, and only in the wet. Parked cars have no light.
+
+On `full` the mirror hardly showed the lamps of cars: they are small and glow by a square of light that the mirror leaves out with all else that is fine. `novino_cars()` now adds the streaks of the same twelve lamps there too. Street lamps stay with the mirror.
 
 ## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
 
@@ -168,10 +191,12 @@ Nothing in Atum World was changed. These parts are useful for every place and wo
 6. **The reach of `fronts/spill.gdshader`** as a number of the material instead of a constant.
 7. **Handing on what was read of a car in small pieces**, see "The slow seconds at the start".
 8. **Only the walls that the eye can see** (`walls.gd`) in `fronts/fronts.gd`. Every town gains from it.
+9. **The dark at the foot of a car** should stay on its own layer. `streets/fleet.gd` (line 410) and `streets/lot_cars.gd` (line 259) call `Surroundings.adopt(car, LAYER | OTHERS)`, which moves `car.under` too. `under.layers = Surroundings.SMALL` after each call mends it, and `porch.gd` need not do it any more. Better still, `foot.gdshader` would take no light from an area light at all.
 
 ## What a frame costs
 
 `tests/cost_place.gd` leaves out one thing after another in a single run, in another order each round, and prints the median and the range of what each saves. A name of two words is written with an underscore. `nothing_too` changes nothing: what it seems to save is noise, and other numbers of that size say nothing. The line `calm` compares only the quietest quarter of the rounds, for other work on a shared machine only ever adds time. `engine_shops` and `engine_ground` draw the shops and the ground as the engine does, without `shops.gd` and `turf.gd`, and `even_walls` leaves out the fields of bleached and damp paint. `--lines 1` draws all lines of the window, so that the cost of a shader shows four times as strong against the same noise.
+ `pass_seven` leaves out light under roofs, spray, tufts and the new near leaves together; `porch`, `spray`, `tufts` and `near_leaves` each by itself. `--views` takes another list of cameras.
 
 ```sh
 sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --middle --list
