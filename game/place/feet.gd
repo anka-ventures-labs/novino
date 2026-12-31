@@ -370,6 +370,7 @@ static func carries(row: Dictionary, phase: float) -> float:
 ##   gait, phase, stretch   a walk, the share of its clip shown now and how long its steps are drawn, 1 as recorded
 ##   way                    radians from the front to where it goes, for a walk to the side
 ##   stand                  two ankles in the space of the figure, level, in place of those of the clip
+##   raised                 metres by which the hips were moved up from where the clip has them, which is no lifting of a foot
 ##   air                    true for somebody who jumps, hangs or flies: the feet are the clip's
 func step(dt: float, at: Transform3D, floor_at := Callable(), velocity := Vector3.ZERO, how := {}) -> void:
 	if dt <= 0.0 or legs.is_empty() or legs[0].toe < 0: return
@@ -410,7 +411,7 @@ func step(dt: float, at: Transform3D, floor_at := Callable(), velocity := Vector
 	var lowest := INF
 	for i in 2:
 		var leg := legs[i]
-		var goal := to_world * leg.ankle
+		var goal := to_world * leg.ankle - Vector3(0, how.get("raised", 0.0), 0)
 		var turned: Basis = worlds[i][0]
 		var height := goal.y - at.origin.y
 		# How high the clip has the sole over its own floor.

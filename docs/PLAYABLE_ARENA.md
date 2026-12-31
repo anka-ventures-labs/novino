@@ -192,7 +192,6 @@ The limits in `books` and `props` were set from the last measurement or by estim
 - No person has played it. Difficulty is set by a simple scripted player.
 - `bat_swing_r`: 0.39 s in, well after contact, the left wrist jumps 12 cm in one frame, and the hand is 2 cm off the handle.
 - The broom's sweep passes about 20 cm behind the front of the shin. It is meant to go past the leg, but the bodies overlap for a moment.
-- Rear knees bend deep in the heavy bat blow, the sweep and the elbows.
 - Other sounds are stand-ins from the public bank that nobody has judged by ear.
 - All men are the one public walker with other clothes. Hair changes only in shape and shows patches in grey. Long trousers have a step
   at the knee.

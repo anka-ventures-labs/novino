@@ -36,7 +36,11 @@ The clip, then what a gesture does with back and hips, then the feet, the head, 
 
 ## Fighters
 
-`footwork.gd` changes nothing about when or where a blow lands. It keeps the hips at the height of the clip, except that they come down by up to 4.5 cm for a foot that would not reach. It leaves alone whoever lies, falls or is pushed about by physics.
+`footwork.gd` changes nothing about when a blow lands. It keeps the hips at the height of the clip, except that they come down by up to 4.5 cm for a foot that would not reach, and by up to 15 in the shuffle. It leaves alone whoever lies, falls or is pushed about by physics.
+
+**The height of the hips.** `fighting/` writes it in metres. The engine takes it as a share of the height at rest and multiplies by `motion_scale`, so all who fought stood 9 cm too low. `_shares()` in `fighter_host.gd` divides once by the height of the plain body, and each build has its own `motion_scale`: its hips are as high as its legs are long.
+
+**A blow finds the height of the other.** The clips were written for two people of 1.8 m. Shoulders of the cast are up to 13 cm lower. `Footwork.height()` compares both, `_reach_for()` says by how many metres hand, elbow, bat or stick has to land lower or higher, and that is there at the contact and gone after the blow. The knees do two fifths of it, up to 4.5 cm, the trunk leans for the rest. Trunk, arms and what they hold turn as one, so grips and wrists stay as they were. Kicks and sweeps are not aimed, and a hit with `"aims": false` neither.
 
 The baked clips had two faults that `tests/test_actor.gd -- --fight` shows on every picture of every clip:
 

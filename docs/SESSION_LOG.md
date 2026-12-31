@@ -385,3 +385,14 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - On the merged code `test_sandbox_host -- --spar --court --finish`, `test_activities`, `test_story_runtime`, `test_guards`, the static checks and the robot through all 17 missions (failures 0, lines not said 0) pass, on the MacBook.
 - Two things are not good enough and go to a lane. In a fight the counters, the key prompt, the subtitle and the hints lie on top of each other and on the fighters, and the speedometer hides behind the clock. `test_arena -- --only books` fails in five rows since people have bodies of their own: `bat_heavy` stops 20 cm short, and `stick_knock`, `wc_pak_chop`, `wc_tan_chop` and `wc_elbow_in` come closer than 5 cm to neck or head.
 - Neon is asked for the words that are missing: two lines when a guard is talked round, and the texts of a screen for scooter decals and paint, which English/Art and M8 promise.
+
+### Blows that land on every body (2026-12-31, novino-clear-fights-opus-r1, Claude Opus)
+- `test_arena -- --only books` failed in five rows since people have bodies of their own. Three causes, all measured on the bodies as drawn:
+  the hips of all fighters were played 8.7 cm too low (metres multiplied by `motion_scale`, for builds twice); every blow went to a height fixed for 1.8 m, while the shoulders of `chu_tam` are 8.8 cm lower; and the test measured
+  the bare clip, without `footwork.gd`, and paused the player, by which the bat lost a third of its direction.
+- Mended in that order: `_shares()` in `fighter_host.gd`, aiming in `footwork.gd`, `still()` in the test. Then `stick_knock` and `bat_heavy` go 4 cm further out on the shoulder, and `wc_pak_chop` stands 4 cm further off and is taken 6 cm further back.
+- On `chu_tam`, deep and neck in cm, before and after: `bat_heavy` −20.0 / 7.3 and 8.0 / 12.3; `stick_knock` 7.5 / 3.2 and 8.3 / 11.5; `wc_pak_chop` 5.1 / 4.1 and 3.7 / 15.2; `wc_tan_chop` 6.6 / 1.7 and 6.2 / 8.6; `wc_elbow_in` −0.8 / 4.9 and 2.2 / 8.2.
+- No limit was moved. One thing is counted otherwise: hair is not neck, head or body any more. Before, the loose hair of `student` and `adult_resident` was touched at 4 to 6 cm; their skin is 9 cm and more away.
+- New parts `bodies1` to `bodies4`: all sixteen blows on fifteen bodies and what five rivals do to the player. `test_actor -- --fight` lets both aim at each other.
+- `feet.gd` takes `raised`: hips moved up by us are no lifted foot, or the shoes slid by 29 mm in two of Atum's hooks.
+- Passed on the MacBook: every part of `test_arena` including the four rooms with a bat or a stick, `test_actor -- --fight`; here `verify_poses.py` (3438 of 3438, 17 of 17 faults). Looked at: strips of `wc_pak_chop`, `bat_heavy`, `stick_knock`, `wc_elbow_in`.

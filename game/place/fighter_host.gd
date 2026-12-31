@@ -66,8 +66,8 @@ const OWN_MOVES := {
 		[0.8, {"hip": [0, -0.41, -0.42], "lean": 0.42, "nod": 0.28, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
 		[1.9, {"hip": [0, -0.41, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}]]}
 # Steps from side to side, once for each guard: the arms stay as they are.
-const SHUFFLE := [[0.0, {}], [0.115, {"lf": [0.13, 0.15, 0.31], "hip": [0, -0.09, 0.01]}], [0.23, {"hip": [0, -0.06, 0.02]}],
-	[0.345, {"rf": [-0.19, 0.15, -0.19], "hip": [0, -0.09, 0.01]}], [0.46, {}]]
+const SHUFFLE := [[0.0, {}], [0.115, {"lf": [0.13, 0.15, 0.31], "hip": [0, -0.11, 0.01]}], [0.23, {"hip": [0, -0.08, 0.02]}],
+	[0.345, {"rf": [-0.19, 0.15, -0.19], "hip": [0, -0.11, 0.01]}], [0.46, {}]]
 # There is no recording of a blow in the public bank. These are stand-ins that nobody has judged by ear. What is in a hand has its own, see place/prop.gd.
 const HEARD := {"light": ["step_wood", 74.0, 1.25], "heavy": ["door_shut", 80.0, 1.7], "impact": ["door_shut", 84.0, 1.0], "guard": ["step_stone", 72.0, 0.9]}
 
@@ -314,8 +314,9 @@ class Fighter extends CharacterBody3D:
 		# A new clip takes over in the time it is blended in.
 		var soon := says and player.current_animation_position > 0.06
 		_aim = want if soon else _aim.slerp(want, 0.35).normalized() if _aim.dot(want) > -0.99 else want
-		var side := _aim.cross(Vector3.FORWARD if absf(_aim.z) < 0.9 else Vector3.RIGHT).normalized()
-		prop.transform = Transform3D(Basis(side, _aim, side.cross(_aim)), hand * fist.middle)
+		var points := _aim.rotated(Vector3.RIGHT, footwork.leaned) if says and footwork else _aim
+		var side := points.cross(Vector3.FORWARD if absf(points.z) < 0.9 else Vector3.RIGHT).normalized()
+		prop.transform = Transform3D(Basis(side, points, side.cross(points)), hand * fist.middle)
 
 	func _process(dt: float) -> void:
 		if state in [DOWN, SITS] or not figure: return
@@ -468,8 +469,9 @@ func _animate(who: Fighter) -> void:
 		who.player = AnimationPlayer.new()
 		who.add_child(who.player)
 		who.player.root_node = who.player.get_path_to(rig.get_parent())
-	# Taught once for each kind of skeleton. It takes a third of a second, so all builds of one sex share the clips of its plain body, and footwork.gd has
-	# their hips as high as their legs are long.
+	# The engine moves hips by shares of this, so that long and short legs can share a clip. See _shares().
+	rig.motion_scale = rig.get_bone_global_rest(rig.find_bone("Hips")).origin.y
+	# Taught once for each kind of skeleton. It takes a third of a second, so all builds of one sex share the clips of its plain body.
 	var drawn := rig
 	var mould := Node3D.new()
 	if who.figure.form:
@@ -488,6 +490,7 @@ func _animate(who: Fighter) -> void:
 		Forms.collars(library, rig)
 		Forms.grip(library, rig, moves, root)
 		Forms.thumbs(library, rig, moves)
+		_shares(library, rig)
 		_taught[key] = library
 	mould.free()
 	rig = drawn
@@ -495,6 +498,17 @@ func _animate(who: Fighter) -> void:
 	# The last of all modifiers, so it sees what is drawn.
 	who.footwork = Footwork.new(who)
 	rig.add_child(who.footwork)
+
+
+# fighting/ writes the place of the hips in metres. The engine takes it as a share of how high they are at rest, as in every retargeted clip, and multiplied it
+# by that height: all who fought stood 9 cm too low, with their shoes in the floor and their knees bent far more than the clips say.
+static func _shares(library: AnimationLibrary, rig: Skeleton3D) -> void:
+	var high := rig.get_bone_global_rest(rig.find_bone("Hips")).origin.y
+	for id in library.get_animation_list():
+		var clip := library.get_animation(id)
+		for i in clip.get_track_count():
+			if clip.track_get_type(i) != Animation.TYPE_POSITION_3D: continue
+			for k in clip.track_get_key_count(i): clip.track_set_key_value(i, k, clip.track_get_key_value(i, k) / high)
 
 
 ## True from Atum aa4beac8 on: palms are found the right way round there, and wrists can roll.
@@ -528,7 +542,7 @@ static func _own_moves(all: Forms) -> Dictionary:
 	for guard in ["fists", "wc_guard"] + all.props.values().map(func(row): return row.guard):
 		if out.has(guard + "_walk") or not all.book.moves.has(guard): continue
 		var stands: Dictionary = all.book.moves[guard][2][1]
-		out[guard + "_walk"] = [0.46, true] + SHUFFLE.map(func(key): return [key[0], stands.merged({"lf": [0.13, 0.1, 0.25], "rf": [-0.19, 0.1, -0.25], "hip": [0, -0.07, 0]}, true).merged(key[1], true)])
+		out[guard + "_walk"] = [0.46, true] + SHUFFLE.map(func(key): return [key[0], stands.merged({"lf": [0.13, 0.1, 0.25], "rf": [-0.19, 0.1, -0.25], "hip": [0, -0.09, 0]}, true).merged(key[1], true)])
 	for move in out.values():
 		for i in range(2, move.size()):
 			var pose: Dictionary = move[i][1]
@@ -653,6 +667,14 @@ func now() -> float: return _clock
 func hostile(who) -> bool: return who is Fighter and who.side != player.side
 func eligible(who) -> bool: return is_instance_valid(who) and who is Fighter and not who.beaten and who.state == Fighter.FIGHTS
 func facing(who) -> Vector3: return who.heading()
+
+
+## Whom a blow of somebody is meant for: place/footwork.gd aims it at the height of their shoulders.
+func struck_by(who: Fighter) -> Fighter:
+	if who != player: return player
+	return fight.target as Fighter if is_instance_valid(fight.target) else null
+
+
 func steer() -> Vector3: return wish
 
 

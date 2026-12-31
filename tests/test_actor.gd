@@ -220,6 +220,8 @@ func fight() -> void:
 	var host = arena.host
 	host.set_process(false)
 	for who in [host.player] + host.rivals: who.set_process(false)
+	# Each aims at the other, who is not as tall: place/footwork.gd leans for it.
+	host.fight.target = host.rivals[0]
 	var done := 0
 	for who in [host.player] + host.rivals.slice(0, 1):
 		var m := Measure.new(who.figure.skeleton)
