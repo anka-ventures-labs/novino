@@ -49,12 +49,15 @@ func run() -> void:
 				worst.hem = maxf(worst.get("hem", 0.0), hem.length())
 				worst.lift = maxf(worst.get("lift", -1.0), hem.dot(up))
 				worst.twist = maxf(worst.get("twist", 0.0), absf(swing._in_cloth[0].w))
+				worst.back = minf(worst.get("back", 0.0), tip(swing).z)
 				worst.tip = maxf(worst.get("tip", 0.0), tip(swing).length())
 		now.call(0.0, 0.0, 2.0)
 		var rest := tip(swing)
+		worst.clear()
 		now.call(3.6, 0.0, 0.25)
 		# The figure looks along +Z of its own skeleton.
-		var sets_off := tip(swing) - rest
+		# Short hair stays behind for a moment only, so the farthest counts.
+		var sets_off: float = worst.back - rest.z
 		now.call(3.6, 0.0, 1.5)
 		var runs := tip(swing) - rest
 		worst.clear()
@@ -65,9 +68,9 @@ func run() -> void:
 		now.call(0.0, 0.0, 2.5)
 		var after := tip(swing) - rest
 		now.call(0.0, 5.0, 0.6)
-		print("%s hangs %.2f m, back when setting off %.3f, running %.3f, at 9 m/s %.3f, after stopping %.3f and left over %.3f. Hem %.3f, lifted %.4f, twist %.2f" % [id, swing._hangs, sets_off.z, runs.z, rides.z, stops, after.length(), worst.hem, worst.lift, worst.twist])
+		print("%s hangs %.2f m, back when setting off %.3f, running %.3f, at 9 m/s %.3f, after stopping %.3f and left over %.3f. Hem %.3f, lifted %.4f, twist %.2f" % [id, swing._hangs, sets_off, runs.z, rides.z, stops, after.length(), worst.hem, worst.lift, worst.twist])
 		if swing._hangs:
-			check(sets_off.z < -0.01, id + ": hair stays behind when somebody sets off")
+			check(sets_off < -0.01, id + ": hair stays behind when somebody sets off")
 			check(runs.z < -0.005, id + ": hair trails in a run")
 			check(rides.z < -0.25 * swing._hangs, id + ": and more on a scooter")
 			check(after.length() < 0.012, id + ": and comes to rest")
