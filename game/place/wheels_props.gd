@@ -155,28 +155,6 @@ void fragment() {
 	return root
 
 
-static func dress_tu(rider) -> void:
-	# Keep Player's rig and folds. Darken the blue jacket only, leaving
-	# skin, collar, trousers and hands alone.
-	var mat: StandardMaterial3D = rider._body.mesh.surface_get_material(0)
-	var coat := ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
-uniform sampler2D cloth : source_color, filter_linear_mipmap_anisotropic;
-uniform sampler2D weave : hint_normal;
-void fragment() {
-	vec3 rgb = texture(cloth, UV).rgb;
-	float blue = smoothstep(0.04, 0.23, (rgb.b - rgb.r) / max(0.02, rgb.b));
-	ALBEDO = mix(rgb, vec3(0.085, 0.09, 0.105) * rgb.g, blue);
-	ROUGHNESS = 0.77;
-	NORMAL_MAP = texture(weave, UV).rgb;
-}"""
-	coat.shader = shader
-	coat.set_shader_parameter("cloth", mat.albedo_texture)
-	coat.set_shader_parameter("weave", mat.normal_texture)
-	rider._body.material_override = coat
-
-
 static func fragments(paint: Color, index: int) -> Node3D:
 	var bits := Node3D.new()
 	for i in 9:

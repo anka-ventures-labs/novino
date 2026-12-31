@@ -68,7 +68,7 @@ func tick(dt: float) -> void:
 
 func shops() -> void:
 	for place in stock:
-		host.spots.offer("life.shop." + place, life._at(place, -3.0, 0), 2.3, "place." + place,
+		host.spots.offer("life.shop." + place, life._at(place, -3.0, 0), 2.3, "hud.prompt.shop",
 			life.start.bind(_buy.bind(place)))
 
 

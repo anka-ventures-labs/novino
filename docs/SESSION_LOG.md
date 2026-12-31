@@ -159,3 +159,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 
 ### Final Bilingual Interface Strings (2026-12-31, Gemini Neon)
 - Added the remaining 71 EN/VI interface keys (`key.*`, `group.*`, `car.*`, `world.*`, `hud.prompt.{shop,deliver}`, and 6 destination `place.*` entries) to `story/loc/ui_en.json` and `story/loc/ui_vi.json`, and allowlisted the new `{key}` and `{n}` placeholders in `tests/check_story.py`. Verified JSON parity, key order, additions-only diff on UI files, and `python3 tests/check_story.py`.
+
+### Phong rides his own scooter (2026-12-31, Opus 5.6)
+- `game/place/astride.gd` puts any dressed person of the cast on a scooter: both hands closed round the grips with straight wrists, feet on the board, a helmet, and the left foot on the road while the scooter stands. It replaces the stranger in a blue jacket for Phong, for Nam behind him and for Tú in the race. `tests/look_rider.gd` draws it from four sides.
+- Neon's 71 strings for keys, vehicles and the town are merged and shown in the key hints, the key list and every driving message, in both languages. Shops ask with `hud.prompt.shop`.
+- Street fights hide the walking hints and the speedometer.
+- Checked on the MacBook: `test_sandbox_host`, `test_wheels --only race` and `--only scooters`, `test_loc`, `test_ui`, `test_activities`, and the robot through M0 to M2.

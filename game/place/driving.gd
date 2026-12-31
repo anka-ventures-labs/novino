@@ -6,6 +6,8 @@ const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const FOLDER := "res://assets/cars/"
 const SEATS := ["seat", "behind", "bonnet"]
+const Astride := preload("astride.gd")
+const HELMETS := [Color("e0b93c"), Color("2f7f86")]
 const LAMPS := ["car.lights_auto", "car.lights_on", "car.lights_off"]
 
 signal borrowed(row: Dictionary)
@@ -22,7 +24,6 @@ var hulls
 var rider
 var passenger
 const EVO := "res://assets/bikes/vinfast_evo200"
-const PLAYER := "res://assets/people/players/pm"
 const Blow := preload("res://addons/anka_world/blow.gd")
 var dash := Dash.new()
 var destination := 0
@@ -283,19 +284,11 @@ func _join() -> void:
 	wrecks.feel(hulls)
 	_safe_car()
 	ride.fell.connect(main.sandbox.fell)
-	if FileAccess.file_exists(PLAYER + "/player.json"):
-		rider = _person()
-		passenger = _person()
-
-
-func _person():
-	var person = load("res://addons/anka_world/people/player.gd").new()
-	add_child(person)
-	if person.open(PLAYER):
+	rider = Astride.new()
+	passenger = Astride.new()
+	for person in [rider, passenger]:
+		add_child(person)
 		person.hide()
-		return person
-	person.free()
-	return null
 
 
 func _safe_car() -> void:
@@ -321,7 +314,11 @@ func _pose_riders(dt: float) -> void:
 		if not person: continue
 		person.visible = ride.seated and ride.bike and (person == rider or with_nam())
 		if person.visible:
-			person.step(dt, {"how": "astride", "at": ride.car.global_transform, "car": ride.car, "pillion": person == passenger})
+			var story = main.sandbox.story
+			if person == rider: person.wear(main.sandbox._wardrobe, "player", {"outfit": story.outfit, "hair": story.hair})
+			else: person.wear(main.sandbox._wardrobe, "nam")
+			person.step(dt, {"how": "astride", "at": ride.car.global_transform, "car": ride.car, "pillion": person == passenger,
+				"speed": ride.driver.speed(), "helmet": HELMETS[int(person == passenger)]})
 
 
 func with_nam() -> bool:

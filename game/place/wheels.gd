@@ -11,7 +11,7 @@ signal landed(at: Vector3, kind: String, on: Variant)
 const Driving := preload("driving.gd")
 const Route := preload("wheels_route.gd")
 const Ride := Driving.Ride
-const PLAYER := preload("res://addons/anka_world/people/player.gd")
+const Astride := preload("astride.gd")
 const Props := preload("wheels_props.gd")
 const VAN := Driving.FOLDER + "vinfast_ecvan"
 const VF7 := Driving.FOLDER + "vinfast_vf7"
@@ -116,10 +116,9 @@ func _begin(id: String, folder: String) -> void:
 
 func race(id := "m8") -> String:
 	_begin(id, Driving.EVO)
-	rider = PLAYER.new()
+	rider = Astride.new()
 	add_child(rider)
-	rider.open(Driving.PLAYER)
-	Props.dress_tu(rider)
+	rider.wear(main.sandbox._wardrobe, "tu")
 	_tread = Ride.Scooter.new()
 	_tread.fit(rival.sheet)
 	_side = 0.82
@@ -274,7 +273,7 @@ func _move(dt: float, want: float) -> void:
 		pose *= _tread.settle(_lean, steer)
 	rival.transform = pose
 	rival.move(dt, speed, steer)
-	if rider: rider.step(dt, {"how": "astride", "at": pose, "car": rival, "pillion": false})
+	if rider: rider.step(dt, {"how": "astride", "at": pose, "car": rival, "pillion": false, "speed": speed, "helmet": Color("202126")})
 	if main.rig:
 		rival.show_at(dt, main.camera, {"awake": true, "daylight": main.rig.day})
 		rival.light(main.rig)
