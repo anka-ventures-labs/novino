@@ -28,7 +28,7 @@ func run() -> void:
 		one.set_process(false)
 		one.set_physics_process(false)
 	host.story.pending.clear()
-	for skill in ["muay_thai", "wing_chun"]: host.story.learned[skill] = true
+	for fact in ["training.muay_thai.open", "training.wing_chun_1.open"]: host.story.line.set_fact(fact)
 	game.hour = float(said.call("--hour", "17.0"))
 	for place in said.call("--at", "sapphire_court").split(","):
 		var ground: Array = host.ground(place)
@@ -41,6 +41,7 @@ func run() -> void:
 			push_error("No fight at " + place)
 			continue
 		host.layout()
+		game.hud.show_now(0.2)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		await film(place, float(said.call("--every", "1.6")), int(said.call("--many", "9")))
 		street.stop()

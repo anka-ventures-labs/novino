@@ -40,6 +40,8 @@ var keys := Keys.new([
 	{"id": "hide", "keys": [KEY_TAB], "says": "Hide everything", "group": "Picture"},
 	{"id": "guide", "keys": [KEY_SLASH, KEY_F1], "says": "All keys", "group": "Picture", "hint": true, "shows": "?"}])
 var game
+## Neon's words in both languages. The sandbox puts its own here.
+var loc := preload("loc.gd").new()
 var speed := Label.new()
 var unit := Label.new()
 var trip := Label.new()
@@ -62,8 +64,8 @@ var _laid := 0
 
 func _init() -> void:
 	for node in [curtain, photo, marks, gauge, trip, hint, guide, dial, credit, numbers]: add_child(node)
-	photo.saved.connect(func(_path): say("Saved in Pictures"))
-	photo.failed.connect(func(_path): say("The photo could not be saved"))
+	photo.saved.connect(func(_path): tell("world.photo_saved"))
+	photo.failed.connect(func(_path): tell("world.photo_failed"))
 	guide.visible = false
 	guide.text_size = 14
 	guide.leading = 5.0
@@ -103,11 +105,29 @@ func _init() -> void:
 
 func setup(for_game) -> void:
 	game = for_game
-	guide.show_rows(keys.guide())
 	guide.visible = false
 	dial.setup(game.clock)
 	dial.rain_changed.connect(func(amount): game.rain = amount)
 	credit.text = thanks()
+	speak()
+
+
+## Everything that a key does, in the language of now.
+func speak() -> void:
+	for row in keys.rows:
+		row.says = loc.t("key." + row.id)
+		if not row.has("under"): row.under = row.group.to_lower()
+		row.group = loc.t("group." + row.under)
+	for id in dial.words:
+		var word: String = loc.t("world.hold_time" if id == "hold" else "world." + id)
+		for label in dial.find_children("*", "", true, false):
+			if (label is Label or label is Button) and label.text == dial.words[id]: label.text = word
+		dial.words[id] = word
+	# Laying out rows also shows them.
+	var open := guide.visible
+	guide.show_rows(keys.guide())
+	guide.visible = open
+	_since = 1.0
 
 
 # The licences ask for this wherever the town and the cars are shown: the map's makers always, the cars' beside the guide.
@@ -119,6 +139,9 @@ func thanks() -> String:
 		for line in from.split("\n", false):
 			if line not in lines: lines.append(line)
 	return "\n".join(lines + PackedStringArray([out]))
+
+
+func tell(key: String, vars := {}) -> void: say(loc.t(key, vars))
 
 
 func say(words: String, seconds := 3.5) -> void:
@@ -166,17 +189,17 @@ func show_now(dt: float) -> void:
 		speed.text = str(roundi(absf(ride.driver.speed()) * 3.6))
 		unit.text = "km/h\n%s   %s" % [ride.gear(), {-1: "◀  ", 1: "  ▶", 2: "◀  ▶"}.get(ride.blink(), "")]
 	var itself: bool = driving and ride.driver.driving_itself()
-	trip.text = "%s   ·   %s" % [game.clock.words(), "Driving itself" if itself else "Driving" if driving else "On foot"]
+	trip.text = "%s   ·   %s" % [game.clock.words(), loc.t("car.itself" if itself else "car.driving" if driving else "car.on_foot")]
 	if game.parts.has("driving"):
 		var car = game.parts.driving
 		var street: String = car.street(dt)
 		if street: trip.text += "   ·   " + street
 		if driving:
 			var metres: float = car.left_to_go()
-			trip.text += "\n%s   ·   %s" % [car.data.destinations[car.destination].name, "%.1f km" % (metres / 1000.0) if metres >= 950 else "%d m" % (roundi(metres / 10.0) * 10)]
+			trip.text += "\n%s   ·   %s" % [car.called(car.destination), "%.1f km" % (metres / 1000.0) if metres >= 950 else "%d m" % (roundi(metres / 10.0) * 10)]
 	var rows := []
 	if _left > 0.0: rows.append([["", said, 1.0]])
-	rows.append_array(keys.hint(game.state(), [keys.cap("enter"), "Get in"] if ride and ride.near(game.walker.body) else []))
+	rows.append_array(keys.hint(game.state(), [keys.cap("enter"), loc.t("key.enter")] if ride and ride.near(game.walker.body) else []))
 	dial.show_now(game.rain)
 	var room := get_viewport().get_visible_rect().size
 	# Laid out anew only when something is said that was not there before.

@@ -5,7 +5,7 @@ signal changed(lang: String)
 
 const CAPS := {"[E]": "use", "[F]": "ride", "[Esc]": "skip"}
 const VARIABLES := ["player", "amount", "fine", "item", "job", "subject", "vehicle", "who",
-	"price", "pay", "tips", "style", "move", "place", "metres", "seconds", "percent", "done", "of", "left", "from", "to"]
+	"price", "pay", "tips", "style", "move", "place", "metres", "seconds", "percent", "done", "of", "left", "from", "to", "n", "key"]
 # One Vietnamese letter per cluster, including decomposed tone and vowel marks.
 const LETTER := ("(?:[b-dđghklmnpqrstvx]|[àáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]"
 	+ "|(?:a[\u0306\u0302]?|e\u0302?|o[\u0302\u031B]?|u\u031B?|[iyăâêôơư])"

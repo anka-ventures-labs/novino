@@ -155,3 +155,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Added the three gestures that the script needed and nobody had: `raise_fist`, `stand_easy` and `punch`.
 - The body steps aside while a street fight shows its own figure, appears in the closing circle of a mission even in first person, and carries the bat in M6 (`sandbox.player_holds`).
 - Checked on the MacBook: `test_sandbox_host` and the robot through M4 to M7 without failures. `test_actor` first found the hand of the new `punch` too fast (9.1 m/s, 9.0 allowed); it is slower now and was measured again.
+- Driving messages, key hints and the key list now read Neon's `key.*`, `group.*`, `car.*`, `world.*` and `place.*` strings and follow the language switch. Neon writes the missing ones in a lane of its own.

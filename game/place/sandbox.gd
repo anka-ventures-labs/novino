@@ -76,7 +76,7 @@ static func bind_keys(old) -> void:
 	# Hanoi's hint still asks for the cap of enter. Only ride handles F on foot.
 	for row in rows:
 		if row.id == "enter": row["in"] = ["legacy"]
-	for binding in BINDINGS: rows.append(binding.merged({"group": "World"}))
+	for binding in BINDINGS: rows.append(binding.merged({"group": "Fight" if binding.get("in") == ["fight"] else "World"}))
 	old.keys = Keys.new(rows)
 
 
@@ -140,6 +140,8 @@ func setup(place) -> void:
 	var prefs: Dictionary = main.keep.read("settings")
 	menu.apply_settings(prefs)
 	loc.language = prefs.get("language", "en")
+	main.hud.loc = loc
+	main.hud.speak()
 	menu.settings_changed.connect(func(settings): main.keep.write("settings", settings))
 	_initial = main.snapshot().duplicate(true)
 	layout()
@@ -196,7 +198,8 @@ func layout() -> void:
 	# Hanoi recalculates these positions whenever the gear or viewport changes.
 	main.hud.gauge.position.y = 200
 	main.hud.dial.position.y = 280
-	main.hud.hint.visible = not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
+	if street.state: main.hud.gauge.visible = false
+	main.hud.hint.visible = street.state == "" and not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
 	var marks := []
 	var goal: Vector3 = missions.goal() if started else Vector3.INF
 	if not goal.is_finite() and _target: goal = _frame(_target).origin
@@ -444,6 +447,7 @@ func _resolve(token) -> String:
 
 
 func _language(_lang: String) -> void:
+	main.hud.speak()
 	if cinema and cinema.playing():
 		cinema.refresh()
 		_subtitles()

@@ -84,7 +84,7 @@ func act(id: String) -> bool:
 	if id != "mute": return false
 	muted = not muted
 	AudioServer.set_bus_mute(0, muted)
-	main.hud.say("Sound off" if muted else "Sound on")
+	main.hud.tell("world.sound_off" if muted else "world.sound_on")
 	return true
 
 

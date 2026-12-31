@@ -6,7 +6,7 @@ const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const FOLDER := "res://assets/cars/"
 const SEATS := ["seat", "behind", "bonnet"]
-const LAMPS := ["Lights by themselves", "Lights on", "Lights off"]
+const LAMPS := ["car.lights_auto", "car.lights_on", "car.lights_off"]
 
 signal borrowed(row: Dictionary)
 signal struck_story(id: String)
@@ -57,7 +57,7 @@ func setup(place) -> void:
 	ride.hands = data.hands
 	ride.driver.queued = data.patience
 	ride.stuck.connect(func(): main.hud.curtain.across(ride.rescue))
-	ride.arrived.connect(func(): main.hud.say("Arrived · " + data.destinations[destination].name))
+	ride.arrived.connect(func(): main.hud.tell("car.arrived", {"place": called(destination)}))
 	_dashboard()
 	if main.sandbox and ride.has_method("take"): _join()
 	main.ride = ride
@@ -106,12 +106,12 @@ func act(id: String) -> bool:
 			if ride.near(main.walker.body):
 				ride.enter(main.camera)
 				face(0.0)
-			else: main.hud.say("Too far from the car · R goes there")
+			else: main.hud.tell("car.back_hint", {"key": main.hud.keys.cap("back_to_car")})
 		"leave":
 			_seen = main.camera.global_transform
 			var at: Vector3 = ride.leave()
 			if at == Vector3.INF:
-				main.hud.say("Stop first" if absf(ride.driver.speed()) > 0.6 else "No room to get out")
+				main.hud.tell("car.stop_first" if absf(ride.driver.speed()) > 0.6 else "car.no_room")
 				return true
 			main.walker.place(at)
 			face(ride.car.rotation.y)
@@ -126,25 +126,25 @@ func act(id: String) -> bool:
 		"where":
 			destination = (destination + 1) % data.destinations.size()
 			if ride.driver.driving_itself(): go(destination)
-			else: main.hud.say("%s · G drives there" % data.destinations[destination].name)
+			else: main.hud.tell("car.where_to", {"place": called(destination), "key": main.hud.keys.cap("self")})
 		"self":
 			if ride.driver.driving_itself():
 				ride.driver.release()
-				main.hud.say("You drive")
+				main.hud.tell("car.you_drive")
 			else: go(destination)
 		"rescue": main.hud.curtain.across(ride.rescue)
 		"reverse":
-			if absf(ride.driver.speed()) > 0.6: main.hud.say("Stop first")
+			if absf(ride.driver.speed()) > 0.6: main.hud.tell("car.stop_first")
 			else:
 				ride.driver.release()
 				ride.backing = not ride.backing
-				main.hud.say("Reverse · S goes back, W goes on" if ride.backing else "Drive")
+				main.hud.tell("car.reverse_how" if ride.backing else "car.drive")
 		"left": ride.indicate(-1)
 		"right": ride.indicate(1)
 		"hazard": ride.indicate(2)
 		"lamps":
 			lamps = (lamps + 1) % LAMPS.size()
-			main.hud.say(LAMPS[lamps])
+			main.hud.tell(LAMPS[lamps])
 		_: return false
 	return true
 
@@ -157,16 +157,20 @@ func face(yaw: float) -> void:
 func point(id: int) -> Vector3: return Vector3(data.destinations[id].at[0], 0, data.destinations[id].at[1])
 
 
+## What a destination is called in the language of the game.
+func called(id: int) -> String: return main.hud.loc.t("place." + {"pearl": "ngoc_trai", "techno": "technopark"}.get(data.destinations[id].id, data.destinations[id].id))
+
+
 func go(id: int) -> void:
 	destination = id
-	var called: String = data.destinations[id].name
+	var place := called(id)
 	if ride.go(point(id)):
-		main.hud.say("On the way to %s · any driving key takes over" % called)
+		main.hud.tell("car.on_the_way", {"place": place})
 		return
 	# Off the streets, as in a yard. Dark, and from the nearest lane that leads there.
 	main.hud.curtain.across(func():
 		ride.rescue(point(id))
-		main.hud.say("On the way to %s, from the nearest street" % called if ride.driver.driving_itself() else "No street leads to " + called))
+		main.hud.tell("car.from_nearest_street" if ride.driver.driving_itself() else "car.no_street_to", {"place": place}))
 
 
 func left_to_go() -> float:

@@ -367,5 +367,5 @@ func act(id: String) -> bool:
 	if id != "traffic": return false
 	_level = (_level + 1) % data.levels.size()
 	_numbers()
-	main.hud.say("Traffic · %d vehicles near you" % around.count if around.count else "No traffic")
+	main.hud.tell("world.traffic_near" if around.count else "world.no_traffic", {"n": around.count})
 	return true
