@@ -360,7 +360,7 @@ of each build costs 12 ms more. A scene or a fight should therefore call `wardro
 ### People of the street
 
 `tests/look_strangers.gd -- --play --middle --pace` times one corner of S1 in turns with nobody, three and as many as there are (eight are allowed, six were near). At a load of 33 to 39 from other programs a whole
-picture took 51.5, 51.3 and 51.0 ms, with turns that differ by 1 ms: more of them cost less than can be told from noise, about 0.5 ms. Two later series at other loads agree, with more noise. `--stutter` goes through the street: a picture in
+picture took 51.5, 51.3 and 51.0 ms, with turns that differ by 1 ms: more of them cost less than can be told from noise, about 0.5 ms. Four later series agree with it, with turns that differ by 5 to 20 ms: S1 again, S1 with the private cast (77.6, 77.8 and 74.4 ms) and two tables with all eight there (91.2, 89.8 and 90.1 ms). `--stutter` goes through the street: a picture in
 which somebody gets or gives back a figure costs the processor 2 to 3 ms and at most 6.5 to 7.8, and one in which the company is made ahead 2.5 ms, in 95 of 100 below 8.4. Single ones took 45 ms, each time another
 job, so that is most likely the busy machine. They fall into the first seconds of a game. The ten heads of the street take 10 MB on disk.
 
