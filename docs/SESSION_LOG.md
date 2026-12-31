@@ -292,3 +292,11 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
   Most of that was asking for the height of the floor. A shoe that stands now remembers the ground round its ball, and a shoe in the air asks only for points that could be in the floor.
 - One step of a guard over the ground of the town, old / first version / now: standing 235 / 298 / 233 µs, walking 338 / 526 / 398 µs, running 400 / 534 / 430 µs.
 - `look_actor.gd -- --only fight` draws faces in a fight from near by as well (`fight_faces.jpg`).
+
+### State at the end (31 December 2026)
+
+- `docs/pictures/people/faces.jpg` and `moods.jpg` are drawn anew, nearer and in three-quarter view, with the new hair and creases.
+- `test_guards` fails its time budget (1.0 ms) when another program keeps the MacBook busy: two runs next to another Godot gave 1.46 and 1.57 ms, 3 errors each. Run straight after that in turn with the code from before this branch: old 0.67, 0.92, 0.75 ms and new 0.94, 0.60, 0.79 ms, no error in either. No other check of it ever failed. The budget is not loosened.
+- Every other test passed after the last change of code: `test_actor` in four parts and `--fight`, `test_arena -- --only outfits,menu,flags`, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`.
+- Still to do: the outline of Cô Lan's hair is a little like a comb at the back of the head, a few strands lie over the top of the ear (Cô Lan, Trang), pale flecks on the side of Khánh's hair, a bluish tint inside an open mouth, a talking mouth does not follow the words. At walking speeds outside the test rows, a few pictures in several hundred still show a shoe up to 40 mm off a stair.
+- Next step: assemble with the work on the place, then review and one pull request.
