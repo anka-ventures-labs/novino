@@ -94,8 +94,10 @@ void light() {
 		vec3 second = gauss(b * 2.0, sl + sv - 0.14 + tilt) * exp(17.0 * cos_phi - 16.78) * (1.0 - f) * (1.0 - f) * f * pow(pigment, vec3(0.8 / cd));
 		vec3 through = gauss(b * 0.5 + 0.06, sl + sv - 0.035) * exp(-3.65 * cos_phi - 3.98) * (1.0 - f) * (1.0 - f) * pow(pigment, vec3(0.5 / cd));
 		float body = clamp((soft_nl + 0.35) / 1.35, 0.0, 1.0);
+		// One hair lets that light through, a head of hair does not: it glows along the outline, where little hair lies behind.
+		through *= mix(0.06, 0.6, smoothstep(-0.75, 0.0, soft_nl));
 		float sure = misc.x * clamp(1.0 + 0.9 * misc.y, 0.15, 2.0);
-		shine += part.y * sure * ((first + second) * body + through * 0.6) * energy;
+		shine += part.y * sure * ((first + second) * body + through) * energy;
 		diffuse += part.y * clamp((mix(soft_nl, nl, 0.5) + 0.3) / 1.69, 0.0, 1.0) * mix(1.0, cl, 0.5) * energy / PI;
 	}
 	float rest = part.z + part.w;

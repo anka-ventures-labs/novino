@@ -15,6 +15,7 @@ func run() -> void:
 	host.set_process(false)
 	scene()
 	street()
+	await strangers()
 	fight()
 	game.free()
 	await process_frame
@@ -156,6 +157,83 @@ func street() -> void:
 	print("a face near by: %.1f us silent, %.1f us speaking" % cost)
 	host.missions.clear()
 	host.hud.hush()
+
+
+## People of the crowd have no mouth. Whoever is near, or says something, becomes somebody who has.
+func strangers() -> void:
+	host.hud.hush()
+	host.missions.people.clear()
+	var life := preload("res://place/life.gd").new()
+	game.add_child(life)
+	life.main = game
+	for child in [life.crowd, life.visitors, life.fleet]: life.add_child(child)
+	game.parts.life = life
+	life.crowd.people = range(8).map(func(i): return {"person": "summer_%d" % (i + 1), "clips": {}})
+	var rows: Array[Dictionary] = []
+	for row in [[7, 2, Vector3(0, 0, -5), "walk"], [8, 6, Vector3(1, 0, -9), "idle"], [9, 1, Vector3(0, 0, -40), "walk"]]:
+		rows.append({"id": row[0], "who": row[1], "body": row[2], "at": Transform3D(Basis(), row[2]), "yaw": 0.0, "clip": row[3], "phase": 0.0, "wait": 0.0, "speed": 1.0, "late": 0.0, "stepped": 0.0})
+	life.strollers.people = rows
+	var guest := {"id": -3, "who": 3, "at": Transform3D(Basis(), Vector3(-1.5, 0, -4)), "clip": "talk", "phase": 0.0}
+	game.camera.global_position = Vector3(0, 1.6, 0)
+	var faces = host.strangers
+	# They are read beside the game, for as long as the title shows. Whoever is in plain sight a second after a jump stays as the crowd draws them.
+	var began_reading := Time.get_ticks_msec()
+	while faces.waits().size() < 4 and Time.get_ticks_msec() - began_reading < 30000:
+		faces.step(DT, Vector3(0, 1.6, 100), [])
+		await process_frame
+	check(faces.waits().size() >= 4, "two women and two men wait ready: %s" % [faces.waits()])
+	var tries := 0
+	while faces.rows.size() < 3 and tries < 600:
+		tries += 1
+		faces.step(DT, game.camera.global_position, rows + [guest])
+		await process_frame
+	check(faces.has(rows[0]) and faces.has(rows[1]) and faces.has(guest) and not faces.has(rows[2]), "whoever is near has a face, whoever is far has none: %s" % [faces.rows.keys()])
+	if faces.rows.size() < 3: return
+	var most := 0.0
+	var sells: Node3D = faces.rows[-3].actor
+	for i in 240:
+		faces.step(DT, game.camera.global_position, rows + [guest])
+		picture()
+		most = maxf(most, moving(sells.figure))
+	check(most > 0.2, "two who talk move their mouths, %.2f" % most)
+	host.now_s += 60.0
+	host._bus_wanted(game.camera.global_position)
+	for i in 30:
+		faces.step(DT, game.camera.global_position, rows + [guest])
+		picture()
+	var who: Node3D = faces.rows[7].actor
+	check(host.speech.who == who.figure and moving(who.figure) > 0.05, "the nearest of the street calls out")
+	var to: Vector3 = host.position() - who.global_position
+	check(rows[0].clip == "idle" and absf(angle_difference(who.rotation.y, atan2(-to.x, -to.z))) < 0.4, "standing, with the face to the player")
+	for i in 300: faces.step(DT, game.camera.global_position, rows + [guest])
+	check(rows[0].clip == "walk", "and walks on")
+	host.hud.hush()
+	# An idle walker with no wait stands forever. A crossing wait must survive even a second line.
+	rows[1].wait = 2.0
+	faces.speaks(rows[1])
+	faces.speaks(rows[1])
+	faces.rows[8].says = DT
+	faces.step(DT, game.camera.global_position, rows + [guest])
+	check(rows[1].clip == "idle" and rows[1].wait == 2.0, "the wait at a crossing resumes")
+	var began := Time.get_ticks_usec()
+	for i in 200: faces.step(DT, game.camera.global_position, rows + [guest])
+	print("strangers.step with three of them: %.2f ms" % ((Time.get_ticks_usec() - began) / 200000.0))
+	faces.speaks(rows[0])
+	faces.step(DT, game.camera.global_position, rows + [guest])
+	faces.step(DT, Vector3(0, 0, 200), rows + [guest])
+	check(rows[0].clip == "walk", "a walker left behind mid-sentence walks on")
+	check(faces.rows.is_empty(), "nobody keeps one far away")
+	# Owners and walkers used to count separately and could reach the same number.
+	var walks = life.strollers
+	walks.setup({"lines": [{"kind": "sidewalk", "points": [0, 0, 0, -10]}]}, game.town.footing)
+	walks.cast = life.crowd.people.size()
+	walks._made = 999999
+	faces.owner(Vector3.ZERO)
+	var next: Dictionary = walks._person([0, 0.0], 0.0)
+	check(walks.people.size() == 1 and walks.people[0].id != next.id, "an owner has a different id from the next walker")
+	faces.clear()
+	game.parts.erase("life")
+	life.free()
 
 
 func fight() -> void:

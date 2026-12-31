@@ -3,6 +3,7 @@
 // (hair_far.gdshader, CUT). Picture: R tone of each strand, G how deep it lies, A cover. U runs from root to tip. UV2: chance of this card, how dense. On
 // the vertices: R how much sky the hair above lets through, G root to tip, B sway, A whether it greys.
 #include "light.gdshaderinc"
+#include "swing.gdshaderinc"
 uniform sampler2D strands : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 hair : source_color = vec3(0.09, 0.075, 0.07);
 uniform vec3 tips : source_color = vec3(0.09, 0.075, 0.07);
@@ -13,6 +14,7 @@ varying flat float close;	// lies on the head all along: 1
 
 void vertex() {
 	if (COLOR.b > 0.0001) VERTEX += (inverse(MODEL_MATRIX) * vec4(1.0, 0.0, 0.4, 0.0)).xyz * 0.006 * sin(TIME * 1.7 + VERTEX.y * 9.0 + UV2.x * 2.0) * COLOR.b * COLOR.b;
+	if (COLOR.b > 0.0001) VERTEX = swung(VERTEX, smoothstep(0.0, 0.08, COLOR.b) * (0.88 + 0.24 * UV2.x), TANGENT);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	close = dot(cross(NORMAL, TANGENT), BINORMAL) < 0.0 || UV2.y < 0.0 ? 1.0 : 0.0;
 	vec4 bounced;
@@ -79,7 +81,8 @@ void fragment() {
 	misc = vec4(open_ * (1.0 - 0.75 * clipped), (s.r - 0.5) * 2.0, 0.0, 0.0);
 	wrap = vec3(0.0);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.012;
-	SPECULAR = 0.08;
+	// In the shade dark hair is seen by the sky in it and by little else.
+	SPECULAR = mix(0.08, 0.50, open_ * (1.0 - 0.6 * clipped));
 	ROUGHNESS = 0.5;
 	IRRADIANCE = room;
 	// Light passes from hair to hair, and grey ones swallow little of it.

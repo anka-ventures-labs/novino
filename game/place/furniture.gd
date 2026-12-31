@@ -229,6 +229,8 @@ func lit(sun: float) -> void:
 	ware.set_shader_parameter("wet", _main.wet.amount)
 	plates.set_shader_parameter("glow", 0.04 * night)
 	lamps.night = night
+	# A wet street draws the lamps itself (turf.gd).
+	for light in lamps._lights: light.light_specular = lerpf(0.6, 0.3, _main.wet.amount)
 	_halo.set_shader_parameter("night", night * float(book.night.halo))
 	_halo.set_shader_parameter("damp", 1.0 + 1.4 * _main.rain)
 	for node in _halos: node.visible = night > 0.02

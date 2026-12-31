@@ -1,0 +1,18 @@
+{
+ "about": "Cameras for wet streets, weathered walls and far greenery: the picture pass of 1 January 2027. `play` marks where frames are timed in rain.",
+ "views": [
+  {"id": "wet-s1-night", "at": [-600.8, 1.65, 5.8], "look": [-610.96, 0.8, 22.86], "hour": 20.0, "rain": 0.7, "fov": 62, "play": true},
+  {"id": "wet-plaza-night", "at": [-640, 1.65, 44], "look": [-596, 3, 14], "hour": 20.5, "rain": 0.7, "fov": 60},
+  {"id": "wet-haiau-night", "at": [752, 1.65, 240], "look": [800, 2.5, 250], "hour": 20.0, "rain": 0.7, "fov": 60, "play": true},
+  {"id": "wet-haiau-dusk", "at": [752, 1.65, 240], "look": [800, 2.5, 250], "hour": 17.9, "rain": 0.7, "fov": 60},
+  {"id": "wet-vincom-night", "at": [1190, 1.65, 104], "look": [1199, 5, 58], "hour": 20.0, "rain": 0.7, "fov": 62, "play": true},
+  {"id": "wet-village-night", "at": [-1280, 1.65, 728], "look": [-1300, 1.4, 740], "hour": 19.0, "rain": 0.7, "fov": 62},
+  {"id": "garage-day", "at": [-640, 1.65, 44], "look": [-615, 7, 10], "hour": 10.5, "fov": 62},
+  {"id": "school-day", "at": [-1076, 1.65, 112], "look": [-1072, 5, 78], "hour": 14.0, "fov": 62},
+  {"id": "villas-day", "at": [748, 1.65, 243], "look": [800, 5, 252], "hour": 9.0, "fov": 60},
+  {"id": "tower-foot", "at": [-764, 1.65, 55], "look": [-745, 6, 30], "hour": 10.0, "fov": 62},
+  {"id": "far-green", "at": [835, 6, 177], "look": [935, 5, 40], "hour": 8.5, "fov": 50},
+  {"id": "park-behind", "at": [-780, 1.65, -5], "look": [-812, 4, -14], "hour": 15.5, "fov": 62},
+  {"id": "park-before", "at": [-780, 1.65, -5], "look": [-812, 4, -14], "hour": 9.0, "fov": 62}
+ ]
+}

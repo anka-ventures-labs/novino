@@ -39,7 +39,7 @@ sh tools/mac.sh draw OUT tests/look_place.gd -- --pace --middle
 
 The second line tries two gradings without changing a file. The third prints frame times.
 
-Without more words a picture has every line of its own and no traffic. `--played` draws it as the player's window does, with cars and people. `--still N` waits N frames before the picture and `--walk N` walks sideways for N frames, which shows what the upscaler drags behind. `tests/startup.gd -- --settle` draws the street a second time after five seconds. A car close by is a coarse copy in the first moments after the title and whole after that.
+Without more words a picture has every line of its own and no traffic. `--played` draws it as the player's window does, with cars and people. `--still N` waits N frames before the picture while the town stands still, as it does behind a menu, and `--walk N` walks sideways for N frames, which shows what the upscaler drags behind. With `--played` it first waits until the cars near the eye are whole, which takes longer on a busy machine. `tests/startup.gd -- --settle` draws the street a second time after five seconds. A car close by is a coarse copy in the first moments after the title and whole after that.
 
 ## Light of the shops: `game/place/spill.gdshader`
 
@@ -67,14 +67,37 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 
 ## Lawns and plants: `game/place/turf.gd`, `tools/lawns.py`
 
-- **Slivers of lawn.** The engine divides plots by a rule: so many metres from a kerb and a wall are paved, the rest is lawn. Between two kerbs that left strips a hand wide. `python3 tools/lawns.py PLAY/game` reads the same maps, removes every lawn narrower than two metres, rounds the corners and writes `data/lawns.bin`. Run it again after a new town build.
-- **Flat lawns.** From where the blades of grass end, tufts, clumps and dry places are drawn into the ground.
-- **The map is read only where a plot is divided into lawn and paving**, in two channels. Read for every point of the ground, it cost up to 0.8 ms at S1.
+- **One map says where a lawn is.** The ground and the blades of grass used to ask two different ones. The engine's ground divided plots by a rule (so many metres from a kerb and a wall are paved) and by squares of two metres, while the blades stood where `data/ground/lawn.bin` has a lawn. Where the two disagreed, blades stood on white paving: on about 80,000 m² of the whole town, among them the island inside the hedge of the S1 plaza. `python3 tools/lawns.py PLAY/game` now makes `data/lawns.bin` out of `lawn.bin` and lets roads, paths, kerbs, water and houses cut into it. `turf.gd` gives that one map to both. Blades are still counted on 3,300 m² of paving, and about 22,000 m² along the edges of lawns have none. The tool also removes every lawn narrower than two metres and rounds the corners. It takes 20 seconds. Run it again after a new town build.
+- **Mown grass near and far.** Blades stand up to 9 m from the eye on `--middle`. Between 2.5 and 7 m the ground under them turns from the even, darker green that they need into a lawn of its own: two looks into the scan of the lawn at two heights make tufts that stand before each other, and clumps of 15 and 37 cm and soft worn places some metres wide follow until each is smaller than a point of the picture. Blades are lighter than the ground and lean differently in the sun. Their roots are hardly darker than their tips, for dark roots lay on the lawn like litter.
+- **No yellow bands.** The built town tints its lawns by up to 3 to 1 in red. `over.ground.rows.grass.drift` in `data/finish.json` takes that down to 1.32 without a new build.
+- **Crowns with sun in them.** Leaves let through 2.6 times as much sun as in the engine, and more light of the sky reaches the inside of a crown, which was black. By night both stay as they were near lamps. Where MetalFX Temporal gathers, each point of a distant leaf has its own threshold in every frame, so a crown gets fine holes and soft tips in place of flat clumps. Shadows keep the fixed threshold.
+- **The map is read only where a plot is divided into lawn and paving.** Read for every point of the ground, it cost up to 0.8 ms at S1.
 - **Dots.** Two models of a plant share their pixels by a fixed pattern while one takes the other's place. With MetalFX Temporal the pattern now changes in every frame (`novino_turn`), and MetalFX gathers it into a soft change. Where MetalFX Temporal is not used, the pattern stands still as before.
+
+- **More than one green.** Trees along a street differ from yellow and young to dark and old. The change flows over some metres, so that trees in a row differ and the bushes of one hedge do not. Leaves no longer mirror a street lamp beside them, which had made whole palm fronds white at night.
 
 ## Rain on the ground and in the air
 
-The engine wets the ground in puddles and leaves the rest of the street nearly dry. `turf.gd` lays a thin film of water over all of a paved street, never over lawn, so that sky and lamps lie in the asphalt between the puddles as well. `main.gd` asks for 4,200 drops, draws them with a longer shutter (0.032 s) and gives them at least half of the day's light, because most thin drops were lost with half of the lines. On `--middle` there is no mirror for a wet street, so single lamps and signs do not show in it as they do on `full`.
+The engine wets the ground in puddles and leaves the rest of the street nearly dry. `turf.gd` lays a thin film of water over all of a paved street, never over lawn, so that sky and lamps lie in the asphalt between the puddles as well. `main.gd` asks for 4,200 drops, draws them with a longer shutter (0.032 s) and gives them at least half of the day's light, because most thin drops were lost with half of the lines.
+
+On `full` a wet street has a real mirror (`mirror.gd`). `--middle` and `--cheap` have none, and until 1 January 2027 their wet roads looked nearly dry at night. Now they show lamps, signs and cars by four things together:
+
+- **The film.** It is broken where the stones look out of it (`lies` in the text that `turf.gd` puts into the engine's ground), darkens the road by about half and leaves puddles as clear mirrors. Pale slabs of a pavement are three times as light as asphalt when dry and lose nearly four fifths of it, because their pores fill. Small puddles stand where slabs have sunk, and shop windows lie in the film.
+- **Streaks of street lamps.** `skyline.gd` keeps a picture of 256 points for streets (`over_streets`), as it does for water: for each direction, the nearest lamp within 320 m that no house hides. `novino_streaks()` draws the light of five such points, long toward the eye and narrow to the side. This is done only while the street is wet.
+- **What stands beside the road** comes from the mirroring on the screen (SSR). With MetalFX Temporal each point leans a little otherwise in each frame, never more than the look allows at a low angle, and MetalFX makes one long smear of it. Without that it was a clear picture, and with more of it the lamps had a weave of dots. Some twenty metres ahead a leaning ray finds nothing on the screen any more, and that drew a weave of dots too. So the lean fades out between 8 and 20 m, and squares of two by two points lean alike, because the screen is mirrored at half of its lines.
+- **Lamps of the traffic:** see the next section.
+
+The engine's own lamps shine half as strongly in the wet, for the street draws them itself. All of it follows the hour at which the lamps come on, so it is there at dusk too. `tests/wet_views.json` has the views.
+
+On `full` the mirror smears its picture with another pattern in every frame (`novino_turn`), as the leaves do. The pattern used to stand still and lay on the road as a weave of dots.
+
+## Lamps of the traffic: `game/place/beams.gd`, `beams.gdshader`
+
+The engine lights the lamps on a car but not what they throw, except for the player's. At night each moving vehicle within 130 m now has a glow round its lamps and the light of its low beams on the road, all in one draw. The twelve nearest that no house hides are told to the wet street, which draws them as white and red streaks. `skyline.gd` answers whether a house hides one: by the outline of the high houses, which is reckoned every ten metres, and by a walk through `data/finish/lies.bin` from the lamp to the eye in steps of 1.5 m, which also knows the low houses of the villages. Each vehicle is asked again every seventh frame, and only in the wet. Parked cars have no light.
+
+## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
+
+Large walls and painted bands were one even colour. Three numbers in `over.walls` count now without a new build, because `finish.gd` lays them over the built town at the start: `weather` 1.1 (streaks under sills and roofs, dark feet), `mended` 0.45 (patches of repaired render on walls without windows, in a shade beside the old paint and not in raw cement) and `years` 0.25, which is added to the age of every paint. `shops.gd` adds fields of bleached and of damp paint, much larger than a window. They are of two sizes that never meet twice, and they lie in the town and not on the house, so no wall repeats its neighbour. All of this is an estimate by eye. The film of 2023 shows the white fronts cleaner, four years after they were built.
 
 ## Walls near the eye: `game/place/walls.gd`
 
@@ -100,7 +123,11 @@ On a MacBook the town is drawn with half of the window's lines and made larger. 
 - Do not draw less than half of the lines with it. At 0.45 every edge had a row of dots. FSR 2 was tried and left dots in palms. A texture bias of -0.5 showed little and may cost some milliseconds.
 - **The very first start is slower.** Godot needs a second set of shaders for this and builds it at the first picture. With an empty shader cache the menu appeared after 53 to 59 s, against 27 to 29 s before. That happens once on each machine, and the cache grows from 14 to 57 MB. Later starts were about one second slower (14.8 against 13.4 s in one pair on a busy machine). Naming the mode in `project.godot`, or drawing a tiny picture first, did not make the first start reliably faster. One start of the installed game after an update, before the player sees it, would take the wait away.
 
-**Ghosts.** `tests/look_motion.gd` draws a ride at 12 m/s, a turn of 120 degrees a second by day, one of 90 degrees at night and one along the S1 plaza, at 30 frames a second, and then the last frame again at rest. On 31 December 2026 neither people nor lamp posts, trees or signs drew a ghost or a smear behind them. Only the thin bars of the Vinschool fence break up into short pieces while one rides past, and are whole again at rest.
+**Ghosts.** `tests/look_motion.gd` draws a ride at 12 m/s, a turn of 120 degrees a second by day, one of 90 degrees at night and one along the S1 plaza, at 30 frames a second, and then the last frame again at rest. On 31 December 2026 neither people nor lamp posts, trees or signs drew a ghost or a smear behind them. Only the thin bars of the Vinschool fence break up into short pieces while one rides past, and are whole again at rest. Drawing far bars at least one pixel wide and leaving out a share of their pixels in turn was tried on 1 January 2027. It changed next to nothing: MetalFX throws away what it has gathered behind a moving bar. A second trial let far bars grow until they joined to an even veil. It was dropped as well: the bars break up at about 20 m, where they can still be told apart, and a veil that began so near would take away the bars that one sees at rest.
+
+**The slow seconds at the start are mended in the engine** (commit `bf10d98d` of Atum World, in our local tree `integrate/ocean-park`, which `tools/mac.sh` and `Novino.app` run on. It is not published, so a game built from GitHub and the pin alone still has them). `tests/jump_place.gd` prints how evenly the pictures come after the eye has jumped across town, and which part takes the time. For five to eight seconds after the title a picture at S1 took 50 to 70 ms and not 32 to 40. The cause was the finer light copies of all makes of car. The engine read them on another thread, but it put 30 to 37 parts of each make on the card there and asked every one back, and before each answer the card first finishes all its work. The clock showed it under "light", only because that is the first call to the card in a frame. Now the copies are read in main memory, all in one task, and handed over in one frame. The whole bodies follow, the makes nearest to the eye first. Reading all of it behind the loading picture would take 7 to 8 s, and reading each make when it first comes near made one picture of 60 to 100 ms for each new make. The table is under "Frame times".
+
+`fleet.waits` stays above 0 until the last body is there, so `tests/look_place.gd` simply waits for it. With the old engine it may take a picture with coarse cars.
 
 ## Inside the car parks: `garage.gd`, `garage.gdshader`
 
@@ -112,7 +139,11 @@ The engine draws an open storey as an empty white box. `garage.gd` reads the sam
 
 ## Shop signs
 
-Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the first 48 of the 90 in `data/finish.json`, for the engine takes no more; `finish.gd` reads them there at the start, so a new name needs no new dressing of the town.
+Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the names in `data/finish.json`; `finish.gd` reads them there at the start, so a new name needs no new dressing of the town.
+
+- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town with our local engine, and with the pin alone once it has moved. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48.
+- Accents are whole with the same change. Before, the grave, acute, hook or tilde over Â, Ê, Ô and Ư could be missing (CÔNG TRƯƠNG for CỔNG TRƯỜNG), and dots below were cut off.
+- With 90 names most shops wear another name than before, and the room behind it changes with it. **Things that stand before shops do not.** Tables, parasols and carts were placed when the town was dressed, with a list of 30 names. They did not agree with every name when 48 hung there, and they do not now: a pharmacy can have café tables before it. Only dressing the town again with the 90 names would mend that.
 
 ## People at night: `game/place/faces.gd`
 
@@ -133,7 +164,7 @@ It takes the place of the engine's `roadside/ware.gdshader` for street furniture
 
 ## What Atum World should take over
 
-Nothing in Atum World was changed. These parts are useful for every place and would be better in the engine:
+The slow start, the number of names and the accents were changed in Atum World itself, on `feat/novino-even-start`. These parts are useful for every place and would be better in the engine too:
 
 1. **White balance and the exposure table** in `lighting/light_rig.gd`. Today each game has to extend the class to photograph its light.
 2. **Twilight.** Between 6 and 14 degrees under the horizon the model's sky is much darker than on a photograph. `dusk` in `look.json` covers that up, a better model would remove the need.
@@ -145,7 +176,7 @@ Nothing in Atum World was changed. These parts are useful for every place and wo
 
 ## What a frame costs
 
-`tests/cost_place.gd` leaves out one thing after another in a single run, in another order each round, and prints the median and the range of what each saves. A name of two words is written with an underscore. `nothing_too` changes nothing: what it seems to save is noise, and other numbers of that size say nothing. The line `calm` compares only the quietest quarter of the rounds, for other work on a shared machine only ever adds time. `engine_shops` and `engine_ground` draw the shops and the ground as the engine does, without `shops.gd` and `turf.gd`. `--lines 1` draws all lines of the window, so that the cost of a shader shows four times as strong against the same noise.
+`tests/cost_place.gd` leaves out one thing after another in a single run, in another order each round, and prints the median and the range of what each saves. A name of two words is written with an underscore. `nothing_too` changes nothing: what it seems to save is noise, and other numbers of that size say nothing. The line `calm` compares only the quietest quarter of the rounds, for other work on a shared machine only ever adds time. `engine_shops` and `engine_ground` draw the shops and the ground as the engine does, without `shops.gd` and `turf.gd`, and `even_walls` leaves out the fields of bleached and damp paint. `--lines 1` draws all lines of the window, so that the cost of a shader shows four times as strong against the same noise.
 
 ```sh
 sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --middle --list
@@ -167,6 +198,51 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+**The first seconds at S1, old and new engine in turns**, 1 January 2027, `tests/jump_place.gd -- --middle` on the shared M2. Each pair of numbers is the mean and the worst picture in milliseconds of one third of a second after the first jump. Load is the one-minute load before the run. The settled value is the fourth jump, again to S1: 31 to 41 ms with both.
+
+| Engine | Load | 1st | 2nd | 3rd | 4th | 5th | 6th | 7th | 8th | 9th |
+|---|---|---|---|---|---|---|---|---|---|---|
+| old | 7.3 | 1053 | 191/327 | 58/108 | 58/81 | 50/87 | 61/79 | 65/89 | 52/88 | 64/93 |
+| new | 6.5 | 1421 | 74/204 | 36/65 | 39/100 | 32/39 | 34/39 | 33/39 | 35/39 | 35/42 |
+| old | 8.6 | 4623 | 334/343 | 69/92 | 72/113 | 67/87 | 53/85 | 70/108 | 50/87 | 63/94 |
+| new | 7.3 | 2275 | 111/233 | 39/64 | 48/83 | 33/38 | 34/38 | 35/40 | 35/41 | 37/42 |
+| old | 12.0 | 1115 | 362/362 | 59/106 | 52/75 | 59/95 | 60/97 | 56/85 | 58/88 | 52/80 |
+| new | 15.1 | 1369 | 111/234 | 35/64 | 39/113 | 31/33 | 33/41 | 34/38 | 33/39 | 34/37 |
+| old | 9.1 | 1114 | 194/321 | 68/116 | 60/86 | 51/87 | 66/93 | 56/84 | 53/90 | 52/82 |
+| new | 7.6 | 1504 | 111/218 | 36/64 | 42/119 | 32/37 | 32/35 | 33/38 | 33/38 | 35/39 |
+| old | 8.6 | 1086 | 195/330 | 59/108 | 52/84 | 60/94 | 56/93 | 60/92 | 66/91 | 49/88 |
+| new | 5.0 | 1109 | 69/183 | 34/56 | 39/107 | 31/34 | 31/38 | 32/35 | 32/38 | 34/39 |
+
+- The first third holds the first picture. The second holds the picture of the names, which the old engine put together on the main thread. In the fourth the names are handed over, in one picture of 83 to 119 ms. One of 55 to 81 ms can still come while a late body is read, with both engines.
+- **Start, seconds until the first picture**, four pairs: 15.8, 14.5, 12.0, 12.1 with the old engine (load 9.9, 8.9, 6.4, 5.7) and 14.5, 12.7, 13.1, 13.2 with the new (8.4, 7.5, 6.4, 6.0). No difference beyond the noise.
+- **The nearest car** at Vincom had its finer form after 2.3 to 2.6 s before and after 0.1 to 0.2 s now. With whole cars allowed near by, the first was there after 6.5 to 7.4 s before and after 0.7 to 1.0 s now.
+
+After the pass over clean wet streets, whole lawns and crowns (1 January 2027), `--middle`, window 2560 × 1440, against commit `48ec5f0`. Whole runs of old and new in turn said nothing this time: with a load of 13 to 27 the same old build took 24 ms in one run and 43 in the next. So one run drew every place with the new and with the old shaders of ground, leaves and blades in turn, 14 rounds, and "control" is the new against itself. Milliseconds, middle of the rounds.
+
+| Place | New | New less old | Control |
+|---|---|---|---|
+| S1 plaza 7:20, dry | 41.7 | 0.0 | 0.4 |
+| Vincom 18:10, dry | 37.3 | 0.6 less | 0.4 |
+| Lagoon pier 19:50, dry | 33.6 | 0.1 more | 0.3 |
+| S1 at night, rain | 32.3 | 0.1 more | 0.3 |
+| Hải Âu at night, rain | 54.0 | 0.8 less | 0.1 |
+| Vincom at night, rain | 29.0 | 0.1 less | 0.5 |
+
+The absolute numbers are those of a busy machine. With four times the points (`--lines 1`) the new ground cost 0.6 ms, the leaves 1.3 and the blades 0.8 at the plaza by day, with a control of 1.3, and 0.2, 0.4 and 0.2 at S1 in the rain, with a control of 0.0. A quarter of that is what the game pays: at most 0.7 ms at the plaza and about 0.2 ms in the rain. The walk through `lies.bin` that hides the lamps of cars runs on the script's side and was not timed by itself: it is at most a few such walks in a frame, only in the wet.
+
+After the pass over wet streets, walls and greens (1 January 2027), `--middle`, window 2560 × 1440, against commit `2e7faee`. Old and new in turn, two runs each and every place twice in a run, after two turns at the plaza that do not count. Load of the machine 10 to 20. Median frame in milliseconds.
+
+| Place | Before | After | Mean of the four |
+|---|---|---|---|
+| S1 plaza 7:20, dry | 29.7, 27.8, 29.1, 28.6 | 30.2, 28.7, 29.6, 28.2 | 0.4 more |
+| Vincom 18:10, dry | 21.8, 24.2, 21.9, 24.9 | 23.4, 24.7, 21.8, 24.5 | 0.4 more |
+| Lagoon pier 19:50, dry | 23.4, 25.8, 23.4, 26.1 | 23.2, 26.0, 23.2, 25.8 | 0.1 less |
+| S1 at night, rain | 29.0, 29.6, 28.7, 29.7 | 29.8, 30.8, 29.6, 30.5 | 0.9 more |
+| Hải Âu at night, rain | 33.2, 33.7, 33.7, 34.3 | 34.5, 35.0, 34.4, 35.5 | 1.1 more |
+| Vincom at night, rain | 28.4, 29.4, 28.6, 29.7 | 29.7, 30.2, 28.9, 30.5 | 0.8 more |
+
+In rain every single pair shows more, so those numbers are good to some tenths. The dry ones are not: single pairs went from 0.4 less to 1.6 more. `cost_place.gd --lines 1 --off "nothing_too,even_walls"` draws four times the points with and without the new fields of paint, and found no difference beyond the noise at the plaza or at Vincom.
 
 After the pass over shops, night streets, lawns and rain (1 January 2027), `--middle`, window 2560 × 1440, against commit `742b03b`. Three pairs of runs, old and new in turn, load of the machine 9 to 16. Median frame in milliseconds.
 

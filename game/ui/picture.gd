@@ -5,6 +5,8 @@ extends Control
 ##   ["ring", centre, radius, Color, width, from, to]
 
 const HAIRS := ["crop", "fringe", "quiff", "tousled"]
+## Whether a performer of the studio plays Phong (place/people/studio.gd). Then `crop` is that performer's own hair, which is longer.
+static var own_hair := false
 const SKIN := Color("e8b58c")
 const HAIR := Color("1d1a20")
 ## Garment, trim.
@@ -171,7 +173,11 @@ static func portrait(z: Vector2, hair: String, outfit: String) -> Array:
 		out.append(["line", PackedVector2Array([head + z * Vector2(.035 * side, -.03), head + z * Vector2(.1 * side, -.04)]), HAIR, z.x * .018])
 	out.append(["line", _oval(head + z * Vector2(.01, .085), z * Vector2(.055, .03), 0.3, 2.6, 8), Color("8b3f36"), z.x * .014])
 	var cap := _oval(head + z * Vector2(0, -.015), radii * Vector2(1.09, 1.1), PI * 1.02, PI * 1.98)
+	if hair == "crop" and own_hair:
+		hair = "own"
+		cap = _oval(head + z * Vector2(0, -.02), radii * Vector2(1.25, 1.24), PI * 0.95, PI * 2.05)
 	match hair:
+		"own": cap += _at([.665, .43, .65, .35, .6, .3, .53, .275, .47, .3, .4, .33, .355, .37, .335, .43], z)
 		"crop": cap += _at([.6, .3, .4, .3], z)
 		"fringe": cap += _at([.66, .39, .6, .34, .56, .39, .49, .33, .44, .39, .38, .33, .34, .4], z)
 		"quiff":

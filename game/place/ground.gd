@@ -7,12 +7,15 @@ const Lagoon := preload("res://addons/anka_world/lagoon/lagoon.gd")
 const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
 const Mirror := preload("mirror.gd")
 const Skyline := preload("skyline.gd")
+const Beams := preload("beams.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const SCANS := "res://assets/scans"
 const DATA := "res://data/ground/"
 const FINISH := "res://data/finish/"
 ## The mean colour of its houses and crowns of trees, linear, and what lamps and windows add to it at night. By eye beside the mirror of the full level.
 const TOWN := Vector3(0.34, 0.33, 0.30)
+## Of the street lamps, as in data/furniture.json.
+const LAMP_TONE := "ffd9a8"
 const WINDOWS := Vector3(0.085, 0.06, 0.04)
 var paving: Paving
 var lakes := Lagoon.new()
@@ -25,6 +28,9 @@ var _bounds: Rect2
 var mirror: Mirror
 ## The town's outline for water that has no mirror.
 var skyline := Skyline.new()
+var beams := Beams.new()
+## How far the street lamps are up.
+var lamps := 0.0
 var _rim := MeshInstance3D.new()
 var _main
 
@@ -47,6 +53,8 @@ func setup(main) -> void:
 	lakes.open(DATA + "shores.glb.bin", surfaces.water, SCANS)
 	sand(finish)
 	waters(finish)
+	add_child(beams)
+	beams.setup(main, [] if mirror else paving.materials())
 	around(main, finish)
 
 
@@ -97,7 +105,11 @@ func waters(finish: Node3D) -> void:
 		shore.set_shader_parameter("beach_low", Paving.linear(surfaces.rows.sand.low))
 		shore.set_shader_parameter("beach_high", Paving.linear(surfaces.rows.sand.high))
 		relief.bind(shore)
-	if finish.cheap or finish.middle: return
+	if finish.cheap or finish.middle:
+		for mat in paving.materials():
+			mat.set_shader_parameter("film", 1.0)
+			mat.set_shader_parameter("street_lamps", skyline.over_streets)
+		return
 	_main.rig.moon.shadow_enabled = true
 	# The mirror does without the moon and so without a second round of its shadows: its camera leaves this layer out.
 	_main.rig.moon.layers = Surroundings.SMALL
@@ -132,6 +144,8 @@ func _settle() -> void:
 
 
 func lit(_sun: float) -> void:
+	# As furniture.gd turns them on.
+	lamps = smoothstep(0.03, -0.06, _sun)
 	var rig = _main.rig
 	beach.set_shader_parameter("sun", rig.sun_direction)
 	var by_moon: bool = rig.moon.visible
@@ -150,6 +164,9 @@ func lit(_sun: float) -> void:
 		lakes.materials[key].set_shader_parameter("town_in_sun", in_sun)
 		lakes.materials[key].set_shader_parameter("night", 1.0 - rig.day)
 		lakes.materials[key + " shore"].set_shader_parameter("sun", rig.sun_direction)
+	if mirror == null and paving:
+		var tone: Color = Color(LAMP_TONE).srgb_to_linear() * lamps
+		for mat in paving.materials(): mat.set_shader_parameter("street_tone", Vector3(tone.r, tone.g, tone.b))
 	# The wind drops in the evening, and the lakes draw the towers out into long lights.
 	var calm: float = lerpf(1.0, surfaces.evening.wind, smoothstep(0.0, -0.12, _sun))
 	for key in surfaces.water: if lakes.materials.has(key): lakes.materials[key].set_shader_parameter("wind", surfaces.water[key].wind * calm)
@@ -294,8 +311,10 @@ func step(_dt: float, eye: Vector3) -> void:
 	if mirror: mirror.step(_main.wet.amount)
 	# Without the mirror, what is mirrored on the screen pays for finer lines (main.lines). Only a wet street shows the difference.
 	else: _main.rig.environment.ssr_enabled = _main.wet.amount > 0.01
+	skyline.streets = mirror == null and _main.wet.amount > 0.01
 	skyline.step(eye, _dt <= 0.0)
 	_shaded()
+	beams.step(eye, lamps)
 	_rim.position = Vector3(eye.x, eye.y * 0.5, eye.z)
 	_rim.scale.y = maxf(eye.y, 0.1)
 

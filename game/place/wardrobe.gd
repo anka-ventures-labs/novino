@@ -17,6 +17,7 @@ const Picture := preload("res://ui/picture.gd")
 const CAST := "res://data/novino/cast.json"
 const Stock := preload("people/stock.gd")
 const Life := preload("people/life.gd")
+const Swing := preload("people/swing.gd")
 const Studio := preload("people/studio.gd")
 const StudioLife := preload("people/studio_life.gd")
 const PEOPLE := "res://addons/anka_world/people/people.gd"
@@ -58,7 +59,8 @@ const CUTS := {
 
 ## People who come in numbers lend each other their heads, so that two of a kind who stand together are not twins. The named cast is never lent.
 const ALIKE := {"bql_guard": ["bql_guard", "varsity_jock"], "varsity_jock": ["varsity_jock", "haiau_rider", "vinuni_bro"], "haiau_rider": ["haiau_rider", "varsity_jock", "vinuni_bro"],
-	"vinuni_bro": ["vinuni_bro", "villa_prefect", "haiau_rider"], "villa_prefect": ["villa_prefect", "vinuni_bro"], "student": ["student", "vinuni_bro"], "adult_resident": ["adult_resident"]}
+	"vinuni_bro": ["vinuni_bro", "villa_prefect", "haiau_rider"], "villa_prefect": ["villa_prefect", "vinuni_bro"], "student": ["student", "vinuni_bro"], "adult_resident": ["adult_resident"],
+	"street_f6": ["adult_resident"], "street_f7": ["student"], "street_m6": ["vinuni_bro"], "street_m7": ["villa_prefect"]}
 
 ## Hair is blended up to this many metres away, and cut out beyond.
 const SOFT_HAIR := 4.5
@@ -180,6 +182,8 @@ class Figure extends Node3D:
 	var locks: Array[MeshInstance3D] = []
 	## Blinks, and speaks what the figure `says`, or anything while its parent is `talking`.
 	var life: Life
+	## Lets hair and cloth hang and swing. The plainer figures have none.
+	var swing: Swing
 	## A line of people/words.gd, or null. place/speech.gd puts it here and moves its time on.
 	var says: RefCounted
 	## Metres that the head is higher than on the plain body, or lower.
@@ -208,9 +212,13 @@ func _init(library := OS.get_environment("ATUM_HUMANS")) -> void:
 		humans = load(PEOPLE).new(library.path_join("library"))
 
 
-## Null only for an id that the cast does not know. `nth` tells people of one role apart.
+## The cast, and the people of the street, who have a head of their own and no more.
+func knows(id: String) -> bool: return cast.has(id) or stocked and Stock.has(ALIKE.get(id, [id])[0])
+
+
+## Null only for an id that nobody knows. `nth` tells people of one role apart.
 func dress(id: String, config := {}, nth := 0) -> Figure:
-	if not cast.has(id):
+	if not knows(id):
 		push_error("Nobody in the cast is called " + id)
 		return null
 	var out := _human(id)
@@ -258,6 +266,29 @@ func expect(ids: Array) -> void:
 	Stock.expect(shapes.keys(), pictures.keys())
 
 
+## Whether dress() would find all of this somebody read already. If not, it is read from now on beside the game.
+func ready(id: String, outfit: String, nth := 0) -> bool:
+	var files := _files(id, outfit, nth)
+	if not files: return false
+	Stock.expect(files[0], files[1])
+	return Stock.there(files[0], files[1])
+
+
+## The same, and all of it with the renderer too, so that dress() has next to nothing to do. Every call hands over one thing.
+func laid_out(id: String, outfit: String, nth := 0) -> bool:
+	return ready(id, outfit, nth) and Stock.hand_over.callv(_files(id, outfit, nth))
+
+
+func _files(id: String, outfit: String, nth: int) -> Array:
+	var heads: Array = ALIKE.get(id, [id])
+	var face: String = heads[nth % heads.size()]
+	if not stocked or not Stock.has(face): return []
+	var garment: String = CUTS[outfit][Stock.facts(face).sex]
+	var shape: String = studio.fitting(id, face, nth, heads) if studio else ""
+	if not shape: shape = face
+	return [[shape, shape + "_brow", shape + "_hair", garment], [Stock.portrait(shape), Stock.portrait(shape) + "_relief", garment, garment + "_relief"]]
+
+
 ## Other clothes and hair on somebody who may be in the middle of something. Unknown words are left as they were.
 func wear(who: Figure, config: Dictionary) -> void:
 	if config.get("outfit") in OUTFITS: who.outfit = config.outfit
@@ -296,7 +327,7 @@ static func colours(outfit: String) -> Dictionary:
 # --- where they come from
 
 func _human(id: String) -> Figure:
-	var alias = cast[id].get("atum_humans_id")
+	var alias = cast.get(id, {}).get("atum_humans_id")
 	if not humans or not alias is String or not humans.offers(alias): return null
 	var person: Node3D = humans.person({"like": alias})
 	if not person: return null
@@ -356,6 +387,9 @@ func _stocked(id: String, nth: int) -> Figure:
 	out.life = Life.new() if out.source == "cast" else StudioLife.new()
 	out.life.setup(out.skeleton, facts.eyes, Stock.lifted(facts.sex, face), [head, brow], hash(id) + nth, skin)
 	out.add_child(out.life)
+	out.swing = Swing.new()
+	out.swing.setup(out.skeleton, facts.sex, Stock.build(facts.sex, face), out.paints)
+	out.add_child(out.swing)
 	return out
 
 
@@ -373,6 +407,8 @@ func _change(who: Figure) -> void:
 		who.skeleton.move_child(who.clothes, 0)
 		Stock.put(who.paints[0], "picture", garment)
 		Stock.put(who.paints[0], "relief", garment + "_relief")
+		who.swing.wears(Stock.facts(garment).get("hang", {}))
+		who.paints[0].set_shader_parameter("low_neck", garment in ["f_tee", "m_vest"])
 	who.paints[0].set_shader_parameter("tie", Color(cut.tie) if cut.has("tie") else colours(who.outfit).trim)
 	var badge: Array = Stock.facts(garment).get("badge", [0, 0])
 	who.paints[0].set_shader_parameter("badge", Vector2(badge[0], badge[1]))
@@ -385,6 +421,9 @@ func _change(who: Figure) -> void:
 		var own: Dictionary = Stock.facts(hair).get("shown", {})
 		who.locks.assign(([3] if own else [2, 3]).map(func(i): return Stock.hang(who.skeleton, hair, who.paints[i], who.face)))
 		who.locks[0].set_meta("hair", hair)
+		var falls := Stock.falls(hair)
+		who.swing.combs(falls[0], falls[1], falls[2])
+		who.paints[0].set_shader_parameter("under", falls[3] + 0.03 if falls[2] else 0.0)
 		for key: String in own: who.paints[3].set_shader_parameter(key, _value(own[key]))
 		if own: return
 		who.locks[0].visibility_range_end = SOFT_HAIR
@@ -392,7 +431,7 @@ func _change(who: Figure) -> void:
 
 
 func _public(id: String) -> Figure:
-	var kind: String = cast[id].get("walker", "m01")
+	var kind: String = cast.get(id, {}).get("walker", "m01")
 	var file := walkers.path_join(kind + ".glb.bin")
 	var key := file if FileAccess.file_exists(file) else "mannequin"
 	if not _prototypes.has(key):

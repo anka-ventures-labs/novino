@@ -41,11 +41,16 @@ func setup(to: Node) -> void:
 	var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/finish.json"))
 	# What this place says of the night counts at once, without dressing the whole town again.
 	finish.how.night.merge(said.over.night, true)
-	# So do the names of the shops. The engine takes the first 48 of them (fronts.gd, signs()).
+	# So do the names of the shops. The engine takes 96 at the most (fronts/boards.gd, MOST).
 	finish.how.walls.signs = said.over.walls.signs
 	# So do the finishes of the ground, and how the parts of fronts are built. Which part stands where is baked.
 	_over(finish.how.ground.rows, said.over.ground.rows)
 	for what in ["kinds", "palettes"]: _over(finish.how.walls[what], said.over.walls[what])
+	# And how old and how wet the town is. A paint that names no age takes that of `base`, and the engine's 0.15 if that has none.
+	for what in ["weather", "mended"]: finish.how.walls[what] = said.over.walls[what]
+	for name: String in finish.how.walls.palettes:
+		var paint: Dictionary = finish.how.walls.palettes[name]
+		if paint.has("age") or not paint.has("like"): paint.age = minf(paint.get("age", 0.15) + said.over.walls.years, 1.0)
 	# A board without a word on it looks unfinished, so each says what is sold there, in the words of data/finish.json.
 	for kind: Dictionary in finish.how.walls.kinds.values(): if kind.get("hood_slot", "") == "sign": kind.signs = 1.0
 	# A shop without a board is a shop too.
@@ -124,7 +129,6 @@ func show_now() -> float: return Finish.between(finish.how.night.show, main.hour
 func step(_dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	finish.weather(main.wet)
-	turf.step(main.get_window())
 	finish.follow(eye)
 
 

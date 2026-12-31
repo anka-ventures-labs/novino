@@ -84,7 +84,8 @@ static func wet_street(from: Shader) -> Shader:
 		vec3 way = normalize(CAMERA_POSITION_WORLD - at);
 		float still_ = smoothstep(0.1, 0.8, water.y);
 		vec3 lies = normalize(vec3(slope.x * 0.06, 1.0, slope.y * 0.06));
-		float dice_ = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		// Another pattern in every frame, where MetalFX gathers them. One that stood still lay on the road as a weave of dots.
+		float dice_ = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))) + novino_turn);
 		float back = 0.02 + 0.98 * pow(1.0 - clamp(dot(lies, way), 0.0, 1.0), 5.0);
 		// The grain that stands out of a film hides half of it from a low eye.
 		back = mix(min(back, 0.45) * 0.8, back, still_) * smoothstep(0.05, 0.3, water.x);

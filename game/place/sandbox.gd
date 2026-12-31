@@ -8,6 +8,7 @@ const Wardrobe := preload("wardrobe.gd")
 const Scenes := preload("scenes.gd")
 const Street := preload("street.gd")
 const Knocks := preload("knocks.gd")
+const Strangers := preload("strangers.gd")
 const Missions := preload("missions.gd")
 const CLIPS := "res://assets/walkers/rocketbox/clips.res"
 const Keys := preload("res://addons/anka_world/interface/keys.gd")
@@ -43,6 +44,7 @@ var spots := preload("spots.gd").new()
 var choice := preload("res://ui/choice.gd").new()
 var street := Street.new()
 var knocks := Knocks.new()
+var strangers := Strangers.new()
 var missions := Missions.new()
 var speech := preload("speech.gd").new()
 ## Story vehicles, and lessons, jobs and dates, where those parts are there.
@@ -98,6 +100,7 @@ func setup(place) -> void:
 	main = place
 	# People stand in the same shade of walls as the ground they stand on, and those who are met first are read while the town opens.
 	if main.parts.has("finish"): _wardrobe.lit = main.parts.finish.finish.still.bind
+	Wardrobe.Picture.own_hair = _wardrobe.studio != null and _wardrobe.studio.who("player") != ""
 	# The rest are read one a second beside the game, so that nobody's entrance ever waits for a file.
 	var first := ["player", "nam", "linh", "bql_guard"]
 	_wardrobe.expect(first)
@@ -160,6 +163,8 @@ func setup(place) -> void:
 	missions.setup(self)
 	add_child(knocks)
 	knocks.setup(self)
+	add_child(strangers)
+	strangers.setup(self)
 	if main.parts.has("driving"): main.parts.driving.bus_wanted.connect(_bus_wanted)
 	add_child(speech)
 	speech.setup(self)
@@ -353,6 +358,7 @@ func restore(data: Dictionary) -> void:
 	workshop.restore(data.get("scooter", {}))
 	guards.clear()
 	knocks.clear()
+	strangers.clear()
 	_zone = "-"
 	heat.restore(data.heat)
 	now_s = data.now_s
@@ -485,7 +491,7 @@ func _bus_wanted(at: Vector3) -> void:
 	if now_s - _bus < 12.0: return
 	_bus = now_s
 	sound("wrong", at)
-	hud.bark(_guard_lines.combat_barks.vehicle_jack_owner[3].merged({"who": "adult_resident"}))
+	hud.bark(_guard_lines.combat_barks.vehicle_jack_owner[3].merged({"who": "adult_resident", "from": strangers.speaker(at)}))
 
 
 ## Who of the cast somebody of the crowd is.
@@ -562,12 +568,13 @@ func offence(event: String, at: Vector3, occupied: bool, folder := "") -> void:
 	if occupied and event in ["jack_scooter", "jack_car"]:
 		# A cup holder is no part of a scooter.
 		var mine: int = {"vinfast_evo200": 0, "vinfast_vf7": 1}.get(model, 2 if event == "jack_car" else -1)
-		if mine >= 0: hud.bark(_guard_lines.combat_barks.vehicle_jack_owner[mine].merged({"who": "adult_resident"}))
+		var whose := strangers.owner(at)
+		if mine >= 0: hud.bark(_guard_lines.combat_barks.vehicle_jack_owner[mine].merged({"who": "adult_resident", "from": whose}))
 	if not witnessed and main.parts.has("life"):
 		for person in main.parts.life.strollers.people:
 			if person.body.distance_to(at) < 15.0 and main.town.footing.hit(at, person.body, 0.01) < 0:
 				witnessed = true
-				if event in ["smash_car", "wreck_car"]: hud.bark(_guard_lines.combat_barks.vehicle_smash_bystander[0 if model == "vinfast_vf9" else 1].merged({"who": "adult_resident"}))
+				if event in ["smash_car", "wreck_car"]: hud.bark(_guard_lines.combat_barks.vehicle_smash_bystander[0 if model == "vinfast_vf9" else 1].merged({"who": "adult_resident", "from": strangers.speaks(person)}))
 				break
 	heat.report_offence("vehicles." + event, at, witnessed, story.outfit, now_s)
 	hud.set_heat(heat.level())

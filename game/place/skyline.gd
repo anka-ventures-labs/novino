@@ -8,10 +8,13 @@ extends RefCounted
 const Threads := preload("res://addons/anka_world/threads.gd")
 const ROUND := 256
 const LAMPS := 512
+const STREETS := 256
 ## How far off lamps still draw a streak, how near water they must stand, and what one throws on a white card one metre off.
 const SHINES := 600.0
 const BANK := 70.0
 const LAMP := 26.0
+## The same for streets.
+const DOWN := 320.0
 const REACH := 1400.0
 const STEP := 10.0
 const WATER := 9
@@ -23,15 +26,25 @@ var _stood := Vector3.INF
 var _task := -1
 var _out := []
 var lamps := ImageTexture.create_from_image(Image.create(LAMPS, 1, false, Image.FORMAT_RGBAF))
+## The same of all lamps, for wet streets, while `streets` is true.
+var over_streets := ImageTexture.create_from_image(Image.create(STREETS, 1, false, Image.FORMAT_RGBAF))
+var streets := false
 var _heads := PackedVector3Array()
+var _all := PackedVector3Array()
 var _hung := Vector3.INF
 var _hanging := -1
-var _seen: Array[Image] = [null]
+var _seen: Array[Image] = [null, null]
 ## The first picture's numbers, and for each of its ways how far off the nearest house is that hides a lamp.
 var _rim := PackedFloat32Array()
 var _hides := PackedFloat32Array()
 ## A house of this height stands before the head of a street lamp behind it.
 const HIDES := 7.5
+## The list of houses has only the walls with a front. The map of what lies where knows each whole house, by the metre, but not how high it is: the lowest are about so high.
+const HOUSE := 10
+const LOW := 6.0
+var _lies := PackedByteArray()
+var _across := 0
+var _corner := Vector2.ZERO
 
 
 func open(buildings: String) -> void:
@@ -64,9 +77,43 @@ func open_to(way: Vector3) -> bool:
 	return way.y / maxf(Vector2(way.x, way.z).length(), 1e-3) > _rim[posmod(floori(Vector2(way.x, way.z).angle() / TAU * ROUND), ROUND) * 2]
 
 
+## Whether a house stands before what is there. It is reckoned only every ten metres, and so given some room.
+static func _hidden(hides: PackedFloat32Array, eye: Vector3, at: Vector3) -> bool:
+	return hides.size() > 0 and hides[posmod(floori(Vector2(at.x - eye.x, at.z - eye.z).angle() / TAU * ROUND), ROUND)] < eye.distance_to(at) - STEP
+
+
+func hidden(eye: Vector3, at: Vector3) -> bool: return _hidden(_hides, eye, at) or _behind(eye, at)
+
+
+## Whether the way from the eye goes through a house, low ones too: a step of a metre and a half at a time, but for the last two before the lamp.
+func _behind(eye: Vector3, at: Vector3) -> bool:
+	if _lies.is_empty(): return false
+	var from := Vector2(eye.x, eye.z) - _corner
+	var way := Vector2(at.x - eye.x, at.z - eye.z)
+	var far := way.length()
+	way /= maxf(far, 0.01)
+	# Beyond this the line to a high lamp has risen over a low roof.
+	var end := minf(far - 2.0, INF if at.y <= LOW else far * (LOW - eye.y) / (at.y - eye.y))
+	var down := _lies.size() / _across
+	var s := 1.0
+	while s < end:
+		var p := from + way * s
+		if p.x >= 0.0 and p.y >= 0.0 and p.x < _across and p.y < down and _lies[int(p.y) * _across + int(p.x)] == HOUSE: return true
+		s += 1.5
+	return false
+
+
 ## Tells of the street lamps. `lies` is the map of what lies where in the town and `frame` its corner and size in metres.
 func hang(heads: PackedVector3Array, lies: String, frame: Array) -> void:
-	_hanging = WorkerThreadPool.add_task(func() -> void: _heads = _by_water(heads, lies, frame))
+	_all = heads
+	_hanging = WorkerThreadPool.add_task(func() -> void:
+		var what := Image.new()
+		if what.load_webp_from_buffer(FileAccess.get_file_as_bytes(lies)) != OK: return
+		what.convert(Image.FORMAT_R8)
+		_heads = _by_water(heads, what, frame)
+		_across = what.get_width()
+		_corner = Vector2(frame[0], frame[1])
+		_lies = what.get_data())
 
 
 # Lamps are near where the eye is, so they are reckoned anew far sooner than houses.
@@ -77,20 +124,21 @@ func _lamps(eye: Vector3, now: bool) -> void:
 		Threads.finish(_hanging)
 		_hanging = -1
 		if _seen[0]: lamps.update(_seen[0])
+		if _seen[1]: over_streets.update(_seen[1])
 	if _heads.is_empty() or eye.distance_to(_hung) < 1.0: return
 	_hung = eye
 	var heads := _heads
-	var out: Array[Image] = [null]
+	var all := _all if streets else PackedVector3Array()
+	var out: Array[Image] = [null, null]
 	_seen = out
 	var hides := _hides
-	_hanging = WorkerThreadPool.add_task(func() -> void: out[0] = _brightest(heads, eye, hides))
+	_hanging = WorkerThreadPool.add_task(func() -> void:
+		out[0] = _brightest(heads, eye, hides, LAMPS, SHINES, 0.12)
+		if all.size(): out[1] = _brightest(all, eye, hides, STREETS, DOWN, 0.6))
 	if now: _lamps(eye, true)
 
 
-static func _by_water(heads: PackedVector3Array, lies: String, frame: Array) -> PackedVector3Array:
-	var what := Image.new()
-	if what.load_webp_from_buffer(FileAccess.get_file_as_bytes(lies)) != OK: return PackedVector3Array()
-	what.convert(Image.FORMAT_R8)
+static func _by_water(heads: PackedVector3Array, what: Image, frame: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for head in heads:
 		for i in 24:
@@ -102,19 +150,18 @@ static func _by_water(heads: PackedVector3Array, lies: String, frame: Array) -> 
 	return out
 
 
-static func _brightest(heads: PackedVector3Array, eye: Vector3, hides: PackedFloat32Array) -> Image:
+func _brightest(heads: PackedVector3Array, eye: Vector3, hides: PackedFloat32Array, many: int, reach: float, least: float) -> Image:
 	var rows := PackedVector4Array()
-	rows.resize(LAMPS)
+	rows.resize(many)
 	for head in heads:
 		var far := eye.distance_to(head)
-		if far > SHINES: continue
-		var i := posmod(floori(Vector2(head.x - eye.x, head.z - eye.z).angle() / TAU * LAMPS), LAMPS)
-		# A house in the way. It is reckoned only every ten metres, and so given some room.
-		if hides.size() and hides[i * ROUND / LAMPS] < far - STEP: continue
+		if far > reach: continue
+		var i := posmod(floori(Vector2(head.x - eye.x, head.z - eye.z).angle() / TAU * many), many)
 		# Palms and parasols stand before many of them, each time others: a number of the lamp's own says how much is left.
-		var power := LAMP * smoothstep(SHINES, SHINES * 0.7, far) * lerpf(0.12, 1.0, fposmod(head.x * 0.37 + head.z * 0.73, 1.0))
-		if rows[i].w == 0.0 or eye.distance_to(Vector3(rows[i].x, rows[i].y, rows[i].z)) > far: rows[i] = Vector4(head.x, head.y, head.z, power)
-	return Image.create_from_data(LAMPS, 1, false, Image.FORMAT_RGBAF, rows.to_byte_array())
+		var power := LAMP * smoothstep(reach, reach * 0.7, far) * lerpf(least, 1.0, fposmod(head.x * 0.37 + head.z * 0.73, 1.0))
+		if rows[i].w > 0.0 and eye.distance_to(Vector3(rows[i].x, rows[i].y, rows[i].z)) <= far or _hidden(hides, eye, head) or _behind(eye, head): continue
+		rows[i] = Vector4(head.x, head.y, head.z, power)
+	return Image.create_from_data(many, 1, false, Image.FORMAT_RGBAF, rows.to_byte_array())
 
 
 func close() -> void:

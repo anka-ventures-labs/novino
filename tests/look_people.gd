@@ -12,6 +12,14 @@ const Scenes := preload("res://place/scenes.gd")
 const HOURS := {"day": 15.2, "dusk": 17.0, "night": 21.0, "noon": 11.5}
 
 var args := OS.get_cmdline_user_args()
+var view := SubViewport.new()
+var world := Node3D.new()
+var camera := Camera3D.new()
+var lamps: Array[OmniLight3D] = []
+var main
+var rig
+var clock
+var wardrobe: Wardrobe
 
 
 func said(what: String, otherwise: String) -> String:
@@ -22,10 +30,9 @@ func said(what: String, otherwise: String) -> String:
 func _initialize() -> void: run.call_deferred()
 
 
-func run() -> void:
-	var out := OS.get_environment("OUT")
+## A place to stand people in: the town's own light, pavers, a pale wall and three lamps for the night.
+func stage() -> void:
 	var size := said("size", "960x1080").split("x")
-	var view := SubViewport.new()
 	view.size = Vector2i(int(size[0]), int(size[1]))
 	view.msaa_3d = Viewport.MSAA_4X
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
@@ -33,12 +40,11 @@ func run() -> void:
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.own_world_3d = true
 	root.add_child(view)
-	var world := Node3D.new()
 	view.add_child(world)
 	# The air of data/place.json, read by main.gd's own function.
-	var main = Main.new()
+	main = Main.new()
 	main.place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
-	var rig = Rig.new()
+	rig = Rig.new()
 	world.add_child(rig)
 	rig.setup(main.air())
 	rig.sun.shadow_enabled = true
@@ -48,7 +54,7 @@ func run() -> void:
 	var shade := WorldEnvironment.new()
 	shade.environment = rig.environment
 	world.add_child(shade)
-	var clock = Main.Clock.new(main.place.latitude.value, main.place.declination.value, 12.0)
+	clock = Main.Clock.new(main.place.latitude.value, main.place.declination.value, 12.0)
 	# Pavers, and a pale wall some way behind: what a face stands against in this town.
 	for row in [[Vector3(40, 0.1, 40), Vector3(0, -0.05, 0), Color(0.33, 0.32, 0.30)], [Vector3(30, 9, 0.3), Vector3(0, 4.5, -9), Color(0.52, 0.49, 0.44)]]:
 		var block := MeshInstance3D.new()
@@ -62,7 +68,6 @@ func run() -> void:
 		block.material_override = paint
 		world.add_child(block)
 	# A street lamp and a shop window, for the night.
-	var lamps: Array[OmniLight3D] = []
 	for row in [[Vector3(1.9, 3.6, 2.2), Color(1.0, 0.80, 0.58), 2.6, 9.0], [Vector3(-2.6, 1.9, 0.9), Color(0.72, 0.84, 1.0), 0.8, 6.0], [Vector3(0.5, 2.6, -2.6), Color(1.0, 0.72, 0.45), 1.4, 6.0]]:
 		var lamp := OmniLight3D.new()
 		lamp.position = row[0]
@@ -73,11 +78,26 @@ func run() -> void:
 		lamp.shadow_enabled = lamps.is_empty()
 		world.add_child(lamp)
 		lamps.append(lamp)
-	var camera := Camera3D.new()
 	camera.near = 0.05
 	world.add_child(camera)
 	rig.toward = Vector3(0, 0, -1)
-	var wardrobe := Wardrobe.new("") if args.has("--public") else Wardrobe.new()
+	wardrobe = Wardrobe.new("") if args.has("--public") else Wardrobe.new()
+
+
+## The hour, with the sun brought round to the side of the face, as a cameraman would stand people.
+func light(when: String) -> void:
+	clock.hour = HOURS[when]
+	var sun: Vector3 = clock.sun()
+	var flat := Vector2(sun.x, sun.z).length()
+	rig.sun_direction = Vector3(flat * 0.72, sun.y, flat * 0.69) if sun.y > 0.0 else sun
+	for lamp in lamps: lamp.visible = sun.y < 0.02
+	rig.update_light()
+	rig.update_sky()
+
+
+func run() -> void:
+	stage()
+	var out := OS.get_environment("OUT")
 	var ids: Array = Array(said("ids", "player,linh").split(",")) if said("ids", "") != "all" else wardrobe.cast.keys()
 	for id: String in ids:
 		# player:haiau:quiff asks for other clothes and hair, and student:::2 for the third of those who come in numbers.
@@ -94,14 +114,7 @@ func run() -> void:
 		var moods: Array = [""] if not args.has("--moods") else Wardrobe.Life.MOODS.keys() if said("moods", "") == "all" else Array(said("moods", "").split(","))
 		var head := who.skeleton.get_bone_global_pose(who.skeleton.find_bone("Head")).origin
 		for when in said("at", "day,night").split(","):
-			clock.hour = HOURS[when]
-			# The sun is brought round to the side of the face, as a cameraman would stand people.
-			var sun: Vector3 = clock.sun()
-			var flat := Vector2(sun.x, sun.z).length()
-			rig.sun_direction = Vector3(flat * 0.72, sun.y, flat * 0.69) if sun.y > 0.0 else sun
-			for lamp in lamps: lamp.visible = sun.y < 0.02
-			rig.update_light()
-			rig.update_sky()
+			light(when)
 			for shot in said("shots", "face,full").split(","):
 				var eye := head + Vector3(0, 0.075, 0.0)
 				match shot:
