@@ -1,14 +1,13 @@
 shader_type spatial;
 // The head of a performer of the private studio, on our skeleton and in our light (tools/people/studio/fit.py). Their sheet holds only the face. Its alpha
 // is how deep a fold lies, the relief holds the slope, the gloss is a smaller picture. On the vertices: R open sky, G how sharply the surface curves, B eye,
-// A mouth. UV2: what it is, and how far inside the hairline. After skin.gdshader; how the sheet is read follows Veil's people/v32/skin.gdshader, same owner.
+// and on the scalp how dense the roots are, A mouth. UV2: what it is, and how far inside the hairline. After skin.gdshader; how the sheet is read follows Veil's people/v32/skin.gdshader, same owner.
 #include "light.gdshaderinc"
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D gloss : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2DArray weave : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 hair = vec3(0.012, 0.008, 0.006);
-uniform float grey = 0.0;
+uniform vec3 roots = vec3(0.012, 0.008, 0.006);
 uniform vec2 iris = vec2(0.5);
 uniform vec3 flesh = vec3(0.45, 0.24, 0.16);	// where there is no sheet: neck, ears, back
 uniform vec3 dye = vec3(0.04, 0.018, 0.008);	// of the iris
@@ -59,8 +58,10 @@ void fragment() {
 		pore = a.a;
 		if (pictured) {
 			// Roots on the scalp, so that nothing pale shows between the strips. UV2.y is 0.5 where they begin and one more is 24 mm.
-			float inside = (UV2.y - 0.5) * 24.0 + (noise(metres * 900.0) - 0.5) * 6.0;
-			locks = (0.62 * smoothstep(-2.0, 6.0, inside) + 0.37 * smoothstep(3.0, 11.0, inside)) * (0.90 + 0.10 * noise(metres * 2600.0));
+			float inside = (UV2.y - 0.5) * 24.0 + (noise(metres * 900.0) - 0.5) * 3.0;
+			// Under a full head of hair it is as good as dark. Where the sides are shaved, COLOR.b is low and skin shows.
+			float dense = mix(COLOR.b, 0.98, smoothstep(3.0, 11.0, inside) * smoothstep(0.5, 0.8, COLOR.b));
+			locks = dense * (0.66 * smoothstep(-5.8, 8.8, inside) + 0.34 * smoothstep(1.5, 11.2, inside)) * (0.90 + 0.10 * noise(metres * 2600.0));
 		}
 	} else if (kind == 6) {
 		// The rims of the lids and the corner of the eye.
@@ -98,7 +99,7 @@ void fragment() {
 	locks *= skin;
 	skin -= locks;
 	if (skin > 0.001) NORMAL = normalize(smooth_normal + TANGENT * slope.x + BINORMAL * slope.y);
-	c = mix(c, mix(hair * 0.8, vec3(0.22, 0.21, 0.20), grey * 0.55), locks);
+	c = mix(c, roots, locks);
 	ALBEDO = c * mix(0.90, 1.0, eye);
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * 0.2);

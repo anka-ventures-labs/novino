@@ -115,6 +115,8 @@ func run() -> void:
 					"rear": _aim(camera, Vector3(-0.9, 1.25, -3.3), Vector3(0, 0.90, 0), 34.0)
 					"feet": _aim(camera, Vector3(0.5, 0.55, 1.1), Vector3(0, 0.12, 0), 34.0)
 					"hands": _aim(camera, Vector3(0.75, 1.0, 0.95), Vector3(0.24, 0.80, 0.05), 24.0)
+					# A number of degrees round the head, as the studio takes its portraits: 0 in front, 180 behind.
+					var turn when turn.is_valid_int(): _aim(camera, eye + Vector3(sin(deg_to_rad(float(turn))), 0.0, cos(deg_to_rad(float(turn)))) * 1.3, eye + Vector3(0, -0.05, 0), 16.5)
 				for mood: String in moods:
 					if who.life: who.life.pose(how[0], Vector2(how[1], how[2]), how[3], mood if mood else "neutral")
 					# The sky needs a few frames before it lights what it should.

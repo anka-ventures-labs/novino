@@ -204,11 +204,30 @@ Residents p103, p082, p110, p054, p062, p086. p039 is built and spare. Every per
 | `game/place/people/studio_life.gd` | `life.gd` with lids that are shapes of the face and no bones: `lid_half`, `lid` and `wide` |
 | `game/place/people/studio_skin.gdshader` | Their skin, the drawn eye, teeth, gums, and dark roots on the scalp, in our light |
 | `tools/people/studio/fit.py` | Fits the head to our skeleton, bakes twenty shapes of the face, thins it to about 25,000 triangles, and runs the neck into ours so that every collar fits |
-| `tools/people/studio/groom.py` | Our own strips of hair on their skull. The studio's hair needs a thousand lines of shader, and Phong's four cuts of the menu have to be ours |
+| `game/place/people/studio_hair.gdshader` | Their hair: every hair is a strip that turns to the eye, in our light |
+| `tools/people/studio/strands.py` | Bends the studio's hairs once, on the processor, the way the studio's own shader for that style bends them in every frame |
+| `tools/people/studio/groom.py` | Thins the bent hairs to what the game can draw, with three coarser levels, and makes lashes and brows |
 | `tools/people/studio/found.py` | Checks the packs and names the people |
 
-A pack lies in `novino/<id>/`: the head, its lashes and brows, the hair (four for the player), the picture of the face and its relief. All 28 together take 38 MB on disk.
+A pack lies in `novino/<id>/`: the head, its lashes and brows, the hair (four for the player), the picture of the face and its relief. All 28 together take 86 MB on disk.
 The hands are ours, in the colour of the performer's skin. `cast.json` and the builds are not touched: a performer takes the height and shape of the role.
+
+**The hair is the studio's own.** There a hair is a band of up to ninety steps, and a shader of hundreds of lines per style combs, waves and clips it while it draws. `dump.gd.in`
+writes those bands down together with everything that the shader is told for that performer (`dump/<id>.hair`). `strands.py` turns the shader's own text into C++, runs it once for every
+step and keeps where the hair then lies, how wide and what colour it is, and how much sky it sees. The studio's shaders are read where they lie and never copied here. What is left for our shader is to
+turn each strip to the eye, to keep it at least a pixel wide, to paint the single hairs on it and to light it.
+
+- People of the story take the studio's second level, the crowd its third. Fewer hairs are made wider until they cover as much as all of the studio's did.
+- Three coarser levels hold 38, 13 and 5 of 100 hairs, those that show most. They take over where a pixel covers 0.7, 2.1 and 9 mm. The same numbers stand in `groom.py` and in the shader.
+- Long hair keeps its width nearly to the end. The studio's ends are so fine that a white shirt shone through them.
+- The dark roots on the scalp follow the hairline that the studio tells its own scalp shader, with the same thin places at shaved sides (`hairline` in `fit.py`).
+- Long hair moves in the wind as much as that of the public cast. Short hair stands still.
+
+**Phong's four cuts.** `crop`, the first one and what a new game begins with, is Phong's own hair. The other three are the studio's too, from men with nearly the same skull: `fringe` from p095,
+`quiff` from p089, `tousled` from p104, dyed in Phong's colour (`PLAYER` in `groom.py`). The small drawings in the menu still show the four cuts of the public Phong.
+
+**Size of the head.** The studio's figure is 1.69 m tall in its own metres and ours 1.80 m, 1.065 times as much. Phong's head is made 1.035 times as large. So it is about 3 in 100 smaller for
+the body than in the studio, and not too large. What looked like a big head was the missing volume of the hair.
 
 Head size, place and the reading of the studio's sheets follow Veil's `tools/workshop/cast32` and `people/v32`, same owner.
 
@@ -219,33 +238,43 @@ work=/Volumes/NovinoBuild/cast32
 py=/Volumes/NovinoBuild/people/venv/bin/python
 $py tools/people/studio/restore.py $work                     # once: fetches the studio of the pinned commit. Needs access to the private repository
 sh tools/people/studio/bake.sh $work p078 p037               # opens the studio on the MacBook and brings the bare numbers back. Five or six at a time
+sh tools/people/studio/bake.sh $work --hair p089 p104         # only the hair: for Phong's other cuts, or after a change of dump.gd.in
 sh tools/people/studio/bake.sh --clean                       # and removes the studio from the MacBook. It takes 560 MB there
-$py tools/people/studio/fit.py $work linh                    # a role or a number, about 15 s each. No name builds all of the casting
+$py tools/people/studio/fit.py $work linh                    # a role or a number, about a minute and a half each. No name builds all of the casting
+$py tools/people/studio/fit.py $work --hair linh             # only the hair, on the head that lies there: seconds
 NOVINO_PRIVATE=1 sh tools/mac.sh draw $work/pictures/x tests/look_people.gd -- --ids linh,student:::1 --shots near,side,back
 ```
 
-A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"style": "bob", "back": -3, "grey": 0.4, "dark": 0.5}}`. `mend` there takes something that the camera saw and that is no part of the face, such as a loose
+A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"grey": 0.4, "dark": 0.5}}`, which now counts for the brows and lashes alone. `mend` there takes something that the camera saw and that is no part of the face, such as a loose
 lock on the forehead, out of the picture: an outline in shares of the sheet, and either `from`, where the grain comes from, or nothing, and then the other half of the face takes its place.
 
 ### What they cost
 
-`tests/time_people.gd` on the MacBook, with `-- --private` and without, by turns and while other programs ran. Milliseconds that the frame takes longer, 1920 x 1080. Least and most of three
-runs each. Runs of the same cast differ by more than the two casts do, so no difference can be told. On a quiet machine it should be measured again.
+`tests/time_people.gd -- --private` on the MacBook, 1920 x 1080. The old packs with our own strips of hair and the new ones with the studio's took turns under one lock, four rounds at a
+load of 9 to 20 from other programs. Milliseconds that the frame takes longer, least and most. In every round the scene for three and the fight cost more than before by about as much as the
+table says, so the difference is real; its size is good to about 0.3 ms.
 
-| Scene | Private | Public |
+| Scene | Our strips, before | The studio's hair |
 | --- | --- | --- |
-| Close-up, one person at 1.5 m | 1.8 to 3.0 | 3.3 to 6.0 |
-| Scene, three people at 2.5 m | 3.9 to 6.2 | 3.5 to 4.6 |
-| Fight, sixteen people at 6 m | 5.4 to 6.2 | 4.8 to 6.6 |
-| Crowd, twenty people at 15 m | 2.7 to 6.0 | 2.9 to 4.5 |
-| Crowd, twenty people at 40 m | 0 to 2.8 | 3.7 to 5.2 |
-| Graphics memory, twenty people | 534 MB (pictures 304, shapes 212) | 472 MB (pictures 358, shapes 96) |
-| Ordinary memory, twenty people | 113 MB | 8 MB |
-| Dressing twenty, files read for the first time | 1.8 s, 3.5 s on a busy machine | 1.3 s, 2.9 s |
+| Close-up, one person at 1.5 m | 2.8 to 3.0 | 1.7 to 3.3 |
+| Scene, three people at 2.5 m | 4.4 to 4.5 | 4.9 to 5.3 |
+| Fight, sixteen people at 6 m | 5.8 to 6.2 | 6.4 to 6.5 |
+| Crowd, twenty people at 15 m | 2.1 to 2.4 | 2.3 to 2.4 |
+| Crowd, twenty people at 40 m | 0.9 to 1.3 | 1.5 to 1.9 |
+| Graphics memory, twenty people | 538 MB (shapes 217) | 703 MB (shapes 383) |
+| Ordinary memory, twenty people | 113 MB | 144 MB |
+| Dressing twenty, files read for the first time | 1.5 to 1.9 s | 2.4 to 2.9 s |
+
+Nearer than about 1.3 m in a window of 1080 lines all hairs are drawn, and one person then costs about 3 ms more than before. No cutscene looked at so far goes that near. A window with
+twice the lines draws the finer levels twice as far away.
 
 ### Not good enough yet
 
-- The bobs of My, Trang and Cô Lan have a boxy outline and too heavy an edge along the forehead. In the shade they look like one black shape.
+- In the shade straight dark hair loses its single hairs and looks nearly black. The studio's lamps show more of them there.
+- The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
+- The hair hangs from head, neck and back and does not swing by itself. Linh's long hair lies a few centimetres off the back.
+- The greying bob of p054, a resident of the crowd, shows broader stripes of grey than in the studio, for one strip there stands for five hairs.
+- The menu's small drawing of `crop` shows a short cut, and Phong's own hair is longer.
 - Forehead and cheeks do not crease when a mood moves them. The public heads do that in `skin.gdshader`, whose lines are laid out for their own sheet.
 - The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. p034 has a small dark line under the nose, which `mend` could take out.
 - Hands are ours, in the colour of the performer and without their own veins and lines.

@@ -1,145 +1,130 @@
-"""Hair, lashes and brows of a private performer: our own strips (tools/people/hair.py) on their skull, within their own hairline.
-
-The studio's hair hangs on a thousand lines of shader of its own. Ours costs less, is lit like everybody's, and Phong's four cuts of the menu are ours anyway."""
+"""Hair, lashes and brows of a private performer. The hair is the studio's own for that performer, bent once by strands.py and thinned here to what a game
+can draw; the brows and lashes are the studio's hairs under our strips (tools/people/hair.py)."""
 from pathlib import Path
 
 import numpy as np
 from scipy.spatial import cKDTree
 
 import hair
-from hair import HALF, LOCK, SHORT, WISP, Groom, Head, ahead, cap, down, edge, ends, scatter, sides, step, unit, whorl
+from hair import SHORT, Groom, Head, scatter, step, unit
 from pack import save
+from strands import Strands
 
 ART = Path(__file__).resolve().parents[3] / "game/assets/cast"
+# Whose hair Phong puts on for the four cuts of the menu: his own, and three of men with nearly the same skull. The dye stays his.
+PLAYER = {"crop": "lead", "fringe": "p095", "quiff": "p089", "tousled": "p104"}
 
 
 class Scalp(Head):
-    """hair.Head for a head of fit.py."""
+    """hair.Head for a head of fit.py: the skin that brows stand on, and the clothes that long hair must stay clear of."""
 
-    def reach(self, ray):
-        """Over the ears and not through them."""
-        super().reach(ray[:1])
-        _, i = self.rays.query(ray, 60)
-        return np.quantile(self.round[i], 0.80, 1)
-
-    def __init__(self, a, sex, id, hem, outfits):
-        self.name, self.names, self.info = id, ["Head", "Neck", "Spine2"], {"sex": sex}
-        self.a = {"at": a["at"], "normal": a["normal"]}
+    def __init__(self, a, id, eyes, outfits):
+        self.name, self.names = id, ["Head", "Neck", "Spine2"]
         skin = (a["kind"] == 0) | (a["kind"] == 1)
-        self.skin = a["index"][skin[a["index"]].all(1)]
-        self.coarse = a["scalp_mesh"]
         self.rng = np.random.default_rng(sum(map(ord, id)))
-        self.eye = np.array([e["middle"] + [0, 0, e["radius"]] for e in a["eyes"].values()]).mean(0)
+        self.eye = np.array(eyes).mean(0) + [0, 0, 0.0135]
         high = a["at"][(a["kind"] == 0) & (a["at"][:, 1] > self.eye[1] - 0.02)]
         self.c = np.array([0, self.eye[1] + 0.028, (high[:, 2].min() + high[:, 2].max()) / 2 - 0.004])
-        self.tall = high[:, 1].max() - self.eye[1]
-        p, n, f, _ = scatter(self.rng, a["at"], a["normal"], self.skin, 60000)
-        self.pool, self.tree, self.hem = (p, n), cKDTree(p), hem
-        # Nothing grows on an ear.
-        face = (a["kind"][self.skin[f]] == 0).all(1)
-        self.grown = face & (hem(p) > 1.0)
-        self.bare = cKDTree(p[face & ~self.grown])
-        self.body = []
+        self.pool = scatter(self.rng, a["at"], a["normal"], a["index"][skin[a["index"]].all(1)], 60000)[:2]
+        self.tree = cKDTree(self.pool[0])
+        body = []
         for o in outfits:
             _, m = hair.cast(ART / f"{o}.cast.bin")
             q, k, _, _ = scatter(self.rng, m["at"], m["normal"], m["index"], 60000)
             m = (q[:, 1] > 1.0) & (np.abs(q[:, 0]) < 0.30)
-            self.body.append((q[m], k[m]))
-        if self.body:
-            self.body = [np.concatenate(v) for v in zip(*self.body)]
-            self.under = cKDTree(self.body[0])
+            body.append((q[m], k[m]))
+        self.body = [np.concatenate(v) for v in zip(*body)] if body else None
+        if body: self.under = cKDTree(self.body[0])
+
+    def off_clothes(self, at, room=0.004):
+        """What hangs into a collar or a shoulder comes to lie on it."""
+        if not self.body: return at
+        low = np.flatnonzero(at[..., 1].ravel() < self.eye[1] - 0.09)
+        out = at.reshape(-1, 3).copy()
+        d, i = self.under.query(out[low], 12)
+        w = 1 / (d + 1e-3)
+        w = (w / w.sum(1, keepdims=True))[..., None]
+        near, up = (self.body[0][i] * w).sum(1), unit((self.body[1][i] * w).sum(1))
+        deep = np.clip(room - ((out[low] - near) * up).sum(1), 0, 0.03) * step(d[:, 0], 0.035, 0.025)
+        out[low] += up * deep[:, None]
+        return out.reshape(at.shape)
 
 
-class Cut(Groom):
-    """Groom whose broad under-strips end at the hairline: with these high foreheads they would lie on the bare skin before it."""
-    trimmed = True
-    close = 0.0
-
-    def patch(self, *a, cling=0.0, **k): super().patch(*a, cling=max(cling, self.close), **k)
-
-    def shell(self, *a, **k):
-        fine, self.h.skin = self.h.skin, self.h.coarse
-        super().shell(*a, **k)
-        self.h.skin = fine
-
-    def lay(self, path, norm, wide, kind, roll=0.25, inner=False, *more, **rest):
-        if inner and self.trimmed:
-            count, n = path.shape[:2]
-            out = self.h.hem(path.reshape(-1, 3)).reshape(count, n) < 3.0
-            out[:, 0] = False
-            last = np.where(out.any(1), out.argmax(1) - 0.5, n - 1)
-            at = np.linspace(0, 1, n)[None] * last[:, None]
-            i = np.minimum(at.astype(int), n - 2)
-            f = (at - i)[..., None]
-            row = np.arange(count)[:, None]
-            wide = np.broadcast_to(np.asarray(wide, float), (count,)) * step(last, 0.8, 2.5)      # a stump is no strip
-            path, norm = (q[row, i] * (1 - f) + q[row, i + 1] * f for q in (path, norm))
-        super().lay(path, norm, wide, kind, roll, inner, *more, **rest)
-
-
-def let_down(g, part=0.0, **more):
-    """hair.loose, with short hair beside the parting and along the brow: the skulls of the public cast are painted there and these are not."""
-    g.trimmed = False
-    hair.loose(g, part=part, **more)
-    side = lambda s: np.where(s.p[:, 0] > part, 1.0, -1.0)
-    # Off the brow up and back, and at the temples down behind it.
-    brow = lambda s: step(s.a, 1.05, 0.65)
-    out = lambda s: np.stack([side(s) * (0.30 + s.top), 0.75 * brow(s) * (1 - s.top) - 0.75 * (1 - brow(s)), -0.60 + 0 * s.x], 1)
-    g.patch(70, lambda s: step(np.abs(s.p[:, 0] - part), 0.014, 0.004) * step(s.e, 0.40, 0.60), lambda s: np.tile([0, 0.15, -1.0], (len(s.p), 1)), 0.032, wide=0.017, kind=LOCK, rise=0.01, fall=0, room=0.0006, steps=5, clump=0, wander=0.03, under=0.55, cling=0.8)
-    g.patch(260, lambda s: step(np.abs(s.p[:, 0] - part), 0.045, 0.006) * step(s.e, 0.40, 0.65), out, 0.045, wide=0.015, kind=LOCK, rise=0.04, fall=0.05, room=0.0022, steps=6, clump=0, wander=0.05, under=0.15, cling=0.5)
-    g.patch(260, lambda s: step(s.hem, 0.030, 0.004) * step(s.z, -0.02, 0.02), out, 0.050, wide=0.012, kind=HALF, rise=0.03, fall=0.0, room=0.0022, steps=6, clump=0, wander=0.06, hold=0.35, under=0.1, cling=0.5)
-
-
-def combed(make, close=0.45):
-    """The same cut, held to the head: what is combed back would fly off behind the crown of these skulls."""
-    def out(g):
-        g.close = close
-        make(g)
+def needed(at, many):
+    """For every step of every hair, how far the hair would be off if that step were left out, in metres. The ends are always needed."""
+    out = np.zeros(at.shape[:2])
+    out[:, 0] = out[np.arange(len(at)), many - 1] = 1
+    for h in range(len(at)):
+        todo = [(0, many[h] - 1, 1.0)]
+        while todo:
+            a, b, most = todo.pop()
+            if b - a < 2: continue
+            p, q = at[h, a:b + 1], at[h, b] - at[h, a]
+            t = np.clip((p - p[0]) @ q / max(q @ q, 1e-12), 0, 1)
+            d = np.linalg.norm(p - p[0] - t[:, None] * q, axis=1)
+            k = int(d[1:-1].argmax()) + 1
+            far = min(float(d[k]), most)
+            out[h, a + k] = far
+            todo += [(a, a + k, far), (a + k, b, far)]
     return out
 
 
-def pixie(g):
-    """Short, soft and swept to one side over the brow."""
-    way = lambda s: unit(whorl(s) + np.stack([0.75 * s.top, 0 * s.x, 0.55 * s.top], 1))
-    sides(g, 0.018, over=0.026, room=0.002)
-    cap(g, way, 0.060)
-    g.patch(380, lambda s: s.top + 0.30 * step(s.e, -0.05, 0.45), way, lambda s: 0.052 + 0.018 * s.front, wide=0.011, kind=HALF, rise=0.22, fall=0.16, room=0.007, clump=0.35, wander=0.12, steps=7, taper=0.45)
-    ends(g, way, 0.070, 170)
-    g.patch(110, lambda s: (1 - s.top) * step(s.z, 0.045, 0.01) * step(s.e, -0.5, 0.1), down, 0.036, wide=0.009, kind=WISP, rise=0.15, fall=0.15, room=0.003, clump=0.3, wander=0.14, steps=5)
+def strips(keep):
+    """Faces between the steps that are kept, two points to a step, as numbers of steps times two."""
+    h, s = np.nonzero(keep)
+    on = h[1:] == h[:-1]
+    row = h * keep.shape[1] + s
+    a, b = row[:-1][on] * 2, row[1:][on] * 2
+    return np.stack([a, a + 1, b + 1, a, b + 1, b], 1).reshape(-1, 3)
 
 
-def across(g):
-    """Clipped at the sides, long on top, and brushed over to the left."""
-    way = lambda s: unit(np.stack([1.0 + 0 * s.x, 0.35 * s.front, 0.25 * s.front - 0.45 * (1 - s.front)], 1))
-    sides(g, 0.007)
-    cap(g, way, 0.055, rise=0.3)
-    g.patch(330, lambda s: s.top + 0.03 * step(s.e, 0.05, 0.45), way, lambda s: 0.052 + 0.020 * s.front, wide=0.012, kind=HALF, rise=lambda s: 0.40 + 0.6 * s.front, fall=0.15, room=lambda s: 0.007 + 0.009 * s.front, clump=0.5, wander=0.12, steps=7, hold=0.10, taper=0.5)
-    g.patch(90, lambda s: s.top, way, 0.060, wide=0.010, kind=WISP, rise=lambda s: 0.5 + 0.8 * s.front, fall=0.12, room=0.012, clump=0.4, wander=0.24, steps=7)
+def area(s):
+    """How much all the hairs would cover laid side by side, for each twentieth of the way from root to tip."""
+    long = np.linalg.norm(np.diff(s.at, axis=1), axis=2) * (np.arange(1, s.at.shape[1])[None] < s.many[:, None])
+    return np.bincount(np.clip(s.arc[:, 1:] * 20, 0, 19).astype(int).ravel(), (long * s.wide[:, 1:]).ravel(), 20)
 
 
-def forward(g):
-    """Cropped, with a short thick fringe."""
-    way = lambda s: unit(whorl(s) + np.stack([0.15 + 0 * s.x, 0 * s.x, 0.6 * s.top], 1))
-    sides(g, 0.012, over=0.008)
-    cap(g, way, 0.050)
-    g.patch(400, lambda s: s.top + 0.12 * step(s.e, 0.05, 0.45), way, lambda s: 0.046 + 0.008 * s.front, wide=0.011, kind=HALF, rise=0.40, fall=0.16, room=0.008, clump=0.5, wander=0.22, steps=6, taper=0.5)
-    ends(g, way, 0.056, 170, rise=0.5)
+def own(app, path, h, placed, dye=None, level=2):
+    """The hair of a performer as a mesh of strips that the shader turns to the eye (studio_hair.gdshader): points, faces, and coarser faces."""
+    s, whole = Strands(app, path, level), Strands(app, path, 0)
+    # Fewer hairs than the studio's have to hide as much of the skin and the shirt behind them.
+    s.wide *= np.interp(s.arc, np.arange(20) / 20 + 0.025, np.clip(area(whole) / np.maximum(area(s), 1e-9), 1, 2.5))
+    at = h.off_clothes(placed(s.at))
+    n, steps = at.shape[:2]
+    lie = np.arange(steps)[None] < s.many[:, None]
+    # Long hair keeps its width nearly to the end: the studio's ends are so fine that a white shirt shines through them.
+    way = np.cumsum(np.c_[np.zeros(n), np.linalg.norm(np.diff(at, axis=1), axis=2) * lie[:, 1:]], 1)
+    long = way[:, -1]
+    s.wide = np.maximum(s.wide, s.wide.max(1, keepdims=True) * 0.75 * step(long, 0.15, 0.25)[:, None] * step(way / np.maximum(long, 1e-6)[:, None], 1.0, 0.92))
+    # A hair thinner than a tenth of a millimetre all along is not worth its faces.
+    lie &= (s.wide.max(1) > 0.0001)[:, None]
+    err = np.where(lie, needed(at, s.many), 0)
+    fine = err > np.clip(0.004 * np.median(long), 0.0005, 0.001)
+    # Farther off fewer hairs that are wider, and fewer bends in each. First those that show most, but some of all.
+    size = s.wide.max(1) * long * (np.where(lie, s.open, 0).sum(1) / lie.sum(1).clip(1)) ** 1.5
+    order = np.argsort(-size * np.random.default_rng(3).uniform(0.3, 1, n))
+    rank = np.empty(n)
+    rank[order] = np.arange(n) / n
+    levels = [fine] + [fine & (err > bend) & (rank < share)[:, None] for share, bend in ((0.38, 0.0011), (0.13, 0.0025), (0.05, 0.007))]
+    gain = [float(size.sum() / size[rank < share].sum()) for share in (0.38, 0.13, 0.05)]
+    used = np.repeat(fine.ravel(), 2)
+    new = np.cumsum(used) - 1
+    faces = [new[strips(k)] for k in levels]
+    two = lambda v: np.repeat(v.reshape(n * steps, -1), 2, 0)[used]
+    # A strip stands for several hairs, so grey and dark ones mix in it, or greying hair would be striped.
+    each = (s.colour * lie[..., None]).sum(1) / lie.sum(1).clip(1)[:, None]
+    s.colour -= ((each - each.mean(0)) * (1 - len(at) / len(whole.at)) * 0.75)[:, None]
+    # Somebody else's cut takes the colour of the one who wears it.
+    mean = np.median(s.colour[lie], 0)
+    colour = s.colour if dye is None else s.colour * dye / mean
+    edge = np.tile([-1.0, 1.0], n * steps)[used]
+    mesh = {"at": two(at), "normal": two(s.normal), "tangent": np.c_[two(s.way), np.ones(used.sum())], "uv": np.c_[edge, two(s.arc)], "uv2": np.c_[two(s.wide) * 1000, two(s.seed)],
+            "color": np.c_[np.sqrt(np.clip(two(colour), 0, 1)), two(s.open)]}
+    return mesh, faces, gain, mean
 
 
-# The studio's word for a cut, and ours for one like it.
-MEN = {"curtains": combed(hair.curtain, 0.22), "sidepart": combed(hair.parted), "undercut": combed(across, 0.30), "crop": combed(forward, 0.15), "slickback": combed(hair.slick, 0.50), "crew": hair.crew, "buzz": hair.buzz, "fade": hair.crew, "quiff": hair.quiff, "bun": lambda g: hair.bun(g, tie=(0.0, 0.03, -0.11), size=0.024)}
-WOMEN = {"long": lambda g: let_down(g, end=-0.27, part=0.002, wave=0.006, turns=2.2), "lob": lambda g: let_down(g, end=-0.165, part=0.020, wave=0.006, turns=1.6, room=0.013), "bob": lambda g: let_down(g, end=-0.120, part=-0.018, blunt=0.7, room=0.013),
-         "pixie": combed(pixie, 0.25), "bun": hair.bun, "braid": lambda g: hair.ponytail(g, tie=(0.0, -0.025, -0.108), long_=0.26, bangs=0.0), "ponytail": hair.ponytail}
-
-
-# Cuts that hang over the ears.
-COVERS = ("long", "lob", "bob")
-
-
-def build(who, a, folder, said, acts, fibres, hem, outfits, player):
+def brows(who, h, folder, acts, fibres):
     sex, id = who.spec["sex"][0], who.id
-    h = Scalp(a, sex, id, hem, outfits)
-    sizes = []
     # Lashes and single hairs of the brow, where the studio has them. One strip shows five hairs, so not every one is needed.
     g = Groom(h, 3)
     moved, dark = {k: [] for k in acts}, []
@@ -155,16 +140,21 @@ def build(who, a, folder, said, acts, fibres, hem, outfits, player):
     m["color"][:, 3] = np.concatenate(dark)
     m["color"][:, 0] = np.where(m["color"][:, 3] > 0, 0.25, 0.7)
     n = len(m["at"])
-    sizes.append(save(folder / f"{id}_brow.cast.bin", {"kind": "brow", "sex": sex}, m["at"], m["normal"], m["uv"], whole, np.zeros((n, 4), int), np.eye(1, 4).repeat(n, 0), ["Head"], m["color"], uv2=m["uv2"], tangent=m["tangent"],
-                      acts={k: (m["at"] + np.concatenate(v), m["normal"]) for k, v in moved.items()}))
-    cut = said.get("style") or who.spec["style"]
-    styles = hair.STYLES if player else {"": (MEN if sex == "m" else WOMEN).get(cut)}
-    for s, make in styles.items():
-        g = Cut(h, 7)
-        if make: make(g)
-        else: g.shell(lambda s: 0.25 + 0 * s.x, down, lambda s: 0.0012 + 0 * s.x, layers=2)
-        if not g.cards: edge(g, down, 0.004, 20)
-        m, whole, middle, far = g.mesh()
+    return save(folder / f"{id}_brow.cast.bin", {"kind": "brow", "sex": sex}, m["at"], m["normal"], m["uv"], whole, np.zeros((n, 4), int), np.eye(1, 4).repeat(n, 0), ["Head"], m["color"], uv2=m["uv2"], tangent=m["tangent"],
+                      acts={k: (m["at"] + np.concatenate(v), m["normal"]) for k, v in moved.items()})
+
+
+def hairs(id, sex, h, folder, placed, player, alone, app, dump):
+    dye, sizes = None, []
+    for cut, whose in (PLAYER if player else {"": id}).items():
+        if not (dump / f"{whose}.hair").is_file():
+            print("No hair of", whose, "yet. tools/people/studio/bake.sh makes it.")
+            continue
+        m, faces, gain, mean = own(app, dump / f"{whose}.hair", h, placed, dye, 1 if alone and whose == id else 2)
+        dye = mean if player and dye is None else dye
         j, w = hair.hung(h, m["at"])
-        sizes.append(save(folder / f"{id}_hair{'_' + s if s else ''}.cast.bin", {"kind": "hair", "sex": sex}, m["at"], m["normal"], m["uv"], whole, j, w, h.names, m["color"], uv2=m["uv2"], tangent=m["tangent"], lods=[(0.004, middle), (0.012, far)]))
+        loose = round(float(0.5 * step(h.eye[1] - m["at"][:, 1].min(), 0.10, 0.22)), 3)
+        sizes.append(save(folder / f"{id}_hair{'_' + cut if cut else ''}.cast.bin", {"kind": "hair", "sex": sex, "shown": {"gain": [round(v, 3) for v in gain], "loose": loose}}, m["at"], m["normal"], m["uv"], faces[0], j, w, h.names, m["color"], uv2=m["uv2"], tangent=m["tangent"],
+                          lods=list(zip((0.0007, 0.0021, 0.009), faces[1:]))))
+        print(id, cut, "hair of", whose, len(m["at"]), "points", [len(f) for f in faces], "faces, wider by", [round(v, 2) for v in gain])
     return sizes
