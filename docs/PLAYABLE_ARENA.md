@@ -36,6 +36,7 @@ where the test script opens the window with `--play`.
 | **1, 2, 3** | Boxing, Muay Thai, Wing Chun, at once. A blow already on its way still lands |
 | **Q** | The next style |
 | **F** | Pick up what lies there, with nobody near enough to grab. Lay down what is held. Otherwise grab: twice aims a throw, F then R is a knee |
+| **F**, **LMB** or **R** with a brick | Throw it at whoever is fought, or whoever is nearest ahead, up to 14 m. It lies on the ground again afterwards |
 | **4** | Practice: hands, bat, broom, hands |
 | F8 | EN ↔ VI at once |
 | Tab, Enter, Esc | Settings, play again after the end, menu |
@@ -152,6 +153,12 @@ Three things were still wrong. All belong in Atum. The host mends the first two 
 | **Jab, cross and hook stand too near** | At contact 14, 15 and 10 cm deep, and at the neck or the head | Not mended. Atum's numbers are unchanged |
 
 `Forms.grip` puts both hands round a bat or a broom: the right one by its wrist, the left one by the whole arm, wherever along the shaft the clip has it.
+
+## Bricks
+
+A brick of 1.6 kg leaves the hand 0.30 s into `throw` at 9 m/s over the ground (`THROWN` in `fighter_host.gd`) and brings what its mass and speed say, 68 to 74 J, about as much as the heavy bat blow. It is aimed at the chest and felt from
+hips to chest. After Physics it brings 1.3 times that, which is more than the 80 J nobody stays standing after. One lies in the fight at the Brighton gate and in every fight that the player starts in the town.
+Nobody throws at the player. A brick does nothing to cars, and outside of a fight there is none to pick up. The stone of `distract_brick` is thrown by `wheels.gd` and only makes a noise.
 
 ## The body after a fall
 

@@ -50,11 +50,17 @@ const REPERTOIRE := {
 		{"style": "boxing", "blows": ["jab", "cross", "hook", "rising"], "red": ["smash"], "red_every": 4, "harm": 7.0, "windup": 0.56, "rest": 0.8},
 		{"style": "muay_thai", "blows": ["jab", "kick", "cross", "elbow"], "red": ["sweep_low"], "red_every": 4, "harm": 7.0, "windup": 0.56, "rest": 0.8},
 		{"style": "wing_chun", "blows": ["wc_chain_l", "wc_chain_r", "cross", "wc_elbow_in"], "red": ["wc_stop_kick"], "red_every": 4, "harm": 7.0, "windup": 0.54, "rest": 0.7}]}}
+## A thrown brick: seconds until it leaves the hand, metres a second over the ground, how far anybody aims, and how near the middle of a trunk it passes to hit.
+const THROWN := {"after": 0.30, "speed": 9.0, "far": 14.0, "wide": 0.24}
 const GUARDS := {"boxing": "fists", "muay_thai": "fists", "wing_chun": "wc_guard"}
 # Poses of the same kind as fighting/forms, for what a fight itself does not need.
 const OWN_MOVES := {
 	"pick_up": [0.56, false, [0.0, {}], [0.2, {"hip": [-0.04, -0.42, 0.02], "lean": 0.85, "turn": -0.2, "R": [-0.2, 0.3, 0.42], "L": [0.26, 0.72, 0.26], "fist": 0.3, "nod": 0.2}],
 		[0.3, {"hip": [-0.04, -0.4, 0.02], "lean": 0.8, "turn": -0.25, "R": [-0.2, 0.36, 0.4], "L": [0.26, 0.76, 0.26], "fist": 1.0, "nod": 0.1}], [0.56, {}]],
+	# Back behind the shoulder, over it, and let go before the face at THROWN seconds.
+	"throw": [0.66, false, [0.0, {}], [0.2, {"hip": [0, -0.09, -0.06], "turn": -0.75, "lean": -0.08, "twist": -0.1, "R": [-0.42, 1.5, -0.12], "re": [-1, -0.2, -0.5], "L": [0.16, 1.36, 0.4], "fist": 0.9}],
+		[0.32, {"hip": [0, -0.1, 0.1], "turn": 0.1, "lean": 0.14, "twist": 0.2, "R": [-0.2, 1.52, 0.52], "re": [-1, -0.3, 0], "L": [0.22, 1.2, 0.2], "fist": 0.4}],
+		[0.42, {"hip": [0, -0.11, 0.12], "turn": 0.35, "lean": 0.24, "twist": 0.25, "R": [-0.02, 1.16, 0.52], "re": [-1, -0.6, 0], "L": [0.24, 1.14, 0.12], "fist": 0.3}], [0.66, {}]],
 	"sit_down": [0.75, false, [0.0, {"fist": 0.4}], [0.28, {"hip": [0, -0.32, -0.12], "lean": 0.35, "turn": -0.2, "L": [0.3, 0.9, 0.1], "R": [-0.35, 0.8, -0.1], "fist": 0.1}],
 		[0.55, {"hip": [0, -0.74, -0.24], "lean": -0.1, "turn": 0.0, "L": [0.32, 0.35, -0.42], "R": [-0.34, 0.35, -0.42], "lf": [0.16, 0.1, 0.42], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}],
 		[0.75, {"hip": [0, -0.76, -0.24], "lean": 0.05, "turn": 0.0, "L": [0.3, 0.12, -0.46], "R": [-0.32, 0.12, -0.46], "lf": [0.16, 0.1, 0.44], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}]],
@@ -94,6 +100,9 @@ var style := "boxing"
 var forms: Forms
 ## Bats and brooms on the ground, for whoever comes by.
 var loose: Array[RigidBody3D] = []
+## What flies: {body, from, by}. It still lies in `loose`, for afterwards it is on the ground like the rest.
+var flying := []
+var _tossing := {}
 ## Rivals think and throw. False for a drill in which they only stand.
 var ai := true
 ## World direction the player wants to go, up to a length of 1.
@@ -366,7 +375,7 @@ func style_of(who: Fighter) -> String:
 
 # The keys mean what the hand holds, and with nothing in it what the style says.
 func _use() -> void:
-	fight.book.rules = forms.rules[player.prop.kind if player and player.prop else style]
+	fight.book.rules = forms.rules.get(player.prop.kind if player and player.prop else style, forms.rules[style])
 	if player: player.hold(player.prop)
 
 
@@ -568,6 +577,10 @@ func step(dt: float, pressed := {}, held := {}) -> void:
 		held = {}
 		wish = Vector3.ZERO
 	if player.state == Fighter.FIGHTS:
+		if player.prop and player.prop.kind == "brick" and ["strike", "heavy", "grab"].any(func(key): return pressed.get(key, false)):
+			_toss()
+			pressed = pressed.merged({"strike": false, "heavy": false, "grab": false}, true)
+		if _tossing and now() >= _tossing.at: _let_fly()
 		if pressed.get("grab", false) and _reach_for(): pressed = pressed.merged({"grab": false}, true)
 		if _taking and now() >= _taking.at: _take()
 		fight.tick(dt, pressed, held)
@@ -576,6 +589,7 @@ func step(dt: float, pressed := {}, held := {}) -> void:
 		player.face(wish)
 	if ai and not _over: _think(dt)
 	for who: Fighter in [player] + rivals: who.tick(dt)
+	if flying: _fly()
 	if fight.flow != hud._flow: hud.set_flow(fight.flow)
 
 
@@ -782,6 +796,71 @@ func _reach_for() -> bool:
 	return true
 
 
+# A brick goes at whoever is fought, or whoever stands nearest before the player.
+func _toss() -> void:
+	if _tossing or now() < player.busy_until - 0.1: return
+	var on: Fighter
+	var least: float = THROWN.far
+	for who in standing():
+		var way := (who.global_position - player.global_position) * FLAT
+		var gap := way.length() * (0.5 if is_same(who, fight.target) else 1.0)
+		if way.length() > THROWN.far or gap >= least or player.heading().dot(way.normalized()) < 0.2 and way.length() > 3.0: continue
+		least = gap
+		on = who
+	if on: player.look_at_point(on.global_position)
+	player.act("throw")
+	_tossing = {"at": now() + THROWN.after, "on": on}
+
+
+func _let_fly() -> void:
+	var on: Fighter = _tossing.on if is_instance_valid(_tossing.on) else null
+	_tossing = {}
+	if not player.prop or player.prop.kind != "brick": return
+	var from: Vector3 = player.prop.global_position
+	var to: Vector3 = _trunk(on)[1] if on else player.global_position + player.heading() * 7.0
+	var way := to - from
+	var long := maxf((way * FLAT).length() / float(THROWN.speed), 0.05)
+	var fall: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+	lay_down(player, way / long + Vector3.UP * 0.5 * fall * long)
+	var body: RigidBody3D = loose.back()
+	body.linear_damp = 0.0
+	body.angular_velocity = player.global_basis.x * 9.0
+	flying.append({"body": body, "from": body.global_position, "until": now() + 3.0})
+
+
+# From the hips to below the collar. The neck and the head are nobody's target, as with every blow.
+func _trunk(who: Fighter) -> Array[Vector3]:
+	var rig := who.figure.skeleton
+	var out: Array[Vector3] = []
+	for bone in ["Hips", "Chest"]: out.append(rig.global_transform * rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+	return out
+
+
+# What a brick brings is what a body of its mass and speed has. landed() adds what Physics taught.
+func _fly() -> void:
+	for one: Dictionary in flying.duplicate():
+		var body: RigidBody3D = one.body
+		if not is_instance_valid(body) or now() > one.until or body.linear_velocity.length() < 3.0 and body.global_position != one.from:
+			flying.erase(one)
+			if is_instance_valid(body): body.linear_damp = 0.4
+			continue
+		for who in standing():
+			var trunk := _trunk(who)
+			var near := Geometry3D.get_closest_points_between_segments(one.from, body.global_position, trunk[0], trunk[1])
+			if near[0].distance_to(near[1]) > THROWN.wide: continue
+			var speed := body.linear_velocity
+			var blow := Blow.of(near[0], speed, 0.5 * body.mass * speed.length_squared(), body.mass * speed.length(), "blunt", {"by": player, "on": who})
+			cue("heavy", near[0])
+			flash(near[0], 1.0, Color.WHITE)
+			who.act("rock")
+			landed(blow, "brick", who)
+			body.linear_velocity = -speed * 0.12
+			flying.erase(one)
+			body.linear_damp = 0.4
+			break
+		one.from = body.global_position
+
+
 func _take() -> void:
 	var body: RigidBody3D = _taking.what
 	_taking = {}
@@ -796,7 +875,7 @@ func _take() -> void:
 func landed(blow: Dictionary, form: String, on: Node3D) -> void:
 	var who := on as Fighter
 	if not who or who.beaten: return
-	if impact != 1.0 and blow.by == player and player.prop: blow = blow.merged({"energy": blow.energy * impact, "push": blow.push * impact}, true)
+	if impact != 1.0 and blow.by == player and (player.prop or form == "brick"): blow = blow.merged({"energy": blow.energy * impact, "push": blow.push * impact}, true)
 	tally.blows += 1
 	history.append({"form": form, "on": who, "by": blow.by, "at": now(), "kind": blow.kind, "energy": blow.energy})
 	who.wind -= blow.energy

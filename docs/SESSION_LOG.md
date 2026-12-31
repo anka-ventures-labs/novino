@@ -405,3 +405,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
   It found besides: questions of dates and jobs over the stars, the mission and the subtitle. Mended.
 - `look_street.gd` takes `--lang`, `--size` and `--first`, and lays the screen out as the game does.
 - Passed on the MacBook: `test_screen`, `test_ui`, `test_sandbox_host` both ways, `test_activities`, `test_arena -- --only menu,props,lost`. Looked at: the fight on `sapphire_court` in both languages, 1280x720 and 2560x1080, and the race.
+
+### Bricks to throw (2026-12-31, novino-clear-fights-opus-r1, Claude Opus)
+- The promise that thrown bricks hit harder after Physics could not be kept by a number: the HUD had a place and a text for a brick, but no fight had one. Now there is one to pick up and throw, see PLAYABLE_ARENA.md. No new words: `prop.brick` and `help.prop` were there.
+- It lies at the Brighton gate (M3) and in fights that the player starts in the town. Cars are left out: a stone at a car would be a new offence and could disturb M3.
+- `landed()` adds what Physics taught to a thrown brick as to what is held. New part `brick` in `test_arena`: energy is half its mass by the square of its speed, times 1.3 after Physics. With the old line put back it fails (73.5 J where 95.6 are due).
+- Passed on the MacBook: `test_arena -- --only brick`, `test_actor -- --fight` with the new clip, `test_screen -- --only fight`, `test_sandbox_host`, `test_story_runtime`, `test_ui`, `test_wheels -- --only handover`. Looked at: eight pictures of a throw.

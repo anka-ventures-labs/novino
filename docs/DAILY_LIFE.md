@@ -43,7 +43,7 @@ saved, so an older save with the lesson has the effect too.
 | --- | --- |
 | PE | 25 % more breath in a street fight, and a longer bar for it. Combos fill half as fast again. |
 | Civic Ed | At one star a guard holds the player for 3.5 s rather than 1.2 s before the arrest. Within 5 m of a guard in pursuit, E talks the warning away. Two stars cannot be talked away. A good answer on a date gives one more point of regard. |
-| Physics | A bat, stick or brick in the hand hits 30 % harder, on people and on cars. Every vehicle steers, grips and brakes 12 % better. |
+| Physics | A bat or stick in the hand and a thrown brick hit people 30 % harder. So does a blow on a car. Every vehicle steers, grips and brakes 12 % better. |
 | English/Art | Tips are multiplied, as before. |
 
 No text announces these effects. What the player says to the guard is the

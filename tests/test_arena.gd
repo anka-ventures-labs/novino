@@ -64,7 +64,7 @@ func run() -> void:
 		arena.play(Arena.wanted(args))
 		return
 	root.size = Vector2i(1280, 720)
-	var parts := {"flags": flags, "outfits": outfits, "books": books, "bodies1": bodies.bind(BODIES[0]), "bodies2": bodies.bind(BODIES[1]), "bodies3": bodies.bind(BODIES[2]), "bodies4": bodies.bind(THEIRS.keys(), true), "faults": faults, "court": court, "styles": styles, "props": props, "menu": menu,
+	var parts := {"flags": flags, "outfits": outfits, "books": books, "bodies1": bodies.bind(BODIES[0]), "bodies2": bodies.bind(BODIES[1]), "bodies3": bodies.bind(BODIES[2]), "bodies4": bodies.bind(THEIRS.keys(), true), "faults": faults, "court": court, "styles": styles, "props": props, "brick": brick, "menu": menu,
 		"chutam": played.bind("chutam", "wing_chun"), "vincom6": played.bind("vincom6", "boxing"), "lagoon16": played.bind("lagoon16", "muay_thai"), "lost": lost,
 		"chutam_bat": played.bind("chutam", "boxing", "bat"), "vincom6_bat": played.bind("vincom6", "wing_chun", "bat"),
 		"sapphire4_stick": played.bind("sapphire4", "wing_chun", "stick"), "lagoon16_stick": played.bind("lagoon16", "muay_thai", "stick")}
@@ -787,6 +787,61 @@ func props() -> void:
 	arena.press("skip")
 
 
+# A brick is picked up, thrown, felt and picked up again. After Physics it hits harder, and only by that much.
+func brick() -> void:
+	arena.play("chutam")
+	var host := arena.host
+	host.ai = false
+	var foe := host.rivals[0]
+	arena._lay("brick", Vector3(0, 0.2, 2.0))
+	var energies := []
+	for lesson in [1.0, 1.3]:
+		host.impact = lesson
+		for far in [2.0, 5.0]:
+			foe.wind = 1000.0
+			foe.rounds = 3
+			var body: RigidBody3D = host.loose.filter(func(b): return b.get_meta("prop") == "brick")[0]
+			put(foe, Vector3(0, 0, -9.0))
+			host.player.global_position = body.global_position * Vector3(1, 0, 1) + Vector3(0, 0, 0.6)
+			await tick(0.3)
+			check(host.within_reach() == body, "the brick is in reach: %s" % body.global_position)
+			await tick(1.0, "grab")
+			check(host.player.prop and host.player.prop.kind == "brick" and arena.hud._slot == 4, "F picks up the brick")
+			host.player.global_position = Vector3(0, 0, 3.0)
+			put(foe, Vector3(0.4, 0, -far))
+			host.player.look_at_point(foe.global_position)
+			await tick(0.4)
+			var n := host.history.size()
+			var wind := foe.wind
+			await tick(0.2, "strike")
+			# How fast it is just before it lands says what it should bring.
+			var speed := 0.0
+			for i in 80:
+				if host.flying: speed = host.flying[0].body.linear_velocity.length()
+				await tick(1.0 / 60)
+			check(forms(n) == ["brick"] and host.player.prop == null and arena.hud._slot == 1, "it is thrown and lands once from %.0f m: %s" % [far, forms(n)])
+			if host.history.size() == n: continue
+			var row: Dictionary = host.history[n]
+			energies.append([row.energy, 0.5 * 1.6 * speed * speed * lesson])
+			check(is_equal_approx(wind - foe.wind, row.energy), "and is felt")
+			check(host.tally.deaths == 0 and not foe.beaten, "nobody dies of it")
+			await tick(3.0)
+			var lies: Array = host.loose.filter(func(b): return b.get_meta("prop") == "brick")
+			check(lies.size() == 1 and lies[0].global_position.y < 0.3 and host.flying.is_empty(), "it lies on the ground again: %s" % [lies.map(func(b): return b.global_position)])
+	print("a brick brings, and should bring, %s J" % [energies])
+	check(energies.size() == 4 and energies.all(func(e): return absf(e[0] / e[1] - 1.0) < 0.05), "half its mass by the square of its speed, and three tenths more after Physics: %s" % [energies])
+	check(energies.all(func(e): return e[0] > 55.0 and e[0] < 130.0), "about what a heavy bat brings")
+	# Nobody before the player: it hits the ground and nobody.
+	host.equip("brick")
+	host.player.global_position = Vector3(0, 0, 3.0)
+	put(foe, Vector3(0, 0, 5.0))
+	host.player.face(Vector3.FORWARD)
+	var before := host.history.size()
+	await tick(3.0, "grab")
+	check(host.history.size() == before and host.player.prop == null and host.flying.is_empty(), "past everybody")
+	arena.press("skip")
+
+
 # --- blows on the real bodies
 
 # Holds somebody still in a clip, as the game would show it: with place/footwork.gd, which has the feet on the ground, bends no wrist too far and aims, and with
@@ -1066,6 +1121,34 @@ func hands_close(folder: String, name: String, rows: Array) -> void:
 	host.rivals[0].visible = true
 
 
+# A brick on its way, as it is played: eight pictures from the hand to the ground.
+func throws(folder: String) -> void:
+	var host := arena.host
+	host.ai = false
+	host.equip("brick")
+	# Those who are hidden would be hit all the same.
+	for i in range(1, host.rivals.size()): host.rivals[i].global_position = Vector3(6.0 + i, 0, -7)
+	host.player.global_position = Vector3(0, 0, -1.6)
+	host.rivals[0].global_position = Vector3(0, 0, 1.8)
+	host.player.look_at_point(host.rivals[0].global_position)
+	for who in [host.player, host.rivals[0]]: who.set_process(true)
+	arena.camera.fov = 40.0
+	arena.camera.position = Vector3(-4.6, 1.5, 0.0)
+	arena.camera.look_at(Vector3(0, 1.0, 0.1))
+	var sheet := Image.create(1920, 720, false, Image.FORMAT_RGB8)
+	for i in 8:
+		for k in 5:
+			host.step(1.0 / 60, {"strike": true} if i == 0 and k == 0 else {}, {})
+			await physics_frame
+		await process_frame
+		RenderingServer.force_draw(false)
+		var seen := root.get_texture().get_image()
+		seen.convert(Image.FORMAT_RGB8)
+		seen.resize(640, 360, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(seen, Rect2i(80, 0, 480, 360), Vector2i(480 * (i % 4), 360 * (i / 4)))
+	sheet.save_png(folder.path_join("throw.png"))
+
+
 func strips(folder: String, only: PackedStringArray) -> void:
 	arena.play("sapphire4")
 	arena.set_physics_process(false)
@@ -1079,6 +1162,7 @@ func strips(folder: String, only: PackedStringArray) -> void:
 	if only.is_empty() or "hands" in only:
 		await hands_close(folder, "hands_close", BARE)
 		await hands_close(folder, "hands_held", HELD)
+	if "throw" in only: await throws(folder)
 	for form in host.forms.from:
 		if host.forms.from[form] in ["boxing", "muay_thai"] and form not in only: continue
 		if not only.is_empty() and form not in only: continue

@@ -84,7 +84,7 @@ func _challenge() -> bool:
 			"student": offence = "students.prefect_or_guard"
 			_: offence = "rivals.guard_or_boulevard"
 	var middle := at.lerp(there, 0.5)
-	var how := {"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard}
+	var how := {"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard, "lies": {"brick": [2.2, 1.6]}}
 	# The last taunt counts three of them, and here is only one.
 	if not guard: how.barks = [sandbox.shout("combat_barks", {"student": "student_react", "adult_resident": "adult_resident_react"}.get(role, "rival_taunt"), role, 3)]
 	if not fight(how): return false
@@ -315,6 +315,9 @@ func _new_keys() -> Array:
 func _show_reach() -> void:
 	var there = host.within_reach()
 	var rows := [{"key": _pair("prop." + there.get_meta("prop"), "[%s] " % cap("grab"))}] if there else []
+	if host.player.prop and host.player.prop.kind == "brick":
+		hud.show_prompts([{"key": _pair("help.prop", "[%s] " % cap("grab"))}])
+		return
 	# One key at a time, or they would hide the fight.
 	hud.show_prompts(rows + _tips.slice(int(_shown / 3.0), int(_shown / 3.0) + 1))
 

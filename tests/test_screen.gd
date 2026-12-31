@@ -208,7 +208,7 @@ func fight() -> void:
 		if i % 2:
 			for old in fighters.loose: old.queue_free()
 			fighters.loose.clear()
-			street._lay(["bat", "stick"][i / 2 % 2], fighters.player.global_position + Vector3.UP * 0.1)
+			street._lay(["bat", "brick"][i / 2 % 2], fighters.player.global_position + Vector3.UP * 0.1)
 			await physics_frame
 		else:
 			for old in fighters.loose: old.queue_free()
