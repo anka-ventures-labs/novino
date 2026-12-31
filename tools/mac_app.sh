@@ -30,14 +30,15 @@ for file in data/* assets/*; do
     fi
 done
 ln -s "$base/godot/imported" "$project/.godot/imported"
-if [ -n "${ATUM_HUMANS:-}" ]; then touch "$resources/private"; fi
+# Which folder beside the base holds the private people. Only its name goes into the bundle.
+if [ -n "${ATUM_HUMANS:-}" ]; then basename "$ATUM_HUMANS" >"$resources/private"; fi
 
 cat >"$contents/MacOS/Novino" <<'LAUNCH'
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/../Resources/game"
 unset ATUM_HUMANS
-if [ -f ../private ]; then export ATUM_HUMANS="$HOME/novino-run/private-cast"; fi
+if [ -f ../private ]; then export ATUM_HUMANS="$HOME/novino-run/$(cat ../private)"; fi
 exec "/Applications/Godot 4.7.2.app/Contents/MacOS/Godot" --path "$PWD" --windowed -- --play --middle "$@"
 LAUNCH
 chmod +x "$contents/MacOS/Novino"

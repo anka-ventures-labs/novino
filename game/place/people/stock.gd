@@ -9,7 +9,7 @@ extends RefCounted
 
 const Build := preload("build.gd")
 const FOLDER := "res://assets/cast/"
-const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "hair_far": preload("hair_far.gdshader"), "cloth": preload("cloth.gdshader")}
+const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "hair_far": preload("hair_far.gdshader"), "cloth": preload("cloth.gdshader"), "studio_skin": preload("studio_skin.gdshader")}
 const WEAVES := 13
 
 static var _facts := {}
@@ -21,7 +21,15 @@ static var _rigs := {}
 static var _early := {}	# file: [task, where the task puts what it read]
 
 
-static func has(name: String) -> bool: return FileAccess.file_exists(FOLDER + name + ".cast.bin")
+static func has(name: String) -> bool: return FileAccess.file_exists(_at(name) + ".cast.bin")
+
+
+# A performer of the private studio is named by the whole path of the pack, see studio.gd. Everybody else lies in FOLDER.
+static func _at(name: String) -> String: return name if name.is_absolute_path() and not name.begins_with("res:") else FOLDER + name
+
+
+## The name of the picture of a face.
+static func portrait(name: String) -> String: return name + "_face" if name.is_absolute_path() else "face_" + name
 
 
 ## What the header of a shape says: its sex, and for a head also tone, iris, grey and the middle of each eye.
@@ -116,7 +124,7 @@ static func mesh(name: String) -> ArrayMesh:
 
 # The file behind its header, and what the header says.
 static func _opened(name: String) -> Array:
-	var file := FileAccess.open(FOLDER + name + ".cast.bin", FileAccess.READ)
+	var file := FileAccess.open(_at(name) + ".cast.bin", FileAccess.READ)
 	if not file or file.get_buffer(4).get_string_from_ascii() != "NVC1":
 		push_error("Not a shape of the cast: " + name)
 		return [null, {}, 0]
@@ -251,7 +259,7 @@ static func forget() -> void:
 
 static func _image(name: String) -> Image:
 	var image := Image.new()
-	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(FOLDER + name + ".webp.bin")) != OK:
+	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(_at(name) + ".webp.bin")) != OK:
 		push_error("No picture of the cast: " + name)
 		image = Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
 	return image

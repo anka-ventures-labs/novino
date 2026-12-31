@@ -1,0 +1,101 @@
+# Writes down one performer of the private studio as plain numbers. It runs inside a restored studio on a machine that may run Godot, never inside this
+# game; tools/people/studio/bake.sh takes it there. The order in which the studio builds a person is that of Veil's tools/workshop/cast32/fit.gd.in, same
+# owner. Nothing is fitted here: fit.py does that, and can be run again without Godot.
+#
+#   godot --headless --path STUDIO --script dump.gd -- OUT p078 ...
+#
+# OUT/p078.studio: "NVS1", the length of a header of JSON, the header, then one block that is packed with zstd.
+extends SceneTree
+const WANTED := ["Head", "Pinna_L", "Pinna_R", "Sclera_L", "Sclera_R", "Iris_L", "Iris_R", "Brow_L", "Brow_R", "Cilia_L", "Cilia_R", "Lid upper_L", "Lid upper_R", "Lid lower_L", "Lid lower_R", "Tear duct_L", "Tear duct_R", "Vestibule", "Tongue", "Body"]
+const JAW := [0.0, 0.25, 0.5, 0.75, 1.0]
+
+var blob := StreamPeerBuffer.new()
+
+
+func _initialize() -> void: work.call_deferred()
+
+
+func put(array) -> Array:
+	var start := blob.get_position()
+	blob.put_data(array.to_byte_array())
+	return [start, blob.get_position() - start]
+
+
+func work() -> void:
+	var args := OS.get_cmdline_user_args()
+	var people: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://people25.json"))
+	for who: String in args.slice(1):
+		blob = StreamPeerBuffer.new()
+		var spec: Dictionary = people[who]
+		var o = load("res://studio.tscn").instantiate()
+		root.add_child(o)
+		o.select_tab(1); o.select_outfit(1)
+		o.set_process(false); o.set_process_input(false); o.set_process_unhandled_input(false)
+		o.layer.hide(); o._process(0.0); o.ap.active = false; o.backdrop.hide(); o.sunlight(); o.groom_override = 0
+		o.set_meta("person25", who); o.set_meta("spec25", spec); o.set_meta("physique_id", spec.base)
+		load("res://cast.gd").new().apply(o, spec.base)
+		load("res://sculpt.gd").apply(o, spec.base)
+		load("res://dermis25/follicles.gd").dress(o, who, spec)
+		var jaw = load("res://cranial.gd").new().assemble(o, spec.base)
+		var parts := []
+		var labels: Array = o.meshes.keys().filter(func(n): return n in WANTED or String(n).begins_with("Incisor"))
+		for label in labels:
+			var m: MeshInstance3D = o.meshes[label]
+			for s in m.mesh.get_surface_count():
+				var a := m.mesh.surface_get_arrays(s)
+				var row := {"name": String(label), "surface": s, "shown": m.visible, "count": a[0].size(), "at": put(a[0]), "normal": put(a[1]), "index": put(a[Mesh.ARRAY_INDEX])}
+				if a[Mesh.ARRAY_TEX_UV]: row.uv = put(a[Mesh.ARRAY_TEX_UV])
+				if a[Mesh.ARRAY_BONES]:
+					row.bones = put(PackedInt32Array(a[Mesh.ARRAY_BONES]))
+					row.weights = put(a[Mesh.ARRAY_WEIGHTS])
+				row.shapes = {}
+				var shapes := m.mesh.surface_get_blend_shape_arrays(s)
+				for k in shapes.size():
+					# Only the points that go anywhere: number of the point, then how far.
+					var which := PackedInt32Array()
+					var far := PackedVector3Array()
+					var turned := PackedVector3Array()
+					var there: PackedVector3Array = shapes[k][0]
+					var way: PackedVector3Array = shapes[k][1]
+					for j in there.size():
+						var d: Vector3 = there[j] - a[0][j]
+						if d.length_squared() > 4e-10:
+							which.append(j); far.append(d); turned.append(way[j] - a[1][j])
+					row.shapes[String(m.mesh.get_blend_shape_name(k))] = [put(which), put(far), put(turned), m.get_blend_shape_value(k)]
+				parts.append(row)
+		# How the hinge of the jaw goes, and what the studio adds to the lips and the throat on the way.
+		var hinge := []
+		for t: float in JAW:
+			jaw.move(t)
+			var values := {}
+			for label in labels:
+				var m: MeshInstance3D = o.meshes[label]
+				for k in m.mesh.get_blend_shape_count():
+					var v: float = m.get_blend_shape_value(k)
+					if v != 0.0: values["%s/%s" % [label, m.mesh.get_blend_shape_name(k)]] = v
+			hinge.append({"t": t, "values": values, "bones": jaw.joints.map(func(j): return _flat(o.sk.get_bone_global_pose(j) * o.sk.get_bone_global_rest(j).affine_inverse()))})
+		jaw.move(0.0)
+		var skin: Skin = o.meshes.Body.skin
+		var binds := []
+		for i in skin.get_bind_count():
+			var name := String(skin.get_bind_name(i))
+			binds.append([name if name else String(o.sk.get_bone_name(skin.get_bind_bone(i))), _flat(skin.get_bind_pose(i))])
+		var colours: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dermis25/colors.json"))
+		var gains: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dermis25/reflectance.json"))
+		var dyes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dermis25/pigment.json"))
+		var head := {"id": who, "spec": spec, "parts": parts, "hinge": hinge, "binds": binds, "joints": jaw.joints.map(func(j): return String(o.sk.get_bone_name(j))),
+			"profile": jaw.profile, "colour": colours.get(who), "gain": gains.get(who, [1, 1, 1]), "dye": dyes.get(who), "size": blob.get_size()}
+		var text := JSON.stringify(head).to_utf8_buffer()
+		var file := FileAccess.open(args[0].path_join(who + ".studio"), FileAccess.WRITE)
+		file.store_buffer("NVS1".to_ascii_buffer())
+		file.store_32(text.size())
+		file.store_buffer(text)
+		file.store_buffer(blob.data_array.compress(FileAccess.COMPRESSION_ZSTD))
+		file.close()
+		print("DUMPED ", who, " ", parts.size(), " parts, ", blob.get_size() / 1048576, " MB")
+		o.free()
+		await process_frame
+	quit()
+
+
+func _flat(t: Transform3D) -> Array: return [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z, t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]

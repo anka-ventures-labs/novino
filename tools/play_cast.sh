@@ -1,12 +1,15 @@
 #!/bin/sh
-# Select a private, fitted Atum People library. Never copy it into res://.
+# Select the private cast: packs of the studio's performers (novino/people.json, made by tools/people/studio), or else a fitted Atum People library
+# (library/looks.json). Never copy either into res://.
 set -eu
 cd "$(dirname "$0")/.."
 usage() {
     cat <<'HELP'
 Usage: sh tools/play_cast.sh [--check | --prepare | --play | --spar --court ...]
 Checks the local cast first. --prepare verifies without launching or downloading.
-Set ATUM_HUMANS or NOVINO_CAST_DIR to the parent of library/looks.json.
+Set ATUM_HUMANS or NOVINO_CAST_DIR to the folder that holds novino/people.json
+(packs of the studio's performers, docs/PEOPLE.md says how they are made), or
+library/looks.json (the older ten looks, used only where there are no packs).
 Also searches /Volumes/NovinoBuild/cast32 and build/cast32.
 
 Private studio source recovery (Git LFS, Python 3.11+, authorized login).
@@ -25,9 +28,17 @@ case ${1:-} in
     '') set -- --play ;;
 esac
 
+# Packs of the studio come first. Whoever has none is played by the public cast.
+packs=""
+for base in "${ATUM_HUMANS:-}" "${NOVINO_CAST_DIR:-}" /Volumes/NovinoBuild/cast32 build/cast32; do
+    [ -n "$base" ] && [ -f "$base/novino/people.json" ] || continue
+    if python3 -B tools/people/studio/found.py "$base"; then packs=$(cd "$base" && pwd); break; fi
+done
+
 # Mirrors People.offers for the desktop "game" resolution. Only the selected
 # root travels through stdout, and no path or resource is stored in the repo.
-if ! ATUM_HUMANS=$(python3 -B - <<'PY'
+if [ -n "$packs" ]; then ATUM_HUMANS=$packs
+elif ! ATUM_HUMANS=$(python3 -B - <<'PY'
 import json, os, sys
 from pathlib import Path
 
@@ -76,6 +87,7 @@ PY
 fi
 export ATUM_HUMANS
 case $1 in
+    # For a script that needs the folder: tools/mac.sh.
     --root) printf '%s\n' "$ATUM_HUMANS"; exit 0 ;;
     --check|--prepare) exit 0 ;;
     *) exec sh tools/try.sh "$@" ;;

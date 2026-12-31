@@ -124,7 +124,10 @@ have story rules but their activities and encounters still need hosts.
 `sh tools/play_cast.sh` defaults to play. `--check` and `--prepare` both
 verify an existing installation without downloading, fitting or launching.
 Discovery tries `ATUM_HUMANS`, `NOVINO_CAST_DIR`, the external volume's
-`cast32` and the ignored `build/cast32`. The selected root must contain
+`cast32` and the ignored `build/cast32`. A root with `novino/people.json` comes
+first: packs of the studio's performers, described in `docs/PEOPLE.md`. The
+command then says who plays whom, and the public cast plays everybody else.
+Without packs the selected root must contain
 `library/looks.json` and the matching `library/game/*.res` inventory for
 every alias mapped in `game/data/novino/cast.json`. Extra looks are optional.
 Verification checks metadata and file presence. It cannot authenticate
