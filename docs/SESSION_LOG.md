@@ -16,13 +16,14 @@
 4. **Role Split:** Gemini Neon owns all writing/dialogues/bilingual EN/VI strings/artifacts/cutscene scripts; Claude Opus & Codex Astra own visuals, Wing Chun & mechanics wiring, and world building.
 
 ### Completed Planning & Phase 1 Writing
+- **Public GitHub Repo Created:** `https://github.com/anka-ventures-labs/novino` (`LICENSE` public-source all-rights-reserved, `.gitignore`, `README.md` pushed at `3f37acc`).
 - **Architecture Plan (Fable → Astra, SHIPPED):**
   - `novino-arch-plan-fable-r1` (`claude-fable-5-2`, commit `029d826`) authored `docs/ARCHITECTURE_PLAN.md`.
   - `novino-arch-plan-astra-review-r1` (`gpt-6.3-astra`, commit `abbf87f`, merged fast-forward onto `main`) completed single-pass adversarial review-and-fix with `VERDICT: SHIP abbf87f7ba0df8eb2e0c0e7ed79c0ddd3fc98f8b`.
   - Static checks verified: all 1,202 Hanoi engine hashes match Atum pin, proposed `fighting/` & `staging/` edges pass layer/cycle check, `python3 tests/check_story.py` green, inline bilingual `story/` confirmed as canonical contract, independent cross-family review matrix fixed across M0–M3.
 - **Human Cast Policy Confirmed (Owner, 2026-12-31):** Pick human characters from existing Atum World public Rocketbox / `walkers_summer` / `players/pm` assets + optional `ATUM_HUMANS` / V32 local overlay (matching Hanoi `origin/feat/ocean-park` & Veil `docs/ATUM_V32.md`).
-- **Writing (Gemini Neon, local, commit `c3ff36d`):**
-  - Completed and validated Phase 1 bilingual `story/` data (`missions.json`, `moves.json`, `artifacts.json`, `barks.json`, `regards.json`, `dialogues_act1.json`, `dialogues_acts2_to_4.json`, `loc/ui_en.json`, `loc/ui_vi.json`, `director_briefs.md`) + `tests/check_story.py`.
+- **Writing (Gemini Neon, local):**
+  - Completed and validated Phase 1 bilingual `story/` data (`missions.json`, `moves.json`, `artifacts.json`, `barks.json`, `regards.json`, `dialogues_act1.json`, `dialogues_acts2_to_4.json` including M9 `trang.card`, all 3 Act IV finale branches, and all 6 conditional epilogue photo variants, `loc/ui_en.json`, `loc/ui_vi.json`, `director_briefs.md`) + `tests/check_story.py`.
 
 ### Next Queue (Milestone 0)
 1. Confirm `origin` repo creation (`anka-ventures-labs/novino`) + `/Volumes/My Book` APFS sparsebundle (`/Volumes/NovinoBuild`).
