@@ -1,0 +1,222 @@
+[
+  {
+    "id": "boxing_12hook",
+    "discipline": "boxing",
+    "move": "hook",
+    "keys": "LLL",
+    "teacher": "chu_tam",
+    "unlock": "intro",
+    "cost_vnd": 0,
+    "source": "veil_reuse",
+    "name": {
+      "en": "Sapphire 1-2-Hook",
+      "vi": "Combo Đấm Thẳng - Móc Ngang"
+    },
+    "line": {
+      "en": "Snap the jab, step through the cross, turn your hip into the hook. Keep your chin tucked.",
+      "vi": "Ra đòn thẳng gọn tay, bước vào đấm chéo rồi xoay hông móc ngang. Nhớ thu cằm."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'Kids swing with their shoulders. Hit with your feet and you won't tire out before the third guy.'",
+      "vi": "Chú Tám: 'Mấy đứa trẻ hay vung bằng vai. Đánh từ bàn chân lên thì đánh tới thằng thứ ba vẫn chưa hụt hơi.'"
+    }
+  },
+  {
+    "id": "boxing_slip",
+    "discipline": "boxing",
+    "move": "parry",
+    "keys": "C",
+    "teacher": "chu_tam",
+    "unlock": "intro",
+    "cost_vnd": 0,
+    "source": "veil_reuse",
+    "name": {
+      "en": "Shoulder Roll Counter",
+      "vi": "Lách Vai Phản Đòn"
+    },
+    "line": {
+      "en": "Tap Counter on the gold ring to roll a punch off your shoulder and fire back clean.",
+      "vi": "Nhấn Phản đòn đúng lúc vòng vàng lóe lên để lách vai né đấm và trả đòn ngay."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'Don't lean back like you're dodging rain. Turn two inches and make him hit air.'",
+      "vi": "Chú Tám: 'Đừng ngả lưng như né mưa. Xoay hai phân thôi cho nó đấm vào không khí.'"
+    }
+  },
+  {
+    "id": "muay_clinch_knee",
+    "discipline": "muay_thai",
+    "move": "knee",
+    "keys": "FR",
+    "teacher": "chu_tam",
+    "unlock": "after_m2",
+    "cost_vnd": 150000,
+    "source": "veil_reuse",
+    "name": {
+      "en": "Plum Clinch Knee",
+      "vi": "Ôm Cổ Lên Gối"
+    },
+    "line": {
+      "en": "Trap a bully with Grab, then tap Heavy to drive a Muay Thai knee straight to the ribs.",
+      "vi": "Khóa cổ đối thủ bằng nút Túm, rồi nhấn Đòn mạnh để lên gối Muay Thái gọn vào sườn."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'Pull his head down while the knee comes up. Takes the wind right out of the big basketball kids.'",
+      "vi": "Chú Tám: 'Kéo đầu nó xuống đúng nhịp gối đi lên. Mấy thằng cao to đội bóng rổ gặp đòn này là tắt điện.'"
+    }
+  },
+  {
+    "id": "muay_low_sweep",
+    "discipline": "muay_thai",
+    "move": "sweep_low",
+    "keys": "HH",
+    "teacher": "chu_tam",
+    "unlock": "after_m2",
+    "cost_vnd": 150000,
+    "source": "veil_reuse",
+    "name": {
+      "en": "Alley Low Sweep",
+      "vi": "Quét Trụ Đường Hẻm"
+    },
+    "line": {
+      "en": "Chain two Heavy kicks to chop the legs out from under everyone crowding your ankles.",
+      "vi": "Ra hai cú Đòn mạnh liên tiếp để quét trụ cả đám đang vây quanh."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'Kick through the calf like you're kicking a bamboo post, not tapping a soccer ball.'",
+      "vi": "Chú Tám: 'Đá xuyên qua bắp chân như đá thân tre ấy, đừng đá khẽ như đá bóng.'"
+    }
+  },
+  {
+    "id": "muay_elbow",
+    "discipline": "muay_thai",
+    "move": "elbow",
+    "keys": "LH",
+    "teacher": "chu_tam",
+    "unlock": "after_m2",
+    "cost_vnd": 150000,
+    "source": "veil_reuse",
+    "name": {
+      "en": "Stepping Horizontal Elbow",
+      "vi": "Chỏ Ngang Bước Tới"
+    },
+    "line": {
+      "en": "Follow a quick jab with a Heavy strike to step inside guard and stun with a tight elbow.",
+      "vi": "Nối đòn nhẹ bằng Đòn mạnh để áp sát phá thủ và làm choáng bằng cú chỏ ngang."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'Keep it flat, keep it short, stop at the cheek — we're teaching manners, not calling an ambulance.'",
+      "vi": "Chú Tám: 'Đánh ngang, gọn tay, vừa đủ choáng thôi — mình dạy dỗ cho chừa chứ không gọi cấp cứu.'"
+    }
+  },
+  {
+    "id": "wingchun_pak_chop",
+    "discipline": "wing_chun",
+    "move": "wc_pak_chop",
+    "keys": "C_perfect",
+    "teacher": "chu_tam",
+    "unlock": "after_m3",
+    "cost_vnd": 250000,
+    "source": "opus_wingchun_video_ref",
+    "name": {
+      "en": "Pak Sao Trap & Knife-Hand Chop",
+      "vi": "Phách Thủ Khóa Tay - Chặt Cạnh Bàn Tay"
+    },
+    "line": {
+      "en": "Time a late Counter to slap an incoming strike across the centerline and snap a razor-fast chop.",
+      "vi": "Phản đòn chuẩn nhịp để gạt đấm qua trung tuyến bằng Phách thủ rồi chặt cạnh bàn tay chớp nhoáng."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'Borrow his force, clear the bridge, strike on the same heartbeat. One move, not two.'",
+      "vi": "Chú Tám: 'Mượn lực nó, mở cầu tay, đánh trả cùng một nhịp tim. Một đòn thôi, không tách làm hai.'"
+    }
+  },
+  {
+    "id": "wingchun_short_elbows",
+    "discipline": "wing_chun",
+    "move": "wc_short_elbows",
+    "keys": "LLH",
+    "teacher": "chu_tam",
+    "unlock": "after_m3",
+    "cost_vnd": 250000,
+    "source": "opus_wingchun_video_ref",
+    "name": {
+      "en": "Short-Bridge Wing Chun Elbows",
+      "vi": "Liên Hoàn Chỏ Ngắn Vịnh Xuân"
+    },
+    "line": {
+      "en": "Light, Light, Heavy at close range unleashes twin vertical-and-cross elbows that crack any guard.",
+      "vi": "Nhẹ, Nhẹ, Mạnh ở cự ly gần tung cặp chỏ dọc - chỏ ngang phá nát mọi thế thủ."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'When three guys crowd you in a Sapphire elevator lobby, you don't have room to wind up. Use the elbows.'",
+      "vi": "Chú Tám: 'Lúc ba thằng ép cháu ở sảnh thang máy Sapphire thì lấy đâu ra chỗ vung tay. Dùng chỏ.'"
+    }
+  },
+  {
+    "id": "wingchun_stop_kick",
+    "discipline": "wing_chun",
+    "move": "wc_stop_kick",
+    "keys": "H_sprint",
+    "teacher": "chu_tam",
+    "unlock": "after_m3",
+    "cost_vnd": 200000,
+    "source": "opus_wingchun_video_ref",
+    "name": {
+      "en": "Centerline Stop-Kick",
+      "vi": "Đá Chặn Trung Tuyến"
+    },
+    "line": {
+      "en": "Tap Heavy while closing in to fire a snappy low front kick that stops charging jocks or guards cold.",
+      "vi": "Nhấn Đòn mạnh khi áp sát để tung cú đạp thẳng tầm thấp chặn đứng mọi pha lao tới."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'The straight line beats the wide swing every day of the week.'",
+      "vi": "Chú Tám: 'Đường thẳng lúc nào cũng nhanh hơn cú vung vòng.'"
+    }
+  },
+  {
+    "id": "wingchun_chain_punches",
+    "discipline": "wing_chun",
+    "move": "wc_chain_punches",
+    "keys": "LLLH",
+    "teacher": "chu_tam",
+    "unlock": "after_m4",
+    "cost_vnd": 350000,
+    "source": "opus_wingchun_video_ref",
+    "name": {
+      "en": "Wing Chun Chain Punches",
+      "vi": "Liên Hoàn Quyền Vịnh Xuân"
+    },
+    "line": {
+      "en": "Three Lights into Heavy locks onto the centerline for a five-hit rapid-fire vertical-fist barrage.",
+      "vi": "Ba đòn Nhẹ nối một đòn Mạnh khóa trung tuyến, tung chuỗi 5 cú đấm đứng liên hoàn như súng máy."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'Elbows in, knuckles vertical, step forward like a wooden train. Don't let him catch his breath.'",
+      "vi": "Chú Tám: 'Khép chỏ lại, nắm đấm dựng đứng, bước dồn như đầu tàu. Đừng cho nó kịp thở.'"
+    }
+  },
+  {
+    "id": "wingchun_one_inch",
+    "discipline": "wing_chun",
+    "move": "wc_one_inch",
+    "keys": "E_full",
+    "teacher": "chu_tam",
+    "unlock": "after_m4",
+    "cost_vnd": 400000,
+    "source": "opus_wingchun_video_ref",
+    "name": {
+      "en": "One-Inch Punch Finisher",
+      "vi": "Thốn Kình Kết Liễu"
+    },
+    "line": {
+      "en": "With your combo meter full, press Finish at close range to blast a rival straight into benches, bushes, or his own friends.",
+      "vi": "Khi thanh combo đầy, nhấn Kết liễu ở cự ly gần để tung Thốn Kình hất văng đối thủ thẳng vào ghế đá hoặc đồng bọn."
+    },
+    "coach_tip": {
+      "en": "Chú Tám: 'Sixty years of work in two centimetres. Save it for the guy with the loudest mouth.'",
+      "vi": "Chú Tám: 'Sáu chục năm công phu nằm trong hai phân. Đề dành cho thằng nào to mồm nhất.'"
+    }
+  }
+]

@@ -16,5 +16,7 @@
 4. **Role Split:** Gemini Neon owns all writing/dialogues/bilingual EN/VI strings/artifacts/cutscene scripts; Claude Opus & Codex Astra own visuals, Wing Chun & mechanics wiring, and world building.
 
 ### Active Lanes
-- **Planning (Fable → Astra):** Launching `claude-fable-5-2` (worktree) to author `docs/ARCHITECTURE_PLAN.md` covering Atum World extraction, Hanoi OCP1 base integration, Veil combat/cinema/story/regard reuse, Wing Chun production spec, and lean-disk strategy, followed by single-pass `gpt-6.3-astra` review-and-fix.
-- **Writing (Gemini Neon, local):** Authoring canonical bilingual `story/` data (`loc/en.json`, `loc/vi.json`, `missions.json`, `cutscenes.json`, `artifacts.json`, `barks.json`, `moves.json`, `director_briefs.md`) for Opening + Act I + core sandbox.
+- **Planning (Fable → Astra):**
+  - `novino-arch-plan-fable-r1` (`claude-fable-5-2`, `effort: high`, worktree, `taskId`: `node:delegated-task:command%3Amcp%3Ab32cdd63-84d2-4a8b-93a0-de395515013e%3Adelegate-task%3Anovino-arch-plan-fable-r1`) — running in background to author `docs/ARCHITECTURE_PLAN.md`. Next upon completion: single-pass `gpt-6.3-astra` plan review-and-fix.
+- **Writing (Gemini Neon, local):**
+  - Completed and validated Phase 1 bilingual `story/` data (`missions.json`, `moves.json`, `artifacts.json`, `barks.json`, `regards.json`, `dialogues_act1.json`, `dialogues_acts2_to_4.json`, `loc/ui_en.json`, `loc/ui_vi.json`, `director_briefs.md`) + `tests/check_story.py`.

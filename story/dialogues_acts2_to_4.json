@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "scenes": {
+    "act2_start_tu": [
+      { "who": "tu", "en": "Cute posters, Sapphire kid. Tape them on your own elevator — Vincom forecourt belongs to the Hải Âu Scooter Crew.", "vi": "Áp phích dễ thương phết đấy ông em chung cư. Dán trong thang máy nhà em đi — sảnh Vincom là địa bàn Hội Xe Điện Hải Âu." },
+      { "who": "nam", "en": "Hey! Those cost me three hours in Canva and sixty thousand at the print shop!", "vi": "Ơ kìa! Tốn ba tiếng thiết kế Canva với sáu chục nghìn tiền in của tôi đấy!" },
+      { "who": "player", "en": "Nice Theon S, Tú. Paid for by Khánh out of our 12A1 graduation fund, or did you actually win a race for it?", "vi": "Con Theon S đẹp đấy Tú. Khánh trích quỹ lớp 12A1 mua cho anh, hay anh tự đua thắng mà có?" },
+      { "who": "tu", "en": "Big mouth for a kid on a stock Evo200. Touch my plaza again and we'll see who walks home.", "vi": "To mồm phết cho một ông chạy con Evo200 nguyên bản. Động vào sảnh này thêm lần nữa xem ai phải đi bộ về." }
+    ],
+    "m6_chi_bat": [
+      { "who": "chi", "en": "Catch. Aluminum, taped grip, zero dents — yet. My brother's been bragging about Tú's livestreamed scooter row all morning.", "vi": "Bắt lấy. Gậy nhôm, quấn cán rồi, chưa móp vết nào — cho tới lát nữa. Ông anh tớ khoe dàn xe livestream của Tú từ sáng tới giờ." },
+      { "who": "player", "en": "Wait — you're Khánh's sister, and you're handing me a baseball bat to wreck his promo event?", "vi": "Khoan — bà là em gái thằng Khánh, mà lại đưa gậy bóng chày cho tôi đập buổi quảng bá của nó?" },
+      { "who": "chi", "en": "Twin sister. Which means I've listened to him act like the mayor of Ngọc Trai for eighteen years. Smash five scooters, grab that VF 7 on the corner, and I'll send you what I found on his iPad.", "vi": "Em song sinh. Nghĩa là tớ đã nghe ông ấy làm màu như chủ tịch đảo Ngọc Trai đủ mười tám năm rồi. Đập năm chiếc xe trưng bày đi, mượn con VF 7 đầu góc kia thoát bảo vệ, tớ gửi cho thứ tớ chụp được trên iPad của ông ấy." }
+    ],
+    "act2_end_tu_ally": [
+      { "who": "tu", "en": "Hahaha—ow, my jaw! Alright, alright, kid! First you beat my Theon down Hải Âu 2, then you drop five of my guys with Wing Chun elbows!", "vi": "Hahaha—ui đau quai hàm quá! Thôi chịu rồi ông em! Đã đua thắng con Theon dọc Hải Âu 2, giờ còn hạ năm anh em bằng chỏ Vịnh Xuân!" },
+      { "who": "player", "en": "Still riding for Khánh?", "vi": "Vẫn chạy việc cho thằng Khánh nữa không?" },
+      { "who": "tu", "en": "Forget Khánh — guy paid half our fee late anyway. From tonight, Hải Âu rides with you. And if you're hunting the rest of your class money, look across the lake at TechnoPark. That's where his smooth-talking VinUni cousin hangs out.", "vi": "Quên thằng Khánh đi — trả nửa tiền công mà còn khất lên khất xuống. Từ tối nay hội Hải Âu theo phe em. Muốn tìm nốt tiền quỹ lớp thì nhìn sang bên kia hồ chỗ TechnoPark ấy. Ông anh họ VinUni mồm mép của nó đóng đô bên đó." }
+    ],
+    "act3_start_long": [
+      { "who": "long", "en": "Delete the shots, sweetheart. Private event founders don't do unflattering candid angles.", "vi": "Xóa ảnh đi em gái. Nhà sáng lập sự kiện cao cấp không thích mấy góc chụp lén xấu xí đâu." },
+      { "who": "trang", "en": "Take your hand off my 50mm before I bill you for a new autofocus motor, bro.", "vi": "Bỏ tay khỏi ống kính 50mm của tôi ra trước khi tôi bắt anh đền mô-tơ lấy nét." },
+      { "who": "player", "en": "Let me help you hold those sunglasses, 'founder.' You must be Anh Long — the guy paying his VF 9 lease with our 12A1 graduation fund.", "vi": "Để em cầm hộ cặp kính râm cho nhé, 'nhà sáng lập'. Anh là anh Long — người đang lấy tiền quỹ tốt nghiệp 12A1 đi trả góp thuê xe VF 9 đúng không?" },
+      { "who": "long", "en": "High-school kids wandering onto VinUni grass? Boys — take the camera and escort this clown back to Sapphire.", "vi": "Mấy nhóc cấp ba đi lạc sang bãi cỏ VinUni à? Mấy đứa — lấy cái máy ảnh rồi tiễn thằng hề này về Sapphire." }
+    ],
+    "m12_long_surrender": [
+      { "who": "long", "en": "Stop hitting the bumper!! That VF 9 is a rental!! My security deposit!!", "vi": "Đừng đập cản xe nữa!! Con VF 9 này anh đi thuê!! Tiền cọc của anh!!" },
+      { "who": "player", "en": "Pop the trunk and hand over the event invoice, Long. Or I test Chú Tám's One-Inch Punch on your passenger door.", "vi": "Mở cốp đưa tờ hóa đơn sự kiện đây, anh Long. Không thì em thử cú Thốn Kình chú Tám dạy lên cánh cửa ghế phụ đấy." },
+      { "who": "long", "en": "Take the whole folder! Take it! Tell Khánh I'm moving my office to Cầu Giấy!", "vi": "Cầm hết cả tập hồ sơ đi! Cầm đi! Nhắn thằng Khánh anh chuyển văn phòng sang Cầu Giấy đây!" }
+    ],
+    "act4_start_council": [
+      { "who": "chu_tam", "en": "Hold still while I wrap your wrist, {player}. Tonight's not about breaking noses — it's about making sure every kid in your grade walks onto that beach with their head high.", "vi": "Giữ yên tay để chú quấn băng cổ tay, {player}. Tối nay không phải để đánh nhau cho oai — mà để cả khối của cháu được bước lên bãi biển ngẩng cao đầu." },
+      { "who": "nam", "en": "PA speakers are wired, playlists loaded, fifty gold wristbands ready. All we need is one clean run across Ngọc Trai bridge.", "vi": "Dàn loa đấu dây xong, nhạc nạp đủ, năm chục vòng tay vàng sẵn sàng. Chỉ cần vượt ngọt cầu Ngọc Trai nữa thôi." },
+      { "who": "player", "en": "Let's go crash our own graduation.", "vi": "Đi quậy tung lễ tốt nghiệp của chính mình thôi." }
+    ],
+    "m16_khanh_pier": [
+      { "who": "khanh", "en": "You brought the whole Sapphire block, the Hải Âu riders, AND my own twin sister onto the pier?! Do you know what my dad will do if this turns into a scene?!", "vi": "Mày kéo cả hội chung cư Sapphire, hội xe điện Hải Âu, LẪN em gái song sinh của tao lên cầu cảng luôn á?! Mày có biết bố tao sẽ làm gì nếu đêm nay vỡ trận không?!" },
+      { "who": "player", "en": "Long already blew the 68 million on his VF 9 lease and club tabs, Khánh. I've got the signed invoice right here — foam prank included.", "vi": "Anh Long nướng sạch 68 triệu vào tiền thuê VF 9 với nợ bar rồi, Khánh ạ. Hóa đơn có chữ ký tao cầm đây — ghi rõ cả khoản mua bọt hồng." },
+      { "who": "khanh", "en": "I... he swore he'd double it by Friday! Give me that paper before someone plugs it into the projector!", "vi": "Tao... anh ấy thề thứ Sáu sẽ hoàn gấp đôi mà! Đưa tờ giấy đó đây trước khi ai cắm lên máy chiếu!" }
+    ],
+    "epilogue_bus_east": [
+      { "who": "nam", "en": "Two tickets on the green shuttle straight out of Bến trả OCP 2-3. Royal Wave Park opens its summer stage next week — and they need a live band.", "vi": "Hai vé xe buýt xanh chạy thẳng từ Bến trả OCP 2-3. Sân khấu mùa hè Công viên Sóng tuần sau mở cửa — và họ đang tìm ban nhạc diễn sống." },
+      { "who": "player", "en": "First let's finish our iced coffee. Then we'll see what kind of trouble is waiting across the ring road.", "vi": "Uống hết cốc cà phê sữa đá đã. Rồi tính tiếp xem bên kia đường vành đai có trò gì vui đang chờ." }
+    ],
+    "classes_and_jobs_intro": {
+      "pe_class": { "en": "Coach Minh: 'Hands up, light on your toes! Today we drill slips and counters — no wild haymakers!'", "vi": "Thầy Minh: 'Giơ tay cao lên, nhún mũi chân! Hôm nay tập lách vai với phản đòn — cấm vung tay bừa bãi!'" },
+      "civic_class": { "en": "Cô Lan: 'Question one: when a security guard blows his whistle on a residential boulevard, what is the polite—and legal—way to talk yourself out of a fine?'", "vi": "Cô Lan: 'Câu hỏi thứ nhất: khi chú bảo vệ thổi còi trên đường nội khu, đâu là cách ăn nói lịch sự — và đúng nội quy — để không bị lập biên bản?'" },
+      "courier_job": { "en": "Dispatch: 'Four iced coffees to S2.15, one parcel to VinUni arch, and hot bún chả to Sao Biển before it cools. Keep both wheels on the road — mostly.'", "vi": "Điều phối: 'Bốn ly cà phê đá giao S2.15, một kiện hàng qua mái vòm VinUni, thêm suất bún chả nóng sang Sao Biển kẻo nguội. Nhớ giữ hai bánh chạm đất — phần lớn thời gian là được.'" }
+    }
+  }
+}
