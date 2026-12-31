@@ -18,6 +18,7 @@ signal closed
 const Kit := preload("res://ui/kit.gd")
 const Picture := preload("res://ui/picture.gd")
 const Loc := preload("res://place/loc.gd")
+const SIDE := preload("res://ui/side.gdshader")
 const ARENAS := {"sapphire4": "boxing", "vincom6": "bat", "lagoon16": "conduct", "chutam": "wing_chun"}
 const OUTFITS := ["uniform", "sapphire", "haiau", "lagoon"]
 const QUALITY := ["cheap", "middle", "full"]
@@ -49,7 +50,7 @@ var name_count := Kit.label(15, Kit.MUTE)
 var portrait: Picture
 var portrait_name := Kit.label(22)
 var _shade := ColorRect.new()
-var _side := TextureRect.new()
+var _side := ColorRect.new()
 var _frame: PanelContainer
 var _panels := {}
 var _texts := []
@@ -74,15 +75,8 @@ func _init() -> void:
 	add_child(Kit.full(_shade))
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	# Darker on the side where the words of the title are.
-	var fall := Gradient.new()
-	fall.set_color(0, Color(0.02, 0.035, 0.07, 0.72))
-	fall.set_color(1, Color(0.02, 0.035, 0.07, 0.0))
-	var side := GradientTexture2D.new()
-	side.gradient = fall
-	side.width = 256
-	side.height = 4
-	_side.texture = side
-	_side.stretch_mode = TextureRect.STRETCH_SCALE
+	_side.material = ShaderMaterial.new()
+	_side.material.shader = SIDE
 	add_child(Kit.full(_side))
 	_side.anchor_right = 0.55
 	_build_title()

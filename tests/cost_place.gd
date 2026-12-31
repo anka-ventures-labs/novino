@@ -1,6 +1,6 @@
 extends SceneTree
 # What a frame of one place costs, and which part of it. Everything is timed in one run and in turns, since the machine is never quiet: each round draws the
-# usual picture and every switch once, in another order each time, and what counts is the median of the rounds.
+# usual picture and every switch once, in another order each time, and what counts is the median frame of a turn and then the median of the rounds.
 #   sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --list                          what there is before the camera, by group
 #   sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --off "sun shade,grove,fronts"  each of these left out by itself. A + between two leaves out both
 #   A name of two words is written with an underscore: every_cell
@@ -41,6 +41,7 @@ func run() -> void:
 	target.size = root.size
 	target.scaling_3d_mode = root.scaling_3d_mode
 	target.scaling_3d_scale = root.scaling_3d_scale
+	target.texture_mipmap_bias = root.texture_mipmap_bias
 	main.remove_child(main.camera)
 	target.add_child(main.camera)
 	main.camera.current = true
@@ -173,10 +174,23 @@ func switches() -> Dictionary:
 		"ssil": func(): return put(env, "ssil_enabled", false),
 		"ssr": func(): return put(env, "ssr_enabled", false),
 		"glow": func(): return put(env, "glow_enabled", false),
+		"smooth glow": func(): return smooth_glow(),
 		"curve": func(): return put(env, "adjustment_enabled", false),
 		"msaa": func(): return put(target, "msaa_3d", Viewport.MSAA_DISABLED),
 		"smaa": func(): return put(target, "screen_space_aa", Viewport.SCREEN_SPACE_AA_DISABLED),
 		"half the lines": func(): return put(target, "scaling_3d_scale", target.scaling_3d_scale * 0.5),
+		"msaa 2": func(): return put(target, "msaa_3d", Viewport.MSAA_2X),
+		"lines 40": func(): return put(target, "scaling_3d_scale", 0.4),
+		"lines 45": func(): return put(target, "scaling_3d_scale", 0.45),
+		"lines 60": func(): return put(target, "scaling_3d_scale", 0.6),
+		"lines 67": func(): return put(target, "scaling_3d_scale", 0.667),
+		"lines 75": func(): return put(target, "scaling_3d_scale", 0.75),
+		"one picture": func(): return one_picture(),
+		"guests": func(): return guests(),
+		"finer pictures": func(): return put(target, "texture_mipmap_bias", -0.5),
+		"temporal": func(): return put(target, "scaling_3d_mode", Viewport.SCALING_3D_MODE_METALFX_TEMPORAL),
+		"fsr": func(): return put(target, "scaling_3d_mode", Viewport.SCALING_3D_MODE_FSR),
+		"bilinear": func(): return put(target, "scaling_3d_mode", Viewport.SCALING_3D_MODE_BILINEAR),
 		"mirror": func(): return put(main.parts.ground.mirror, "on", false) if main.parts.ground.mirror else func(): pass,
 		"probe": func(): return put(main.parts.finish.finish.mirror, "visible", false) if main.parts.finish.finish.mirror else func(): pass,
 		"all but the script": func(): return put(self, "idle", true),
@@ -187,6 +201,35 @@ func switches() -> Dictionary:
 		"faces": func(): return put(main.parts.faces, "on", false),
 		"lod 4": func(): return put(target, "mesh_lod_threshold", 4.0),
 	}
+
+
+# Glow drawn larger with four samples in place of sixteen.
+func smooth_glow() -> Callable:
+	RenderingServer.environment_glow_set_use_bicubic_upscale(false)
+	return RenderingServer.environment_glow_set_use_bicubic_upscale.bind(true)
+
+
+# The vehicles of the car parks.
+func guests() -> Callable:
+	var life = main.parts.life
+	var eye: Vector3 = main.camera.global_position
+	var was := [life._stands, life._lot]
+	life._stands = life._stands.slice(0, life._stands.size() - main.parts.garage.scooters.size())
+	var cars := {}
+	for car: Array in main.parts.garage.cars: cars[Vector2i(car[0], car[1])] = true
+	life._lot = life._lot.filter(func(one): return not cars.has(Vector2i(one.at.origin.x, one.at.origin.z)))
+	life._park(eye)
+	return func():
+		life._stands = was[0]
+		life._lot = was[1]
+		life._park(eye)
+
+
+# As `--one-picture`: guessed from one picture, with edges smoothed in the old way.
+func one_picture() -> Callable:
+	var backs := [put(target, "scaling_3d_mode", Viewport.SCALING_3D_MODE_METALFX_SPATIAL), put(target, "msaa_3d", Viewport.MSAA_4X), put(target, "screen_space_aa", Viewport.SCREEN_SPACE_AA_SMAA)]
+	backs.reverse()
+	return func(): for back in backs: back.call()
 
 
 # Water without a mirror sends one plain colour instead of the sky and the town.
@@ -261,7 +304,7 @@ func turns(names: PackedStringArray) -> void:
 			var frames := int(said("--frames", "12"))
 			stepped = 0
 			var t: Dictionary = await Pace.measure(self, step, frames, 4)
-			took[name].append(t.mean)
+			took[name].append(t.median)
 			script[name].append(stepped / 1000.0 / (frames + 5))
 			sent[name].append(RenderingServer.viewport_get_measured_render_time_cpu(target.get_viewport_rid()))
 			drew[name] = counts()
@@ -271,7 +314,7 @@ func turns(names: PackedStringArray) -> void:
 		var saves := []
 		for i in took[name].size(): saves.append(took.nothing[i] - took[name][i])
 		saves.sort()
-		print("cost %-34s %6.1f ms, saves %6.1f (%5.1f to %5.1f) | script %4.1f, sending %4.1f | seen %4d draws %8d tri, shade %4d draws %8d tri" % ([name, middle(took[name]), usual - middle(took[name]), saves[0], saves[-1], middle(script[name]), middle(sent[name])] + drew[name]))
+		print("cost %-34s %6.1f ms, saves %6.1f (half of the rounds %5.1f to %5.1f) | script %4.1f, sending %4.1f | seen %4d draws %8d tri, shade %4d draws %8d tri" % ([name, middle(took[name]), middle(saves), saves[saves.size() / 4], saves[-1 - saves.size() / 4], middle(script[name]), middle(sent[name])] + drew[name]))
 
 
 static func middle(of: Array) -> float:

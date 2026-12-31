@@ -19,7 +19,7 @@ This page explains how a picture of Ocean Park gets its light, where the numbers
 The town is drawn a second time from under the water, at half of the lines, and water reads that picture where a ripple throws the eye. It runs only on the full level, and only while water or a wet street is before the camera. The nearest water within 60 m has it. When it rains, the streets have it.
 
 - `water.gdshader` replaces the engine's `lagoon/still.gdshader`. It adds the mirror, the path of the sun and the moon on the ripples, and shows no net of sunlight on the bed at night.
-- Water without the mirror, and all water on the lighter levels, shows the colour of the sky over the horizon and overhead instead. It has no lamps in it.
+- Water without the mirror, and all water on the lighter levels, shows the colour of the sky over the horizon and overhead instead. Street lamps are added to it one by one, see below.
 - `shore.gdshader` replaces `lagoon/strand.gdshader`: trodden sand that becomes washed, wet sand with a thin film and a line of shells.
 - Wet streets keep the engine's own paving shader. `mirror.wet_street()` puts a few lines into its text when the game starts. If the engine's text changes so that they no longer fit, a warning is printed and the street stays as the engine draws it.
 
@@ -29,7 +29,7 @@ Each lamp has a soft glow in the damp air round it. It is stronger in rain. The 
 
 ## Looking at it
 
-`tests/look_place.gd` always draws from the fourteen cameras in `tests/place_views.json`.
+`tests/look_place.gd` always draws from the seventeen cameras in `tests/place_views.json`.
 
 ```sh
 sh tools/mac.sh draw OUT tests/look_place.gd -- --only s1-plaza,lagoon-pier
@@ -38,6 +38,8 @@ sh tools/mac.sh draw OUT tests/look_place.gd -- --pace --middle
 ```
 
 The second line tries two gradings without changing a file. The third prints frame times.
+
+Without more words a picture has every line of its own and no traffic. `--played` draws it as the player's window does, with cars and people. `--still N` waits N frames before the picture and `--walk N` walks sideways for N frames, which shows what the upscaler drags behind. `tests/startup.gd -- --settle` draws the street a second time after five seconds. A car close by is a coarse copy in the first moments after the title and whole after that.
 
 ## Light of the shops: `game/place/spill.gdshader`
 
@@ -54,11 +56,34 @@ It takes the place of the engine's `fronts/fronts.gd` object and extends it. The
 
 ## Water without a mirror: `air.gdshaderinc`, `skyline.gd`
 
-On `--middle` and `--cheap` the lagoon used one colour from the horizon and one from above, which was far too pink in the evening. It now asks the same functions as the sky itself (`air.gdshaderinc`) for five rays, and puts the town under them as a band. `skyline.gd` keeps the outline of the houses round the eye in a picture of 256 points, reckoned on another thread every ten metres. The colours of that band (`TOWN`, `WINDOWS` in `ground.gd`) were set by eye beside the mirror of the full level. Lamps and single houses are not in it.
+On `--middle` and `--cheap` the lagoon used one colour from the horizon and one from above, which was far too pink in the evening. It now asks the same functions as the sky itself (`air.gdshaderinc`) for five rays, and puts the town under them as a band. `skyline.gd` keeps the outline of the houses round the eye in a picture of 256 points, reckoned on another thread every ten metres. The colours of that band (`TOWN`, `WINDOWS` in `ground.gd`) were set by eye beside the mirror of the full level. Single houses are not in it.
+
+**Streaks of lamps.** `skyline.gd` keeps a second picture of 512 points: for each direction round the eye, the nearest street lamp within 600 m that stands within 70 m of water. `streaks()` in `water.gdshader` draws the light of five such points on the ripples, by the same law as the path of the sun and the moon. The picture is reckoned on another thread after every metre. `LAMP` sets the strength. Palms and parasols hide some lamps from the water in life. Nobody reckons that, so each lamp has a fixed share between 12 and 100 percent. The streaks of a lamp behind a house are drawn too.
+
+## Finer lines on a dense screen: `lines()` in `main.gd`
+
+On a MacBook the town is drawn with half of the window's lines and made larger. Until 31 December 2026 this was done by MetalFX Spatial, which guesses from one picture. That guess was the cause of the smeared, painted-looking edges in the distance. Neither the distant models nor the choice of texture sizes had a part in it: with more lines, the same models were clean.
+
+- `full` and `--middle` now use MetalFX Temporal, which collects the detail of several frames. It smooths edges itself, so MSAA and SMAA are off. `--cheap` and machines without MetalFX stay as they were. `-- --one-picture` gives the old way, to compare.
+- By itself this costs 2 to 3 ms. Three things on `--middle` pay for it: blades of grass reach 9 m in place of 12 m, the glow is made larger with a simpler filter (also on `full`), and mirroring on the screen (SSR) runs only while the street is wet.
+- Do not draw less than half of the lines with it. At 0.45 every edge had a row of dots. FSR 2 was tried and left dots in palms. A texture bias of -0.5 showed little and may cost some milliseconds.
+- The first start after an update has to build new shaders. On a very busy MacBook the first picture once took more than three minutes. Later starts read them from the cache.
+
+## Inside the car parks: `garage.gd`, `garage.gdshader`
+
+The engine draws an open storey as an empty white box. `garage.gd` reads the same records as the walls (kinds `g open` and `g band`) and puts a storey behind each opening: columns with guard stripes, beams, strip lamps, a red pipe, a cable tray, painted walls, a floor with bays, wheel stops, tyre marks and oil. Every part is one mesh for each cell, drawn as one multimesh for each storey height. The concrete is the scan that the walls use already.
+
+- `STOREYS` says how deep a storey is and whether it has parked vehicles. `life.gd` takes these cars and scooters into its own rows, so they get the same models, plates and dark ground as others in the street.
+- The light of the strip lamps on walls and floor is reckoned in the shader. Lamps of Godot's own light only the vehicles, only at night and only within 60 m.
+- The house stays solid. Nobody can walk in.
+
+## Shop signs
+
+Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the 30 that were in `data/finish.json` before, so the same shop name returns often. More names would have to be written.
 
 ## People at night: `game/place/faces.gd`
 
-Two weak lights without shadows go with the camera, one beside it and one from behind the people. They fall on a layer of their own that only people wear, so ground and walls get nothing of them. They are stronger where few lamps stand near, reach 26 m, and are off by day and in films, which bring their own lamp. `DARK` and `LIT` are their strengths.
+Two weak lights without shadows go with the camera, one beside it and one from behind the people. They fall on a layer of their own that only people wear, so ground and walls get nothing of them. They are stronger where few lamps stand near, reach 60 m, and are off by day and in films, which bring their own lamp. `DARK` and `LIT` are their strengths.
 
 ```sh
 sh tools/mac.sh draw OUT tests/look_night.gd -- --play --at sapphire,beach
@@ -110,7 +135,15 @@ On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflection
 
 ## Frame times
 
-MacBook Air M2, window 2560 × 1440 as the player gets it, mean of 90 frames in milliseconds. "Before" is commit `c497b0d`, timed next to "after" with the same script. Other work ran on the same machine, so differences under about 3 ms say nothing.
+After the picture pass of 31 December 2026 (finer lines, car parks, streaks on the water), `--middle`, window 2560 × 1440, against commit `3416606`. Four pairs of runs, old and new in turn. The table gives the median frame in milliseconds of the three pairs in which the machine was fairly quiet. In the other one both took 31 to 42 ms and say nothing.
+
+| Place | Before | After |
+|---|---|---|
+| S1 plaza 7:20 | 23.9, 24.0, 24.0 | 24.0, 24.2, 24.3 |
+| Vincom 18:10 | 20.6, 20.7, 21.9 | 19.5, 20.8, 21.0 |
+| Lagoon pier 19:50 | 22.6, 24.9, 24.9 | 20.5, 22.7, 23.0 |
+
+The older table, from before the walls were chosen by what the eye sees: MacBook Air M2, window 2560 × 1440 as the player gets it, mean of 90 frames in milliseconds. "Before" is commit `c497b0d`, timed next to "after" with the same script. Other work ran on the same machine, so differences under about 3 ms say nothing.
 
 | Level | Place | Before | After |
 |---|---|---|---|

@@ -35,6 +35,10 @@ uniform vec3 town = vec3(0.1);
 uniform vec3 town_in_sun = vec3(0.0);
 // 1 when the sun is gone. What little light then comes out of the water has hardly any colour for an eye or a camera.
 uniform float night = 0.0;
+// For water that has no mirror: the street lamps round the eye by the way they stand in, as place/skyline.gd reckons them. Where each is, and what it throws on a
+// white card one metre off.
+uniform sampler2D lamps : filter_nearest, repeat_disable, hint_default_black;
+uniform vec3 lamp_tone : source_color = vec3(1.0, 0.84, 0.63);
 varying vec3 at;
 
 // Slopes of many crossing waves of whole physics: long ones run faster. Each fades where a pixel cannot hold it.
@@ -89,6 +93,23 @@ vec3 open_air(vec3 n, vec3 eye, float hidden) {
 	return sum / all;
 }
 
+// Each lamp draws its streak toward the eye by the same law as the sun and the moon in fragment().
+float streaks(vec3 n, vec3 eye, vec3 here, float hidden) {
+	int all = textureSize(lamps, 0).x;
+	float turn = fract(atan(-eye.z, -eye.x) / 6.2831853) * float(all);
+	float rough = hidden * hidden + 0.0002;
+	float sum = 0.0;
+	for (int i = -2; i <= 2; i++) {
+		vec4 lamp = texelFetch(lamps, ivec2((int(turn) + i + all) % all, 0), 0);
+		vec3 to = lamp.xyz - here;
+		float far = dot(to, to);
+		float lean = max(dot(normalize(to * inversesqrt(far) + eye), n), 1e-3);
+		lean *= lean;
+		sum += lamp.w / far * exp(-(1.0 - lean) / lean / (2.0 * rough)) / (lean * lean) * smoothstep(2.0, 1.2, abs(float(i) + 0.5 - fract(turn)));
+	}
+	return min(sum / (8.0 * rough * max(dot(n, eye), 0.08)), 12.0);
+}
+
 void vertex() {
 	VERTEX.y += lap * sin(anka_cloud_clock * 0.9 + dot(VERTEX.xz, vec2(0.11, 0.07))) * smoothstep(6.0, 0.0, UV.x);
 	at = VERTEX;
@@ -136,6 +157,7 @@ void fragment() {
 		seen = mirror_seen(n, eye, wave.z + 0.006, dice, VIEW_MATRIX, PROJECTION_MATRIX);
 	} else {
 		seen = open_air(n, eye, wave.z + 0.006);
+		seen += lamp_tone * streaks(n, eye, here, wave.z) * night;
 	}
 	// Ripples that lean toward the light send it here (Cox and Munk).
 	vec3 half_ = normalize(shines_from + eye);

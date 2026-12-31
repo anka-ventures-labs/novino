@@ -101,6 +101,7 @@ func setup(place) -> void:
 	parked.ways = data.parked.ways
 	parked.setup(main.traffic.net, main.town.footing, int(data.seed), data.parked.share, standing)
 	if main.parts.has("finish") and main.parts.finish.finish.how: _stands = main.parts.finish.finish._things.get("scooter", [])
+	if main.parts.has("garage"): _stands = _stands + main.parts.garage.scooters
 	if FileAccess.file_exists("res://data/finish/company.json"): _company = JSON.parse_string(FileAccess.get_file_as_string("res://data/finish/company.json")).people
 	# Twenty places in the rows, shared out as the traffic is.
 	for k in bikes: for n in roundi(20.0 * k.share / all): _scooters.append(k)
@@ -129,6 +130,7 @@ func _cars_there(kinds: Array, models: Array) -> void:
 	var rows: Array = data.get("stands", {}).get("rows", []).map(func(r): return [r[0], r[1], deg_to_rad(r[2])] + r.slice(3))
 	if main.parts.has("finish") and main.parts.finish.finish.how:
 		for r in main.parts.finish.finish._things.get("car", []): rows.append([r[0], r[2], r[3]])
+	if main.parts.has("garage"): rows.append_array(main.parts.garage.cars)
 	for i in rows.size():
 		var row: Array = rows[i]
 		var kind: Dictionary = {}
@@ -147,7 +149,7 @@ func _cars_there(kinds: Array, models: Array) -> void:
 		if row.size() == 3: spot = Parked.make_way(main.traffic.net, main.town.footing, Transform3D(Basis(Vector3.UP, row[2]), spot), Vector2(kind.width, kind.length) * 0.5).origin
 		if not spot.is_finite(): continue
 		var y: float = main.town.footing.floor_height_at(spot)
-		_lot.append({"kind": kind, "at": Transform3D(Basis(Vector3.UP, row[2]), Vector3(spot.x, 0.0 if is_nan(y) else y, spot.z))})
+		_lot.append({"kind": kind, "at": Transform3D(Basis(Vector3.UP, row[2]), Vector3(spot.x, (main.parts.garage.FLOOR if main.parts.has("garage") else 0.0) if is_nan(y) else y, spot.z))})
 		if row.size() > 4: _lot[-1].paint = {"pigment": row[4], "metal": 0.4, "flake": 0.5}
 	main.traffic.stand(_lot.map(func(c): return {"pose": c.at, "half": Vector2(c.kind.width, c.kind.length) * 0.5}))
 

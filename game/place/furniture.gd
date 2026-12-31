@@ -27,6 +27,7 @@ var _clock := 0.0
 var _main: Node
 var _halo := ShaderMaterial.new()
 var _halos: Array[Node3D] = []
+var heads := PackedVector3Array()
 ## Lamp heads by blocks of 50 m, to count those near the eye.
 var _near := {}
 var _stood := Vector3.INF
@@ -77,6 +78,7 @@ func setup(main) -> void:
 			for arm in int(style.get("arms", 1)): lit_.append([pose(row) * Kit.lamp_at(style, arm), style.height])
 	lamps.setup(lit_, book.get("night", {}))
 	halos(lit_, book.night)
+	if main.parts.has("ground") and main.parts.has("finish"): main.parts.ground.skyline.hang(heads, "res://data/finish/lies.bin", main.parts.finish.finish.book.maps.town)
 	var walls: Array = main.parts.finish.fronts.materials() if main.parts.has("finish") else []
 	var leaves: Array = main.parts.finish.finish.grove.materials() if main.parts.has("finish") else []
 	lamps.reach([ware] + walls + leaves + ([main.parts.ground.beach] if main.parts.has("ground") else []))
@@ -167,15 +169,16 @@ func signal_lights() -> void:
 
 
 ## A glow in the damp air round each lamp, one draw for each 250 m of town.
-func halos(heads: Array, how: Dictionary) -> void:
+func halos(rows: Array, how: Dictionary) -> void:
 	_halo.shader = preload("halo.gdshader")
 	_halo.set_shader_parameter("tone", Color(how.tone))
-	for row in heads:
+	for row in rows:
+		heads.append(row[0])
 		var block := Vector2i((Vector2(row[0].x, row[0].z) / 50.0).floor())
 		if not _near.has(block): _near[block] = PackedVector3Array()
 		_near[block].append(row[0])
 	var blocks := {}
-	for row in heads:
+	for row in rows:
 		var key := Vector2i((Vector2(row[0].x, row[0].z) / 250.0).floor())
 		if not blocks.has(key): blocks[key] = []
 		blocks[key].append(row[0])

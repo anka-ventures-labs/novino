@@ -7,6 +7,7 @@ const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const DATA := "res://data/ground/"
 const Finish := preload("res://addons/anka_world/finish/finish.gd")
 const Walls := preload("walls.gd")
+const Garage := preload("garage.gd")
 
 var main: Node
 ## What the lights of the towers show today, a name in data/finish.json `shows` or nothing.
@@ -34,6 +35,9 @@ func setup(to: Node) -> void:
 	var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/finish.json"))
 	# What this place says of the night counts at once, without dressing the whole town again.
 	finish.how.night.merge(said.over.night, true)
+	# A board without a word on it looks unfinished, so each says what is sold there, in the words of data/finish.json.
+	for kind: Dictionary in finish.how.walls.kinds.values(): if kind.get("hood_slot", "") == "sign": kind.signs = 1.0
+	Garage.opened(finish.how.walls.kinds)
 	finish.dress(main.town)
 	if finish._spill.shader: finish._spill.shader = preload("spill.gdshader")
 	_put_on(said.get("shows", {}))
@@ -47,7 +51,7 @@ func mow() -> void:
 	var at: Array = JSON.parse_string(FileAccess.get_file_as_string(DATA + "plants.json")).town.near
 	var tones: Dictionary = finish.how.ground.rows.grass
 	add_child(finish.lawn)
-	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones)}.merged(finish.drifting()))
+	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones), "radius": 9.0 if finish.middle else 12.0}.merged(finish.drifting()))
 
 
 ## Nothing grows on a playing field, whatever the map under it says.
