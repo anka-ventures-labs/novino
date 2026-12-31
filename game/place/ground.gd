@@ -34,6 +34,7 @@ func setup(main) -> void:
 	# The town's own water lies flat and level with the streets. The lakes below take its place.
 	main.town.without.append("water")
 	laid()
+	floors()
 	add_child(lakes)
 	lakes.open(DATA + "shores.glb.bin", surfaces.water, SCANS)
 	sand(finish)
@@ -164,6 +165,42 @@ func pieces(rows: Array, finish: String) -> void:
 		node.material_override = look
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.visibility_range_end = 700.0
+		add_child(node)
+
+
+## Concrete under the big car parks. The map has no ground under a house, and theirs is open to the street all round.
+func floors() -> void:
+	if not "concrete" in paving.names: return
+	for row: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/town/buildings.json")):
+		if row.use != "parking" or row.top < 10.0: continue
+		var ring := PackedVector2Array()
+		for edge: Array in row.fronts:
+			for p in [Vector2(edge[0], edge[1]), Vector2(edge[2], edge[3])]:
+				if ring.is_empty() or ring[-1].distance_to(p) > 0.05: ring.append(p)
+		if ring.size() > 1 and ring[0].distance_to(ring[-1]) < 0.05: ring.remove_at(ring.size() - 1)
+		var order := Geometry2D.triangulate_polygon(ring)
+		if order.is_empty(): continue
+		var corners := PackedVector3Array()
+		var normals := PackedVector3Array()
+		for i in range(0, order.size(), 3):
+			var t := [ring[order[i]], ring[order[i + 1]], ring[order[i + 2]]]
+			# Faces are seen from above, whichever way the map went round the house.
+			if (t[1] - t[0]).cross(t[2] - t[0]) < 0.0: t.reverse()
+			for p: Vector2 in t:
+				corners.append(Vector3(p.x, 0.02, p.y))
+				normals.append(Vector3.UP)
+		var data := []
+		data.resize(Mesh.ARRAY_MAX)
+		data[Mesh.ARRAY_VERTEX] = corners
+		data[Mesh.ARRAY_NORMAL] = normals
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+		var node := MeshInstance3D.new()
+		node.name = "floor " + str(row.id).get_file()
+		node.mesh = mesh
+		node.material_override = paving.material("concrete")
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end = 500.0
 		add_child(node)
 
 

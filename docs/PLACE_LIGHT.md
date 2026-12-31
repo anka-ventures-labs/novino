@@ -43,6 +43,10 @@ The second line tries two gradings without changing a file. The third prints fra
 
 This is the engine's `fronts/spill.gdshader`, reaching a little more than twice as far. In the Old Village, where no street lamp stands, the open shops are the only light in the alley.
 
+## Painted, plastered and played on: `game/place/ware.gdshader`
+
+It takes the place of the engine's `roadside/ware.gdshader` for street furniture, play courts and landmarks, and reads the same meshes. It adds blotches, grain, rain streaks, dirt at the foot of walls, joints between plaster fields (`joints`, metres across and up, set in `landmarks.gd`), scuffs on courts, and water after rain (`wet`). `worn = 0` shows a surface as the engine draws it.
+
 ## What costs what
 
 - Every level has the white balance, the exposure table, the blue hour, the city glow, the moonlight, the new water and shore, the lamp glow and the longer shop light.

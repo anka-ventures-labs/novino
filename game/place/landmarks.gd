@@ -8,6 +8,8 @@ const GOLD := 0.25
 
 var main: Node
 var ware := ShaderMaterial.new()
+## The same on the big plastered walls of VinUni and the school, which are made in fields with a joint between them.
+var plaster: ShaderMaterial
 ## Bars and edges that shine at night, and pictures on screens.
 var glows: Array[StandardMaterial3D] = []
 var made := {}
@@ -15,14 +17,16 @@ var made := {}
 
 func setup(to: Node) -> void:
 	main = to
-	ware.shader = preload("res://addons/anka_world/roadside/ware.gdshader")
+	ware.shader = preload("ware.gdshader")
+	plaster = ware.duplicate()
+	plaster.set_shader_parameter("joints", Vector2(2.4, 1.2))
 	for row in JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json")).rows:
 		if row.has("show") and (not main.parts.has("finish") or row.show != main.parts.finish.show): continue
 		var s := Shapes.new()
 		var light := Shapes.new()
 		call(row.make, row, s, light)
 		var mesh := ArrayMesh.new()
-		s.add_to(mesh, ware)
+		s.add_to(mesh, plaster if str(row.id).begins_with("vinuni") or row.make == "court" else ware)
 		if light.triangles(): light.add_to(mesh, glow(row))
 		if mesh.get_surface_count() == 0: continue
 		var node := MeshInstance3D.new()
@@ -47,6 +51,7 @@ func glow(row: Dictionary) -> StandardMaterial3D:
 
 
 func lit(_sun: float) -> void:
+	for look in [ware, plaster]: look.set_shader_parameter("wet", main.wet.amount)
 	var share: float = main.parts.finish.show_now() if main.parts.has("finish") else 0.0
 	for mat in glows: mat.emission_energy_multiplier = maxf(share, mat.get_meta("day", 0.0)) * mat.get_meta("full")
 

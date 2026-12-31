@@ -36,7 +36,7 @@ func setup(main) -> void:
 	_main = main
 	book = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture.json"))
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA + "set.json"))
-	ware.shader = preload("res://addons/anka_world/roadside/ware.gdshader")
+	ware.shader = preload("ware.gdshader")
 	plates.shader = preload("res://addons/anka_world/roadside/plate.gdshader")
 	plates.set_shader_parameter("map", Grove.picture(DATA + "signs.bin"))
 	for kind in plan.set:
@@ -216,6 +216,7 @@ func lit(sun: float) -> void:
 	# Lamps come on a little after sunset.
 	var night := smoothstep(0.03, -0.06, sun)
 	ware.set_shader_parameter("lit", 6.0 * night)
+	ware.set_shader_parameter("wet", _main.wet.amount)
 	plates.set_shader_parameter("glow", 0.04 * night)
 	lamps.night = night
 	_halo.set_shader_parameter("night", night * float(book.night.halo))

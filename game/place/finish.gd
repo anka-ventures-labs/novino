@@ -41,7 +41,26 @@ func mow() -> void:
 	var at: Array = JSON.parse_string(FileAccess.get_file_as_string(DATA + "plants.json")).town.near
 	var tones: Dictionary = finish.how.ground.rows.grass
 	add_child(finish.lawn)
-	finish.lawn.setup(Paving.map(DATA + "lawn.bin"), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones)}.merged(finish.drifting()))
+	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones)}.merged(finish.drifting()))
+
+
+## Nothing grows on a playing field, whatever the map under it says.
+func _without_courts(map: ImageTexture, town: Array) -> ImageTexture:
+	var image := map.get_image()
+	var metres := Vector2(town[2], town[3]) / Vector2(image.get_size())
+	var whole := Rect2i(Vector2i.ZERO, image.get_size())
+	var bare := Color(0, 0, 0, 1)
+	for row: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(DATA + "set.json")).courts:
+		var middle := Vector2(row.at[0], row.at[2])
+		var half := Vector2(row.size[0], row.size[1]) * 0.5 + metres * 0.5
+		var reach := Vector2.ONE * half.length()
+		var from := Vector2i((middle - reach - Vector2(town[0], town[1])) / metres)
+		var box := Rect2i(from, Vector2i(reach * 2.0 / metres) + Vector2i.ONE).intersection(whole)
+		for y in range(box.position.y, box.end.y):
+			for x in range(box.position.x, box.end.x):
+				var p := (Vector2(town[0], town[1]) + (Vector2(x, y) + Vector2.ONE * 0.5) * metres - middle).rotated(row.turn).abs()
+				if p.x < half.x and p.y < half.y: image.set_pixel(x, y, bare)
+	return ImageTexture.create_from_image(image)
 
 
 ## Holidays have colours of their own: `-- --show NAME`, or by the date.

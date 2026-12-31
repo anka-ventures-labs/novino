@@ -178,3 +178,6 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `tests/live.gd` plays the start of the game with key presses and clicks only. `tests/look_menu.gd` draws the menus. `tools/mac.sh draw` gives every run its own output folder, because two runs one after the other lost pictures.
 - The photoreal light, water and wet ground (`docs/PLACE_LIGHT.md`) are merged.
 - Checked on the MacBook: `tests/live.gd`, `test_ui`, `test_sandbox_host`.
+- The four big car parks have a concrete floor (`ground.floors()`): their open fronts showed the distant fields with jagged green patches, right beside the first ride. No grass grows through playing fields any more (`finish._without_courts()`).
+- `game/place/ware.gdshader` replaces the engine's plain paint on courts, street furniture and landmarks: blotches, grain, rain streaks, dirt at the foot of walls, joints in VinUni's plaster, scuffs on courts and puddles in the rain.
+- Checked: `test_sandbox_host`, `test_guards`, `test_actor`, and pictures of the first street, the Sapphire court dry and wet, and the arches.
