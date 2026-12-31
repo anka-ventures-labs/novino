@@ -1,6 +1,7 @@
 """Puts the head of a private performer on the skeleton of this game, with the shapes that its moods, blinks and syllables need.
 
     python3 tools/people/studio/fit.py /Volumes/NovinoBuild/cast32 linh p078 ...      a role stands for its performers; none means everybody
+    python3 tools/people/studio/fit.py /Volumes/NovinoBuild/cast32 --hair linh ...        only the hair, on the head that is there
 
 It reads WORK/dump (dump.gd.in) and the pictures of the restored studio, and writes WORK/novino/p078/... in the format of tools/people/pack.py. Nothing it
 writes may lie in this repository. Head size and place are those of Veil's tools/workshop/cast32/fit.gd.in, same owner, whose figure has the same head bone.
@@ -31,6 +32,7 @@ from meshoptimizer import simplifier
 from dumped import Performer
 from out import curvature, normals, open_sky
 from pack import coarser, save
+from strands import opened
 
 # The Python side of meshoptimizer declares this one with an argument too few.
 simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [ctypes.POINTER(ctypes.c_uint)] * 2 + [ctypes.c_size_t, ctypes.POINTER(ctypes.c_float), ctypes.c_size_t, ctypes.c_size_t, ctypes.POINTER(ctypes.c_float), ctypes.c_size_t, ctypes.POINTER(ctypes.c_float),
@@ -108,14 +110,18 @@ def ball(p):
     return m + k[:3], float(np.sqrt(k[3] + (k[:3] ** 2).sum()))
 
 
-def hairline(p, back=0.0):
-    """Millimetres above the line where hair begins, from the studio's own hair25/scalp.gdshaderinc. `p` in the studio's metres, `back` for a high brow."""
+def hairline(p, hair):
+    """Millimetres above the line where hair begins, and how dark the roots are there, from the studio's own hair25/scalp.gdshaderinc. `p` in the studio's
+    metres, `hair` is what the studio tells that shader for this performer."""
     q = p * 1000 - [0, 1600, 0]
-    a = np.abs(np.degrees(np.arctan2(q[:, 0] * 1.43, q[:, 2] - 4)))
+    turn = np.degrees(np.arctan2(q[:, 0] * 1.43, q[:, 2] - 4))
+    a = np.abs(turn)
+    back, fade, phase, _ = hair["roots"]["m25"]
     s = lambda lo, hi: step(a, lo, hi)
     line = 47 + 5.2 * s(3, 26) + back * (0.54 + 0.58 * s(9, 36)) - 7 * s(34, 50) - 7.3 * s(48, 53) - (28 + 1.12 * back) * s(50, 66) - 12 * s(61, 71) - 29 * s(70, 80) + 23 * s(79, 88)
     line += -4 * s(94, 109) - 43 * s(109, 125) - 15 * s(121, 146) - 5 * s(148, 177)
-    return q[:, 1] - line
+    line += 1.67 * np.sin(turn * 0.272 + phase) + 1.57 * np.cos(turn * 0.11 - phase) + 0.92 * np.sin(turn * 0.655 + phase * 0.365)
+    return q[:, 1] - line, hair["roots"]["hair_root25"][3] * (1 - fade * step(a, 35, 68) * (1 - 0.19 - 0.81 * step(q[:, 1], 6, 58)))
 
 
 def public(sex):
@@ -213,7 +219,7 @@ def picture(app, who, metres, spots=()):
     return np.dstack([np.clip(colour, 0, 255), 255 - big]).astype(np.uint8), np.clip(relief * 255 + 0.5, 0, 255).astype(np.uint8)
 
 
-def head(who, app, back, covered):
+def head(who, app, hair):
     """Face, ears, neck, eyes and mouth as one mesh, and what the hair has to know of them."""
     sex = who.spec["sex"][0]
     m = Mesh()
@@ -262,16 +268,15 @@ def head(who, app, back, covered):
     whole, plain = unit(face.bent() / SIZE), normals(rest, face.index)
     turned = {k: whole if np.abs(v - rest).max() < 1e-6 else unit(whole + (normals(v, face.index) - plain) * (np.linalg.norm(v - rest, axis=1) > 1e-6)[:, None]) for k, v in acts.items()}
     moving = np.stack([np.linalg.norm(acts[k] - rest, axis=1) for k in ("open", "smile_l", "smile_r", "lid", "oh", "inner")], 1)
-    keep, index = thinned(rest, face.index, 0.24, np.concatenate([whole * 0.35, face.uv * 0.5, moving * 12, np.clip(hairline(who.where(face), back) / 24, -0.5, 0.5)[:, None] * 0.6], 1), np.full(12, 1.0), None)
+    keep, index = thinned(rest, face.index, 0.24, np.concatenate([whole * 0.35, face.uv * 0.5, moving * 12, np.clip(hairline(who.where(face), hair)[0] / 24, -0.5, 0.5)[:, None] * 0.6], 1), np.full(12, 1.0), None)
     uv = face.uv.copy()
-    scalp = hairline(who.where(face), back)
+    scalp, dark = hairline(who.where(face), hair)
     joint, weight = weights(rest[keep])
-    m.add(rest[keep], index, SKIN, uv[keep], joint, weight, {k: v[keep] for k, v in acts.items()}, whole[keep], {k: v[keep] for k, v in turned.items()}, scalp=np.clip(scalp[keep] / 24 + 0.5, 0, 1))
-    # Ears. Under hair that is let down they lie close, or they would stand through it.
-    for side, s in (("L", 1), ("R", -1)):
+    m.add(rest[keep], index, SKIN, uv[keep], joint, weight, {k: v[keep] for k, v in acts.items()}, whole[keep], {k: v[keep] for k, v in turned.items()}, scalp=np.clip(scalp[keep] / 24 + 0.5, 0, 1), eye=dark[keep])
+    # Ears.
+    for side in SIDES:
         part = who.parts[(f"Pinna_{side}", 0)]
         at = went(who, part, "", sex)
-        if covered: at[:, 0] = s * (0.052 * SIZE[0] + (at[:, 0] * s - 0.052 * SIZE[0]) * 0.35)
         keep, index = thinned(at, part.index, 0.20, normals(at, part.index) * 0.35)
         j, w = np.full((len(keep), 4), 2), np.eye(1, 4).repeat(len(keep), 0)
         m.add(at[keep], index, PLAIN, around(at[keep]) + [4, 0], j, w, {k: at[keep] for k in ACTS}, normals(at, part.index)[keep])
@@ -343,10 +348,6 @@ def head(who, app, back, covered):
     out["kind"] = np.where(lining, MOUTH, out["kind"])
     out["mouth"] = np.where(lining, 1.0, out["mouth"])
     out["eyes"] = eyes
-    # Clipped hair is the scalp again and again, and needs far fewer faces than a face.
-    whole_skin = out["index"][out["kind"][out["index"][:, 0]] == SKIN]
-    keep, index = thinned(out["at"], whole_skin, 0.16, fault=0.02)
-    out["scalp_mesh"] = keep[index]
     lit = open_sky(out["at"], out["normal"], [(out["at"], out["index"])], rays=64, reach=0.10, cell=0.0022, bias=0.004)
     # What lies tucked under the jaw is quite dark, and that would run out along every edge that comes up from there. It takes the light of the open skin next to it.
     p, kind = out["at"], out["kind"]
@@ -471,9 +472,8 @@ def pack(work, id):
     looks = work / "novino/looks.json"
     said = json.loads(looks.read_text()).get(id, {}) if looks.is_file() else {}
     sex, spec = who.spec["sex"][0], who.spec
-    # The brow of the studio is high, and its own hair hangs into it. Ours starts a little lower.
-    back = said.get("back", -5.0 if sex == "f" else -2.5 if spec["age"] < 40 else 0.0)
-    a = head(who, app, back, (said.get("style") or spec["style"]) in groom.COVERS)
+    hair, _ = opened(work / f"dump/{id}.hair")
+    a = head(who, app, hair)
     skin = a["kind"] == SKIN
     face = who.parts[("Head", 0)]
     p, uv = placed(who.where(face), sex), face.uv
@@ -500,7 +500,7 @@ def pack(work, id):
     beard = re.search(rf'"{id}":Vector4\(([^)]*)\)', (app / "hair25/look.gd").read_text())
     beard = [float(v) for v in beard.group(1).split(",")] if beard else [0, 0, 0, 0]
     facts = {"kind": "head", "sex": sex, "iris": [0.5, 0.5], "grey": round(grey, 3), "tone": [int(round(v)) for v in tone], "eyes": [[round(float(v), 5) for v in a["eyes"][s]["middle"]] for s in SIDES],
-             "paint": {"flesh": line(tone / 255), "dye": line(dye), "beard": beard[:3], "bristle": line(own * 0.6), "silver": beard[3], "sheet": [round(float(v), 4) for v in metres] + [0.0]},
+             "paint": {"flesh": line(tone / 255), "dye": line(dye), "beard": beard[:3], "bristle": line(own * 0.6), "silver": beard[3], "roots": line(hair["roots"]["hair_root25"][:3]), "sheet": [round(float(v), 4) for v in metres] + [0.0]},
              "hair": {"hair": line(base), "tips": line(np.clip(base * said.get("tips", 1.4), 0, 1))}}
     color = np.stack([a["sky"], a["bend"], a["eye"], a["mouth"]], 1)
     uv2 = np.stack([a["kind"], a["scalp"]], 1)
@@ -509,12 +509,26 @@ def pack(work, id):
     lods = coarser(a["at"], a["index"], (0.45,), 3.0)
     lods += [q for q in coarser(a["at"], a["index"][(a["kind"][a["index"][:, 0]] <= EYE)], (0.16, 0.05, 0.02), 2.0) if q[0] > lods[-1][0] * 1.5]
     size = [save(folder / f"{id}.cast.bin", facts, a["at"], a["normal"], a["uv"], a["index"], a["joint"], a["weight"], BONES, color, uv2=uv2, lods=lods, acts=acts)]
-    hem = lambda q: hairline((q - OFFSET - SHIFT[sex]) / SIZE, back)
-    roles = [r for r, ids in casting().items() if id in ids]
-    size += groom.build(who, a, folder, said, ACTS, fibres, hem, sorted({o for r in roles for o in groom.hair.WEARS.get(r, [])} or ({"f_tee"} if sex == "f" else set())), "player" in roles)
+    scalp = groom.Scalp(a, id, facts["eyes"], worn(id, sex))
+    size += [groom.brows(who, scalp, folder, ACTS, fibres)] + groom.hairs(id, sex, scalp, folder, lambda p: placed(p, sex), id in casting()["player"], alone(id), app, work / "dump")
     print(id, len(a["at"]), "points", len(a["index"]), "faces, skin", int(skin.sum()), "eye balls", [round(a["eyes"][s]["radius"] * 1000, 2) for s in SIDES], "off", [round(float(np.quantile(a["eyes"][s]["off"], 0.5) * 1000), 2) for s in SIDES],
           "sheet", metres.round(3), [v // 1024 for v in size], "KB", flush=True)
     (folder / "done").touch()
+
+
+def worn(id, sex):
+    """The clothes that somebody's hair may hang on."""
+    return sorted({o for role, ids in casting().items() if id in ids for o in groom.hair.WEARS.get(role, [])} or ({"f_tee"} if sex == "f" else set()))
+
+
+def hair_again(work, id):
+    """Only the hair, on the head that lies there already."""
+    from packed import read
+    folder = work / "novino" / id
+    facts, a = read(folder / f"{id}.cast.bin")
+    a["kind"] = np.round(a["uv2"][:, 0])
+    sex = facts["sex"]
+    groom.hairs(id, sex, groom.Scalp(a, id, facts["eyes"], worn(id, sex)), folder, lambda p: placed(p, sex), id in casting()["player"], alone(id), work / "studio/restored/v34/app", work / "dump")
 
 
 def casting():
@@ -522,17 +536,23 @@ def casting():
     return {k: re.findall(r"\w+", v) for k, v in re.findall(r'"(\w+)": \[([^\]]*)\]', text)}
 
 
+def alone(id):
+    """Whether somebody plays a person of the story, and not the crowd: these are seen close by."""
+    return [id] in casting().values()
+
+
 def main():
     work = Path(sys.argv[1]).resolve()
     if ROOT in [work, *work.parents]: sys.exit("The packs are private and must lie outside this repository.")
     cast = casting()
-    asked = sys.argv[2:] or list(cast)
+    again = "--hair" in sys.argv
+    asked = [a for a in sys.argv[2:] if a != "--hair"] or list(cast)
     ids = list(dict.fromkeys(i for a in asked for i in cast.get(a, [a])))
     for id in ids:
-        if not (work / f"dump/{id}.studio").is_file():
+        if not all((work / f"dump/{id}.{kind}").is_file() for kind in ("studio", "hair")):
             print("No dump of", id, "yet. tools/people/studio/bake.sh makes it.")
             continue
-        pack(work, id)
+        (hair_again if again else pack)(work, id)
     # The list is made anew from what lies there, so that several of these may run at once.
     there = {d.name: {} for d in sorted((work / "novino").iterdir()) if (d / f"{d.name}.cast.bin").is_file() and (d / "done").is_file()}
     index = work / f"novino/people.{os.getpid()}"

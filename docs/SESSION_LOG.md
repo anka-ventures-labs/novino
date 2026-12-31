@@ -389,7 +389,6 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - The lane for the fight screen, the five blows and thrown bricks runs (`novino-fight-screen-blows-opus-r1`).
 - The second try failed with the same message. **Waiting for the owner:** Neon's access from this location. Waiting on it: `talked_over_player` and `talked_over_guard` in `story/barks.json`, and the texts of the decal and paint screen. The full brief is in the thread `novino-neon-decals-guard-r1` and can be sent again as it is.
 
-
 ### Guard talk-down barks and Chú Tám's scooter workshop texts (2026-12-31, Gemini Neon)
 - Added paired EN/VI guard talk-down barks (`bql_security.talked_over_player` and `bql_security.talked_over_guard`, four matching pairs) and three Chú Tám workshop reactions (`chu_tam_workshop.new_look`) in `story/barks.json`. Note: `chu_tam_workshop` uses the nested group shape (`chu_tam_workshop.new_look`) required by `tests/check_story.py`'s `check_barks`.
 - Added 23 bilingual EN/VI scooter customization keys next to the `car.*` block in `story/loc/ui_en.json` and `story/loc/ui_vi.json` (all names ≤ 22 chars, all lines ≤ 70 chars). Because `custom.title` is already used by character creation in `game/ui/menu.gd` ("Meet Your Senior" / "Tạo Hình Nam Sinh Lớp 12"), the existing key was left untouched and the workshop screen heading was added as `custom.workshop.title`.
@@ -413,7 +412,6 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - The combined Wheels test ran its last case in a getaway car, then reported zero failures despite aborting at the missing race prompt. It now resets to the same initial scooter the isolated case uses and explicitly checks that prompt. The combined test passed without script errors.
 - The MacBook robot then played M0–M16 on the assembled workshop and guard code in 53 seconds with zero failures and no missing mission lines. The Wheels drawings also use Novino's lighting rig because the older test rig lacks the town's white point.
 - All eight Wheels drawings passed and were inspected, including both riders at midnight, the show bikes and the loaded van. Physical gamepad hardware and the final look after the UI pass remain unverified.
-
 
 ### Mouths that follow the words (2026-12-31, Opus 5.6)
 - A mouth says the line on the screen, in the language that is shown, in scenes, missions, meetings, guards' shouts and fights. New: `game/place/people/words.gd` (text to timed shapes, pure) and
@@ -580,7 +578,26 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### Sixty Vietnamese shop signs for Ocean Park (2026-12-31, Gemini Neon)
 - Added sixty Vietnamese shop signs to `over.walls.signs` in `game/data/finish.json`, bringing the total to ninety while keeping the original thirty entries untouched. The new names cover Hanoi neighborhood eateries, cafés, bakeries, barbers, nail and hair-wash salons, pharmacies, clinics, phone and laptop repair, stationery and tuition centres, clothes, laundry, gyms, pet shops, property agents, fruit, toys, karaoke, locksmith and scooter repair, including the story's `TIỆM IN SAO BIỂN`, with thirty-one entries at fourteen characters or fewer and every entry at twenty characters or fewer. Verified JSON validity, uniqueness across all ninety signs, exact `look` and `trade` distributions, `tools/ocp1.py check`, `tools/stage_story.py --check`, and `tests/check_story.py --staged` on this Mac mini without launching Godot.
 
-### Shop names merged (2026-12-31 23:35 ICT, coordinator, Claude Opus)
+### Shop names merged (2026-12-31 23:20 ICT, coordinator, Claude Opus)
 - Merged `228fed2`. The game read the names from the baked copy in `data/finish`, so new ones would not have appeared before the town was dressed again. `finish.gd` now takes them from `data/finish.json` at the start, as it does with the night.
 - The engine takes 48 names at the most (`signs()` in `fronts.gd` and `anka_front_trade[48]` in `front.gdshaderinc`). So the 30 old and the first 18 new names are seen. The other 42 wait for a change in Atum World, which belongs with the owner's decision about publishing `integrate/ocean-park`.
 - Seen on the MacBook at S1: "SỬA ĐIỆN THOẠI KIÊN", "NHÀ THUỐC CÔ NHUNG" and "GYM ĐẸP MÙA HÈ" hang there with the right goods behind the glass. `test_story_runtime` and the static checks passed.
+
+### The performers' own hair (2026-12-31, implementation sub-agent, Claude Opus)
+- The owner saw that Phong's hair was too small for his head and asked for the hair that the performers already have, for everybody. All 28 performers of the casting now wear the hair that the studio made for them. No groom had to be left out or replaced.
+- How: `dump.gd.in` writes down the studio's bands of hair and what their shader is told. `strands.py` compiles that shader's own text as C++ and runs it once for each point. `groom.py` thins the result to strips with three coarser levels, and `studio_hair.gdshader` turns them to the eye in our light. The strips of our own that `groom.py` used to lay on these skulls are gone. [People](PEOPLE.md) explains it under "The private studio cast".
+- Alternatives that were not taken: the studio's shaders in the game (ten of them, about a thousand lines each, far too dear in every frame), and copying the hair by hand (that was the fault of the last lane).
+- The roots on the scalp follow the hairline that the studio tells its own scalp shader for each performer. The ears are no longer pressed to the head.
+- Phong: `crop`, the default, is his own hair. The other three cuts come from studio men with nearly the same skull (p095, p089, p104) in his colour, and all three look good on him. Ids and texts of the menu are as they were. Its small drawings still show the cuts of the public Phong.
+- The head is not too large: our figure is 1.065 times as tall as the studio's and the head 1.035 times as large. The fit was left alone. The missing hair had made it look so.
+- Cost on the MacBook Air M2, old and new packs by turns in four rounds: three people at 2.5 m +0.4 to +0.8 ms, sixteen in a fight +0.2 to +0.7 ms, twenty people +165 MB of graphics memory. The first version cost 3 to 5 ms more. Taking the lighter levels sooner, and dropping the hairs that lie deepest first, brought it down. Not measured: the frame time of the whole game with `--play --middle`.
+- Looked at: all thirteen from four sides by day and at three quarters by dusk and night, Phong in all four cuts, the crowd from two sides, the menu, `act1_start` and `my.hire`, next to the studio's portraits. The sheets are private: `/Volumes/NovinoBuild/cast32/pictures/own-hair-*.jpg`.
+- Passed on the MacBook with the private and with the public cast: `test_actor` in three parts and with `--fight`, `test_speech`, `test_story_runtime`, `test_sandbox_host -- --spar --court --finish`. The static checks of the workflow pass too. After the tests the hair packs were baked once more with calmer grey hairs. The fight and the story runtime passed again with these, the other private tests were not repeated.
+- The packs as they were lie in `/Volumes/NovinoBuild/cast32/novino-2026-12-31-before-own-hair`. Old packs do not go with the new code: their hair would hang without its shader's numbers, and the roots would be missing. The app on the MacBook was not updated.
+- Still weaker than the studio: straight dark hair is nearly black in the shade, outlines are a little rougher, and hair does not swing. Next step: the owner looks at Phong, then the app can be installed again with `NOVINO_PRIVATE=1 sh tools/mac.sh app`.
+
+### The performers' own hair merged (2026-12-31 23:42 ICT, coordinator, Claude Opus)
+- Merged `9215ca5` into `feat/people-and-place-second-pass`. Looked at all thirteen beside the studio's portraits by day, dusk and night, and at Phong in two scenes: the hair is the studio's in shape and volume, and Phong looks 18 to 21. The clothes in these pictures are still the old ones.
+- Passed on the merged code on the MacBook: with the private cast `test_actor` in six parts, `test_actor -- --fight`, `test_speech`, `test_story_runtime` and `test_sandbox_host -- --spar --court --finish`; with the public cast `test_speech` and `test_story_runtime`; here the static checks. Three parts of `test_actor` side by side first ran into a time limit of 80 s on the busy machine.
+- The uniform lane was told to merge this commit before it draws the private cast, since the new packs do not go with the old code.
+- Next: take in the uniform, show the owner Phong and Linh, then update Novino.app.
