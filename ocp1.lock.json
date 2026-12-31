@@ -1,0 +1,881 @@
+{
+  "commit": "6834201bf477ee45adc8b66755f8185174c52a01",
+  "engine": {
+    "commit": "b4833ce8eb19c8c16b999f84d1c2cb5ab59a56b0",
+    "lock_sha256": "8711a60b9a3d4b34146fcb6ea59dda86cb9443431f8d1c8cdcf781fa62f84074"
+  },
+  "files": {
+    "CREDITS.md": {
+      "mode": "100644",
+      "sha256": "a624755a0db9a47cdbc92f6eaca3c29367b252df918a0ecdd3d28b3ffbda3458",
+      "source": "hanoi/CREDITS.md"
+    },
+    "game/assets/bikes/stand_scooter/far.glb.bin": {
+      "mode": "100644",
+      "sha256": "dd7751cf64407c174f75fe5ff1039e14971b75b4c0f721d11a0f08de90685687",
+      "source": "hanoi/game/assets/bikes/stand_scooter/far.glb.bin"
+    },
+    "game/assets/bikes/stand_scooter/sheet.json": {
+      "mode": "100644",
+      "sha256": "e1c0161a584eb432ddbb26d55fe123ce4340391352a027a11e19014d9df35742",
+      "source": "hanoi/game/assets/bikes/stand_scooter/sheet.json"
+    },
+    "game/assets/cars/stand_bus/far.glb.bin": {
+      "mode": "100644",
+      "sha256": "f36c8b16282c017a027edd5db25697272d1f1824a18dd8e4e9ec05bb4000602b",
+      "source": "hanoi/game/assets/cars/stand_bus/far.glb.bin"
+    },
+    "game/assets/cars/stand_bus/sheet.json": {
+      "mode": "100644",
+      "sha256": "9f67d4654a985e2a9c6d17697f2893a27f63e08e8cdccdd1ec2bf04158103c04",
+      "source": "hanoi/game/assets/cars/stand_bus/sheet.json"
+    },
+    "game/assets/people/CREDITS.md": {
+      "mode": "100644",
+      "sha256": "11a4c0997009d2708e0e816f49985133402b038e1fba973483a741cadf028d6d",
+      "source": "hanoi/game/assets/people/CREDITS.md"
+    },
+    "game/assets/people/LICENSE.md": {
+      "mode": "100644",
+      "sha256": "17474e386e0b9e1a700cc3d06b2b0882a2c376d9c6b49c7f8274409b8f8d2352",
+      "source": "hanoi/game/assets/people/LICENSE.md"
+    },
+    "game/assets/people/crowd.json": {
+      "mode": "100644",
+      "sha256": "fb36d35414c6ddb2e699cef0dbc6b84a77a032ffb8a050e079ed026f626e3ec5",
+      "source": "hanoi/game/assets/people/crowd.json"
+    },
+    "game/assets/people/summer_1.bones.bin": {
+      "mode": "100644",
+      "sha256": "36d928ef13b77a82d0477de19a829f25a329ff1f214866652ef39efc6841e868",
+      "source": "hanoi/game/assets/people/summer_1.bones.bin"
+    },
+    "game/assets/people/summer_1.crowd.bin": {
+      "mode": "100644",
+      "sha256": "91fe4ebcb8bc68380eb9c6281f2dd52da59d7ae89f95517a52f1933043d52a48",
+      "source": "hanoi/game/assets/people/summer_1.crowd.bin"
+    },
+    "game/assets/people/summer_1.page.bin": {
+      "mode": "100644",
+      "sha256": "feeca63272ed458b971f62aa6337094ea675b7e926dd9b681b505e9e3e84be8a",
+      "source": "hanoi/game/assets/people/summer_1.page.bin"
+    },
+    "game/assets/people/summer_2.bones.bin": {
+      "mode": "100644",
+      "sha256": "2402c52dfc3c018d719c926dcda75d3b120648b33dee686c24fc624c197b2202",
+      "source": "hanoi/game/assets/people/summer_2.bones.bin"
+    },
+    "game/assets/people/summer_2.crowd.bin": {
+      "mode": "100644",
+      "sha256": "2a835aed7acb1f4855648b509a305198966ffac9a69854d713cab0f0278975dc",
+      "source": "hanoi/game/assets/people/summer_2.crowd.bin"
+    },
+    "game/assets/people/summer_2.page.bin": {
+      "mode": "100644",
+      "sha256": "c871f11e980b6ddd258f0e41c5b57a65a43de3ad409c872f8bd1ebc95aa369f7",
+      "source": "hanoi/game/assets/people/summer_2.page.bin"
+    },
+    "game/assets/people/summer_3.bones.bin": {
+      "mode": "100644",
+      "sha256": "269877d274435b4ba4acd0dcd829b45eec4d02f0fa41218fef31157b55094b41",
+      "source": "hanoi/game/assets/people/summer_3.bones.bin"
+    },
+    "game/assets/people/summer_3.crowd.bin": {
+      "mode": "100644",
+      "sha256": "97acb463487ce7ec0cad63f14bbf93d7070db19c7d4f0e28520b7037205913e5",
+      "source": "hanoi/game/assets/people/summer_3.crowd.bin"
+    },
+    "game/assets/people/summer_3.page.bin": {
+      "mode": "100644",
+      "sha256": "eb622a551a3cff95943953d174c69381bc08c6bf2874dd95049f5769f75ce2f7",
+      "source": "hanoi/game/assets/people/summer_3.page.bin"
+    },
+    "game/assets/people/summer_4.bones.bin": {
+      "mode": "100644",
+      "sha256": "134e6a6d2049c75a660ab0b2feea93d6c2fd5772bd53040b510b702069ef9d08",
+      "source": "hanoi/game/assets/people/summer_4.bones.bin"
+    },
+    "game/assets/people/summer_4.crowd.bin": {
+      "mode": "100644",
+      "sha256": "58f80ca4b0b1d50f6fd608e33648161a0179ce569521cd8d8f7613480e03fd43",
+      "source": "hanoi/game/assets/people/summer_4.crowd.bin"
+    },
+    "game/assets/people/summer_4.page.bin": {
+      "mode": "100644",
+      "sha256": "42bc6590e0e70e68d3555ccff8311c2aa6a2edd879e4d81bb8fbdd7eb76363f0",
+      "source": "hanoi/game/assets/people/summer_4.page.bin"
+    },
+    "game/assets/people/summer_5.bones.bin": {
+      "mode": "100644",
+      "sha256": "f8d7730f7a391cdbb5b3065d7a009884db544314565ffdeaf1f08c2e688db039",
+      "source": "hanoi/game/assets/people/summer_5.bones.bin"
+    },
+    "game/assets/people/summer_5.crowd.bin": {
+      "mode": "100644",
+      "sha256": "bec5cae07ae6d4c6c6852600613abd06b39b71741066e8aa610d55c0e51df4c8",
+      "source": "hanoi/game/assets/people/summer_5.crowd.bin"
+    },
+    "game/assets/people/summer_5.page.bin": {
+      "mode": "100644",
+      "sha256": "494166bfb4145d47b250f9d26861dd91d9daf30c24b51573cdb68f0f316856ae",
+      "source": "hanoi/game/assets/people/summer_5.page.bin"
+    },
+    "game/assets/people/summer_6.bones.bin": {
+      "mode": "100644",
+      "sha256": "77d87f0cf8a4180f52f5d432984e0fdf4f05a7851bd4896ea49d4fe080024919",
+      "source": "hanoi/game/assets/people/summer_6.bones.bin"
+    },
+    "game/assets/people/summer_6.crowd.bin": {
+      "mode": "100644",
+      "sha256": "371da91d6b0b174ae07c2394cf41a4aed9f6aaf8aabd08cdc48bb58ad635c959",
+      "source": "hanoi/game/assets/people/summer_6.crowd.bin"
+    },
+    "game/assets/people/summer_6.page.bin": {
+      "mode": "100644",
+      "sha256": "2d5d6ee6214ead9901e5fc5d44c8937a894a9ea1f9b64b9909de6ca26761a5b0",
+      "source": "hanoi/game/assets/people/summer_6.page.bin"
+    },
+    "game/assets/people/summer_7.bones.bin": {
+      "mode": "100644",
+      "sha256": "bc2bd80c4de5fcc3a5b864a0093523fa15f69b9a76652cefd4a928c1ce403700",
+      "source": "hanoi/game/assets/people/summer_7.bones.bin"
+    },
+    "game/assets/people/summer_7.crowd.bin": {
+      "mode": "100644",
+      "sha256": "c90a9ec8f4b3a7c04860c1900c7c71af7b094e757ea5aeff09716c5a88ad59f1",
+      "source": "hanoi/game/assets/people/summer_7.crowd.bin"
+    },
+    "game/assets/people/summer_7.page.bin": {
+      "mode": "100644",
+      "sha256": "b2aafab22492d2e81a96d87fbbc024287f3da624caa2e8b47ad58071407415c1",
+      "source": "hanoi/game/assets/people/summer_7.page.bin"
+    },
+    "game/assets/people/summer_8.bones.bin": {
+      "mode": "100644",
+      "sha256": "bc2bd80c4de5fcc3a5b864a0093523fa15f69b9a76652cefd4a928c1ce403700",
+      "source": "hanoi/game/assets/people/summer_8.bones.bin"
+    },
+    "game/assets/people/summer_8.crowd.bin": {
+      "mode": "100644",
+      "sha256": "a2a226649ec451c8c551cf83bae6d55bd3938f8d79fb1c671286b440b2224d5a",
+      "source": "hanoi/game/assets/people/summer_8.crowd.bin"
+    },
+    "game/assets/people/summer_8.page.bin": {
+      "mode": "100644",
+      "sha256": "64ccd5c406324af206b8a6e344f028c8945433d87e7a7348be4d002274dda52e",
+      "source": "hanoi/game/assets/people/summer_8.page.bin"
+    },
+    "game/assets/scans/concrete.scan.bin": {
+      "mode": "100644",
+      "sha256": "1124667f63c2fa4f4d73e5fd33a356bd0c69a13d45c6d4891925e526f36a12da",
+      "source": "hanoi/game/assets/scans/concrete.scan.bin"
+    },
+    "game/assets/scans/grass_rough.scan.bin": {
+      "mode": "100644",
+      "sha256": "c91221383cf0a2246968999b9a94d31dba0924c1cdff2fc843bb651474934f08",
+      "source": "hanoi/game/assets/scans/grass_rough.scan.bin"
+    },
+    "game/assets/scans/sand.scan.bin": {
+      "mode": "100644",
+      "sha256": "f4df0d3c6b57c861d95cd84437fde1e3d8610f5395ea005038cc64019032a96e",
+      "source": "hanoi/game/assets/scans/sand.scan.bin"
+    },
+    "game/assets/scans/soil.scan.bin": {
+      "mode": "100644",
+      "sha256": "35ad6741ce27e6f6710dbfaaef00fee661350d9ff3ce05ed9fdcd8fba7748f36",
+      "source": "hanoi/game/assets/scans/soil.scan.bin"
+    },
+    "game/assets/scans/stones.scan.bin": {
+      "mode": "100644",
+      "sha256": "e63af4e9b552ff4ae08c2a3533b06159006da51ece1cbf7a6294618b71e67f23",
+      "source": "hanoi/game/assets/scans/stones.scan.bin"
+    },
+    "game/assets/sounds/everyday/CREDITS.md": {
+      "mode": "100644",
+      "sha256": "3da469b21b4333cf75e47b34949513dfe32a9167fcff2e6d7439e13cd94f8915",
+      "source": "hanoi/game/assets/sounds/everyday/CREDITS.md"
+    },
+    "game/assets/sounds/everyday/README.md": {
+      "mode": "100644",
+      "sha256": "20d84a3f60e227399c0a7feea37742263d5a2ab0ebebd5751ee3f85cab09cc7e",
+      "source": "hanoi/game/assets/sounds/everyday/README.md"
+    },
+    "game/assets/sounds/everyday/recipe.json": {
+      "mode": "100644",
+      "sha256": "bef63c43bb92e4738064b8e9e4bf2d8660951fe7af6d1e23b9684ddc40d670d6",
+      "source": "hanoi/game/assets/sounds/everyday/recipe.json"
+    },
+    "game/assets/sounds/everyday/sounds.bin": {
+      "mode": "100644",
+      "sha256": "5623444fb1d805eb2f5086e9315d187f13cb467cf4b887a8263abf4c70199278",
+      "source": "hanoi/game/assets/sounds/everyday/sounds.bin"
+    },
+    "game/assets/sounds/everyday/sounds.json": {
+      "mode": "100644",
+      "sha256": "72d93f8a295f1db055d66568b25037d7e7c682a3bf1d0fe097198f0aa0392fa6",
+      "source": "hanoi/game/assets/sounds/everyday/sounds.json"
+    },
+    "game/data/bays.json": {
+      "mode": "100644",
+      "sha256": "c4321b6dcb165bdfad04df587be641666e9ab73c092b832377e6208cc3ac9606",
+      "source": "hanoi/game/data/bays.json"
+    },
+    "game/data/drive.json": {
+      "mode": "100644",
+      "sha256": "bedff43e20e74fe1c3e5818df24691432010fc19dd8789e6815f1bf0345ae084",
+      "source": "hanoi/game/data/drive.json"
+    },
+    "game/data/driving.json": {
+      "mode": "100644",
+      "sha256": "c4839808700712ef87a8ad4d574d2ff705ab7b682bea994deab7459732b17310",
+      "source": "hanoi/game/data/driving.json"
+    },
+    "game/data/finish.json": {
+      "mode": "100644",
+      "sha256": "2eefc934d8928e388e2ce8a49a22373b6b22d3e4406e01d5c6a93c647a9cd3ce",
+      "source": "hanoi/game/data/finish.json"
+    },
+    "game/data/fronts.json": {
+      "mode": "100644",
+      "sha256": "668248f151c0624ab97170bb7abcb8563ada5f4a368ddbdd774249a67544d416",
+      "source": "hanoi/game/data/fronts.json"
+    },
+    "game/data/furniture.json": {
+      "mode": "100644",
+      "sha256": "81f504e3f9b8a1f4928eabcc87e8238f9730a50601ee8de43d188d238ad58405",
+      "source": "hanoi/game/data/furniture.json"
+    },
+    "game/data/gardens.json": {
+      "mode": "100644",
+      "sha256": "0f2dc62adefb35003580f3640f40fb4a76e6190b23dd24db576c1cfb34c5ee98",
+      "source": "hanoi/game/data/gardens.json"
+    },
+    "game/data/green.json": {
+      "mode": "100644",
+      "sha256": "2f7530d68d60f36657e1b902aba8bfaafd8683841621f32f1b256e17a4f7759a",
+      "source": "hanoi/game/data/green.json"
+    },
+    "game/data/landmarks.json": {
+      "mode": "100644",
+      "sha256": "d8bdcd64a1c4f37536637610c65acc143ad4d8f7c0b0ca5824463705a1c05410",
+      "source": "hanoi/game/data/landmarks.json"
+    },
+    "game/data/life.json": {
+      "mode": "100644",
+      "sha256": "5ee45e0652dbc366838f6d8287dc7aab3be6680909b293504b1e7d07881923f6",
+      "source": "hanoi/game/data/life.json"
+    },
+    "game/data/people.json": {
+      "mode": "100644",
+      "sha256": "f413cec159d771c45475dd5a2bf900536328ebee60c479453f89d6b42195e767",
+      "source": "hanoi/game/data/people.json"
+    },
+    "game/data/place.json": {
+      "mode": "100644",
+      "sha256": "9561fd2e426b8c3c32b3acbcf281aedbbcfd538917e1b525576abcbed8b7a2f3",
+      "source": "hanoi/game/data/place.json"
+    },
+    "game/data/routes/ocp1.bin": {
+      "mode": "100644",
+      "sha256": "cbf418e3bb41b4445c4c7e9578415cf0d23d4165afd59edac46572f421cfe71c",
+      "source": "hanoi/game/data/routes/ocp1.bin"
+    },
+    "game/data/stops.json": {
+      "mode": "100644",
+      "sha256": "53b14d076060840008c207c7a59ecb7fb8eee488b02c62fa178897c67932f67a",
+      "source": "hanoi/game/data/stops.json"
+    },
+    "game/data/surfaces.json": {
+      "mode": "100644",
+      "sha256": "8fe88b641516e1e602e1d306ef6c3679683a5fb1bf606f138acc6739d1564d80",
+      "source": "hanoi/game/data/surfaces.json"
+    },
+    "game/data/views.json": {
+      "mode": "100644",
+      "sha256": "2b66d71514a54d6cc420fad5e25f97070e7391e53be19c8cdd48c5b6cc18ec70",
+      "source": "hanoi/game/data/views.json"
+    },
+    "game/place/delta.gdshader": {
+      "mode": "100644",
+      "sha256": "e3163d1ca9de577234556a806451dca3fbb05fa8a899187322fa88c873eb38ba",
+      "source": "hanoi/game/place/delta.gdshader"
+    },
+    "game/place/driving.gd": {
+      "mode": "100644",
+      "sha256": "4bc493b90bca8ed73142911f55a2e801640617ef80c26ac6c58b47dd69c153e7",
+      "source": "hanoi/game/place/driving.gd"
+    },
+    "game/place/finish.gd": {
+      "mode": "100644",
+      "sha256": "2bd92ec23f1d6019cc7c2d74cb36bc61c1b3211c5a91a684422cddf0adef7161",
+      "source": "hanoi/game/place/finish.gd"
+    },
+    "game/place/furniture.gd": {
+      "mode": "100644",
+      "sha256": "ddbe6f4de38767e5c5a71ab88de7f67b5fe016b5d032f9d284c5010c50e64c0a",
+      "source": "hanoi/game/place/furniture.gd"
+    },
+    "game/place/ground.gd": {
+      "mode": "100644",
+      "sha256": "75782642d27da65025afd893b5f85afd602e23630b5b2920ca2198b8bf2a435c",
+      "source": "hanoi/game/place/ground.gd"
+    },
+    "game/place/hud.gd": {
+      "mode": "100644",
+      "sha256": "51944a8372fa936e20e2d154b4cdd38f786c45b60de00444abaf658a07df46bf",
+      "source": "hanoi/game/place/hud.gd"
+    },
+    "game/place/landmarks.gd": {
+      "mode": "100644",
+      "sha256": "a50cccaf5c2b438654f315fda43c6e9e790a6fee62c88ab0ad52ca6aa3acbcc6",
+      "source": "hanoi/game/place/landmarks.gd"
+    },
+    "game/place/life.gd": {
+      "mode": "100644",
+      "sha256": "695136102e9d76386175c7e0fc346a0d5e8866435d0905a3f6aa2ab63d049501",
+      "source": "hanoi/game/place/life.gd"
+    },
+    "game/place/rim.gdshader": {
+      "mode": "100644",
+      "sha256": "f821abdeeaf1b0ce46c8adbd24d74fb64372c1359a4a226cf5c5fa77ed79a152",
+      "source": "hanoi/game/place/rim.gdshader"
+    },
+    "game/place/sand.gdshader": {
+      "mode": "100644",
+      "sha256": "6bf6001d6fd61d54b2759e3dd4b644d6d87e2d9a2eef637008dcba8cba72ea32",
+      "source": "hanoi/game/place/sand.gdshader"
+    },
+    "game/place/sound.gd": {
+      "mode": "100644",
+      "sha256": "3bec066418b157f79767e4a96ca2a95ef33ffce3cb7e163af67e7103b350c50e",
+      "source": "hanoi/game/place/sound.gd"
+    },
+    "game/place/village.gdshader": {
+      "mode": "100644",
+      "sha256": "4a0a49e2af862ef42b753005a46349edc83789e5d5281e31e57531a4711350e1",
+      "source": "hanoi/game/place/village.gdshader"
+    },
+    "research/air_and_life.json": {
+      "mode": "100644",
+      "sha256": "c5388a716b0570d8cb10ebbd9606622f68c6207ec5d55a38446c842733c05707",
+      "source": "hanoi/research/air_and_life.json"
+    },
+    "research/beside.json": {
+      "mode": "100644",
+      "sha256": "ecc0e837d5caf08fd92a9b428db92f5b7d2da7edc400d435206fb561e973ef2c",
+      "source": "hanoi/research/beside.json"
+    },
+    "research/briefs/common.md": {
+      "mode": "100644",
+      "sha256": "eda5057427079fa8082c1ee610e44d989dd34a449ccac83371dd6adf7f3a21a4",
+      "source": "hanoi/research/briefs/common.md"
+    },
+    "research/briefs/vehicle.md": {
+      "mode": "100644",
+      "sha256": "7b50c7ca78e52a6af7db98a55ed151f66662ac7a5f9f53a2cdb6ff59f793c734",
+      "source": "hanoi/research/briefs/vehicle.md"
+    },
+    "research/buildings.json": {
+      "mode": "100644",
+      "sha256": "f01e99a8baeff21416b273379d8762c739790a11d8c3dee2b7cbfa45475611c3",
+      "source": "hanoi/research/buildings.json"
+    },
+    "research/cameras.json": {
+      "mode": "100644",
+      "sha256": "8e8b0bd4f79c9090ce42a9993f489774e3f92106d3e7468020d32a6f9f6dc778",
+      "source": "hanoi/research/cameras.json"
+    },
+    "research/counts.json": {
+      "mode": "100644",
+      "sha256": "55158dc5bf2fad61225598c4eef3d6a748ba78316c99015502950867a3376145",
+      "source": "hanoi/research/counts.json"
+    },
+    "research/court.json": {
+      "mode": "100644",
+      "sha256": "fff067b93611cd9667bb3d9fb4df090646d870ff496c4ea4d30810f7a58ca0eb",
+      "source": "hanoi/research/court.json"
+    },
+    "research/court_return.json": {
+      "mode": "100644",
+      "sha256": "806a40a10bc64d180ca622728016cb83dba5c68358627b3cb6a2337ddad084f5",
+      "source": "hanoi/research/court_return.json"
+    },
+    "research/gardens.json": {
+      "mode": "100644",
+      "sha256": "46f920d829920b1099667ae7aa5b579d1b7d64dfe4dd114b2fc299a61f68689b",
+      "source": "hanoi/research/gardens.json"
+    },
+    "research/ground.json": {
+      "mode": "100644",
+      "sha256": "b41ef9c8f3442d18ba3d51c4ad1b924892958e1afc6bdc60866448bf81642c16",
+      "source": "hanoi/research/ground.json"
+    },
+    "research/lagoon.json": {
+      "mode": "100644",
+      "sha256": "73a6e2de2db127bd70526347ed18571184234d75a8cf7f96d514f209bf521ecd",
+      "source": "hanoi/research/lagoon.json"
+    },
+    "research/lagoon_optics.json": {
+      "mode": "100644",
+      "sha256": "4a2d31807d31243e3de7dab88f21fa7cc264a98f6d30510cc22678d5ebcda486",
+      "source": "hanoi/research/lagoon_optics.json"
+    },
+    "research/lawn_beach.json": {
+      "mode": "100644",
+      "sha256": "efbd3c8936cac0a677ae81c2a9c797287485a6a0629a9aefa901fb49920326b4",
+      "source": "hanoi/research/lawn_beach.json"
+    },
+    "research/measure/light.json": {
+      "mode": "100644",
+      "sha256": "ace539ce461f644567146f5529380be9262df0a92829532b3d2629bfb1754d25",
+      "source": "hanoi/research/measure/light.json"
+    },
+    "research/measure/technopark.py": {
+      "mode": "100644",
+      "sha256": "5dc3fad0669e1cf92d77faa14fa37f87e4a00b86c704ba5f827f35f7a8a66ab5",
+      "source": "hanoi/research/measure/technopark.py"
+    },
+    "research/measure/views.json": {
+      "mode": "100644",
+      "sha256": "fdbf51d3dae3a7dc3a8beaf4e6dcf0cb7124b10d45f963e97b68d7926bdecceb",
+      "source": "hanoi/research/measure/views.json"
+    },
+    "research/parking.json": {
+      "mode": "100644",
+      "sha256": "755c541f48dd4805fb9093b44f4daeb8c199066ae45d4f5294cba588b7e32672",
+      "source": "hanoi/research/parking.json"
+    },
+    "research/photos.json": {
+      "mode": "100644",
+      "sha256": "fc5bff19144086be44c0f44c714ed51616d16b6b775e8644499d97b27378ed1d",
+      "source": "hanoi/research/photos.json"
+    },
+    "research/places.json": {
+      "mode": "100644",
+      "sha256": "8aafefa392b5b87bfceddd454f404d99a16e167358d771c3761f508e3f305d90",
+      "source": "hanoi/research/places.json"
+    },
+    "research/plan.json": {
+      "mode": "100644",
+      "sha256": "766eb7c9362f9e050a4cbb77153effa1e98f9d1e3cf68cf1f43df39b047afe9f",
+      "source": "hanoi/research/plan.json"
+    },
+    "research/sapphire.json": {
+      "mode": "100644",
+      "sha256": "3c07335cabc49a9700caf010fc76ac42727ec021a1a5ad04a5b82f42a7c11910",
+      "source": "hanoi/research/sapphire.json"
+    },
+    "research/school_fronts.json": {
+      "mode": "100644",
+      "sha256": "691819ab02c9f3a5357caa5b8ed9525b3c8fe6a9a6e64ab93bdb2cf0d150d3fa",
+      "source": "hanoi/research/school_fronts.json"
+    },
+    "research/shophouse_bay.json": {
+      "mode": "100644",
+      "sha256": "a4ad17739e988e338677d94621138550c149d3a23e7b6ce3e06ce57417a774c1",
+      "source": "hanoi/research/shophouse_bay.json"
+    },
+    "research/technopark.json": {
+      "mode": "100644",
+      "sha256": "5ce6fe355884ffbafbf4a7d9b2565c69922a0070ec4ee88f84936d886ffc4036",
+      "source": "hanoi/research/technopark.json"
+    },
+    "research/vf7/notes.md": {
+      "mode": "100644",
+      "sha256": "1822b7a6c0c6463b8ab776165b692fb25aa44a24dc25ae9df2b3df8ede0ec9ac",
+      "source": "hanoi/research/vf7/notes.md"
+    },
+    "research/vf7/photos.json": {
+      "mode": "100644",
+      "sha256": "894195e218bc41e78cb58b686fd0587b9f6dc4032f3bc66dec055ee774bf39c8",
+      "source": "hanoi/research/vf7/photos.json"
+    },
+    "research/vf7/specs.json": {
+      "mode": "100644",
+      "sha256": "94478a1cfdb7e3c80ac9128311232969f95dd893494630f08737c3afbd76da39",
+      "source": "hanoi/research/vf7/specs.json"
+    },
+    "sources/fonts/LICENSE.txt": {
+      "mode": "100644",
+      "sha256": "f32df582a2aab128c07b2f7e36e7b928dc5f6bd82657b905c04f91459f9e5cf9",
+      "source": "hanoi/sources/fonts/LICENSE.txt"
+    },
+    "sources/fonts/LiberationSans-Bold.ttf": {
+      "mode": "100644",
+      "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582",
+      "source": "hanoi/sources/fonts/LiberationSans-Bold.ttf"
+    },
+    "sources/fonts/LiberationSans-BoldItalic.ttf": {
+      "mode": "100644",
+      "sha256": "c80fa7f2ffa0e01d4d8dcd6a6d1e43eda665222d1b4db597dde1174c456006cf",
+      "source": "hanoi/sources/fonts/LiberationSans-BoldItalic.ttf"
+    },
+    "sources/ocean-park/changes.json": {
+      "mode": "100644",
+      "sha256": "657861479c6f3a610ec9793a439254847e059d67b10e80012bd3cea4d8e9143d",
+      "source": "hanoi/sources/ocean-park/changes.json"
+    },
+    "sources/ocean-park/counted.json": {
+      "mode": "100644",
+      "sha256": "4f9269d54e4ca5e5a297429f61399f7d896205d77817af455eb72086a7884b99",
+      "source": "hanoi/sources/ocean-park/counted.json"
+    },
+    "sources/ocean-park/map.json": {
+      "mode": "100644",
+      "sha256": "c5944e41a747fda560b5bf120ca0a04670d7a2fba846b55b80b9e66faf2b18f7",
+      "source": "hanoi/sources/ocean-park/map.json"
+    },
+    "sources/ocean-park/map.osm": {
+      "mode": "100644",
+      "sha256": "435a0bda3d96201bac2f1b02cab407dafb0f3fb44e8da6c506c4bd18a9c000f8",
+      "source": "hanoi/sources/ocean-park/map.osm"
+    },
+    "sources/ocean-park/outlines.json": {
+      "mode": "100644",
+      "sha256": "c8bf2a0c0a5407589984d3b75b2c2ee5e001508f7f6232fa83958d2bdc12d389",
+      "source": "hanoi/sources/ocean-park/outlines.json"
+    },
+    "sources/ocean-park/parts.json": {
+      "mode": "100644",
+      "sha256": "47abbddbb8e9e0037f3aa8d378ba4d5d5cbbe9af9443826ad1555c6be2d18f72",
+      "source": "hanoi/sources/ocean-park/parts.json"
+    },
+    "sources/ocean-park/plots.json": {
+      "mode": "100644",
+      "sha256": "2618838d810dbc66b121b6235a68927fdf122f3efc48f56cc62c6114bcb717ae",
+      "source": "hanoi/sources/ocean-park/plots.json"
+    },
+    "sources/ocean-park/points.json": {
+      "mode": "100644",
+      "sha256": "24bb030f53e9c0e077552494fecd252d8bdd1bbb151f7de51eaa8573f32ae061",
+      "source": "hanoi/sources/ocean-park/points.json"
+    },
+    "sources/ocean-park/rules.json": {
+      "mode": "100644",
+      "sha256": "d6db5223f8b48b4186d1d8e9f1098af50ed3d41de8f188b807afee2b05d45fee",
+      "source": "hanoi/sources/ocean-park/rules.json"
+    },
+    "sources/ocean-park/sites.json": {
+      "mode": "100644",
+      "sha256": "95539a9600bbedd0b417e71c8c154abadeb6ebc1ef1f1596e23538a7d6bc2b0f",
+      "source": "hanoi/sources/ocean-park/sites.json"
+    },
+    "sources/people/crowd.json": {
+      "mode": "100644",
+      "sha256": "ac30577665e024a425773fbcb7c661cddf8d060d57f4fc3dbdf364666ccd15b1",
+      "source": "hanoi/sources/people/crowd.json"
+    },
+    "sources/plates/motorcycle.json": {
+      "mode": "100644",
+      "sha256": "30ce3a099a415048beb6600a7de7a3f95c37598e5b966c8446f51f7f95ff12d9",
+      "source": "hanoi/sources/plates/motorcycle.json"
+    },
+    "sources/plates/own.json": {
+      "mode": "100644",
+      "sha256": "f6e080c92272ffdff9b0f331cd7a100324bf14ad7f67d9637be95641925364cf",
+      "source": "hanoi/sources/plates/own.json"
+    },
+    "sources/plates/private.json": {
+      "mode": "100644",
+      "sha256": "29dd8534cc214930b5d315354eb07464803c84da7d8441cbb5a4c9ed1918ca1e",
+      "source": "hanoi/sources/plates/private.json"
+    },
+    "sources/plates/showroom.json": {
+      "mode": "100644",
+      "sha256": "3fe4be18c4e2ee1e4a2700cb01a26793d3ae39327599f9af6e0ccae410602c02",
+      "source": "hanoi/sources/plates/showroom.json"
+    },
+    "sources/plates/trade.json": {
+      "mode": "100644",
+      "sha256": "f924002729047f2e741c68c66ba5ee0477eae5948cf1c83b9e8ae78b715e4705",
+      "source": "hanoi/sources/plates/trade.json"
+    },
+    "tests/careless.gd": {
+      "mode": "100644",
+      "sha256": "673f382544d5f8983d1c0dbaab4e03890ee92f25f8840333df529b2f239077ff",
+      "source": "hanoi/tests/careless.gd"
+    },
+    "tests/checks.json": {
+      "mode": "100644",
+      "sha256": "ed6aac53459ac059ae8d7304e54f097ac260eec599cc471b79396f5ff33ff5e2",
+      "source": "hanoi/tests/checks.json"
+    },
+    "tests/continue.gd": {
+      "mode": "100644",
+      "sha256": "8b04361ac47b61c910c49269fd8b26a01abbe9ccd1f29ee7aed856d4b793f9c2",
+      "source": "hanoi/tests/continue.gd"
+    },
+    "tests/ocean.json": {
+      "mode": "100644",
+      "sha256": "2fa636544d22a14c2ebb8806f19d8d103ffc5e5c4512193099b46efb86edd603",
+      "source": "hanoi/tests/ocean.json"
+    },
+    "tests/ocean_landmarks.gd": {
+      "mode": "100644",
+      "sha256": "e4576d2147d4754023a9027aa065509ebee30f92e3f8cfff534954ba77a55e2c",
+      "source": "hanoi/tests/ocean_landmarks.gd"
+    },
+    "tests/ocean_park.md": {
+      "mode": "100644",
+      "sha256": "d5f132052202186c09dd5477981fcb154fcda9455f1e5edbdc278cabeffa7572",
+      "source": "hanoi/tests/ocean_park.md"
+    },
+    "tests/papers.py": {
+      "mode": "100644",
+      "sha256": "d86d5aa17e37b2eb00eb4f7bdd9a6ed6451ee9fd75e566540235cfc1523047bf",
+      "source": "hanoi/tests/papers.py"
+    },
+    "tests/places.gd": {
+      "mode": "100644",
+      "sha256": "7d4257a002e3ba1a6222cd7acb8f98ddf38810f0f515e19db48ace93c3b97d87",
+      "source": "hanoi/tests/places.gd"
+    },
+    "tests/sapphire.json": {
+      "mode": "100644",
+      "sha256": "3ae6917ed56f8d9c871a05ac55b2b066307b4612d6c4b81b2c6076872f37ee91",
+      "source": "hanoi/tests/sapphire.json"
+    },
+    "tests/school_fronts.py": {
+      "mode": "100644",
+      "sha256": "63d1bcfc35903a2fbe66658a21b9de38d927c7cb679c32ff2398170daf9f975f",
+      "source": "hanoi/tests/school_fronts.py"
+    },
+    "tests/shops.gd": {
+      "mode": "100644",
+      "sha256": "ff3dd2cbe52398e2275e2d0f79a8d88c3fc99b10907167e88ea43a7d57ba705e",
+      "source": "hanoi/tests/shops.gd"
+    },
+    "tests/shore_people.gd": {
+      "mode": "100644",
+      "sha256": "9d0962b3913d946b94b85f1b27177f5481ac6872c809700ddf8fd76affe17f33",
+      "source": "hanoi/tests/shore_people.gd"
+    },
+    "tests/start.gd": {
+      "mode": "100644",
+      "sha256": "17e81984ac8e9f2d7549edb89ad8795f2fc62834b85ef65e9603be0253e05d4d",
+      "source": "hanoi/tests/start.gd"
+    },
+    "tests/techno_points.py": {
+      "mode": "100644",
+      "sha256": "acc21118c149f6d445a679d85d3b85f57846e48e44a39bbb92edcd1c1b3b2159",
+      "source": "hanoi/tests/techno_points.py"
+    },
+    "tests/technopark.gd": {
+      "mode": "100644",
+      "sha256": "4d384503cf77e35bef02a62b4551303d24cf4c9c5fecc278ab56f1252bac1e36",
+      "source": "hanoi/tests/technopark.gd"
+    },
+    "tests/traffic.gd": {
+      "mode": "100644",
+      "sha256": "55bdec281f5d793b25775f4f466aec03a500cf1442ee7fab336ec5e9a191e563",
+      "source": "hanoi/tests/traffic.gd"
+    },
+    "tests/vehicle_frames.py": {
+      "mode": "100644",
+      "sha256": "1f0bcc38590d5f1268e2e1a3b9eb5421c0531ae731f4290643f1ecd5462bbc87",
+      "source": "hanoi/tests/vehicle_frames.py"
+    },
+    "tests/vehicle_pass.gd": {
+      "mode": "100644",
+      "sha256": "a3c22eb4f8b1147f9a5ebf549f167e82c4893e5df3f892cfff0d386ceed0c57a",
+      "source": "hanoi/tests/vehicle_pass.gd"
+    },
+    "tests/vehicle_route.gd": {
+      "mode": "100644",
+      "sha256": "7a6dadf9f5c510ee15d1c60de1069791adf7d54a1b7e16e1d1a4be7dda8fd362",
+      "source": "hanoi/tests/vehicle_route.gd"
+    },
+    "tests/vehicles.md": {
+      "mode": "100644",
+      "sha256": "4d0332992223d05b43cafadf4c2b4505353a3ce6ec3e743a19122480e1740bda",
+      "source": "hanoi/tests/vehicles.md"
+    },
+    "tools/beach_garden.py": {
+      "mode": "100644",
+      "sha256": "9819f1c107e9a6e2a770b88ac01ee0cdc983f2ba26efb008d18a93719f9eb14b",
+      "source": "hanoi/tools/beach_garden.py"
+    },
+    "tools/beside.py": {
+      "mode": "100644",
+      "sha256": "1ece890893b6482bdd11011d582b621053357f355a807515b872bf267ffb9609",
+      "source": "hanoi/tools/beside.py"
+    },
+    "tools/buses.gd": {
+      "mode": "100644",
+      "sha256": "5950dbfd65f711653b6833f751c1802bfce1ae6d575ce946735569f2bfe60ac4",
+      "source": "hanoi/tools/buses.gd"
+    },
+    "tools/check_bay.py": {
+      "mode": "100644",
+      "sha256": "55c045e2dde8ed0a9139d11b2a1a16ef938e058d777427def072f5a282115d50",
+      "source": "hanoi/tools/check_bay.py"
+    },
+    "tools/check_court.py": {
+      "mode": "100644",
+      "sha256": "013ba064627047cf3c5569750b64fbc58cae4f4472392e1fe3597077f77a29ae",
+      "source": "hanoi/tools/check_court.py"
+    },
+    "tools/check_gardens.py": {
+      "mode": "100644",
+      "sha256": "0e89a606f3616c0b1cb2bde58861057493819d5375afd5207941f9ec697f87c3",
+      "source": "hanoi/tools/check_gardens.py"
+    },
+    "tools/check_lagoon.py": {
+      "mode": "100644",
+      "sha256": "2833e58cee67f492abd763148e4bfc3ab259f14bea6dcd7340dbc9eeda9f44fd",
+      "source": "hanoi/tools/check_lagoon.py"
+    },
+    "tools/check_lawn.py": {
+      "mode": "100644",
+      "sha256": "b3a3071ba34b54119dcc84e59fc65917b60d2afee5aad140261fb7a5f312d139",
+      "source": "hanoi/tools/check_lawn.py"
+    },
+    "tools/check_tower.py": {
+      "mode": "100644",
+      "sha256": "7e5a53099a1dd9a6fcbe240403e031f7bdbe2c39e8c915c57316a3fe03cefdd8",
+      "source": "hanoi/tools/check_tower.py"
+    },
+    "tools/corrections.py": {
+      "mode": "100644",
+      "sha256": "cde21411e538f2a4295299e21070c68028bdf77168f011a3b56354c35e4f4386",
+      "source": "hanoi/tools/corrections.py"
+    },
+    "tools/counts.py": {
+      "mode": "100644",
+      "sha256": "adde32f57b430c2c66009103ee11a77b8cec8ce7dca1f46ff88ffbbb7ede189a",
+      "source": "hanoi/tools/counts.py"
+    },
+    "tools/dress.py": {
+      "mode": "100644",
+      "sha256": "3e623c5feb4800bc748bc5174203bb10523795cae52fcde53b36812c017a7f4c",
+      "source": "hanoi/tools/dress.py"
+    },
+    "tools/fronts.py": {
+      "mode": "100644",
+      "sha256": "e56c68007e71f06fafd37c2b068b936b1569c17fa6174d645673ec86c661157b",
+      "source": "hanoi/tools/fronts.py"
+    },
+    "tools/furniture.py": {
+      "mode": "100644",
+      "sha256": "0a2422b926e05680443456525038164e0b0fe12e858a2f2b2300cd1cc838897c",
+      "source": "hanoi/tools/furniture.py"
+    },
+    "tools/furniture_signs.py": {
+      "mode": "100644",
+      "sha256": "882511eb6846599bf86a7746755ff8b81d3facbf2d288f5dd284a0fd796c879a",
+      "source": "hanoi/tools/furniture_signs.py"
+    },
+    "tools/green.py": {
+      "mode": "100644",
+      "sha256": "2804156e892190b88d5f84d15648a6fdc1547a4057706bf13e6ec3e6876e693f",
+      "source": "hanoi/tools/green.py"
+    },
+    "tools/green_scans.sh": {
+      "mode": "100644",
+      "sha256": "7e181a88473713f2748daefc10bb93befd8c7df86a0f9fd1d1804959e2c8a971",
+      "source": "hanoi/tools/green_scans.sh"
+    },
+    "tools/green_town.py": {
+      "mode": "100644",
+      "sha256": "4b45e6ff63722f9b1722625ae73110b6da1f405e4cc2ffb1870b8e2a1aa4b0ef",
+      "source": "hanoi/tools/green_town.py"
+    },
+    "tools/grounds_here.py": {
+      "mode": "100644",
+      "sha256": "f9f81ac607fcd899f2a9df17f95d78f974773e1dedfb31b15836f438cd5905d3",
+      "source": "hanoi/tools/grounds_here.py"
+    },
+    "tools/parking.gd": {
+      "mode": "100644",
+      "sha256": "9be6019752b9b2b4752460bc5f0239da0ba9abaab4acc94e729fc88d9d98181d",
+      "source": "hanoi/tools/parking.gd"
+    },
+    "tools/paths.py": {
+      "mode": "100644",
+      "sha256": "f8c65bf1d3e2382eb64fb1ec4f2f8f35b22bffd3338199b80cd5bbb6a961da1a",
+      "source": "hanoi/tools/paths.py"
+    },
+    "tools/photos/get.py": {
+      "mode": "100644",
+      "sha256": "f2d00675990583527d2fe6d71bb3a779b2c136ae59b25fdafd663bce077d373f",
+      "source": "hanoi/tools/photos/get.py"
+    },
+    "tools/photos/queue.txt": {
+      "mode": "100644",
+      "sha256": "ed14971c4322b3aff673439a02a7bad21b3d739b00f3f65d34b4bfdb390c3490",
+      "source": "hanoi/tools/photos/queue.txt"
+    },
+    "tools/plots.py": {
+      "mode": "100644",
+      "sha256": "840b0af41dbfececd71a90708f0a65ab2beb32830bfedfb7ecadf7611205caa7",
+      "source": "hanoi/tools/plots.py"
+    },
+    "tools/stand_ins.py": {
+      "mode": "100644",
+      "sha256": "2b108e29b0bec047efdb990d70737ae440a055f2dba663c913070bb5e6e38591",
+      "source": "hanoi/tools/stand_ins.py"
+    },
+    "tools/technopark.py": {
+      "mode": "100644",
+      "sha256": "4898565424e453a9f626ed39582bd6284cc2919428c7e7f97264d188a78ececf",
+      "source": "hanoi/tools/technopark.py"
+    },
+    "tools/town.sh": {
+      "mode": "100644",
+      "sha256": "e66f7a820bbf331135dbc52ae352fbe19dcfe3108f8c45adc3eacfa21f770dac",
+      "source": "hanoi/tools/town.sh"
+    }
+  },
+  "prefix": "hanoi/",
+  "ref": "origin/feat/ocean-park",
+  "repository": "https://github.com/minhnkn22/wanderlust",
+  "seed_commit": "6834201bf477ee45adc8b66755f8185174c52a01",
+  "seeds": {
+    ".gitignore": {
+      "mode": "100644",
+      "sha256": "885bbeee39f2bf2c2dc35fd92b88d197ab4e2359200d52d8923ced16d2bbe8a9",
+      "source": "hanoi/.gitignore"
+    },
+    "engine.py": {
+      "mode": "100644",
+      "sha256": "6616c762c5fe54fb47042f10a429278478ab7e3941b38b5eaabcd81da1546115",
+      "source": "hanoi/engine.py"
+    },
+    "game/export_presets.cfg": {
+      "mode": "100644",
+      "sha256": "1f1a62278e41b8ceb30ed69eb7869e3fdd745efe57865b4a1152df333ba53a2f",
+      "source": "hanoi/game/export_presets.cfg"
+    },
+    "game/main.gd": {
+      "mode": "100644",
+      "sha256": "ac4cd0981341bb43c41ed079105744eb89480c85324b6789dde83a8499714528",
+      "source": "hanoi/game/main.gd"
+    },
+    "game/main.tscn": {
+      "mode": "100644",
+      "sha256": "88b067351c54d76f0a4d9aef56c12fe5d70f6a792dd229851b8e67b30125b818",
+      "source": "hanoi/game/main.tscn"
+    },
+    "game/project.godot": {
+      "mode": "100644",
+      "sha256": "2166d97d8c67e07266f68aa951ea6a12622ac82b6ea574dcd1bfcfd8dda71db0",
+      "source": "hanoi/game/project.godot"
+    },
+    "tools/all.sh": {
+      "mode": "100644",
+      "sha256": "2e8f82477835464029b8cf4d1b06ca64626d8f467dc5c55e79c727cd45c0b5f6",
+      "source": "hanoi/tools/all.sh"
+    },
+    "tools/try.sh": {
+      "mode": "100644",
+      "sha256": "d0e17001e33258375aca8a7397c7f9e995cbbeee2b1a1fceb64b9c86910bff75",
+      "source": "hanoi/tools/try.sh"
+    },
+    "try.json": {
+      "mode": "100644",
+      "sha256": "245348be024dad1d14c9a7719208836647cc85d698bab3bcc5f297e64495e901",
+      "source": "hanoi/try.json"
+    }
+  },
+  "version": 1
+}

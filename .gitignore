@@ -18,3 +18,23 @@ __pycache__/
 *.pyc
 .pytest_cache/
 numbers.txt
+
+# Engine fill, Godot imports and generated Hanoi data
+.env
+*.uid
+node_modules/
+/pictures/
+/game/assets/cars/*/
+/game/assets/bikes/*/
+!/game/assets/cars/stand_bus/
+!/game/assets/bikes/stand_scooter/
+/game/assets/finish/
+/game/assets/plants/street/
+/game/assets/skies/
+/game/assets/people/lookout/
+/game/assets/people/rocketbox/
+/game/assets/sand/
+/game/assets/goods/
+/game/data/furniture_solids.json
+/game/data/paths.json
+/game/data/buses.json
