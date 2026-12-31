@@ -141,7 +141,9 @@ func _translate(scene: Dictionary, shot: Dictionary, vars: Dictionary) -> Dictio
 	for line in shot.get("says", []):
 		var pair := _pair(line[1])
 		var needs := reading(pair)
-		out.says.append([line[0], {"en": pair.en, "vi": pair.vi, "vars": vars}, maxf(line[2], needs)])
+		# Photo variants carry their own speaker labels, including the two-person exchange.
+		var speaker: String = "" if shot.id == "graduation_polaroid" else line[0]
+		out.says.append([speaker, {"en": pair.en, "vi": pair.vi, "vars": vars}, maxf(line[2], needs)])
 		hers.append(hers[-1] + line[2])
 		ours.append(ours[-1] + out.says[-1][2])
 	hers.append(maxf(shot.duration, hers[-1] + 0.01))
@@ -196,10 +198,7 @@ func _pair(token: String) -> Dictionary:
 	var rows = sandbox.story.scenes.get(token.get_slice(":", 0))
 	var which := token.get_slice(":", 1)
 	if rows is Dictionary:
-		# Written as in a play, "Trang: '…'". Her name already stands above the line.
-		var pair: Dictionary = rows[_photo() if token.get_slice(":", 0) == "epilogue_photo_variants" else which].duplicate()
-		for lang in ["en", "vi"]: if pair[lang].begins_with("Trang: '") and pair[lang].ends_with("'"): pair[lang] = pair[lang].trim_prefix("Trang: '").trim_suffix("'")
-		return pair
+		return rows[_photo() if token.get_slice(":", 0) == "epilogue_photo_variants" else which]
 	return rows[int(which)]
 
 
@@ -445,6 +444,12 @@ func _faces() -> void:
 	var who := ""
 	var says: Array = cinema._shot.get("says", [])
 	if cinema._line >= 0 and cinema._line < says.size(): who = says[cinema._line][0]
+	if _shots[_shot].id == "graduation_polaroid" and cinema.words:
+		who = _photo()
+		if who == "solo": who = "trang"
+		elif who == "multi_jealous":
+			var share: float = float(cinema.words.find(" · ")) / cinema.words.length()
+			who = "linh" if cinema._time < cinema._ends[0] + says[0][2] * share else "chi"
 	for tag in cinema.cast:
 		var actor = cinema.cast[tag]
 		actor.talking = tag == who

@@ -18,6 +18,7 @@ var host
 var said := {}
 var ending := "broadcast"
 var decoy := false
+var rematch := false
 var _busy := 0
 var _to := Vector3.INF
 var _there := 0
@@ -61,17 +62,27 @@ func run() -> void:
 			break
 		turn(key.get_slice("/", 1), waited)
 		if waited % 40 == 0: await process_frame
+	if last == 16 and not failures:
+		for i in PATIENCE:
+			if not host.story.pending: break
+			turn("", i)
+		check(not host.blocked() and host.story.line.has_fact("freeroam.forever"), "epilogue returns control")
+		for row in host.story.scenes["m16_finale_" + ending] + host.story.scenes.epilogue_bus_east:
+			check(said.has(row.en), "missing finale or bus line: " + row.en)
 	var missing := []
 	for i in range(maxi(first, 1), last + 1):
 		for line in lines_of(host.missions.words.get("m%d" % i, {})):
-			if not said.has(line.en) and not (i == 14 and skipped(line, i)): missing.append("m%d %s: %s" % [i, line.who, line.en.left(60)])
+			if not said.has(line.en) and not skipped(line, i): missing.append("m%d %s: %s" % [i, line.who, line.en.left(60)])
 	for one in missing: print("  not said  ", one)
+	check(missing.is_empty(), "missing mission lines")
 	print("PLAYED %d to %d in %.1f s, failures=%d, lines not said=%d" % [first, last, (Time.get_ticks_msec() - began) / 1000.0, failures, missing.size()])
 	quit(int(failures > 0))
 
 
-# The tea and the decoy exclude each other.
+# The tea and decoy exclude each other. Only one ending has a duel.
 func skipped(line: Dictionary, i: int) -> bool:
+	if i == 16 and ending != "pier_clean": return line in host.missions.words.m16.duel
+	if i != 14: return false
 	return line.en in lines_of(host.missions.words["m%d" % i].tea if decoy else host.missions.words["m%d" % i].decoy).map(func(l): return l.en)
 
 
@@ -176,18 +187,31 @@ func play(step: String, waited: int) -> void:
 		if not wheels.driving(van): board(van, waited)
 		elif goal.is_finite() and waited >= _there: ride.set_down(Transform3D(Basis(), goal + Vector3(5, 0, 0)))
 		return
+	if step == "getaway_vf7" and not (ride.seated and ride.folder == Wheels.VF7):
+		if wheels._rows.has("m.getaway"): board("m.getaway", waited)
+		return
 	if step == "race_tu" and not (ride.seated and ride.bike):
 		if wheels._rows.has("m.evo"): board("m.evo", waited)
 		if not ride.seated: return
 	if step in BY_CAR and not ride.seated: ride.enter()
-	if step == "race_tu" and wheels.state().get("id") == "m8" and wheels.state().time > 90.0: wheels.won.emit("m8")
+	if step == "race_tu" and wheels.state().get("id") == "m8":
+		if not rematch and wheels.state().time > 5.0:
+			rematch = true
+			wheels.lost.emit("m8", "beaten")
+		elif wheels.state().time > 90.0: wheels.won.emit("m8")
 	if step == "chase_vf9" and wheels.state().get("id") == "m11" and wheels.state().time > 60.0: wheels.cornered.emit("m11")
 	if not goal.is_finite() or waited % 5 or waited < _there: return
 	if ride.seated and step in BY_CAR: ride.driver.place(goal, 0.0); ride.car.transform = ride.driver.stand(0.0)
 	else:
 		if ride.seated: ride.leave()
 		game.walker.place(goal)
-	if waited % 15 == 0: host.spots.use(host.position(), game.state() == "car")
+	if waited % 15 == 0:
+		# Exercise the real E binding. In a vehicle it normally signals right.
+		var use := InputEventKey.new()
+		use.keycode = KEY_E
+		use.physical_keycode = KEY_E
+		use.pressed = true
+		root.push_input(use)
 
 
 # Up to a parked vehicle, on one side and then the other, and into it.

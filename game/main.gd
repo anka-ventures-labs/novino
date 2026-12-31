@@ -256,11 +256,11 @@ func act(id: String) -> void:
 		"later", "hour_later":
 			clock.hour = fmod(clock.hour + (0.25 if id == "later" else 1.0), 24.0)
 			light()
-		"save": hud.say("Saved" if keep.write("hand", snapshot()) else keep.trouble)
+		"save": hud.say(hud.loc.t("car.saved") if keep.write("hand", snapshot()) else keep.trouble)
 		"load":
 			var from := keep.read("hand", {} if sandbox else snapshot())
 			if from: restore(from)
-			hud.say("Loaded" if from else keep.trouble if keep.trouble else "Nothing saved")
+			hud.say(hud.loc.t("car.loaded") if from else keep.trouble if keep.trouble else "Nothing saved")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -367,6 +367,9 @@ func snapshot() -> Dictionary:
 
 func restore(from: Dictionary) -> void:
 	if from.is_empty(): return
+	# Cancel the old scene, fall and mission parking before installing the saved
+	# clock, walker and Ride returns. Their cleanup belongs to the outgoing game.
+	if sandbox: sandbox.restore(from.get("novino", {}))
 	kept = from
 	clock.hour = from.hour
 	clock.held = from.get("held", false)
@@ -379,7 +382,6 @@ func restore(from: Dictionary) -> void:
 		if at.is_finite(): walker.place(at)
 	if parts.has("driving"): parts.driving.resume(from.get("trip", {}))
 	if parts.has("shoulder"): parts.shoulder.first = from.get("first_person", false)
-	if sandbox: sandbox.restore(from.get("novino", {}))
 	light()
 
 

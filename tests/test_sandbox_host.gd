@@ -137,6 +137,9 @@ func run() -> void:
 		check(game.hud.gauge.position.y > host.hud.tongues.en.get_global_rect().end.y, "gauge below HUD")
 		vehicles()
 		pursuit()
+		interruptions()
+		photos()
+		challenges()
 		host.title(true)
 		host.menu.launch_arena.emit("sapphire4")
 		check(host.arena.room == "sapphire4" and host.blocked() and not host.menu.visible, "embedded practice")
@@ -248,12 +251,14 @@ func vehicles() -> void:
 
 func pursuit() -> void:
 	var heat = host.heat
+	var used := [false]
 	var before: float = heat.search.state().left
 	game.walker.place(Vector3(-1285, 0, 696))
 	host.tick(1.0)
 	check(not heat.allows_buggy(host.story.position) and heat.zone_at(host.story.position).alley_width_m == 2, "2 m blind alley")
 	check(is_equal_approx(before - heat.search.state().left, 6.0), "village cooling")
 	game.walker.place(Vector3(-471, 0, 32))
+	host.spots.offer("m.retry", Vector3.ZERO, 2.0, "hud.prompt.retry", func(): used[0] = true)
 	var cash: int = host.story.trip.cash
 	host.bust()
 	check(host.scenes.playing(), "the desk before the fine")
@@ -267,3 +272,65 @@ func pursuit() -> void:
 	host.cinema.skip()
 	check(host.card.showing() == "busted" and host.card._left == 15 and host.story.trip.cash == cash - 100000, "school detention")
 	host.card.dismiss()
+	check(host.spots.use(Vector3.ZERO) and used[0], "detention keeps the step's waiting prompt")
+
+
+func interruptions() -> void:
+	var save: Dictionary = game.snapshot()
+	host.offence("jack_scooter", host.position(), true)
+	host.bust()
+	check(host.scenes.playing(), "detention started")
+	game.restore(save)
+	check(game.hour == save.hour and not host.blocked() and game.camera.current, "restore the saved hour and camera")
+	host.converse(host.story.dialogue("my.hire"))
+	host.cinema.skip()
+	check(not host.card.visible, "cancelled detention cannot fine the next talk")
+
+
+func photos() -> void:
+	for variant in ["solo", "linh", "my", "chi", "trang", "multi_jealous"]:
+		for id in ["linh", "my", "chi", "trang"]:
+			host.story.counters["regard." + id] = 3 if variant == id or variant == "multi_jealous" else 0
+		check(host.scenes.play({"id": "epilogue"}), "photo " + variant)
+		for i in 8: host.present(0.1)
+		for lang in ["en", "vi"]:
+			host.loc.language = lang
+			var pair: Dictionary = host.story.scenes.epilogue_photo_variants[variant]
+			check(host.cinema.words == host.loc.pick(pair) and not host.hud.spoken_name.visible, "verbatim " + variant + " " + lang)
+		host.scenes.skip()
+
+
+func challenges() -> void:
+	game.walker.place(Vector3(0, 0, -30))
+	game.yaw = 0
+	var there: Vector3 = host.position() + Vector3.FORWARD * 1.8
+	host.guards._add("", there)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	root.push_input(click)
+	check(not host.street.state, "no free challenge before the sandbox opens")
+	host.story.line.set_fact("sandbox.open")
+	root.push_input(click)
+	check(host.street.state == "fight" and host.guards._away.size() == 1 and host.heat.level() == 2, "challenge a guard")
+	if not host.street.state: return
+	host.street._won()
+	check(not host.guards._away and host.guards.people[0].rest > 0 and host.heat._guards_down == 1, "return beaten guard")
+	host.guards.clear()
+	var life := preload("res://place/life.gd").new()
+	game.add_child(life)
+	life.main = game
+	for child in [life.crowd, life.visitors, life.fleet]: life.add_child(child)
+	game.parts.life = life
+	for role in ["student", "haiau_rider", "adult_resident"]:
+		host.heat.search.capture()
+		life.crowd.people = [{"person": host._wardrobe.cast[role].crowd}]
+		life.strollers.people.assign([{"who": 0, "body": there}])
+		root.push_input(click)
+		check(host.street.state == "fight" and host.street.host.rivals[0].role == role, "challenge " + role)
+		if not host.street.state: break
+		check(host.heat.level() == (2 if role == "adult_resident" else 0), "unseen offence " + role)
+		host.street._end(false)
+		check(not life._set, "return passer-by")
+	game.parts.erase("life")
+	life.free()

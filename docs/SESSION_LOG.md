@@ -215,3 +215,10 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Disk: Mac mini 6.3 GB free, NovinoBuild 61 GB, My Book 1.5 TB, MacBook 2.0 GB. Nothing pruned. Because nothing is on GitHub yet, all branches are saved in `/Volumes/My Book/mac-mini-rolling-offload/novino/novino-feat-finish-the-game-c61b02e.bundle`.
 - No paid machine runs for this project. No finished top-level thread to archive.
 - Next sweep: 19:44 ICT (12:44 UTC). Queue: read the review, rerun what it touched, push and open one pull request, green CI on the exact head; then the plaza lane; then merge the second pass on people.
+
+### Campaign checkpoint review (2026-12-31, Codex Astra)
+- Detention preserves mission prompts. Loading cancels the old fine, scene, fall and parking before restoring the saved world. A respawned mission van is borrowable even when the save contains a claim on its old id.
+- M1 waits for the prefect. M6 points to a VF 7 and waits for that model. M7 and M15 wait for a van if the street is full. E uses a seated prompt before signalling right, so M8 starts and restarts by keyboard. Cancelled vehicle runs leave the new run's guidance and roadblocks alone.
+- The pier confrontation precedes the choice even on arrival at the start of a step. The photograph keeps the script's inline speaker names in both languages. The six variants use the existing regard threshold of three. No story files changed.
+- After M2, left click on foot starts the existing street fight with the nearest guard or walker ahead within 2.8 m. Crowd models use the cast's student and rival mappings, otherwise resident. Guards leave patrol for the fight and return afterwards. The fixture covers all four groups. Named mission actors and seated scenery are outside this interaction.
+- A headless run reported a duplicate mesh handle. Cast workers now decode arrays and the main thread creates the mesh. The rerun was clean. The robot now uses E, retries M8 and checks required mission lines, the chosen finale, the bus and return to free roam. Checks used the external integrated Atum tree on the MacBook. Guards, wheels and activities had no cross-family review.

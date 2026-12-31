@@ -144,8 +144,11 @@ func walk(bridge: String, ending: String) -> void:
 	check(story.available("class", "pe"), "inclusive bell")
 	story.trip.hour = 8.75
 	check(not story.available("class", "pe"), "exclusive bell")
-	story.heat = 1
 	visit("old_village_shack")
+	check(story.current_step().id == "chase_snitch", "the shack alone cannot skip the prefect")
+	story.increment("m1.snitch")
+	story.heat = 1
+	story.look()
 	check(story.current_step().id == "chase_snitch", "near AND cold")
 	story.heat = 0
 	story.look()

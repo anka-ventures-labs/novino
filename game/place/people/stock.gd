@@ -59,9 +59,14 @@ static func hang(on: Skeleton3D, name: String, material: Material) -> MeshInstan
 static func mesh(name: String) -> ArrayMesh:
 	if not _meshes.has(name):
 		var got: Array = _fetched(name + ".cast") if _early.has(name + ".cast") else _read(name)
-		_meshes[name] = got[0]
-		if got[0]: _facts[name] = got[1]
-		if got[0]: _skins[name] = got[2]
+		if not got[0]: return null
+		# Only the main thread allocates renderer handles. The dummy renderer
+		# can otherwise assign one mesh id to a prop and an arriving person.
+		var out := ArrayMesh.new()
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, got[0], [], got[3], got[4])
+		_meshes[name] = out
+		_facts[name] = got[1]
+		_skins[name] = got[2]
 	return _meshes[name]
 
 
@@ -76,7 +81,7 @@ static func _opened(name: String) -> Array:
 	return [file, JSON.parse_string(file.get_buffer(head).get_string_from_utf8()), size]
 
 
-# Mesh, facts and skin. It touches nothing that is shared, so it may run beside the game.
+# Decode mesh arrays, facts, skin and detail levels beside the game.
 static func _read(name: String) -> Array:
 	if not has(name): return [null, {}, null]
 	var opened := _opened(name)
@@ -108,12 +113,10 @@ static func _read(name: String) -> Array:
 		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	var coarse := {}
 	for k in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], coarse, flags)
 	var skin := Skin.new()
 	var bones := _bones()
 	for bone: String in fact.bones: skin.add_named_bind(bone, Transform3D(Basis(), -_point(bones.at[fact.sex][bones.names.find(bone)])))
-	return [out, fact, skin]
+	return [arrays, fact, skin, coarse, flags]
 
 
 static func _bones() -> Dictionary:

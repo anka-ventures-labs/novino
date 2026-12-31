@@ -132,6 +132,9 @@ func _stop(mission: Dictionary) -> Dictionary:
 		if step.id == "ride_school":
 			step.done.append("fact m0.rode")
 			step.then = ["scene open_eighteen_gate"]
+		elif step.id == "chase_snitch":
+			# A shortcut to the shack must not skip the prefect's dialogue and pursuit.
+			step.done.append("count m1.snitch 1")
 		elif step.id == "deliver_village":
 			# Nam's speakers have to come along. Being there on foot is not a delivery.
 			step.done.append("fact m7.delivered")
