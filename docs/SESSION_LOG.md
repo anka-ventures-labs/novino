@@ -25,6 +25,22 @@
 - **Writing (Gemini Neon, local):**
   - Completed and validated Phase 1 bilingual `story/` data (`missions.json`, `moves.json`, `artifacts.json`, `barks.json`, `regards.json`, `dialogues_act1.json`, `dialogues_acts2_to_4.json` including M9 `trang.card`, all 3 Act IV finale branches, and all 6 conditional epilogue photo variants, `loc/ui_en.json`, `loc/ui_vi.json`, `director_briefs.md`) + `tests/check_story.py`.
 
+### Mandatory 90-Minute Rolling Sweep
+- **Schedule ID:** `scheduled-task:command:mcp:b32cdd63-84d2-4a8b-93a0-de395515013e:schedule-task:novino-90m-rolling-sweep`
+- **Bound Thread:** `16f72bde-5a82-4374-a899-1bf7f8cdf8da` (`everyMs: 5400000`, `sendMode: queue`)
+- **Created:** `2026-12-31 13:44:39 ICT` (`2026-12-31T06:44:39Z`)
+- **Next Sweep:** `2026-12-31 15:14:39 ICT` (`2026-12-31T08:14:39Z`)
+
+### External Build Volume (Option A Activated after Option B SSD Audit)
+- Internal `/System/Volumes/Data`: 2.7 GiB free (`197 GiB` used across active apps/repos/DBs; safe >3d regenerable caches < 2 GiB).
+- External APFS sparsebundle created & mounted: `/Volumes/NovinoBuild` (`64 GiB` free, backed by `/Volumes/My Book/mac-mini-rolling-offload/novino/novino.sparsebundle`), store dir `/Volumes/My Book/mac-mini-rolling-offload/novino/store`.
+
+### Active & Recently Merged Milestone 0 Lanes
+- **Merged locally on `main` (`ecc7df2`):** `novino-m0-bootstrap-astra-r1` (`gpt-6.3-astra`) — `tools/disk.sh`, `tools/godot.sh`, `tools/ocp1.py` + `ocp1.lock.json` (164 Hanoi files pinned), `tools/stage_story.py`, upgraded `tests/check_story.py`, `.github/workflows/ci.yml`, `docs/BOOTSTRAP.md`.
+- **Running:** `novino-m0-wingchun-opus-r1` (`claude-opus-5-6`, `effort: high`, worktree, `taskId`: `node:delegated-task:command%3Amcp%3Ab32cdd63-84d2-4a8b-93a0-de395515013e%3Adelegate-task%3Anovino-m0-wingchun-opus-r1`) — Wing Chun Steps 1–3 (`research/wing_chun/`, `docs/WING_CHUN_SPEC.md`).
+- **Running:** `novino-m0-runtime-core-astra-r1` (`gpt-6.3-astra`, `reasoningEffort: high`, worktree, `taskId`: `node:delegated-task:command%3Amcp%3Ab32cdd63-84d2-4a8b-93a0-de395515013e%3Adelegate-task%3Anovino-m0-runtime-core-astra-r1`) — `game/place/loc.gd`, `game/place/bears.gd`, `game/data/novino/*.json` (including `ATUM_HUMANS` cast overlay), headless Godot unit tests, `docs/RUNTIME_CORE.md`.
+
 ### Next Queue (Milestone 0)
-1. Confirm `origin` repo creation (`anka-ventures-labs/novino`) + `/Volumes/My Book` APFS sparsebundle (`/Volumes/NovinoBuild`).
-2. Launch parallel M0 lanes: Astra (disk/guards + Hanoi P0 boot + Atum `feat/veil-reusable-engines` & `integrate/ocean-park` + `fighting/` extraction + `story.gd`/`loc.gd` + `bears.gd`), Opus (Boxing/Muay Thai baked forms on Rocketbox + HUD v0 + `--spar --duel`/`--court` + Wing Chun Steps 1–2 video study), Neon (remaining EN/VI scenes `trang.card`, 3 finale resolution dialogues, conditional epilogue photo variants, extended `tests/check_story.py`).
+1. Integrate Opus (`novino-m0-wingchun-opus-r1`) + Astra A2 (`novino-m0-runtime-core-astra-r1`) as they finish.
+2. Run batched single-pass cross-family **Fable** checkpoint review-and-fix on the assembled M0 bootstrap + runtime core + Wing Chun research batch, then push to `origin/main` and verify green public Linux CI.
+3. Once `/` headroom recovers above 3 GiB (or verified safe), initialize `/Volumes/NovinoBuild/play` (`engine.py fill`, `tools/try.sh numbers`, `store.py put`) and start Atum World `feat/veil-reusable-engines` landing + `feat/fighting` extraction + `integrate/ocean-park` P2 merge.
