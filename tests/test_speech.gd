@@ -203,11 +203,29 @@ func strangers() -> void:
 	for i in 300: faces.step(DT, game.camera.global_position, rows + [guest])
 	check(rows[0].clip == "walk", "and walks on")
 	host.hud.hush()
+	# An idle walker with no wait stands forever. A crossing wait must survive even a second line.
+	rows[1].wait = 2.0
+	faces.speaks(rows[1])
+	faces.speaks(rows[1])
+	faces.rows[8].says = DT
+	faces.step(DT, game.camera.global_position, rows + [guest])
+	check(rows[1].clip == "idle" and rows[1].wait == 2.0, "the wait at a crossing resumes")
 	var began := Time.get_ticks_usec()
 	for i in 200: faces.step(DT, game.camera.global_position, rows + [guest])
 	print("strangers.step with three of them: %.2f ms" % ((Time.get_ticks_usec() - began) / 200000.0))
+	faces.speaks(rows[0])
+	faces.step(DT, game.camera.global_position, rows + [guest])
 	faces.step(DT, Vector3(0, 0, 200), rows + [guest])
+	check(rows[0].clip == "walk", "a walker left behind mid-sentence walks on")
 	check(faces.rows.is_empty(), "nobody keeps one far away")
+	# Owners and walkers used to count separately and could reach the same number.
+	var walks = life.strollers
+	walks.setup({"lines": [{"kind": "sidewalk", "points": [0, 0, 0, -10]}]}, game.town.footing)
+	walks.cast = life.crowd.people.size()
+	walks._made = 999999
+	faces.owner(Vector3.ZERO)
+	var next: Dictionary = walks._person([0, 0.0], 0.0)
+	check(walks.people.size() == 1 and walks.people[0].id != next.id, "an owner has a different id from the next walker")
 	faces.clear()
 	game.parts.erase("life")
 	life.free()
