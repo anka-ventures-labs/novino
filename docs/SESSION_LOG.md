@@ -228,3 +228,8 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Run again on the merged code: `test_sandbox_host`, `test_story_runtime` and `test_guards` on the MacBook, and the four static checks here. All pass. The epilogue was drawn and looked at: the photograph now shows Neon's line with its own "Trang:" as written.
 - Searched the full history that the push makes public for secrets and private files. None found. The names of the private asset repository and of its cast ids appear in `tools/play_cast.sh`, `docs/PLAYABLE_DRAFT.md` and `cast.json`. The public Veil and Wanderlust repositories already name them.
 - Next: green CI on the exact head, merge through the pull request, then the plaza and water lane, then the second pass on people in a pull request of its own.
+
+### The campaign is on `main` (2026-12-31 18:55 ICT, coordinator, Claude Opus)
+- PR #1 merged as `46131ce` with green CI on the exact head `13ec206`. The ledger rows now say what is live.
+- To play it on the MacBook: `sh tools/mac.sh play --play --middle` from the main checkout. It opens a window there and has no time limit.
+- Two lanes run for the next pull request, both from the reviewed campaign: people, second pass (bodies, expressions, hair) and place (cost of the S1 plaza, water on the lighter levels, people at night). They are put together on `feat/people-and-place-second-pass`.
