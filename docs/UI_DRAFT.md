@@ -30,6 +30,24 @@ The resolver must know `use`, `ride`, `skip`, `counter` and `dodge`. `keys.cap` 
 error for an id without a row, so add those rows first. Without a resolver, or for an
 empty answer, `[E]`, `[F]`, `[Esc]`, `C` and `Space` are shown.
 
+## Where things stand
+
+| Place | On foot, riding | In a fight | Before a question |
+| --- | --- | --- | --- |
+| Top left | Mission, conduct | | |
+| Top middle | Job ticket | Breath, pips, waves and rivals in one row (`arena.gd`) | |
+| Top right | Day, money, stars, language, and below them the speed, riding only | Day, money, stars, language | The same without the words for the stars |
+| Bottom left | | Style, flow, what is held | |
+| Bottom middle | Keys, subtitle, or the grey line of keys | Subtitle | |
+| Bottom right | | What lies in reach and one lesson, `aside(true)` | |
+| At whoever strikes | | The ring for counter or dodge, `cues_at()` | |
+
+- `arena.gd` sets the ring over the head of whoever strikes, or beside them where there is no room, and never over them or another part. Whoever strikes from behind the camera has it at the player.
+- Marks over places of the town (`place/marks.gd`) move beside whatever is in their way: `hud.taken()` and `sandbox.taken()` say what that is.
+- While a question is open the prompts go, and a subtitle waits with the rest of its time.
+- `tests/test_screen.gd` walks through everything drawn in six states, two languages and six canvases, and fails on any two parts that touch or one that leaves the screen. It does not ask the HUD.
+- The project keeps its 16:9 picture on a wider screen, with bars at the sides. The test also looks at wide canvases without bars.
+
 `place/hud.gd` already uses the top left for `trip` and the top right for `gauge` and `dial`.
 Hide `trip` and move `gauge` when both HUDs run. `C` and `Space` mean camera and handbrake
 in a car, so show the combat cues on foot only.
@@ -47,6 +65,7 @@ in a car, so show the combat cues on foot only.
 | `set_slot(1..4)` | Hands, bat, stick, brick |
 | `show_counter(seconds)`, `show_dodge(seconds)`, `hide_counter()`, `hide_dodge()` | Empty in game time, so slow motion slows them |
 | `show_prompt(key, vars)`, `show_prompts([{key, vars}])`, `clear_prompts()` | Leading `[E]` becomes a key cap |
+| `aside(on)`, `cues_at(middle)`, `taken()` | Prompts to the right for a fight, the rings to a place, and the rectangles that are in use |
 | `say(row, seconds = 0, vars = {})` | Dialogue row `{who, en, vi}`, replaces what is said. 0 means reading time |
 | `bark(row, …)`, `hush()` | Waits its turn, at most three in line |
 | `toggle_language()` | EN ↔ VI. Bind it to a key in the host |

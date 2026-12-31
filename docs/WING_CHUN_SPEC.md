@@ -51,7 +51,7 @@ Keys and unlocks are those of `story/moves.json`; the checker compares them.
 
 | `moves.json` | Keys, unlock | Forms | Contact · recovery · distance | Harm · stun · send | Receive |
 | --- | --- | --- | --- | --- | --- |
-| `wc_pak_chop` | `C_perfect`, after M3 | `wc_pak_chop` (outside line) or `wc_tan_chop` (inside), by the side the punch comes from | .19 · .20 · 1.00 | 30 · 1.4 · 0 | `arm_slapped` or `arm_wedged` |
+| `wc_pak_chop` | `C_perfect`, after M3 | `wc_pak_chop` (outside line) or `wc_tan_chop` (inside), by the side the punch comes from | .19 · .20 · 1.04 and 1.00 | 30 · 1.4 · 0 | `arm_slapped` or `arm_wedged` |
 | `wc_short_elbows` | `LLH`, after M3 | `wc_elbow_in`, then `wc_elbow_across` | .17 · .18 · .75, then .19 · .21 · .76 | 34 · 0, then 34 · 1.2 | Veil's `fold`, then `buckle` |
 | `wc_stop_kick` | `H_sprint`, after M3 | `wc_stop_kick`, running, or from 1.15 m on | .20 · .19 · 1.32 | 20 · 0.9 · 0, interrupts | `stopped` |
 | `wc_chain_punches` | `LLLH`, after M4 | `wc_chain_l` and `wc_chain_r`, L R L R L | .13 · .11 · .88 | 12 each | `chain_driven` → `rock` |
@@ -73,21 +73,24 @@ Keys and unlocks are those of `story/moves.json`; the checker compares them.
 
 ## On the body
 
-`tests/test_arena.gd -- --measure`, attacker and defender both `m01` in full skin at the instant of contact. *Deep* is how far the hand, forearm or foot is inside the
-other body, minus is a gap. *Neck* is the least distance to neck or head.
+`tests/test_arena.gd -- --only books,bodies1,bodies2,bodies3,bodies4`: the player against fifteen bodies, from the smallest to the tallest and the roundest, and five rivals'
+own blows against the player, all as the game draws them at the instant of contact. *Deep* is how far hand, forearm, foot, bat or stick is inside the other body, minus
+is a gap. *Neck* is the least distance to the skin and collar of neck or head; hair does not count. Allowed are −6 to 14 cm, 26 for the sweep, and more than 5 cm.
 
-| Blow | Spacing, m | Deep, cm | Neck, cm |
-| --- | --- | --- | --- |
-| `wc_chain_l`, `wc_chain_r` | 0.88 | −1.0, 2.9 | 19.9, 18.9 |
-| `wc_pak_chop` | 1.00 | **10.3** | 10.8 |
-| `wc_tan_chop` | 1.00 | 3.2 | 8.3 |
-| `wc_elbow_in`, `wc_elbow_across` | 0.75, 0.76 | −1.9, 1.1 | 9.7, 15.3 |
-| `wc_stop_kick` | 1.32 | **7.4** | 46.9 |
-| `wc_inch` | 0.72 | **7.8** | 17.2 |
-| `bat_swing_r`, `bat_swing_l` | 1.40, 1.24 | 5.0, −0.1 | 28.6, 27.8 |
-| `bat_heavy`, `bat_check` | 1.24, 0.80 | 0.7, 4.9 | 9.4, 21.0 |
-| `stick_thrust`, `stick_knock`, `stick_sweep` | 1.70, 1.55, 1.70 | 1.7, 3.2, 19.5 | 17.1, 5.7, 80.5 |
-| *Atum's `jab`, `cross`, `hook`, for comparison* | 0.96, 1.00, 0.90 | 13.8, 14.5, 9.6 | 0.3, 0.2, 0.2 |
+| Blow | Spacing, m | Deep on the player's own body, cm | Least and most deep of all fifteen | Least neck of all |
+| --- | --- | --- | --- | --- |
+| `wc_chain_l`, `wc_chain_r` | 0.88 | 1.9, 3.6 | −3.6 to 3.6, −0.8 to 6.9 | 18.8, 19.6 |
+| `wc_pak_chop` | 1.04 | 5.7 | 2.4 to 13.3 | 13.5 |
+| `wc_tan_chop` | 1.00 | 8.3 | 4.5 to 11.3 | 8.1 |
+| `wc_elbow_in`, `wc_elbow_across` | 0.75, 0.76 | 2.8, 2.7 | 0.2 to 6.5, 0.4 to 6.6 | 7.9, 14.0 |
+| `wc_stop_kick` | 1.32 | 9.5 | −0.5 to 13.3 | 35.3 |
+| `wc_inch` | 0.72 | 9.1 | 4.2 to 12.4 | 17.7 |
+| `bat_swing_r`, `bat_swing_l` | 1.40, 1.24 | 8.6, 4.0 | 3.0 to 9.9, 1.9 to 5.5 | 26.9, 26.0 |
+| `bat_heavy`, `bat_check` | 1.24, 0.80 | 7.6, 8.4 | 1.7 to 10.3, 2.0 to 12.9 | 10.2, 20.0 |
+| `stick_thrust`, `stick_knock`, `stick_sweep` | 1.70, 1.55, 1.70 | 6.1, 5.4, 20.5 | 0.9 to 9.4, −0.6 to 9.2, 13.8 to 21.5 | 17.6, 9.2, 71.1 |
+
+The tightest of the rivals' own is the short elbow of `chu_tam` on the taller player: 5.4 cm short, where 6 are allowed. How a blow finds the height of a body is in
+[MOTION.md](MOTION.md#fighters). Atum's `jab`, `cross` and `hook` are not ours and are not held to these limits.
 
 The five open points of the first draft are closed: `lr`/`rr` turn the hand, the bake has 60 pictures a second and one exactly on the contact, blend times are in
 `blend_s`, and `stand` is unchanged.
@@ -100,10 +103,10 @@ Still pictures from `--look --strips`, seven instants from the first movement to
 - **Chain punch.** On the middle line, elbows down, the returning hand under the new one. It reads as Wing Chun and not as a jab.
 - **Pak Sao and chop.** The front hand slaps the arm while the other goes out flat, palm down, little finger first. The fingers are a little spread and droop, so the edge is softer than it should be.
 - **Tan Sao.** The palm clearly looks up as the forearm wedges.
-- **Elbows.** Up, over and down, and he folds. The second one is flat and level with the upper chest. In both the rear knee is near the floor.
+- **Elbows.** Up, over and down, and he folds. The second one is flat and level with the upper chest.
 - **Stop-kick.** Knee first, then the sole to the hip crease, trunk back, hands up. It lands at the upper edge of the target, close to the belt.
 - **One-inch.** Fist held before the breastbone, no visible wind-up, a few centimetres of travel. The other leaves the ground and skids on his heels. The best of the set.
-- **Weakest.** The rear leg. In several moves it stands so far back and so bent that it reads as half kneeling. The hips were raised 3 to 4 cm for this, and it is better but not gone.
+- **The rear leg** no longer half kneels. That was no fault of the poses: everybody's hips were played 9 cm too low, see [MOTION.md](MOTION.md#fighters).
 
 ## How far to trust it
 

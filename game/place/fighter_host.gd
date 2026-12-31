@@ -30,6 +30,7 @@ const FLAT := Vector3(1, 0, 1)
 const SCENERY := 1
 const PEOPLE := 2
 const EDGE := 8
+const THICK := 6.0        # metres of the edge, outwards: physics pushes whoever is flung past the middle of a thin wall out on its far side
 
 # Gameplay estimates, all of them.
 const PLAYER_WIND := 100.0
@@ -50,11 +51,17 @@ const REPERTOIRE := {
 		{"style": "boxing", "blows": ["jab", "cross", "hook", "rising"], "red": ["smash"], "red_every": 4, "harm": 7.0, "windup": 0.56, "rest": 0.8},
 		{"style": "muay_thai", "blows": ["jab", "kick", "cross", "elbow"], "red": ["sweep_low"], "red_every": 4, "harm": 7.0, "windup": 0.56, "rest": 0.8},
 		{"style": "wing_chun", "blows": ["wc_chain_l", "wc_chain_r", "cross", "wc_elbow_in"], "red": ["wc_stop_kick"], "red_every": 4, "harm": 7.0, "windup": 0.54, "rest": 0.7}]}}
+## A thrown brick: seconds until it leaves the hand, metres a second over the ground, how far anybody aims, and how near the middle of a trunk it passes to hit.
+const THROWN := {"after": 0.30, "speed": 9.0, "far": 14.0, "wide": 0.24}
 const GUARDS := {"boxing": "fists", "muay_thai": "fists", "wing_chun": "wc_guard"}
 # Poses of the same kind as fighting/forms, for what a fight itself does not need.
 const OWN_MOVES := {
 	"pick_up": [0.56, false, [0.0, {}], [0.2, {"hip": [-0.04, -0.42, 0.02], "lean": 0.85, "turn": -0.2, "R": [-0.2, 0.3, 0.42], "L": [0.26, 0.72, 0.26], "fist": 0.3, "nod": 0.2}],
 		[0.3, {"hip": [-0.04, -0.4, 0.02], "lean": 0.8, "turn": -0.25, "R": [-0.2, 0.36, 0.4], "L": [0.26, 0.76, 0.26], "fist": 1.0, "nod": 0.1}], [0.56, {}]],
+	# Back behind the shoulder, over it, and let go before the face at THROWN seconds.
+	"throw": [0.66, false, [0.0, {}], [0.2, {"hip": [0, -0.09, -0.06], "turn": -0.75, "lean": -0.08, "twist": -0.1, "R": [-0.42, 1.5, -0.12], "re": [-1, -0.2, -0.5], "L": [0.16, 1.36, 0.4], "fist": 0.9}],
+		[0.32, {"hip": [0, -0.1, 0.1], "turn": 0.1, "lean": 0.14, "twist": 0.2, "R": [-0.2, 1.52, 0.52], "re": [-1, -0.3, 0], "L": [0.22, 1.2, 0.2], "fist": 0.4}],
+		[0.42, {"hip": [0, -0.11, 0.12], "turn": 0.35, "lean": 0.24, "twist": 0.25, "R": [-0.02, 1.16, 0.52], "re": [-1, -0.6, 0], "L": [0.24, 1.14, 0.12], "fist": 0.3}], [0.66, {}]],
 	"sit_down": [0.75, false, [0.0, {"fist": 0.4}], [0.28, {"hip": [0, -0.32, -0.12], "lean": 0.35, "turn": -0.2, "L": [0.3, 0.9, 0.1], "R": [-0.35, 0.8, -0.1], "fist": 0.1}],
 		[0.55, {"hip": [0, -0.74, -0.24], "lean": -0.1, "turn": 0.0, "L": [0.32, 0.35, -0.42], "R": [-0.34, 0.35, -0.42], "lf": [0.16, 0.1, 0.42], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}],
 		[0.75, {"hip": [0, -0.76, -0.24], "lean": 0.05, "turn": 0.0, "L": [0.3, 0.12, -0.46], "R": [-0.32, 0.12, -0.46], "lf": [0.16, 0.1, 0.44], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}]],
@@ -66,8 +73,8 @@ const OWN_MOVES := {
 		[0.8, {"hip": [0, -0.41, -0.42], "lean": 0.42, "nod": 0.28, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
 		[1.9, {"hip": [0, -0.41, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}]]}
 # Steps from side to side, once for each guard: the arms stay as they are.
-const SHUFFLE := [[0.0, {}], [0.115, {"lf": [0.13, 0.15, 0.31], "hip": [0, -0.09, 0.01]}], [0.23, {"hip": [0, -0.06, 0.02]}],
-	[0.345, {"rf": [-0.19, 0.15, -0.19], "hip": [0, -0.09, 0.01]}], [0.46, {}]]
+const SHUFFLE := [[0.0, {}], [0.115, {"lf": [0.13, 0.15, 0.31], "hip": [0, -0.11, 0.01]}], [0.23, {"hip": [0, -0.08, 0.02]}],
+	[0.345, {"rf": [-0.19, 0.15, -0.19], "hip": [0, -0.11, 0.01]}], [0.46, {}]]
 # There is no recording of a blow in the public bank. These are stand-ins that nobody has judged by ear. What is in a hand has its own, see place/prop.gd.
 const HEARD := {"light": ["step_wood", 74.0, 1.25], "heavy": ["door_shut", 80.0, 1.7], "impact": ["door_shut", 84.0, 1.0], "guard": ["step_stone", 72.0, 0.9]}
 
@@ -94,6 +101,9 @@ var style := "boxing"
 var forms: Forms
 ## Bats and brooms on the ground, for whoever comes by.
 var loose: Array[RigidBody3D] = []
+## What flies: {body, from, by}. It still lies in `loose`, for afterwards it is on the ground like the rest.
+var flying := []
+var _tossing := {}
 ## Rivals think and throw. False for a drill in which they only stand.
 var ai := true
 ## World direction the player wants to go, up to a length of 1.
@@ -123,6 +133,7 @@ var _said := {}
 var _tick := 0
 var _stop := 0.0
 var _slow := 0.0
+var _still := false
 var _streak
 var _sprint := false
 var _over := false
@@ -165,6 +176,7 @@ class Fighter extends CharacterBody3D:
 	var drops := false
 	var _pace := 0.0
 	var _twist := 0.0
+	var _tries := 5.0         # seconds on the ground after which they no longer wait to lie still
 	var _since := 0.0
 	## Feet and wrists, after every clip.
 	var footwork: Footwork
@@ -221,6 +233,7 @@ class Fighter extends CharacterBody3D:
 		drops = false
 		state = DOWN
 		_since = 0.0
+		_tries = 5.0
 		host.tally.falls += 1
 		_twist = 0.0
 		if figure: figure.rotation.y = 0.0
@@ -237,6 +250,14 @@ class Fighter extends CharacterBody3D:
 			state = FIGHTS
 			busy_until = host.now() + 0.3
 
+	# Propped against a kerb a body twitches, which reacting/body.gd takes for falling, or it has no room to stand. Nobody may lie there for good.
+	func _struggle() -> void:
+		_tries = _since + 1.0
+		if body.rise(): return
+		var middle: Vector2 = host.bounds.get_center()
+		var to: Vector3 = Vector3(middle.x, 0, middle.y) if host.bounds.has_area() else host.player.global_position
+		body.fall(((to - body.ragdoll.bones.Hips.global_position) * FLAT).normalized() * 90.0 + Vector3.UP * 60.0)
+
 	func moved(speed: float) -> void: _pace = speed
 
 	func tick(dt: float) -> void:
@@ -245,7 +266,9 @@ class Fighter extends CharacterBody3D:
 		if body and state != DOWN and body.ragdoll.is_puppet(): body._rest(dt)
 		match state:
 			DOWN:
-				if body: body.go(Vector3.ZERO, dt)
+				if body:
+					body.go(Vector3.ZERO, dt)
+					if _since > _tries and body.state == body.LIES: _struggle()
 				elif _since > 1.6: up()
 			LEAVES: _leave(dt)
 			# Whoever is flying keeps the last picture of it.
@@ -314,8 +337,9 @@ class Fighter extends CharacterBody3D:
 		# A new clip takes over in the time it is blended in.
 		var soon := says and player.current_animation_position > 0.06
 		_aim = want if soon else _aim.slerp(want, 0.35).normalized() if _aim.dot(want) > -0.99 else want
-		var side := _aim.cross(Vector3.FORWARD if absf(_aim.z) < 0.9 else Vector3.RIGHT).normalized()
-		prop.transform = Transform3D(Basis(side, _aim, side.cross(_aim)), hand * fist.middle)
+		var points := _aim.rotated(Vector3.RIGHT, footwork.leaned) if says and footwork else _aim
+		var side := points.cross(Vector3.FORWARD if absf(points.z) < 0.9 else Vector3.RIGHT).normalized()
+		prop.transform = Transform3D(Basis(side, points, side.cross(points)), hand * fist.middle)
 
 	func _process(dt: float) -> void:
 		if state in [DOWN, SITS] or not figure: return
@@ -365,7 +389,7 @@ func style_of(who: Fighter) -> String:
 
 # The keys mean what the hand holds, and with nothing in it what the style says.
 func _use() -> void:
-	fight.book.rules = forms.rules[player.prop.kind if player and player.prop else style]
+	fight.book.rules = forms.rules.get(player.prop.kind if player and player.prop else style, forms.rules[style])
 	if player: player.hold(player.prop)
 
 
@@ -468,8 +492,9 @@ func _animate(who: Fighter) -> void:
 		who.player = AnimationPlayer.new()
 		who.add_child(who.player)
 		who.player.root_node = who.player.get_path_to(rig.get_parent())
-	# Taught once for each kind of skeleton. It takes a third of a second, so all builds of one sex share the clips of its plain body, and footwork.gd has
-	# their hips as high as their legs are long.
+	# The engine moves hips by shares of this, so that long and short legs can share a clip. See _shares().
+	rig.motion_scale = rig.get_bone_global_rest(rig.find_bone("Hips")).origin.y
+	# Taught once for each kind of skeleton. It takes a third of a second, so all builds of one sex share the clips of its plain body.
 	var drawn := rig
 	var mould := Node3D.new()
 	if who.figure.form:
@@ -488,6 +513,7 @@ func _animate(who: Fighter) -> void:
 		Forms.collars(library, rig)
 		Forms.grip(library, rig, moves, root)
 		Forms.thumbs(library, rig, moves)
+		_shares(library, rig)
 		_taught[key] = library
 	mould.free()
 	rig = drawn
@@ -495,6 +521,17 @@ func _animate(who: Fighter) -> void:
 	# The last of all modifiers, so it sees what is drawn.
 	who.footwork = Footwork.new(who)
 	rig.add_child(who.footwork)
+
+
+# fighting/ writes the place of the hips in metres. The engine takes it as a share of how high they are at rest, as in every retargeted clip, and multiplied it
+# by that height: all who fought stood 9 cm too low, with their shoes in the floor and their knees bent far more than the clips say.
+static func _shares(library: AnimationLibrary, rig: Skeleton3D) -> void:
+	var high := rig.get_bone_global_rest(rig.find_bone("Hips")).origin.y
+	for id in library.get_animation_list():
+		var clip := library.get_animation(id)
+		for i in clip.get_track_count():
+			if clip.track_get_type(i) != Animation.TYPE_POSITION_3D: continue
+			for k in clip.track_get_key_count(i): clip.track_set_key_value(i, k, clip.track_get_key_value(i, k) / high)
 
 
 ## True from Atum aa4beac8 on: palms are found the right way round there, and wrists can roll.
@@ -528,7 +565,7 @@ static func _own_moves(all: Forms) -> Dictionary:
 	for guard in ["fists", "wc_guard"] + all.props.values().map(func(row): return row.guard):
 		if out.has(guard + "_walk") or not all.book.moves.has(guard): continue
 		var stands: Dictionary = all.book.moves[guard][2][1]
-		out[guard + "_walk"] = [0.46, true] + SHUFFLE.map(func(key): return [key[0], stands.merged({"lf": [0.13, 0.1, 0.25], "rf": [-0.19, 0.1, -0.25], "hip": [0, -0.07, 0]}, true).merged(key[1], true)])
+		out[guard + "_walk"] = [0.46, true] + SHUFFLE.map(func(key): return [key[0], stands.merged({"lf": [0.13, 0.1, 0.25], "rf": [-0.19, 0.1, -0.25], "hip": [0, -0.09, 0]}, true).merged(key[1], true)])
 	for move in out.values():
 		for i in range(2, move.size()):
 			var pose: Dictionary = move[i][1]
@@ -539,6 +576,7 @@ static func _own_moves(all: Forms) -> Dictionary:
 ## Everybody goes, and the clock runs as it should again.
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	if _still: _rest_bodies(false)
 
 
 # --- one tick
@@ -554,6 +592,10 @@ func step(dt: float, pressed := {}, held := {}) -> void:
 		held = {}
 		wish = Vector3.ZERO
 	if player.state == Fighter.FIGHTS:
+		if player.prop and player.prop.kind == "brick" and ["strike", "heavy", "grab"].any(func(key): return pressed.get(key, false)):
+			_toss()
+			pressed = pressed.merged({"strike": false, "heavy": false, "grab": false}, true)
+		if _tossing and now() >= _tossing.at: _let_fly()
 		if pressed.get("grab", false) and _reach_for(): pressed = pressed.merged({"grab": false}, true)
 		if _taking and now() >= _taking.at: _take()
 		fight.tick(dt, pressed, held)
@@ -562,6 +604,7 @@ func step(dt: float, pressed := {}, held := {}) -> void:
 		player.face(wish)
 	if ai and not _over: _think(dt)
 	for who: Fighter in [player] + rivals: who.tick(dt)
+	if flying: _fly()
 	if fight.flow != hud._flow: hud.set_flow(fight.flow)
 
 
@@ -653,6 +696,14 @@ func now() -> float: return _clock
 func hostile(who) -> bool: return who is Fighter and who.side != player.side
 func eligible(who) -> bool: return is_instance_valid(who) and who is Fighter and not who.beaten and who.state == Fighter.FIGHTS
 func facing(who) -> Vector3: return who.heading()
+
+
+## Whom a blow of somebody is meant for: place/footwork.gd aims it at the height of their shoulders.
+func struck_by(who: Fighter) -> Fighter:
+	if who != player: return player
+	return fight.target as Fighter if is_instance_valid(fight.target) else null
+
+
 func steer() -> Vector3: return wish
 
 
@@ -760,6 +811,71 @@ func _reach_for() -> bool:
 	return true
 
 
+# A brick goes at whoever is fought, or whoever stands nearest before the player.
+func _toss() -> void:
+	if _tossing or now() < player.busy_until - 0.1: return
+	var on: Fighter
+	var least: float = THROWN.far
+	for who in standing():
+		var way := (who.global_position - player.global_position) * FLAT
+		var gap := way.length() * (0.5 if is_same(who, fight.target) else 1.0)
+		if way.length() > THROWN.far or gap >= least or player.heading().dot(way.normalized()) < 0.2 and way.length() > 3.0: continue
+		least = gap
+		on = who
+	if on: player.look_at_point(on.global_position)
+	player.act("throw")
+	_tossing = {"at": now() + THROWN.after, "on": on}
+
+
+func _let_fly() -> void:
+	var on: Fighter = _tossing.on if is_instance_valid(_tossing.on) else null
+	_tossing = {}
+	if not player.prop or player.prop.kind != "brick": return
+	var from: Vector3 = player.prop.global_position
+	var to: Vector3 = _trunk(on)[1] if on else player.global_position + player.heading() * 7.0
+	var way := to - from
+	var long := maxf((way * FLAT).length() / float(THROWN.speed), 0.05)
+	var fall: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+	lay_down(player, way / long + Vector3.UP * 0.5 * fall * long)
+	var body: RigidBody3D = loose.back()
+	body.linear_damp = 0.0
+	body.angular_velocity = player.global_basis.x * 9.0
+	flying.append({"body": body, "from": body.global_position, "until": now() + 3.0})
+
+
+# From the hips to below the collar. The neck and the head are nobody's target, as with every blow.
+func _trunk(who: Fighter) -> Array[Vector3]:
+	var rig := who.figure.skeleton
+	var out: Array[Vector3] = []
+	for bone in ["Hips", "Chest"]: out.append(rig.global_transform * rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+	return out
+
+
+# What a brick brings is what a body of its mass and speed has. landed() adds what Physics taught.
+func _fly() -> void:
+	for one: Dictionary in flying.duplicate():
+		var body: RigidBody3D = one.body
+		if not is_instance_valid(body) or now() > one.until or body.linear_velocity.length() < 3.0 and body.global_position != one.from:
+			flying.erase(one)
+			if is_instance_valid(body): body.linear_damp = 0.4
+			continue
+		for who in standing():
+			var trunk := _trunk(who)
+			var near := Geometry3D.get_closest_points_between_segments(one.from, body.global_position, trunk[0], trunk[1])
+			if near[0].distance_to(near[1]) > THROWN.wide: continue
+			var speed := body.linear_velocity
+			var blow := Blow.of(near[0], speed, 0.5 * body.mass * speed.length_squared(), body.mass * speed.length(), "blunt", {"by": player, "on": who})
+			cue("heavy", near[0])
+			flash(near[0], 1.0, Color.WHITE)
+			who.act("rock")
+			landed(blow, "brick", who)
+			body.linear_velocity = -speed * 0.12
+			flying.erase(one)
+			body.linear_damp = 0.4
+			break
+		one.from = body.global_position
+
+
 func _take() -> void:
 	var body: RigidBody3D = _taking.what
 	_taking = {}
@@ -774,7 +890,7 @@ func _take() -> void:
 func landed(blow: Dictionary, form: String, on: Node3D) -> void:
 	var who := on as Fighter
 	if not who or who.beaten: return
-	if impact != 1.0 and blow.by == player and player.prop: blow = blow.merged({"energy": blow.energy * impact, "push": blow.push * impact}, true)
+	if impact != 1.0 and blow.by == player and (player.prop or form == "brick"): blow = blow.merged({"energy": blow.energy * impact, "push": blow.push * impact}, true)
 	tally.blows += 1
 	history.append({"form": form, "on": who, "by": blow.by, "at": now(), "kind": blow.kind, "energy": blow.energy})
 	who.wind -= blow.energy
@@ -913,15 +1029,24 @@ func feel(real: float) -> Dictionary:
 	return eye.tick(real, setting("camera_shake"), setting("shockwave") > 0.0)
 
 
+func _rest_bodies(on: bool) -> void:
+	_still = on
+	PhysicsServer3D.space_set_active(get_world_3d().space, not on)
+
+
 func _process(dt: float) -> void:
 	var real := dt / maxf(Engine.time_scale, 0.01)
+	var stood := _stop > 0.0
 	if _stop > 0.0:
 		_stop -= real
 		Engine.time_scale = 0.02
 	elif _slow > 0.0:
 		_slow -= real
 		Engine.time_scale = 0.32
-	elif Engine.time_scale != 1.0: Engine.time_scale = 1.0
+	elif Engine.time_scale != 1.0: Engine.time_scale = 1.0 if _still else minf(1.0, Engine.time_scale * 1.5)
+	# Jolt begins each tick with the pushes of the last one, times the length of this by the length of that. A body that met the floor in a tick
+	# of 0.02 was shot up at fifty times its push afterwards. So bodies rest while the clock stands, and it comes back from slow motion bit by bit.
+	if stood != _still: _rest_bodies(stood)
 	_trail(dt)
 	_glow(real)
 

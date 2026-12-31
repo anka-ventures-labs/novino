@@ -36,6 +36,7 @@ where the test script opens the window with `--play`.
 | **1, 2, 3** | Boxing, Muay Thai, Wing Chun, at once. A blow already on its way still lands |
 | **Q** | The next style |
 | **F** | Pick up what lies there, with nobody near enough to grab. Lay down what is held. Otherwise grab: twice aims a throw, F then R is a knee |
+| **F**, **LMB** or **R** with a brick | Throw it at whoever is fought, or whoever is nearest ahead, up to 14 m. It lies on the ground again afterwards |
 | **4** | Practice: hands, bat, broom, hands |
 | F8 | EN ↔ VI at once |
 | Tab, Enter, Esc | Settings, play again after the end, menu |
@@ -153,7 +154,23 @@ Three things were still wrong. All belong in Atum. The host mends the first two 
 
 `Forms.grip` puts both hands round a bat or a broom: the right one by its wrist, the left one by the whole arm, wherever along the shaft the clip has it.
 
+## Bricks
+
+A brick of 1.6 kg leaves the hand 0.30 s into `throw` at 9 m/s over the ground (`THROWN` in `fighter_host.gd`) and brings what its mass and speed say, 68 to 74 J, about as much as the heavy bat blow. It is aimed at the chest and felt from
+hips to chest. After Physics it brings 1.3 times that, which is more than the 80 J nobody stays standing after. One lies in the fight at the Brighton gate and in every fight that the player starts in the town.
+Nobody throws at the player. A brick does nothing to cars, and outside of a fight there is none to pick up. The stone of `distract_brick` is thrown by `wheels.gd` and only makes a noise.
+
 ## The body after a fall
+
+Two things about Jolt that cost a fight:
+
+- Each tick begins with the pushes of the last one, times the ratio of their lengths. The hit stop ran at 0.02 of the time, so a body that met the floor in it was shot up at fifty times its push, up to 3 m. Bodies
+  now rest while the clock stands (`_rest_bodies` in `fighter_host.gd`) and slow motion ends in steps of 1.5. Whoever changes `Engine.time_scale` while bodies fall has to do the same.
+- A body past the middle of a thin wall is pushed out on its far side. The edge of the ground is therefore 6 m thick, outwards (`THICK`).
+
+Whoever is propped against a kerb twitches and was never still enough to get up. After five seconds they try it all the same, and roll towards the middle if there is no room (`_struggle`).
+
+As they begin to rise, `body.gd` puts the character where the recording fits the body, which can be 1.3 m past the kerb, and brings them back while they rise. Until they stand, the body says where they are, not the character.
 
 `reacting/body.gd` leaves a man physical after he gets up and only lets go of him inside `go()`, which this host does not call while he
 fights or walks. His limbs then caught on the kerb: an arm or the whole man was missing in the window, while his animated bones read right.
@@ -192,7 +209,6 @@ The limits in `books` and `props` were set from the last measurement or by estim
 - No person has played it. Difficulty is set by a simple scripted player.
 - `bat_swing_r`: 0.39 s in, well after contact, the left wrist jumps 12 cm in one frame, and the hand is 2 cm off the handle.
 - The broom's sweep passes about 20 cm behind the front of the shin. It is meant to go past the leg, but the bodies overlap for a moment.
-- Rear knees bend deep in the heavy bat blow, the sweep and the elbows.
 - Other sounds are stand-ins from the public bank that nobody has judged by ear.
 - All men are the one public walker with other clothes. Hair changes only in shape and shows patches in grey. Long trousers have a step
   at the knee.

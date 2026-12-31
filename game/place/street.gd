@@ -84,7 +84,7 @@ func _challenge() -> bool:
 			"student": offence = "students.prefect_or_guard"
 			_: offence = "rivals.guard_or_boulevard"
 	var middle := at.lerp(there, 0.5)
-	var how := {"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard}
+	var how := {"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard, "lies": {"brick": [2.2, 1.6]}}
 	# The last taunt counts three of them, and here is only one.
 	if not guard: how.barks = [sandbox.shout("combat_barks", {"student": "student_react", "adult_resident": "adult_resident_react"}.get(role, "rival_taunt"), role, 3)]
 	if not fight(how): return false
@@ -130,6 +130,7 @@ func fight(how: Dictionary) -> bool:
 	host.beaten.connect(func(_who): _count())
 	host.player_down.connect(_lost)
 	hud.mode("fight")
+	hud.aside(true)
 	hud.visible = true
 	hud.set_slot(1)
 	hud.set_flow(0)
@@ -209,7 +210,7 @@ func _floor() -> void:
 	var reach: float = ground[2]
 	for i in 20:
 		var turn := TAU * i / 20.0
-		_solid(Vector3(TAU * reach / 20.0 + 0.4, 5, 0.4), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + 0.2) + Vector3.UP * 1.5, Host.EDGE)
+		_solid(Vector3(TAU * (reach + Host.THICK) / 20.0 + 0.4, 5, Host.THICK), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + Host.THICK * 0.5) + Vector3.UP * 1.5, Host.EDGE)
 		_cut.get_child(-1).rotation.y = turn
 
 
@@ -310,15 +311,18 @@ func _new_keys() -> Array:
 	return keys.map(func(id): return {"key": _pair("help." + id, "[%s] " % cap({"styles": "style", "prop": "grab"}.get(id, id)))})
 
 
-# Under what lies in reach: how the fight stands, where there is more than one to beat.
+# What lies in reach, and one lesson. How the fight stands is said at the top.
 func _show_reach() -> void:
 	var there = host.within_reach()
 	var rows := [{"key": _pair("prop." + there.get_meta("prop"), "[%s] " % cap("grab"))}] if there else []
-	if not retry.has("drill"):
-		if rules.waves.size() > 1: rows.append({"key": "hud.goal.waves", "vars": {"done": wave, "of": rules.waves.size()}})
-		if rules.waves.max() > 1: rows.append({"key": "hud.goal.standing", "vars": {"left": host.standing().size()}})
+	if host.player.prop and host.player.prop.kind == "brick":
+		hud.show_prompts([{"key": _pair("help.prop", "[%s] " % cap("grab"))}])
+		return
 	# One key at a time, or they would hide the fight.
 	hud.show_prompts(rows + _tips.slice(int(_shown / 3.0), int(_shown / 3.0) + 1))
+
+
+func _standing() -> String: return "" if retry.has("drill") else super()
 
 
 func _won() -> void:
@@ -334,6 +338,7 @@ func _lost() -> void:
 	host.finish()
 	hud.hush()
 	card.show_bout(false, retry.get("title", "arena.title"), "fail.fight.title", "fail.fight.text", 3600.0)
+	hud.aside(false)
 	hud.show_prompts([{"key": "fail.retry"}, {"key": {"en": "[Esc] " + _words.en["hud.prompt.leave"].trim_prefix("[E] "), "vi": "[Esc] " + _words.vi["hud.prompt.leave"].trim_prefix("[E] ")}}])
 
 

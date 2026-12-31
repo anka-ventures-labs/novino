@@ -503,3 +503,45 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Cause of the hair: the lane had put strips of our own on the skulls, because the studio's hair hangs on long shaders. On the studio's own sheet Phong has thick wavy hair with a fringe.
 - Cause of the uniform: nobody had checked it. The shop of the school (uniform.vinschool.edu.vn, picture of the secondary school 2025) shows a navy polo with white lines on the collar, and beige khaki. Its order list also has a short-sleeved white shirt with a tie, which fits Linh's line about the tie in the last photograph.
 - The app on the MacBook was not updated with this merge. It gets the studio cast when Phong looks right.
+
+### Blows that land on every body (2026-12-31, novino-clear-fights-opus-r1, Claude Opus)
+- `test_arena -- --only books` failed in five rows since people have bodies of their own. Three causes, all measured on the bodies as drawn:
+  the hips of all fighters were played 8.7 cm too low (metres multiplied by `motion_scale`, for builds twice); every blow went to a height fixed for 1.8 m, while the shoulders of `chu_tam` are 8.8 cm lower; and the test measured
+  the bare clip, without `footwork.gd`, and paused the player, by which the bat lost a third of its direction.
+- Mended in that order: `_shares()` in `fighter_host.gd`, aiming in `footwork.gd`, `still()` in the test. Then `stick_knock` and `bat_heavy` go 4 cm further out on the shoulder, and `wc_pak_chop` stands 4 cm further off and is taken 6 cm further back.
+- On `chu_tam`, deep and neck in cm, before and after: `bat_heavy` −20.0 / 7.3 and 8.0 / 12.3; `stick_knock` 7.5 / 3.2 and 8.3 / 11.5; `wc_pak_chop` 5.1 / 4.1 and 3.7 / 15.2; `wc_tan_chop` 6.6 / 1.7 and 6.2 / 8.6; `wc_elbow_in` −0.8 / 4.9 and 2.2 / 8.2.
+- No limit was moved. One thing is counted otherwise: hair is not neck, head or body any more. Before, the loose hair of `student` and `adult_resident` was touched at 4 to 6 cm; their skin is 9 cm and more away.
+- New parts `bodies1` to `bodies4`: all sixteen blows on fifteen bodies and what five rivals do to the player. `test_actor -- --fight` lets both aim at each other.
+- `feet.gd` takes `raised`: hips moved up by us are no lifted foot, or the shoes slid by 29 mm in two of Atum's hooks.
+- Passed on the MacBook: every part of `test_arena` including the four rooms with a bat or a stick, `test_actor -- --fight`; here `verify_poses.py` (3438 of 3438, 17 of 17 faults). Looked at: strips of `wc_pak_chop`, `bat_heavy`, `stick_knock`, `wc_elbow_in`.
+
+### A clear screen in fights (2026-12-31, novino-clear-fights-opus-r1, Claude Opus)
+- Before, a pile of up to three rows and a subtitle stood in the lower middle, over the legs of the fighters, and the counter ring over their bodies. Now waves and rivals stand at the top under the breath, one lesson at the bottom right, the subtitle alone in the
+  middle, and the ring at the head of whoever strikes. The table is in UI_DRAFT.md.
+- No speed on foot, no words for riding in a fight or before a question.
+- New `tests/test_screen.gd`: walking, riding, fight with lesson and three rows of subtitle, race, date, job, in both languages at 1280x720, 1920x1080 and 2560x1080, as the game scales itself and unscaled. 1308 pictures looked through.
+  It found besides: questions of dates and jobs over the stars, the mission and the subtitle. Mended.
+- `look_street.gd` takes `--lang`, `--size` and `--first`, and lays the screen out as the game does.
+- Passed on the MacBook: `test_screen`, `test_ui`, `test_sandbox_host` both ways, `test_activities`, `test_arena -- --only menu,props,lost`. Looked at: the fight on `sapphire_court` in both languages, 1280x720 and 2560x1080, and the race.
+
+### Bricks to throw (2026-12-31, novino-clear-fights-opus-r1, Claude Opus)
+- The promise that thrown bricks hit harder after Physics could not be kept by a number: the HUD had a place and a text for a brick, but no fight had one. Now there is one to pick up and throw, see PLAYABLE_ARENA.md. No new words: `prop.brick` and `help.prop` were there.
+- It lies at the Brighton gate (M3) and in fights that the player starts in the town. Cars are left out: a stone at a car would be a new offence and could disturb M3.
+- `landed()` adds what Physics taught to a thrown brick as to what is held. New part `brick` in `test_arena`: energy is half its mass by the square of its speed, times 1.3 after Physics. With the old line put back it fails (73.5 J where 95.6 are due).
+- Passed on the MacBook: `test_arena -- --only brick`, `test_actor -- --fight` with the new clip, `test_screen -- --only fight`, `test_sandbox_host`, `test_story_runtime`, `test_ui`, `test_wheels -- --only handover`. Looked at: eight pictures of a throw.
+
+### Bodies that flew away after a hit stop (2026-12-31, novino-clear-fights-opus-r1, Claude Opus)
+- Found in the last full run of `test_arena`: now and then a rival ended up to 7 m behind the edge, and the fight could not be won. Both causes were there since the first arenas, see "The body after a fall" in PLAYABLE_ARENA.md.
+- Measured before and after: hips of twenty people who fall through hit stops 1.95 m high, now 0.95 to 0.98 m. Flung hard at a wall of 0.4 m, 2 of 48 came to lie at or behind it, now none.
+- New parts `stops` and `edge` in `test_arena` fail without either mend. The fights now ask the body where a fallen person is, at the limits they had, and that nobody's hips fly higher than 2 m. The old row looked at the character, which hid the flights and
+  complained about the place where a rise begins.
+- `each bat falls out of the hand` also counts a bat that the test's player has picked up.
+- One of 48 lay propped against the kerb for more than 16 s. Such people now get up by themselves.
+- Left as it is: falling right at the kerb, 6 of 20 lose their balance at the end of the rise, which takes 5 s, and do it again. That is `balance_lost` in Atum's `reacting/body.gd`.
+
+### Fights merged (2026-12-31 22:32 ICT, coordinator, Claude Opus)
+- Merged `f8445b1` into `feat/people-and-place-second-pass`: blows that land on every body, a screen in fights and races where nothing overlaps, bricks to pick up and throw, and an end to bodies that flew out of the arena and made a fight impossible to win. Two texts conflicted and hold both sides now.
+- Passed on the merged code: `test_arena -- --only books` and `stops,edge` and `vincom6,brick`, `test_screen`, `test_actor -- --fight`, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`, the robot through M0 to M16 (no failure, every line said) and the static checks. `vincom6`, whose time limit the lane had left open, passed.
+- `test_guards` failed twice and passed twice, only in its limit of time: the quiet stretch took 1.34, 0.47 and 0.68 ms in three runs of the same code, at a load of 13 to 36. That is the shared machine and not this change. It has to pass once more on a quiet machine.
+- Not run again after the merge: the other parts of `test_arena`, `test_wheels`, `test_activities`. The one review of the whole batch runs everything.
+- For that review: `fighter_host.gd` uses `support_mask` of the integrated Atum tree (`89b9273e`), which the pin in `atum.lock.json` (`b4833ce8`) does not have. Whoever builds from the pin alone would fail there.

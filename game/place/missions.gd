@@ -366,7 +366,7 @@ func _scrap_ringers() -> void:
 	if not await press(run, "bag", spot, 2.4, "hud.prompt.take_bag"): return
 	things.bag.hide()
 	if not await talk(run, says("m3/ringers/before"), "brighton_gate"): return
-	if not await fight(run, {"ground": sandbox.ground("brighton_gate"), "who": "varsity_jock", "waves": [4], "wind": 200.0}): return
+	if not await fight(run, {"ground": sandbox.ground("brighton_gate"), "who": "varsity_jock", "waves": [4], "wind": 200.0, "lies": {"brick": [1.8, 1.4]}}): return
 	if not await talk(run, says("m3/ringers/after"), "brighton_gate"): return
 	story.set_fact("fight.m3_brighton.won")
 

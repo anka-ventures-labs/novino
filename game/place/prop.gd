@@ -1,5 +1,5 @@
 extends Node3D
-## A bat or a bamboo broom, made here from a few numbers: no model, no edge and no point. +Y runs from the hand to the far end, and nought is where the
+## A bat, a bamboo broom or a brick, made here from a few numbers: no model, no edge and no point. +Y runs from the hand to the far end, and nought is where the
 ## right hand holds it. In a fist it is moved by place/fighter_host.gd, and on the ground it lies as a body of its own.
 ##
 ##   var bat := Prop.make("bat")
@@ -8,7 +8,9 @@ extends Node3D
 ## `grip` is from the butt to the right hand, `tip` from there to the far end, `hits` where it strikes. Metres.
 const KINDS := {
 	"bat": {"grip": 0.17, "tip": 0.66, "hits": 0.52, "thick": 0.034, "kilos": 0.9},
-	"stick": {"grip": 0.32, "tip": 1.26, "hits": 1.14, "thick": 0.05, "kilos": 0.7}}
+	"stick": {"grip": 0.32, "tip": 1.26, "hits": 1.14, "thick": 0.05, "kilos": 0.7},
+	# Vietnam's plain brick of 210 by 100 by 60 mm, with holes. It is thrown and not swung.
+	"brick": {"grip": 0.105, "tip": 0.105, "hits": 0.0, "thick": 0.034, "kilos": 1.6}}
 ## Radius by the metre from the butt: a youth bat of 83 cm. By eye, from what a bat looks like.
 const BAT := [[0.0, 0.0], [0.004, 0.022], [0.016, 0.025], [0.026, 0.017], [0.04, 0.0125], [0.28, 0.0135], [0.42, 0.019], [0.54, 0.029], [0.62, 0.0335], [0.79, 0.034],
 	[0.815, 0.030], [0.828, 0.016], [0.83, 0.0]]
@@ -26,7 +28,7 @@ static func make(what: String) -> Node3D:
 	var out: Node3D = load("res://place/prop.gd").new()
 	out.kind = what
 	out.name = what.capitalize()
-	if not _made.has(what): _made[what] = _bat() if what == "bat" else _broom()
+	if not _made.has(what): _made[what] = {"bat": _bat, "stick": _broom, "brick": _brick}[what].call()
 	var seen := MeshInstance3D.new()
 	seen.mesh = _made[what]
 	seen.position.y = -KINDS[what].grip
@@ -87,6 +89,18 @@ static func _broom() -> ArrayMesh:
 	_turned(mesh, pole, _paint("c2a35a", 0.55))
 	_turned(mesh, [[1.16, 0.0], [1.165, 0.021], [1.24, 0.03], [1.42, 0.052], [1.56, 0.062], [1.58, 0.0]], _paint("8a6a3c", 1.0), 9)
 	for at in [1.19, 1.245]: _turned(mesh, [[at, 0.026], [at + 0.004, 0.034], [at + 0.012, 0.034], [at + 0.016, 0.026]], _paint("b8322f", 0.8))
+	return mesh
+
+
+# In the hand it lies along the knuckles and out of the palm. Its middle is where a bat has its butt and half of its grip.
+static func _brick() -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var block := BoxMesh.new()
+	block.size = Vector3(0.1, 0.21, 0.06)
+	var tool := SurfaceTool.new()
+	tool.append_from(block, 0, Transform3D(Basis(), Vector3(0, KINDS.brick.grip, 0)))
+	tool.set_material(_paint("a5492f", 0.95))
+	tool.commit(mesh)
 	return mesh
 
 

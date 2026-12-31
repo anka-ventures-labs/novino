@@ -3,7 +3,7 @@ extends Node3D
 signal answered(index: int)
 
 const Lesson := preload("lesson.gd")
-const Marks := preload("res://addons/anka_world/interface/marks.gd")
+const Marks := preload("res://place/marks.gd")
 const Kit := preload("res://ui/kit.gd")
 const NOODLES := 30000
 
@@ -348,4 +348,5 @@ func _travel(dt: float) -> void:
 		if route.left < -120.0:
 			answered.emit(-1)
 			return
+	marks.taken = sandbox.taken() + ([ticket.get_global_rect()] if ticket.visible else [])
 	marks.show_marks(sandbox.main.camera, [{"at": route.to + Vector3.UP * 1.8, "key": "•", "label": label, "near": 1.0}])

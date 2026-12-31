@@ -47,7 +47,8 @@ func check(ok: bool, what: String) -> void:
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--look"):
-		await look(args[args.find("--look") + 1])
+		# With tools/mac.sh draw the folder is only known there.
+		await look(OS.get_environment("OUT") if OS.has_environment("OUT") else args[args.find("--look") + 1])
 		return
 	arena = Arena.new()
 	root.add_child(arena)
@@ -63,7 +64,7 @@ func run() -> void:
 		arena.play(Arena.wanted(args))
 		return
 	root.size = Vector2i(1280, 720)
-	var parts := {"flags": flags, "outfits": outfits, "books": books, "faults": faults, "court": court, "styles": styles, "props": props, "menu": menu,
+	var parts := {"flags": flags, "outfits": outfits, "books": books, "bodies1": bodies.bind(BODIES[0]), "bodies2": bodies.bind(BODIES[1]), "bodies3": bodies.bind(BODIES[2]), "bodies4": bodies.bind(THEIRS.keys(), true), "faults": faults, "court": court, "styles": styles, "props": props, "brick": brick, "edge": edge, "stops": stops, "menu": menu,
 		"chutam": played.bind("chutam", "wing_chun"), "vincom6": played.bind("vincom6", "boxing"), "lagoon16": played.bind("lagoon16", "muay_thai"), "lost": lost,
 		"chutam_bat": played.bind("chutam", "boxing", "bat"), "vincom6_bat": played.bind("vincom6", "wing_chun", "bat"),
 		"sapphire4_stick": played.bind("sapphire4", "wing_chun", "stick"), "lagoon16_stick": played.bind("lagoon16", "muay_thai", "stick")}
@@ -270,16 +271,51 @@ func books() -> void:
 	# Every blow touches, none goes deep, and none comes near a neck or a head.
 	for form in host.forms.from:
 		if host.forms.from[form] not in BOOKS: continue
-		var got := meets(form, host.fight.book.hits[form].spacing)
-		check(got.neck > 0.05, "%s stays off neck and head: %.1f cm" % [form, got.neck * 100.0])
-		# A sweep goes past the shin of the front leg.
-		check(got.deep > -0.06 and got.deep < (0.26 if form == "stick_sweep" else 0.14), "%s touches: %.1f cm deep" % [form, got.deep * 100.0])
+		lands(form, "", false)
 	# Both hands stay on what they hold.
 	for clip in host.moves:
 		if Host.Forms.tip(host.moves[clip], 0.0) == Vector3.ZERO: continue
 		host.equip("bat" if clip.begins_with("bat") else "stick")
 		var worst := held(who, clip)
 		check(worst[0] < 0.03 and worst[1] > 0.9, "%s: the left fist is %.1f cm off, along %.2f" % [clip, worst[0] * 100.0, worst[1]])
+	# To aim lower or higher takes no hand off the wood.
+	for form in ["bat_swing_r", "bat_swing_l", "bat_heavy", "stick_knock", "stick_thrust"]:
+		host.equip("bat" if form.begins_with("bat") else "stick")
+		var off := []
+		for whom in [null, host.rivals[0]]:
+			host.fight.target = whom
+			off.append(off_shaft(who, form, host.fight.book.contact[form], false)[0])
+			if whom: check(absf(who.footwork.leaned) > 0.03, "%s is aimed at a smaller body" % form)
+		print("%s shown: left fist %.1f cm off, aimed %.1f" % [form, off[0] * 100.0, off[1] * 100.0])
+		check(off[1] < off[0] + 0.01, "%s aimed: the left fist goes from %.1f to %.1f cm off" % [form, off[0] * 100.0, off[1] * 100.0])
+	leave_lab()
+
+
+func lands(form: String, whom: String, theirs: bool) -> void:
+	var got := meets(form, arena.host.fight.book.hits[form].spacing, theirs)
+	var says := form + (" of " if theirs else " on " if whom else "") + whom
+	check(got.neck > 0.05, "%s stays off neck and head: %.1f cm" % [says, got.neck * 100.0])
+	# A sweep goes past the shin of the front leg.
+	check(got.deep > -0.06 and got.deep < (0.26 if form == "stick_sweep" else 0.14), "%s touches: %.1f cm deep" % [says, got.deep * 100.0])
+
+
+# The same on every body that can stand in a fight, from the smallest to the tallest and the roundest, and what the rivals do to the player. In four parts, for
+# each takes most of a minute.
+const BODIES := [["nam", "duc", "tu", "long", "khanh"], ["chu_tam", "chu_hung", "bql_guard", "varsity_jock"], ["haiau_rider", "vinuni_bro", "villa_prefect", "student", "adult_resident"]]
+const THEIRS := {"haiau_rider": ["bat_swing_r", "bat_swing_l", "bat_heavy"], "varsity_jock": ["bat_swing_r", "bat_swing_l", "bat_heavy"], "vinuni_bro": ["bat_swing_r", "bat_swing_l", "bat_heavy"],
+	"bql_guard": ["stick_thrust", "stick_knock", "stick_sweep"], "chu_tam": ["wc_chain_l", "wc_chain_r", "wc_elbow_in", "wc_elbow_across", "wc_stop_kick", "wc_inch"]}
+
+
+func bodies(whom: Array, theirs := false) -> void:
+	await lab()
+	var host := arena.host
+	for id: String in whom:
+		for old in host.rivals: old.visible = false
+		host.rivals.clear()
+		host.enter(id, Vector3.ZERO, 0.0, 1)
+		host.rivals[0].set_process(false)
+		for i in 12: await process_frame
+		for form in (THEIRS[id] if theirs else host.forms.from.keys().filter(func(f): return host.forms.from[f] in BOOKS)): lands(form, id, theirs)
 	leave_lab()
 
 
@@ -495,6 +531,89 @@ func court() -> void:
 	check(arena.state == "" and arena.host == null and arena.menu.visible and arena.menu.showing() == "practice", "Esc goes to the menu")
 
 
+# The clock nearly stops where a blow lands. Whoever falls meanwhile falls on afterwards, and is not shot into the air.
+func stops() -> void:
+	var highest := 0.0
+	var n := 0
+	for first in [10, 14, 18, 22, 26]:
+		arena.play("lagoon16")
+		var host: Host = arena.host
+		host.ai = false
+		host.player.global_position = Vector3(0, 0, 6)
+		for i in 8: await physics_frame
+		for i in 4: host.rivals[i].drop(Vector3.RIGHT.rotated(Vector3.UP, i * 1.6) * 60.0)
+		for t in 80:
+			if t >= first and (t - first) % 20 == 0: host._stop = 0.07
+			if t == first + 50: host._slow = 0.2
+			await physics_frame
+			for i in 4: highest = maxf(highest, host.rivals[i].body.ragdoll.bones.Hips.global_position.y)
+		for i in 60:
+			await process_frame
+			if host._stop <= 0.0 and host._slow <= 0.0 and Engine.time_scale == 1.0: break
+		check(not host._still and Engine.time_scale == 1.0 and host.tally.falls == 4, "the clock runs again and four fell")
+		n += 4
+	print("  %d fell through hit stops: hips %.2f m high at most" % [n, highest])
+	check(highest < 1.15, "nobody is shot into the air by a hit stop, %.2f m" % highest)
+	arena.clear()
+
+
+# Whoever is flung at the edge comes to lie on this side of it, and stands up there. For a tick a fast body may be in it.
+func edge() -> void:
+	var sides := [Vector3.FORWARD, Vector3.BACK, Vector3.RIGHT, Vector3.LEFT]
+	var kerb := Vector3(Arena.KERB.x, 0, Arena.KERB.y)
+	var deepest := -INF
+	var lies := -INF
+	var out := 0
+	var n := 0
+	var begins := -INF
+	var stands := -INF
+	var longest := 0
+	var stood := 0
+	for near in [0.5, 1.5]:
+		for push in [300.0, 1600.0]:
+			arena.play("lagoon16")
+			var host: Host = arena.host
+			host.ai = false
+			host.player.global_position = Vector3.ZERO
+			for i in 4: host.rivals[i].global_position = sides[i] * (kerb - Vector3.ONE * near)
+			for i in 8: await physics_frame
+			for i in 4: host.rivals[i].drop(sides[i] * push + Vector3.UP * push * 0.2)
+			var far := [0.0, 0.0, 0.0, 0.0]
+			for t in 70:
+				await physics_frame
+				for i in 4:
+					far[i] = host.rivals[i].body.ragdoll.bones.Hips.global_position.dot(sides[i]) - kerb.dot(sides[i].abs())
+					deepest = maxf(deepest, far[i])
+			check(host.tally.falls == 4, "all four fall")
+			# Right at the kerb every third loses the balance at the end of a rise and does it again, which is up to Atum's reacting/. Lying there for good is not.
+			var rose := [-1, -1, -1, -1]
+			for t in 600:
+				await physics_frame
+				for i in 4:
+					var g: Host.Fighter = host.rivals[i]
+					if g.body.state != g.body.RISES: continue
+					if rose[i] < 0: rose[i] = t
+					begins = maxf(begins, g.global_position.dot(sides[i]) - kerb.dot(sides[i].abs()))
+				if host.rivals.all(func(g): return g.state == Host.Fighter.FIGHTS): break
+			for i in 4:
+				var g: Host.Fighter = host.rivals[i]
+				check(rose[i] >= 0 and rose[i] < 350, "whoever was flung at the edge gets up: side %d, %.1f m, push %.0f, after %d ticks, hips %s" % [i, near, push, rose[i], g.body.ragdoll.bones.Hips.global_position])
+				longest = maxi(longest, rose[i])
+				if g.state != Host.Fighter.FIGHTS: continue
+				stood += 1
+				stands = maxf(stands, g.global_position.dot(sides[i]) - kerb.dot(sides[i].abs()))
+			n += 4
+			lies = maxf(lies, far.max())
+			# The wall begins 0.4 m behind the kerb.
+			out += far.filter(func(x): return x > 0.45).size()
+	print("  flung at the edge %d times: hips lie %.2f m past the kerb at most, %d in or behind the wall. For a tick %.2f m" % [n, lies, out, deepest])
+	print("  they begin to rise after %.1f s at the latest, %.2f m past the kerb at most. %d stand within 11 s, %.2f m past it at most" % [1.2 + longest / 60.0, begins, stood, stands])
+	check(stood >= n / 2, "most stand soon, %d of %d" % [stood, n])
+	check(stands < 0.4, "they stand on this side of the edge: %.2f m" % stands)
+	check(out == 0, "nobody is flung into the edge or through it: %d of %d, %.2f m" % [out, n, lies])
+	arena.clear()
+
+
 # Somebody who can play a little: answers rings, walks up and strikes on the beat.
 func play_out(id: String, longest := 240.0) -> Dictionary:
 	var host: Host = arena.host
@@ -504,6 +623,7 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 	var worst := 0
 	var all := []
 	var theirs := {}
+	var highest := [0.0, null]
 	while arena.state == "fight" and host.now() - began < longest:
 		var edge := ""
 		var move := Vector2.ZERO
@@ -530,9 +650,14 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 		all.append(took)
 		worst = maxi(worst, took)
 		for who in [host.player] + host.rivals:
-			if not who.global_position.is_finite() or absf(who.global_position.y) > 0.5 or absf(who.global_position.x) > 12.6 or absf(who.global_position.z) > 9.6:
-				check(false, "%s left the ground at %s" % [who.name, who.global_position])
+			# Where whoever fell is, their body says. As they begin to rise they are put where the recording fits it, which may be past the edge, and come back from there.
+			var fell: bool = who.state == Host.Fighter.DOWN and who.body
+			var at: Vector3 = who.body.ragdoll.bones.Hips.global_position if fell else who.global_position
+			if fell and at.y > highest[0]: highest = [at.y, host.history.filter(func(row): return row.on == who).back()]
+			if not at.is_finite() or at.y < -0.5 or at.y > (2.0 if fell else 0.5) or absf(at.x) > 12.6 or absf(at.z) > 9.6:
+				check(false, "%s left the ground at %s, %s" % [who.name, at, "fallen" if fell else "standing"])
 				return theirs
+	if highest[1]: print("  hips fly %.2f m high at most, by %s, %.0f J" % [highest[0], highest[1].form, highest[1].energy])
 	check(arena.state == "won", "%s was won: '%s', %d stand, wind %.0f" % [id, arena.state, host.standing().size(), host.player.wind])
 	var used := {}
 	for row in host.history: used[row.form] = used.get(row.form, 0) + 1
@@ -588,7 +713,9 @@ func played(id: String, style: String, hold := "") -> void:
 	var mine := forms().filter(func(form): return form.begins_with(hold + "_" if hold else "wc_"))
 	check(not mine.is_empty() if hold or style == "wing_chun" else mine.is_empty(), "%s: the blows of %s, %s" % [id, hold if hold else style, forms()])
 	if how.has("prop"):
-		check(host.rivals.all(func(g): return g.prop == null) and host.loose.size() >= lay + all, "%s: each %s falls out of the hand, %d lie there" % [id, how.prop, host.loose.size()])
+		# F picks one up when nobody is near enough to grab.
+		var there: int = host.loose.size() + (1 if host.player.prop and host.player.prop.kind == how.prop and hold != how.prop else 0)
+		check(host.rivals.all(func(g): return g.prop == null) and there >= lay + all, "%s: each %s falls out of the hand, %d are there" % [id, how.prop, there])
 		check(theirs.keys().any(func(clip): return clip.begins_with(how.prop + "_")), "%s: they swing them, %s" % [id, theirs.keys()])
 	arena.style = "boxing"
 	arena.held = ""
@@ -751,16 +878,78 @@ func props() -> void:
 	arena.press("skip")
 
 
+# A brick is picked up, thrown, felt and picked up again. After Physics it hits harder, and only by that much.
+func brick() -> void:
+	arena.play("chutam")
+	var host := arena.host
+	host.ai = false
+	var foe := host.rivals[0]
+	arena._lay("brick", Vector3(0, 0.2, 2.0))
+	var energies := []
+	for lesson in [1.0, 1.3]:
+		host.impact = lesson
+		for far in [2.0, 5.0]:
+			foe.wind = 1000.0
+			foe.rounds = 3
+			var body: RigidBody3D = host.loose.filter(func(b): return b.get_meta("prop") == "brick")[0]
+			put(foe, Vector3(0, 0, -9.0))
+			host.player.global_position = body.global_position * Vector3(1, 0, 1) + Vector3(0, 0, 0.6)
+			await tick(0.3)
+			check(host.within_reach() == body, "the brick is in reach: %s" % body.global_position)
+			await tick(1.0, "grab")
+			check(host.player.prop and host.player.prop.kind == "brick" and arena.hud._slot == 4, "F picks up the brick")
+			host.player.global_position = Vector3(0, 0, 3.0)
+			put(foe, Vector3(0.4, 0, -far))
+			host.player.look_at_point(foe.global_position)
+			await tick(0.4)
+			var n := host.history.size()
+			var wind := foe.wind
+			await tick(0.2, "strike")
+			# How fast it is just before it lands says what it should bring.
+			var speed := 0.0
+			for i in 80:
+				if host.flying: speed = host.flying[0].body.linear_velocity.length()
+				await tick(1.0 / 60)
+			check(forms(n) == ["brick"] and host.player.prop == null and arena.hud._slot == 1, "it is thrown and lands once from %.0f m: %s" % [far, forms(n)])
+			if host.history.size() == n: continue
+			var row: Dictionary = host.history[n]
+			energies.append([row.energy, 0.5 * 1.6 * speed * speed * lesson])
+			check(is_equal_approx(wind - foe.wind, row.energy), "and is felt")
+			check(host.tally.deaths == 0 and not foe.beaten, "nobody dies of it")
+			await tick(3.0)
+			var lies: Array = host.loose.filter(func(b): return b.get_meta("prop") == "brick")
+			check(lies.size() == 1 and lies[0].global_position.y < 0.3 and host.flying.is_empty(), "it lies on the ground again: %s" % [lies.map(func(b): return b.global_position)])
+	print("a brick brings, and should bring, %s J" % [energies])
+	check(energies.size() == 4 and energies.all(func(e): return absf(e[0] / e[1] - 1.0) < 0.05), "half its mass by the square of its speed, and three tenths more after Physics: %s" % [energies])
+	check(energies.all(func(e): return e[0] > 55.0 and e[0] < 130.0), "about what a heavy bat brings")
+	# Nobody before the player: it hits the ground and nobody.
+	host.equip("brick")
+	host.player.global_position = Vector3(0, 0, 3.0)
+	put(foe, Vector3(0, 0, 5.0))
+	host.player.face(Vector3.FORWARD)
+	var before := host.history.size()
+	await tick(3.0, "grab")
+	check(host.history.size() == before and host.player.prop == null and host.flying.is_empty(), "past everybody")
+	arena.press("skip")
+
+
 # --- blows on the real bodies
 
-# Holds somebody still in a clip, as the player would show it, and lets the thing in the hand follow.
-func still(who: Host.Fighter, clip: String, t: float) -> void:
+# Holds somebody still in a clip, as the game would show it: with place/footwork.gd, which has the feet on the ground, bends no wrist too far and aims, and with
+# the thing in the hand. A player that is paused forgets which clip it shows, so its time stands still instead. `written` is the clip as it is in the book.
+func still(who: Host.Fighter, clip: String, t: float, written := false) -> void:
 	who.figure.rotation.y = 0.0
 	who.player.play("fight/" + clip, 0.0)
-	who.player.seek(t, true)
-	who.player.pause()
+	who.player.speed_scale = 0.0
+	who.footwork.feet.reset()
+	who.footwork.leaned = 0.0
+	for i in 1 if written else 3:
+		who.figure.skeleton.reset_bone_poses()
+		who.player.seek(t, true)
+		if not written: who.footwork.apply(0.1)
 	who.figure.skeleton.force_update_all_bone_transforms()
-	who._aim = Host.Forms.tip(arena.host.moves[clip], t) if Host.Forms.tip(arena.host.moves[clip], t) != Vector3.ZERO else who._aim
+	var tip := Host.Forms.tip(arena.host.moves[clip], t)
+	if tip != Vector3.ZERO: who._aim = tip
 	who._carry()
 
 
@@ -778,8 +967,9 @@ func hand(who: Host.Fighter, side: String) -> Dictionary:
 
 
 # How far the left fist is off what the right one holds, in metres, and by how much its knuckles are across it instead of along it.
-func off_shaft(who: Host.Fighter, clip: String, t: float) -> Array:
-	still(who, clip, t)
+# Of the clip as written: what is shown is a little off, for there place/wrists.gd lays the shaft aslant in the hand rather than bend a wrist too far.
+func off_shaft(who: Host.Fighter, clip: String, t: float, written := true) -> Array:
+	still(who, clip, t, written)
 	var rig := who.figure.skeleton
 	var how: Dictionary = Host.Forms.fist(rig, "Left")
 	var at: Vector3 = who.prop.global_transform.affine_inverse() * rig.global_transform * rig.get_bone_global_pose(rig.find_bone("LeftHand")) * how.middle
@@ -799,13 +989,37 @@ func held(who: Host.Fighter, clip: String) -> Array:
 	return worst
 
 
-# Vertices of the body in the room of the fighter, by the bone that has most of them. Skinned here, for without a screen nothing else does it.
+# What a mesh is made of, read once: the points of one surface with the bones that move them, and by which bone each is moved most.
+static var _points := {}
+
+
+static func points(mesh: Mesh, surface: int) -> Dictionary:
+	var key := [mesh, surface]
+	if _points.has(key): return _points[key]
+	var raw := mesh.surface_get_arrays(surface)
+	var at: PackedVector3Array = raw[Mesh.ARRAY_VERTEX]
+	var bind: PackedInt32Array = raw[Mesh.ARRAY_BONES]
+	var weight: PackedFloat32Array = raw[Mesh.ARRAY_WEIGHTS]
+	@warning_ignore("integer_division")
+	var each := bind.size() / at.size()
+	var by := {}
+	for v in at.size():
+		var best := v * each
+		for k in range(v * each, v * each + each): if weight[k] > weight[best]: best = k
+		by.get_or_add(bind[best], []).append(v)
+	_points[key] = {"at": at, "bind": bind, "weight": weight, "each": each, "by": by}
+	return _points[key]
+
+
+# Vertices of the body in the room of the fighter, by the bone that has most of them. Skinned here, for without a screen nothing else does it. Hair is left out:
+# what hangs loose over a shoulder or a chest is neither head nor body, though it is bound to the head, and short hair lies on the skull.
 func skinned(who: Host.Fighter, bones: Callable) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var rig := who.figure.skeleton
 	var to := who.global_transform.affine_inverse() * rig.global_transform
+	var hair := who.figure.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.has_meta("hair")).map(func(m): return m.mesh)
 	for mesh: MeshInstance3D in who.figure.find_children("*", "MeshInstance3D", true, false):
-		if not mesh.skin: continue
+		if not mesh.skin or mesh.mesh in hair: continue
 		var poses: Array[Transform3D] = []
 		var wanted := PackedByteArray()
 		for i in mesh.skin.get_bind_count():
@@ -814,19 +1028,14 @@ func skinned(who: Host.Fighter, bones: Callable) -> PackedVector3Array:
 			poses.append(to * rig.get_bone_global_pose(bone) * mesh.skin.get_bind_pose(i))
 			wanted.append(int(bones.call(rig.get_bone_name(bone))))
 		for s in mesh.mesh.get_surface_count():
-			var raw := mesh.mesh.surface_get_arrays(s)
-			var at: PackedVector3Array = raw[Mesh.ARRAY_VERTEX]
-			var bind: PackedInt32Array = raw[Mesh.ARRAY_BONES]
-			var weight: PackedFloat32Array = raw[Mesh.ARRAY_WEIGHTS]
-			@warning_ignore("integer_division")
-			var each := bind.size() / at.size()
-			for v in at.size():
-				var best := v * each
-				for k in range(v * each, v * each + each): if weight[k] > weight[best]: best = k
-				if not wanted[bind[best]]: continue
-				var sum := Vector3.ZERO
-				for k in range(v * each, v * each + each): if weight[k] > 0.0: sum += poses[bind[k]] * at[v] * weight[k]
-				out.append(sum)
+			var of := points(mesh.mesh, s)
+			var each: int = of.each
+			for bone: int in of.by:
+				if not wanted[bone]: continue
+				for v: int in of.by[bone]:
+					var sum := Vector3.ZERO
+					for k in range(v * each, v * each + each): if of.weight[k] > 0.0: sum += poses[of.bind[k]] * of.at[v] * of.weight[k]
+					out.append(sum)
 	return out
 
 
@@ -842,16 +1051,41 @@ func strikes(who: Host.Fighter, form: String) -> PackedVector3Array:
 	return skinned(who, func(bone): return bone.begins_with(side) and (("Foot" in bone or "Toes" in bone) if limb.ends_with("Foot") else ("LowerArm" in bone) if limb.ends_with("Forearm") else not ("Arm" in bone or "Shoulder" in bone or "Leg" in bone or "Foot" in bone or "Toes" in bone)))
 
 
-# How deep a blow is in the other at the instant it lands, and where: {deep, at, high}. `apart` in metres between the two.
-func meets(form: String, apart: float) -> Dictionary:
+# The least distance between two clouds of points. Thousands against thousands would take a third of a second: one room of two centimetres after the other says where
+# it can be, and only what lies there is looked at one by one.
+static func least(some: PackedVector3Array, others: PackedVector3Array) -> float:
+	const CELL := 0.02
+	const WIDE := CELL * 1.7321
+	var rooms := [{}, {}]
+	for i in 2: for v in (others if i else some): rooms[i].get_or_add(Vector3i((v / CELL).floor()), PackedVector3Array()).append(v)
+	var pairs := []
+	var best := INF
+	for a: Vector3i in rooms[0]:
+		for b: Vector3i in rooms[1]:
+			var far := Vector3(a - b).length() * CELL
+			if far > best + WIDE: continue
+			best = minf(best, far + WIDE)
+			pairs.append([far, a, b])
+	var out := INF
+	pairs.sort_custom(func(x, y): return x[0] < y[0])
+	for pair in pairs:
+		if pair[0] - WIDE > out: break
+		for v in rooms[0][pair[1]]: for w in rooms[1][pair[2]]: out = minf(out, v.distance_to(w))
+	return out
+
+
+# How deep a blow is in the other at the instant it lands, and where: {deep, at, reach, neck}. `apart` in metres between the two. The first rival takes the
+# player's, or with `theirs` the player that rival's.
+func meets(form: String, apart: float, theirs := false) -> Dictionary:
 	var host := arena.host
 	var hit: Dictionary = host.fight.book.hits[form]
-	var one := host.player
-	var two := host.rivals[0]
+	var one := host.rivals[0] if theirs else host.player
+	var two := host.player if theirs else host.rivals[0]
+	host.fight.target = host.rivals[0]
 	if host.forms.from[form] == "props_nonlethal":
 		var kind: String = "bat" if form.begins_with("bat") else "stick"
-		if not one.prop or one.prop.kind != kind: host.equip(kind)
-	elif one.prop: host.equip("")
+		if not one.prop or one.prop.kind != kind: one.hold(Host.Prop.make(kind))
+	elif one.prop: one.hold(null)
 	one.global_transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, 0))
 	two.global_transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, apart))
 	still(one, form, host.fight.book.contact[form])
@@ -866,7 +1100,9 @@ func meets(form: String, apart: float) -> Dictionary:
 		cells[key] = minf(cells.get(key, INF), at.z)
 	# The neck and the head are nobody's target.
 	var out := {"deep": -INF, "at": Vector3.ZERO, "reach": -INF, "neck": INF}
-	for v in skinned(two, func(bone): return bone in ["Neck", "Head"]): for w in fist: out.neck = minf(out.neck, (two.global_transform * v).distance_to(w))
+	var throat := PackedVector3Array()
+	for v in skinned(two, func(bone): return bone in ["Neck", "Head"]): throat.append(two.global_transform * v)
+	out.neck = least(throat, fist)
 	for v in fist:
 		out.reach = maxf(out.reach, v.z)
 		var key := Vector2i(floori(v.x / 0.03), floori(v.y / 0.03))
@@ -906,6 +1142,7 @@ func strip(folder: String, form: String, times: Array, name := "") -> void:
 	var hit: Dictionary = host.fight.book.hits[form]
 	var one := host.player
 	var two := host.rivals[0]
+	host.fight.target = two
 	var kind: String = "" if host.forms.from[form] != "props_nonlethal" else "bat" if form.begins_with("bat") else "stick"
 	if (one.prop.kind if one.prop else "") != kind: host.equip(kind)
 	one.global_transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, -hit.spacing * 0.5))
@@ -975,6 +1212,34 @@ func hands_close(folder: String, name: String, rows: Array) -> void:
 	host.rivals[0].visible = true
 
 
+# A brick on its way, as it is played: eight pictures from the hand to the ground.
+func throws(folder: String) -> void:
+	var host := arena.host
+	host.ai = false
+	host.equip("brick")
+	# Those who are hidden would be hit all the same.
+	for i in range(1, host.rivals.size()): host.rivals[i].global_position = Vector3(6.0 + i, 0, -7)
+	host.player.global_position = Vector3(0, 0, -1.6)
+	host.rivals[0].global_position = Vector3(0, 0, 1.8)
+	host.player.look_at_point(host.rivals[0].global_position)
+	for who in [host.player, host.rivals[0]]: who.set_process(true)
+	arena.camera.fov = 40.0
+	arena.camera.position = Vector3(-4.6, 1.5, 0.0)
+	arena.camera.look_at(Vector3(0, 1.0, 0.1))
+	var sheet := Image.create(1920, 720, false, Image.FORMAT_RGB8)
+	for i in 8:
+		for k in 5:
+			host.step(1.0 / 60, {"strike": true} if i == 0 and k == 0 else {}, {})
+			await physics_frame
+		await process_frame
+		RenderingServer.force_draw(false)
+		var seen := root.get_texture().get_image()
+		seen.convert(Image.FORMAT_RGB8)
+		seen.resize(640, 360, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(seen, Rect2i(80, 0, 480, 360), Vector2i(480 * (i % 4), 360 * (i / 4)))
+	sheet.save_png(folder.path_join("throw.png"))
+
+
 func strips(folder: String, only: PackedStringArray) -> void:
 	arena.play("sapphire4")
 	arena.set_physics_process(false)
@@ -988,6 +1253,7 @@ func strips(folder: String, only: PackedStringArray) -> void:
 	if only.is_empty() or "hands" in only:
 		await hands_close(folder, "hands_close", BARE)
 		await hands_close(folder, "hands_held", HELD)
+	if "throw" in only: await throws(folder)
 	for form in host.forms.from:
 		if host.forms.from[form] in ["boxing", "muay_thai"] and form not in only: continue
 		if not only.is_empty() and form not in only: continue

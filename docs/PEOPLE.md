@@ -97,7 +97,7 @@ breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are
 
 - No bone is scaled. Joints move, and the skin of clothes, neck and hair is bound to them through a stretch. Hands, shoes and head keep their size, so grips and soles still fit.
 - The player keeps the plain body, because the camera, the scooter and the fights were set for it.
-- All builds of one sex share the fight clips of its plain body. `footwork.gd` sets their hips as high as their legs are long. Teaching the clips anew would take 355 ms and 10 MB a build.
+- All builds of one sex share the fight clips of its plain body. `motion_scale` sets their hips as high as their legs are long, and `footwork.gd` aims a blow at the height of whoever takes it, see [MOTION.md](MOTION.md#fighters). Teaching the clips anew would take 355 ms and 10 MB a build.
 - After a change, run `test_actor.gd` with and without `-- --fight`. `-- --rig nam` (or several ids) walks, climbs and sits with these people only. Without it all twenty are
   measured; `-- --part 1/4` to `4/4` split that into parts of less than a minute.
 

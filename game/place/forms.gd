@@ -14,6 +14,7 @@ extends RefCounted
 ##   props     what is held -> its guard and its block. A rule with "prop" is for that thing only
 ##   hits      settle     he gets there at once and stands still before he strikes
 ##             stays      whoever is sent away by it keeps their feet
+##             aims       false: it goes where the clip has it and not to the height of the other, see place/footwork.gd
 ##             interrupts it ends a wind-up however light it is
 ##   poses     tip        which way the thing in the right hand points. +Z is ahead, as everywhere
 
