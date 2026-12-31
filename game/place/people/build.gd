@@ -34,7 +34,18 @@ const BUILDS := {
 	"trang": {"legs": 0.905, "back": 0.945, "reach": 0.93, "chest": 0.955, "waist": 0.985, "hips": 1.0, "deep": 0.975, "arm": 0.96, "thigh": 1.0, "neck": 0.965},
 	"student": {"legs": 0.93, "back": 0.94, "reach": 0.94, "chest": 0.935, "waist": 0.95, "hips": 0.965, "deep": 0.96, "arm": 0.91, "thigh": 0.955, "neck": 0.935},
 	"co_lan": {"legs": 0.95, "back": 0.97, "reach": 0.96, "chest": 1.028, "waist": 1.084, "hips": 1.084, "deep": 1.098, "arm": 1.056, "thigh": 1.07, "neck": 1.0, "belly": 0.006},
-	"adult_resident": {"legs": 0.935, "back": 0.96, "reach": 0.95, "chest": 1.078, "waist": 1.182, "hips": 1.149, "deep": 1.169, "arm": 1.195, "thigh": 1.169, "neck": 1.104, "belly": 0.014}}
+	"adult_resident": {"legs": 0.935, "back": 0.96, "reach": 0.95, "chest": 1.078, "waist": 1.182, "hips": 1.149, "deep": 1.169, "arm": 1.195, "thigh": 1.169, "neck": 1.104, "belly": 0.014},
+	# The people of the street, see place/strangers.gd.
+	"street_f1": {"legs": 1.0, "back": 0.99, "reach": 0.99, "chest": 0.965, "waist": 0.94, "hips": 0.98, "deep": 0.95, "arm": 0.93, "thigh": 0.965, "neck": 0.94},
+	"street_f2": {"legs": 0.965, "back": 0.975, "reach": 0.97, "chest": 0.98, "waist": 0.97, "hips": 1.02, "deep": 0.98, "arm": 0.97, "thigh": 1.02, "neck": 0.96},
+	"street_f3": {"legs": 0.945, "back": 0.965, "reach": 0.955, "chest": 1.035, "waist": 1.09, "hips": 1.075, "deep": 1.08, "arm": 1.07, "thigh": 1.075, "neck": 1.02, "belly": 0.008},
+	"street_f4": {"legs": 0.98, "back": 0.955, "reach": 0.965, "chest": 0.93, "waist": 0.915, "hips": 0.945, "deep": 0.92, "arm": 0.89, "thigh": 0.925, "neck": 0.92},
+	"street_f5": {"legs": 0.915, "back": 0.945, "reach": 0.94, "chest": 1.06, "waist": 1.16, "hips": 1.12, "deep": 1.16, "arm": 1.12, "thigh": 1.09, "neck": 1.04, "belly": 0.014},
+	"street_m1": {"legs": 0.99, "back": 0.985, "reach": 0.985, "chest": 0.955, "waist": 0.94, "hips": 0.955, "deep": 0.945, "arm": 0.93, "thigh": 0.945, "neck": 0.94},
+	"street_m2": {"legs": 0.965, "back": 0.985, "reach": 0.98, "chest": 1.045, "waist": 1.10, "hips": 1.06, "deep": 1.10, "arm": 1.09, "thigh": 1.06, "neck": 1.09, "belly": 0.020},
+	"street_m3": {"legs": 0.945, "back": 0.94, "reach": 0.965, "chest": 0.92, "waist": 0.90, "hips": 0.92, "deep": 0.89, "arm": 0.83, "thigh": 0.86, "neck": 0.87, "belly": 0.006},
+	"street_m4": {"legs": 1.005, "back": 0.98, "reach": 0.99, "chest": 0.92, "waist": 0.905, "hips": 0.925, "deep": 0.90, "arm": 0.875, "thigh": 0.90, "neck": 0.90},
+	"street_m5": {"legs": 1.015, "back": 1.005, "reach": 1.0, "chest": 1.0, "waist": 0.955, "hips": 0.965, "deep": 0.975, "arm": 1.01, "thigh": 0.98, "neck": 1.0}}
 
 static var _made := {}
 

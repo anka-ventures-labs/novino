@@ -1,6 +1,6 @@
 # People
 
-This page explains how the twenty people of the cast are made, how the game puts them on, what they cost, and how to change one of them.
+This page explains how the twenty people of the cast and ten more for the street are made, how the game puts them on, what they cost, and how to change one of them.
 
 ## What the game does
 
@@ -25,7 +25,7 @@ and the jaw. Everybody has a build of their own, so their joints lie a little el
 | `game/place/people/words.gd` | Turns a line, Vietnamese or English, into timed shapes of a mouth. Pure, without a node |
 | `game/place/speech.gd` | Finds whoever says the line on the screen and gives it to them |
 | `game/place/people/swing.gd`, `swing.gdshaderinc` | Weights on springs that let hair and clothes hang, lag behind and come to rest. See "Hair and cloth that swing" |
-| `game/place/strangers.gd` | Gives the few people of the street who are near the eye a face, a mouth and feet that stand. See "People of the street" |
+| `game/place/strangers.gd` | Gives up to eight people of the street who are near the eye a face, a mouth and feet that stand, whether they walk, stand, sell or sit at a table. See "People of the street" |
 | `game/place/people/skin.gdshader` | Skin, lips, pores and eyes |
 | `game/place/people/hair.gdshader`, `hair_far.gdshader` | Hair, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
 | `game/place/people/cloth.gdshader` | Clothes, shoes and hands, with one of thirteen weaves for each part, prints, seams and hems |
@@ -95,16 +95,27 @@ street behind it. [Here](pictures/people/mouths.jpg) it is by day and by night.
 ## People of the street
 
 The town draws its walkers and guests as a crowd: hundreds at once from eight figures, without a mouth, eyes that look or feet that stand. That is right for far away. `strangers.gd` puts somebody of
-the wardrobe in the place of up to three of them (one with `finish.cheap`) who come nearer than 13 m, and gives them back to the crowd at 17 m.
+the wardrobe in the place of up to eight of them who come nearer than 22 m, and gives them back to the crowd at 27 m. With `finish.cheap` it is one, from 13 m to 17 m.
+[Here](pictures/people/street_row.jpg) each of the eight stands beside the figure that takes their place, and [here](pictures/people/street_seats.jpg) are two tables drawn both ways.
 
-- **Clothes.** `CLOTHES` names the outfit whose cut is most like each of the eight figures, with their colours. Heads come from the residents, pupils and riders that already exist (`HEADS`), and nobody
-  meets their twin. Every fourth person who walks by is therefore somebody one has seen before.
-- **The change** happens farther away than 7 m, or outside the picture, or right after a cut of the camera. Whoever is not read from the disk yet stays in the crowd until they are.
+- **The company.** Fourteen people (`COMPANY`), seven women and seven men, wait dressed and hidden: [ten](pictures/people/street_faces.jpg) who were made for the street (`street_f1` to `f5`, `street_m1` to
+  `m5`), and four heads lent by a resident, a pupil, a VinUni student and the prefect (`ALIKE`). Each has a head, hair and build of their own, and each is in the street only once. So no two in one picture are the same
+  person, and there are more of them than can be shown at once.
+- **Made ahead.** The company is read beside the game after the town has opened. In each picture at most one mesh, one picture, one garment or one figure is made (`_prepare`). When somebody comes near later, nothing is left to
+  make: the figure only puts on clothes that it has worn before. The company is complete after about 65 pictures.
+- **Who takes whose place.** `LIKE` names the three of the company whose hair is most like each figure of the crowd. The choice is made at 34 m (`KNOWN`), and from then on the crowd draws that person as tall
+  as the figure will be. `CLOTHES` names the outfit, with the colours of shirt, legs and shoes measured from pictures of the crowd. A person who comes back is played by the same one again.
+- **The change** happens farther away than 13 m (`PLAIN`), or outside the picture, or right after a cut of the camera. The figure begins with the leg on which the crowd's walk was (`actor.goes_on`). Whoever would have to change
+  nearer than that in plain sight stays as they are.
+- **At tables.** Guests on stools and chairs, those who eat and those who talk get figures as well. `DO` says which gesture belongs to which clip of the crowd. `actor.sits(gesture, share)` begins it at once and not
+  with a movement into it. The hips rest on the seat, both soles stand on the ground, and elbows and hands are placed from the table, so short and tall people reach it alike. One who eats on a stool holds chopsticks, one on a chair a glass.
+  Nobody sits near somebody of the crowd who looks the same (`_seated` in the town's `life.gd`).
 - **Who speaks.** `strangers.speaker(at)` gives whoever is near enough to be heard, for the `from` of `hud.bark`. They stop, turn to the player for 4.5 seconds, look at them and walk on. The owner of a
   vehicle that the player takes stands beside it now and shouts, and then walks home. Guests who stand and talk take turns, and whoever serves at a stall calls out now and then.
 - **Who is knocked over** keeps the clothes that they had in the crowd, and joins it again when they are up.
 
-Whoever sits (at tables, on benches) and everybody beyond these three is still drawn by the crowd and has a closed mouth. `tests/look_strangers.gd` draws one corner both ways, and `tests/test_speech.gd` checks the rest.
+Everybody beyond these eight is still drawn by the crowd and has a closed mouth, and so are people behind shop windows and on scooters. `tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
+`--walk` goes up to people and past them and shows every change in six pictures, `--beat` lays the steps of both over each other, and `--pace` and `--stutter` time it. `tests/test_speech.gd` checks the rest.
 
 ## Hair and cloth that swing
 
@@ -114,7 +125,7 @@ the shaders as a few numbers, and every point follows by how far it hangs down. 
 
 | What | How it goes |
 | --- | --- |
-| Long hair | Bends through both weights. It may go no nearer to the chest than where it was combed, so it slides over the back and never through it |
+| Long hair | Bends through both weights. It may go no nearer to the chest than where it was combed, so it slides over the back and never through it. Where its middle and its ends lie in a pose comes from the bones that carry them (`_lies_of` in `stock.gd`), so it also lies on the back of somebody who sits bent forward |
 | Skirt | Sways and turns after the hips, and is then pushed out of both thighs and of what is between them. On a lap it lies: beside a scooter's saddle too |
 | Hems of polos and shirts, open jackets, hoodies | Go outward only, by as much of them as is free of the body. The lowest edge stands a finger off the shorts |
 | Ties and strings of a hood | Swing off the chest when somebody bends or stops, and never into it |
@@ -129,7 +140,7 @@ sh tools/mac.sh draw OUT tests/look_swing.gd --fixed-fps 60 -- --ids linh --only
 
 ## Builds
 
-[This sheet](pictures/people/bodies.jpg) shows all twenty. Each line of `BUILDS` in `build.gd` holds shares of the body that the clothes were cut for: lengths of legs, back and arms,
+[This sheet](pictures/people/bodies.jpg) shows the twenty of the cast; the ten of the street have lines of their own. Each line of `BUILDS` in `build.gd` holds shares of the body that the clothes were cut for: lengths of legs, back and arms,
 breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are. `belly` is in metres. To change somebody, change their numbers. Nothing has to be built again.
 
 - No bone is scaled. Joints move, and the skin of clothes, neck and hair is bound to them through a stretch. Hands, shoes and head keep their size, so grips and soles still fit.
@@ -192,6 +203,9 @@ Two rules keep the outline of hair clean. A strip that lies on the head all alon
 of strips were what made the outline of tied-back hair blocky. And a strip must not be as wide as it is long, or it looks like a scale. Any change in how many strips a style begins with moves all
 later ones, because they share one row of chance, so look at everybody who wears it.
 
+Behind the parting of the women's loose and tied styles two extra patches of strips (`loose()` in `hair.py`) cover what used to be a dark gap at the crown. Bake one person after another on a machine with 8 GB: two
+runs of `faces.py` side by side filled its memory. `hair.py` needs the `$work/faces` that the head was made with, or it cannot put the moods back into it.
+
 To change somebody, edit their line in `PEOPLE` (`faces.py`) or their style in `MEN` and `WOMEN` (`hair.py`), run the last two commands for them, and look at the result:
 
 ```sh
@@ -214,6 +228,8 @@ sh tools/play_cast.sh --check                                    # says which pe
 NOVINO_PRIVATE=1 sh tools/mac.sh play --play --middle            # copies the packs to the MacBook and plays with them
 ```
 
+`play_cast.sh` looks into `/Volumes/NovinoBuild/cast32/street` first and then into `/Volumes/NovinoBuild/cast32`. The first holds the 28 packs of the second and seven more men for the street. The second was left as it was.
+
 **Privacy.** This repository is public. Meshes, pictures, screenshots and descriptions of the performers stay outside it, in `/Volumes/NovinoBuild/cast32`. Only their numbers appear here.
 
 ### Who plays whom
@@ -231,7 +247,8 @@ NOVINO_PRIVATE=1 sh tools/mac.sh play --play --middle            # copies the pa
 | Chú Hùng | p100 | | |
 
 Those who come in numbers: guards p102, p031, p106. Jocks, riders, VinUni boys and the prefect p034, p102, p106, p031. Students p101, p105, p109, p042, and boys from the row before.
-Residents p103, p082, p110, p054, p062, p086. p039 is built and spare. Every person of the story is 18 or older, and so is every performer.
+Residents p103, p082, p110, p054, p062, p086. p039 is built and spare.
+The street: women p101, p105, p110, p054, p086, p062, p082 and men p015, p018, p036, p041, p075, p089, p104. Every person of the story is 18 or older, and so is every performer.
 
 ### How it works
 
@@ -261,7 +278,7 @@ turn each strip to the eye, to keep it at least a pixel wide, to paint the singl
 - Long hair moves in the wind as much as that of the public cast. Short hair stands still.
 
 **Phong's four cuts.** `crop`, the first one and what a new game begins with, is Phong's own hair. The other three are the studio's too, from men with nearly the same skull: `fringe` from p095,
-`quiff` from p089, `tousled` from p104, dyed in Phong's colour (`PLAYER` in `groom.py`). The small drawings in the menu still show the four cuts of the public Phong.
+`quiff` from p089, `tousled` from p104, dyed in Phong's colour (`PLAYER` in `groom.py`). The small drawing of `crop` in the menu is longer and parted when a performer plays Phong (`own_hair` in `game/ui/picture.gd`); the other three fit both.
 
 **Size of the head.** The studio's figure is 1.69 m tall in its own metres and ours 1.80 m, 1.065 times as much. Phong's head is made 1.035 times as large. So it is about 3 in 100 smaller for
 the body than in the studio, and not too large. What looked like a big head was the missing volume of the hair.
@@ -277,6 +294,7 @@ $py tools/people/studio/restore.py $work                     # once: fetches the
 sh tools/people/studio/bake.sh $work p078 p037               # opens the studio on the MacBook and brings the bare numbers back. Five or six at a time
 sh tools/people/studio/bake.sh $work --hair p089 p104         # only the hair: for Phong's other cuts, or after a change of dump.gd.in
 sh tools/people/studio/bake.sh --clean                       # and removes the studio from the MacBook. It takes 560 MB there
+sh tools/people/studio/bake.sh $work --face p015 p018         # only the head, for somebody whose hair is already there
 $py tools/people/studio/fit.py $work linh                    # a role or a number, about a minute and a half each. No name builds all of the casting
 $py tools/people/studio/fit.py $work --hair linh             # only the hair, on the head that lies there: seconds
 NOVINO_PRIVATE=1 sh tools/mac.sh draw $work/pictures/x tests/look_people.gd -- --ids linh,student:::1 --shots near,side,back
@@ -312,7 +330,6 @@ twice the lines draws the finer levels twice as far away.
 - In the shade straight dark hair still shows fewer single hairs than under the studio's lamps.
 - The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
 - The greying bob of p054, a resident of the crowd, shows broader stripes of grey than in the studio, for one strip there stands for five hairs.
-- The menu's small drawing of `crop` shows a short cut, and Phong's own hair is longer.
 - Forehead and cheeks do not crease when a mood moves them. The public heads do that in `skin.gdshader`, whose lines are laid out for their own sheet.
 - The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. p034 has a small dark line under the nose, which `mend` could take out.
 - Hands are ours, in the colour of the performer and without their own veins and lines.
@@ -340,6 +357,13 @@ about 0.3 ms in a close-up and nothing that could be told from noise farther awa
 Dressing all twenty for the first time takes 1.3 s, or 2.9 s on a busy machine, because their files are read then. Once the files are in memory it takes 8 ms for all twenty. The first fighter
 of each build costs 12 ms more. A scene or a fight should therefore call `wardrobe.expect(ids)` a few seconds before new people appear, which reads the files beside the game.
 
+### People of the street
+
+`tests/look_strangers.gd -- --play --middle --pace` times one corner of S1 in turns with nobody, three and as many as there are (eight are allowed, six were near). At a load of 33 to 39 from other programs a whole
+picture took 51.5, 51.3 and 51.0 ms, with turns that differ by 1 ms: more of them cost less than can be told from noise, about 0.5 ms. Two later series at other loads agree, with more noise. `--stutter` goes through the street: a picture in
+which somebody gets or gives back a figure costs the processor 2 to 3 ms and at most 6.5 to 7.8, and one in which the company is made ahead 2.5 ms, in 95 of 100 below 8.4. Single ones took 45 ms, each time another
+job, so that is most likely the busy machine. They fall into the first seconds of a game. The ten heads of the street take 10 MB on disk.
+
 ## Pictures
 
 Now: [all twenty bodies](pictures/people/bodies.jpg), [all twenty faces by day and by night](pictures/people/faces.jpg), and [the moods](pictures/people/moods.jpg).
@@ -350,15 +374,15 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 ## What is not good enough yet
 
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
-- People of the crowd who sit, and voices on the radio, move no mouth.
+- People of the street beyond the nearest eight, people behind shop windows and voices on the radio move no mouth.
+- Guests at tables take from no bowl: chopsticks and glass move, but what is on the table stays as it is.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.
 - From less than about half a metre, the strips that hair is made of can be told apart. The side of `khanh` shows pale flecks where wide short strips catch the sun, and a few strands of
   `co_lan` and `trang` lie across the top of the ear.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
 - In the middle of a running stride the skirt lies close to the back of the thighs.
-- When the head bows far forward, long hair that lies on the back makes a sharp bend at the nape, because its ends stay with the chest.
-- When a guard sits on the ground, a corner of the trousers hangs below the seat.
+- While somebody with long hair falls, single strands can go through the collar for a moment.
 - The boys' polo follows the hips. In a high kick its hem goes up with the thigh and does not fold.
 - All twenty people pass `test_actor.gd` with their feet, on stairs and slopes too. What is still not perfect at other speeds than those of the test is written down in `docs/MOTION.md`.
 - Pictures are kept uncompressed on the graphics card, because an exported Godot cannot compress them.

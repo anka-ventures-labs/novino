@@ -58,8 +58,19 @@ PEOPLE = {
     # Women grown
     "co_lan": ([("f152", 0.55), ("f014", 0.45)], (194, 150, 122), {"old": 0.40, "grey": 0.1}, dict(face=0.0, jaw=0.1, long=0.7, nose=0.1, tip=0.4, root=0.6, cheek=1.0, open=-0.3, tilt=0.3, lid=0.1, old=0.40, full=-0.7, lips=0.2)),
     "adult_resident": ([("f011", 0.5), ("f201", 0.5)], (184, 139, 111), {"old": 0.2}, dict(face=0.8, jaw=0.4, long=0.0, nose=0.5, root=-0.2, cheek=0.5, open=-0.2, tilt=-0.3, lid=-0.6, old=0.15, full=0.9)),
+    # Whoever walks by, sits or sells in the street (place/strangers.gd). They have no part in the story, and nobody in it has their faces.
+    "street_f1": ([("f003", 0.5), ("f152", 0.5)], (201, 159, 132), {}, dict(face=0.2, jaw=-0.7, long=0.4, nose=-0.2, tip=0.2, root=0.1, cheek=0.3, open=0.5, outer=0.2, tilt=0.0, lid=0.2, mouth=0.5, full=0.1)),
+    "street_f2": ([("f011", 0.55), ("f202", 0.45)], (182, 137, 109), {"old": 0.12}, dict(face=-0.3, jaw=0.3, long=0.6, nose=0.6, tip=-0.2, root=-0.2, cheek=1.1, open=-0.1, tilt=0.6, lid=-0.8, mouth=0.2, full=-0.7, old=0.10)),
+    "street_f3": ([("f013", 0.6), ("f014", 0.4)], (189, 145, 118), {"old": 0.45, "grey": 0.12}, dict(face=1.0, jaw=0.7, long=-0.3, nose=0.8, tip=-0.1, root=0.0, cheek=0.7, open=-0.6, tilt=-0.5, lid=-0.3, mouth=0.4, full=1.2, old=0.45)),
+    "street_f4": ([("f003", 0.55), ("f007", 0.45)], (206, 165, 140), {}, dict(face=0.7, jaw=-0.9, long=-0.6, nose=-0.4, tip=-0.2, root=-0.4, cheek=0.9, open=0.9, outer=0.4, tilt=0.5, lid=0.9, mouth=-0.2, full=1.1)),
+    "street_f5": ([("f152", 0.6), ("f018", 0.4)], (178, 134, 106), {"old": 0.85, "grey": 0.60}, dict(face=0.3, jaw=0.5, long=0.3, nose=0.9, tip=-0.3, root=-0.3, cheek=1.2, open=-0.8, tilt=-0.7, lid=-0.9, mouth=0.1, full=-0.4, old=0.85)),
+    "street_m1": ([("m024", 0.5), ("m003", 0.5)], (192, 149, 121), {}, dict(face=-0.4, jaw=0.3, long=0.8, nose=0.1, tip=0.3, root=0.5, cheek=0.4, open=0.1, tilt=0.2, lid=0.1, mouth=0.1, full=-0.6)),
+    "street_m2": ([("m017", 0.5), ("sm024", 0.5)], (160, 116, 88), {"old": 0.40, "grey": 0.05}, dict(face=0.7, jaw=1.1, long=0.0, nose=1.1, tip=-0.2, root=-0.3, brow=0.6, cheek=1.1, open=-0.5, tilt=-0.1, lid=-0.9, mouth=0.6, full=0.0, old=0.40)),
+    "street_m3": ([("m008", 0.6), ("m014", 0.4)], (170, 126, 98), {"old": 0.90, "grey": 0.80}, dict(face=0.0, jaw=0.0, long=0.7, nose=0.6, tip=0.0, root=0.3, brow=0.5, cheek=0.8, open=-0.9, tilt=-0.7, lid=-0.7, mouth=-0.1, full=-0.8, old=0.90)),
+    "street_m4": ([("m008", 0.55), ("m013", 0.45)], (199, 157, 130), {}, dict(face=0.4, jaw=-0.5, long=-0.3, nose=0.2, tip=-0.3, root=-0.2, cheek=0.4, open=0.5, tilt=0.5, lid=0.4, mouth=0.3, full=0.7)),
+    "street_m5": ([("sm024", 0.45), ("m008", 0.55)], (180, 136, 108), {"old": 0.15}, dict(face=1.1, jaw=0.9, long=-0.2, nose=0.5, tip=0.1, root=0.0, brow=0.2, cheek=0.2, open=-0.2, tilt=0.0, lid=-0.4, mouth=0.4, full=1.5, old=0.12)),
 }
-WOMEN = ("linh", "my", "chi", "trang", "student", "co_lan", "adult_resident")
+WOMEN = ("linh", "my", "chi", "trang", "student", "co_lan", "adult_resident", "street_f1", "street_f2", "street_f3", "street_f4", "street_f5")
 BRIGHT = ("f202", "f007", "f201", "f022", "f018", "f153", "f014", "f006", "f017", "m003", "m013", "m014")
 U = ([0, 0.18, 0.82, 1], [0, 0.09, 0.91, 1])
 V = ([0, 0.08, 0.50, 0.82], [0, 0.05, 0.72, 0.82])

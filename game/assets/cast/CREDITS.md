@@ -1,4 +1,4 @@
-# The twenty people of the cast
+# The twenty people of the cast and the ten of the street
 
 Heads, clothes, hands and shoes come from the Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox, commit
 `0943055db6ec570bcef9f2c8b41c9e5467c808f9`, MIT License, copyright (c) 2020 Microsoft. The licence stands below.
