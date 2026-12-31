@@ -70,7 +70,27 @@ A new outfit needs a line in `OUTFITS` of `dress.py`, and one each in `OUTFITS` 
 
 ## What they cost
 
-COST_TABLE
+Measured on the MacBook with `tests/time_people.gd` (add `-- --plain` for the plain stand-ins), at 1920 x 1080 with 4x MSAA and one sun with a shadow. The numbers are what the whole frame
+takes longer than the same frame without people.
+
+| Scene | People of the cast | Each | Plain stand-ins | Each |
+| --- | --- | --- | --- | --- |
+| Close-up, one person at 1.5 m | 1.5 ms | 1.5 ms | 1.5 ms | 1.5 ms |
+| Scene, three people at 2.5 m | 4.6 ms | 1.5 ms | 4.5 ms | 1.5 ms |
+| Fight, sixteen people at 6 m | 6.3 ms | 0.39 ms | 3.4 ms | 0.21 ms |
+| Crowd, twenty people at 15 m | 2.9 ms | 0.15 ms | 0.2 ms | 0.01 ms |
+| Crowd, twenty people at 40 m | too small to measure | - | 2.3 ms | 0.12 ms |
+
+Other programs were running on that machine (load 10 to 23 on 8 cores). An earlier run gave 3.4 ms for the close-up, and the two crowd rows differ by less than the noise. Read the table as
+"about 1.5 to 3.5 ms for a face that fills the picture, about 0.4 ms in a fight, and little beyond 15 m", and measure again on a quiet machine before relying on it.
+
+Dressing all twenty for the first time takes about 2 s, or 0.1 s each, because their files are read then. Once the files are in memory it takes 9 ms for all twenty. A scene or a fight should
+therefore call `wardrobe.expect(ids)` a few seconds before new people appear, which reads the files beside the game.
+
+## Pictures of all twenty
+
+Each person by day and by night, before and after: faces [1](pictures/people/face_1.jpg) and [2](pictures/people/face_2.jpg), whole figures [1](pictures/people/full_1.jpg) and
+[2](pictures/people/full_2.jpg). In the face sheets the background of the "before" pictures differs because the camera's exposure had less time to settle.
 
 ## What is not good enough yet
 
@@ -81,3 +101,5 @@ COST_TABLE
 - From less than about half a metre, the strips that hair is made of can be told apart at the fringe.
 - Pictures are kept uncompressed on the graphics card, because an exported Godot cannot compress them. If all twenty people and fourteen outfits were in use at once, that would be about
   480 MB. A scene with five people uses roughly a quarter of it.
+- The fringes of `student`, `vinuni_bro` and `nam` end in coarse points, more like a drawing than like hair.
+- At night, away from lamps, people in the town are very dark. That depends on the town's light more than on the skin.

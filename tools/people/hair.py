@@ -751,7 +751,7 @@ def build(work, art, name):
     h = Head(work, art, name, outfits)
     a, sex = h.a, h.info["sex"]
     j, w = plain(h.names, a["joint"], a["weight"])
-    size = save(art / f"{name}.cast.bin", {"kind": "head", "sex": sex, "iris": h.info["iris"], "grey": h.info["grey"], "tone": PEOPLE[name][1], "eyes": balls(a)}, a["at"], a["normal"], a["uv"], a["index"], j, w, h.names, a["color"], lods=coarser(a["at"], a["index"], (0.45, 0.16, 0.05)))
+    size = save(art / f"{name}.cast.bin", {"kind": "head", "sex": sex, "iris": h.info["iris"], "grey": h.info["grey"], "tone": PEOPLE[name][1], "eyes": balls(a)}, a["at"], a["normal"], a["uv"], a["index"], j, w, h.names, a["color"], lods=coarser(a["at"], a["index"], (0.45, 0.16, 0.05), 3.5))
     said = [size // 1024]
     # Lashes and brows are one mesh, seen only from near by.
     g = Groom(h, 3)

@@ -40,8 +40,9 @@ def tangents(at, normal, uv, index):
     return np.concatenate([tt, hand[:, None]], 1)
 
 
-def coarser(at, index, shares, slack=0.05):
-    """The same points with fewer faces, for the engine to choose from by size on screen: [(edge in metres, index)]."""
+def coarser(at, index, shares, later=1.0, slack=0.05):
+    """The same points with fewer faces, for the engine to choose from by size on screen: [(edge in metres, index)]. The measured fault knows only the shape.
+    `later` makes it larger, because a picture slides over an eye or a collar long before its outline moves."""
     out, p, whole = [], at.astype(np.float32), index.astype(np.uint32).ravel()
     for share in shares:
         room = np.zeros(len(whole), np.uint32)
@@ -49,7 +50,7 @@ def coarser(at, index, shares, slack=0.05):
         fault = np.zeros(1, np.float32)
         n = meshoptimizer.simplify(room, whole, p, target_index_count=want, target_error=slack, result_error=fault)
         if n < 30 or (out and n > len(out[-1][1]) * 0.9): break
-        out.append((float(fault[0]) * float(np.ptp(p, axis=0).max()), room[:n].copy()))
+        out.append((later * float(fault[0]) * float(np.ptp(p, axis=0).max()), room[:n].copy()))
     return out
 
 

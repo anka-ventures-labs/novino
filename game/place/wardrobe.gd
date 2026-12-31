@@ -55,7 +55,7 @@ const CUTS := {
 const ALIKE := {"bql_guard": ["bql_guard", "varsity_jock"], "varsity_jock": ["varsity_jock", "haiau_rider", "vinuni_bro"], "haiau_rider": ["haiau_rider", "varsity_jock", "vinuni_bro"],
 	"vinuni_bro": ["vinuni_bro", "villa_prefect", "haiau_rider"], "villa_prefect": ["villa_prefect", "vinuni_bro"], "student": ["student", "vinuni_bro"], "adult_resident": ["adult_resident"]}
 ## Metres of belly on top of what the clothes were cut for.
-const STOUT := {"chu_hung": 0.022, "nam": 0.014, "chu_tam": 0.006}
+const STOUT := {"chu_hung": 0.026, "nam": 0.034, "chu_tam": 0.006}
 
 ## Hair is blended up to this many metres away, and cut out beyond.
 const SOFT_HAIR := 4.5

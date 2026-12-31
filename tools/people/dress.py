@@ -213,8 +213,8 @@ def belly(at, sex, slot):
     """Where weight settles, 0 to 1: a uniform of the shader pushes it out."""
     x, y, z = at.T
     mid = np.exp(-((y - (1.08 if sex == "m" else 1.06)) / 0.15) ** 2) * (0.45 + 0.55 * step(z, -0.05, 0.10))
-    limbs = 0.30 * step(y, 0.35, 0.75) * (1 - step(y, 0.85, 1.0)) + 0.22 * step(np.abs(x), 0.2, 0.3)
-    return np.where(np.isin(slot, [SLOTS.index("shoes"), SLOTS.index("sole"), SLOTS.index("sock")]), 0, np.clip(np.maximum(mid * (np.abs(x) < 0.26), limbs), 0, 1))
+    limbs = 0.30 * step(y, 0.35, 0.75) * (1 - step(y, 0.85, 1.0)) + 0.22 * step(np.abs(x), 0.2, 0.3) * (1 - step(np.abs(x), 0.36, 0.48))
+    return np.where(np.isin(slot, [SLOTS.index(k) for k in ("shoes", "sole", "sock", "skin")]), 0, np.clip(np.maximum(mid * (np.abs(x) < 0.26), limbs), 0, 1))
 
 
 def closed(mesh, most=0.16):
@@ -301,6 +301,16 @@ def ribbon(mesh, slots, bones, high, low, wide, knot):
     return dict(at=at, uv=np.concatenate(uv), index=np.concatenate(index), bones=mesh["bones"][of], weights=mesh["weights"][of])
 
 
+# How much of the belly of the man who lent the shirt is taken in again. Whoever has one of his own gets it from STOUT in wardrobe.gd.
+SLIM = {"m_uniform": 1.0, "m_guard": 0.55}
+
+
+def slimmer(at, much):
+    y = at[:, 1]
+    a = much * step(y, 0.89, 1.01) * (1 - step(y, 1.20, 1.36)) * (1 - step(np.abs(at[:, 0]), 0.195, 0.225))
+    return at * np.stack([1 - 0.095 * a, np.ones(len(at)), 1 - 0.145 * a], 1)
+
+
 REST = {}
 
 
@@ -340,6 +350,7 @@ def main():
         bones = base[sex].names
         mesh, slots, tone, relief = cut(name, cloths, sex, pieces, bones)
         mesh = closed(mesh)
+        if name in SLIM: mesh["at"] = slimmer(mesh["at"], SLIM[name])
         if name == "f_uniform":
             tie = ribbon(mesh, slots, bones, 1.438, 1.09, 0.031, 0.019)
             tie["uv"] = (tie["uv"] * 0.6 + 0.2) * BLANK / ATLAS
@@ -365,7 +376,7 @@ def main():
         heavy = belly(at, sex, slot)
         if tie.any(): heavy[tie] = heavy[on][i].max(1)
         color = np.stack([sky, edge, slot / 10, heavy], 1)
-        size = save(art / f"{name}.cast.bin", {"kind": "outfit", "sex": sex}, at, n, mesh["uv"], mesh["index"], mesh["bones"], mesh["weights"], bones, color, uv2=metres(mesh, len(slots)), lods=coarser(at, mesh["index"], (0.45, 0.18, 0.06)))
+        size = save(art / f"{name}.cast.bin", {"kind": "outfit", "sex": sex}, at, n, mesh["uv"], mesh["index"], mesh["bones"], mesh["weights"], bones, color, uv2=metres(mesh, len(slots)), lods=coarser(at, mesh["index"], (0.45, 0.18, 0.06), 1.8))
         Image.fromarray((tone * 255).round().astype(np.uint8)).save(art / f"{name}.webp.bin", "WEBP", quality=82, method=6)
         # The weave comes from elsewhere, so folds and seams are content with half the size and a quarter of the memory.
         Image.fromarray((relief * 255).round().astype(np.uint8)).resize((ATLAS // 2, ATLAS // 2), Image.LANCZOS).save(art / f"{name}_relief.webp.bin", "WEBP", quality=88, method=6)
