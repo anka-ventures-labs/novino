@@ -61,20 +61,21 @@ Nothing in Atum World was changed. These parts are useful for every place and wo
 
 ## Frame times
 
-MacBook Air M2, window 2560 × 1440 as the player gets it, mean of 90 frames in milliseconds. "Before" is commit `c497b0d`. Other work ran on the same machine, so differences under about 3 ms say nothing. The higher figures come from a busier hour.
+MacBook Air M2, window 2560 × 1440 as the player gets it, mean of 90 frames in milliseconds. "Before" is commit `c497b0d`, timed next to "after" with the same script. Other work ran on the same machine, so differences under about 3 ms say nothing.
 
 | Level | Place | Before | After |
 |---|---|---|---|
-| full | S1 plaza 7:20 | 49.2 to 52.4 | 50.8 to 52.0 |
-| full | Vincom 18:10 | 22.5 to 23.9 | 25.1 to 25.6 |
-| full | Lagoon pier 19:50 | 21.5 to 23.3 | about 30 |
-| `--middle` | S1 plaza | 65.9 | 67.5 |
-| `--middle` | Vincom | 38.5 | 40.6 |
-| `--middle` | Lagoon pier | 36.6 | 39.0 |
-| `--cheap` | S1 plaza | 38.4 to 46.9 | 37.7 to 47.5 |
-| `--cheap` | Vincom | 25.0 to 34.7 | 26.8 to 34.4 |
-| `--cheap` | Lagoon pier | 25.6 to 28.6 | 28.5 to 34.1 |
+| full | S1 plaza 7:20 | 49.2 | 50.8 |
+| full | Vincom 18:10 | 22.5 | 25.6 |
+| full | Lagoon pier 19:50 | 21.5 | about 30 |
+| `--middle` | S1 plaza | 65.8 | 48.4 |
+| `--middle` | Vincom | 37.6 | 23.8 |
+| `--middle` | Lagoon pier | 36.5 | 23.8 |
+| `--cheap` | S1 plaza | 38.6 | 32.8 |
+| `--cheap` | Vincom | 26.2 | 19.9 |
+| `--cheap` | Lagoon pier | 27.5 | 21.4 |
 
-At the pier the parts were also timed against each other in one run: the mirror costs about 7 ms, the shadows of the moon about 1 ms. The mirror's cost is the number of things it draws. Halving its lines again saved almost nothing.
-
-The S1 plaza is slow on every level, and was before. `--middle` is slower than full, because it draws more lines (0.75 of the window against 0.5). Neither belongs to this work, and both should be looked at.
+- **Full at the pier** is dearer because of the mirror (about 7 ms) and the shadows of the moon (about 1 ms). Both were timed against each other in one run of 90 frames each. The mirror's cost is the number of things it draws. Halving its lines again saved almost nothing.
+- **The two lighter levels are faster because they draw fewer lines.** On a dense screen they used to draw more than the full level (0.75 and 0.62 of the window against 0.5). `main.lines()` no longer allows that. They are a little softer than before for it.
+- **The S1 plaza** is slow on every level and was so before. It draws over 1,100 things. That is a matter of the buildings and trees there, not of the light.
+- A wet street on the full level also has the mirror. It was not timed.
