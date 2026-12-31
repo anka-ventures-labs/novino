@@ -4,6 +4,7 @@ render_mode cull_disabled;
 // Relief: normal in R and G, gloss in B. UV2 is metres on the cloth. On the vertices: R open sky, G how far from an edge (1 = 8 cm), B the slot, A where
 // weight settles. CUSTOM0 is where the point lies at rest, and its W how it hangs (stock.gd, hang_of).
 #include "light.gdshaderinc"
+#include "mane.gdshaderinc"
 uniform sampler2D picture : filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic;
 uniform sampler2D gloss : filter_linear_mipmap_anisotropic;
@@ -86,6 +87,7 @@ void vertex() {
 	slot_ = COLOR.b * 10.0;
 	at = CUSTOM0.xyz;
 	VERTEX += NORMAL * COLOR.a * stout;
+	mane_at = under_mane(VERTEX, NORMAL);
 	if (CUSTOM0.w != 0.0) VERTEX = hung(VERTEX, CUSTOM0.w);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -201,6 +203,8 @@ void fragment() {
 	}
 	// Real white cloth throws back about three quarters of the light.
 	ALBEDO = clamp(c * (bare ? 0.90 : 0.82), vec3(0.0), vec3(0.80));
+	float mane_ = maned();
+	ALBEDO = mix(ALBEDO, hair * 0.4, mane_ * 0.92);
 	ROUGHNESS = clamp(rough + (broad - 0.5) * 0.08, 0.15, 1.0);
 	SPECULAR = bare ? 0.418 : stuff == 6 ? 0.26 : 0.38;
 	flat_n = n0;
@@ -213,7 +217,7 @@ void fragment() {
 	vec4 bounced;
 	vec3 town = surroundings((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, bounced);
 	IRRADIANCE = bounced;
-	AO = town.x * mix(0.16, 1.0, open_) * mix(1.0, w.b, bare ? 0.0 : 0.6);
+	AO = town.x * mix(0.16, 1.0, open_) * mix(1.0, w.b, bare ? 0.0 : 0.6) * (1.0 - 0.6 * mane_);
 	AO_LIGHT_AFFECT = 0.30;
 	EMISSION = (bare ? 3.0 : 1.0) * lens_light(ALBEDO, mix(0.3, 1.0, open_), n0, VIEW);
 }

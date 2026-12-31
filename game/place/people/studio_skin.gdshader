@@ -3,6 +3,8 @@ shader_type spatial;
 // is how deep a fold lies, the relief holds the slope, the gloss is a smaller picture. On the vertices: R open sky, G how sharply the surface curves, B eye,
 // and on the scalp how dense the roots are, A mouth. UV2: what it is, and how far inside the hairline. After skin.gdshader; how the sheet is read follows Veil's people/v32/skin.gdshader, same owner.
 #include "light.gdshaderinc"
+#include "mane.gdshaderinc"
+uniform vec3 hair : source_color = vec3(0.02);
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D gloss : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -24,6 +26,7 @@ varying flat int kind;
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	kind = int(UV2.x + 0.5);
+	mane_at = under_mane(VERTEX, NORMAL);
 }
 
 void fragment() {
@@ -100,7 +103,8 @@ void fragment() {
 	skin -= locks;
 	if (skin > 0.001) NORMAL = normalize(smooth_normal + TANGENT * slope.x + BINORMAL * slope.y);
 	c = mix(c, roots, locks);
-	ALBEDO = c * mix(0.90, 1.0, eye);
+	float mane_ = maned();
+	ALBEDO = mix(c * mix(0.90, 1.0, eye), hair * 0.4, mane_ * 0.92);
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * 0.2);
 	// The lips keep sun and lamps out of the mouth, as in skin.gdshader.
@@ -116,7 +120,7 @@ void fragment() {
 	vec4 bounced;
 	vec3 town = surroundings((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, bounced);
 	IRRADIANCE = bounced;
-	AO = town.x * mix(0.22, 1.0, smoothstep(0.0, 0.75, open_)) * (1.0 - fold) * mix(1.0, 0.5, COLOR.a * (1.0 - 0.6 * tooth)) * mix(1.0, 0.45, locks);
+	AO = town.x * mix(0.22, 1.0, smoothstep(0.0, 0.75, open_)) * (1.0 - fold) * mix(1.0, 0.5, COLOR.a * (1.0 - 0.6 * tooth)) * mix(1.0, 0.45, locks) * (1.0 - 0.6 * mane_);
 	AO_LIGHT_AFFECT = 0.35;
 	EMISSION = 3.0 * lens_light(ALBEDO, mix(0.3, 1.0, open_), smooth_normal, VIEW);
 }

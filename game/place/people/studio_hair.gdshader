@@ -30,7 +30,7 @@ void vertex() {
 	vec3 eye = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz : INV_VIEW_MATRIX[3].xyz - place;
 	vec3 along = normalize((MODEL_MATRIX * vec4(TANGENT, 0.0)).xyz);
 	vec3 across = cross(along, normalize(eye));
-	float wide = UV2.x * 0.001;
+	float wide = UV2.x * 0.001 * (1.0 + 0.8 * loose * smoothstep(0.15, 0.40, UV.y));	// what hangs free has only air behind it, and gaps show at once
 	thin = 1.0 - smoothstep(0.14, 0.38, UV2.x);
 	cover = 1.0;
 	unlike = UV2.y - 0.5;
@@ -65,15 +65,17 @@ void fragment() {
 	float open_ = clamp(COLOR.a, 0.14, 1.0);
 	ALBEDO = COLOR.rgb * COLOR.rgb * (1.0 + 0.45 * streak);
 	// As in hair.gdshaderinc: it says where the hair bulges, whichever side of a strip is seen.
-	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
-	flat_n = NORMAL;
+	flat_n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	strand = normalize(TANGENT);
+	// Straight along the strip, unlike the streaks: those wind round it, and a sheen would show them as beads.
+	float lines = (1.0 - thin) * (1.0 - smoothstep(0.08, 0.24, px)) * sin(13.81 * edge + UV2.y * 1093.0);
+	NORMAL = mirrors(flat_n, strand, VIEW, 0.08 * lines + 0.30 * unlike);
 	part = vec4(0.0, 1.0, 0.0, 0.0);
 	misc = vec4(open_, streak + unlike, 0.0, 0.0);
 	wrap = vec3(0.0);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.012;
 	// In the shade dark hair is seen by the sky in it and by little else.
-	SPECULAR = mix(0.08, 0.40, open_);
+	SPECULAR = mix(0.10, 0.66, open_) * clamp(1.0 + 0.35 * lines + 0.7 * unlike, 0.3, 1.5);
 	ROUGHNESS = 0.5;
 	IRRADIANCE = room;
 	AO = roof * mix(0.45, 1.4, open_);

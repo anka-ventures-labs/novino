@@ -61,7 +61,7 @@ static func rig(sex: String, who := "") -> Skeleton3D:
 
 
 ## Metres from the joint of the head up to where that hair begins to hang and down to its ends, whether these lie on the back, and how
-## high over the ground they are. Last, for the middle and the ends of hair that lies on the back, the points of the bones that carry them: name, share, place.
+## high over the ground they are, and whether that hair is tied. The third, for the middle and the ends of hair that lies on the back, the points of the bones that carry them: name, share, place.
 static func falls(name: String) -> Array:
 	var shape := mesh(name)
 	var fact := facts(name)
@@ -69,7 +69,7 @@ static func falls(name: String) -> Array:
 	var lies := []
 	for row: Dictionary in fact.get("lies", []):
 		lies.append(row.keys().map(func(bone): return [bone, row[bone][0], row[bone][1] - _point(_bones().at[fact.sex][_bones().names.find(bone)])]))
-	return [fact.tie - head if fact.has("tie") else 0.02, head - shape.get_aabb().position.y, lies, shape.get_aabb().position.y]
+	return [fact.tie - head if fact.has("tie") else 0.02, head - shape.get_aabb().position.y, lies, shape.get_aabb().position.y, fact.has("tie")]
 
 
 static func build(sex: String, who: String) -> RefCounted: return Build.of(who, sex, _bones())

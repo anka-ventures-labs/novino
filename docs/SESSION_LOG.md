@@ -825,3 +825,11 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **PR #3** (`feat/living-town`) is merged with green checks on its exact head `068a287`. Before the merge the robot played M0 to M16 a second time on that code with the casts swapped, so every mission has passed with both casts.
 - **`Novino.app`** on the MacBook has this code, the engine at `bf10d98d` and the private cast. It was started once, with nobody at the MacBook for more than two hours, ran for over two minutes and wrote no error into its log. Its process used up to 1.8 GB of memory in the first minute and 0.9 GB later, while another of our lanes was drawing beside it. It was 0.8 GB on 31 December. The coordinator ended this copy with a normal termination signal. Quitting from the game's own menu is still untried.
 - **Next work** goes on `feat/living-town-2`, from `main`. Picture pass seven is merged there when it is done.
+
+### Living people three, part one: hair close up (2027-01-01, Claude Opus, people lane)
+- **Hair, not haircuts.** Every performer keeps their own style. What changed is how it is laid and lit.
+- **Public cast:** all 29 heads were combed again with narrower strips and more of them (`hair.py ... comb`, a new mode that leaves the head alone). With the old numbers it gave three packs back byte for byte. The ponytail falls in an arc and no longer as a box. The packs of the hair grew from 13.0 to 17.5 MB.
+- **Both casts:** dark hair in the shade has a sheen that follows its waves (`mirrors`), locks no longer flash pale one by one against the sun, and what lies under long hair is dark (`mane.gdshaderinc`), so that shirt and nape hardly shine through. Long hair stays farther outside the collar when the head goes back.
+- **Tried and dropped:** lines on every strip of the studio's hair down to one pixel. They made a pattern like rope and now fade out before that.
+- **Looked at** by day, against a low sun and at night, five people of either cast from three sides, all 29 public heads by day, and a fall of one of either cast.
+- **Still visible:** tufts at the ends of short hair on top, Khanh's most.

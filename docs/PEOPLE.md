@@ -29,6 +29,7 @@ and the jaw. Everybody has a build of their own, so their joints lie a little el
 | `game/place/people/skin.gdshader` | Skin, lips, pores and eyes |
 | `game/place/people/hair.gdshader`, `hair_far.gdshader` | Hair, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
 | `game/place/people/cloth.gdshader` | Clothes, shoes and hands, with one of thirteen weaves for each part, prints, seams and hems |
+| `game/place/people/mane.gdshaderinc` | The dark under long hair, on the collar, the shirt and the nape |
 | `game/place/people/light.gdshaderinc` | How skin, hair, eyes and cloth take light |
 
 Three things are for whoever calls the wardrobe:
@@ -126,6 +127,7 @@ the shaders as a few numbers, and every point follows by how far it hangs down. 
 | What | How it goes |
 | --- | --- |
 | Long hair | Bends through both weights. It may go no nearer to the chest than where it was combed, so it slides over the back and never through it. Where its middle and its ends lie in a pose comes from the bones that carry them (`_lies_of` in `stock.gd`), so it also lies on the back of somebody who sits bent forward |
+| What lies under long hair | Goes dark where the hair is now, because hair in the game is thinner than on a head and pale cloth would shine through (`mane.gdshaderinc`, with the same numbers as the hair). Only what looks to the back, and not under tied hair |
 | Skirt | Sways and turns after the hips, and is then pushed out of both thighs and of what is between them. On a lap it lies: beside a scooter's saddle too |
 | Hems of polos and shirts, open jackets, hoodies | Go outward only, by as much of them as is free of the body. The lowest edge stands a finger off the shorts |
 | Ties and strings of a hood | Swing off the chest when somebody bends or stops, and never into it |
@@ -197,6 +199,7 @@ python3 tools/people/hair.py $work $art linh            # always after the head 
 ```
 
 Two short ways save time. `faces.py $work $art bare linh` makes only the shapes and leaves the pictures alone. `hair.py $work $art bald linh` packs only the head, with its lashes and brows.
+`hair.py $work $art comb linh khanh` makes only the hair again, on the heads that are packed already, and leaves the head as it is. It takes about five seconds for each and needs no `faces.py` before it. It stops when the head in `$work` is not the packed one.
 A folder with `fbx`, `tex` and `tree.json` of `fetch.py` is enough to begin with: `faces.py ... bare` puts into it what `hair.py` needs.
 
 Two rules keep the outline of hair clean. A strip that lies on the head all along is laid with `close=True`, and the shader then never shows its inside: beyond the horizon of the head the insides
@@ -205,6 +208,9 @@ later ones, because they share one row of chance, so look at everybody who wears
 
 Behind the parting of the women's loose and tied styles two extra patches of strips (`loose()` in `hair.py`) cover what used to be a dark gap at the crown. Bake one person after another on a machine with 8 GB: two
 runs of `faces.py` side by side filled its memory. `hair.py` needs the `$work/faces` that the head was made with, or it cannot put the moods back into it.
+
+Dark hair in the shade is seen by the sky in it. `mirrors()` in `light.gdshaderinc` turns the surface of the hair a little to the eye and lets every hair stand a little otherwise, so a sheen follows the waves where there was one black shape.
+The first highlight is broad enough that two locks a few degrees apart do not shine all or nothing, and light that comes through hair is seen only along the outline of the head.
 
 To change somebody, edit their line in `PEOPLE` (`faces.py`) or their style in `MEN` and `WOMEN` (`hair.py`), run the last two commands for them, and look at the result:
 
@@ -327,7 +333,6 @@ twice the lines draws the finer levels twice as far away.
 
 ### Not good enough yet
 
-- In the shade straight dark hair still shows fewer single hairs than under the studio's lamps.
 - The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
 - The greying bob of p054, a resident of the crowd, shows broader stripes of grey than in the studio, for one strip there stands for five hairs.
 - Forehead and cheeks do not crease when a mood moves them. The public heads do that in `skin.gdshader`, whose lines are laid out for their own sheet.
@@ -378,7 +383,7 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 - Guests at tables take from no bowl: chopsticks and glass move, but what is on the table stays as it is.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.
-- From less than about half a metre, the strips that hair is made of can be told apart. The side of `khanh` shows pale flecks where wide short strips catch the sun, and a few strands of
+- From less than about half a metre, the strips that hair is made of can be told apart. They are finer since 1 January 2027, but short hair on top still ends in tufts, most of all the parting of `khanh`. A few strands of
   `co_lan` and `trang` lie across the top of the ear.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
 - In the middle of a running stride the skirt lies close to the back of the thighs.

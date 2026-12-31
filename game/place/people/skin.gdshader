@@ -3,6 +3,7 @@ render_mode cull_disabled;	// the lining of the mouth has gaps. Behind them the 
 // A head. The picture's alpha is the share of hair, the relief holds the normal, the gloss is a smaller picture. On the vertices: R open sky, G how
 // sharply the surface curves, B eye, A mouth. After Veil's people/skin.gdshader, same owner.
 #include "light.gdshaderinc"
+#include "mane.gdshaderinc"
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic;
 uniform sampler2D gloss : filter_linear_mipmap_anisotropic;
@@ -65,7 +66,8 @@ vec3 creases(vec2 uv, float px) {
 	return sum * lined;
 }
 
-void vertex() { place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	mane_at = under_mane(VERTEX, NORMAL); place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	vec4 base = texture(picture, UV);
@@ -155,7 +157,8 @@ void fragment() {
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		NORMAL = normalize(mix(smooth_normal, normalize(smooth_normal + up * 0.9), wet));
 	}
-	ALBEDO = c * mix(0.90, 1.0, eye);
+	float mane_ = maned();
+	ALBEDO = mix(c * mix(0.90, 1.0, eye), hair * 0.4, mane_ * 0.92);
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * (UV.x - 0.5) * 1.4);
 	part = vec4(skin * gets, locks, eye, 0.0);
@@ -169,7 +172,7 @@ void fragment() {
 	vec4 bounced;
 	vec3 town = surroundings((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, bounced);
 	IRRADIANCE = bounced;
-	AO = town.x * mix(0.22, 1.0, smoothstep(0.0, 0.75, COLOR.r)) * mix(1.0, 0.42, inside) * mix(1.0, 0.45, locks);
+	AO = town.x * mix(0.22, 1.0, smoothstep(0.0, 0.75, COLOR.r)) * mix(1.0, 0.42, inside) * mix(1.0, 0.45, locks) * (1.0 - 0.6 * mane_);
 	AO_LIGHT_AFFECT = 0.35;
 	EMISSION = 3.0 * lens_light(ALBEDO, mix(0.3, 1.0, COLOR.r), smooth_normal, VIEW);
 	if (!FRONT_FACING) {

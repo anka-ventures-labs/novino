@@ -422,7 +422,7 @@ func _change(who: Figure) -> void:
 		who.locks.assign(([3] if own else [2, 3]).map(func(i): return Stock.hang(who.skeleton, hair, who.paints[i], who.face)))
 		who.locks[0].set_meta("hair", hair)
 		var falls := Stock.falls(hair)
-		who.swing.combs(falls[0], falls[1], falls[2])
+		who.swing.combs(falls[0], falls[1], falls[2], falls[4])
 		who.paints[0].set_shader_parameter("under", falls[3] + 0.03 if falls[2] else 0.0)
 		for key: String in own: who.paints[3].set_shader_parameter(key, _value(own[key]))
 		if own: return
