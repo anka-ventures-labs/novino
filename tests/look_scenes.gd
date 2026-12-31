@@ -3,6 +3,7 @@ extends SceneTree
 ##
 ##   sh tools/mac.sh draw OUT tests/look_scenes.gd -- --play --middle --scenes open_eighteen,act1_start [--at 0.3,0.8]
 ##
+## A talk of the dialogue files is drawn by its id too, for example chi.bat.
 ## The whole game stands in a view of its own, so that no window has to be in front.
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 var game
@@ -35,7 +36,7 @@ func run() -> void:
 	var scenes: PackedStringArray = said.call("--scenes", ",".join(host.scenes.written.keys()))
 	for id in scenes:
 		for ending in ["broadcast", "pier_clean", "deal"]: host.story.line.facts.erase("finale." + ending)
-		if not host.scenes.play({"id": id}):
+		if not host.scenes.play({"id": id}) and not host.scenes.talk(host.story.dialogue(id), host._where({"id": id})):
 			push_error("Cannot play " + id)
 			continue
 		host._filmed()
@@ -50,9 +51,10 @@ func scene(id: String, stops: Array) -> void:
 	while host.scenes.playing():
 		var shot: int = host.scenes._shot
 		var now: Dictionary = host.scenes._shots[shot]
-		var long: float = cinema._scene.shots[shot].time
+		var film: Dictionary = cinema._scene.shots[shot]
+		var long: float = film.time if film.has("time") else film.get("lead", 0.0) + film.says[0][2]
 		var times := stops.map(func(k): return k * long)
-		if now.insert: times.append((now.insert.from + now.insert.to) * 0.5)
+		if now.get("insert"): times.append((now.insert.from + now.insert.to) * 0.5)
 		times.sort()
 		for i in times.size():
 			while host.scenes.playing() and host.scenes._shot == shot and (cinema._time < times[i] - 0.3 or host.scenes._settling):
@@ -67,7 +69,7 @@ func scene(id: String, stops: Array) -> void:
 			if not host.scenes.playing() or host.scenes._shot != shot: break
 			var picture := view.get_texture().get_image()
 			picture.convert(Image.FORMAT_RGB8)
-			var file := "%s_%d_%s_%d.jpg" % [id, shot, now.id, i]
+			var file := "%s_%d_%s_%d.jpg" % [id.replace(".", "_"), shot, now.get("id", "talk"), i]
 			picture.save_jpg(OS.get_environment("OUT").path_join(file), 0.86)
 			print("Drew ", file, " at %.1f of %.1f s" % [cinema._time, long])
 		while host.scenes.playing() and host.scenes._shot == shot:

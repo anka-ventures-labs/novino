@@ -166,3 +166,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Street fights hide the walking hints and the speedometer.
 - Checked on the MacBook: `test_sandbox_host`, `test_wheels --only race` and `--only scooters`, `test_loc`, `test_ui`, `test_activities`, and the robot through M0 to M2.
 - Whoever is knocked down now stays on the ground that is fought on. Before, falling bodies slid through the edge and stood up behind it, so a fight could not be won. The arena test judges 99 of 100 ticks, because single late ticks came from other work on the shared MacBook.
+- Conversations between missions were drawn for the first time. My's talk stood on the road and is on the café's pavement now, and speakers use their hands a little more often. `look_scenes.gd` draws a talk by its id too.

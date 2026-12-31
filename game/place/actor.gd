@@ -235,7 +235,7 @@ func _gesture(dt: float) -> void:
 	_word_in -= dt
 	if not talking or _word_in > 0.0: return
 	# Hands that go with words: never the same one twice running, never as large or as fast as the last time, and often none at all.
-	_word_in = _random.randf_range(1.1, 3.4)
+	_word_in = _random.randf_range(0.5, 2.2)
 	var busy := doing()
 	if busy and busy not in BEATS or not busy and not _plays.is_empty(): return
 	var id: String = BEATS[_random.randi() % BEATS.size()]
