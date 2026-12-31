@@ -1,0 +1,20 @@
+# Build & Godot local caches
+build/
+out/
+private/
+game/.godot/
+game/story/
+
+# Generated town & heavy fetched assets (restored via engine.py fill / store.py get)
+game/data/town/
+game/data/finish/
+game/data/pictures/
+game/data/plates/
+game/data/ground/
+
+# OS & Python
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+numbers.txt
