@@ -466,7 +466,7 @@ def edge(g, way, long_=0.013, count=240, under=0.0):
     g.patch(count, lambda s: step(s.hem, 0.016, 0.004), way, long_, wide=0.0075, kind=WISP, rise=0.15, fall=0.02, room=0.001, steps=4, clump=0, wander=0.22, cling=0.3, under=under)
 
 
-def ends(g, way, long_, count=130, rise=0.35, room=0.012, fall=0.18, **more):
+def ends(g, way, long_, count=130, rise=0.35, room=0.010, fall=0.18, **more):
     """What a fringe ends in: narrow wisps over the locks, a little longer than they are, each on its own way."""
     g.patch(count, lambda s: s.top * step(s.front, 0.25, 0.75), way, long_, wide=0.0075, kind=WISP, rise=rise, fall=fall, room=room, clump=0.22, wander=0.15, steps=8, taper=0.40, **more)
 
@@ -619,7 +619,8 @@ def curtain(g):
     sides(g, 0.015, over=0.030)
     cap(g, way, 0.085, steps=7)
     g.patch(80, lambda s: s.top * step(np.abs(s.x), 0.022, 0.006), lambda s: whorl(s) + ahead(s) * 0.5, 0.050, wide=0.018, kind=LOCK, rise=0.05, fall=0.05, room=0.002, steps=5, clump=0, inner=True, wander=0.05, under=0.3)
-    g.patch(330, lambda s: s.top + 0.12 * step(s.e, 0.05, 0.45), way, lambda s: 0.080 + 0.020 * s.front, wide=0.013, kind=LOCK, rise=lambda s: 0.45 + 0.3 * s.front, fall=0.24, room=0.009, clump=0.5, wander=0.09, steps=9, keep=0.052)
+    g.patch(330, lambda s: s.top + 0.12 * step(s.e, 0.05, 0.45), way, lambda s: 0.080 + 0.020 * s.front, wide=lambda s: 0.013 - 0.004 * s.front, kind=LOCK, rise=lambda s: 0.45 + 0.3 * s.front, fall=0.24, room=0.009, clump=0.28, wander=0.09, steps=9, keep=0.046, taper=0.5)
+    ends(g, way, 0.098, 200, rise=0.6, fall=0.24, keep=0.040)
 
 
 def wolf(g):
@@ -642,8 +643,8 @@ def bowl(g):
     way = lambda s: unit(whorl(s) + np.stack([0 * s.x, 0 * s.x, 0.6 * s.top], 1))
     sides(g, 0.018, over=0.034, room=0.004)
     cap(g, way, 0.082, room=0.004, steps=7)
-    g.patch(380, lambda s: s.top + 0.25 * step(s.e, -0.05, 0.4), way, lambda s: 0.080 + 0.012 * s.front, wide=lambda s: 0.013 - 0.004 * s.front, kind=LOCK, rise=0.35, fall=0.20, room=0.011, clump=0.35, wander=0.10, steps=8, taper=0.5)
-    ends(g, way, 0.096, 160)
+    g.patch(380, lambda s: s.top + 0.25 * step(s.e, -0.05, 0.4), way, lambda s: 0.080 + 0.012 * s.front, wide=lambda s: 0.013 - 0.004 * s.front, kind=LOCK, rise=0.35, fall=0.20, room=0.011, clump=0.16, wander=0.10, steps=8, taper=0.45)
+    ends(g, way, 0.094, 260)
 
 
 MEN = {"nam": bowl, "khanh": parted, "duc": buzz, "tu": wolf, "long": slick, "chu_tam": elder, "chu_hung": elder, "bql_guard": crop, "varsity_jock": crew, "haiau_rider": tousled, "vinuni_bro": curtain, "villa_prefect": fringe}

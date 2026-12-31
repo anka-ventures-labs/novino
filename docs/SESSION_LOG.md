@@ -213,3 +213,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - `feet.gd`: the toes leave the ground as soon as the foot lets go, and a foot that is in the air when a walk begins lands before it holds. The women's shoes slid up to 73 mm on a kerb in one picture; now it is 9 mm.
 - Shorter people jump higher to the pull-up bar.
 - Checked on the MacBook: `test_actor` with and without `--fight`.
+- Fringes end in narrow wisps (`ends` in `hair.py`). The pale specks on clipped sides were stray cards that shone under the stubble; they are as dull as the stubble now.
