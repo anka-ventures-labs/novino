@@ -1682,3 +1682,11 @@ Mended with it: the tray tipped over into one hand as soon as the player walked,
 Written 2027-01-02 00:32 ICT. Jobs and dates lend a scooter under a fixed name. Who had ridden it off, or left it lying, and came back on foot got no second one and could not do the job. `activities.loan_bike()` now lends another. `test_activities.gd` checks that, and that nobody gets two.
 
 `play_missions.gd --release-six` saves twice in every step without the facts and the chase that release six did not write, loads that and plays on. Every step from M0 to M15 went on to its end. In this mode the test does not count spoken lines, since loading cuts off whoever is shouting.
+
+### What the review was checked with, and what stays open
+
+Written 2027-01-02 00:59 ICT, for the code of `f8efc52`. After it only this entry and `tests/look_fences.gd` changed: that script drew the old and the new stage of the talk alike when the old one came first.
+
+On the MacBook these passed: `test_story_runtime`, `test_screen`, `test_activities`, `test_wheels`, `test_guards`, `test_fences`, `test_courier`, `test_sandbox_host` both ways, `test_actor`, `test_swing`, and `play_missions` for 0–4, 5–8, 9–13, 14–16, 3–7 with `--bottle --bus`, and 0–4 with `--release-six`. With the private cast: `play_missions` 0–4 and 9–13 and `test_courier`. `test_arena` failed once on two checks of time while other lanes used the machine (99 of 100 ticks within 136 and 73 ms instead of about 22) and passed for the same fights right after.
+
+Open, none of it stops anybody: feet and wheels go through school fences. Long waits for good in M11 while the player's car stands still in his way. After a failed chase the VF 7 is not set up again. My appears at the meeting mark wherever the player gets back on. A brick thrown for a guard who has strayed more than 32 m must be thrown again. No extra guard comes while eight are about. The guard on the scooter stands unposed until he first drives. Chi stays in the first VF 7 if the player changes cars. A shift at the café in M2 asks for missed orders again. After F9 on foot the body looks where it looked before.

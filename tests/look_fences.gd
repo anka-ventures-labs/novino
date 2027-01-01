@@ -47,6 +47,7 @@ func run() -> void:
 	var shoulder = game.parts.shoulder
 	var fences = shoulder.fences
 	var only := said("--only", "walk,talk")
+	var ours: Array = host.scenes.stages.brighton_gate.talk
 	for hour: String in said("--hour", "16,21"):
 		game.hour = float(hour)
 		host.story.trip.hour = float(hour)
@@ -73,7 +74,7 @@ func run() -> void:
 		shoulder.fences = fences
 		for one: String in said("--stages", "now:0:0:0") if "talk" in only else PackedStringArray():
 			var row := one.split(":")
-			if row[0] != "now": host.scenes.stages.brighton_gate.talk = [float(row[1]), float(row[2]), float(row[3])]
+			host.scenes.stages.brighton_gate.talk = ours if row[0] == "now" else [float(row[1]), float(row[2]), float(row[3])]
 			if not host.scenes.talk(host.missions.says("m3/ringers/before"), host._where("brighton_gate"), {}):
 				push_error("No talk")
 				continue
