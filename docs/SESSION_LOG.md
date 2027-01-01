@@ -2097,3 +2097,10 @@ Still visible in some runs were the existing shutdown warnings about objects and
 
 - **Guests and whoever stands at the counter move a little** in cafés, restaurants, salons and clinics. Only the spot at which their picture is read moves, so there is no new draw call (`shops.gd`, one function and two changed lines of the engine's shop room).
 - **Checked:** `tests/shops.gd` passes; `look_guests.gd -- --live 4` on acer-aspire.
+
+## 2027-01-02 05:41 ICT: picture pass thirteen, far crowns (Opus)
+
+- **Crowns beyond 75 m have depth and no longer jump.** `ROUND` in `turf.gd`; `docs/PLACE_LIGHT.md`, "Lawns and plants", says how.
+- **Tried and dropped:** a shift that changes from leaf to leaf (streaks at 40 to 60 degrees), and more shift than a quarter of the crown.
+- **Tools:** `tests/look_crowns.gd` is new. `tests/look_motion.gd` no longer opens the game that somebody has saved on the machine.
+- **Checked:** ten sides of four kinds of tree, rides at 8 and 14 m/s, `tree-road` and `plaza-noon`, with and without, on the MacBook.

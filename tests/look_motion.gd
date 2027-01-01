@@ -29,6 +29,8 @@ func run() -> void:
 	var views := {}
 	for list in ["place", "near", "day", "far"]: for view in JSON.parse_string(FileAccess.get_file_as_string("res://tests/%s_views.json" % list)).views: views[view.id] = view
 	main = load("res://main.tscn").instantiate()
+	# Not the game that somebody has saved on this machine: it would open with their car, place and hour.
+	main.saves = "user://test-nobody"
 	root.add_child(main)
 	await process_frame
 	main.set_process(false)

@@ -202,7 +202,7 @@ const FINE := [["	ALPHA_SCISSOR_THRESHOLD = cutoff;", """	bool gathers = novino_
 	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.1 * smaller), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = gathers ? mix(cutoff, 0.5 + 0.76 * novino_calm * (anka_dither(FRAGCOORD.xy + 41.0) - 0.5), clamp(smaller * 0.7, 0.0, 1.0)) : cutoff;"""]]
 const FINE_FAR := [["	ALPHA_SCISSOR_THRESHOLD = 0.4;", """	bool gathers = novino_turn > 0.0 && PROJECTION_MATRIX[3][3] < 0.5;
-	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.06 * smaller), 0.0, 1.0);
+	if (gathers) ALPHA = clamp(leaf.a * (0.94 + 0.05 * smaller), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = gathers ? 0.5 + 0.76 * novino_calm * (anka_dither(FRAGCOORD.xy + 41.0) - 0.5) : 0.4;"""]]
 ## MetalFX wants pictures finer than the points that are drawn, for it gathers several of them. Whoever rides leaves it no time, and the rims of crowns broke into single light and dark
 ## points. So the faster the eye goes, the coarser leaves are read, until a point holds what it can show by itself. Near
@@ -221,9 +221,52 @@ const BUNCHES := [["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, 
 const BUNCHES_FAR := [["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, " + HASTE % "0.8" + ");"],
 	["	ALBEDO = leaf.rgb * mix(vec3(1.0), tint, green);", """	vec3 colour = leaf.rgb * mix(vec3(1.0), tint, green);
 	float around = dot(textureLod(map, UV, smaller + 3.0).rgb, vec3(0.3, 0.6, 0.1)), bunch = clamp(dot(leaf.rgb, vec3(0.3, 0.6, 0.1)) / max(around, 0.004), 0.3, 2.0), tree = green * (1.0 - level);
-	colour *= mix(1.0, bunch * bunch * 0.97, tree);
+	colour *= mix(1.0, bunch * bunch * 1.2, tree);
 	ALBEDO = mix(colour, """ + DULL % ["colour", "colour"] + ", green);"],
 	["	AO = street;", "	AO = street * mix(1.0, mix(0.35, 1.0, smoothstep(1.0, 0.25, under)) * min(bunch, 1.0), tree);\n	AO_LIGHT_AFFECT = 0.45 * tree;"]]
+## A far tree is one upright pane, and it carried one of two pictures of the plant, taken at right angles. Past the diagonal it jumped from one to the other, its light turned with the eye, and the sun's
+## shade cut it along a line. Now each point knows how far the crown bulges out towards the eye there: a small copy of the picture says so, for it is full where the crown is thick and nearly
+## empty at the trunk and the rim. By that much leaves in the middle pass before those at the rim as the eye goes round, and shade falls as on something round. Near the diagonal one bunch after the
+## other takes its leaves from the next picture. Light falls on the leaves as they stand in the world, wherever the eye is. Only where BUNCHES_FAR are.
+const ROUND := [["varying float street;", """varying float street;
+// The cell of its first picture, which way the eye looks at it in quarters of a turn, and whether this is the upright pane.
+varying flat vec4 turns;
+varying flat float size_;"""],
+	["		picture = abs(dot(own, right)) > 0.7071 ? 0.0 : 1.0;\n		if (dot(own, right) + dot(vec3(to_z.x, 0.0, to_z.z) / broad, right) < 0.0) { at.x = 1.0 - at.x; right = -right; }",
+		"		turns = vec4(0.0, 0.0, fract(atan(dot(ahead, own), dot(ahead, vec3(to_z.x, 0.0, to_z.z) / broad)) / 6.2831853) * 4.0, 1.0);\n		size_ = wide;"],
+	["		picture = 2.0;", "		picture = 2.0;\n		turns = vec4(0.0);\n		size_ = 0.0;"],
+	["	vec4 dice = anka_plant_dice(root);", "	turns.xy = vec2(mod(n, across) * 3.0, floor(n / across));\n	vec4 dice = anka_plant_dice(root);"],
+	["	vec4 leaf = texture(map, UV, ", """	vec2 spot = UV, along = dFdx(UV), down = dFdy(UV);
+	vec3 right_ = right, ahead_ = out_;
+	float deep = 0.0;
+	if (turns.w > 0.5) {
+		vec2 in_ = UV * cells - turns.xy;
+		float u = in_.x - 0.5, turned_ = fract(turns.z), first = floor(turns.z);
+		vec2 sides = first > 2.5 ? vec2(-1.0, 1.0) : first > 1.5 ? vec2(-1.0) : first > 0.5 ? vec2(1.0, -1.0) : vec2(1.0);
+		float odd = mod(first, 2.0);
+		// Bunch by bunch, each as one piece: a shift that changed from leaf to leaf drew them out into streaks.
+		vec2 lump = in_ * size_ * 1.1 + turns.xy * 1.7;
+		lump += 0.35 * vec2(sin(lump.y * 2.3), sin(lump.x * 2.9 + 1.0));
+		vec2 mid_ = mix(in_, in_ + (floor(lump) + 0.5 - lump) / (size_ * 1.1), smoothstep(1.0, 0.85, in_.y));
+		float thick = mix(textureLod(map, (turns.xy + vec2(odd + 0.5 + (mid_.x - 0.5) * sides.x, mid_.y)) / cells, 6.0).a, textureLod(map, (turns.xy + vec2(1.5 - odd + (mid_.x - 0.5) * sides.y, mid_.y)) / cells, 6.0).a, smoothstep(0.2, 0.8, turned_));
+		deep = smoothstep(0.1, 0.75, thick);
+		// The trunk stands still while the crown turns. More than this and leaves are drawn out into streaks.
+		float goes = 0.24 * deep * smoothstep(0.95, 0.5, in_.y);
+		deep *= 0.34;
+		float bunch_ = 2.0 * fract(sin(dot(floor(lump), vec2(12.99, 78.23))) * 43758.5) - 1.0;
+		float bar = 0.5 + 0.17 * bunch_ * smoothstep(0.25, 0.5, thick) + (novino_turn > 0.0 ? 0.1 * novino_calm * (anka_dither(FRAGCOORD.xy + 17.0) - 0.5) : 0.0);
+		float next = step(bar, turned_), side_ = next > 0.5 ? sides.y : sides.x, off = (turned_ - next) * 1.5707963;
+		spot = (turns.xy + vec2(next > 0.5 ? 1.0 - odd : odd, 0.0) + clamp(vec2(0.5 + (u + goes * sin(off)) * side_, in_.y), 0.004, 0.996)) / cells;
+		right_ = (right * cos(off) + out_ * sin(off)) * side_;
+		ahead_ = out_ * cos(off) - right * sin(off);
+		LIGHT_VERTEX = VERTEX + (VIEW_MATRIX * vec4(out_, 0.0)).xyz * deep * size_;
+	}
+	float finer = exp2(""" + HASTE % "1.3" + """);
+	vec4 leaf = textureGrad(map, spot, along * finer, down * finer);
+	//"""],
+	["texture(faces, UV)", "textureGrad(faces, spot, along, down)"],
+	["textureLod(map, UV, smaller + 3.0)", "textureLod(map, spot, smaller + 3.0)"],
+	["right * n.x + up * n.y + out_ * (n.z", "right_ * n.x + up * n.y + ahead_ * (n.z"]]
 ## From fourteen metres on and nearer one sees leaves and not a crown. There each card shows how it lies itself: palms by the plane of each leaflet, all others by their picture of slopes, laid on
 ## stronger. Each leaf has a tone and a gloss of its own. A card seen along its edge was a ribbon, and goes.
 const CLOSE := [["	float smaller = max(ANKA_SMALLER(map, UV), 0.0);", """	float smaller = max(ANKA_SMALLER(map, UV), 0.0);
@@ -335,6 +378,7 @@ func setup() -> void:
 	if not cheap:
 		_change(_leaves[0], BUNCHES, "crowns have no light and dark from afar")
 		_change(_leaves[1], BUNCHES_FAR, "crowns have no light and dark from afar")
+		if not OS.get_cmdline_user_args().has("--flat-crowns"): _change(_leaves[1], ROUND, "far crowns are flat pictures")
 	_change(_leaves[0], CLOSE, "leaves are cards from nearby")
 	_change(_leaves[0], HEDGES, "hedges are boxes")
 	for leaf in _leaves: _change(leaf, NIGHT, "leaves under a lamp are yellow")

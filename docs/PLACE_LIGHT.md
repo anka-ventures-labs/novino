@@ -199,6 +199,14 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **Blades of grass in shade** mirrored the sky more than the ground of the lawn does and lay on it grey and blue. They now mirror half as much.
 - **More than one green.** Trees along a street differ from yellow and young to dark and old. The change flows over some metres, so that trees in a row differ and the bushes of one hedge do not. Leaves no longer mirror a street lamp beside them, which had made whole palm fronds white at night.
 
+**Crowns beyond 75 m** (`ROUND` in `turf.gd`, over `planting/far.gdshaderinc` of the engine). A far tree is one upright pane with one of two pictures of the plant, taken at right angles. Past the diagonal it jumped from one to the other, its light turned with the eye, and the sun's shade cut it along a straight line. Now each point knows how far the crown bulges towards the eye there. A very small copy of the picture says so, for that is full where the crown is thick and nearly empty at the trunk and the rim. Three things follow from it:
+
+- Going round a tree, bunches in the middle of the crown pass before those at the rim. Each bunch of about a metre moves as one piece, for a shift from leaf to leaf drew leaves out into streaks.
+- Near the diagonal one bunch after the other takes its leaves from the next picture, over some thirty degrees, in place of all at once.
+- Light falls on leaves as they stand in the world, and shade as on something round (`LIGHT_VERTEX`).
+
+It is drawn with the same two triangles; each point reads two more small copies. `--cheap` keeps the flat picture, and `--flat-crowns` shows it at any level. `tests/look_crowns.gd` draws one tree of each kind from ten sides, as a mesh and as a pane. What the pane still lacks beside the mesh are sharp single leaves against the sky.
+
 ## Rain on the ground and in the air
 
 The engine wets the ground in puddles and leaves the rest of the street nearly dry. `turf.gd` lays a thin film of water over all of a paved street, never over lawn, so that sky and lamps lie in the asphalt between the puddles as well. `main.gd` asks for 4,200 drops, draws them with a longer shutter (0.032 s) and gives them at least half of the day's light, because most thin drops were lost with half of the lines.
