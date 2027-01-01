@@ -46,11 +46,13 @@ var _wide := 0.0
 
 func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	var rule := "<= (shade ? anka_front_shade : anka_front_near)"
-	_solid.shader = Shops.shader("cell", BACK.cell)
-	_shell.shader = Shops.shader("shell", BACK.shell)
+	# What a plain front never shows is no part of its program: an engine without relief does not know the word, and nothing happens.
+	var word: Array = [["shader_type spatial;", "shader_type spatial;\n#define ANKA_PLAIN"]] if plain else []
+	_solid.shader = Shops.shader("cell", BACK.cell + word)
+	_shell.shader = Shops.shader("shell", BACK.shell + word)
 	if _shell.shader.code.contains(rule):
 		# The strip that the engine draws past the reach of the cells, here within it.
-		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]] + BACK.shell)
+		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]] + BACK.shell + word)
 		_more.append(_flat)
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)

@@ -192,7 +192,7 @@ Large walls were paint. The engine's cells throw a shadow of their own only with
 - **White paint is not paper.** Sunlit white was as light as a picture goes, so an edge in it or the next house could not be seen. `over.walls.paint` in `data/finish.json` takes white paint down to nine tenths, walls, trims, fences and gate posts alike. Fronts are painted out of three tins that differed by three percent. Now the second has greyed and the third yellowed a little (`tins`). By eye.
 - **Plaster is not flat.** All walls take waves of some metres from the scan of plaster, and edges that stand out are worn and lighter. Kept weak: this is a new and well-kept district.
 - **Windows.** One in three stands open to the room, the others have veils, curtains left half open, a blind or a shut curtain, and storeys above each other never have the same. Panes mirror the houses that stand across the street, out of the map of heights, and not plain sky. At a very low angle a pane next to open sky is still white, as it is outside.
-- **Without that engine** `carve()` finds no `carved()` and does nothing, and the town looks as it did, in the new paint. Not on `--cheap`.
+- **Without that engine** `carve()` finds no `carved()` and does nothing, and the town looks as it did, in the new paint. Not on `--cheap`. There `walls.gd` even leaves the lines for it out of the shaders, for a test that is never true still made them slower.
 
 ## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
 
@@ -327,6 +327,8 @@ After the pass over walls, windows and lawns (1 January 2027), window 2560 × 14
 | street of towers | 2.7 (2.9) | 1.1 (2.3) | 0.6 (0.5) | -0.3 (-0.4) |
 
 So on `--middle` all of it takes about 0.7 ms in the street of towers and 1.0 to 1.3 ms at the court, where lawn and walls fill the picture. After that run the far look of the lawn was left out where only the blades are seen. Haze, the darker tins of paint and the denser tufts are not in these numbers.
+
+`--cheap` draws none of it. At first the tests for it were still in the programs of the walls, and two pairs of runs, new less old, read 1.3 and 2.6 ms more at the court. Since then relief is left out of those programs altogether (`ANKA_PLAIN`, `walls.gd`). Two more pairs then read, new less old, -0.9 and -0.3 at the court, -1.4 and 1.2 at the school, -1.5 and -0.2 in the street of towers. Runs of one and the same program differ by 2 to 3 ms there.
 
 After the pass over daylight (1 January 2027), window 2560 × 1440, cameras of `tests/day_views.json`. First each part switched off in turn within one run of 14 rounds in the villa street on `--middle` (37.8 ms a picture), which is the surest number there is:
 
