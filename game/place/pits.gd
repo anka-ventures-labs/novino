@@ -55,7 +55,8 @@ static func _paved(lies: Image, lawns: Image, uv: Vector2) -> bool:
 	return false
 
 
-# Four stones, each with its top and its two long sides. What they stand on slopes a little, so they go down into it.
+# Four stones, each with its top and its two long sides. What they stand on slopes a little, so they go down into it. Their edges are worn round, so a side catches light from above: as plain
+# uprights these few centimetres were black lines under street lamps.
 static func _border() -> ArrayMesh:
 	var out := SurfaceTool.new()
 	out.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -63,8 +64,8 @@ static func _border() -> ArrayMesh:
 	for k in 4:
 		var turn := Basis(Vector3.UP, k * PI * 0.5)
 		_face(out, turn, [Vector3(-HALF, HIGH, HALF), Vector3(HALF, HIGH, HALF), Vector3(a, HIGH, a), Vector3(-a, HIGH, a)], Vector3.UP)
-		_face(out, turn, [Vector3(-HALF, -0.1, HALF), Vector3(HALF, -0.1, HALF), Vector3(HALF, HIGH, HALF), Vector3(-HALF, HIGH, HALF)], Vector3.BACK)
-		_face(out, turn, [Vector3(a, -0.1, a), Vector3(-a, -0.1, a), Vector3(-a, HIGH, a), Vector3(a, HIGH, a)], Vector3.FORWARD)
+		_face(out, turn, [Vector3(-HALF, -0.1, HALF), Vector3(HALF, -0.1, HALF), Vector3(HALF, HIGH, HALF), Vector3(-HALF, HIGH, HALF)], (Vector3.BACK + 1.6 * Vector3.UP).normalized())
+		_face(out, turn, [Vector3(a, -0.1, a), Vector3(-a, -0.1, a), Vector3(-a, HIGH, a), Vector3(a, HIGH, a)], (Vector3.FORWARD + 1.6 * Vector3.UP).normalized())
 	return out.commit()
 
 

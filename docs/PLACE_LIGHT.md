@@ -105,6 +105,7 @@ Without more words a picture has every line of its own and no traffic. `--played
 
 ```sh
 sh tools/mac.sh draw OUT tests/look_place.gd -- --middle --played --views res://tests/near_views.json --only canopy-under,court-night
+sh tools/mac.sh draw OUT tests/look_place.gd -- --middle --played --views res://tests/day_views.json      # ten ordinary views by day
 sh tools/mac.sh draw OUT tests/look_spray.gd -- --middle --hour 16.5,20 --kinds car,motorcycle --from behind,beside
 ```
 
@@ -143,6 +144,7 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **Leaves near the eye** (`CLOSE` in `turf.gd`). From 14 m on, and fully from 5 m, a crown is no longer lit as one round thing. Leaflets of palms are lit by the plane in which each lies. All other leaves lean more than twice as strongly by their picture of slopes, and take a lighter or darker tone from it. They are glossier, but only where their upper side looks at the eye: a leaf seen from below was as white as the sky otherwise. A card seen along its edge looked like a ribbon and now goes.
 - **Bark** (`BARK`). Trunks were smooth and brown. Bark now turns grey in streaks and patches, and its cracks are darker than its ridges.
 - **Roads at a low angle.** Asphalt was one dark grey from one's feet to the end of the street. At a low angle one sees the worn tips of its stones and not the tar between them, so it is up to half as bright again far ahead.
+- **Litter gets wet** (`SOAKED`). Fallen leaves, paper, benches and piers of fences kept their dry colours in the rain, and leaves were the brightest spots of a wet pavement at night. What looks up is now half as bright when all is wet, and shinier (`novino_wet` of the engine's `ware.gdshader`).
 - **Straight rows on pavements.** The red band and the yellow guide strip wound like snakes beside straight kerbs, for the map that says how far the road is has squares of a metre. Within 60 m the ground now takes the mean of that map over seven places along the street. Not on `--cheap`.
 - **Tufts of more than one tone.** Blades near the eye and tufts farther out differ more from their neighbours, and one in twenty is straw. Tufts mirror less sky: those that leaned away from the eye were blue.
 - **The map is read only where a plot is divided into lawn and paving.** Read for every point of the ground, it cost up to 0.8 ms at S1.

@@ -24,6 +24,7 @@ var fronts: Node3D
 var turf := Turf.new()
 ## How dark it is between houses by day.
 var shade := Shade.new()
+var _wet := -1.0
 ## Lawns beyond the blades at one's feet. Not on the cheap level, which has no blades either.
 var tufts: Tufts
 ## What the trees of a street stand in.
@@ -155,14 +156,21 @@ func step(dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	if dt > 0.0: turf.rides(eye.distance_to(_eye) / dt)
 	_eye = eye
-	finish.weather(main.wet)
+	_soak()
 	finish.follow(eye)
 	if tufts: tufts.update(eye)
 
 
+func _soak() -> void:
+	finish.weather(main.wet)
+	if _wet == main.wet.amount: return
+	_wet = main.wet.amount
+	finish.ware.set_shader_parameter("novino_wet", _wet)
+
+
 func fill(eye: Vector3) -> void:
 	if finish.how.is_empty(): return
-	finish.weather(main.wet)
+	_soak()
 	finish.fill(eye)
 	if tufts: tufts.update(eye)
 

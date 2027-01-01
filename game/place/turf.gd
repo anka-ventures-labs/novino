@@ -208,6 +208,12 @@ const BARK := [["	vec3 colour = tone * (0.35 + 1.3 * got.b);", """	float worn = 
 	["colour *= 1.0 - 0.38 * near *", "colour *= 1.0 - 0.55 * near *"]]
 const STEM := "res://addons/anka_world/planting/stem.gdshader"
 const LAWN := "res://addons/anka_world/planting/lawn.gdshaderinc"
+## What lies and stands on a pavement gets wet with it. Dry leaves and paper were the brightest spots of a wet street at night.
+const THINGS := "res://addons/anka_world/roadside/ware.gdshader"
+const SOAKED := [
+	["varying vec3 at;", "// How wet the town is, 0 to 1.\nuniform float novino_wet = 0.0;\nvarying vec3 at;"],
+	["	if (a < 0.02) {\n		ALBEDO = vec3(0.6);", "	colour *= 1.0 - novino_wet * mix(0.15, 0.55, up);\n	if (a < 0.02) {\n		ALBEDO = vec3(0.6);"],
+	["		ROUGHNESS = clamp(a + 0.15 * low, 0.2, 1.0);", "		ROUGHNESS = mix(clamp(a + 0.15 * low, 0.2, 1.0), 0.4, 0.7 * novino_wet * step(0.3, a));"]]
 const LEAVES := ["res://addons/anka_world/planting/leaf.gdshader", "res://addons/anka_world/planting/far.gdshaderinc"]
 
 var _plants: ShaderInclude
@@ -217,6 +223,7 @@ var _calm := 1.0
 ## What is left of the bars at full speed.
 var still := 0.15
 var _blades: ShaderInclude
+var _things: Shader
 var _map: Image           # until the blades are cut
 var _count := 0
 var _green: Array[ShaderMaterial] = []
@@ -242,6 +249,8 @@ func setup() -> void:
 	_change(_bark, BARK, "trunks are smooth")
 	_blades = load(LAWN)
 	_change(_blades, BLADES, "blades of grass are one flat green")
+	_things = load(THINGS)
+	_change(_things, SOAKED, "leaves on a wet pavement stay dry")
 
 
 static func _change(text: Resource, pairs: Array, else_: String) -> void:
