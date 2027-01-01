@@ -192,8 +192,26 @@ const FINE := [["	ALPHA_SCISSOR_THRESHOLD = cutoff;", """	bool gathers = novino_
 	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.1 * smaller), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = gathers ? mix(cutoff, 0.5 + 0.76 * novino_calm * (anka_dither(FRAGCOORD.xy + 41.0) - 0.5), clamp(smaller * 0.7, 0.0, 1.0)) : cutoff;"""]]
 const FINE_FAR := [["	ALPHA_SCISSOR_THRESHOLD = 0.4;", """	bool gathers = novino_turn > 0.0 && PROJECTION_MATRIX[3][3] < 0.5;
-	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.15 * smaller), 0.0, 1.0);
+	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.06 * smaller), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = gathers ? 0.5 + 0.76 * novino_calm * (anka_dither(FRAGCOORD.xy + 41.0) - 0.5) : 0.4;"""]]
+## A crown from some thirty metres on is not a cloud of one green. Bunches of leaves stand in the sun before gaps that are nearly black, its inside and its underside are dark, and its green is a dull
+## one: photographs of the estate show all of that. A smaller copy of a picture has lost most of it, so a finer copy is read, which MetalFX makes smooth, and what is darker or lighter in it than the
+## picture as a whole is laid on once more. The sky lies on single leaves and not on a whole bunch, which was blue from it.
+const DULL := "mix(vec3(dot(%s, vec3(0.3, 0.6, 0.1))), %s, 0.8)"
+const BUNCHES := [["varying float sky;", "varying float sky;\nvarying float usual;"],
+	["	sky = COLOR.b;", "	sky = COLOR.b;\n	usual = dot(textureLod(map, vec2(0.5), 12.0).rgb, vec3(0.3, 0.6, 0.1));"],
+	["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, -0.7);"],
+	["	vec3 colour = leaf.rgb * tint * mix(0.72, 1.1, open);", """	float afar = smoothstep(0.8, 2.8, smaller);
+	vec3 colour = leaf.rgb * tint * mix(mix(0.72, 0.42, afar), mix(1.1, 1.08, afar), open);
+	colour *= mix(1.0, clamp(dot(leaf.rgb, vec3(0.3, 0.6, 0.1)) / max(usual, 0.004), 0.35, 1.7), 0.85 * afar);
+	colour = """ + DULL % ["colour", "colour"] + ";"],
+	["	AO_LIGHT_AFFECT = 0.15;", "	AO_LIGHT_AFFECT = mix(0.15, 0.45, afar);\n	SPECULAR *= 1.0 - 0.75 * afar;"]]
+const BUNCHES_FAR := [["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, -0.8);"],
+	["	ALBEDO = leaf.rgb * mix(vec3(1.0), tint, green);", """	vec3 colour = leaf.rgb * mix(vec3(1.0), tint, green);
+	float around = dot(textureLod(map, UV, smaller + 3.0).rgb, vec3(0.3, 0.6, 0.1)), bunch = clamp(dot(leaf.rgb, vec3(0.3, 0.6, 0.1)) / max(around, 0.004), 0.3, 2.0), tree = green * (1.0 - level);
+	colour *= mix(1.0, bunch * bunch * 0.97, tree);
+	ALBEDO = mix(colour, """ + DULL % ["colour", "colour"] + ", green);"],
+	["	AO = street;", "	AO = street * mix(1.0, mix(0.35, 1.0, smoothstep(1.0, 0.25, under)) * min(bunch, 1.0), tree);\n	AO_LIGHT_AFFECT = 0.45 * tree;"]]
 ## From fourteen metres on and nearer one sees leaves and not a crown. There each card shows how it lies itself: palms by the plane of each leaflet, all others by their picture of slopes, laid on
 ## stronger. Each leaf has a tone and a gloss of its own. A card seen along its edge was a ribbon, and goes.
 const CLOSE := [["	float smaller = max(ANKA_SMALLER(map, UV), 0.0);", """	float smaller = max(ANKA_SMALLER(map, UV), 0.0);
@@ -290,6 +308,8 @@ func setup() -> void:
 	_change(_leaves[1], FINE_FAR, "crowns are flat clumps")
 	_change(_leaves[0], SUNLIT, "no sun comes through leaves")
 	_change(_leaves[1], SUNLIT_FAR, "no sun comes through leaves")
+	_change(_leaves[0], BUNCHES, "crowns have no light and dark from afar")
+	_change(_leaves[1], BUNCHES_FAR, "crowns have no light and dark from afar")
 	_change(_leaves[0], CLOSE, "leaves are cards from nearby")
 	_change(_leaves[0], HEDGES, "hedges are boxes")
 	for leaf in _leaves: _change(leaf, NIGHT, "leaves under a lamp are yellow")
