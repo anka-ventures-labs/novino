@@ -268,7 +268,7 @@ func _point(value) -> Vector3:
 	return Vector3(value[0], 0, value[1])
 
 
-func roadblock(points: Array, on: bool) -> void:
+func roadblock(points: Array, on: bool, bus := false) -> void:
 	if cones: cones.free()
 	cones = null
 	for car in buggies.duplicate():
@@ -295,7 +295,7 @@ func roadblock(points: Array, on: bool) -> void:
 			for offset in [3.5, -3.5, 6.0, -6.0]:
 				var through := pose.translated_local(Vector3(0, 0, offset))
 				var bay := pose.translated_local(Vector3(side, 0, offset))
-				if not feet.body_clear(through, Vector2(1.1, 2.6)) or not can_park(bay): continue
+				if not feet.body_clear(through, Vector2(1.35, 5.5) if bus else Vector2(1.1, 2.6)) or not can_park(bay): continue
 				if host.main.traffic.touched(bay, Buggy.HALF): continue
 				if host.main.ride and host.main.ride.driver.pose.origin.distance_to(bay.origin) < 5: continue
 				_park(bay).block = true

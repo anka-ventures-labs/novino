@@ -84,7 +84,9 @@ func run() -> void:
 	await process_frame
 	if part in ["race", "all"]: race()
 	if part in ["traffic", "all"]: traffic()
-	if part in ["van", "all"]: van()
+	if part in ["van", "all"]:
+		van()
+		vinbus()
 	if part in ["chase", "all"]: chase()
 	if part in ["scooters", "all"]: scooters()
 	if part in ["ram", "all"]: ram()
@@ -227,6 +229,27 @@ func van() -> void:
 	wheels.stop()
 	check(not game.town.footing.blocks.has(fresh) and not ride.fleet.standing.any(func(row): return row.get("story_vehicle", false)), "clean village")
 	reload_van(path.pose(0).basis.get_euler().y)
+
+
+func vinbus() -> void:
+	wheels.stop()
+	ride.seated = false
+	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+	var path = road("vincom_bay", "old_village_edge")
+	var id := wheels.stand(Wheels.BUS, "vincom_bay", path.pose(0).basis.get_euler().y, {"id": "m.van"})
+	check(id != "" and wheels.load(id), "load VinBus")
+	if not id: return
+	var at := wheels.vehicle(id) * Vector3(-1.65, 0, 0)
+	game.walker.place(at)
+	drive.after_motion(DT)
+	check(drive.borrow(at) and wheels.driving(id) and ride.folder == Wheels.BUS, "borrow empty VinBus")
+	if not ride.seated: return
+	var from: Vector3 = ride.driver.pose.origin
+	for i in 25: follow(path, path.line.get_closest_offset(ride.driver.pose.origin), 5.0)
+	check(from.distance_to(ride.driver.pose.origin) > 3, "bus moves under power")
+	game.restore(game.snapshot())
+	check(wheels.resume_van() == id and wheels.loaded(id) and wheels.driving(id) and ride.folder == Wheels.BUS, "same loaded bus after Continue")
+	wheels.stop()
 
 
 func reload_van(yaw: float) -> void:

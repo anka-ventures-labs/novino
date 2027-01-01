@@ -13,6 +13,7 @@ const Route := preload("wheels_route.gd")
 const Ride := Driving.Ride
 const Astride := preload("astride.gd")
 const Props := preload("wheels_props.gd")
+const BUS := Driving.FOLDER + "vinfast_vinbus"
 const VAN := Driving.FOLDER + "vinfast_ecvan"
 const VF7 := Driving.FOLDER + "vinfast_vf7"
 const VF9 := Driving.FOLDER + "vinfast_vf9"
@@ -406,7 +407,7 @@ func vehicle(id: String) -> Transform3D:
 
 
 func load(id: String) -> bool:
-	if not _rows.has(id) or _rows[id].folder != VAN: return false
+	if not _rows.has(id) or _rows[id].folder not in [VAN, BUS]: return false
 	if not loaded(id):
 		var rig := Props.speakers()
 		_cargo[id] = rig
@@ -416,7 +417,11 @@ func load(id: String) -> bool:
 
 
 func _carry(id: String) -> void:
-	_cargo[id].transform = vehicle(id)
+	var pose := vehicle(id)
+	if _rows[id].folder == BUS:
+		# The rear of the VinBus is 5.475 m behind the axle origin.
+		pose = pose.translated_local(Vector3(0, 0.25, 3.52))
+	_cargo[id].transform = pose
 
 
 func loaded(id: String) -> bool:
@@ -444,8 +449,8 @@ func van_state() -> Dictionary:
 func resume_van() -> String:
 	var van := saved_van
 	saved_van = {}
-	if not van or ride.folder != VAN or ride._identity != van.identity: return ""
-	_rows[van.id] = {"id": van.id, "folder": VAN, "identity": van.identity}
+	if not van or ride.folder not in [VAN, BUS] or ride._identity != van.identity: return ""
+	_rows[van.id] = {"id": van.id, "folder": ride.folder, "identity": van.identity}
 	self.load(van.id)
 	return van.id
 

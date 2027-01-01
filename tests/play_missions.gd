@@ -136,6 +136,7 @@ func turn(step: String, waited: int) -> void:
 	elif host.choice.visible and host.activities.busy:
 		var item = host.choice._now.ask
 		host.choice.answer(maxi(0, host.story.life.cafe_prices_vnd.keys().find(item.get("item", "")) if item is Dictionary else 0))
+	elif host.choice.visible and step == "grab_rig": host.choice.answer(int(OS.get_cmdline_user_args().has("--bus")))
 	elif host.choice.visible: host.choice.answer(["broadcast", "pier_clean", "deal"].find(ending))
 	elif host.street.state:
 		_busy += 1
@@ -170,6 +171,7 @@ func turn(step: String, waited: int) -> void:
 
 func resume_once(label: String) -> bool:
 	if restored.has(label): return false
+	hear()
 	restored[label] = true
 	var save: Dictionary = game.snapshot()
 	game.restore(save)
@@ -182,6 +184,12 @@ func play(step: String, waited: int) -> void:
 	host.tick(0.1)
 	if host.blocked(): return
 	var story = host.story
+	if step == "grab_rig" and story.counters.get("m7.speakers", 0) == 2 and resume_once(step): return
+	if step == "deliver_village" and waited >= 5:
+		check(host.guards.cones and host.guards.cones.get_child_count() >= 12, "delivery roadblocks")
+		if wheels.driving("m.van"):
+			check(wheels.loaded("m.van") and ride.folder == (Wheels.BUS if OS.get_cmdline_user_args().has("--bus") else Wheels.VAN), "driving chosen vehicle with speakers")
+			if resume_once(step): return
 	if step == "lose_bql" and waited == 6:
 		check(host.heat.level() == 2, "two stars at the mall")
 		if resume_once(step): return

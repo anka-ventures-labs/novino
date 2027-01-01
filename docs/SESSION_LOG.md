@@ -1422,3 +1422,7 @@ Approaching the yard or the bag starts the challenge. The victory fact survives 
 ### Dispatch a mounted BQL Evo200 for the Vincom banner chase
 
 Only the two-star banner response changes. The existing approach, observation and dismount use a scooter-sized obstacle and a helmeted guard. The full MacBook guard suite passed and M5 retained its two stars across restore. The fixture now records completed steps on jumps as Journey does on restore.
+
+### Offer the VinBus and EC Van and barricade the village delivery
+
+At the last cabinet the player chooses an empty vehicle with the existing choice screen. A scheduled bus still refuses. E loads the rig, F borrows it, and the player must stop at the village after losing heat. Three roadblocks leave clearance for the chosen vehicle. MacBook tests moved the loaded bus under power, restored it, drove the van route and exercised both mission choices with restores.

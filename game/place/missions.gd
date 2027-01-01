@@ -543,7 +543,6 @@ func _getaway_vf7() -> void:
 func _grab_rig() -> void:
 	var run := _run
 	var bay := point("vincom_bay")
-	var van := stand("res://assets/cars/vinfast_ecvan", at("vincom_bay", 0, -3), sandbox.scenes.frame("vincom_bay").basis.get_euler().y + PI / 2, {"id": "m.van"})
 	person("nam", at("vincom_bay", 2.2, 0.4), bay)
 	var rows: Array = says("m7/bay/loading")
 	for i in 3:
@@ -556,11 +555,24 @@ func _grab_rig() -> void:
 		var spot: Vector3 = things["speaker%d" % i].global_position
 		_goal = spot
 		if not await press(run, "load", spot, 2.4, "hud.prompt.load_speakers"): return
+		if i == 2:
+			var pick := [-1]
+			var answers := []
+			for folder in [sandbox.wheels.VAN, sandbox.wheels.BUS]:
+				var model: String = sandbox.main.parts.driving.called_by_maker(folder)
+				answers.append({"text": {"en": model, "vi": model}})
+			sandbox._ui(true)
+			sandbox.choice.ask(story.current_step().text, answers, func(n): pick[0] = n)
+			while pick[0] < 0:
+				if not await later(run): return
+			if pick[0] == 1: story.set_fact("m7.bus")
 		things["speaker%d" % i].hide()
 		story.increment("m7.speakers")
 		sandbox.sound("load", spot)
 		sandbox.hud.say(rows[i])
-	if van and sandbox.wheels: sandbox.wheels.load(van)
+		if i < 2 and not await rest(run, sandbox.scenes.reading(rows[i])): return
+	while not _van("vincom_bay"):
+		if not await rest(run, 1.0): return
 	stars(2, 60.0)
 	story.set_fact("m7.loaded")
 
@@ -572,11 +584,15 @@ func _deliver_village() -> void:
 	while not van:
 		if not await rest(run, 1.0): return
 		van = _van("vincom_bay")
+	var blocks := _blocks(["vincom_bay", "old_village_edge"], [0.22, 0.59, 0.82])
+	sandbox.guards.roadblock(blocks, true, story.line.has_fact("m7.bus"))
 	while run == _run:
+		if not sandbox.guards.cones: sandbox.guards.roadblock(blocks, true, story.line.has_fact("m7.bus"))
 		if not sandbox.wheels.driving(van): _goal = sandbox.wheels.vehicle(van).origin
 		else: _goal = edge
 		_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
-		if gap(edge) < 15.0 and sandbox.wheels.driving(van) and sandbox.heat.level() == 0:
+		if gap(edge) < 15.0 and sandbox.wheels.driving(van) and sandbox.heat.level() == 0 and absf(sandbox.main.ride.driver.speed()) < 0.5:
+			sandbox.guards.roadblock([], false)
 			_progress = []
 			if not await talk(run, says("m7/bay/arrival"), "old_village_edge"): return
 			story.set_fact("m7.delivered")
@@ -589,7 +605,8 @@ func _van(place: String) -> String:
 	if not sandbox.wheels: return ""
 	var carried: String = sandbox.wheels.resume_van()
 	if carried: return carried
-	var id := stand("res://assets/cars/vinfast_ecvan", at(place, 0, -3), sandbox.scenes.frame(place).basis.get_euler().y + PI / 2, {"id": "m.van"})
+	var folder: String = sandbox.wheels.BUS if story.line.has_fact("m7.bus") else sandbox.wheels.VAN
+	var id := stand(folder, at(place, 0, -3), sandbox.scenes.frame(place).basis.get_euler().y + PI / 2, {"id": "m.van"})
 	if id: sandbox.wheels.load(id)
 	return id
 
@@ -790,6 +807,7 @@ func _shake_lockdown() -> void:
 func _blocks(ends: Array, shares: Array) -> Array:
 	if not sandbox.wheels: return []
 	var path: PackedVector3Array = sandbox.wheels.route(ends[0], ends[1])
+	if path.is_empty(): return []
 	return shares.map(func(k): return path[int(k * (path.size() - 1))])
 
 
