@@ -1,6 +1,8 @@
 extends SceneTree
 # The place opens, its light follows the clock, the car stands on a real lane along it, and somebody can get out, walk and get in.
 
+const Seated := preload("res://addons/anka_world/people/seated.gd")
+
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -17,6 +19,11 @@ func run() -> void:
 		if not ok:
 			wrong.append(what)
 			print("FAIL ", what)
+	var drivers: Array = scene.parts.life.fleet.drivers
+	want.call(not drivers.is_empty(), "traffic has drivers")
+	for folder in drivers:
+		var parts := Seated.know(folder)
+		want.call(parts[0] is Mesh and parts[1] is ShaderMaterial, "driver mesh and material for " + folder)
 	scene.hour = 12.0
 	scene.light()
 	var noon: float = scene.rig.sun_direction.y

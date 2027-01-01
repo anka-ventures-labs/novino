@@ -6,6 +6,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 ## Looks
 
+- **Check the silhouette from the road.** A coastal survey used broad rows of heights and a finer aerial image. The colour loaded properly, but the cut in a headland was missing. Match a fixed approach view to a road photograph before changing exposure. Fit the grade and the land to the same height survey, then put extra readings where the profile would miss the rock. Run a bridge and two neighbouring triangulation windows as well as the single view. An observation belonging to another arm of a winding road can reach a tile that has never seen that arm.
 - **Read the accents on a sign, not only its letters.** Boards said CÔNG TRƯƠNG for CỔNG TRƯỜNG for days. A web font comes in parts, and the plain part has loose marks. Asked first, it sets a letter with two marks together from pieces that lie on each other, and nothing warns. Ask the part with the whole letters first, and check that each letter is one glyph. Marks also reach out of the height that a face says of itself: measure the ink.
 - **Judge rows from the driver's seat.** A planting passed cover and clearance checks yet the bushes followed the survey lines in parallel. Move estimates within each cell, then sample the floor and check cover, paving and buildings again. Preserve surveyed crowns and the same positions when returning.
 - **Measure the street wall at its door.** A six-metre building on a hillside looked four storeys high. Starting its ridge above the highest corner put a whole bank under the shop. Register the real outline and its elevation survey, keep the eaves clear of coarse terrain, and sample the ground under the entrance for the layout. Compare at driver height. Looking down at the roof hid the error.
@@ -143,6 +144,17 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   count everybody who was let in before, from every side. Count those too whose front has gone on and whose tail has not: one car on a side branch of 3 m closed a ring
   round a whole block.
 - **Give a recovery a run-up.** A reset beside the goal counted as an arrival on the wrong side of the road.
+- **Godot gives a gamepad arrows and nothing to choose with.** `ui_accept` is Enter and Space and `ui_cancel` is Escape, until a project adds the two buttons, so a menu can be walked through and not used. A test that sends the
+  action instead of the button never sees it. Send the events of a real device. `interface/screen.gd` takes both buttons itself.
+- **The first press of another device changes the screen.** The caps turn from Enter to A, the screen was built anew with them, and the button that was being pressed was gone before it was let go: the first press did nothing. Build
+  nothing anew while something is held down.
+- **A full rectangle is not one before it has a parent.** `set_anchors_preset(PRESET_FULL_RECT)` keeps the size a control has, so screens built in code stuck in the corner at no size, and no test of words or focus noticed. Use
+  `set_anchors_and_offsets_preset` after `add_child`, and look at a picture first.
+- **Done is not the same as told.** A story engine closes every step of an ended mission, also the ways that nobody went, so a journal that asked it gave away the other endings. Write down what began when it begins, and save that.
+- **Words have no width before they are in the tree.** The tabs of the journal were measured just before they were added and lay over each other. Add first, then ask for the smallest size. And a list whose rows are only estimated cannot go to its end in one
+  step: go, measure what came into sight, and go again.
+- **No function in a static variable.** A lambda that a `static var` of a script still held when the game ended broke the memory of Godot 4.7.2: every picture was there, and the run ended with "double free or corruption". A bare
+  script of ten lines does it too. Keep a value there, or empty it before `quit()`.
 
 ## Sound
 
@@ -178,6 +190,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Count what throws a shadow, and into how many maps.** Godot asks for each of its four sun maps whether a node's box reaches into it, not where each copy in a MultiMesh stands. Three hundred cars in one node with a box round the whole world were drawn four times over. A plain hull made that cheap,
   and a true box spared another 7 to 16 per cent. `tools/play/cost.gd` tells shadows apart from what is seen.
 - **Compare like with like before blaming the new part.** The streamed game ran at half the speed of the window beside it, because it was driving and the window stood still.
+- **Leave it out and see.** Nobody guessed that shapes which never change cost a quarter of a fight's frame in the browser, or that the shadows of lamps cost nothing. Leaving one kind of drawing out while the game runs told both. See `tools/play/web/probe.js`.
+- **The fastest build lacked people.** A speed batch left bystanders out of a practice yard that the player can look into, and every number was better for it. Only the pictures side by side showed it.
+- **A removed file is not freed memory.** Taking a pack out of the browser's file system left its 363 MB standing until the browser tidied up. Giving the buffer itself away ends it at once.
+- **Nothing on the screen for ten minutes was no hang.** On a Mac with a disk 97 % full the system's folder of shaders compiled for Godot was gone, probably cleared for space, and a large game spent 33 minutes of processor time making them again before its first picture. The next start took seconds. Look for `MTLCompilerService` before ending such a run, and start once to warm up before measuring.
 - **What is loaded only while somebody holds it is loaded again and again.** Parked cars came near one by one, and each first of its kind was read anew because the last one had just gone. Keep one of each.
 
 - **Another thread that asks the renderer waits for the next frame.** `Mesh.surface_get_arrays` in a worker cost a frame each time, and at the end of the game for ever. Keep the arrays beside the mesh. A test that never draws shows it.
@@ -190,6 +206,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 ## Tests and builds
 
+- **A merge without conflicts can still join two things under one name.** Two branches each gave `streets/fleet.gd` a `_known`. Git put one declaration in and both uses, and every redraw forgot the drivers. After merging long branches list the names that each side added to the files both changed, and run the tests of those files before anything else.
 - **Compare the triangles on both sides of a terrain join.** Two overlapping windows had exactly the same surveyed vertices. A square can be split on either diagonal, and far from the origin roundoff gave different answers. The gaps were beside the road and wheel tests missed them. Triangulate in a local frame with the same minute, nonlinear offset for each common grid point. Preserve the original coordinates in the mesh. Test the common faces and the unpaired outer edges in map space.
 - **An interchange can cross itself.** At one place a wheel test read the road six metres below the bridge. Use the occupied height to choose among triangles at the same horizontal point. Cut the terrain for the lower road even when the nearest centreline belongs to the bridge.
 
@@ -296,6 +313,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   driver was getting in, a stop too close to the end of the road. Write tests in terms of the kerb and the lane, and only the real ones are left.
 - **A place measured anew has old trips in it.** After a road was widened a saved player stood inside a fuel pump, and a saved car had its door against a parked one. The test of old trips had passed, for it saved them with the new
   game. Keep real files that the last release wrote, write into each save which layout it belongs to, and move everybody the way the things around them were moved.
+- A page tested with stand-ins for the browser passed every check, and the first real export showed that it never wrote down its start times: inside the start a second `boot` hid the first. Export a game with one box, open it in a real browser as a desktop and as an emulated phone, and read the state back, before calling a page done.
 
 ## Sources
 
@@ -575,6 +593,7 @@ a depth error. Keep newer mapped buildings if an older photograph shows open sky
 - **Look at every shader of many instances in the Compatibility renderer.** A car drawn by `MultiMesh` got neither its custom channel nor its corners' colour there, and was black. Texture coordinates arrive. Nobody had looked, because the lab ran Forward+.
 - **The Compatibility renderer tones each lamp alone.** It draws the sun, then every further lamp in a pass of its own, tones each and adds them up. A lamp that stands in for bounced light, shining on a white wall the sun already lights, pushes it past white, and boards and joints are gone. Give such lamps four tenths there, or keep them off what the sun reaches. Asking the viewport for light brighter than white (`use_hdr_2d`) changes nothing.
 - **Look at the pictures of every run, also when its checks are green.** Two faults of one night passed 24 checks: a whole café without its room, because a warm-up left a camera's layers switched off, and twelve kilometres of coast in plain grey, because a shader with sixteen pictures does not compile in a browser. A check that a thing is there does not say that it is drawn. Let the test fail on what the browser's console says of shaders, too.
+- **The sky of Godot's own Compatibility renderer lacks the last curve to the screen on a Mac.** A sky shader that writes `vec3(0.1, 0.2, 0.4)` comes out as just those numbers, not as 0.35, 0.49, 0.67 (4.7.2, also with one line of shader and no place at all), so the sky is deep blue and a haze in front of it a pale band. Nothing in a place is wrong then. Compare skies in Forward+ or in the browser.
 - **Judge the browser's light in the browser.** Desktop Compatibility burns out whatever is pale in the sun; the page does not, because `tools/play/web/renderer.js` adds sun and sky before it tones them. A café had its paint darkened by a quarter against a fault that only its desktop pictures had, and stood grey in the page. And the mending was nearly written a second time: before you mend the renderer, read the head of `renderer.js`, which lists what is mended.
 - **A room's light that is baked lets no sun in.** A real sun over a thin roof leaked onto the floor of a closed room wherever the shadow's two steps were coarse. `interior/furnished.gd` with baked light draws by its pages alone: no sun, no leak, the same in both renderers. What the tool gives white without its drawn pictures (timber, stone) takes its tone and a scanned grain through `tint` and `picture` of the baked material.
 - **A builder names roles, not slots.** `s.box("boards", ...)` in a new archetype fails with a bare `KeyError`: a slot is the name a plan uses, and the drawing takes the role behind it (`"joinery.white"`). A colour that no role has yet is a new role in `finishes.py`.
@@ -595,6 +614,7 @@ a depth error. Keep newer mapped buildings if an older photograph shows open sky
 - **A file that the game reads by itself must not end in a name Godot imports.** `bridge.glb` was a scene after the export and unreadable as bytes in the browser, while the desktop read it happily. `bridge.glb.bin`, as the arch bridge's pieces are named, travels as it is.
 - **Let a car drive itself past everything that is hard.** 200 parked cars, 100 poles and 2,700 trunks beside 3.5 km of streets looked right in every picture. A car that drove there and back by itself, asked at each step whether it touched a wall, named the four that stood in a lane, in three seconds and without a window.
 - **Play every step of every stop by a test, in order and out of order, and from saves.** Checking markers alone misses steps whose conditions never hold or that nag after work was already done; keep steps and lessons in data without place or key names so the game answers plain words and the engine stays reusable across unrelated domains.
+- **A page patched by hand must go through every step of the build.** To save minutes, changed shaders were laid straight into an unpacked browser build. `display/simple_files.gd` turns every shader there for the simple renderer, and these went in unturned. Walls came out dark and too colourful, and the styles were made paler to hide it. Turning them the same way, checked by comparing the untouched shaders with the released ones byte for byte, also showed a picture of colours read inside a macro, in a file that does not declare it: nothing turns such a line.
 
 ## A city on foot · 30 December 2026
 
@@ -613,3 +633,5 @@ a depth error. Keep newer mapped buildings if an older photograph shows open sky
 - **On Metal, making is free and giving back waits.** A uniform set, a texture that was bound in one, or the last hold on a font: whatever frees a texture makes that picture wait until the card has finished, 30 to 45 ms on an M2 at 30 pictures a second, be it one or a hundred. A local variable that went out of scope did it here. Hang empty pictures early and change only numbers later, keep what was used, and give it back at a cut. To find it, print where the time of each slow picture went (own steps, the engine's frame, the drawing) and delay one suspect by some pictures: the peak moves with the guilty one.
 - **Every size of a font is a texture.** Ninety names, each in the size that fits it, took 430 MB in letters, of which nobody saw anything because they were given back after a second. Four sizes and a scale look the same.
 - **Count retained sound bytes at entry and in use.** A packed bank held 26.44 MiB before lazy loading, then zero at entry and 6.25 MiB in a busy street. Check the identity of a live loop while evicting an idle effect and compare bytes after reload. A stopped player can still own its stream. Let the mixer drain before inspecting leaks. Bank savings alone predict neither whole-scene startup nor peak memory.
+- **A covered window is not drawn, and says nothing.** On macOS, with the window behind another or the display asleep, the game runs on and a picture of a viewport is black or an older one. 126 pictures looked finished by their number and were not. Call `RenderingServer.force_draw(false)` before taking one, and let the tool compare it with the empty place.
+- **Right ends do not make a right line.** Live reins met bit and hand to 0.000 mm and ran through the neck between. Test what lies between two contacts against the thing it must go round, skinned as it stands, and look at it.

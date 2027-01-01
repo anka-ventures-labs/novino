@@ -2078,6 +2078,34 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **The Atum World thread** has the new SHA and the lines of shader text that this game looks for.
 - The joined state (`a206cd7`) is being tested on both computers: 33 parts with the public cast on acer-aspire, 19 with the private cast on the MacBook.
 
+## 2027-01-02 05:02:07 ICT · Run Ocean Park on the joined Atum World foundation
+
+Local engine 577f2ebb joins main 5766681f with 36a6cab4 through merge 2feeb7e3. No Git conflicts. An uncapped restore failed the new four-star fixture before the engine fix and passed after. Removed the private Pursuit reads and standalone search. The first launch found a duplicate marks field and an empty fleet with live buses. The first screen run found a delivery label off screen until the marks constructor called its parent. See ENGINE_MAIN.md for the fixes and reproduction. Full and light pins, all 1,675 files against the engine, offline CI, story runtime, heat, shops in both detail levels, start and all 1,368 screen layouts passed. On Metal all 91 distinct shader search strings matched. The engine things run is repeating after a timing failure in the bow test. The game suite and matched final views follow the smaller adoptions.
+
+## 2027-01-02 05:03:59 ICT · Exercise the original Journey save fields in the release-six campaign
+
+The previous --release-six fixture omitted the old game fields but retained new, nested Line state. It now keeps only the seven fields in release seven’s engine snapshot, alongside the unchanged game queue. M0 through M4 passed this stricter fixture on the MacBook while the Acer was below the memory threshold. ENGINE_MAIN.md records why the game keeps its presentation queue, sandbox driver and story validator.
+
+## 2027-01-02 05:12:11 ICT · Record the interface, camera, gesture, landscape and relationship differences
+
+Reviewed the requested second-round modules against release seven by source. The shared picker cannot show the four drinks plus Leave, a held card has different timing, and the face light covers one nearby subject. The comparison in ENGINE_MAIN.md records the affected scripts, behavior, benefits and checks for later visual work. No player-facing screen, gesture, camera, landscape or relationship data changed. The review used the existing screen tests and source contracts. These optional modules have not been tried in a running game.
+
+## 2027-01-02 05:16:56 ICT · Use Atum World for nearby interaction choices
+
+With the asset, front, gameplay and town checks passing, removed the duplicate picker. The bilingual activity fixture passed on the MacBook while Acer had 1,453 MB available. It checks offers, rides, cancellation on load and a mission taking a friend out of the street.
+
+## 2027-01-02 05:17:19 ICT · Configure the engine translator with Novino’s existing bilingual rules
+
+Loc, six story walks and the UI fixture passed on the MacBook while Acer had 852 MB available. Checked decomposed Vietnamese names, amounts, action labels, live switching and save messages. The UI fixture reports two missing built-in font glyphs and passes. The authored files are unchanged.
+
+## 2027-01-02 05:18:09 ICT · Use Pursuit zones and per-tick cooling for the existing patrol rules
+
+Heat and all eleven guard cases passed with the MacBook while the Acer was running the engine checks. The village multiplier, follow-up offence, restore, campus fines, diversion and dispatch limits held. The code and save format for the town’s special offences and patrol stay in the game.
+
+## 2027-01-02 05:57:03 ICT · Record the joined engine checks, old saves and matched Metal views
+
+Game code b11a9ff with engine 577f2ebb passed all requested scenarios across full and focused runs, including M0–16 with current and release-six saves. The affected engine part passed in sections, with its bow timing checked on the MacBook. Guard timing, the two court timings and a missed pause passed on recheck without code changes. The guard-pair shutdown log is identical to release seven. See ENGINE_MAIN.md for all results and limitations. Correction to the first checkpoint count: 91 shader module and string combinations use 89 distinct strings. Two town views matched exactly and the other two differed at 147 and 34 pixels. Shared-host timings varied in both directions. Neither repository was published.
+
 ## 2027-01-02 04:54 ICT / 2027-01-01 21:54 UTC: sweep (due 04:44 ICT)
 
 - **Playbook** read in full, unchanged. Routing followed it: Neon wrote the slides, Opus and Astra each reviewed what the other built, once.
@@ -2111,3 +2139,9 @@ Still visible in some runs were the existing shutdown warnings about objects and
 ## 2027-01-02 05:20 ICT: what the Atum World thread builds from our work (coordinator)
 
 - `36a6cab4` is on its `integrate/third-round`. Our shaders of shops, far walls, mirrors and water are being brought over there, so these files stay as they are for now. *Picture pass thirteen* knows it and keeps what it needs there small and in commits of its own. The new backlog row has the details and the order of our half.
+
+## 2027-01-02 06:02 ICT: the game runs on Atum World's main line (coordinator)
+
+- **Merged** `8ccdba2` (Astra) after reading the whole difference of the game. 450 lines of our own code are gone. **Engine `577f2ebb`** = `main` `5766681f` + our five commits + a limit for the stars of an older save. Its two new commits were searched for private content and published on `integrate/ocean-park` as a fast-forward.
+- *Robot seven* and *picture pass thirteen* still test with the engine before (`/Volumes/NovinoBuild/atum-batch`, `36a6cab4`), which must not move until both are merged. The joined state is tested with `/Volumes/NovinoBuild/atum-on-main`.
+- Left for release eight: one review by Opus of what Astra built, and tests with the private cast on the new engine.

@@ -5,6 +5,7 @@ render_mode cull_back;
 // A zero pitch is solid trim or roof. All colours in corners and recipes are linear.
 #include "../lighting/air.gdshaderinc"
 #include "../weather/wet.gdshaderinc"
+#include "profile_windows.gdshaderinc"
 uniform sampler2D recipes : filter_nearest, repeat_disable;
 uniform sampler2D cladding : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
@@ -18,6 +19,7 @@ varying vec4 trim;
 varying vec4 framing;
 varying vec3 paint;
 varying vec4 opening;
+varying float arched;
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -26,11 +28,20 @@ void vertex() {
 	trim = texelFetch(recipes, ivec2(0, row), 0);
 	framing = texelFetch(recipes, ivec2(1, row), 0);
 	paint = texelFetch(recipes, ivec2(2, row), 0).rgb;
+	arched = texelFetch(recipes, ivec2(4, row), 0).a;
 	opening = texelFetch(recipes, ivec2(3, row), 0) * vec4(5.0, 4.0, 2.0, 1.0);
 }
 
 float closed_rect(vec2 gap, float feather) {
 	return 1.0 - smoothstep(-feather, feather, max(gap.x, gap.y));
+}
+
+// How far outside an opening a point lies, across and up. With an arch its head is half a circle.
+vec2 beyond(vec2 at, vec2 size, bool arch) {
+	vec2 gap = abs(at) - size * .5;
+	float spring = (size.y - size.x) * .5;
+	if (arch && at.y > spring) gap.x = length(vec2(at.x, at.y - spring)) - size.x * .5;
+	return gap;
 }
 
 void fragment() {
@@ -39,6 +50,7 @@ void fragment() {
 	vec3 boards = texture(cladding, UV * repeats).rgb / max(wood_mean,vec3(.01));
 	vec3 base = COLOR.rgb * mix(vec3(1.0), clamp(grain,vec3(0.34),vec3(1.87)), 0.55);
 	float glass = 0.0;
+	vec3 glow = vec3(0.0);
 	if (abs(UV2.x) > 0.001) {
 		bool front = UV2.x > 0.0;
 		int kind = int(round(framing.a * 255.0));
@@ -102,7 +114,8 @@ void fragment() {
 			sill = 0.0;
 		}
 		vec2 pane = vec2(offset_x, y-sill-h*.5);
-		vec2 gap = abs(pane) - vec2(w,h)*.5;
+		bool arch = arched > .5 && !shutter && !display && h > w * .7;
+		vec2 gap = beyond(pane, vec2(w, h), arch);
 		float close = 1.0 - smoothstep(.5,1.6,pixel);
 		float visible_wall = (1.0 - above) * close;
 		float rim = closed_rect(gap - .107,pixel) * visible_wall;
@@ -113,7 +126,7 @@ void fragment() {
 		vec2 tangent = vec2(dot(eye,cross(normal,vec3(0.,1.,0.))),eye.y);
 		float depth = door ? .18 : (display ? .11 : .074);
 		vec2 back = pane - depth * tangent / max(.23,dot(normal, eye));
-		vec2 space = abs(back) - vec2(w,h)*.5;
+		vec2 space = beyond(back, vec2(w, h), arch);
 		float frame = closed_rect(gap - .033,pixel) * visible_wall;
 		float inside = frame * closed_rect(space + .042,pixel);
 		float shadow = closed_rect(vec2(gap.x-.14,abs(pane.y+.12)-h*.5-.13),pixel) * visible_wall;
@@ -164,10 +177,23 @@ void fragment() {
 				pane_tone = mix(pane_tone,trim.rgb,pull);
 			}
 			base = mix(base,pane_tone,glass);
+			float clear = (display || door) ? 1.0 : (1.0 - .65 * blind);
+			float curtain = .63 + .37 * smoothstep(.02, .45, 1.0 - abs(back.x)/max(.5*w,.01));
+			float recess = .46 + .54 * smoothstep(0.0, .23, min(-space.x, sill+h-back_y));
+			glow = anka_window_glow(vec2(column, floor_no), COLOR.rg, normal.xz, display, glass * clear * curtain * recess);
 		}
 	} else if (UV2.y < -.5) {
 		// Roofing uses the caller's measured roof tone, separate from trim.
 		base = COLOR.rgb * mix(vec3(1.0),clamp(grain,vec3(.55),vec3(1.5)),.48);
+		if (UV2.y < -1.5) {
+			// Half round tiles in rows down the fall, no two of quite the same clay.
+			vec2 tile = vec2(UV.x / .29, UV.y / .41);
+			float round_ = abs(fract(tile.x) - .5) * 2.0;
+			float seen = (1. - smoothstep(.04, .16, max(fwidth(UV.x), fwidth(UV.y))));
+			float clay = anka_wet_dice(floor(tile) + COLOR.rg * 57.1);
+			base *= mix(.86, (1.12 - .55 * round_ * round_) * (1.0 - .22 * smoothstep(.82, .97, fract(tile.y))), seen) * (1.0 + .30 * (clay - .5) * seen);
+			base *= .93 + .14 * anka_wet_noise(UV * .9);
+		}
 	}
 	float rough = mix(.83,.21,glass);
 	float shine = mix(.26,.63,glass);
@@ -175,5 +201,6 @@ void fragment() {
 	ALBEDO = base;
 	ROUGHNESS = rough;
 	SPECULAR = shine;
+	EMISSION = glow;
 	FOG = anka_air(place, CAMERA_POSITION_WORLD);
 }

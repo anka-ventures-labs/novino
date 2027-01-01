@@ -17,6 +17,7 @@ driving speed. An older renderer or an earlier place is never the bar.
 - Never copy a system into a place to change it. Give it a setting, or change it here.
 - A place is data, assets and rules of its own. Its names, coordinates, traffic side, language, currency, plants, cars and story
   never appear in a shared module.
+- Mechanics belong here, also when one game alone has them today. A game keeps its storyline, dialogue, missions, places and the numbers that tune them.
 - One definition for each thing. What is drawn, what stops a body, where a hand goes and what is heard come from it.
 - Nothing shared fits? Look for a maintained open project, a Godot feature and a free dataset before writing one, and
   note what was considered and why it was not used.

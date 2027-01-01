@@ -55,7 +55,7 @@ bark, then seat them after `stood_up`. Presentation belongs to the host.
   boarding rig to Body. The optional `atum_humans_id` uses Hanoi visitor
   aliases only. Resolve it like `place/life.gd` from the local absolute
   `ATUM_HUMANS` library when available, otherwise use the public stand-in.
-- Pass heat rules to Pursuit when available. For witnessed offences use
+- Pass heat rules, including `max_stars`, to the pinned Pursuit. For witnessed offences use
   the highest matching event's stars and seconds, capped at three stars.
   No witness means no alert. Apply the `hung.friend` multiplier once to
   base cooling and filter posts by `remove_if`. The village follows Đa Tốn

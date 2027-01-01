@@ -20,6 +20,10 @@ Everything stands in the environment field and in bounced room light like
 any other surface. Bind each material, and its `next_pass`, with
 `field.bind()` and the room.
 
+## At arm's length
+
+[`performer.gd`](PERFORMER.md) draws whoever one talks to, in Forward+ and in a browser: a face that blinks, looks and speaks, strips of hair, woven clothes. It brings no head of its own.
+
 ## Seen in passing
 
 Somebody behind glass, on a scooter or across the street needs none of the above. `seated.gd` draws one still mesh with one picture, in one draw, and only the head
@@ -85,9 +89,148 @@ Walking, sitting and vehicle mounts need their own poses.
 A skinned actor costs an extra rig, materials and animation work. Only the displayed actor plays.
 Moving away drops the group's cached textures and parts once the last detailed actor has left.
 A camera that teleports to a new group can briefly see the regular people while the new ones load.
-Standing people face −Z, close actors +Z. Check both the arrival and the return trip. The test
-`tests/anka_cast.gd` exercises missing files, cancellation, slopes, hide and show, late loads and
-removing someone during a change of outfit without the private collection.
+
+Both the standing visitor and the root returned by `book.spawn(look)` face −Z with the origin
+between the soles. Place the root directly. Its `figure` is the +Z actor under a half turn, with
+`walks` off. Set `floor_at` and call `mingle` and `snap` on that figure. The root adds one
+`Node3D` per prepared visitor. It has no clock, skeleton or collision of its own. A missing body
+or clip set gives null. Check `offers` for a complete outfit before requesting a look.
+
+Use this root for standing visitors only. Getting up or leaving a seat can move the figure
+away from its root even with `walks` off. Direct callers of `book.person(look)` still receive
+the original +Z actor. With a library that only has `person`, visitors apply the old turn.
+
+`tests/anka_cast.gd` exercises both libraries, missing files, cancellation, hide and show, late
+loads and removing someone during a change of outfit. `tests/anka_person.gd` checks facing,
+root motion and the return trip on the real actor using two invented bodies without private files.
+
+## One step on foot
+
+Use [Controller](controller.gd) when a host owns the walk. A library can supply both the still
+figure and its clips. A game can also supply its own +Z figure with one humanoid skeleton.
+
+```gdscript
+const People := preload("res://addons/anka_world/people/people.gd")
+var person := People.Controller.new()
+
+func start(book: People, look: Dictionary, ground: Callable) -> bool:
+    var body := book.figure(look)
+    if not body: return false
+    add_child(person)
+    person.setup(body, body.player.get_animation_library(""), ground)
+    return true
+
+func move_person(at: Transform3D, dt: float) -> void:
+    person.global_transform = at  # −Z ahead, origin between the soles
+    person.step(dt)               # once, after moving
+    # person.palm("right") is ready here
+```
+
+- Supply in-place `Idle`, `Walk` and optionally `Run` in an `AnimationLibrary`. Fit track paths to
+  the skeleton's name, positions to hip height and set `speed` metadata in m/s on each gait.
+  The figure contains the only skeleton. `book.figure` stops its player and disables its own
+  blinks and contacts. The controller advances a manual player. Leave visitors on `book.spawn`.
+- `floor_at(world_point)` gives world Y or `NAN`. Set `air` while jumping. Call `reset()` after a
+  cut, including short ones. For a crowd change, call `goes_on(world_velocity, clip_fraction)`
+  at the last distant transform. The first picture follows the clip. The shoes anchor at once
+  and the hip and planted ankle heights settle over 0.14 s. Use upright, unscaled roots on fixed ground.
+- `look(world_point)` turns the head, `look(null)` releases it. `act("wave")` starts a gesture,
+  `doing()` names it and `rest()` lets it go. Use `sits("sit_kerb", fraction)` for a held pose,
+  `sits_at` for seat height above the soles and `sits("")` to clear it. Optional `table_at`,
+  `wall_at` and `wall_gap` (all `NAN` by default) pass caller-supplied table height and wall
+  height/distance to `"table"` and `"wall"` gestures (`lean`, `stool`, `chair`). Gesture rows
+  marked `"carries": true` keep running while walking even when held indefinitely.
+- For moods and speech, attach a configured [Face](face.gd) directly to the figure before setup.
+  The controller takes over its clock. Set `talking` or supply `says` and advance the line yourself.
+  Without a fitted face only simple blink and jaw shapes move. Set `poses = false` to run gesture
+  timing without posing bones.
+- `hold(thing, "right")` takes a node (reparenting cleanly if needed); `holding("right")` returns it,
+  `release("right")` detaches and returns it without freeing, and `hold(null)` frees it. Read
+  `palm()` and `eyes()` in world space immediately after the step. Call `lays(place, share, hand)`
+  then too, with the destination in the +Z figure's frame. For synchronized two-person gestures
+  (`handshake`, `fist_bump`, `give`/`take`, `toss`/`catch`), see [gestures](../gestures/README.md#two-person-gestures).
+- **Stand-in cast (`standin.gd`)**: before real rigged characters exist, `StandIn.new(specs)` subclasses
+  `People` and builds rigged humanoid figures (`figure()`, `spawn()`, `Idle`/`Walk`/`Run`/`Sit` clips,
+  configurable `height` and per-zone colours `body`/`hair`/`top`/`legs`/`shoes`, plus an attached `Face`)
+  with zero external files. Replace `StandIn.new(...)` with `People.new("res://people", "game")` once
+  real characters arrive. Verified by `tests/anka_standin.gd`.
+- On an M2, one close test figure took 0.180–0.280 ms per headless step with the same shoe shadows
+  as the source (0.175–0.300 ms). The ranges overlap. The game supplies those shadows. No phone timing.
+
+## Riding
+
+On the same controller, let the machine supply the contacts after moving and settling its springs.
+The host still places the upright −Z root on the ground and calls `person.step(dt)` once.
+
+```gdscript
+# On the machine. fork_turn is the local rotation about the fork pivot.
+const Seat := preload("res://addons/anka_world/people/seat.gd")
+
+func riding_pose() -> Dictionary:
+    var pose := Seat.pose(sheet.rider, global_transform * springs.body(), fork_turn)
+    pose.w = share
+    return pose
+
+# When lending the person to this machine
+func borrow(person) -> void:
+    person.seat = riding_pose
+```
+
+- Give [the rider or pillion sheet](../vehicles/README.md#two-wheels) and the final world transform.
+  Use identity for a straight bar. The sheet is in metres, right side given, lean in degrees.
+  The fitted pose adds 2 cm at the hip and 0.05 rad of lean. Check the fit through both steering
+  locks for each body. A joint or grip past the comfortable reach of that body can miss.
+- Or supply `seat()` directly. Give world points `hip`, `L` and `R` (wrists), `lf` and `rf` (ankles).
+  Give world yaw `ahead`, extra body `turn`, forward `lean`, chest `twist` and head `nod` in radians.
+  Optional `slope` is the bank and pitch basis after yaw, before turn. Elbow and knee directions
+  `le re lk rk` are in the seated +Z figure. Optional `fist` sets finger closure, normally 0.8.
+  Sheet poses seed the thigh and shin with `leg_bend` and use the knee directions for splay.
+  They target `grips` (two world palm centres) with `palms` (two pairs of world directions,
+  palm normal then fingers), left first, in place of the wrist points.
+- Drive `w` from 0 (on foot) to 1 (seated) or back, reversing anywhere. Only a partial weight
+  solves both poses. At full weight the road is never sampled. The machine owns any boarding
+  path. Return `{}`, clear `person.seat = Callable()` or free the provider to stand in the next step.
+  Save and restore a previous callable when borrowing. Use a bound method for a provider that can disappear.
+- Optional `person.perform` receives `dt` after hands and held objects. Pose bones there, leave the
+  root alone. Wrist limits and face follow. Read palms and eyes on return as on foot.
+- One seated test body on M2 took 0.162–0.240 ms per headless step including the sheet,
+  against 0.159–0.208 ms for the original seat solve. No phone timing.
+
+## Feet, wrists, words and faces
+
+Four engine modules serve any character controller on a skeleton with Godot humanoid bone names:
+
+| File | Does |
+| --- | --- |
+| `feet.gd` | Anchors weight-bearing shoes on flat ground, slopes, kerbs and turns, lifting swing feet clear of edges and lowering hips only as far as the shorter leg needs |
+| `wrists.gd` | Places a palm with an elbow pole and palm/finger direction, regrips a bar, shapes fingers from `SHAPES`, and clamps wrist flex, side and twist last of all |
+| `words.gd` | Turns spoken sound rows from a game-supplied `reader(text)` callable and `pace` (syllables/s) into deterministic mouth shapes (`SHAPES`), brow lift and head nod at any moment `t` |
+| `face.gd` | Drives eye glances, blinks (bone lids `LIDS` or shape lids `LID_SHAPES`), timed and resting moods (`MOODS`), and speech from plain `says` and `talking` fields inside `near` and `seen` metres |
+
+```gdscript
+var feet := Feet.new(rig)
+var gait := Feet.gait(walk_clip, rig)                              # once per walk clip and skeleton
+feet.step(dt, figure.global_transform.orthonormalized(), floor_at, velocity, {"gait": gait, "phase": phase, "stretch": 1.0})
+
+var wrists := Wrists.new(rig)
+wrists.place("right", target, elbow_pole, palm_dir)                # in skeleton space
+wrists.shape("right", Wrists.SHAPES.grip)
+wrists.limit()                                                     # always last, after every arm pose
+
+var line := Words.line(text, reader, seconds, pace)                # reader(text) -> [{word, sounds: [{of, long}], ...}]
+line.at(clock)                                                     # line.mouth, line.brow, line.nod, line.over()
+
+var face := Face.new()
+face.setup(rig, eye_centres, lifted, face_meshes, seed, skin_mat)  # supports both lid bones and lid_half/lid/wide shapes
+face.near = 8.0                                                    # blinks, gaze and mouth stop past near
+face.seen = 22.0                                                   # no blend shape written past seen
+face.says = line                                                   # or face.talking = true for unscripted speech
+face.mood("worried", 1.2)                                          # returns to the previous mood after 1.2 s
+```
+
+- **Order and frame.** Call `feet.step()` **after** advancing the animation clip and pass the unscaled **+Z figure** transform, not the −Z root. Call `feet.reset()` after a teleport or cut. Call `wrists.limit()` last in the step so nothing bends a wrist past its limits afterwards.
+- **Cost.** On the made-up test body, one rough step takes ~0.16 ms for `feet.gd` and ~0.10 ms for one hand with limits in `wrists.gd`. On Compatibility/WebGL each active blend shape adds a pass, so `face.gd` writes no blend shapes beyond `seen` and skips any mood shape absent from the mesh.
+- **Limits.** `feet.gd` and `wrists.gd` expect Godot humanoid bone names and an unscaled figure; `feet.gd` holds world anchors, so a moving deck needs `reset()`. `words.gd` carries no spoken-language rules or cast names—each game provides `reader` and `pace`. `face.gd` defaults eye and lid bone names to `EYES` and `LIDS`.
 
 ## A place that fills and empties
 
@@ -135,6 +278,25 @@ bakes. If `shaded` returns its input mesh, keep the original materials for the
 whole actor and skip its garment. Where only some actors with the same
 bake wear the garment, set the others’ body material `tuck` to zero.
 
+## Fewer passes
+
+In the simple renderer (Compatibility, WebGL 2) each surface of a figure costs one pass for every blend shape that is not zero and one for its bones, in every frame, also for somebody who lies still. In a fight in a browser the shapes alone took 4.3 ms of a frame of 18.3, and shapes and bones 5.1, up to 12.6 late in a round, when the ground lay full of the beaten (M2, 1280 by 720). `passes.gd` takes out what never changes and leaves the picture as it is. It is off until a game calls it.
+
+| | |
+| --- | --- |
+| `Passes.bake(mesh, weights)` | Shapes that stay as they are for a figure's life, such as build or the cut of a coat, go into the mesh. Same mesh and weights, same result, and it is freed with its last wearer. 7 to 10 ms for the first of a mesh, 2 ms for another build, 0.02 ms after that, 0.5 to 1.5 MB each |
+| `Passes.merge(mesh, keep_first)` | Surfaces whose materials are the same in everything but name become one, and their blend shapes stay alive. A face of 11 surfaces became 4, a body of 16 became 6. `keep_first` leaves surface 0 where it is for code that reads it |
+| `Passes.new(skeleton, parts)`, `step()`, `wake()` | Somebody who has come to lie still keeps the pose without bones: one part a frame, 1 to 4 ms each |
+
+- Ask `Simple.needed()` first. In the full renderer reading a posed mesh back stops the game for about 60 ms, and bones cost little there.
+- Keep what moves out of it: a face that speaks or blinks stays as it is until the figure rests.
+- Call `wake()` before anything that carries, strikes, dresses or redraws the figure, and before changing its level of detail. It may be called halfway.
+- A mesh that went into `bake` or `merge` is finished. After changing one, and when a place is left, call `Passes.clear()`.
+- Hold on to a merged mesh while baking from it. If nobody does, it is made again for the next figure, and so is what was baked.
+- A mesh with shapes whose corners were compressed on import comes back as it was, because Godot 4.7 does not hand those shapes out. Turn the compression off for it. Without shapes such a mesh merges, and its corners then take more room.
+- The lighter copies inside a mesh (its levels of detail) are lost in `bake` and `merge`, since Godot does not hand them out. Use it on figures whose lighter copies are meshes of their own.
+- Code that compares `part.mesh` with the file it came from has to remember the original itself.
+
 ## Limits
 
 - Supply one indexed triangle surface per part with normals, UVs, four or
@@ -153,8 +315,13 @@ bake wear the garment, set the others’ body material `tuck` to zero.
 
 `tests/anka_people.gd` (headless) checks shade and curvature against known
 shapes and cuts one garment to two bodies in different frames and units.
+`tests/anka_person_contacts.gd` checks `feet.gd` and `wrists.gd` from bone poses and skinned shoe vertices on both made-up body sizes across flat ground, a 0.15 m kerb, standing, turning, jumping, arm reach and wrist limits.
+`tests/anka_person_talk.gd` checks `words.gd`, `face.gd` (bone lids, shape lids, partial shapes, distances and timed moods) and `gestures/play.gd` with two invented languages.
+`tests/anka_person_walk.gd` checks travel, foot contact, crowd handoff, gestures and the final pose at draw time.
+`tests/anka_person_seat.gd` checks moving seats, fork travel, interrupted blends, a late wrist turn and the return to planted feet.
 `tests/person_maps.py` checks the maps on a drawn atlas. `tests/stand_person.py` and `tests/anka_visitors.gd` check who stands about, and `tests/anka_visitors_views.gd`, which needs a GPU, that nobody leaves their way
 between two recorded frames.
+`tests/anka_passes.gd` holds baked and merged meshes against their sources. Run it once more with a window and `--rendering-method gl_compatibility` for the pose at rest, which needs a graphics card.
 `tests/anka_people_views.gd` needs a GPU: skin returns what paint does, the
 edge of the light is red, hair shines across its strands, and a card looks
 the same from behind.

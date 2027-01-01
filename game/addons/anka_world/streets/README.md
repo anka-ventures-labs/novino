@@ -50,6 +50,7 @@ rows for cars at the kerb. A model may borrow another's shape at its own `size`,
 | `lot.gd` | A car park, forecourt or yard made by `tools/streets/lot.py`: its ground and paint, where one can walk and drive, how a car stands there and who is parked |
 | `lot_cars.gd` | The cars in it, or beside a road where a photograph has them (`beside`): whole ones near the eye, light copies beyond, solid for whoever walks or drives. Give `bodies()` to `ride.gd` as `parked`: traffic keeps out of a lane that they leave no room in. Hundreds along a road: `still = true` before `beside`, and they are walls of the ground |
 | `worn.gd` | The surface of a real road off a photograph, by `tools/streets/worn.py`: `worn.open(path)`, `worn.bind(material)`. `worn_road.gdshader` is a road with it, a mesh whose UV is metres along and metres to the left. A shader of your own includes `worn.gdshaderinc` and multiplies by `anka_worn(at)` |
+| `middle.gd` | Where the middle of a through road runs, out of a network's lanes, or of its streets where no such road is, as two small pictures for a shader: `Middle.of(net)`, `bind(material)`, `aged(material, how)`. With it `aged_road.gdshader` lays [wear](../landscape/README.md#a-road-that-has-been-driven-on) along the lanes of meshes that carry no lane of their own. Needs picture reads in the vertex shader, which WebGL2 has |
 | `kerb.gd` | Gutter, kerb and pavement along a line, lowered for driveways and for people (with yellow bumps), and painted red, yellow or any colour with as much of it left as you say: `kerb.open(path)`, `kerb.height(x, z)` (the top begins at the foot of the face, for one steps up), `kerb.weather(rain)`. For a road that is drawn by itself. A town of `town.gd` has its own pavements |
 | `suspension.gd` | A hung bridge made by `tools/streets/suspension.py`: `bridge.open(folder)`, then turn and place the node (x across, y up, -z along). Solids are one painted surface; ropes, rails and far bars are strands. `bridge.strand` is their material: `lamps` lights the lamps among them at night. `bridge.lamps` and `bridge.beacons` say where real light may stand, `bridge.measures` what it measures |
 | `roadside.gd` | The edge of a country road as `tools/streets/roadside.py` wrote it: gravel that thins out grain by grain (`roadside.gdshader`), tufts of grass, steel rails on posts over a drop, delineators, loose rock at the foot of a cut bank (`stones/stones.gd`, if a folder of stones is told). `side.open({"gravel": picture, "stones": folder})`, `side.lay(sheet, ground)`; `Roadside.along(road, {...})` gives every stretch of an `onward/road.gd` that brings a `roadside.json` its own, as it comes. Squares of 96 m, one mesh a kind, none drawn beyond its `reach`; sizes and tones are words of `DEFAULTS`, California's unless told. `laid` counts what was made Its rails are walls of the stretch's ground (`walls(sheet)`, handed over by `along`): nobody drives through one. |
@@ -66,6 +67,8 @@ rows for cars at the kerb. A model may borrow another's shape at its own `size`,
 | `signal_clock.gd` | When a light with a button shows what, from the speed, width and slope of the road, and `must_stop` for who drives. No drawing |
 | `signal_cycle.gd` | When the lights of a crossing change where nobody drives but the player: `Cycle.new([Cycle.turn(speed, wide, green), ...], offset).at(seconds)` gives lamp, walk, hand and seconds left for each direction. No drawing |
 | `signal_standards.json` | The sizes: `caltrans` for California, and a plain post where a place has no drawing of its own yet. Add your road authority's as another entry |
+| `furniture.gd` | Road signs, bus stops, lamps, hydrants, benches, bins, bollards and utility poles built by `tools/streets/furniture.py`: one near and one low-poly far mesh per kind in block MultiMeshes (`roadside/spread.gd`), signs in one atlas (`roadside/plate.gdshader`), night lamp pools (`roadside/lamps.gd`), exact `footing` solids matching drawn obstacles, and opt-in car knock-over via `roadside/furniture.gd` and `blow.gd` |
+| `furniture_standards/` | Country rule JSON files (`vn.json`, `us.json`, `gb.json`): sign shapes, sizes, colours, heights, kerb offsets, driving side, speed unit, language templates and furniture styles, each number with its published/estimated/stand-in source |
 | `driver.gd` | The player's car: by hand, by itself, and out of trouble |
 | `ride.gd` | All of it as one thing, with the cars drawn: parked at a kerb, walked up to, entered, driven, left again, saved. Start with this one |
 | `solid.gd` | Bodies for the town out of what is drawn, each finish of its matter, so that bullets, grenades and rubble meet it. `solid.of.wall = "brick"` for what your place is built of. Joined blocks get one live body per frame. Completed jobs for departed blocks do not count against that limit. Check `whole()` or wait with `finish()`. |
@@ -82,6 +85,22 @@ rows for cars at the kerb. A model may borrow another's shape at its own `size`,
 
 The start of a walk comes from `town.footing.standing(near)`: the nearest place from which one can walk to a public street, so not in a house, a pond or a
 closed yard, however large. In open country, where cliffs cut hillsides off from every road, a hectare of ground to walk on is enough.
+
+## A suspension bridge with a curved approach
+
+In the sheet for `tools/streets/suspension.py`, the optional `deck.approach_offsets` gives the position of the centre of the deck in plan. Use pairs of metres along the original bridge axis and metres to its right, in increasing station order. Use both ends of the deck as the first and last stations. The entire interval between the outer cable saddles must stay straight at zero offset. A change of direction belongs beyond that interval.
+
+For example, a deck from −70 to 344 with its last saddle at 280 can turn onto the bank with the following table.
+
+```json
+{"approach_offsets": [[-70, 0], [285, 0], [310, 3], [344, 19]]}
+```
+
+The converter uses SciPy's shape-preserving cubic interpolation. Put samples at each change of curvature. Each sample adds a cross section of the slab and edges. The converter turns those cross sections with the centreline, carries over the local normals, and computes each thin bar's direction from the final endpoints. Lamp positions, the box used for culling and the near to far change all use the built geometry. Keep footing levels and the height of the roadway in their existing fields. Check them against the ground at the **new** positions.
+
+Keep the zero portion of the table through any rigid anchorage, cable tail or pylon beyond a saddle. Only the interval between the saddles is checked automatically. Structures outside that interval follow the survey, including the spaces between lamps measured along the old axis. The physical gaps between posts can therefore lengthen on a bend. Check the new truss joints when changing deck length, since that length determines the panel count. Keep approach hardware within the deck ends to avoid extrapolation.
+
+The axis must run forward throughout, with enough radius for the inside edge. A loop, an S bend within one straight sample interval or a turning suspension span needs another model. This is a visual bridge. The tool supplies no new traffic lanes or collision. Omitting the table keeps the original build path and does not require SciPy.
 
 ## A car to get into
 
@@ -112,7 +131,7 @@ Call `ride.take(v, opts)` with the actual Traffic vehicle or Fleet standing row.
 
 A successful take leaves the player on foot beside the new vehicle. Call `enter()` to board. The previous vehicle becomes an empty Fleet row, a Footing block and a traffic reservation. `give_up()` returns that row or an empty dictionary on refusal. With no own vehicle, `folder` is empty and traffic continues. Seated players, flight, pending launches, moving donors, blocked footprints and missing detailed bodies refuse before removal. Taking a vehicle loads its body synchronously and changing reservations can recompute lane access. Prewarm nearby models and hulls. The drive uses the sheet wheelbase and its optional `drive` block. Unspecified values use Drive's family car defaults, or estimates for a 115 kg electric scooter.
 
-Join Wrecks once. Save both `ride.state()` and `wrecks.state()`. Call `ride.restore(saved, walker)` first, then `wrecks.restore(damage, ride.folder)` when the saved model is available and owned. The Ride save includes claimed slots, remaining parked vehicles, their damage and plate pixels. Use stable slot ids across streaming. A third-party adapter must also honour `fleet.claimed` on repopulation.
+Join Wrecks once. Save both `ride.state()` and `wrecks.state()`. Call `ride.restore(saved, walker)` first, then `wrecks.restore(damage, ride.folder)` when the saved model is available and owned. The Ride save includes claimed slots, remaining parked vehicles, their damage and plate pixels. Use stable slot ids across streaming. A third-party adapter must also honour `fleet.claimed` on repopulation. `restore()` opens the saved car anew, so the dash and whatever else a game has hung on it goes: set them up again afterwards. A game with one car leaves out `folder` and keeps it.
 
 Exterior-only vehicles have chase and wide views. For `ride.bike`, use [Player astride](../people/PLAYER.md) after stepping. `ride.anchor(true)` gives the pillion hip frame or an infinite origin if absent. Steering and banking use the Fleet lean filter and Scooter tyre settlement. With Wrecks joined, a collision closing at 5 m/s or a blast delta-v of 5 m/s (estimates) ejects once at the end of the step. Connect `fell(at, kick)` to your on-foot fall controller. The position is the hip and the kick is world delta-v, so convert by rider mass for an impulse API. The bike keeps road damage and bypasses the four-wheel chassis. The host owns the fall, recovery and passenger behaviour. See `tests/anka_take_ride.gd` for both traffic sides.
 
@@ -164,6 +183,8 @@ along, water and the edge of the map stop it. `bumped(closing, normal)` is for t
 `driver.go(point)` drives by itself until a key is pressed: out of a corner in a few moves, into the nearest lane that leads there, then as one of the traffic, and
 `arrived` at the end. It returns false when no lane leads there, as in a street cut off by the edge of the map. `stuck` comes after 2.6 s of pushing without getting
 anywhere, or 45 s of standing by itself (`queued`: give a busy town more). Then darken the picture, call `driver.rescue()`, which finds a free place in a lane, and lighten it.
+
+`driver.cruise` is the speed that it holds while it drives itself, in metres a second, whatever the signs say. 0, as it begins, goes by the signs. It can be changed at any time and eases down to a lower one. It still slows for bends, to 3.2 m/s² sideways instead of 2.2, and stops for lights, for whoever stands in the road and for its goal, because it looks as far ahead as it needs to stop. Cars that it comes up behind go along at its speed until it has left them, as nobody overtakes here, and are back to the signs some seconds later. Told to pull in when it is too fast for that, it goes on and says `pull_in_aborted("too_fast")`. By hand the speed is yours: hold it with the pedal. `tests/anka_cruise.gd` drives a country road of 6 km at 12, 20 and 60 m/s and a street with lights.
 
 After two rescues on one trip the third sets it down at the goal. It stops with its nose behind the end of a lane, so up to 4.4 m short of a point at the very end. It
 does not go round corners where its body would touch a house, which can leave narrow old streets without a way.
@@ -374,6 +395,10 @@ its triangles and no shadow. Beside a wide road in Malibu 341 cars cost 1.5 to 3
 
 `driver.pull_in(target, opts)` approaches on-lane, signals toward the kerb, transitions smoothly off-lane along a $C^3$ septic Frenet curve (bounded lateral acceleration and jerk, zero steering jump) while `driver.seen()` keeps traffic informed so following cars pass cleanly. `driver.rejoin(to)` signals back toward the lane, waits for a safe TTC gap in `traffic`, and merges smoothly back onto the lane. Any manual input immediately hands the wheel back to the player. Verified by `tests/anka_parking.gd` on right-hand straight and left-hand sloped winding networks.
 
+For assisted stops along a planned drive, pass `{"on_route": driver.route_to(goal), "continue_to": goal}` to `driver.pull_in(point, ...)`. A closer spur without an exit is left alone. Both a shoulder and a kerb stop must rejoin the same route before its goal. An empty route declines even if the spur is reachable. Compute a fresh route for this request in the active network. The extra route search is only at planning time. Omit this option for a free choice of nearby roads. A caller supplying an explicit bay still owns its route.
+
+A car that moves brakes first and then begins: `true` means that it will try. For low-speed narrow-road turnarounds and parking-lot bays, `driver.turn_round(opts)`, `driver.park_in_bay(bay, opts)` and `driver.leave_bay(exit, opts)` delegate to `vehicles/manoeuvre.gd` using the driver's own vehicle dimensions, `ground.body_clear()`, `traffic.parked`, `traffic.touched()` and `Underfoot.stand()`. While active, `driver.seen()` includes the upcoming swept corridor so approaching traffic yields; any manual pedal, steering or handbrake input cancels the manoeuvre immediately.
+
 ## A roadside on the way
 
 Set `near` before `lay(sheet, ground, true)` to assemble the nearest pieces first. Both a single rail and a sheet with multiple edges use the same ground check. Rings default to 300 m. Use `more_left()` to count pending work, including a ring awaiting a piece of ground. `Roadside.along` arranges this and cancels outstanding requests if the road abandons the stretch.
@@ -418,3 +443,22 @@ Load [access.gd](access.gd) as `Access`. Use `Access.setup(ground, survey, optio
 Set the car on its new ground and carry the measured forward speed into `driver.drive.speed` before `driver.go(to)`. This works after loading a new map or handing over from the wheel. A speed of at least 0.5 m/s, a lane centre within 35 cm and a forward heading within 0.12 rad allow the driver to follow that lane immediately. The initial centre, orientation and speed survive the handover. There is no change to steering or top speed.
 
 A car at rest, a car pointed across the lane and a car whose rear may still occupy a contested turn use the ordinary low-speed approach. For active traffic on a continuous road use `carry_over` to retain tails and reservations. This is for a newly placed driver or a fresh route. The approach uses one projection on the lane the driver has already selected and one route lookup. Only a start within half a vehicle length plus three metres of a lane entrance checks nearby predecessors. Nothing runs per frame. Run `tests/anka_directions.gd` and the two maps of `tests/anka_profile_drive.gd` for clearance at a junction, both driving sides and the heading at a bend.
+
+## Street furniture and road signs (`furniture.gd`)
+
+```gdscript
+const StreetFurniture := preload("res://addons/anka_world/streets/furniture.gd")
+
+var furniture := StreetFurniture.new()
+# Optional: furniture.breakaway = true before open() to let cars knock over lamps, sign posts and bins via roadside/furniture.gd.
+add_child(furniture)
+furniture.open("res://data/furniture", town.footing)
+furniture.lit(sun_elevation)          # lamp emission, sign retroreflection and night pools
+furniture.step(dt, camera.position)   # nearest SpotLights and ground contact shadows
+```
+
+Reads `furniture.json` and `signs.bin` produced by `tools/streets/furniture.py`. Each upright kind builds one full-detail near mesh and one low-poly far silhouette mesh (12–48 triangles) batched per `96 m` block via `roadside/spread.gd` with seamless `visibility_range_end` / `visibility_range_begin` handoff. All road signs, bus stop plaques and street nameplates draw from the single `signs.bin` atlas via `roadside/plate.gdshader` (`INSTANCE_CUSTOM` UVs). Upright items register identical footprints in `town.footing` (`furnish()` by default, or keyed `footing.blocks` + layer-16 `StaticBody3D` triggers when `breakaway = true`); flush drainage covers (`manhole`, `drain`) do not block walkers.
+
+**Cost (Apple M2, Metal Forward+, 4x4 invented town with 529 items and 84 signs, 3 alternating runs):** `+65` visible draw calls (`111 -> 176`), `+1.5–1.9 MB` VRAM (`117.1–117.5 MB -> 119.0 MB`), `+3.2–3.6 MB` static RAM (`88.8–89.2 MB -> 92.5 MB`). Run `tests/street_furniture.py` and `tests/anka_street_furniture.gd`.
+
+**Limits.** Breakaway mode swaps a struck lamp, sign post or bin into `roadside/furniture.gd`'s generic breakaway mesh (no custom per-country broken sign face mesh). Signal lights use a free-running phase shader until wired to `streets/traffic.gd` or `streets/signals.gd`.
