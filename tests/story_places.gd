@@ -85,6 +85,11 @@ func run() -> void:
 			if is_nan(q.y) or not foot.room(q, 0.25): wrong.append("%s has no room at %.1f, %.1f" % [place, p[0], p[1]])
 		var off := Vector2(row[0] - anchors[place].at[0], row[1] - anchors[place].at[1]).length()
 		if off > 15.0: wrong.append("%s: its mark is %.0f m from its stage" % [place, off])
+	# No car parks in the ring before the café.
+	var ring: Array = stages.haiau_cafe.fight
+	main.parts.life.parked.follow(Vector3(ring[0], 0, ring[1]), true)
+	for car in main.parts.life.parked.cars:
+		if Vector2(car.at.origin.x - ring[0], car.at.origin.z - ring[1]).length() < ring[2] + 1.5: wrong.append("a car is parked in the ring of the café, at %.1f, %.1f" % [car.at.origin.x, car.at.origin.z])
 	if OS.get_cmdline_user_args().has("--list"):
 		for id: String in said: print("%s: %s" % [id, ", ".join(said[id].get("shops", []).map(func(s): return s.name) + said[id].get("made", []).map(func(m): return m.make))])
 	for text in wrong: print("FAIL ", text)

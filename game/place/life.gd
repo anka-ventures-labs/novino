@@ -84,6 +84,7 @@ func setup(place) -> void:
 	around.setup(main.traffic, kinds.filter(func(k): return k.as != "bus"), int(data.seed))
 	for tree in main.town.plan.trees: parked.clear.append([Vector3(tree[0], 0, tree[-1]) if tree is Array else Vector3(tree.at[0], 0, tree.at[-1]), 0.5])
 	for spot in data.parked.get("clear", {}).get("spots", []): parked.clear.append([Vector3(spot[0], 0, spot[1]), spot[2]])
+	for there in Shopfronts.Named.said().values(): for spot in there.get("clear", []): parked.clear.append([Vector3(spot[0], 0, spot[1]), spot[2]])
 	# Nobody parks where people cross: x, z, turn and how wide the road is there.
 	for row in JSON.parse_string(FileAccess.get_file_as_string("res://data/ground/crossings.json")).rows:
 		var over: Vector3 = Basis(Vector3.UP, row[2]) * Vector3(0, 0, row[3] * 0.5)

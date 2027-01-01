@@ -1,5 +1,5 @@
 {
- "about": "Places of the story that have to look like what the story calls them, for place/named.gd. `shops`: a strip of the fronts by its number, the middle of its foot `at` (so that a town built anew is noticed), the name of data/finish.json `signs` that it wears, which also gives its goods, its room and its light, another `kind` of front if it needs one, and `light`, the metres of pane that light the paving if the dressing knew of none. `which` takes another room of the same trade. `made`: boards, awnings and the rest. `sets`: what stands there, a group of data/shopfronts.json by name or a new one. A frame is that of a shop (`by`, its strip) or `at` and `turn` in degrees. In it x runs to the right as one looks at it and z towards whoever looks. `base` is the height of the ground.",
+ "about": "Places of the story that have to look like what the story calls them, for place/named.gd. `shops`: a strip of the fronts by its number, the middle of its foot `at` (so that a town built anew is noticed), the name of data/finish.json `signs` that it wears, which also gives its goods, its room and its light, another `kind` of front if it needs one, and `light`, the metres of pane that light the paving if the dressing knew of none. `which` takes another room of the same trade. `made`: boards, awnings and the rest. `sets`: what stands there, a group of data/shopfronts.json by name or a new one. A frame is that of a shop (`by`, its strip) or `at` and `turn` in degrees. In it x runs to the right as one looks at it and z towards whoever looks. `base` is the height of the ground. `clear`: x, z and metres where no car parks, for a fight or a camera is there.",
  "names": "A board says what story/loc/ui_vi.json calls the place. Nothing here is a new text.",
  "places": {
   "haiau_cafe": {
@@ -22,6 +22,9 @@
     {"by": 219448, "x": 1.1, "z": 0.2, "busy": 1.0, "there": 1.0, "menu": 0, "set": {"size": [3.6, 2.0], "things": [["table", -0.85, 0.95], ["chair", -0.85, 0.3, 180], ["chair", -0.85, 1.6, 0], ["table", 0.85, 0.85], ["chair", 0.25, 0.85, -90], ["chair", 1.45, 0.85, 90], ["plant", 1.75, 1.75], ["plant", -1.75, 0.25]], "people": [["sit_eat", -0.85, 0.3, 0], ["sit", -0.85, 1.6, 180], ["sit_eat", 1.45, 0.85, -90]]}},
     {"by": 219444, "x": -1.2, "z": 0.2, "busy": 1.0, "there": 1.0, "menu": 0, "set": {"size": [3.6, 2.0], "things": [["table", -0.85, 0.85], ["chair", -1.45, 0.85, -90], ["chair", -0.25, 0.85, 90], ["table", 0.85, 0.95], ["chair", 0.85, 0.3, 180], ["chair", 0.85, 1.6, 0], ["plant", -1.75, 1.75], ["plant", 1.75, 0.25]], "people": [["sit_eat", -1.45, 0.85, 90], ["sit", -0.25, 0.85, -90], ["sit_eat", 0.85, 0.3, 0]]}},
     {"by": 219447, "x": 2.4, "z": 0.15, "menu": 0, "set": {"size": [1.0, 0.8], "things": [["easel", 0.0, 0.45]]}}
+   ],
+   "clear": [
+    [768.5, 257.0, 8.5]
    ]
   },
   "s1_coffee": {
@@ -129,6 +132,9 @@
     {"make": "sign", "by": 181880, "x": 0, "z": 0.17, "middle": 4.36, "wide": 4.5, "high": 0.62, "panel": "f2f4f4", "frame": "2b3034", "ink": "14508c", "font": "be-vietnam-pro", "lines": [["TIỆM IN SAO BIỂN", 0.3, -0.06]], "box": true, "bright": 1.0},
     {"make": "sign", "by": 181880, "x": 2.55, "z": 0.6, "middle": 2.9, "wide": 1.0, "high": 0.62, "panel": "eef1f2", "frame": "2b3034", "ink": "14508c", "font": "be-vietnam-pro", "lines": [["TIỆM IN", 0.16, 0.11], ["SAO BIỂN", 0.13, -0.14]], "thick": 0.14, "about": 90, "box": true, "both": true, "bright": 1.1},
     {"make": "glow", "by": 181880, "middle": 1.7, "wide": 5.0, "high": 2.8, "light": "eaf0ff", "throws": 2.2}
+   ],
+   "clear": [
+    [706.1, -251.7, 8.0]
    ]
   },
   "saobien_smash_yard": {

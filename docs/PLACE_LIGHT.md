@@ -272,6 +272,51 @@ The town was dressed with an older list of 30 names, so a pharmacy could have ca
 | pictures until they hang | 14 to 20 | 46 |
 | the 10th and the 18th picture | about 65 | about 70 |
 
+## Places of the story: `game/place/named.gd`, `data/novino/story_places.json`
+
+Names and trades are dealt out over ten thousand shops by one number each, and that number knew nothing of the story: My's café was a housewares shop with the sign ĐỒ GIA DỤNG. `story_places.json` now says what has to be where the story plays.
+
+- **`shops`** gives a strip of the fronts a name of `data/finish.json`. `named.gd` puts in the number that deals this name, before the first front is drawn. Sign, goods, room and light follow from it, at no cost. Among the numbers that deal a name it takes one with which the shop is open as long as any is. A strip is given by its number and by the middle of its foot. If the town is built anew and the two disagree, nothing changes there, a warning says so and `tests/story_places.gd` fails.
+- **The list of names did not grow.** The name of a café on it would hang a hundred times in the town, and every other shop would get a new name. The place's own name hangs beside as a board of its own (`made`: `sign`), word for word from `story/loc/ui_vi.json`. The test checks the words.
+- **`made`** also knows `awning`, `glow` (what windows throw on the paving, through `porch.gd`), `basin`, `pier` and `seat`. **`sets`** are groups of `data/shopfronts.json` or groups of their own, and take their ground before all other shops do. **`clear`** is ground where no car parks.
+- **Stages.** The camera of a talk stands at the z end of a stage. At eight places it looked away from what the place is called after, or stood inside a shop. Those rows of `stages.json` say `"by": "hand"` now, which `tests/find_stages.gd` respects. `friend` in a row says where somebody waits who is out at this hour, if the usual step aside would be on a road. After a change of stages `data/shopfronts.bin` has to be made anew (see the part before).
+- **Letters.** Anton, Be Vietnam Pro, Lobster, Oswald and Pacifico can be made as solid letters with all accents. Baloo 2, Bitter and partly Playfair Display cannot: outlines of accents cross, and Godot leaves letters out.
+- `tests/story_places.gd` checks names, words, ground, rings, stages, cameras and parked cars. `tests/story_places_views.json` has each changed place as one comes to it and as the camera of a talk sees it, by day and in the evening.
+
+| Place | What the story calls it | What one sees now |
+| --- | --- | --- |
+| `haiau_cafe`, `haiau_closing_shift` | Quán Cà Phê Hải Âu 2; Sân Trước Quán Hải Âu | **Changed.** Three bays with a café behind the panes, one long green board with the name, striped awnings, a lit sign across the pavement at each end, tables with guests and plants on both sides, a menu. The middle is free for the story. The fight is before it on the café's side of the street |
+| `haiau_scooter_cruise` | Đoạn Phố Hải Âu 2 | **Changed.** The pavement east of the café, with its awnings and palms behind. The camera had stood in a shop |
+| `haiau_2` | Phố Hải Âu 2 | The street with its row of shops, and the café across it |
+| `haiau_start` | Vạch Xuất Phát Hải Âu 2 | Open road. Gates and a line come with the race; before it nothing shows a start. Left, see below |
+| `s1_coffee` | Quán Cà Phê Chân S1 | **Changed.** Café in three bays at the foot of S1 with its board, parasols and guests. It was a snack shop, a scooter repair and a noodle shop |
+| `sapphire_s1`, `sapphire_s1_plaza`, `sapphire_court` | Tòa S1.02 Sapphire; Sảnh S1; Sân Bóng Rổ S1 | The tower, its plaza, the court |
+| `masteri_waterfront` | Masteri Waterfront | Towers and water |
+| `vinschool_gate` | Cổng Vinschool | **Changed.** The name hangs on the fence. It hung only over another court |
+| `vinschool_yard` | Sân Trường Vinschool | The yard between its wings |
+| `vinschool_bench` | Ghế Đá Cánh Tây Vinschool | **Changed.** Two stone benches by the west wing, where there was none |
+| `brighton_gate` | Cổng Phụ Brighton | **Changed.** The name hangs on the fence. The red school behind it was there |
+| `vincom_plaza` | Sảnh Vincom Mega Mall | The mall, its plaza and the roof on a trunk. Its own name is nowhere |
+| `vincom_bay` | Bãi Hậu Cần Vincom | **Changed.** Crates and parcels by the wall of the mall and on the paving. There is still no dock |
+| `vincom_snacks` | Góc Ăn Vặt Vincom | **Changed.** Three carts with stools by the roof on a trunk, where there was only paving |
+| `technopark_lobby`, `technopark_blue_hour` | Sảnh Tòa TechnoPark; Sân Ngôi Sao TechnoPark | The tower with its name; the terrace |
+| `technopark_fountain` | Đài Phun Nước TechnoPark | **Changed.** A round basin with a bowl from which water falls. It stands 15 m north of the stage, outside the ring and the ways of the cars |
+| `vinuni_lawn`, `vinuni_arches` | Bãi Cỏ VinUni; Mái Vòm VinUni | Lawn and arches |
+| `ocp23_bus_stop` | Bến Trả OCP 2-3 | The stop with its shelter |
+| `ngoc_trai_villa` | Biệt Thự Ngọc Trai | **Changed.** A street of villas with their fences. It was a bus stop before noodle shops; the anchor moved 95 m to the nearest villas |
+| `ngoc_trai_lake_walk`, `ngoc_trai_sunset`, `ngoc_trai_pool` | Đường Dạo Hồ; Bờ Hồ; Vườn Bể Bơi Ngọc Trai | Path, shore and pool |
+| `saobien_shop` | Tiệm In Sao Biển | **Changed.** The print shop with its board, a lit sign and shelves of paper. It was a lawn; the anchor moved 26 m across the street, and the fight is before the shop with a ring of 5.2 m instead of 11 m |
+| `saobien_promenade` | Phố Đi Bộ Sao Biển | The promenade |
+| `saobien_smash_yard` | Bãi Sau Sao Biển | **Changed.** Crates and parcels before a shutter and a parcel service. It is still the front of a row of shops and not its back |
+| `lagoon_gate` | Cổng Nam Biển Hồ | **Changed.** Two pillars over the road with the name on both sides, lit in the evening. Cars and the van drive under it |
+| `lagoon_beach`, `lagoon_pier`, `lagoon_dusk_pier`, `lagoon_palm_huts` | Bãi Cát; Cầu Cảng Tròn; Đầu Cầu Cảng; Chòi Lá Dừa Biển Hồ | Beach, pier and huts |
+| `old_village_edge` | Đầu Ngõ Làng Cũ | The mouth of the lane |
+| `old_village_shack` | Xưởng Chú Tám (Ngõ Cũ) | **Changed.** An open workshop with the board XƯỞNG CHÚ TÁM, tyres and crates, behind the mat. It was a Korean school and housewares, and the camera looked at a bare wall |
+| `old_village_noodles` | Quán Bún Ngõ Làng | **Changed.** Noodle shops with the board, and a stall with low tables in the yard. It was a nail bar |
+| `old_village_bun_cha` | Góc Bún Chả Làng Cũ | **Changed.** A bún chả shop with the board and a cart. It sold shoes |
+
+Left as it is: the start line of Hải Âu (a painted line would lie on the road all the time and the race brings its own gates), the name of the mall (no text of the game has it alone, and it is a real mark), a real loading dock (the mall has glass all round there) and the back of Sao Biển (its block has no yard).
+
 ## People at night: `game/place/faces.gd`
 
 Two weak lights without shadows go with the camera, one beside it and one from behind the people. They fall on a layer of their own that only people wear, so ground and walls get nothing of them. They are stronger where few lamps stand near, reach 60 m, and are off by day and in films, which bring their own lamp. `DARK` and `LIT` are their strengths.
