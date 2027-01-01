@@ -1634,3 +1634,7 @@ Merged feat/living-town-6 at fd726c1, which includes 46f6d74. Kept every release
 ### Give all four coaching cues time on the mat
 
 The mission stinger could replace the final praise immediately after the bout. Four equal intervals now cover the thirty seconds and the last cue appears during the closing combination. The idle M0–4 fixture checked the line on screen at second 24, restored at the midpoint and passed with all dialogue after the merge.
+
+### Walk the last block to Tú when traffic stops the controller
+
+The alternative bridge replay stopped repeatedly at a junction about 90 m from Tú. After a road return the driver now walks the remaining short approach. The replay resumed from its own autosave and used E at (−157.42, 134.53) before starting M15. Check the actual firecracker position when archiving that approach, since the previous frame can still point to Tú. This branch is outside the main timing.

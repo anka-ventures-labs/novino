@@ -385,7 +385,7 @@ func close_view() -> bool:
 		"swap_usb": return gap < 6 and not host.story.counters.has("m10.lobby")
 		"chase_vf9": return host.wheels.state().get("phase") == "flee" and gap < 25 and ride.driver.speed() > 4
 		"take_bands": return host.story.line.has_fact("m13.entered")
-		"clear_bridge": return host.spots.rows.has("m.crackers") and gap < 7
+		"clear_bridge": return host.spots.rows.has("m.crackers") and host.position().distance_to(host.spots.rows["m.crackers"].at) < 7
 		"distract_brick", "meet_court", "getaway_vf7": return gap < 12
 	return false
 
@@ -1069,7 +1069,8 @@ func from_hud() -> void:
 		else: named_trip(marks[0].label, "place.technopark")
 		return
 	if id in ["meet_my", "go_brighton", "grab_rig", "meet_chi", "raid_saobien", "take_bands", "clear_bridge", "chase_snitch"]:
-		if gap < 50: parked = true
+		# At a blocked junction, finish the short approach to the person on foot.
+		if gap < 50 or (gap < 120 and rescues and id == "clear_bridge"): parked = true
 		if not parked and gap > 50:
 			if not ride.seated: own()
 			else: drive(goal)
