@@ -226,8 +226,11 @@ func _resume() -> void:
 
 
 func _first_street() -> void:
-	await RenderingServer.frame_post_draw
+	# Without a screen nothing is ever drawn, and this would wait for good.
+	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	_back()
+	# The opening film begins in the dark as well, or the street would stand there for a moment and go black again.
+	if not story.pending.is_empty(): present(0.0)
 	await main.parts.early.finish()
 
 
@@ -328,6 +331,8 @@ func taken() -> Array:
 
 
 func blocked() -> bool:
+	# A click behind the closed curtain struck whoever had just turned up there.
+	if main.load_curtain and main.load_curtain.busy: return true
 	return not started or menu.visible or artifact.visible or card.visible or choice.visible or workshop.screen.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or not story.pending.is_empty()
 
 

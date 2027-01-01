@@ -32,6 +32,8 @@ const WALK := 1.35
 const RUN := 3.4
 ## Metres around a jump within which nothing may appear afterwards.
 const NEAR := 300.0
+## Seconds that a saved game's neighbourhood may take behind the curtain. What is not there by then comes in while one plays.
+const LATEST := 15.0
 # Saves of the first days, before interface/keep.gd.
 const OLD_SAVE := "user://hanoi-1.json"
 
@@ -71,6 +73,9 @@ var _drawn_in := 0.0
 var sandbox
 var load_curtain
 var load_seconds := 0.0
+var latest := LATEST
+# The save that is being put in, while only part of it is.
+var _incoming := {}
 var _timing := OS.get_cmdline_user_args().has("--timing")
 const Arena := preload("res://place/arena.gd")
 const Sandbox := preload("res://place/sandbox.gd")
@@ -191,6 +196,7 @@ func _ready() -> void:
 	traffic.unseen = unseen
 	walker.setup(town.footing)
 	var start: Vector3 = town.footing.standing(vector(place.start.at))
+	if fences: fences.yards()
 	if not start.is_finite():
 		push_error("Nobody can stand anywhere near the start")
 		start = Vector3.ZERO
@@ -334,6 +340,12 @@ func fill(eye: Vector3) -> void:
 		if part.has_method("fill"): part.fill(eye)
 
 
+## Where one stands at a place that the story's data names. tests/test_fences.gd walks out of all of them to a street, so nobody has to look for the way
+## again while the game runs: that is 30 to 150 ms.
+func stands_at(at: Vector3, radius := 0.184, step := 0.2) -> Vector3:
+	return Vector3(at.x, town.footing.floor_height_at(at), at.z) if town.footing.room(at, radius) else town.footing.standing(at, radius, step)
+
+
 ## After a jump that no card and no cut hides. What stands near is there in the first picture of it, and the distance comes in while one looks.
 func arrive(at: Vector3) -> void:
 	if town.complete_near(at, NEAR): return
@@ -377,13 +389,16 @@ func act(id: String) -> void:
 
 # While the curtain is opaque, let each loader read the next section on
 # its worker. Only gather the finished fronts once, with the new camera.
-func _neighbourhood(at: Vector3) -> void:
+# False if something was not ready in time.
+func _neighbourhood(at: Vector3) -> bool:
 	var finish = parts.get("finish")
 	var life = parts.get("life")
 	# Nearby town blocks can already be present on a short hop while
 	# their doors, trees and traffic are still outside their own ranges.
 	var streets := not town.complete_near(at, NEAR)
 	var reach := town.reach
+	var end := Time.get_ticks_msec() + int(latest * 1000.0)
+	var late := false
 	if streets: town.reach = minf(NEAR, reach)
 	while true:
 		var until := Time.get_ticks_usec() + 16000
@@ -401,8 +416,15 @@ func _neighbourhood(at: Vector3) -> void:
 			while life.parked._new and Time.get_ticks_usec() < until: life.parked.follow(at)
 			left = left or life.parked._new
 		if not left: break
+		if Time.get_ticks_msec() >= end:
+			late = true
+			break
 		await get_tree().process_frame
 	if town.reach != reach: town.reach = reach
+	# The fills below wait for whatever is still being read, and that is what did not come.
+	if late:
+		push_warning("The neighbourhood was not ready after %.0f s" % latest)
+		return false
 	await get_tree().process_frame
 	# Gather the finished fronts separately from the lights and greenery.
 	if finish and finish.finish.how:
@@ -415,6 +437,7 @@ func _neighbourhood(at: Vector3) -> void:
 		if Time.get_ticks_usec() >= until:
 			await get_tree().process_frame
 			until = Time.get_ticks_usec() + 16000
+	return true
 
 
 func _load_hand(from: Dictionary) -> void:
@@ -426,7 +449,9 @@ func _load_hand(from: Dictionary) -> void:
 		var viewport := get_viewport()
 		var disabled := viewport.disable_3d
 		viewport.disable_3d = true
+		_incoming = from
 		await restore(from, true)
+		_incoming = {}
 		await get_tree().process_frame
 		look_out(0.0)
 		await _neighbourhood(ride.car.position if ride and ride.seated else walker.body)
@@ -549,7 +574,8 @@ func _notification(what: int) -> void:
 
 
 func autosave() -> void:
-	if keep and (not sandbox or sandbox.started): keep.write("auto", snapshot())
+	# Whoever closes the window while a saved game is being put in goes on with that one, and not with half of each.
+	if keep and (not sandbox or sandbox.started): keep.write("auto", _incoming if _incoming else snapshot())
 
 
 func snapshot() -> Dictionary:

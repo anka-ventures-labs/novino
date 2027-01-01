@@ -146,6 +146,7 @@ func run() -> void:
 	compare(true)
 	gates()
 	traffic(spot.call(0.62, 0.0), Vector3(out_.x, 0, out_.y))
+	yards()
 	access()
 	await fight_at(spot.call(0.62, 0.0), Vector3(out_.x, 0, out_.y))
 	closed_save()
@@ -231,6 +232,59 @@ func fight_at(at: Vector3, normal: Vector3) -> void:
 	var away := side(ring.host.player.global_position, A, B)
 	check(away > 0.15 and away < 0.9, "a pushed fighter stopped %.2f m from the fence" % away)
 	ring.stop()
+	await flung(ring, at, normal)
+
+
+# A fence is thin: whoever is flung through it would lie behind it, where neither side reaches the other and the fight never ends.
+func flung(ring, at: Vector3, normal: Vector3) -> void:
+	var centre := at + normal * 2
+	for push in [300.0, 1600.0, 9000.0]:
+		for near in [0.4, 1.5]:
+			game.walker.place(at + normal * 3)
+			ring.fight({"ground": [centre.x, centre.z, 6.0], "waves": [1], "who": "student"})
+			ring.host.ai = false
+			var foe = ring.host.rivals[0]
+			foe.global_position = at + normal * near
+			for i in 5: await physics_frame
+			foe.drop(-normal * push + Vector3.UP * push * 0.1)
+			var ticks := 0
+			while foe.state != foe.FIGHTS and ticks < 1500:
+				ring.host.step(DT)
+				await physics_frame
+				ticks += 1
+			var lies: Vector3 = foe.body.ragdoll.bones.Hips.global_position
+			check(foe.state == foe.FIGHTS and side(foe.global_position, A, B) > 0.15, "flung at the fence from %.1f m with %.0f Ns: %s after %.1f s, %.2f m before it, hips %.2f m" % [near, push, "stands" if foe.state == foe.FIGHTS else "lies", ticks * DT, side(foe.global_position, A, B), side(lies, A, B)])
+			ring.stop()
+	# Somebody who loses their balance at the end of every rise, as one in thirty did after the hardest of these throws and never stood again.
+	ring.fight({"ground": [centre.x, centre.z, 6.0], "waves": [1], "who": "student"})
+	ring.host.ai = false
+	var foe = ring.host.rivals[0]
+	for i in 5: await physics_frame
+	foe.drop(normal * 200.0)
+	var falls := 0
+	var ticks := 0
+	while foe.state != foe.FIGHTS and ticks < 1500:
+		ring.host.step(DT)
+		if foe.body.state == foe.body.RISES and foe.body._rise_left < 0.1 and foe.body.ragdoll.is_puppet():
+			foe.body.fall()
+			falls += 1
+		await physics_frame
+		ticks += 1
+	check(foe.state == foe.FIGHTS and falls == 1, "whoever falls again over getting up stands the next time: %d falls, %.1f s" % [falls, ticks * DT])
+	ring.stop()
+
+
+# Spots in the school yards that stand for the way out of them, and what the first tick after a start or a load takes with them: it was 4 s.
+func yards() -> void:
+	var book: Array = JSON.parse_string(FileAccess.get_file_as_string(Main.Fences.YARDS)).spots.map(func(p): return Vector2i(p[0], p[1]))
+	var now: Array = preload("res://tests/find_yards.gd").spots(game).map(func(p): return Vector2i(p[0], p[1]))
+	check(book.size() > 1000 and book.size() == now.size() and book.all(func(p): return p in now), "%d spots in the yards have a way out, and the book has %d. If not: tests/find_yards.gd" % [now.size(), book.size()])
+	check(book.all(func(p): return game.town.footing._streets.has(p)), "who looks for a place to stand knows them")
+	var began := Time.get_ticks_msec()
+	game.sandbox.activities._offers()
+	for place in ["vinschool_yard", "vinschool_bench", "brighton_gate"]: game.town.footing.standing(game.sandbox.scenes.frame(place).origin)
+	var took := Time.get_ticks_msec() - began
+	check(took < 1000, "work, classes and shops find their places in %d ms" % took)
 
 
 func access() -> void:
@@ -293,6 +347,8 @@ func closed_save() -> void:
 		var b := at + Vector3(4, 0, 4).rotated(Vector3.UP, PI * (i + 1) / 2)
 		rows.append([a.x, a.z, b.x, b.z, 2.0])
 	feet.add_walls(rows)
+	# The spots of data/novino/yards.json were found without these walls.
+	for spot: Vector2i in feet._streets.keys(): if maxf(absf(spot.x - at.x), absf(spot.y - at.z)) < 4.5: feet._streets.erase(spot)
 	var save: Dictionary = game.snapshot()
 	save.erase("fenced")
 	save.at = at

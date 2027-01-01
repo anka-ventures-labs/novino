@@ -1901,6 +1901,22 @@ The final fence survey found no new obstruction in 728 openings, no missed wall 
 - **Disks:** Mac mini 6.7 GB, MacBook 3.8 GB, acer-aspire 85 GB, build disk 44 GB, My Book 1.4 TB. Seven finished checkouts were removed. No paid machine runs, no pull request is open, CI is green on every pushed head.
 - **Next:** review of everything by the other family, engine to `integrate/ocean-park`, pin, pictures packed, last tests, release seven, app on the mini. Next sweep 04:44 ICT / 21:44 UTC.
 
+## 2027-01-02 03:38 ICT: a saved game is put in whole or not at all, and the curtain always opens (Claude Opus, review of release seven)
+
+- **The curtain could stay shut for good.** `_neighbourhood()` in `main.gd` waited without a limit for the town, the fronts, the near things and the parked cars. It stops after 15 s now and lets the player go on. The fills after it are left out then, because they wait for the same thing.
+- **Quitting during a load wrote half of each game.** Since the load takes several pictures, closing the window between two of them saved the new story with the old place. `autosave()` writes the save that is being put in.
+- **A click behind the curtain could begin a street fight** with somebody who had just turned up there. `sandbox.blocked()` counts the closed curtain. Keys were shut out already.
+- **New test** `tests/test_load.gd`: quits in every picture of a load (15 times the old game, 85 to 101 times the new one, never a mixture), no time passes, a second F9 does nothing, and a part that never gets ready. Passed on the MacBook.
+- **The load itself, before these changes,** drawn on the MacBook at a load of 19 (`after_jump.gd -- --middle`): longest picture 54 ms with both fades, 0.44 s of preparation, third worst block 3.0 ms. Limits are 100 ms, 1 s and 12 ms.
+
+## 2027-01-02 03:38 ICT: whoever is flung through the wall of a ring is back inside it (Claude Opus, review of release seven)
+
+- **Chú Tám behind the court's wall.** In one tick a hard throw carries the hips into the wall, and physics pushes the body out on the nearer side. Flung with 9000 Ns on the old code, three of 24 lay up to 4.6 m past the kerb and never got up. That fight could not end.
+- **The fences made this worse in street fights.** They are 0.3 m thick there. On the old code somebody flung at Brighton's fence with 1600 Ns stood up 1 m behind it, and with 9000 Ns lay 2.7 m behind it. Neither side could reach the other.
+- **Now** `Fighter._stay_within()` remembers where the hips last were on this side of every wall and looks along that line in each tick. Whoever crossed a wall goes back as a whole, at once. It holds for the player too. `tally.held` counts how often.
+- **Tests:** `test_arena -- --only edge` has a third push of 9000 Ns, `test_fences` flings at the fence with 300, 1600 and 9000 Ns from two distances. Both fail on the old code and pass on the new one. Nobody ends behind a wall.
+- **Left as it is:** some who get up lose their balance and begin again, up to 16 s in one case. That is in Atum's `reacting/` and was so before.
+
 ## 2027-01-02 03:38 ICT: loading measured, bodies and fights with the private cast (coordinator)
 
 - **Loading a save** (`after_jump.gd -- --middle`, MacBook, two runs at a load of 25 and 14): longest picture 67.5 and 57.3 ms with both fades, where it was 600 to 700; preparing takes 0.34 and 0.43 s behind the curtain; the third slowest block of the town takes 1.5 ms. The targets were 100 ms, 1 s and 12 ms.
@@ -1966,6 +1982,21 @@ Open: the fight of M2 is on the pavement and not on the patio, which is 4.5 m de
 - **Merged** `4dd610d` (Astra) after reading it and looking at the title and the first street. No engine change was needed. After an update the second picture takes 0.6 to 0.8 s in place of 2.2 to 2.5, and the later pause of two seconds is gone; whoever leaves the title at once waits at most 1.5 s more behind the fade that is there already.
 - **Empty boards in `startup.gd`'s picture of the street are right:** it is taken after some 20 pictures, the names hang after 47.
 - All lanes of release seven are in. It now waits for its two reviews.
+
+## 2027-01-02 04:23 ICT: the review of release seven on the joined state (Claude Opus)
+
+`08add22` (a smooth start, the lobby of M10, the colonnade of M9) is merged into `t3/release-seven-review-and-fix-fences`. Lobby and colonnade are reviewed by Astra and were not touched.
+
+- **The picture stood still for 3.6 to 5 s right after Continue, a new game and each load.** The first free tick asks for 14 places of work, classes and shops where one can stand there. Since the fences, `footing.standing()` paced off the whole yard of Vinschool each time: 4.2 s for the 14 in place of 0.5 s without fences. The guards asked the same for the bench at Brighton every half second, 1.1 s each time, until somebody could sit down there. Found by drawing what one sees after Continue.
+- **Now** 1657 spots in the three large yards count as a way out (`data/novino/yards.json`, `tests/find_yards.gd`, `fences.yards()`), and places named by the story's data are not searched for at all (`main.stands_at()`). In 4.5 s after Continue the MacBook draws 128 pictures in place of 32 (load 4 and 9), and none after the curtain takes 90 ms. Two private names of the engine's `footing.gd` are used for it (`_streets`, `_find_streets`). If they go, a warning says so and the search is slow again. A way for the engine to be told of such spots would be better, and was not worth a new pin now.
+- **Chi beside the VF 7 in M6** was given a place in every tick, which took longer than the tick. Now only when the car has moved.
+- **Somebody flung hard never got up.** The last check of the first round caught it: 1 of 28 lost the balance at the end of every rise, for 40 s and more. The second rise is now done by the recorded clip. 28 of 28 stand, after 13.9 s at the latest.
+- **The opening film** begins behind the curtain. Since the smooth start the street stood there for a third of a second and then went black.
+- **Without a screen** the first cut waited for a picture that is never drawn. Only tests met that.
+- **Read and found sound:** `_resume()` and `_back()` in a new game, with Continue, from the practice fights and with a second click or Escape in the fade (now in `test_load`); `early.finish()` ends after 1.5 s at the latest, or when a hidden window is seen again; the shared shader of walls and reflections keeps both sides of the distance limit and both exceptions for far walls.
+- **Checked on this state** on the MacBook with Atum World `36a6cab4`, finished at 04:43 ICT, every one with exit 0: `test_fences -- --play --cheap`, `test_wheels`, `test_guards`, `test_activities`, `test_sandbox_host -- --spar --court --finish`, `test_arena` with the public and with the private cast, `test_pavement`, `test_courier -- --play`, `test_story_runtime`, `continue`, `test_load`, `test_lobby`, `test_early`, `shops`, `start`, `traffic -- --minutes 2`, `play_missions` 0 to 16 in eight parts, and the same with `--release-six`. Static checks of CI pass. The first run of `test_fences` and `test_load` failed in checks of their own: a cage built round one of the new spots, and the street expected where the opening film now starts. Both were corrected and ran again.
+- **Times, load 3.9 to 4.5:** `after_jump -- --middle` drawn: longest picture of a load 58.9 ms, with a limit of 100. The fights of `test_arena` keep 99 of 100 ticks within 25 ms.
+- **Left:** after a jump of 400 to 1000 m with F9 the skyline comes back a little late, since far blocks are dropped during the load. Starting a new game over a saved one lets the title's light change during the fade. `traffic.gd` prints 60 errors about a dashboard because it moves the car from outside; no other test meets that.
 
 ## 2027-01-02 03:53:02 ICT · Shopfront clearance after the two school entrances and TechnoPark moved
 
@@ -2034,3 +2065,8 @@ Still visible in some runs were the existing shutdown warnings about objects and
 
 - **Pictures packed:** the second company of guests and the people behind counters, one file of 8.0 MB, on the MacBook, the build disk and acer-aspire (`docs/BOOTSTRAP.md`).
 - **Engine commits `bed75eda..36a6cab4` searched** (text, messages, authors, binaries): nothing private. They are published once the Opus review has passed the scooters.
+
+## 2027-01-02 04:47 ICT: the second review of release seven is merged (coordinator)
+
+- **The review by Opus of what Astra built: SHIP `f64b9d4`,** read and merged. It mended seven faults, among them a picture that stood still for 3.6 to 5 s after Continue or a load, a curtain that could stay shut, half a save when the window is closed during a load, and a fighter flung through the wall of the ring.
+- Both reviews changed `main.restore`'s surroundings. The joined state is therefore tested once more before the engine is published.

@@ -146,7 +146,7 @@ func _posts(player: Vector3) -> void:
 		var at := Vector3(p[0], player.y, p[1])
 		if at.distance_to(player) > 90 or _count() >= LIMIT: continue
 		if people.any(func(r): return r.post == id) or _away.any(func(r): return r.post == id): continue
-		at = feet.standing(at, RADIUS, STEP)
+		at = host.main.stands_at(at, RADIUS, STEP)
 		if at.is_finite() and at.distance_to(player) > 1.0 and _hidden(at) and _space(at): _add(id, at)
 
 
