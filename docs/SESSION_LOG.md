@@ -2145,3 +2145,10 @@ Game code b11a9ff with engine 577f2ebb passed all requested scenarios across ful
 - **Merged** `8ccdba2` (Astra) after reading the whole difference of the game. 450 lines of our own code are gone. **Engine `577f2ebb`** = `main` `5766681f` + our five commits + a limit for the stars of an older save. Its two new commits were searched for private content and published on `integrate/ocean-park` as a fast-forward.
 - *Robot seven* and *picture pass thirteen* still test with the engine before (`/Volumes/NovinoBuild/atum-batch`, `36a6cab4`), which must not move until both are merged. The joined state is tested with `/Volumes/NovinoBuild/atum-on-main`.
 - Left for release eight: one review by Opus of what Astra built, and tests with the private cast on the new engine.
+
+## 2027-01-02 06:45 ICT: the cutscenes are cut and lit as films, first state (films)
+
+- **Why:** watched in motion, every shot was one camera from far away for 10 to 37 s. Who spoke was small, from the side or from behind, and nobody listened.
+- **What:** `game/place/lens.gd` films cuts inside a shot and lights the faces. `scenes.gd` reads `cuts`, times that go with the words, `parts` and new beats. 11 new gestures, readable props, a town that goes on behind a scene. All 28 shots have directions in `staging.json`. Talks in missions are cut by rule (`_covers()`).
+- **To watch:** `tests/look_scenes.gd --strip 10` and `tests/strips.py`. Both are described in `docs/CUTSCENES.md`, with what was wrong in each shot.
+- **Not done yet:** a second look at 10 pictures a second, the public cast, the talks in missions, and every test. Only the scripts were loaded and the scenes filmed.

@@ -45,3 +45,61 @@ Neon's script decides who stands where. When a person hides another from the cam
   replaces.
 
 The finale is played on the round pier of `game/place/pier.gd`. Its middle is at (930.6, 118); the anchors `lagoon_pier` and `lagoon_dusk_pier` stand on its planks.
+
+## Cuts inside a shot
+
+Neon's script has one camera for a whole shot, and a shot lasts 10 to 37 seconds. Seen in motion that was one take from far away: nobody saw who spoke, and no face
+answered. So `staging.json` may cut a shot. The words, their order, the length of the shot and the facts stay Neon's, and the first picture shows the place as
+Neon framed it where that carries the story. `game/place/lens.gd` films the cuts and holds the light on the faces.
+
+- **When** (`cuts[].at`, the time of every beat, `go_at`, `insert_at`): a number is a second of the script. A string goes with the words, whatever their length: `"1"` is where the
+  second line begins, `"1+0.8"` that many seconds later, `"1%70"` when so much of it is over, `"1%70-0.3"` a little before, `"end-2"` before the end.
+- **What**: `"on": "linh"` films a face and needs no coordinates. `"size"` is `eyes`, `close`, `chest`, `waist`, `knees`, `full` or metres between the black bars. `"to"` says who is looked at, and whoever
+  would stand between is out of the picture. `"over": "player"` keeps that shoulder in the foreground. Two names are a shot of both. `"cam": {"from", "to", "fov", "dolly", "then"}` is a camera of its own in the frame of the stage.
+- **How it moves**: `push`, `slide`, `rise` in metres from the first to the last picture, `follow` goes along with somebody. Five centimetres are enough for a face.
+- **The line between two people**: every `on` stays on the camera side (+Z) of the stage, so nobody changes sides. A negative `turn` crosses over on purpose.
+- **Light**: a key light from where the face looks and a weaker one from behind, on the layer that only people wear (`1 << 21`), so no wall shows it. `light`, `rim`, `warm`, `exposure` correct it for a cut or a shot.
+
+More beats: `is` (somebody is already seated, or has the arms crossed, when the picture begins), `walk`, `stand`, `face`, `fly` (a thing goes through the air from hand to hand), `wears` (glasses).
+`"parts"` gives each line of a shot a place of its own, as in the three farewells of the epilogue. `"insert_cam"` and `"insert_for"` move and lengthen Neon's insert.
+
+Whoever listens shifts the weight or nods now and then (`_listens()`), and the town goes on behind them: cars stop before the scene and passers-by go round it (`_goes_on()`, `life.gd`).
+
+A talk of a mission has no staging. `_covers()` in `scenes.gd` cuts it by the same rules: first both of them, then whoever speaks, now over a shoulder and now alone, and in a line of more than 5.5 s whoever has to listen. Its camera looks for a place without a wall behind it.
+
+To watch a scene:
+
+    sh tools/mac.sh draw OUT tests/look_scenes.gd --fixed-fps 30 -- --play --middle --strip 10 --scenes act1_start
+    python3 tests/strips.py OUT --film
+
+## What a viewer sees in each shot
+
+Written down while watching all 28 shots from the first to the last picture on 2027-01-02. "Before" is one camera for the whole shot.
+
+| Shot | Before | Now |
+|---|---|---|
+| `birthday_cupcake` | The cupcake low in the picture, the note and the money unreadable, no visible breath at the candle | His face by candle light, the note and the two bills large enough to read, the breath and the flame that goes out |
+| `plaza_evo_handoff` | Two small people in profile in the dark | Both faces, the key that changes hands, the Evo they talk about |
+| `vf8_foam_trap` | The foam small, Khánh and Đức blurred far away, Hùng standing about from the first second | First the trap, then the splash on the car, then both faces, and Hùng comes when he is called for |
+| `probation_stamp_title` | Phong from behind, stamp and notice out of sight | The stamp comes down on the paper, his face answers, then the title |
+| `gate_two_shot` | One wide picture for 21 s | Both come closer with what they say |
+| `cctv_slip_insert` | Linh from behind, and gone before her joke | The slip, her face as she says it, his as he hears it |
+| `duc_confession` | Đức stands up while he surrenders, Nam never seen | He stays down with both hands up, and Nam has his reaction |
+| `purple_stamp_and_buggy` | Đức up and down and up, no Hùng, no buggy | The stamp on the flyer, then Hùng with the radio beside his buggy |
+| `scooter_crescent_roll` | Two people cover what happens, the poster a blank board | The kick, the rip across a poster with Long's picture on it, Nam's face |
+| `visor_flip_challenge` | Phong's answer outside the picture | Chi and Phong in turn. There is no visor to flip, see below |
+| `keys_and_fistbump` | Keys, throw and bump too small to see | The keys held up, in the air, caught, and the bump of the two fists |
+| `technopark_skyline_push` | Three black backs | Their faces, then the towers they look at |
+| `colonnade_confrontation`, `arches_reverse_shots` | One far picture, backs, no glasses on Long | Long takes his glasses off, and each line has its face |
+| `vf9_steam_invoice` | 36 s from one place, profiles | The steam, the trunk, the folder, the invoice, and who understands it when |
+| `khanh_villa_panic` | One far picture | Khánh's panic from near |
+| `alley_hand_wrap_dolly` | Five in a row, Tám wraps his own hand | Tám wraps Phong's fist, and everybody who came has a picture |
+| `ally_sendoff` | The row again | One face for each goodbye |
+| `pier_standoff_a`, `hdmi_projector_fireworks` | All of them small before the screen for 30 s, the rip of the notice invisible | Faces, the plug, the big screen, the rip, the fireworks |
+| `pier_standoff_b`, `pull_up_and_open_gates` | Phong hangs on a bar, which "pull up" does not mean | He holds out a hand and pulls Long to his feet |
+| `backstage_deal_and_chi` | One far picture | The envelope, Chi who has seen it, and his face |
+| `graduation_polaroid` | Trang at the edge, a pole behind his head | The photographer, then what her camera sees, and the photograph is that picture |
+| `township_vignettes` | Three people before the same dark shack, Cô Lan wipes the air | Each at home: she polishes her car at the school, Hùng drinks his tea beside the buggy, Tám looks at the gloves and the class photo |
+| `ocp23_bus_east_hook` | Small, with a pole between them and a long empty end | The bus arrives behind them, the ticket, both faces, the bump, and the bus leaves |
+| `bql_desk_lecture` | "Sit down", and both stand | Both sit over the iced tea, and Hùng gives the helmet back |
+| `whiteboard_wipe` | Two backs | Words vanish under the eraser, and Cô Lan's face says that she is not that angry |

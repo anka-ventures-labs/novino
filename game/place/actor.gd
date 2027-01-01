@@ -128,8 +128,18 @@ func _rest(bone: String) -> Transform3D: return skeleton.get_bone_global_rest(_b
 func act(id: String, seconds := 0.0) -> bool:
 	var one := Gestures.play(id, seconds)
 	if not one: return false
+	one.sat = one.one.has("seat") and not _plays.is_empty() and _plays[-1].one.has("seat")
 	for other in _plays: other.ends = true
 	_plays.append(one)
+	return true
+
+
+## The same as if it had begun before anybody looked: seated, with the arms crossed, the phone at the ear.
+func is_at(id: String, seconds := 0.0) -> bool:
+	_plays.clear()
+	if not act(id, seconds): return false
+	_plays[-1].weight = 1.0
+	_plays[-1].t = _plays[-1].one.hold[0] if _plays[-1].one.has("hold") else 0.0
 	return true
 
 
@@ -168,6 +178,20 @@ func hold(thing: Node3D, hand := "right") -> void:
 	palm.add_child(thing)
 	held[hand] = at
 	at.set_meta("fingers", thing.get_meta("fingers", "grip"))
+
+
+## Glasses, before the eyes and with their sides back to the ears, or null to take them off.
+func wears_on_face(thing: Node3D) -> void:
+	if held.has("face") and is_instance_valid(held.face): held.face.queue_free()
+	held.erase("face")
+	if not thing: return
+	var at := BoneAttachment3D.new()
+	at.bone_name = "Head"
+	skeleton.add_child(at)
+	at.add_child(thing)
+	var rest := _rest("Head")
+	thing.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.UP, PI), rest.origin + Vector3(0, 0.083, 0.112))
+	held.face = at
 
 
 ## What a hand held lies at `place`, in the space of the figure, and the fingers let go of it: by a share, so that it does not jump. After step().
@@ -319,6 +343,11 @@ func _gesture(dt: float) -> void:
 		if speed > 0.25 and not (one.one.get("walk", false) and (one.left < 1e6 or one.one.has("carries"))): one.ends = true
 		one.step(dt)
 	_plays = _plays.filter(func(one): return not one.ends or one.weight > 0.0)
+	# One body: what fades gives way to what comes, and both together are never more than one of them.
+	var left := 1.0
+	for i in range(_plays.size() - 1, -1, -1):
+		_plays[i].most = left
+		left = maxf(0.0, left - _plays[i].share())
 	_word_in -= dt
 	if not talking or _word_in > 0.0: return
 	# Hands that go with words: never the same one twice running, never as large or as fast as the last time, and often none at all.
@@ -383,7 +412,7 @@ func _body(poses: Array) -> Dictionary:
 
 
 static func _seated(one: Gestures.Play) -> float:
-	return smoothstep(0.1, 1.0, one.t / one.one.hold[0])
+	return 1.0 if one.sat else smoothstep(0.1, 1.0, one.t / one.one.hold[0])
 
 
 func _head(dt: float, poses: Array) -> void:

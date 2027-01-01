@@ -416,6 +416,8 @@ func _park(eye: Vector3) -> void:
 
 
 func _taken(at: Vector3) -> bool:
+	# Passers-by go round a scene.
+	if _filmed(at): return true
 	if main.town.footing.taken(at, 0.35): return true
 	return main.state() == "foot" and Vector2(at.x - main.walker.body.x, at.z - main.walker.body.z).length() < 0.6
 

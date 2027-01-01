@@ -817,6 +817,8 @@ func _circle(dt: float) -> void:
 func _filmed() -> void:
 	main.hud.hide()
 	hud.mode("film")
+	# Whatever was being said on the street does not go on under the first picture.
+	hud.hush()
 	_spoken = ""
 	_subtitles()
 

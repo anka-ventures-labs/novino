@@ -362,7 +362,38 @@ func _standee(more: Dictionary) -> void:
 	solid(box(0.86, 0.05, 0.36), paint(Color("23252a"), 0.6), Vector3(0, 0.025, 0))
 	solid(box(0.84, 1.95, 0.02), paint(more.get("top", Color("14213d")), 0.5), Vector3(0, 1.03, 0))
 	solid(box(0.84, 0.5, 0.004), paint(more.get("bottom", Color("c9a24a")), 0.4), Vector3(0, 0.32, 0.012))
+	if more.get("poster", false):
+		var page := make("poster", {"wide": 0.62})
+		add_child(page)
+		page.position = Vector3(0, 1.35, 0.016)
 	if more.get("text", ""): words(more.text, 0.1, more.get("ink", Color("ffe9a8")), Vector3(0, 1.25, 0.014), Vector3.ZERO, 0.76)
+
+
+## The band's own poster, as Nam drew it: a guitar before the evening sun, and the class it is for. Printed on both sides, because nobody knows who will
+## hold it up to whom. `half` -1 or 1 is what is left of it in one hand.
+func _poster(more: Dictionary) -> void:
+	var wide: float = more.get("wide", 0.30)
+	var half: int = more.get("half", 0)
+	if half:
+		solid(box(wide * 0.46, wide * 1.4, 0.001), paint(Color("ff8a3d"), 0.9), Vector3.ZERO, Vector3(0, 0, half * 7))
+		for z in [-0.0012, 0.0012]:
+			solid(box(wide * 0.40, wide * 0.42, 0.0006), paint(Color("4b2a86"), 0.9), Vector3(0, -wide * 0.42, z), Vector3(0, 0, half * 7))
+			solid(ball(wide * 0.17, 0.02), paint(Color("ffe08a"), 0.9), Vector3(half * wide * 0.04, wide * 0.12, z), Vector3(90, 0, 0))
+		return
+	solid(box(wide, wide * 1.4, 0.001), paint(Color("ff8a3d"), 0.9))
+	for side in [-1.0, 1.0]:
+		var face := Node3D.new()
+		add_child(face)
+		face.rotation.y = 0.0 if side > 0.0 else PI
+		var was := get_child_count()
+		solid(box(wide * 0.94, wide * 0.44, 0.0004), paint(Color("4b2a86"), 0.9), Vector3(0, -wide * 0.45, 0.0008))
+		solid(round_(wide * 0.33, wide * 0.33, 0.0004), paint(Color("ffe08a"), 0.9), Vector3(0, wide * 0.12, 0.0008), Vector3(90, 0, 0))
+		for spot in [[-0.10, 0.15], [0.06, 0.11]]: solid(round_(wide * spot[1], wide * spot[1], 0.0004), paint(Color("b5202e"), 0.9), Vector3(wide * (spot[0] * 0.5), wide * spot[0], 0.0014), Vector3(90, 0, 0))
+		solid(box(wide * 0.055, wide * 0.52, 0.0004), paint(Color("3a1a12"), 0.9), Vector3(wide * 0.10, wide * 0.32, 0.0018), Vector3(0, 0, -14))
+		words("12A1", wide * 0.30, Color("fff6dc"), Vector3(0, -wide * 0.45, 0.0016))
+		for made in get_children().slice(was):
+			remove_child(made)
+			face.add_child(made)
 
 
 func _rope(_more: Dictionary) -> void:
@@ -381,6 +412,48 @@ func _table(_more: Dictionary) -> void:
 	for x in [-0.43, 0.43]: for z in [-0.25, 0.25]: solid(box(0.04, 0.7, 0.04), paint(Color("3a3c42"), 0.5, 0.6), Vector3(x, 0.35, z))
 
 
+## What Chu Hung would rather be doing: rice, two things with it, and the spoon already in the hand of fate.
+func _lunch(_more: Dictionary) -> void:
+	solid(box(0.24, 0.035, 0.17), paint(Color("e9ecef"), 0.45), Vector3(0, 0.018, 0))
+	solid(box(0.10, 0.02, 0.145), paint(Color("fbfaf2"), 0.95), Vector3(-0.058, 0.040, 0))
+	solid(box(0.10, 0.018, 0.066), paint(Color("5f9a3c"), 0.9), Vector3(0.056, 0.040, -0.038))
+	solid(box(0.10, 0.018, 0.066), paint(Color("a5562a"), 0.7), Vector3(0.056, 0.040, 0.038))
+	solid(box(0.016, 0.004, 0.16), paint(Color("c9ced6"), 0.3, 0.9), Vector3(0.155, 0.006, 0))
+
+
+## A board with Chu Tam's old gloves, and room beside them. `photo` true hangs the class there.
+func _trophies(more: Dictionary) -> void:
+	solid(box(1.30, 0.92, 0.04), paint(Color("8a5a34"), 0.75), Vector3(0, 1.48, 0))
+	for x in [-0.55, 0.55]: solid(box(0.06, 1.1, 0.05), paint(Color("5f3d22"), 0.8), Vector3(x, 0.52, -0.01))
+	solid(box(1.34, 0.03, 0.16), paint(Color("5f3d22"), 0.7), Vector3(0, 1.04, 0.07))
+	for i in 2:
+		var x := -0.43 + 0.20 * i
+		solid(round_(0.004, 0.004, 0.16), paint(Color("f1ead6"), 0.9), Vector3(x, 1.72, 0.05), Vector3(0, 0, 9 - 18 * i))
+		solid(ball(0.088, 1.15), paint(Color("a5202a"), 0.35), Vector3(x, 1.52, 0.09))
+		solid(ball(0.042, 1.3), paint(Color("a5202a"), 0.35), Vector3(x + 0.072 * (1 - 2 * i), 1.545, 0.12), Vector3(0, 0, 20 - 40 * i))
+		solid(round_(0.052, 0.060, 0.09), paint(Color("ece4d0"), 0.7), Vector3(x, 1.635, 0.08))
+	if more.get("photo", false):
+		var frame := make("class_photo")
+		add_child(frame)
+		frame.position = Vector3(0.28, 1.50, 0.035)
+
+
+## Everybody of 12A1 in two rows before the lagoon, small enough that each of them may be anybody.
+func _class_photo(_more: Dictionary) -> void:
+	solid(box(0.50, 0.38, 0.022), paint(Color("c9a24a"), 0.35, 0.6))
+	solid(box(0.46, 0.34, 0.004), paint(Color("fbfaf4"), 0.8), Vector3(0, 0, 0.011))
+	solid(box(0.42, 0.18, 0.002), paint(Color("9fd3ee"), 0.8), Vector3(0, 0.06, 0.0135))
+	solid(box(0.42, 0.12, 0.002), paint(Color("e7cf9f"), 0.8), Vector3(0, -0.09, 0.0135))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 12
+	for row in 2:
+		for i in 9 - row:
+			var at := Vector3(-0.172 + 0.043 * i + 0.021 * row, 0.035 - 0.065 * row, 0.0150 + 0.0012 * row)
+			solid(box(0.034, 0.070, 0.0008), paint(Color("f4f4f0") if (i + row) % 3 else Color("21305c"), 0.9), at + Vector3(0, -0.035, 0))
+			solid(round_(0.0125, 0.0125, 0.0008), paint(Color("d9a47c").darkened(dice.randf() * 0.25), 0.9), at + Vector3(0, 0.012, 0.0006), Vector3(90, 0, 0))
+			solid(round_(0.0135, 0.0135, 0.0006), paint(Color("201714"), 0.9), at + Vector3(0, 0.017, 0.0002), Vector3(90, 0, 0))
+
+
 func _stool(more: Dictionary) -> void:
 	solid(round_(0.15, 0.135, 0.03), paint(more.get("color", Color("d8403a")), 0.45), Vector3(0, 0.43, 0))
 	for k in 4: solid(round_(0.014, 0.018, 0.43), paint(more.get("color", Color("d8403a")), 0.45), Vector3(0.115 * cos(TAU * (k + 0.5) / 4), 0.215, 0.115 * sin(TAU * (k + 0.5) / 4)))
@@ -390,7 +463,7 @@ func _whiteboard(more: Dictionary) -> void:
 	solid(box(2.2, 1.15, 0.03), paint(Color("f8f9fa"), 0.18), Vector3(0, 1.45, 0))
 	for y in [0.86, 2.04]: solid(box(2.26, 0.05, 0.05), paint(Color("b8bdc4"), 0.35, 0.8), Vector3(0, y, 0))
 	for x in [-1.0, 1.0]: solid(box(0.05, 1.5, 0.05), paint(Color("b8bdc4"), 0.35, 0.8), Vector3(x, 0.75, -0.02))
-	for i in more.get("scrawls", 5): solid(box(0.5 - 0.06 * i, 0.012, 0.004), paint(Color("2b5bd7"), 0.8), Vector3(-0.55 + 0.25 * i, 1.7 - 0.13 * i, 0.018), Vector3(0, 0, 3 * (i % 3) - 3)).name = "Scrawl%d" % i
+	for i in int(more.get("scrawls", 5)): solid(box(0.5 - 0.06 * i, 0.012, 0.004), paint(Color("2b5bd7"), 0.8), Vector3(-0.55 + 0.25 * i, 1.7 - 0.13 * i, 0.018), Vector3(0, 0, 3 * (i % 3) - 3)).name = "Scrawl%d" % i
 
 
 func _desk(_more: Dictionary) -> void:
@@ -460,7 +533,7 @@ func _stand(_more: Dictionary) -> void:
 
 
 ## A corner of the kitchen in S1.02: the wall, the fridge, the note from Mom and two notes of half a million under a magnet.
-func _kitchen(_more: Dictionary) -> void:
+func _kitchen(more: Dictionary) -> void:
 	solid(box(6.0, 3.0, 0.08), paint(Color("efe6d6"), 0.95), Vector3(0, 1.5, -0.95))
 	solid(box(0.08, 3.0, 5.0), paint(Color("e6dbc8"), 0.95), Vector3(-2.2, 1.5, 0.8))
 	solid(box(6.0, 0.02, 5.0), paint(Color("b98f62"), 0.5), Vector3(0, 0.01, 0.8))
@@ -468,8 +541,10 @@ func _kitchen(_more: Dictionary) -> void:
 	solid(box(0.7, 0.008, 0.01), paint(Color("7d838a"), 0.6), Vector3(0.72, 1.12, -0.265))
 	solid(box(0.02, 0.4, 0.03), paint(Color("9aa0a8"), 0.3, 0.8), Vector3(0.44, 1.4, -0.25))
 	for i in 2: solid(box(0.152, 0.066, 0.001), paint(Color("5f9ea8"), 0.8), Vector3(0.66 + 0.05 * i, 1.36 - 0.035 * i, -0.262 + 0.002 * i), Vector3(0, 0, 4 - 9 * i))
-	solid(box(0.1, 0.1, 0.001), paint(Color("ffe66b"), 0.9), Vector3(0.67, 1.47, -0.261), Vector3(0, 0, -5))
-	for i in 3: solid(box(0.07 - 0.015 * (i % 2), 0.004, 0.001), paint(Color("4a4a55"), 0.9), Vector3(0.67, 1.495 - 0.02 * i, -0.2595), Vector3(0, 0, -5))
+	for i in 2: words("500000", 0.016, Color("e8f4f2"), Vector3(0.685 + 0.05 * i, 1.375 - 0.035 * i, -0.2612 + 0.002 * i), Vector3(0, 0, 4 - 9 * i))
+	# What Mom wrote is what Phong reads aloud, in whichever language is on.
+	solid(box(0.13, 0.12, 0.001), paint(Color("ffe66b"), 0.9), Vector3(0.67, 1.47, -0.261), Vector3(0, 0, -5))
+	words(more.get("note", ""), 0.0135, Color("33405e"), Vector3(0.67, 1.463, -0.2595), Vector3(0, 0, -5), 0.115)
 	solid(ball(0.012, 0.6), paint(Color("e5484d"), 0.4), Vector3(0.67, 1.52, -0.258))
 	solid(box(1.9, 0.05, 0.55), paint(Color("a8763f"), 0.5), Vector3(-0.95, 0.9, -0.62))
 	solid(box(1.86, 0.86, 0.5), paint(Color("f6f3ec"), 0.6), Vector3(-0.95, 0.44, -0.64))
@@ -534,18 +609,32 @@ func _foam(more: Dictionary) -> void:
 	var many := MultiMeshInstance3D.new()
 	many.multimesh = MultiMesh.new()
 	many.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	many.multimesh.mesh = ball(0.16, 0.8)
-	many.multimesh.mesh.material = paint(PINK, 0.95)
+	var blob := SphereMesh.new()
+	blob.radius = 0.08
+	blob.height = 0.125
+	blob.radial_segments = 10
+	blob.rings = 5
+	blob.material = paint(PINK.lightened(0.25), 1.0)
+	many.multimesh.mesh = blob
 	var long: float = more.get("long", 2.6)
 	var wide: float = more.get("wide", 1.7)
 	var rows := []
-	for i in 260:
+	var tall: float = more.get("tall", 1.0)
+	var down: float = more.get("down", 0.6)
+	# It lies on the bonnet, the screen and the roof as they go up, and hangs over the sides in tongues. The front is -Z.
+	for i in 2200:
 		var x := (dice.randf() - 0.5) * wide
 		var z := (dice.randf() - 0.5) * long
-		var edge := maxf(absf(x) / wide, absf(z) / long) * 2.0
-		var y: float = more.get("tall", 1.0) - 0.35 * pow(edge, 4) + dice.randf() * 0.1
-		rows.append(Transform3D(Basis.from_scale(Vector3.ONE * dice.randf_range(0.6, 1.5)), Vector3(x, y, z)))
-	for i in 60: rows.append(Transform3D(Basis.from_scale(Vector3.ONE * dice.randf_range(0.5, 1.1)), Vector3((dice.randf() - 0.5) * wide * 1.8, 0.04, (dice.randf() - 0.5) * long * 1.5)))
+		var y := lerpf(tall * 0.42, tall, smoothstep(-0.28, 0.02, z / long)) + 0.10 * sin(x * 5.0 + 1.0) * sin(z * 4.0)
+		rows.append(Transform3D(Basis.from_scale(Vector3.ONE * dice.randf_range(0.5, 1.5)), Vector3(x, y - dice.randf() * 0.09, z)))
+		if i % 3: continue
+		var hangs := (0.25 + 0.55 * absf(sin(z * 3.1) * sin(z * 7.3 + 0.7))) * dice.randf()
+		rows.append(Transform3D(Basis.from_scale(Vector3.ONE * dice.randf_range(0.4, 1.0)), Vector3(signf(x) * (wide * 0.5 + 0.02 + hangs * 0.12), y - hangs, z)))
+	# And what ran off lies round the car on the ground.
+	for i in 420:
+		var round_to := dice.randf() * TAU
+		var far := dice.randf_range(0.85, 1.25)
+		rows.append(Transform3D(Basis.from_scale(Vector3(1.0, 0.45, 1.0) * dice.randf_range(0.4, 1.3)), Vector3(cos(round_to) * wide * 0.72 * far, 0.02 - down, sin(round_to) * long * 0.68 * far)))
 	many.multimesh.instance_count = rows.size()
 	for i in rows.size(): many.multimesh.set_instance_transform(i, rows[i])
 	add_child(many)
