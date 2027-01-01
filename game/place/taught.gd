@@ -39,6 +39,8 @@ const SHUFFLE := [[0.0, {}], [0.115, {"lf": [0.13, 0.15, 0.31], "hip": [0, -0.11
 	[0.345, {"rf": [-0.19, 0.15, -0.19], "hip": [0, -0.11, 0.01]}], [0.46, {}]]
 
 static var _task := -1
+## Whether expect() has begun. A fight that came before it has the books and its own clips, and the rest is still to be baked beside the game.
+static var _asked := false
 static var _forms: Forms
 static var _own := {}
 static var _moves := {}
@@ -73,7 +75,9 @@ static func possible() -> bool: return ResourceLoader.exists(FIGHTING + "freeflo
 
 
 static func expect() -> void:
-	if _task >= 0 or _forms or not possible(): return
+	if _asked or not possible(): return
+	rest()
+	_asked = true
 	# The skeletons are made here, for the packs of the cast are read on this thread. Nobody else has them.
 	var moulds := []
 	if Stock.has("player"): for sex: String in ["m", "f"]: moulds.append(_mould(sex))
@@ -93,6 +97,7 @@ static func rest() -> void:
 
 static func forget() -> void:
 	rest()
+	_asked = false
 	_forms = null
 	_clips = null
 	_flash = null
@@ -158,12 +163,14 @@ static func _key(rig: Skeleton3D) -> String:
 
 static func _learn(moulds: Array) -> void:
 	if not _scripts: for name: String in ["freeflow", "turns", "eye", "streak", "motions"]: _scripts.append(load(FIGHTING + name + ".gd"))
-	var all := Forms.new()
-	_own = own_moves(all)
-	_moves = all.book.moves.merged(_own)
+	var all := _forms
+	if not all:
+		all = Forms.new()
+		_own = own_moves(all)
+		_moves = all.book.moves.merged(_own)
 	# The last thing that _learn() says: from then on _forms is there, and the libraries with it.
 	for rig: Skeleton3D in moulds:
-		_libraries[_key(rig)] = _bake(rig, rig.get_parent(), all)
+		if not _libraries.has(_key(rig)): _libraries[_key(rig)] = _bake(rig, rig.get_parent(), all)
 		rig.get_parent().free()
 	_forms = all
 

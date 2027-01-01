@@ -62,6 +62,7 @@ func run() -> void:
 			if host.strangers.took > 12.0 and host.strangers.get("did"): print("    a long step, %.0f ms: %s" % [host.strangers.took, host.strangers.did])
 		if n == 0: print("first picture after %.2f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	said_("title", before)
+	_slowest()
 	_says("steps toward the company", steps)
 	if early: print("  prepared %d kinds, %d wait" % [early._known.size(), early._due.size()])
 	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
