@@ -104,6 +104,7 @@ READERS = [
     ("barks.chu_tam_workshop.new_look.*", ['shout("chu_tam_workshop", "new_look", "chu_tam")']),
     ("barks.bql_security.talked_over_guard.*", ["bql_security.talked_over_guard[n]"]),
     ("barks.bql_security.talked_over_player.*", ["bql_security.talked_over_player[n]"]),
+    ("activities.missions.m10.slides.*.*", ['says("m10/slides")', "pick(says.title)", "pick(says.line)"]),
     ("activities.classes.*.title", ['{"subject": words.classes[id].title}']),
     ("activities.classes.*.intro.*", ["converse(rows.intro"]),
     ("activities.classes.*.done.*", ["converse(rows.done"]),

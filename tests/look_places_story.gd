@@ -1,7 +1,7 @@
 extends SceneTree
 ## The colonnade of M9 and the lobby of M10 in pictures, all in one run because opening the town takes longer than drawing it.
-##   sh tools/mac.sh draw OUT tests/look_places_story.gd -- --play --middle --views res://tests/story_rooms_views.json [--only id,id] [--hour 15,21]
-## A view is {"id", "at", "look", "hour", "fov"}. `hour` may be a list. "pitch": Long and his investors are upstairs. "gym": the crew's things lie in the colonnade.
+##   sh tools/mac.sh draw OUT tests/look_places_story.gd -- --play --middle --views res://tests/story_rooms_views.json [--only id,id] [--hour 15,21] [--in en]
+## A view is {"id", "at", "look", "hour", "fov"}. `hour` may be a list. "pitch": Long and his investors are upstairs, "reel" with "page" for what is on the screen after the swap. "gym": the crew's things lie in the colonnade.
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const DT := 1.0 / 30.0
 var game
@@ -49,6 +49,7 @@ func run() -> void:
 		if not host.blocked(): break
 	game.hud.visible = false
 	host.hud.visible = false
+	if OS.get_cmdline_user_args().has("--in"): host.loc.language = said("--in")[0]
 	for i in 200:
 		if game.parts.finish.fronts.named(): break
 		await process_frame
@@ -69,6 +70,7 @@ func run() -> void:
 			if row.get("pitch", false) and lobby:
 				if not lobby._pitch: lobby._holds(true)
 				lobby._shows("reel" if row.pitch is String else "deck")
+				if row.pitch is String: lobby.turns_to(int(row.get("page", 1)))
 			if row.get("gym", false) and not gym:
 				gym = load("res://place/colonnade.gd").gym(host)
 				game.add_child(gym)
@@ -85,5 +87,6 @@ func run() -> void:
 			game.camera.fov = row.get("fov", 62.0)
 			game.camera.make_current()
 			game.seen_from(DT, game.camera)
+			if lobby and lobby._pages: lobby.turns_to(int(row.get("page", 1)))
 			await save("%s_%s" % [row.id, hour])
 	quit()

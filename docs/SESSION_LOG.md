@@ -1972,3 +1972,15 @@ Open: the fight of M2 is on the pavement and not on the patio, which is 4.5 m de
 - **Opus** (running since 03:3x) reviews what Astra built and now also has the smooth start (`4dd610d`) and the joined tip `08add22`. **Astra** started on what Opus built: the lobby of M10, the colonnade of M9, night lamps, far walls and guests (with engine `36a6cab4`), near people, and how all of it works together. Each may mend P0 and P1 faults itself. Both run the full set of missions on the joined state, so the coordinator does not run it a third time.
 - **Neon** writes the slides that Nam's stick puts on the screen in M10. The design says "Nam's meme reel", the screen showed only the invoice.
 - CI is green on `08add22`. Nothing of release seven is in the installed app yet.
+
+## 2027-01-02 03:52 ICT · Nam's M10 projector slides (Gemini Neon)
+
+- Added three bilingual EN/VI meme slides in Nam's voice under `missions.m10.slides` (`m10/slides`) in `story/activities.json` (and staged to `game/story/activities.json`): one opening title slide before the invoice and two follow-up slides teasing Long's event pitch within the 34/60-character screen limits, with no existing lines changed and `lobby.gd` untouched for coordinator wiring.
+- Extended `tests/check_story.py` to validate `m10.slides` (`title` and `line` pairs, 3 entries) and added a temporary `ALLOWED` note in `tests/check_texts.py` until `lobby.gd` connects the slides.
+- Checked: `python3 tools/stage_story.py`, `python3 tools/stage_story.py --check`, `python3 tests/check_story.py --staged`.
+
+## 2027-01-02 04:07 ICT: Nam's slides are on the screen of M10 (coordinator)
+
+- **Merged** Neon's `8a179ea`: three slides in both languages (`missions.m10.slides`). After the swap the screen shows Nam's title for 4 s, the invoice for 7 s and the two other slides for 5.5 s each, and then starts again (`lobby.gd REEL`, `turns_to`). Before, only the invoice was there.
+- A headline breaks where Neon put a bracket or a dot, and a wide one becomes smaller. No word was changed.
+- Drawn on the MacBook in English and Vietnamese from behind the investors, all readable (`look_places_story.gd`, new views `lob_slide0`, `2`, `3` and `--in en`). `test_lobby` passes. The dot at the break of the third headline was taken out after those pictures.
