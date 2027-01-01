@@ -210,6 +210,8 @@ func _resume() -> void:
 	if arena.state or street.state or scenes.playing(): return
 	_been = true
 	vista.leave()
+	# The view cuts from the title to the player. The engine has this from feat/novino-shopfronts on.
+	if main.parts.has("finish") and main.parts.finish.fronts.has_method("signs_done"): main.parts.finish.fronts.signs_done()
 	main.camera.make_current()
 	_ui(false)
 	hud.visible = true
