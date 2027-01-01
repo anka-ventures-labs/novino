@@ -929,7 +929,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### Living people three merged into the batch (2027-01-01 07:41 ICT, coordinator)
 - **Merged** `78f13b6` into `feat/living-town-2` as `5daeaaa`. The code was read in full, and pairs of hair, riders, meals and the row at 22 m were looked at with both casts. Conflicts only in this log.
 - **Passed on the merged code:** `test_sandbox_host -- --spar --court --finish` with both casts, missions M0 to M4, `test_speech` and `test_story_runtime` with the private cast, missions M13 to M16, `test_swing` and `test_wheels` with the public one, and the static checks.
-- **No result yet:** `test_actor` was cut off at 280 s for both casts, because the whole cast at once takes longer on a busy MacBook. It runs again in quarters, as `docs/MOTION.md` says.
+- **Feet and wrists:** `test_actor` was first cut off at 280 s, because the whole cast at once takes longer on a busy MacBook. Run again in quarters, as `docs/MOTION.md` says, it passed for all twenty people with both casts, and `--fight` with the private one.
 
 ### Coordination sweep (2027-01-01 07:44 ICT / 00:44 UTC)
 - **Workers:** three run, all Claude Opus, none has a question or waits for an approval.
