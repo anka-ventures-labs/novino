@@ -228,10 +228,9 @@ func _scooter() -> void:
 
 
 func _fight() -> void:
-	var rode: bool = main.ride.seated
+	# Nobody gets off while it rolls. The fight then began 138 m from the player, and the town hung in four of its blocks for it.
+	for i in 60: if main.ride.seated and absf(main.ride.driver.speed()) > 0.5: await goes(5)
 	_on_foot()
-	# Who gets off is put down beside the scooter at the end of it, 138 m from the fight, and the town was hung in for the fight then.
-	if rode: await goes(60)
 	var host = main.sandbox
 	var line = host.story.line
 	for fact in ["shown.fight", "shown.styles"]: line.set_fact(fact)
