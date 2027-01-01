@@ -168,6 +168,22 @@ func walking() -> void:
 	aim(goal, PI, 0.0)
 	await look("mission behind the player")
 	check(game.hud.marks.marks.size() == 1 and game.hud.marks.marks[0].key in ["←", "→"], where + ": no bearing behind the player")
+	# A goal straight ahead stays ahead for whoever looks at the ground.
+	aim(goal, 0.0, -0.9)
+	await look("mission above the picture")
+	var ahead: Dictionary = game.hud.marks.marks[0] if game.hud.marks.marks else {}
+	check(ahead.get("key") == "•" and absf(ahead.p.x - root.get_visible_rect().size.x * 0.5) < 400.0, where + ": a goal ahead is shown beside")
+	# Both ways across the bridge, to the left, to the right and behind.
+	var tu := Node3D.new()
+	root.add_child(tu)
+	tu.global_position = goal + Vector3(3, 0, 3)
+	host.spots.offer("m.tu", tu, 2.8, "hud.prompt.talk", func(): pass, {"who": "Tú"})
+	for turn in [1.6, -1.6, PI]:
+		aim(goal, turn, 0.0)
+		await look("two goals at the edge")
+		check(game.hud.marks.marks.size() == 2 and game.hud.marks.marks.all(func(mark): return mark.key in ["←", "→"]), where + ": two goals at the edge")
+	host.spots.drop("m.tu")
+	tu.free()
 	check(not game.hud.gauge.visible, where + ": a speed on foot")
 	host.hud.hush()
 	host._to_borrow = {}

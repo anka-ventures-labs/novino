@@ -60,10 +60,10 @@ static func _paved(lies: Image, lawns: Image, uv: Vector2) -> bool:
 
 
 # Walls and trunks already stop the camera arm. A low crown beside the
-# arm can still fill the lens. Pull in along that same clear line, with
-# a soft boundary so a passing tree cannot cause a hard camera cut.
-func uncovered(eye: Vector3, focus: Vector3, keep: float) -> Vector3:
-	if not _grove or _trees.is_empty() or eye.distance_to(focus) <= keep: return eye
+# arm can still fill the lens. How much of it does, from 0 to 1. main.gd
+# draws in along that same clear line by as much, and takes its time over it.
+func covered(eye: Vector3) -> float:
+	if not _grove or _trees.is_empty(): return 0.0
 	var here := Vector2(eye.x, eye.z)
 	var size: float = _grove.profile.cell
 	var low := ((here - Vector2.ONE * 3.0) / size).floor()
@@ -81,7 +81,7 @@ func uncovered(eye: Vector3, focus: Vector3, keep: float) -> Vector3:
 				if gap > 9 or not _trees.has(cell[1][i]): continue
 				var level := smoothstep(1.35, 1.8, high_up) * (1.0 - smoothstep(5.8, 6.5, high_up))
 				amount = maxf(amount, level * (1.0 - smoothstep(1.7, 3.0, sqrt(gap))))
-	return eye.move_toward(focus, (eye.distance_to(focus) - keep) * amount)
+	return amount
 
 
 # Four stones. What they stand on slopes a little, so they go down into it. Their edges are worn off at 45 degrees and catch light from above: as plain uprights these few centimetres were black

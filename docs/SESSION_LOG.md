@@ -1410,3 +1410,17 @@ There are 54 distinct 1280 × 720 PNGs and four act sheets under `~/novino-pictu
 ## 2027-01-01 20:37 ICT: the living town playthrough is merged, and release six goes to review
 
 Merged as `3957dce`. The coordinator read all of its code, its report and all four sheets of pictures. Ten parts of the combined code run on the MacBook. **Release six** is what is merged now: people lane four, picture pass eleven, no stutter after a jump, both playthroughs, bowls and windows, engine `0eb338f3`. It does not wait for the lanes that still run (*picture pass twelve*, *story places*, *the game does what the objective says*): the owner's copy has faults that are mended here, such as forgotten progress in saves and cars inside fights. Review in one pass: Astra reads what Opus built, Opus what Astra built.
+
+## 2027-01-01 21:38 ICT: release six, review of both playthroughs (Claude Opus)
+
+Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, missions, camera, road blocks, fight rings and markers. Mended:
+- **A fight that was given up could not be found again** (`missions.gd`, `fight`). The rings at Brighton, Vincom and the fountain now lie 19 to 29 m from their stage, but the marker still led to the stage, where no second try is offered. The café had the same fault before, and Đức's court had no marker at all. The marker now leads to the ring, and the offer also counts from the seat. `play_missions.gd` gives every fight up once.
+- **The view lunged at street trees** (`main.gd`, `draw_in`; `pits.gd`, `covered`). On 3.7 km of pavements at a run the camera was pulled in by more than a metre 158 times, and in one picture of a hundred it moved faster than 6.3 m/s. Now none at a run. At a walk and standing it eases, at 2.6 m/s at most.
+- **A goal straight ahead was shown as an arrow to the side** when the player looked at the ground or the sky (`marks.gd`). `test_screen.gd` checks it, and both goals of the bridge at each edge.
+- **A blow at a story vehicle broke off with a script error** beside a standing car of the traffic, whose id is a number (`driving.gd`, `strike`). The hit counted, its damage and the guards' attention did not.
+
+**Old saves:** 92 saves from all 42 steps, written by the code and engine of `main` (`ac45689`, `129305e5`), load here and play on past their step; so do 101 saves of this version (those with Atum World `cdbd0629` only). A New Game after each inherits nothing. The prefect, the loaded van and the borrowed car survive Continue.
+
+**Checks** on the MacBook with Atum World `e5fad2e4`: `play_missions` 0–4, 5–8, 9–12, 13–16 and 14–16 with decoy and duel, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`, `test_wheels`, `test_guards`, `test_heat`, `test_screen` pass. `test_guards` missed its cost budget once with another run beside it and passed alone. Seven pictures of the edge marks in both languages were looked at.
+
+**Open:** `play_through.sh town-0` passes, `town-1` does not reach the school, with and without these changes: its rider yields for ever to the people on the crossing at (-1025, 51). Somebody who rides on gets past. Six of them stay within 9 m of that crossing, and up to 35 of 74 gathered there when the player walked 110 m away: for whoever keeps the walkers.

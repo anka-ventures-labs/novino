@@ -469,7 +469,7 @@ func strike(at: Vector3, target := "") -> bool:
 	var folder: String = ride.folder
 	var nearest: float = ride.away(at) if not target and ride.near(at) else INF
 	for row in donors(at):
-		if target and row.v.id != target: continue
+		if target and not is_same(row.v.id, target): continue
 		if row.gap >= nearest: break
 		if row.v.get("fallen", false): continue
 		story_vehicle = row.v.get("story_vehicle", false)
