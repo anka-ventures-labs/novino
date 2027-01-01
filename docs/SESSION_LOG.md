@@ -1765,3 +1765,17 @@ Written 2027-01-02 02:06 ICT. The crowd's figure and the near person are cut fro
 - **Necks:** beside the neck one looked into the purple strap top, the tank top and the green tee, and saw hair or cloth there. That was so before, with both casts. `sew.shoulders` closes them with skin, as in the grey tee. Each of the three is 5 to 9 KB larger.
 - **Waiting on a scooter:** the sole of a short rider's foot went 12 mm into the road with the first version. `astride.gd` now reads from the real sole how far the foot has to point down. It rests 4 mm over the road, and both feet lie exactly on the board when riding.
 - **New script:** `tests/look_near.gd` draws the pairs, the walk from 30 m to 2 m, necks, feet, sitting and riding without the town.
+
+### What the near bodies were checked with, and what stays open
+
+Written 2027-01-02 02:50 ICT, for the code of `1875e69`. After it only documents and one picture changed.
+
+On the MacBook these passed with the public cast: `test_actor` 1/4 to 4/4 with the heels, `test_swing`, `test_screen`, `test_sandbox_host --spar --court --finish`, `test_courier`, `test_speech`, `test_pavement`. With the private cast: `test_actor` 1/4 to 4/4, `test_sandbox_host` and `test_arena -- --only outfits`; `test_swing` before the last change of three necklines. `tools/ocp1.py check` and `check_story.py --staged` are fine.
+
+`test_arena` passes as a whole too, once the machine was quiet (load 4). Before, with other programs at a load of 14 to 24, only its checks of time failed (99 of 100 ticks within 41 to 307 ms, 40 are allowed), and the code before this lane failed the same checks there, twice in turns with the new code. `test_actor -- --fight` passes.
+
+One run of `test_pavement` failed because the checkout had been copied over without `NOVINO_ATUM_LOCAL`, so with another engine tree. Everything that ran on that copy was repeated.
+
+Seen in the town with both casts: the change on a walk at S1. With the public cast also a row of all eight pairs, riders and guests at tables. In the row some near women stand lower than their pair: the script puts them 75 cm to the side, beyond the kerb.
+
+Open: a figure on a tee becomes a patch, tattoos and bracelets go, torn knees are fainter, and the haircut is the nearest that one of the company has. A calf can differ by 7 %. Whoever wears heels walks the ordinary walk.

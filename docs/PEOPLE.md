@@ -446,6 +446,8 @@ The first three rows are from a quiet hour before the fourth set of short hair, 
 | `--street`: eight of the street, 4 to 20 m (four turns) | 2.1 ms (2.0 to 2.6) | 1.1 ms (0.2 to 1.8) |
 | `--street --small`: the same at the size of `--cheap` (four turns) | 0.5 ms (0.2 to 1.3) | 0.1 ms (-0.1 to 2.8) |
 
+The boots, the closed necks and the matching bodies of 2027-01-02 cost nothing that can be told from noise: with old and new code in turns, ten each, eight of the street took 2.0 and 2.4 ms more than an empty picture (the middle turn 2.4 ms both times), with turns from -0.8 to 3.9 ms, for 95 and 97 thousand faces in 37 calls each.
+
 So the usual street is not slower. Twenty of the cast in one picture from 15 m on probably cost a few tenths of a millisecond more. All twenty hold about 580 MB on the graphics card instead of 494, because short hair now has 200 MB of shapes with everything else and not 112.
 The time of `--cheap` in the town itself and that of the private cast were drowned by other programs.
 
