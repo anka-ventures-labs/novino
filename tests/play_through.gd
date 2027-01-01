@@ -23,6 +23,8 @@ var parked := false
 var slow := 0
 var rescue := 0
 var road
+var rescues := 0
+var lost := false
 var rng := RandomNumberGenerator.new()
 var reacting := 0
 var punch := 0
@@ -71,6 +73,7 @@ func run() -> void:
 			start = frames
 			tries = 1
 			road = null
+			rescues = 0
 			parked = false
 			path.clear()
 			still = 0
@@ -90,7 +93,7 @@ func run() -> void:
 				var item = host.choice._now.ask
 				var i := maxi(0, host.story.life.cafe_prices_vnd.keys().find(item.get("item", "")) if item is Dictionary else 0)
 				tap(KEY_1 + i)
-		elif step.get_slice("/", 1) == option("--stop", "go_brighton"):
+		elif stopping():
 			keys([])
 			tap(KEY_ESCAPE)
 			await wait(15)
@@ -100,6 +103,12 @@ func run() -> void:
 			return
 		else: play(step.get_slice("/", 1))
 		await wait(1)
+
+
+func stopping() -> bool:
+	var stop := option("--stop")
+	if stop == "banners": return step.ends_with("/swap_four") and host.story.counters.get("m5.banners", 0) == 2
+	return stop != "" and step.get_slice("/", 1) == stop
 
 
 func report() -> void:
@@ -183,27 +192,97 @@ func play(id: String) -> void:
 	if id == "ride_school" and ride.seated:
 		drive(goal)
 		return
+	var now: Dictionary = host.wheels._s
+	if id == "brawl_crew" and ride.seated and host.position().distance_to(goal) > 45 and not parked:
+		drive(goal)
+		return
+	if id == "race_tu":
+		if ride.seated and not ride.bike and host.position().distance_to(goal) < 43: parked = true
+		if now.get("id") == "m8":
+			contest(now)
+		elif ride.seated and ride.bike and offered(""):
+			keys([])
+			if frames % 12 == 0: tap(KEY_E)
+		elif host.missions._progress and host.missions._progress[0].key == "help.ride": board("m.evo")
+		elif parked and not ride.bike:
+			if ride.seated:
+				if ride.driver.driving_itself(): tap(KEY_G)
+				leave()
+			else: walk(goal)
+		elif host.position().distance_to(goal) > 14:
+			if not ride.seated: own()
+			elif ride.bike: drive(goal)
+			else: taxi("haiau")
+		elif not ride.seated or not ride.bike: board("m.evo")
+		else: keys([])
+		return
+	if id == "getaway_vf7":
+		if not ride.seated or ride.folder != host.wheels.VF7: board("m.getaway")
+		else: drive(Vector3(1131, 0, 55))
+		return
+	if id == "deliver_village":
+		if not host.wheels.driving("m.van"): board("m.van")
+		elif host.position().distance_to(goal) < 13: keys([KEY_SPACE])
+		else: drive(Vector3(-1224, 0, 726))
+		return
+	if id == "lose_bql": goal = Vector3(772, 0, 233)
 	if id == "escape_scooter":
 		goal = Vector3(-802, 0, 159)
-	if id in ["meet_my", "escape_scooter", "go_brighton"] or (id == "chase_snitch" and host.story.counters.get("m1.snitch", 0)):
+	if id in ["meet_my", "escape_scooter", "go_brighton", "grab_rig", "lose_bql", "meet_chi"] or (id == "chase_snitch" and host.story.counters.get("m1.snitch", 0)):
 		var gap: float = host.position().distance_to(goal)
 		if gap < 50: parked = true
 		if not parked and goal.is_finite():
-			if not ride.seated:
-				keys([])
-				if frames % 18 == 0: tap(KEY_F if ride.near(game.walker.body) else KEY_R)
+			if not ride.seated: own()
 			else: drive(Vector3(-1224, 0, 726) if id == "chase_snitch" else goal)
 			return
 	if ride.seated:
-		keys([KEY_SPACE])
-		if absf(ride.driver.speed()) < 0.5 and frames % 12 == 0: tap(KEY_F)
+		leave()
 		return
 	if offered(activity):
 		keys([])
-		if frames % 12 == 0: tap(KEY_E)
+		if frames % 12 == 0:
+			print("USE ", step, " ", host.position())
+			tap(KEY_E)
 		return
 	if goal.is_finite(): walk(goal)
 	else: keys([])
+
+
+func board(id: String) -> void:
+	if ride.seated:
+		leave()
+		return
+	var row: Dictionary = host.wheels._rows.get(id, {})
+	if not row:
+		keys([])
+		return
+	var pose: Transform3D = host.wheels.vehicle(id)
+	var reach := 0.78 if id == "m.evo" else 1.42
+	var left := pose * Vector3(-reach, 0, -0.35)
+	var right := pose * Vector3(reach, 0, -0.35)
+	var at: Vector3 = host.position()
+	if host._to_borrow and at.distance_to(pose.origin) < 2.4:
+		keys([])
+		if frames % 15 == 0: tap(KEY_F)
+	else: walk(left if left.distance_to(at) < right.distance_to(at) else right)
+
+
+func leave() -> void:
+	keys([KEY_SPACE])
+	if absf(ride.driver.speed()) < 0.5 and frames % 12 == 0: tap(KEY_F)
+
+
+func taxi(where: String) -> void:
+	keys([])
+	if frames % 24: return
+	var driving = game.parts.driving
+	if driving.data.destinations[driving.destination].id != where: tap(KEY_T)
+	elif not ride.driver.driving_itself(): tap(KEY_G)
+
+
+func own() -> void:
+	keys([])
+	if frames % 18 == 0: tap(KEY_F if ride.near(game.walker.body) else KEY_R)
 
 
 func offered(activity: String) -> bool:
@@ -229,14 +308,14 @@ func walk(to: Vector3) -> void:
 		fail("no way on foot")
 		return
 	if not path and (still == 1 or still == 60) and at.distance_to(to) > 1.2 and not clear(at, to):
-		path = plan(at, to, 0.55 if still > 50 or at.distance_to(to) < 35 else 1.65)
+		path = plan(at, to, 0.55 if at.distance_to(to) < 35 else (1.25 if still > 50 else 2.25))
 	while path and at.distance_to(path.back()) < 0.38: path.pop_back()
 	var delta: Vector3 = (to if not path else path.back()) - at
 	keys(direction(delta, game.yaw) if path or delta.length() > 0.5 else [])
 
 
 func clear(a: Vector3, b: Vector3) -> bool:
-	return game.town.footing.opens(a, b, 0.21, 0.2)
+	return game.town.footing.opens(a, b, 0.184, 0.2)
 
 
 # Weighted A* on the same walls and furniture the walker sees. Replan
@@ -248,7 +327,7 @@ func plan(at: Vector3, to: Vector3, scale_: float) -> Array:
 	var best := Vector3.ZERO
 	var least := at.distance_to(to)
 	var order := func(a, b): return a[0] > b[0]
-	while open and via.size() < 5000:
+	while open and via.size() < 28000:
 		var cell: Vector3 = open.pop_back()[1]
 		var here := at + cell * scale_
 		if here.distance_to(to) < least:
@@ -295,11 +374,15 @@ func drive(to: Vector3) -> void:
 		print("ROAD ", road.length, " ", points.slice(0, 3), " end ", points[-1])
 	var s: float = road.line.get_closest_offset(at)
 	var speed: float = ride.driver.speed()
-	if not step.ends_with("/ride_school") and s > road.length - 14:
+	if step.get_slice("/", 1) not in ["ride_school", "deliver_village", "getaway_vf7", "race_tu"] and s > road.length - 14:
 		parked = true
 		return
 	slow = slow + 1 if absf(speed) < 1 else 0
 	if slow > 110:
+		rescues += 1
+		if rescues > 2:
+			fail("road blocked")
+			return
 		print("STUCK ", at, " near ", game.town.footing.furniture_near(Vector2(at.x, at.z), 3))
 		slow = 0
 		rescue = frames + 100
@@ -307,9 +390,45 @@ func drive(to: Vector3) -> void:
 		tap(KEY_R)
 		road = null
 		return
-	var aim: Vector3 = ride.driver.pose.affine_inverse() * (road.at(s + maxf(2.8, speed * 0.48)) if s < road.length - 3 else to)
+	var aim: Vector3 = road.at(s + maxf(2.8 if ride.bike else 4.2, speed * 0.48)) if s < road.length - 3 else to
+	steer_towards(aim, road.limit[int(s)])
+	if args.has("--verbose-drive") and frames % 180 == 0: print("drive ", at, " s ", s, " speed ", speed, " aim ", aim)
+
+
+func contest(now: Dictionary) -> void:
+	if now.result:
+		if not lost:
+			lost = true
+			print("LOST ", step, " ", now)
+			tries += 1
+		keys([KEY_SPACE] if ride.seated else [])
+		return
+	lost = false
+	if now.countdown > 0:
+		keys([])
+		return
+	var course = host.wheels.course
+	var at: Vector3 = ride.driver.pose.origin
+	var s: float = course.line.get_closest_offset(at)
+	var race: bool = now.id == "m8"
+	if race and (course.length < 1200 or course.at(0).distance_to(course.at(course.length)) > 2):
+		fail("incomplete loop")
+		return
+	if race and now.n == 0 and s > course.length - 10: s = 0
+	var speed: float = ride.driver.speed()
+	var top: float = course.limit[int(s)]
+	if race: top = minf(19.3, top * 1.05)
+	else: top = minf(top * 1.06, maxf(0.0, now.speed + (now.gap - 13) * 0.4))
+	var ahead := maxf(3, speed * 0.52)
+	var aim: Vector3 = course.pose(minf(course.length, s + ahead), -0.82 if race else 0.0).origin
+	steer_towards(aim, top)
+	if frames % 600 == 0: print("CONTEST ", at, " ", s, " ", now)
+
+
+func steer_towards(point: Vector3, top: float) -> void:
+	var aim: Vector3 = ride.driver.pose.affine_inverse() * point
+	var speed: float = ride.driver.speed()
 	var want := []
-	var top: float = road.limit[int(s)]
 	if speed < top: want.append(KEY_W)
 	elif speed > top + 0.6: want.append(KEY_S)
 	var car: Dictionary = ride.driver.drive.car
@@ -318,7 +437,6 @@ func drive(to: Vector3) -> void:
 	if aim.z > 0: steer = signf(aim.x)
 	if absf(steer) > 0.018 and absf(steer) > ride._hand * signf(steer): want.append(KEY_D if steer > 0 else KEY_A)
 	keys(want)
-	if args.has("--verbose-drive") and frames % 180 == 0: print("drive ", at, " s ", s, " speed ", speed, " aim ", aim)
 
 
 func fight() -> void:

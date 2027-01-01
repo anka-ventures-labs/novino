@@ -404,13 +404,27 @@ func _defeat_duc() -> void:
 
 # --- Act Two
 
+# A count alone loses which of several simultaneous prompts was taken.
+# Older saves offered the first n as done. Keep that once on upgrade.
+func completed(key: String, count: int) -> Array:
+	var ids := []
+	for i in count:
+		if story.line.has_fact("%s.%d" % [key, i]): ids.append(i)
+	if not ids:
+		for i in int(story.counters.get(key, 0)):
+			story.set_fact("%s.%d" % [key, i])
+			ids.append(i)
+	return ids
+
+
 func _swap_four() -> void:
 	var run := _run
 	var row: Array = says("m5/banner")
 	var spots := [at("vincom_plaza", -9, 1), at("vincom_plaza", 8, -4), at("vincom_plaza", 14, 7), at("vincom_plaza", -14, -8)]
-	var done := [int(story.counters.get("m5.banners", 0))]
+	var swapped := completed("m5.banners", 4)
+	var done := [swapped.size()]
 	for i in 4:
-		var mine: bool = i < done[0]
+		var mine: bool = i in swapped
 		var spot: Vector3 = sandbox.main.town.footing.standing(spots[i])
 		if not spot.is_finite(): spot = spots[i]
 		var yaw := atan2(point("vincom_plaza").x - spot.x, point("vincom_plaza").z - spot.z)
@@ -423,6 +437,7 @@ func _swap_four() -> void:
 			done[0] += 1
 			sandbox.hud.say(row[done[0] - 1])
 			if done[0] >= 2: stars(1 if done[0] < 4 else 2, 60.0)
+			story.set_fact("m5.banners.%d" % i)
 			story.increment("m5.banners"))
 	while run == _run:
 		_progress = [{"key": "hud.goal.banners", "vars": {"done": done[0], "of": 4}}]
@@ -450,9 +465,13 @@ func _smash_scooters() -> void:
 	sandbox.player_holds("bat")
 	var row: Array = says("m6/crew/panic")
 	var ids: Array = sandbox.wheels.showcase() if sandbox.wheels else []
-	var done := [int(story.counters.get("m6.smashed", 0))]
+	var smashed := completed("m6.smashed", 5)
+	var done := [smashed.size()]
 	for i in 5:
-		if i >= ids.size() or not ids[i] or i < done[0]: continue
+		if i >= ids.size() or not ids[i]: continue
+		if i in smashed:
+			sandbox.wheels._struck(ids[i])
+			continue
 		var id: String = ids[i]
 		sandbox.spots.offer("m.smash%d" % i, sandbox.wheels.vehicle(id).origin, 2.1, "hud.prompt.smash", func():
 			if not sandbox.main.parts.driving.strike(sandbox.main.walker.body): sandbox.wheels._struck(id)
@@ -461,6 +480,7 @@ func _smash_scooters() -> void:
 			done[0] += 1
 			if done[0] <= row.size(): sandbox.hud.say(row[done[0] - 1])
 			if done[0] == 5: stars(2, 70.0)
+			story.set_fact("m6.smashed.%d" % i)
 			story.increment("m6.smashed"))
 	while run == _run:
 		_progress = [{"key": "hud.goal.scooters", "vars": {"done": done[0], "of": 5}}]

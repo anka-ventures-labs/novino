@@ -1241,3 +1241,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 
 ### Check the resumed step and play Brighton and the court (playthrough, 2027-01-01)
 - After Continue from M3 the scooter reached Brighton, E distracted the guard, the robot won the bag and court fights, read the flyer and quit at the start of M5. --expect checks the step on reload. The robot reads the offers without invoking the spot lookup that can discard expired nodes. The six-minute mark is reported even when a long trip subsequently succeeds.
+
+### Remember individual pickups and keep the midnight race a loop (playthrough, 2027-01-01)
+- M5/M6 now store which banners and scooters were taken. Old saves keep the previous first-n interpretation. --stop banners can interrupt the swap after two. The robot uses R/F to return to its ride and boards the specific mission vehicles.
+- M6 and M7 worked by hand including all five scooters, the VF 7 escape, loading and the 3.67 km delivery. After taking the race bike the parked vehicle could close a lane, leaving the last 312 m of the race unbuilt. That first nominal win did not count. Mark out the loop at setup, assert the return and gate length in test_wheels and in the input test. Full rerun pending.

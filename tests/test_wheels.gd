@@ -113,6 +113,13 @@ func follow(path, s: float, target: float, side := 0.0) -> void:
 
 
 func race() -> void:
+	# The player left the delivery van near the finish to take the Evo.
+	var parked: Array = game.traffic.parked.duplicate()
+	game.traffic.stand([{"pose": Transform3D(Basis(Vector3.UP, PI / 2), Vector3(1435, 0, 251.6)), "half": Vector2(0.9, 2.2)}], true)
+	wheels.race()
+	check(wheels.course.length > 1185 and wheels.course.at(0).distance_to(wheels.course.at(wheels.course.length)) < 1, "last two gates on a complete loop")
+	wheels.stop()
+	game.traffic.stand(parked)
 	wheels.race()
 	var path := wheels.course
 	print("Loop ", path.length, " first ", path.at(0), " Vincom ", path.at(1010))

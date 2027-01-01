@@ -24,6 +24,7 @@ var ride
 var data: Dictionary
 var anchors: Dictionary
 var course: Route
+var _loop := PackedVector3Array()
 var rival: Ride.Car
 var rider
 var _tread: Ride.Scooter
@@ -59,6 +60,10 @@ func setup(sandbox) -> void:
 	ride.driver.crashed.connect(_impact)
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/wheels.json"))
 	anchors = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/anchors.json"))
+	# Mark the loop before a borrowed scooter leaves the previous vehicle
+	# across a lane. A parked van must not erase the entire return leg.
+	var via: Array = data.m8.via
+	for i in range(1, via.size()): _loop.append_array(route(via[i-1], via[i]))
 
 
 func point(key) -> Vector3:
@@ -94,7 +99,9 @@ func _begin(id: String, folder: String) -> void:
 	_last = id
 	var spec: Dictionary = data[id]
 	var path := PackedVector3Array()
-	for i in range(1, spec.via.size()): path.append_array(route(spec.via[i-1], spec.via[i]))
+	if id == "m8": path = _loop
+	else:
+		for i in range(1, spec.via.size()): path.append_array(route(spec.via[i-1], spec.via[i]))
 	if id == "m11":
 		var end := point("technopark_fountain")
 		var kerb := path[-1]
