@@ -300,7 +300,7 @@ func act(id: String) -> bool:
 	if id == "lang":
 		hud.toggle_language()
 		return true
-	if blocked() or falling(): return true
+	if blocked() or falling() or street.gathers(): return true
 	match id:
 		"menu", "arena":
 			title(true)

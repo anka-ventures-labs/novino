@@ -209,6 +209,9 @@ func fight(run: int, how: Dictionary) -> bool:
 			if boss.mission == story.line.current_stop().id: how.boss = {"who": "", "en": boss.name + " · " + boss.what.en, "vi": boss.name + " · " + boss.what.vi}
 	var gone := people.values().filter(func(who): return not who.visible)
 	while true:
+		# They stand there until those who fight in their place are ready.
+		for who in gone: who.show()
+		if not await sandbox.street.gather(how) or run != _run: return false
 		for who in gone: who.hide()
 		if not sandbox.street.fight(how):
 			for who in gone: who.show()
@@ -305,8 +308,10 @@ func _spar_tam() -> void:
 	_goal = mat
 	while run == _run:
 		if not await press(run, "spar", mat, 3.0, "hud.prompt.spar"): return
+		var how: Dictionary = FIGHTS.spar_tam.merged({"ground": sandbox.ground("old_village_shack"), "drill": says("m1/drill"), "title": story.line.current_stop().title})
+		if not await sandbox.street.gather(how) or run != _run: return
 		people.chu_tam.hide()
-		var began: bool = sandbox.street.fight(FIGHTS.spar_tam.merged({"ground": sandbox.ground("old_village_shack"), "drill": says("m1/drill"), "title": story.line.current_stop().title}))
+		var began: bool = sandbox.street.fight(how)
 		if not began: return
 		var won: bool = await sandbox.street.over
 		await ticked

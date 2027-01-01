@@ -10,6 +10,7 @@ var passed := 0
 var swung := false
 var pe := false
 var target := ""
+var _left := false
 
 
 func begin(host, rows: Dictionary, move := {}) -> bool:
@@ -21,7 +22,7 @@ func begin(host, rows: Dictionary, move := {}) -> bool:
 		"waves": [1], "wind": 1e6, "hold": ""}
 	if not pe:
 		how.drill = {"jab": move.line, "cross": move.coach_tip, "hook": move.line}
-	if not street.fight(how): return false
+	if not await street.gather(how) or _left or not street.fight(how): return false
 	street.over.connect(_end, CONNECT_ONE_SHOT)
 	street.host.ai = false
 	street.host.set_style("boxing" if pe else move.discipline)
@@ -38,6 +39,7 @@ func begin(host, rows: Dictionary, move := {}) -> bool:
 
 
 func _end(won: bool) -> void:
+	_left = true
 	set_physics_process(false)
 	finished.emit(won and (not pe or passed == 6))
 
