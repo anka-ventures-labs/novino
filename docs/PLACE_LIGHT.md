@@ -270,7 +270,7 @@ The engine draws an open storey as an empty white box. `garage.gd` reads the sam
 
 Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the names in `data/finish.json`; `finish.gd` reads them there at the start, so a new name needs no new dressing of the town.
 
-- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town with our local engine, and with the pin alone once it has moved. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48. With `feat/novino-shopfronts` of the engine it is made on the card in strips of two names a frame. They hang after 46 pictures. Their letters take 72 MB more until play begins or goes on after the menu (`_resume()` in `sandbox.gd` calls `signs_done()`): giving them back makes one picture wait for the card, and there the view cuts anyway.
+- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town with our local engine, and with the pin alone once it has moved. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48. The engine makes it on the card in strips of two names a frame. With `feat/novino-walls` another thread has worked out beforehand where each letter goes and has cut it, which took up to 20 ms of a single picture before. They hang after 47 pictures. `tests/names_first.gd -- --again 9` says what the names cost; compare starts only from the second run of a version on, since the first compiles its graphics programs. Their letters take 72 MB more until play begins or goes on after the menu (`_resume()` in `sandbox.gd` calls `signs_done()`): giving them back makes one picture wait for the card, and there the view cuts anyway.
 - Accents are whole with the same change. Before, the grave, acute, hook or tilde over Â, Ê, Ô and Ư could be missing (CÔNG TRƯƠNG for CỔNG TRƯỜNG), and dots below were cut off.
 - With 90 names most shops wear another name than before, and the room behind it changes with it. What stands before them follows since 1 January 2027, see the next part.
 
@@ -399,6 +399,21 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+Walls seen from afar (2 January 2027), `--middle`, window 2560 × 1440, `--tight`, in one run by turns: `cost_place.gd --views res://tests/far_views.json --off "walls:old,walls:new,nothing_too"`, 24 rounds, `tower-150-day` 60. "Old" are the front shaders of Atum World `e5fad2e4`, "new" those of `feat/novino-walls`, both handed the same words. Calm values, new less old in ms; the control is the same picture against itself.
+
+| View | Old | New less old | Control |
+|---|---|---|---|
+| `tower-60-day` | 28.3 | 0.1 | 0.0 |
+| `tower-150-day` | 26.4 | 0.2 | 0.0 |
+| `tower-400-day` | 25.5 | 0.1 | 0.4 |
+| `tower-60-night` | 24.3 | 0.2 | 0.1 |
+| `row-60-late` | 30.2 | -0.4 | 0.0 |
+| `s1-row-day` | 30.8 | -0.3 | 0.0 |
+| `s1-row-night` | 24.8 | -0.4 | -0.1 |
+| `haiau-row-night` | 23.2 | -0.5 | 0.1 |
+
+`tower-150-night` could not be told in that run (the control was 1.8 ms off); an earlier one said 0.0 to 0.1. With the walls alone in the picture and four times the points the new shader takes 2.0 ms more at 60 m and 2.4 to 2.9 at 150 m, so where nothing hides the walls and they fill the picture it may come to 0.4 to 0.7 ms. Tried without gain: one field of noise for all stains, leaving early, no small tables, one light for all rooms, no rooms behind drawn blinds, fewer fine streaks.
 
 Pass twelve (1 January 2027), `--middle`, window 2560 × 1440, against pass eleven (`f18ce2e`). Two programs in turns as below, `--tight`, 16 rounds. Every round drew the same picture twice, so there are two rows of numbers for each view. New less old in ms, in brackets half of the rounds.
 

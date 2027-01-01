@@ -2,8 +2,8 @@ extends SceneTree
 # How long the first pictures of the game take while the names of the shops are made, behind the title as a player has it.
 #   sh tools/mac.sh draw OUT tests/names_first.gd -- --play --middle --tight
 # --pictures N: so many pictures in place of 140. --nameless: no name is made, to see what the title takes by itself. --tight: without waiting for the screen, as behind a locked one.
-# --again N: once the town stands still, the names are made N times more with letters that nobody has cut yet, and the least that each picture ever took is said, without names and with them. What other
-# programs on the computer or a cold store of graphics programs do to single pictures falls out of it, and what is left is what the names cost.
+# --again N: once the town stands still, the names are made N times more with letters that nobody has cut yet, by turns with none. Said of each picture, without names and with them: the least it ever
+# took, which leaves out what other programs on the computer do, and the middle and the longest of the rounds, for the least also hides a wait that comes only now and then.
 # Says each picture in ms, the longest and the middle one while names are made, and after which picture and how many seconds they hang.
 
 var took := PackedFloat32Array()
@@ -22,7 +22,10 @@ func run() -> void:
 	# One step here is one picture, as in the game. Else the engine draws by itself as well.
 	RenderingServer.render_loop_enabled = not tight
 	var main = load("res://main.tscn").instantiate()
+	# Every start here is the first. With a save of an earlier run the town went on with a ride, and each run left one for the next.
+	main.saves = "user://test-names"
 	root.add_child(main)
+	main.keep = null
 	var fronts = main.parts.finish.fronts
 	if args.has("--nameless"): for one in fronts.find_children("*", "SubViewport", false, false): one.free()
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
@@ -57,10 +60,9 @@ func run() -> void:
 func again(times: int, finish: Node, tight: bool) -> void:
 	const Boards := preload("res://addons/anka_world/fronts/boards.gd")
 	const LONG := 52
-	var least := [[], [], [], []]
-	for k in 4:
-		least[k].resize(LONG)
-		least[k].fill(INF)
+	# For each of the four kinds and each picture, what it took in each round.
+	var all := [[], [], [], []]
+	for k in 4: for i in LONG: all[k].append([])
 	var made := 0
 	for t in times * 2:
 		var named := t % 2
@@ -79,10 +81,12 @@ func again(times: int, finish: Node, tight: bool) -> void:
 			if tight: RenderingServer.force_draw(false)
 			else: await RenderingServer.frame_post_draw
 			if i < 8: continue
-			least[named][i - 8] = minf(least[named][i - 8], (Time.get_ticks_usec() - from) / 1000.0)
-			least[named + 2][i - 8] = minf(least[named + 2][i - 8], mine / 1000.0 + RenderingServer.get_frame_setup_time_cpu())
+			all[named][i - 8].append((Time.get_ticks_usec() - from) / 1000.0)
+			all[named + 2][i - 8].append(mine / 1000.0 + RenderingServer.get_frame_setup_time_cpu())
 		if boards: boards.queue_free()
-	for k in 4:
-		var line: Array = least[k]
-		print("%s, %s, least of %d, ms: %s" % [["without names", "%d names" % made][k % 2], ["whole picture", "scripts and what the engine gets ready"][k / 2], times, " ".join(line.map(func(x): return "%.1f" % x))])
-	print("longest of them: %.1f ms without names, %.1f ms with them" % [least[0].max(), least[1].max()])
+	for k in 4: for rounds: Array in all[k]: rounds.sort()
+	for how in [["least", 0], ["middle", times / 2], ["longest", times - 1]]:
+		for k in 4:
+			var line: Array = all[k].map(func(rounds): return rounds[how[1]])
+			print("%s, %s, %s of %d, ms: %s" % [["without names", "%d names" % made][k % 2], ["whole picture", "scripts and what the engine gets ready"][k / 2], how[0], times, " ".join(line.map(func(x): return "%.1f" % x))])
+			if k == 1: print("longest picture by the %s: %.1f ms without names, %.1f ms with them" % [how[0], all[0].map(func(rounds): return rounds[how[1]]).max(), line.max()])
