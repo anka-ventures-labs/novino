@@ -31,6 +31,11 @@ func run() -> void:
 	host.set_physics_process(false)
 	host.hud.set_process(false)
 	host.story.pending.clear()
+	# The names of the shops hang some fifty pictures after the start, and until then their rooms are anybody's: My's café was full of housewares.
+	var walls = game.parts.finish.fronts
+	for k in 200:
+		if not walls.has_method("named") or walls.named(): break
+		await Capture.draw(self)
 	print("Ready after %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	var stops: Array = Array(said.call("--at", "0.3,0.8")).map(func(s): return float(s))
 	var scenes: PackedStringArray = said.call("--scenes", ",".join(host.scenes.written.keys()))

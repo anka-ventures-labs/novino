@@ -113,13 +113,25 @@ func before(main: Node3D, words: Array) -> Array:
 	var bad := {}
 	var known := {}
 	var names := {}
+	var free := []
+	var sold := Shopfronts.shops(fronts)
+	for place: Dictionary in Shopfronts.Named.said().values():
+		for row: Dictionary in place.get("sets", []):
+			var foot: Vector3 = Shopfronts.Named.frame(fronts, row).origin
+			if int(row.get("by", -1)) not in sold: free.append(Vector2(foot.x, foot.z))
 	for g: Array in company.groups:
 		var here := Transform3D(Basis(Vector3.UP, g[3]), Vector3(g[0], 0, g[2]))
 		var wall := here * Vector3(0, 0, -g[5] * 0.5 - 0.9)
 		var best := []
 		for shop: Array in around.call(shops, wall):
 			if absf((shop[1].affine_inverse() * here.origin).z - g[5] * 0.5) < 1.3 and (best.is_empty() or shop[1].origin.distance_to(wall) < best[1].origin.distance_to(wall)): best = shop
-		if best.is_empty(): continue
+		if best.is_empty():
+			# Stalls and crates of the story (data/novino/story_places.json) stand by themselves, before no shop.
+			if free.any(func(p): return p.distance_to(Vector2(g[0], g[2])) < 2.0):
+				for one: Array in around.call(stood, here.origin):
+					var by: Vector3 = here.affine_inverse() * one[1]
+					if absf(by.x) < g[4] * 0.5 + 0.3 and absf(by.z) < g[5] * 0.5 + 0.3: known[one[3]] = true
+			continue
 		var word: Dictionary = words[row_of(fronts._records[best[0] * 20 + 19], words.size())]
 		var odd := {}
 		var some := 0
@@ -140,8 +152,13 @@ func before(main: Node3D, words: Array) -> Array:
 			wrong.append("%s has %s before it, at %.0f, %.0f" % [word.say, ", ".join(odd.keys()), g[0], g[2]])
 		else: good[best[0]] = true
 	var lost := 0
-	for all: Array in stood.values(): for one: Array in all: lost += int(not known.has(one[3]))
-	if lost: wrong.append("%d things stand before no shop" % lost)
+	var where := ""
+	for all: Array in stood.values():
+		for one: Array in all:
+			if known.has(one[3]): continue
+			lost += 1
+			where = "%s at %.1f, %.1f" % [one[0], one[1].x, one[1].z]
+	if lost: wrong.append("%d things stand before no shop, as %s" % [lost, where])
 	var up := 0
 	for one: Array in company.people:
 		var at := Vector3(one[1], 0, one[3])

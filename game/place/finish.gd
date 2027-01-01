@@ -50,6 +50,8 @@ func setup(to: Node) -> void:
 	finish.middle = OS.get_cmdline_user_args().has("--middle")
 	# Without white spots before every leaf on a wet road. An engine without that draws them as before.
 	finish.set("litter_last", not OS.get_cmdline_user_args().has("--litter-first"))
+	# A plant that gets another's number on the card loses what MetalFX had gathered of it. Keeping the numbers costs more in every picture than it mends (docs/PLACE_LIGHT.md), so it is only there to be tried.
+	finish.set("steady_plants", OS.get_cmdline_user_args().has("--plants-kept"))
 	if not finish.open("res://data/finish", "res://assets/finish"):
 		push_error("No data/finish. Run tools/dress.py")
 		return
@@ -144,8 +146,9 @@ func mow() -> void:
 	tufts = Tufts.new()
 	add_child(tufts)
 	tufts.setup(finish.lawn.material)
-	if finish.still: finish.still.bind(tufts.look)
-	turf.night([finish.lawn.material, tufts.look])
+	for look in tufts.looks:
+		if finish.still: finish.still.bind(look)
+	turf.night([finish.lawn.material] + tufts.looks)
 	turf.feet(finish.paving.materials())
 	turf.hedges(finish.grove)
 

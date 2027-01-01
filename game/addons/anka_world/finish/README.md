@@ -70,6 +70,7 @@ Counted in a quarter of Saigon of 500 by 440 m with 1,006 houses. **Frame times 
 - A pixel of street reads 9 pictures instead of 5: a finer copy of the scan at one's feet, a wide one, the map of trenches and the sky share came to it. With `lean` it is 6. A wall reads 3 to 5 more than before.
 - Sky share and ground height of the whole town are one map (`environment/still.gd`), worked out beforehand. Nothing is drawn for it.
 - `finish.middle = true` before `open()`, or `-- --middle` for the starter: geometry of fronts to 62 m, trees leaf by leaf to 20 m, three quarters of the people and cars.
+- `finish.litter_last = true` before `dress()`, for places with wet streets and reflections on the screen: without it the road before each fallen leaf mirrors the bare sky, as a white spot.
 - `finish.cheap = true` before `open()`, or `-- --cheap` for the starter: one copy of each scan, geometry of fronts to 45 m in place of 90, trees leaf by leaf to 14 m in place of 28, five real lamps in place of fourteen, small things half as far.
 - Six street views of that quarter by day, shadow maps counted, with people, tables, scooters and traffic: full quality 478 to 571 draws and 4.8 to 6.5 million triangles, `cheap` 411 to 450 draws and 2.4 to 3.1 million.
   `middle` has 463 to 499 draws and 3.5 to 4.7 million. A terraced quarter of Bristol with large cars at the kerb had up to 666 draws and 7.8 million at full quality. Look at your own with `tools/play/cost.gd`, part by part.

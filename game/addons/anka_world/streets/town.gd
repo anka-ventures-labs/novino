@@ -305,12 +305,23 @@ func complete_near(at: Vector3, near_reach: float) -> bool:
 
 
 ## Begins to read all that is within reach there on another thread, while the rest of a place is made ready. fill() takes it. Not before `together` and `without` are set, by finish.gd for instance.
-func ahead(at: Vector3) -> void:
+func ahead(at: Vector3, near_reach := INF) -> void:
 	if incremental or later != null: return
 	_wait()
 	if is_inside_tree(): at -= global_position
-	var ids := _rows.keys().filter(func(id): return not shown.has(id) and distance(id, at) < reach)
+	var lim := minf(reach, near_reach)
+	var ids := _rows.keys().filter(func(id): return not shown.has(id) and distance(id, at) < lim)
 	if ids: _begin(ids)
+
+
+## fill() for what stands within `near_reach` metres, where a jump has nothing to hide behind: follow() brings the distance afterwards.
+func fill_near(at: Vector3, near_reach: float) -> void:
+	if incremental or later != null:
+		fill(at)
+		return
+	_asked = Vector3.INF
+	ahead(at, near_reach)
+	_wait()
 
 
 func _start(id: String) -> void: _begin([id])
@@ -324,6 +335,8 @@ func _begin(ids: Array) -> void:
 	var packed: bool = plan.get("packed", false)
 	var jobs: Array[PackedStringArray] = []
 	var many: Array[bool] = []
+	# For solid.gd, which would otherwise have to ask the card for them.
+	var triangles := is_instance_valid(solid_roads)
 	for id in ids:
 		many.append(_rows[id].has("of"))
 		jobs.append(PackedStringArray((_rows[id].of if many[-1] else [id]).map(func(one): return folder.path_join(one + ".glb.bin"))))
@@ -331,7 +344,7 @@ func _begin(ids: Array) -> void:
 	made.resize(ids.size())
 	_made = made
 	_task = Threads.loading(func() -> void:
-		for i: int in jobs.size(): made[i] = _join(jobs[i], marks, not_these, cast, packed) if many[i] else _read(jobs[i][0], packed))
+		for i: int in jobs.size(): made[i] = _join(jobs[i], marks, not_these, cast, packed, triangles) if many[i] else _read(jobs[i][0], packed))
 
 
 static func _read(path: String, packed: bool) -> Node3D:
@@ -370,7 +383,7 @@ static func _bytes(path: String, packed: bool) -> PackedByteArray:
 
 
 # Many sections as one: a mesh called "level" for all that have a mark, one for each other finish, and "cast" for what throws a shadow.
-static func _join(paths: Array, marks: Dictionary, not_these: Array, cast: Array, packed := false) -> Node3D:
+static func _join(paths: Array, marks: Dictionary, not_these: Array, cast: Array, packed := false, triangles := false) -> Node3D:
 	var parts := {}
 	for path in paths:
 		var doc := GLTFDocument.new()
@@ -400,7 +413,15 @@ static func _join(paths: Array, marks: Dictionary, not_these: Array, cast: Array
 		var node := MeshInstance3D.new()
 		node.name = name
 		node.mesh = mesh
+		if triangles and name != "cast": node.set_meta("triangles", _unrolled(part.at, part.index))
 		out.add_child(node)
+	return out
+
+
+static func _unrolled(at: PackedVector3Array, index: PackedInt32Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	out.resize(index.size())
+	for i: int in index.size(): out[i] = at[index[i]]
 	return out
 
 
