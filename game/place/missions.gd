@@ -752,6 +752,8 @@ func _return_card() -> void:
 func _wear_vest() -> void:
 	var run := _run
 	var trang := person("trang", at("vinuni_arches", 0.6, -0.3), at("vinuni_arches", 0, 4))
+	# What he is about to put on is read beside the game.
+	sandbox._wardrobe.ready("player", "courier")
 	trang.serve(Things.delivery(sandbox.artifact))
 	_goal = trang.global_position
 	if not await press(run, "badge", trang, 2.6, "hud.prompt.artifact", {"item": story.artifacts.technopark_badge.title}): return

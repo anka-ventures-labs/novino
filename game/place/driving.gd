@@ -349,7 +349,7 @@ func _pose_riders(dt: float) -> void:
 		person.visible = ride.seated and ride.bike and (person == rider or with_nam() or with_my)
 		if person.visible:
 			var story = main.sandbox.story
-			if person == rider: person.wear(main.sandbox._wardrobe, "player", {"outfit": story.outfit, "hair": story.hair})
+			if person == rider: person.wear(main.sandbox._wardrobe, "player", {"outfit": story.wears(), "hair": story.hair})
 			else: person.wear(main.sandbox._wardrobe, "my" if with_my else "nam")
 			person.step(dt, {"how": "astride", "at": ride.car.global_transform, "car": ride.car, "pillion": person == passenger,
 				"speed": ride.driver.speed(), "helmet": HELMETS[int(person == passenger)]})

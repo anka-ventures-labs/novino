@@ -1663,10 +1663,16 @@ The activity fixture now declines an arrival on foot, checks a moving scooter wi
 
 The MacBook wheels fixture drove both loaded vehicles to the village. The bus stopped 9.70 m from the target after a save and restore. The combined pursuit now starts on the same Evo as the standalone test. Story places, the four mission groups, both alternate fixtures, all wheels tests, guards, activities in both languages, six story walks and the jump test passed. The report records the interrupted main run, robot repairs, 17 reviewed pictures and remaining staging limits. The logs are in /Volumes/NovinoBuild/tmp/objective and the public pictures in ~/novino-pictures/objective. No push, PR, engine change or deployment was made.
 
-## 2027-01-02 00:08 ICT: review of the objectives work (Claude Opus, review lane)
+## 2027-01-02 00:03 ICT: review of the objectives work (Claude Opus, review lane)
 
 ### The camera on foot stays on the player's side of a fence
 
 At the Brighton fence the camera stood outside while the player stood in the yard, so bars ran across the picture (M3 `scrap_ringers`, walking off in M4). The cause was general: the ground of the town knows no fence and no garden wall at all. `place/fences.gd` now reads the 1003 pieces of `data/finish/grounds.json` and answers the camera's question about them, on foot and in street fights. Feet and wheels still go through them, which is noted as open. `tests/test_fences.gd` walks past and turns at the fences of the whole town: without the change the eye was on the other side at 740 of 740 places, with it at none, without a jump along a fence. It costs about 0.06 ms of a picture on the MacBook under load. Hedges, poles, gates and posts were left out on purpose.
 
 The talk of M3 was filmed through the same fence. `stages.json` can now name a `talk` beside the `stage`, and `brighton_gate` has one in the yard. The stage, the bag and the ring of the fight did not move.
+
+### M10 has a real courier's vest, and the tray stays in both hands
+
+Written 2027-01-02 00:32 ICT. Phong wore the orange basketball kit where Neon writes "borrowed orange lanyard + polo vest". He now keeps his navy polo and khaki trousers and wears a zipped orange vest with two reflective strips and three pockets over them, with an orange lanyard and the visitor's badge on the chest. `tools/people/courier.py` makes the garment from our own polo, without any download, name or mark. `story.wears()` puts it on with the fact `m10.tray` and takes it off when `exit_plaza` is done, in the town, on the scooter, in films and in fights. Decided: whoever wears another outfit has the uniform under the vest for that time, and what they chose comes back by itself. Recognition and heat still go by `story.outfit`.
+
+Mended with it: the tray tipped over into one hand as soon as the player walked, and a new tray with a new badge page was built in every picture. The gesture now goes on in a walk. Hands lie flat under a level tray, and the four cups are Americanos, where three of them looked like milk drinks. `tests/test_courier.gd` checks every outfit and hair, the tray through four seconds of walking, turning and running, a loaded save, and that it all comes off. It passed with both casts. Pictures by day and night from all sides: `~/novino-pictures/objective-review`.

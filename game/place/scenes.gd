@@ -237,7 +237,6 @@ func talk(rows: Array, where: Transform3D, stands := {}, vars := {}) -> bool:
 	var said := {"cast": {}, "shots": []}
 	for tag in left: said.cast[tag] = {"role": _role(tag)}
 	var delivery: bool = sandbox.carrying == "tray" and left.has("bql_guard")
-	if delivery: said.cast.player.outfit = "varsity_orange"
 	var middle := Vector3.ZERO
 	for tag in left: middle += left[tag] / left.size()
 	var turn := rad_to_deg(where.basis.get_euler().y)
@@ -348,7 +347,7 @@ func _cut(i: int) -> void:
 		cinema.cast[tag].visible = true
 		cinema.cast[tag].hold(null, "right")
 		cinema.cast[tag].hold(null, "left")
-		if tag == "player" and now.extra.get("tray", false): cinema.cast[tag].serve(Things.delivery(sandbox.artifact))
+		if tag == "player" and now.extra.get("tray", false): cinema.cast[tag].serve(Things.make("tray"))
 		cinema.cast[tag].talking = false
 		cinema.cast[tag].mood("neutral")
 		if cinema.cast[tag].figure.life: cinema.cast[tag].figure.life.at_once = true

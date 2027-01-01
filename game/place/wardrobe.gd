@@ -35,6 +35,8 @@ const OUTFITS := {
 	"haiau_black": {"top": "191b20", "trim": "e5484d", "legs": "2a2d34", "shoes": "0f1012", "print": "zip", "long_legs": true, "long_sleeves": true},
 	"villa_white": {"top": "f5f1e8", "trim": "c9a24a", "legs": "c8bda6", "shoes": "6b4b33", "print": "placket", "long_legs": true},
 	"master_grey": {"top": "8d8f8a", "trim": "f2ead8", "legs": "23262b", "shoes": "1a1a1a", "print": "placket", "long_legs": true, "hair": "8d8c88"},
+	# The uniform under the vest that Trang lends for M10.
+	"courier": {"top": "11204a", "trim": "f4f6fa", "legs": "cdb287", "shoes": "f1f1ee", "print": "polo", "long_legs": true},
 	# What the crowd of the street wears, in the colours that strangers.gd gives them.
 	"street_tee": {"top": "2a2930", "trim": "fff4e4", "legs": "809297", "shoes": "d9c1a6", "print": "plain", "long_legs": true},
 	"street_shirt": {"top": "363329", "trim": "fff4e4", "legs": "718e9f", "shoes": "654c34", "print": "plain", "long_legs": true},
@@ -61,10 +63,14 @@ const CUTS := {
 	"haiau_black": {"m": "m_jacket", "f": "f_jacket", "stuffs": [6, 3, 8]},
 	"villa_white": {"m": "m_blazer", "f": "f_blazer", "stuffs": [10, 10, 8]},
 	"master_grey": {"m": "m_master", "f": "f_summer", "stuffs": [12, 2, 8]},
+	"courier": {"m": "m_polo", "f": "f_polo", "stuffs": [5, 2, 12], "over": "m_courier"},
 	"street_tee": {"m": "m_tee", "f": "f_straps", "stuffs": [1, 3, 8]},
 	"street_shirt": {"m": "m_shirt", "f": "f_tank", "stuffs": [1, 3, 8]},
 	"street_knit": {"m": "m_knit", "f": "f_belt", "stuffs": [1, 12, 8]},
 	"street_band": {"m": "m_tee", "f": "f_band", "stuffs": [1, 3, 8]}}
+
+## What is worn over other clothes: the shape on top of them (tools/people/courier.py), its stuff and its colours. Only men's have one.
+const OVERS := {"m_courier": {"stuff": 7, "top": "f06a1e", "tie": "ff7d1c", "sole": "c9ced2", "leather": "24262b"}}
 
 ## People who come in numbers lend each other their heads, so that two of a kind who stand together are not twins. The named cast is never lent.
 const ALIKE := {"bql_guard": ["bql_guard", "varsity_jock"], "varsity_jock": ["varsity_jock", "haiau_rider", "vinuni_bro"], "haiau_rider": ["haiau_rider", "varsity_jock", "vinuni_bro"],
@@ -175,6 +181,8 @@ var stocked := true
 ## func(ShaderMaterial), called once for every material of the public cast: whoever owns a town binds its sky and walls here, as in
 ## `wardrobe.lit = main.parts.finish.finish.still.bind`. Without it people stand under an open sky everywhere.
 var lit := Callable()
+## func() -> Node3D: the visitor's badge that hangs at the lanyard of the courier's vest. The game's artifact reader draws it.
+var badge := Callable()
 var humans: RefCounted
 ## Null without packs.
 var studio: Studio
@@ -194,6 +202,9 @@ class Figure extends Node3D:
 	## The name of that head's files for stock.gd: the same, or that of a performer of the studio, who then has the build of `face`.
 	var shape := ""
 	var clothes: MeshInstance3D
+	## What is worn over them, or null, and the card that hangs on it.
+	var over: MeshInstance3D
+	var card: BoneAttachment3D
 	var locks: Array[MeshInstance3D] = []
 	## Blinks, and speaks what the figure `says`, or anything while its parent is `talking`.
 	var life: Life
@@ -313,7 +324,8 @@ func _files(id: String, outfit: String, nth: int, hair := "") -> Array:
 	var shape: String = studio.fitting(id, face, nth, heads) if studio else ""
 	if not shape: shape = face
 	var own := "%s_hair_%s" % [shape, hair]
-	return [[shape, shape + "_brow", own if hair and Stock.has(own) else shape + "_hair", garment], [Stock.portrait(shape), Stock.portrait(shape) + "_relief", garment, garment + "_relief"]]
+	var over: Array = [CUTS[outfit].over] if CUTS[outfit].has("over") and Stock.facts(face).sex == "m" else []
+	return [[shape, shape + "_brow", own if hair and Stock.has(own) else shape + "_hair", garment] + over, [Stock.portrait(shape), Stock.portrait(shape) + "_relief", garment, garment + "_relief"] + over + over.map(func(name): return name + "_relief")]
 
 
 ## Other clothes and hair on somebody who may be in the middle of something. Unknown words are left as they were.
@@ -439,6 +451,7 @@ func _change(who: Figure) -> void:
 		Stock.put(who.paints[0], "relief", garment + "_relief")
 		who.swing.wears(Stock.facts(garment).get("hang", {}))
 		who.paints[0].set_shader_parameter("low_neck", garment in ["f_tee", "f_band", "f_straps", "f_tank", "f_belt", "m_knit", "m_vest"])
+	_over(who, cut.get("over", "") if Stock.facts(who.face).sex == "m" else "")
 	who.paints[0].set_shader_parameter("tie", Color(cut.tie) if cut.has("tie") else colours(who.outfit).trim)
 	var badge: Array = Stock.facts(garment).get("badge", [0, 0])
 	who.paints[0].set_shader_parameter("badge", Vector2(badge[0], badge[1]))
@@ -460,6 +473,30 @@ func _change(who: Figure) -> void:
 		who.locks[1].visibility_range_begin = SOFT_HAIR
 		# There are more strips than there were, so the coarser sets are taken a fifth nearer. A fight of sixteen costs no more that way.
 		for lock in who.locks: lock.lod_bias = 0.8
+
+
+func _over(who: Figure, shape: String) -> void:
+	if (who.over.get_meta("garment") if who.over else "") == shape: return
+	if who.over: who.over.free()
+	if who.card: who.card.free()
+	who.over = null
+	who.card = null
+	who.swing.covers(null)
+	if not shape: return
+	var paint := Stock.paint("cloth", {"picture": shape, "relief": shape + "_relief"})
+	for key: String in OVERS[shape]: paint.set_shader_parameter("stuff_top" if key == "stuff" else key, OVERS[shape][key] if key == "stuff" else Color(OVERS[shape][key]))
+	if lit.is_valid(): lit.call(paint)
+	who.over = Stock.hang(who.skeleton, shape, paint, who.face)
+	who.over.set_meta("garment", shape)
+	who.swing.covers(paint)
+	var thing: Node3D = badge.call() if badge.is_valid() else null
+	if not thing: return
+	var fact := Stock.facts(shape)
+	who.card = BoneAttachment3D.new()
+	who.card.bone_name = fact.badge_on
+	who.skeleton.add_child(who.card)
+	who.card.add_child(thing)
+	thing.position = Stock.on_bone(shape, who.face, fact.badge_on, Vector3(fact.badge_at[0], fact.badge_at[1], fact.badge_at[2]))
 
 
 func _public(id: String) -> Figure:

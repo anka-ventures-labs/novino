@@ -192,6 +192,15 @@ breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are
   somebody who sits. The shorts are of the same cloth, and the upper legs under them are cut away.
 - Colours are in `OUTFITS` of `wardrobe.gd`, the emblem is drawn by `cloth.gdshader`, and its place comes with the garment (`BADGE` in `dress.py`).
 
+### The borrowed vest of M10
+
+`courier` in `wardrobe.gd` is the uniform with a zipped orange vest over it, two reflective strips, three pockets, and an orange lanyard with the visitor's badge. It has no maker's or company's mark. `story.wears()` says when: from the moment Trang hands the tray over (`m10.tray`) until the plaza is left (`exit_plaza`), on foot, on the scooter, in films and in fights. What the player chose stays in `story.outfit` and comes back by itself. The uniform is under the vest whatever they chose, for it was cut over that polo only.
+
+- `tools/people/courier.py` makes the vest from the packed polo: a shell at least 7.8 mm off it that carries the same weights, so cloth under it cannot come through in a stride. It needs no download, only numpy, scipy, Pillow, meshoptimizer and scikit-image, and takes about a minute: `python3 tools/people/courier.py game/assets/cast`. Run it again whenever `m_polo` is built again.
+- Its pack has `"kind": "over"` and says what it lies `over`. `stock.gd` hangs it as loosely as the cloth under it, and fits it to every build, of the public and the private cast alike. `CUTS` names it as `"over"`, and `OVERS` has its colours.
+- The badge is `things.gd make("badge")`, hung on the bone `UpperChest` by `wardrobe.badge`. It shows the page of the artifact reader.
+- `tests/test_courier.gd` checks who wears it and when, and the tray. `tests/look_courier.gd` draws both.
+
 ## Where they come from
 
 Heads, clothes, hands and shoes start from about thirty adults of the Microsoft Rocketbox Avatar Library (MIT). The shapes of the face come from the `_facial` files of two of them.

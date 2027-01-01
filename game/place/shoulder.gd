@@ -54,7 +54,7 @@ func sees() -> bool: return here() and not first
 ## Clothes and hair that the story names, also in the middle of a walk.
 func dress() -> void:
 	var story = main.sandbox.story
-	var outfit: String = "varsity_orange" if carries == "tray" else story.outfit
+	var outfit: String = story.wears()
 	var wants := [outfit, story.hair]
 	if who and wants == _worn: return
 	if not who:
@@ -81,7 +81,7 @@ func walk(dt: float) -> void:
 		who.reset()
 		view.reset()
 	if carries != _carried or (carries == "tray" and who.doing() != "tray"):
-		if carries == "tray": who.serve(preload("things.gd").delivery(main.sandbox.artifact))
+		if carries == "tray": who.serve(preload("things.gd").make("tray"))
 		else:
 			if _carried == "tray": who.rest()
 			who.hold(Prop.make(carries) if carries else null)

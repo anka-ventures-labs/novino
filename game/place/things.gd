@@ -208,8 +208,9 @@ func _cup(more: Dictionary) -> void:
 
 func _tray(_more: Dictionary) -> void:
 	solid(round_(0.17, 0.18, 0.012), paint(Color("7a5230"), 0.6))
+	# Iced Americanos, all four.
 	for i in 4:
-		var cup := make("cup", {"drink": [Color("b98458"), Color("efe2c8"), Color("6e4526"), Color("e9b36c")][i]})
+		var cup := make("cup", {"drink": Color("3b2012")})
 		add_child(cup)
 		cup.position = Vector3(0.08 * cos(TAU * i / 4.0), 0.03, 0.08 * sin(TAU * i / 4.0))
 
@@ -307,6 +308,33 @@ func _sheet(more: Dictionary) -> void:
 		fit.call()
 		return
 	solid(box(wide, wide * 1.38, 0.001), paint(more.get("color", Color("fff3b8")), 0.9))
+
+
+## The visitor's badge at the lanyard: a card in a clear sleeve whose upper edge hangs at nought, facing +Z. What the reader draws for it is kept as a
+## picture with smaller sizes, or its lines would glitter on a chest some metres away.
+func _badge(more: Dictionary) -> void:
+	const WIDE := 0.098
+	var tall := 0.062
+	var sleeve := solid(box(WIDE + 0.006, tall + 0.012, 0.0016), paint(Color("dfe5ea"), 0.25), Vector3(0, -tall * 0.5 - 0.004, -0.0011))
+	var page := make("sheet", more.merged({"wide": WIDE}, true))
+	add_child(page)
+	var fit := func() -> void:
+		var size: Vector2 = page.get_meta("size", Vector2(WIDE, tall))
+		page.position.y = -size.y * 0.5 - 0.006
+		(sleeve.mesh as BoxMesh).size.y = size.y + 0.012
+		sleeve.position.y = -size.y * 0.5 - 0.004
+	fit.call()
+	if page.get_child_count() == 0 or not page.get_child(0) is SubViewport: return
+	page.position.z = 0.0002
+	await ready
+	for i in 4: await get_tree().process_frame
+	if not is_instance_valid(page): return
+	fit.call()
+	var image: Image = page.get_child(0).get_texture().get_image()
+	if not image: return
+	image.generate_mipmaps()
+	(page.get_child(1) as MeshInstance3D).material_override.albedo_texture = ImageTexture.create_from_image(image)
+	page.get_child(0).queue_free()
 
 
 # --- on the ground

@@ -142,12 +142,13 @@ func doing() -> String:
 func mood(id: String, seconds := 0.0, much := 1.0) -> void: figure.mood(id, seconds, much)
 
 
-## Lets go of a gesture that is held.
+## Carries a tray in front with both hands, level, standing and walking, until rest().
 func serve(tray: Node3D) -> void:
 	hold(tray)
 	act("tray", INF)
 
 
+## Lets go of a gesture that is held.
 func rest() -> void:
 	for one in _plays: one.ends = true
 
@@ -247,7 +248,7 @@ func step(dt: float) -> void:
 	feet.step(dt, place, floor_at, _velocity, how)
 	_head(dt, poses)
 	_arms(dt, poses)
-	if doing() == "tray": lays(Transform3D(Basis.IDENTITY, Vector3(0, 1.16, 0.38)), 1.0)
+	if doing() == "tray": lays(Transform3D(Basis.IDENTITY, Gestures.TRAY), 1.0)
 	wrists.limit()
 	_face(dt)
 	_ground()
@@ -314,7 +315,8 @@ func _advance(dt: float) -> void:
 
 func _gesture(dt: float) -> void:
 	for one in _plays:
-		if speed > 0.25 and not (one.one.get("walk", false) and one.left < 1e6): one.ends = true
+		# Whoever goes puts down what has no end, such as crossed arms. Only what is carried goes along.
+		if speed > 0.25 and not (one.one.get("walk", false) and (one.left < 1e6 or one.one.has("carries"))): one.ends = true
 		one.step(dt)
 	_plays = _plays.filter(func(one): return not one.ends or one.weight > 0.0)
 	_word_in -= dt
