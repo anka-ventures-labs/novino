@@ -548,7 +548,11 @@ func chase_state() -> Dictionary:
 
 func chase(id := "m11") -> String:
 	var resume := saved_chase
+	var loan := loan_state()
 	_begin(id, VF9)
+	# The pursuit removes parked props. Keep the link to a borrowed VF 7.
+	if loan.get("id") == "m.vf7" and loan.identity == ride._identity:
+		_rows[loan.id] = {"id": loan.id, "identity": loan.identity, "folder": VF7}
 	if resume:
 		_s = resume.state.duplicate()
 		_side = resume.side
@@ -572,6 +576,14 @@ func _chase(dt: float) -> void:
 		_s.away = _s.away + dt if _s.gap > 160 else 0.0
 		if _s.away > 12:
 			_finish("gap")
+			return
+		# Give him time to pull round a stopped car. Pinning him against
+		# a wall indefinitely is neither keeping pace nor winning the chase.
+		var blocked: bool = _s.speed < 0.6 and ride.folder != "" and absf(ride.driver.speed()) < 0.5 and Ride.Traffic.Contact.overlap(
+			course.pose(_s.metres + 0.75, _side), ride.driver.pose, _half, ride._half).depth > 0
+		_s.blocked = _s.get("blocked", 0.0) + dt if blocked else 0.0
+		if _s.blocked > 12.0:
+			_finish("escaped")
 			return
 		if _s.gap <= 25 and ride.seated and _s.speed > 0.5 and absf(ride.driver.speed()) > 0.5:
 			_s.close += dt

@@ -346,6 +346,18 @@ func chase() -> void:
 	check(events == [["m11", "gap"]], "lost sight for over 12 s")
 	events.clear()
 	wheels.retry()
+	# Block both passing lanes and park the player's own vehicle across
+	# the nose of the VF 9. Leaving it here must not freeze the pursuit.
+	var start: float = wheels.state().metres
+	ride.set_down(wheels.course.pose(start + wheels._half.y + ride._half.y + 0.15))
+	for side in [-1, 1]:
+		var pose := wheels.course.pose(start, side * 2.4)
+		game.town.footing.blocks[side] = {"at": pose.origin + Vector3.UP, "size": Vector3(1, 2, 9), "rotation": pose.basis.get_euler().y}
+	for i in 140: wheels.tick(DT)
+	for side in [-1, 1]: game.town.footing.blocks.erase(side)
+	check(events == [["m11", "escaped"]], "a stationary blockade ends the chase")
+	events.clear()
+	wheels.retry()
 	var path := wheels.course
 	check(wheels.rival.sheet.finishes.paint.pigment == "#f6f5f1", "white VF 9")
 	check(wheels.state().lap > 3000 and path.line.get_closest_point(Vector3(693, 0, 192)).distance_to(Vector3(693, 0, 192)) < 5, "around the east shore")

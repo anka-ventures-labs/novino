@@ -318,6 +318,13 @@ func play(step: String, waited: int) -> void:
 		elif wheels.state().time > 90.0: wheels.won.emit("m8")
 	if step == "chase_vf9" and wheels.state().get("id") == "m11":
 		var now := wheels.state()
+		if not given_up.has(step) and now.time > 1:
+			given_up[step] = true
+			ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+			wheels._finish("escaped")
+			host.missions.tick(DT)
+			check(wheels._rows.has("m.vf7") and wheels.vehicle("m.vf7").origin.is_finite(), "a VF 7 is available for the second chase")
+			return
 		if now.time > 55 and resume_once(step): return
 		if now.phase == "flee":
 			ride.driver.place(wheels.course.at(now.metres - 14), 0.0)

@@ -1748,3 +1748,9 @@ On the Acer the controller finished M0 through M5 across the school, court and b
 ## 2027-01-02 01:31:25 ICT. Let one throw distract the Brighton guard even during a full patrol
 
 A named guard can hear the mission throw beyond 32 metres. The mission keeps that throw if the guard is still resting. At the limit of eight, the nearest available guard takes the bench instead of adding a ninth. The rider now takes his seat as soon as the scooter appears. M3 and M5 passed with the controller. The first patrol suite looked towards the new post, which prevented the hidden spawn. Its approach now starts beside the moved gate. The full patrol and its unchanged timing check still need a fresh run.
+
+## 2027-01-02 01:32:04 ICT. Keep passengers with the player and give Long a way out of a blockade
+
+Chi gets out of the VF 7 and can join the player in the next car. My waits where the ride begins or where she dismounted. The ride cannot finish without her. A stationary blockade that Long cannot pass ends the attempt after twelve seconds. The pursuit keeps the identity of a borrowed VF 7 and a retry sets up an available car. The full wheels suite passed. Daily activities passed in both languages before the additional dismount and remount checks. The mission robot now also forces a failed pursuit.
+
+M2 still asks again for a missed drink. Its objective requires four served coffees. The existing test deliberately makes one mistake and requires five attempts. Counting that mistake as a served drink would contradict the objective.

@@ -19,6 +19,12 @@ Run `NOVINO_LIMIT=90 sh tools/mac.sh test tests/test_wheels.gd` with optional `-
 
 **Long can be caught again after a mistake.** Both cars take corners at the same speed, so ground lost in one bend would be lost for good. While the player is 22 to 110 m behind, Long drives at 78 % of the usual speed. Closer than 22 m Long flees at full speed, and the 45 seconds of close driving still have to be earned.
 
+## Passengers and retries
+
+Chi boards the VF 7 for the getaway. Once aboard, she leaves it when the player gets out and takes the front passenger seat if the player changes cars. My waits at the invitation or where she got off. The player must collect her nearby on a scooter with a pillion seat. Reaching the end of the ride alone does not finish the date.
+
+Long first tries the usual passing manoeuvre. If the player's stationary vehicle pins him for more than twelve seconds, the pursuit ends with the existing escape result. Blocking him does not earn time keeping pace. A retry offers the VF 7 at TechnoPark again unless the player still has that vehicle.
+
 ## Chú Tám's workshop
 
 After M1 grants `village.unlocked`, approach the shack from the lane on foot
