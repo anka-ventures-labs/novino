@@ -15,6 +15,8 @@ const GROUND := 5
 const HALF := 0.55
 const STONE := 0.11
 const HIGH := 0.035
+## How much of its edges is worn off.
+const WORN := 0.025
 const SEEN := 90.0
 var many := 0
 
@@ -55,17 +57,21 @@ static func _paved(lies: Image, lawns: Image, uv: Vector2) -> bool:
 	return false
 
 
-# Four stones, each with its top and its two long sides. What they stand on slopes a little, so they go down into it. Their edges are worn round, so a side catches light from above: as plain
-# uprights these few centimetres were black lines under street lamps.
+# Four stones. What they stand on slopes a little, so they go down into it. Their edges are worn off at 45 degrees and catch light from above: as plain uprights these few centimetres were black
+# lines under street lamps, which also have the dirt that tyres leave on a kerb.
 static func _border() -> ArrayMesh:
 	var out := SurfaceTool.new()
 	out.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var a := HALF - STONE
+	var b := HALF - WORN
+	var c := a + WORN
+	var foot := HIGH - WORN
 	for k in 4:
 		var turn := Basis(Vector3.UP, k * PI * 0.5)
-		_face(out, turn, [Vector3(-HALF, HIGH, HALF), Vector3(HALF, HIGH, HALF), Vector3(a, HIGH, a), Vector3(-a, HIGH, a)], Vector3.UP)
-		_face(out, turn, [Vector3(-HALF, -0.1, HALF), Vector3(HALF, -0.1, HALF), Vector3(HALF, HIGH, HALF), Vector3(-HALF, HIGH, HALF)], (Vector3.BACK + 1.6 * Vector3.UP).normalized())
-		_face(out, turn, [Vector3(a, -0.1, a), Vector3(-a, -0.1, a), Vector3(-a, HIGH, a), Vector3(a, HIGH, a)], (Vector3.FORWARD + 1.6 * Vector3.UP).normalized())
+		_face(out, turn, [Vector3(-b, HIGH, b), Vector3(b, HIGH, b), Vector3(c, HIGH, c), Vector3(-c, HIGH, c)], Vector3.UP)
+		_face(out, turn, [Vector3(-HALF, foot, HALF), Vector3(HALF, foot, HALF), Vector3(b, HIGH, b), Vector3(-b, HIGH, b)], Vector3(0, 1, 1).normalized())
+		_face(out, turn, [Vector3(a, foot, a), Vector3(-a, foot, a), Vector3(-c, HIGH, c), Vector3(c, HIGH, c)], Vector3(0, 1, -1).normalized())
+		_face(out, turn, [Vector3(-HALF, -0.1, HALF), Vector3(HALF, -0.1, HALF), Vector3(HALF, foot, HALF), Vector3(-HALF, foot, HALF)], Vector3.BACK)
 	return out.commit()
 
 

@@ -16,7 +16,7 @@ void vertex() {
 void fragment() {
 	if (lies > 1.5) {
 		// What the tail lamps throw: brightest at the bumper, gone after three metres.
-		ALBEDO = tone * exp(-UV.y * UV.y * 6.0) * smoothstep(1.0, 0.6, UV.y) * smoothstep(0.5, 0.1, abs(UV.x - 0.5));
+		ALBEDO = tone * smoothstep(0.0, 0.16, UV.y) * exp(-UV.y * UV.y * 4.0) * smoothstep(1.0, 0.6, UV.y) * smoothstep(0.5, 0.1, abs(UV.x - 0.5));
 	} else if (lies > 0.5) {
 		// Two lamps, bright a few steps ahead, wider and weaker further on. UV.y 0 is at the bumper.
 		float far = UV.y * 17.0 + 0.6, side = abs(UV.x - 0.5) * 9.0;

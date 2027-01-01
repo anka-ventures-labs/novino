@@ -938,7 +938,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Left: 6.** Air 1.5 and 2.5 times as thick was tried at the court, the school and in the street of towers. It greyed the shaded street and added next to no depth.
 - **Gates** keep their bars in motion. The engine hangs them the way it hangs fences (Atum World `d3b68164`, branch `feat/novino-daylight`, in the worktree `/Volumes/NovinoBuild/atum-daylight`, not pushed).
 - **Bright dots at the edges of trees** came from the fixed pattern by which two models of a tree share their pixels. From 3 m/s on it narrows.
-- **Red light on the road behind tail lamps,** so that the streak in a wet road begins at the vehicle.
+- **Tail lamps on a wet road.** The road behind them is red, and the streak is longer and has no hard edge, so it begins at the vehicle.
 - **Litter, benches and piers get wet with the pavement** (`SOAKED` in `turf.gd`). Dry leaves were its brightest spots at night.
-- **Borders of tree pits** were black lines under street lamps, for their upright sides face no lamp. Their normals now lean upward, as on worn stone.
+- **Borders of tree pits** were black lines under street lamps, for their upright sides face no lamp. Their edges are now worn off at 45 degrees. Leaning the normals of the uprights instead smeared the stone over them.
 - **Wrong turn of measuring.** `tools/mac.sh` copies with `--delete` and links the data again just before a run. A second run of the same checkout pulls the data from under one that is loading. Copy once, then `NOVINO_SYNCED=1` for all that follow.

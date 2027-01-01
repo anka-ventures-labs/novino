@@ -36,7 +36,11 @@ float novino_streak(vec4 lamp, vec3 n, vec3 eye, vec3 here, vec3 lens, float ste
 // Those of the vehicles alone: on the full level the mirror has all others.
 vec3 novino_cars(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 	vec3 light = vec3(0.0);
-	for (int i = 0; i < cars; i++) light += min(novino_streak(car_lamps[i], n, eye, here, lens, steep), 10.0) * car_tones[i];
+	for (int i = 0; i < cars; i++) {
+		// Low lamps close to the road lie in it longer than its stones alone would draw them, for drops and wheels stir the film. A hard upper limit made an oval with an edge of each.
+		float much = novino_streak(car_lamps[i], n, eye, here, lens, steep * 1.35 + 0.04);
+		light += much * 10.0 / (10.0 + much) * car_tones[i];
+	}
 	return light;
 }
 

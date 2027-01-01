@@ -52,7 +52,7 @@ Since most of the light that streets throw back is reckoned there, the general `
 
 ## What street trees stand in: `game/place/pits.gd`
 
-Trunks came straight out of the slabs. Each tree on a pavement or on the paved part of a plot, 12,051 of them, now stands in a square pit of 1.1 m with a low border of stone and earth in it, laid along the street. Which trees: `data/finish/lies.bin` and `data/lawns.bin` say what lies under each. That the streets have such pits, and how large they are, is an estimate. They use the paving's own materials, so nothing new compiles, and throw no shadows. Seen to 90 m.
+Trunks came straight out of the slabs. Each tree on a pavement or on the paved part of a plot, 12,051 of them, now stands in a square pit of 1.1 m with a low border of stone and earth in it, laid along the street. Which trees: `data/finish/lies.bin` and `data/lawns.bin` say what lies under each. That the streets have such pits, and how large they are, is an estimate. The edges of the stones are worn off at 45 degrees, for plain uprights were black lines under street lamps. They use the paving's own materials, so nothing new compiles, and throw no shadows. Seen to 90 m.
 
 ## Fences of thin bars: `roadside/grounds.gd`, `bars_far.gdshader` in Atum World
 
@@ -177,7 +177,7 @@ The engine lights the lamps on a car but not what they throw, except for the pla
 
 On `full` pictures of wet roads showed no streak under the lamps of cars. Why the mirror hardly shows them was not traced. `novino_cars()` now adds the streaks of the same twelve lamps there too. Street lamps stay with the mirror.
 
-Behind each tail lamp the road is red for three metres, stronger while the vehicle brakes. Without it the red streak in a wet road began where water mirrors the lamp, some metres nearer to the eye, and hung there by itself.
+Behind each tail lamp the road is red for three metres, stronger while the vehicle brakes. Without it the red streak in a wet road began where water mirrors the lamp, some metres nearer to the eye, and hung there by itself. The streak of a vehicle's lamp is also longer than that of a street lamp (rougher film, `novino_cars()` in `turf.gd`), and its strength bends toward a limit: a hard limit gave each streak the edge of an oval. `tests/look_spray.gd -- --middle --hour 20 --kinds car,motorcycle --from behind` shows both.
 
 ## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
 
