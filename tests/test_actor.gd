@@ -3,10 +3,12 @@ extends SceneTree
 ##   sh tools/mac.sh test tests/test_actor.gd -- --part 1/4      a quarter of the cast, about a minute. 2/4, 3/4 and 4/4 are the rest
 ##   sh tools/mac.sh test tests/test_actor.gd                    all four at once, three minutes and more
 ##   ... -- --rig nam --only stairs,pull_up                      some rows of one figure or several, or of `all`
+##   ... -- --rig street_f5:street_knit                          in other clothes than their own: these are the heels of the street
 ##   sh tools/mac.sh test tests/test_actor.gd -- --fight         every clip of the fight, frame by frame, and fighters that move
 const Actor := preload("res://place/actor.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Gestures := preload("res://place/gestures.gd")
+const Feet := preload("res://place/feet.gd")
 const Measure := preload("res://tests/measure.gd")
 const DT := 1.0 / 60.0
 const FLEX := 75.0
@@ -36,13 +38,16 @@ func run() -> void:
 		quit(1 if bad else 0)
 		return
 	# Whoever is new in the cast is in it without being named here. Neighbours in the list wear different shoes, so every part sees most of them.
-	var ids: Array = Wardrobe.new().cast.keys()
+	# The last one wears the heels of the street, which are on nobody else.
+	var ids: Array = Wardrobe.new().cast.keys() + ["street_f5:street_knit"]
 	var part := [1, 1]
 	if "--part" in args: part = Array(args[args.find("--part") + 1].split("/")).map(func(n): return int(n))
 	if "--rig" in args and args[args.find("--rig") + 1] != "all": ids = Array(args[args.find("--rig") + 1].split(","))
 	ids = range(ids.size()).filter(func(i): return i % part[1] == part[0] - 1).map(func(i): return ids[i])
 	check(not ids.is_empty(), "somebody is in part %s" % [part])
-	if part[0] == 1: contract()
+	if part[0] == 1:
+		contract()
+		soles()
 	for id: String in ids:
 		feet(id)
 		hands(id)
@@ -106,6 +111,24 @@ func contract() -> void:
 	one.free()
 
 
+# Only a heel as thin as a finger adds places to what feet.gd knows of a shoe. Everybody in flat shoes walks exactly as if there were no heels in the town.
+func soles() -> void:
+	var thin := []
+	for row: Dictionary in Wardrobe.CUTS.values():
+		for garment: String in [row.m, row.f]:
+			var known: Dictionary = Wardrobe.Stock.mesh(garment).get_meta("soles")
+			check(known.has("Left") and known.has("Right"), "the soles of " + garment)
+			# The rim of a thin heel is in the list a second time.
+			var once := {}
+			for p: Vector3 in known.Right[2]: once[p] = true
+			if once.size() < known.Right[2].size() and garment not in thin: thin.append(garment)
+	check(thin.size() == 2 and "f_belt" in thin and "f_blazer" in thin, "thin heels: %s" % [thin])
+	var tip := PackedVector3Array([Vector3(0, 0, 0), Vector3(0.015, 0, 0), Vector3(0, 0, 0.015), Vector3(0, 0.05, 0.1), Vector3(0.05, 0.05, 0.1), Vector3(0, 0.05, 0.2)])
+	check(Feet._thin_heel(tip).size() == 3, "the rim of a thin heel")
+	tip[2].z = 0.03
+	check(Feet._thin_heel(tip).is_empty(), "a broad heel needs none")
+
+
 func level(_p: Vector3) -> float: return 0.0
 func kerb(p: Vector3) -> float: return 0.15 if p.z < -2.0 and p.z > -5.0 else 0.0
 func stairs_down(p: Vector3) -> float: return 2.0 - clampf(floorf(-p.z / 0.32), 0.0, 12.0) * 0.16
@@ -114,10 +137,16 @@ func slope(p: Vector3) -> float: return -p.z * 0.2
 func side_slope(p: Vector3) -> float: return p.x * 0.15
 
 
+# "linh", or "linh:formal" for somebody in other clothes.
+func dressed(id: String) -> Wardrobe.Figure:
+	var said := id.split(":")
+	return Wardrobe.new().dress(said[0], {"outfit": said[1]} if said.size() > 1 else {})
+
+
 func feet(id: String) -> void:
 	var who := Actor.new()
 	root.add_child(who)
-	who.setup(Wardrobe.new().dress(id), level)
+	who.setup(dressed(id), level)
 	var m := Measure.new(who.skeleton)
 	# name, ground, speed, seconds, whether it flies between steps
 	for row in [["stand", level, 0.0, 3.0], ["walk", level, 1.35, 5.0], ["stroll", level, 0.6, 4.0], ["haste", level, 2.0, 4.0], ["run", level, 3.4, 4.0], ["kerb", kerb, 1.35, 6.0],
@@ -181,7 +210,7 @@ func hands(id: String) -> void:
 		if only and (row[0] if row is Array else String(row)) not in only: continue
 		var who := Actor.new()
 		root.add_child(who)
-		who.setup(Wardrobe.new().dress(id), level)
+		who.setup(dressed(id), level)
 		var m := Measure.new(who.skeleton)
 		who.step(DT)
 		var name: String = row[0] if row is Array else String(row)

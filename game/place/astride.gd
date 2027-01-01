@@ -77,6 +77,10 @@ func step(dt: float, now: Dictionary) -> void:
 	_sit(maxf(dt, 0.0001), at, road, seat, bars, speed)
 
 
+# By how much a leg of this length is too short to reach down `way` from the hip.
+static func _lacks(way: Vector3, long: float) -> float: return way.y - sqrt(maxf(0.0, pow(long * 0.999, 2.0) - way.x * way.x - way.z * way.z))
+
+
 func _sit(dt: float, at: Transform3D, road: Transform3D, seat: Dictionary, bars: Transform3D, speed: float) -> void:
 	var rig: Skeleton3D = who.skeleton
 	who._time += dt
@@ -105,11 +109,19 @@ func _sit(dt: float, at: Transform3D, road: Transform3D, seat: Dictionary, bars:
 		who._spin(name + "LowerLeg", Basis(Vector3.RIGHT, 1.2))
 		var ankle := at * _point(seat.feet, side)
 		var turned := rig.global_basis.orthonormalized() * Basis(Vector3.UP, -side * 0.12)
+		var foot := turned
 		if i == 0 and down > 0.0:
 			var ground := road * Vector3(-0.30, 0.0, -0.02)
 			ground += road.basis.y.normalized() * (rig.get_bone_global_rest(leg.foot).origin.y + 0.004)
+			# Short legs do not reach from the saddle to the road: such a foot stands on its ball.
+			var lacks := _lacks(rig.global_transform * (above * rig.get_bone_pose(leg.hip)).origin - ground, leg.upper + leg.lower)
+			if lacks > 0.0:
+				var ball: Vector3 = leg.points[1]
+				var far := Vector2(ball.z, ball.y).length()
+				ground.y += lacks
+				foot = turned * Basis(Vector3.RIGHT, (asin(minf((lacks - ball.y) / far, 1.0)) - asin(-ball.y / far)) * down)
 			ankle = ankle.lerp(ground, down) + road.basis.y * sin(down * PI) * 0.05
-		who.feet._bend(leg, above, to_rig, rig.global_transform, [ankle, turned, turned, true])
+		who.feet._bend(leg, above, to_rig, rig.global_transform, [ankle, foot, turned, true])
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var name := "left" if i == 0 else "right"

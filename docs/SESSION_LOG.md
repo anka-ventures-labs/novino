@@ -1738,3 +1738,18 @@ Written 2027-01-02 00:59 ICT, for the code of `f8efc52`. After it only this entr
 On the MacBook these passed: `test_story_runtime`, `test_screen`, `test_activities`, `test_wheels`, `test_guards`, `test_fences`, `test_courier`, `test_sandbox_host` both ways, `test_actor`, `test_swing`, and `play_missions` for 0–4, 5–8, 9–13, 14–16, 3–7 with `--bottle --bus`, and 0–4 with `--release-six`. With the private cast: `play_missions` 0–4 and 9–13 and `test_courier`. `test_arena` failed once on two checks of time while other lanes used the machine (99 of 100 ticks within 136 and 73 ms instead of about 22) and passed for the same fights right after.
 
 Open, none of it stops anybody: feet and wheels go through school fences. Long waits for good in M11 while the player's car stands still in his way. After a failed chase the VF 7 is not set up again. My appears at the meeting mark wherever the player gets back on. A brick thrown for a guard who has strayed more than 32 m must be thrown again. No extra guard comes while eight are about. The guard on the scooter stands unposed until he first drives. Chi stays in the first VF 7 if the player changes cars. A shift at the café in M2 asks for missed orders again. After F9 on foot the body looks where it looked before.
+
+## 2027-01-02 01:02 ICT: near women keep the heels and the build of their distant figure (Claude Opus, lane "heels")
+
+### Heels stay heels
+
+Written 2027-01-02 01:28 ICT. In the street a distant figure of the crowd becomes a near person at about 21 m. One of the four women of the crowd wears brown ankle boots with a heel of six centimetres, and near by she stood in the flat grey shoes of another woman. Her near clothes (`f_belt`) now have the boots of her own avatar, `Female_Adult_08`. The other three wear flat shoes in the crowd too. There are no heeled sandals or pumps in it.
+
+- **No number for the heel.** All female avatars share one skeleton, so this boot is drawn round a foot that is stretched already, and `feet.gd` reads the height from the drawn shoe. The agreed field `heel` was not needed and does not exist.
+- **One small change in `feet.gd`.** The tip of the heel is 15 mm long and the grid under a shoe has a place every 16 mm, so going up a stair the heel dipped 16.5 mm into the next one (10 are allowed). `_thin_heel()` adds the rim of such a tip to the grid. It returns nothing for every flat shoe, so nobody else's feet move. Only the boots and the pumps of `f_blazer` have such a tip; `test_actor.gd` checks all garments for that.
+- **The gait stays the ordinary one.** Rocketbox has no clip of somebody in heels, and the crowd walks like that in them too.
+- **The low shoes of the fourth woman** were lilac and closed near by, and beige tweed with a strap over a bare instep far away. Skin and shoe lie on one piece of the picture there. Its green now says where skin is, and the shader paints skin.
+- **A hole beside the neck** of the grey tee showed the sky. `sew.shoulders` closes it with skin.
+- **Waiting on a scooter,** short riders held the left foot 5 cm over the road. It now stands on its ball (`astride.gd`).
+
+Checked: `test_actor.gd` with the heels as one more person, in every row: nothing sinks, floats or slides. Driving, heel and ball lie on the footboard and do not go through it.

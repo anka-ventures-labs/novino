@@ -39,7 +39,7 @@ const MEALS := {"low_eat": [5, 3, "stool_pause"], "sit_eat": [2, 3, "chair_pause
 ## stuff of the legs, the shoes, and what else cloth.gdshader is told (prints from 20 on are the street's, the ones before belong to PRINTS in wardrobe.gd). Knitted cotton above, denim or cotton below.
 const CLOTHES := {
 	"summer_1": ["street_tee", "93428e", "252620", 2, "504c3d"], "summer_2": ["street_shirt", "989797", "1d2023", 2, "9d9d9d", {"leather": Color("505151"), "sole": Color("6d4c34")}],
-	"summer_3": ["street_knit", "8d8c84", "496176", 3, "7a6f72", {"trim": Color("6b3a28"), "sole": Color("cac9ca")}], "summer_4": ["street_band", "67a87e", "8cafbe", 3, "a0959a", {"trim": Color("dcd8cc"), "sole": Color("544644")}],
+	"summer_3": ["street_knit", "8d8c84", "496176", 3, "72422d", {"trim": Color("6b3a28"), "sole": Color("241912"), "leather": Color("d0d0d1")}], "summer_4": ["street_band", "67a87e", "8cafbe", 3, "b99b8a", {"trim": Color("dcd8cc"), "sole": Color("544644")}],
 	"summer_5": ["street_tee", "2a2930", "809297", 3, "d9c1a6", {"print": 20, "trim": Color("77767c"), "sole": Color("d1ccb2")}], "summer_6": ["street_knit", "c7beb4", "ac976e", 12, "c5c2be", {"trim": Color("4a4039"), "shirt": Color("4a4039"), "sole": Color("bebebe")}],
 	"summer_7": ["street_shirt", "363329", "718e9f", 3, "654c34", {"sole": Color("22160c")}], "summer_8": ["street_tee", "41607f", "78919f", 3, "c9c6c0", {"print": 21, "trim": Color("9fc4da"), "sole": Color("e0ded6")}]}
 ## The company, and for each figure of the crowd who of it is most like them, by their hair: three women have it long and open, two tied at the back and two short, and two

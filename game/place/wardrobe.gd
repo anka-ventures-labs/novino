@@ -41,7 +41,7 @@ const OUTFITS := {
 	"street_tee": {"top": "2a2930", "trim": "fff4e4", "legs": "809297", "shoes": "d9c1a6", "print": "plain", "long_legs": true},
 	"street_shirt": {"top": "363329", "trim": "fff4e4", "legs": "718e9f", "shoes": "654c34", "print": "plain", "long_legs": true},
 	"street_knit": {"top": "c7beb4", "trim": "4a4039", "legs": "ac976e", "shoes": "c5bcb4", "print": "plain"},
-	"street_band": {"top": "67a87e", "trim": "dcd8cc", "legs": "8cafbe", "shoes": "a0959a", "print": "plain", "long_legs": true}}
+	"street_band": {"top": "67a87e", "trim": "dcd8cc", "legs": "8cafbe", "shoes": "b99b8a", "print": "plain", "long_legs": true}}
 const PRINTS := ["plain", "tie", "hood", "zip", "dots", "bands", "number", "placket", "polo"]
 const PLAYER := ["uniform", "sapphire", "haiau", "lagoon"]
 ## Everybody the cast names and what they come in. Whoever is missing wears the uniform.
