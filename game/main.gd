@@ -66,6 +66,8 @@ var kept := {}
 var hands := {}
 var _sky := 0.0
 var sandbox
+var load_curtain
+var load_seconds := 0.0
 var _timing := OS.get_cmdline_user_args().has("--timing")
 const Arena := preload("res://place/arena.gd")
 const Sandbox := preload("res://place/sandbox.gd")
@@ -227,6 +229,12 @@ func _ready() -> void:
 	if sandbox:
 		add_child(sandbox)
 		sandbox.setup(self)
+		if DisplayServer.get_name() != "headless" or args.has("--test-fade"):
+			var cover := CanvasLayer.new()
+			cover.layer = 100
+			add_child(cover)
+			load_curtain = preload("res://addons/anka_world/interface/curtain.gd").new()
+			cover.add_child(load_curtain)
 	_mark("sandbox")
 	var last := keep.read("auto", {} if sandbox else snapshot())
 	if keep.trouble: hud.say(hud.loc.saving(keep.trouble))
@@ -334,6 +342,7 @@ func state() -> String:
 
 ## What a key does, by its name in place/hud.gd. What the parts do themselves they are asked for first.
 func act(id: String) -> void:
+	if load_curtain and load_curtain.busy: return
 	if sandbox and sandbox.act(id): return
 	if id == "view" and state() == "foot":
 		if parts.has("shoulder"): parts.shoulder.first = not parts.shoulder.first
@@ -347,10 +356,21 @@ func act(id: String) -> void:
 		"save": hud.say(hud.loc.t("car.saved") if keep.write("hand", snapshot()) else hud.loc.saving(keep.trouble))
 		"load":
 			var from := keep.read("hand", {} if sandbox else snapshot())
-			if from:
-				restore(from)
-				arrive(ride.car.position if ride and ride.seated else walker.body)
-			hud.say(hud.loc.saving(keep.trouble) if keep.trouble else hud.loc.t("car.loaded" if from else "car.nothing_saved"))
+			if not from:
+				hud.say(hud.loc.saving(keep.trouble) if keep.trouble else hud.loc.t("car.nothing_saved"))
+			elif load_curtain: load_curtain.across(_load_hand.bind(from))
+			else: _load_hand(from)
+
+
+func _load_hand(from: Dictionary) -> void:
+	# Let the opaque frame reach the screen before filling the new neighbourhood.
+	if load_curtain and DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+	var before := Time.get_ticks_usec()
+	restore(from)
+	arrive(ride.car.position if ride and ride.seated else walker.body)
+	look_out(0.0)
+	load_seconds = (Time.get_ticks_usec() - before) / 1e6
+	hud.say(hud.loc.saving(keep.trouble) if keep.trouble else hud.loc.t("car.loaded"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -363,12 +383,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if load_curtain and load_curtain.busy: return
 	if sandbox and not sandbox.blocked():
 		think(dt)
 		sandbox.tick(dt)
 
 
 func _process(dt: float) -> void:
+	if load_curtain and load_curtain.busy: return
 	if sandbox and sandbox.blocked():
 		sandbox.present(dt)
 		return

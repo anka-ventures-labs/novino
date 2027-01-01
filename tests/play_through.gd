@@ -178,6 +178,7 @@ func run() -> void:
 		print("RAIN ", game.rain)
 	if args.has("--load"):
 		tap(KEY_F9)
+		while game.load_curtain and game.load_curtain.busy: await wait(1)
 		await wait(3)
 	var line = host.story.line
 	if args.has("--after") and line.current_step_key().get_slice("/", 1) != BREAKS[int(option("--after"))]:
@@ -270,6 +271,7 @@ func run() -> void:
 			fighting_frames = 0
 			keys([])
 			tap(KEY_F9)
+			while game.load_curtain and game.load_curtain.busy: await wait(1)
 			await wait(3)
 			if not line.current_step_key().ends_with("/" + picture):
 				fail("picture load " + picture)

@@ -1442,3 +1442,7 @@ The two measured standing points on the garden deck give separate entry and exit
 ### Stage Tú’s decoy beside the San Hô crossing
 
 The location and camera share a hand-placed stage beside lane 1579. The marker takes its name from the road graph, avoiding a new UI string. The diversion draws the gate post away until delivery without the tea route’s permanent perk. The heat test and the MacBook decoy branch after restoring the plan passed.
+
+### Close the existing cinema curtain before restoring a hand save
+
+F9 freezes control, fades to opaque, waits for the picture, restores and fills the nearby town, then fades back. The load is still synchronous and its cost is measured separately. The MacBook jump test exercised the fade headlessly and checked the loaded location and bodies. The sandbox host passed.
