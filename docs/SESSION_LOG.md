@@ -1474,3 +1474,7 @@ The conversation now keeps the vest and tray through each camera cut. The player
 ### Route side jobs to the named places and take My on the scooter
 
 The garage check goes to the alley mouth. The beach shift goes to the sand, palm huts and pier. Each courier leg and the garage check require movement on a scooter. The cruise gives My a pillion seat, and date conversations temporarily use the light at the stated hour. The bilingual activity fixture verified job stops, missing rides and payment. The other manual jobs still use E interactions.
+
+### Capture the changed objectives during the single-slot town run
+
+The HUD driver verifies the lap before accepting the pursuit result. Extra hand saves preserve the bag, delivery, guard, lake and garden approaches for a separate picture pass. They do not supply input decisions or restart the campaign. The run log and step timings follow separately.

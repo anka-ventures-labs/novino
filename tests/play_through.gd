@@ -196,6 +196,12 @@ func run() -> void:
 			if screen and not picture and step.ends_with("/race_tu") and gate_count != 9:
 				fail("missed a race marker")
 				return
+			if step.ends_with("/chase_vf9"):
+				var chase: Dictionary = host.wheels.state()
+				print("CORNER ", chase)
+				if chase and (chase.metres < chase.lap or (chase.close < 45 and chase.rams < 3)):
+					fail("cornered before the circuit")
+					return
 			if step: summary("STEP")
 			active = 0
 			close_copy = false
@@ -262,12 +268,15 @@ func run() -> void:
 			if args.has("--record") and step != "free":
 				if not recorded:
 					recorded = FileAccess.file_exists(archive + step.replace("/", "-")) or remember(step)
+				elif not close_copy and active > 4 and close_view():
+					close_copy = remember(step + "-near")
 				elif not close_copy and active > 4 and goal.is_finite() and host.position().distance_to(goal) < 22 and step.get_slice("/", 1) in ["meet_court", "brawl_crew", "brawl_vinuni", "brawl_fountain", "raid_saobien", "sand_brawl", "confront_khanh"]:
 					close_copy = remember(step + "-near")
 		# F9 is a normal gameplay key. Finish the current fight and its
 		# dialogue before asking to load the next entry in an album.
 		if queue and not picture and not host.blocked() and not host.street.gathers() and not host.falling():
 			picture = queue.pop_front()
+			if args.has("--objectives"): fight_picture = picture == "spar_tam"
 			fighting_frames = 0
 			keys([])
 			tap(KEY_F9)
@@ -360,6 +369,23 @@ func run() -> void:
 			return
 		else: play(step.get_slice("/", 1))
 		await wait(1)
+
+
+# Take additional hand saves only for later picture review. These observations
+# never contribute destinations, decisions or inputs to the driver.
+func close_view() -> bool:
+	var gap: float = host.position().distance_to(goal)
+	match step.get_slice("/", 1):
+		"scrap_ringers": return host.spots.rows.has("m.bag") and gap < 5
+		"lose_bql": return active == 30
+		"grab_rig": return gap < 6 and not ride.seated
+		"deliver_village": return host.wheels.driving("m.van") and absf(ride.driver.speed()) > 3
+		"swap_usb": return gap < 6 and not host.story.counters.has("m10.lobby")
+		"chase_vf9": return host.wheels.state().get("phase") == "flee" and gap < 25 and ride.driver.speed() > 4
+		"take_bands": return host.story.line.has_fact("m13.entered")
+		"clear_bridge": return host.spots.rows.has("m.crackers") and gap < 7
+		"distract_brick", "meet_court", "getaway_vf7": return gap < 12
+	return false
 
 
 func summary(kind: String) -> void:
@@ -922,6 +948,7 @@ func from_hud() -> void:
 	var first: String = prompts[0].trim_prefix("hud.prompt.") if prompts and prompts[0] is String else ""
 	if id == "clear_bridge" and first in ["ask_favor", "radio", "give_radio", "talk", "firecracker"] and gap < 3: use = first
 	if id == "swap_usb" and first == "plug_usb": use = first
+	if id == "swap_usb" and first == "talk": use = ""
 	if first in ["class", "job"] and first == use:
 		var subject = host.hud._prompts[0].vars["subject" if first == "class" else "job"]
 		if not marks[0].label.begins_with(host.loc.pick(subject)): use = ""
