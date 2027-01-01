@@ -1102,3 +1102,8 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Looked at** eight pictures at full size, before and after: school, street of towers, lawn near by and the court late in the day. Windows and lawns gain most: curtains, blinds and dark rooms in place of white panes, and blades in place of a green sheet with combs on it. Relief on walls and haze are real but quiet.
 - **`tests/start.gd`** asked for the hint "Get out", which has read "Get Off / Out" since the keys were written for both languages. Put right; it is in no list of checks.
 - **Checked on the merged code:** `test_sandbox_host -- --expected` and `test_story_runtime` with the private cast, `shops`, `test_pavement`, `test_early` with the public one, and the static checks.
+
+### People lane four, first of all: no squares on the school polo, no stripes on the Villa blazers (2027-01-01, Claude Opus)
+- **A fault that is live on `main` since `9107ccb`.** The prints for clothes of the street got the numbers 7, 8 and 9 in `cloth.gdshader`. But 7 and 8 were taken: they are `placket` and `polo` in `PRINTS` of `wardrobe.gd`, which had drawn nothing until then.
+  So every pupil had pale squares on the chest of the uniform, and everybody in a Villa blazer gold stripes round it. The prints of the street are 20, 21 and 22 now. This commit holds nothing else and can be taken alone.
+- **Seen** in `look_people.gd -- --public --ids khanh,nam,co_lan,linh` with the old code; with new numbers both are plain again.

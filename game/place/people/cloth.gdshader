@@ -200,19 +200,19 @@ void fragment() {
 			c = mix(c, mix(trim, top, step(0.5, pic.g)), max(ring, bar) * step(abs(at.x), 0.13));
 		}
 	}
-	if (print > 6 && slot == 0) {	// for people of the street
-		if (print == 7) {	// a knitted shirt with thin rings, round the arm on the sleeves
+	if (print > 19 && slot == 0) {	// for people of the street
+		if (print == 20) {	// a knitted shirt with thin rings, round the arm on the sleeves
 			float along = abs(at.x) > 0.205 ? abs(at.x) * 0.72 - at.y * 0.69 : at.y;
 			float ring = (fract(along / 0.040) - 0.5) * 0.040;
 			c = mix(c, trim_, inside(ring, 0.0045, fwidth(along)));
 		}
-		if (print == 8) {	// small pale squares on their corners, on the chest
+		if (print == 21) {	// small pale squares on their corners, on the chest
 			vec2 q = vec2(at.x, at.y - 1.235) / 0.040;
 			vec2 of = abs(fract(q) - 0.5);
 			float gem = inside(of.x + of.y, 0.40, wide.x * 25.0) * step(0.12, abs(of.x + of.y - 0.24)) * step(abs(at.x), 0.10) * step(abs(at.y - 1.235), 0.14) * step(0.0, at.z);
 			c = mix(c, trim_, gem * 0.55);
 		}
-		if (print == 9) {	// a worn print with wings, nothing that could be read
+		if (print == 22) {	// a worn print with wings, nothing that could be read
 			vec2 q = vec2(abs(at.x), at.y - 1.27);
 			float disc = inside(length(q * vec2(1.0, 0.9)), 0.045, wide.x);
 			float wing = inside(q.y - 0.010 + q.x * 0.10, 0.026 * (1.0 - q.x / 0.115), wide.y) * step(q.x, 0.110) * smoothstep(0.25, 0.5, fract(q.x * 60.0 + q.y * 25.0) + 0.2);

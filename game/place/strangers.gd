@@ -37,8 +37,8 @@ const MEALS := {"low_eat": [5, 3, "stool_pause"], "sit_eat": [2, 3, "chair_pause
 ## By the figures of the crowd: the outfit whose cut is most like theirs, the colours of top and legs, the stuff of the legs, the shoes, and what else cloth.gdshader is told: bare arms, rings and prints. Knitted cotton above, denim or cotton below.
 const CLOTHES := {
 	"summer_1": ["varsity_orange", "93307f", "23241f", 2, "2a2422", {"no_sleeves": true}], "summer_2": ["varsity_orange", "a9abad", "1e242b", 2, "2b2a2c", {"no_sleeves": true}],
-	"summer_3": ["varsity_orange", "8b8c89", "3b4d5c", 3, "3a322c", {"print": 9, "trim": Color("3c3b39")}], "summer_4": ["varsity_orange", "6cbb92", "a6c0ce", 3, "8a8078"],
-	"summer_5": ["uniform", "23232b", "8a969a", 3, "3a3532"], "summer_6": ["lagoon", "d8d0c6", "a79a74", 12, "6b5138", {"print": 7, "trim": Color("4a4039")}], "summer_7": ["uniform", "2e2c25", "7d8f9a", 3, "57422f"], "summer_8": ["uniform", "41607f", "78868e", 3, "8d8a86", {"print": 8, "trim": Color("9fc4da")}]}
+	"summer_3": ["varsity_orange", "8b8c89", "3b4d5c", 3, "3a322c", {"print": 22, "trim": Color("3c3b39")}], "summer_4": ["varsity_orange", "6cbb92", "a6c0ce", 3, "8a8078"],
+	"summer_5": ["uniform", "23232b", "8a969a", 3, "3a3532"], "summer_6": ["lagoon", "d8d0c6", "a79a74", 12, "6b5138", {"print": 20, "trim": Color("4a4039")}], "summer_7": ["uniform", "2e2c25", "7d8f9a", 3, "57422f"], "summer_8": ["uniform", "41607f", "78868e", 3, "8d8a86", {"print": 21, "trim": Color("9fc4da")}]}
 ## The company, and for each figure of the crowd who of it is most like them, by their hair: first those who may take their place in plain sight.
 const COMPANY := {"f": ["street_f1", "street_f2", "street_f4", "street_f6", "street_f7", "street_f3", "street_f5"], "m": ["street_m1", "street_m2", "street_m4", "street_m5", "street_m6", "street_m7", "street_m3"]}
 const LIKE := {
