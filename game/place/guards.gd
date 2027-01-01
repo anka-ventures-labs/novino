@@ -170,12 +170,21 @@ func sees(at: Vector3) -> bool:
 	return false
 
 
-func lure(at: Vector3) -> bool:
+func man(post: String) -> void:
+	if people.any(func(row): return row.post == post) or _count() >= LIMIT: return
+	for offset in [Vector3.ZERO, Vector3.LEFT * 2, Vector3.RIGHT * 2]:
+		var at := _free_near(_point(post) + offset)
+		if at.is_finite() and at.distance_to(host.position()) > 1:
+			_add(post, at)
+			return
+
+
+func lure(at: Vector3, post := "") -> bool:
 	var nearest := 32.0
 	var guard := {}
 	for row in people:
 		var d: float = row.at.distance_to(at)
-		if row.post and row.rest <= 0 and d < nearest:
+		if row.post and (not post or row.post == post) and row.rest <= 0 and d < nearest:
 			nearest = d
 			guard = row
 	if not guard: return false
@@ -184,6 +193,7 @@ func lure(at: Vector3) -> bool:
 	guard.heard = 12.0
 	guard.lure = spot
 	guard.plan = 0.0
+	guard.actor.rest()
 	guard.actor.look(spot)
 	return true
 

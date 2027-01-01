@@ -377,22 +377,28 @@ func _escape_scooter() -> void:
 func _distract_brick() -> void:
 	var run := _run
 	var bench := point("brighton_gate")
-	if sandbox.guards.people.filter(func(row): return row.post == "brighton_gate").is_empty() and sandbox.guards.has_method("man"): sandbox.guards.man("brighton_gate")
+	sandbox.guards.man("brighton_gate")
 	thing("bag", "bag", at("brighton_gate", 1.4, 3.2))
 	_goal = bench
 	while run == _run:
 		var from: Vector3 = sandbox.position()
 		if gap(bench) < 26.0:
 			if not await press(run, "throw", bench, 26.0, "hud.prompt.throw"): return
+			var pick := [-1]
+			sandbox._ui(true)
+			# The two object names are verbatim from this objective in each language.
+			sandbox.choice.ask(story.current_step().text, [{"text": {"en": "stone", "vi": "viên đá"}}, {"text": {"en": "bottle", "vi": "chai nước"}}], func(n): pick[0] = n)
+			while pick[0] < 0:
+				if not await later(run): return
 			from = sandbox.position()
-			var side: Vector3 = (bench - from).cross(Vector3.UP).normalized() * 9.0
-			var aim := bench + side
+			sandbox.guards.man("brighton_gate")
+			var aim := at("brighton_gate", -3, 2)
 			if sandbox.wheels:
 				var way: Vector3 = (aim - from) * FLAT
-				sandbox.wheels.throw(from + Vector3.UP * 1.5, way.normalized() * clampf(way.length() * 0.72, 5.0, 14.0) + Vector3.UP * 5.5, "stone")
+				sandbox.wheels.throw(from + Vector3.UP * 1.5, way.normalized() * clampf(way.length() * 0.72, 5.0, 14.0) + Vector3.UP * 5.5, "stone" if pick[0] == 0 else "bottle")
 			if not await rest(run, 1.3): return
 			sandbox.sound("serve", aim)
-			sandbox.guards.lure(aim)
+			if not sandbox.guards.lure(aim, "brighton_gate"): continue
 			sandbox.hud.say(says("m3/bench")[0])
 			if not await rest(run, 3.4): return
 			sandbox.hud.say(says("m3/bench")[1])

@@ -142,6 +142,7 @@ func turn(step: String, waited: int) -> void:
 			orders += 1
 			if orders == 1: right = (right + 1) % 4
 		host.choice.answer(right)
+	elif host.choice.visible and step == "distract_brick": host.choice.answer(int(OS.get_cmdline_user_args().has("--bottle")))
 	elif host.choice.visible and step == "grab_rig": host.choice.answer(int(OS.get_cmdline_user_args().has("--bus")))
 	elif host.choice.visible: host.choice.answer(["broadcast", "pier_clean", "deal"].find(ending))
 	elif host.street.state:

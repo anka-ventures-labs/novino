@@ -1454,3 +1454,7 @@ The lesson audit found that paid practice shares the non-attacking partner flag.
 ### Make the afternoon café rush count four drinks served
 
 M2 schedules the rush in the afternoon. A missed order returns to the queue until all four are served. Free shifts keep the previous pay and tips. Earlier attendance cannot bypass either of the two introductory appointments. The bilingual activity test passed and the MacBook mission fixture served four orders after one wrong choice.
+
+### Give the Brighton guard both authored distractions
+
+The existing choice panel uses the two object names verbatim from the objective. A stone or bottle must draw the actual bench guard. If the bench itself is occupied, the guard stands to the side. The guard suite and the M3–4 bottle replay passed after correcting the occupied-bench case.
