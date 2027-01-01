@@ -8,6 +8,8 @@ extends RefCounted
 ## Every file ends in .bin so that Godot neither imports it nor leaves it out of an exported game. A .cast file is a small header and plain numbers, deflated. tools/people/pack.py writes it and says what lies where.
 
 const Build := preload("build.gd")
+const Feet := preload("../feet.gd")
+const Threads := preload("res://addons/anka_world/threads.gd")
 const FOLDER := "res://assets/cast/"
 const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "hair_far": preload("hair_far.gdshader"), "cloth": preload("cloth.gdshader"), "studio_skin": preload("studio_skin.gdshader"), "studio_hair": preload("studio_hair.gdshader")}
 const WEAVES := 13
@@ -129,18 +131,31 @@ static func _skin(name: String, who: String) -> Skin:
 
 static func mesh(name: String) -> ArrayMesh:
 	if not _meshes.has(name):
-		var got: Array = _fetched(name + ".cast") if _early.has(name + ".cast") else _read(name)
+		var got: Array = _fetched(name + ".cast") if _early.has(name + ".cast") else _shaped(name, true)
 		if not got[0]: return null
-		# Only the main thread allocates renderer handles. The dummy renderer
-		# can otherwise assign one mesh id to a prop and an arriving person.
-		var out := ArrayMesh.new()
-		if got[2]:
-			out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
-			for act: String in got[1].acts: out.add_blend_shape(act)
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, got[0], got[2], got[3], got[4])
-		_meshes[name] = out
+		_meshes[name] = got[0] if got.size() == 2 else _formed(got)
 		_facts[name] = got[1]
 	return _meshes[name]
+
+
+# The mesh and the facts. Beside the game it is made there as well: to sort twenty thousand points for the graphics card took up to 40 ms of a picture. Without a
+# screen only what is read comes back from there, for the renderer that draws nothing may give one number to a prop and to somebody who arrives in that moment.
+static func _shaped(name: String, here: bool) -> Array:
+	var got := _read(name)
+	return got if not got[0] or not here and _blind() else [_formed(got), got[1]]
+
+
+static func _blind() -> bool: return DisplayServer.get_name() == "headless"
+
+
+static func _formed(got: Array) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	if got[2]:
+		out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+		for act: String in got[1].acts: out.add_blend_shape(act)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, got[0], got[2], got[3], got[4])
+	out.set_meta("soles", got[5])
+	return out
 
 
 # The file behind its header, and what the header says.
@@ -208,7 +223,20 @@ static func _read(name: String) -> Array:
 		act[Mesh.ARRAY_NORMAL] = part.call("bent%d" % k).to_vector3_array()
 		act[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
 		acts.append(act)
-	return [arrays, fact, acts, coarse, flags]
+	return [arrays, fact, acts, coarse, flags, _soles(fact, arrays)]
+
+
+# What place/feet.gd wants to know of the shoes of this garment, as the plain body wears them. To read a garment back from the graphics card for it took a picture 40 to 60 ms.
+static func _soles(fact: Dictionary, arrays: Array) -> Dictionary:
+	var kind: String = fact.kind
+	if kind != "outfit": return {}
+	var binds := {}
+	for i: int in fact.bones.size():
+		var bone: String = fact.bones[i]
+		if bone not in Feet.SHOES: continue
+		var at := _point(_bones().at[fact.sex][_bones().names.find(bone)])
+		binds[i] = [bone, Transform3D(Basis(), Vector3.ZERO), at]
+	return Feet.read([[arrays, binds, true]])
 
 
 # The waist of the trousers goes inward where the shirt covers it, and the shirt has no shade of the trousers on it any more.
@@ -360,21 +388,23 @@ static func put(paint_: ShaderMaterial, key: String, name: String) -> void:
 
 static func picture(name: String) -> Texture2D:
 	if not _pictures.has(name):
-		var one: Image = _fetched(name) if _early.has(name) else _small(name)
-		if one.has_meta("gloss"):
-			_pictures[name + GLOSS] = ImageTexture.create_from_image(one.get_meta("gloss"))
-			one.remove_meta("gloss")
-		_pictures[name] = ImageTexture.create_from_image(one)
+		var both: Array = _fetched(name) if _early.has(name) else _small(name)
+		if both[0] is Image: both = _painted(both)
+		_pictures[name] = both[0]
+		if both.size() > 1: _pictures[name + GLOSS] = both[1]
 	return _pictures[name]
+
+
+static func _painted(both: Array) -> Array: return both.map(func(image: Image) -> ImageTexture: return ImageTexture.create_from_image(image))
 
 
 ## Reads shapes and pictures beside the game, for people who will be needed soon. Whoever is dressed before it is done waits for the rest of it.
 static func expect(shapes: Array, pictures: Array) -> void:
 	if _bones().is_empty(): return
 	for name: String in shapes:
-		if not _meshes.has(name) and not _early.has(name + ".cast"): _start(name + ".cast", _read.bind(name))
+		if not _meshes.has(name) and not _early.has(name + ".cast"): _start(name + ".cast", _shaped.bind(name, false))
 	for name: String in pictures:
-		if not _pictures.has(name) and not _early.has(name): _start(name, _small.bind(name))
+		if not _pictures.has(name) and not _early.has(name): _start(name, _seen.bind(name))
 
 
 ## Whether all of these are read.
@@ -383,10 +413,11 @@ static func there(shapes: Array, pictures: Array) -> bool:
 	return shapes.all(func(name): return done.call(name + ".cast")) and pictures.all(done)
 
 
-## Makes one mesh or picture of these that are read. True as soon as all are made.
-static func hand_over(shapes: Array, pictures: Array) -> bool:
-	for name: String in shapes: if not _meshes.has(name): return mesh(name) == null
-	for name: String in pictures: if not _pictures.has(name): return picture(name) == null
+## Takes over some of these that are read, until `long` milliseconds have gone. True as soon as all are here.
+static func hand_over(shapes: Array, pictures: Array, long := 3.0) -> bool:
+	var until := Time.get_ticks_usec() + long * 1000.0
+	for name: String in shapes: if not _meshes.has(name) and mesh(name) and Time.get_ticks_usec() > until: return false
+	for name: String in pictures: if not _pictures.has(name) and picture(name) and Time.get_ticks_usec() > until: return false
 	return true
 
 
@@ -396,16 +427,21 @@ static func _start(key: String, work: Callable) -> void:
 
 
 static func _fetched(key: String) -> Variant:
-	WorkerThreadPool.wait_for_task_completion(_early[key][0])
+	Threads.finish(_early[key][0])
 	var got = _early[key][1][0]
 	_early.erase(key)
 	return got
 
 
+# The pictures of one name as textures, or as images where nothing is drawn.
+static func _seen(name: String) -> Array: return _small(name) if _blind() else _painted(_small(name))
+
+
 # Ready for the graphics card, which has no format for three values and would keep a fourth byte for nothing. The picture of a garment says only two things
 # about a point. A relief says three, and the third, the gloss, becomes a picture of its own at half the size: that changes it by one part in a hundred.
-static func _small(name: String) -> Image:
+static func _small(name: String) -> Array:
 	var image := _image(name)
+	var out := [image]
 	if name.ends_with("_relief"):
 		image.convert(Image.FORMAT_RGB8)
 		# Every third byte: a row of bytes three times as long, moved by one, and of each three the engine keeps the middle one.
@@ -416,15 +452,15 @@ static func _small(name: String) -> Image:
 		gloss.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
 		gloss.shrink_x2()
 		gloss.generate_mipmaps()
-		image.set_meta("gloss", gloss)
+		out.append(gloss)
 	if has(name) or name.ends_with("_relief"): image.convert(Image.FORMAT_RG8)
 	image.generate_mipmaps()
-	return image
+	return out
 
 
 ## Lets go of it all.
 static func forget() -> void:
-	for name: String in _early: WorkerThreadPool.wait_for_task_completion(_early[name][0])
+	for name: String in _early: Threads.finish(_early[name][0])
 	_early.clear()
 	Build.forget()
 	for kept: Dictionary in [_facts, _meshes, _pictures, _skins, _rigs]: kept.clear()

@@ -62,30 +62,31 @@ A bar of 18 mm is narrower than a point of the picture from some metres on. As s
 
 The first picture with a new kind of thing in it has to wait for a program on the graphics card. The first street at night needed 22 to 28 at once. **What they were:** the whole street once more. By day a picture has light that is thrown from the screen (`ssil_enabled`), which needs a first pass with the slopes of everything in it. In the dark `light_rig.gd` turns that light off, and the first pass becomes a plainer one that no material had a program for. Turning over that one switch in front of the same street compiled 22 programs. Turning over mirrors on the screen, shade in corners, sun or moon compiled none (`tests/look_first.gd -- --flip dry_street`).
 
-`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before a small camera of its own, 1400 m over the town, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way. Nobody sees the triangles: they are on a layer that no other camera draws. It starts after the third picture, so the first one comes as early as before. Up to eight kinds take their turn together as long as the title's pictures come quickly, and one in the game.
+`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before two small cameras in a world of their own, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way. Nobody sees the triangles. Until 1 January 2027 that camera stood high over the town itself, and it and its sun went through everything that stands there once more: each picture of a fight took twice as long while the materials of its people had their turn. It starts after the third picture, so the first one comes as early as before. Up to eight kinds take their turn together as long as the title's pictures come quickly, and three in the game. "Quickly" is measured against the quickest picture of the turn before. A busy machine has slow pictures anyway, and used to get one kind at a time for it.
 
-- **Its small view must not use MetalFX.** A scaler made for it froze the title for 3.4 s. It gathers with `use_taa` in its place, which asks for the same programs.
+- **Its small view must not use MetalFX.** A scaler made for it froze the title for 3.4 s. It gathers with `use_taa` in its place.
+- **Two cameras, because MetalFX takes two programs for each material.** What moves is drawn with its motion, as `use_taa` draws everything, and what stands still is drawn without, as in a picture that gathers nothing. So the second camera gathers nothing. With the first one alone the dry street after the title had eight or nine programs left to make, and for a long time nobody knew why.
 - **`LATER`** names what no title has in its picture but every street needs. A new shader that comes into the town only in the game belongs there.
-- **It cannot prepare a shader that is made anew each time**, such as the sparks in `fighter_host.gd`.
+- **It cannot prepare a shader that is made anew each time.** The sparks of a fight were one, and are a file now (`spark.gdshader`). They and the trail behind a blow take their turn in the fourth and fifth picture of the title, for 45 ms each, among pictures that take longer than that anyway.
 
-What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the same code with `--cold`.
+What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the code of that morning with `--cold`, "One camera" the same with `early.gd` as it was then, and "Now" has the second camera and the lights of a fight. The private cast gives the same column "Now", but for 342 / 185 in the title and 0 / 1 in the dry street.
 
-| First time | Without | With |
-|---|---|---|
-| Title | 322 / 91 | 339 / 165 |
-| Dry street by day | 21 / 23 | 0 / 8, 4 / 9 |
-| Rain | 0 / 1 | 0 / 0 |
-| Lawn | 0 / 3 | 0 / 1 |
-| Street at night | 0 / 28 | 0 / 0 |
-| Canopy, lamps off | 0 / 9 | 0 / 2 |
-| Canopy with its lamps, plaza, spray | 0 / 0 | 0 / 0 |
-| First stranger | 0 / 3 | 0 / 0 |
-| First scooter | 0 / 0 | 0 / 0 |
-| First fight | 6 / 2 | 6 / 2 |
+| First time | Without | One camera | Now |
+|---|---|---|---|
+| Title | 322 / 91 | 339 / 165 | 345 / 186 |
+| Dry street by day | 21 / 23 | 0 / 8, 4 / 9 | 4 / 1 |
+| Rain | 0 / 1 | 0 / 0 | 0 / 0 |
+| Lawn | 0 / 3 | 0 / 1 | 0 / 0 |
+| Street at night | 0 / 28 | 0 / 0 | 0 / 0 |
+| Canopy, lamps off | 0 / 9 | 0 / 2 | 0 / 0 |
+| Canopy with its lamps, plaza, spray | 0 / 0 | 0 / 0 | 0 / 0 |
+| First stranger | 0 / 3 | 0 / 0 | 0 / 0 |
+| First scooter | 0 / 0 | 0 / 0 | 0 / 0 |
+| First fight | 6 / 2 | 6 / 2 | 0 / 0 |
 
-What is left in the dry street, the first place after the title, are single programs, one each of walls, plants, goods, lawn, tufts, car park, signs and distant cars (`--who dry_street`). What asks for them was not found. Its pictures took 70 and 80 ms at first and 71 and 69 at worst, and without `early.gd` 75 and 69.
+What is left in the dry street is the writing of the signs on the landmarks (`Label3D`, which `early.gd` does not look at). Until the second camera there were seven or eight more, one each of walls, plants, goods, lawn, tufts, car park and distant cars. `--who dry_street` names whatever is left.
 
-The first picture of the night street took 56 and 81 ms and the worst after it 82 and 76. A first stranger still holds one picture for 260 to 540 ms and a first fight one for 0.7 to 1.6 s, with and without `early.gd`: that is the making of their figures, not a program.
+Somebody who leaves the title before `early.gd` is done meets the rest in the street. `-- --hurry` leaves after six pictures: 86 and 93 programs are then made in the first street, for 47 before the second camera, because both forms of each material are. The pictures do not take longer for it, 70 and 73 ms at worst for 68, and 38 in the middle for 37. How long a first stranger and a first fight take is in `docs/PLAYABLE_ARENA.md`, "Ready before the fight".
 
 ## Looking at it
 

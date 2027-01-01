@@ -49,6 +49,7 @@ func run() -> void:
 	walkers.count = int(data.walkers) if bench else 18
 	walkers.far = data.get("walkers_within", 100.0)
 	if not bench:
+		jump(data)
 		walkers.standing = 0.0
 		walkers.pairs = 0.5
 		check_trees(book)
@@ -63,6 +64,32 @@ func run() -> void:
 		else: measure(eye)
 	print("PAVEMENT ", "FAILED" if failed else "OK", " in %.2f s" % [(Time.get_ticks_msec() - began) * 0.001])
 	quit(int(failed))
+
+
+# Fast travel in every frame of the work on a quarter's parked cars. They come to the same cars as without a jump.
+func jump(data: Dictionary) -> void:
+	var net := preload("res://addons/anka_world/streets/network.gd").new()
+	net.setup(read("town/network"))
+	var new := func() -> Life.Parked:
+		var out := Life.Parked.new()
+		out.setup(net, ground, int(data.seed), data.parked.share, [{"width": 1.8, "length": 4.5, "height": 1.5, "share": 1.0}])
+		return out
+	var ids := func(of: Life.Parked) -> Array:
+		var out := of.cars.map(func(car): return car.id)
+		out.sort()
+		return out
+	var still: Life.Parked = new.call()
+	still.follow(EYES[0], true)
+	for stop in range(1, 25):
+		var it: Life.Parked = new.call()
+		for i in stop: it.follow(EYES[2])
+		var frames := 0
+		while not it.follow(EYES[0]) and frames < 5000: frames += 1
+		if it.cars.is_empty() or ids.call(it) != ids.call(still):
+			print("other parked cars after a jump in frame ", stop)
+			failed = true
+			break
+	print(still.cars.size(), " parked cars, the same after every jump")
 
 
 # Check every tree in the dressing against the player's actual collision map, including

@@ -125,6 +125,15 @@ func run() -> void:
 		drive = game.parts.driving
 		ride = game.ride
 		await process_frame
+		if args.has("--expected"):
+			await expected()
+			game.free()
+			await process_frame
+			OS.remove_logger(watch)
+			failures += watch.errors
+			if not failures: print("EXPECTED OK")
+			quit(int(failures > 0))
+			return
 		check(host.menu.visible and not host.started and game.hud.trip.visible == false, "title")
 		check(bound(game.hud.keys), "bindings")
 		for id in ["lang", "ride", "arena", "skip"]:
@@ -422,6 +431,41 @@ func giving_up() -> void:
 	await process_frame
 	missions.people = {}
 	jock.free()
+
+
+## Whoever the story has next waits before the fight begins, in the very words in which the fight asks for them.
+func expected() -> void:
+	var line = host.story.line
+	host.street.every = 0.0
+	game.walker.place(Vector3(0, 0, -60))
+	var steps := {}
+	for stop in line.stops: for step in stop.steps: steps[step.id] = stop.id
+	var was: Dictionary = line.done_steps.duplicate(true)
+	var stops: Dictionary = line.done_stops.duplicate(true)
+	for id: String in host.missions.FIGHTS:
+		check(steps.has(id), "a step of the story called " + id)
+		var how: Dictionary = host.missions.FIGHTS[id]
+		line.done_stops.clear()
+		for stop in line.stops:
+			if stop.id == steps[id]: break
+			line.done_stops[stop.id] = true
+		for step in line.stop_by_id(steps[id]).steps:
+			if step.id == id: break
+			if host.missions.FIGHTS.has(step.id): line.done_steps[steps[id] + "/" + step.id] = true
+		check(host.missions.next_fight() == how, "%s is what the story has next, not %s" % [id, host.missions.next_fight()])
+		var street = host.street
+		street._looks = 0
+		var all: int = how.waves[0].size() if how.waves[0] is Array else how.waves[0]
+		for i in 1500:
+			await process_frame
+			if street.soon and street._looks > 1 and street.soon.has_ready(street._wanted.slice(0, all + 1)) and how.get("helpers", []).all(func(one): return street._friends.has(one)): break
+		check(street.fight(how.merged({"ground": [game.walker.body.x, game.walker.body.z, 6.0]})), id + " begins")
+		check(street.host.late == 0, "%s: %d were not ready when it began" % [id, street.host.late])
+		# The town is drawn from there in the very next moment, and would let go of whatever is far from it.
+		check(street.camera.global_position.distance_to(street.stands()) < 7.0, "%s: the camera is %.0f m from the player in the first picture" % [id, street.camera.global_position.distance_to(street.stands())])
+		street._end(false)
+	line.done_steps = was
+	line.done_stops = stops
 
 
 func challenges() -> void:

@@ -21,10 +21,11 @@ const Bears := preload("res://place/bears.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Forms := preload("res://place/forms.gd")
 const Prop := preload("res://place/prop.gd")
+const Actor := preload("res://place/actor.gd")
 const Footwork := preload("res://place/footwork.gd")
-const FIGHTING := "res://addons/anka_world/fighting/"
+const Taught := preload("res://place/taught.gd")
+const FIGHTING := Taught.FIGHTING
 const BODY := "res://addons/anka_world/reacting/body.gd"
-const CLIPS := "res://assets/walkers/rocketbox/clips.res"
 const FLAT := Vector3(1, 0, 1)
 ## Physics layers: scenery that also stops a look, people, and the edge of the ground, which only stops feet.
 const SCENERY := 1
@@ -54,27 +55,6 @@ const REPERTOIRE := {
 ## A thrown brick: seconds until it leaves the hand, metres a second, how far anybody aims, and how near the middle of a trunk it passes to hit.
 const THROWN := {"after": 0.30, "speed": 9.0, "far": 14.0, "wide": 0.24}
 const GUARDS := {"boxing": "fists", "muay_thai": "fists", "wing_chun": "wc_guard"}
-# Poses of the same kind as fighting/forms, for what a fight itself does not need.
-const OWN_MOVES := {
-	"pick_up": [0.56, false, [0.0, {}], [0.2, {"hip": [-0.04, -0.42, 0.02], "lean": 0.85, "turn": -0.2, "R": [-0.2, 0.3, 0.42], "L": [0.26, 0.72, 0.26], "fist": 0.3, "nod": 0.2}],
-		[0.3, {"hip": [-0.04, -0.4, 0.02], "lean": 0.8, "turn": -0.25, "R": [-0.2, 0.36, 0.4], "L": [0.26, 0.76, 0.26], "fist": 1.0, "nod": 0.1}], [0.56, {}]],
-	# Back behind the shoulder, over it, and let go before the face at THROWN seconds.
-	"throw": [0.66, false, [0.0, {}], [0.2, {"hip": [0, -0.09, -0.06], "turn": -0.75, "lean": -0.08, "twist": -0.1, "R": [-0.42, 1.5, -0.12], "re": [-1, -0.2, -0.5], "L": [0.16, 1.36, 0.4], "fist": 0.9}],
-		[0.32, {"hip": [0, -0.1, 0.1], "turn": 0.1, "lean": 0.14, "twist": 0.2, "R": [-0.2, 1.52, 0.52], "re": [-1, -0.3, 0], "L": [0.22, 1.2, 0.2], "fist": 0.4}],
-		[0.42, {"hip": [0, -0.11, 0.12], "turn": 0.35, "lean": 0.24, "twist": 0.25, "R": [-0.02, 1.16, 0.52], "re": [-1, -0.6, 0], "L": [0.24, 1.14, 0.12], "fist": 0.3}], [0.66, {}]],
-	"sit_down": [0.75, false, [0.0, {"fist": 0.4}], [0.28, {"hip": [0, -0.32, -0.12], "lean": 0.35, "turn": -0.2, "L": [0.3, 0.9, 0.1], "R": [-0.35, 0.8, -0.1], "fist": 0.1}],
-		[0.55, {"hip": [0, -0.74, -0.24], "lean": -0.1, "turn": 0.0, "L": [0.32, 0.35, -0.42], "R": [-0.34, 0.35, -0.42], "lf": [0.16, 0.1, 0.42], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}],
-		[0.75, {"hip": [0, -0.76, -0.24], "lean": 0.05, "turn": 0.0, "L": [0.3, 0.12, -0.46], "R": [-0.32, 0.12, -0.46], "lf": [0.16, 0.1, 0.44], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}]],
-	"floor_sit": [2.2, true, [0.0, {"hip": [0, -0.76, -0.24], "lean": 0.05, "turn": 0.0, "L": [0.3, 0.12, -0.46], "R": [-0.32, 0.12, -0.46], "lf": [0.16, 0.1, 0.44], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}],
-		[1.0, {"hip": [0, -0.76, -0.24], "lean": 0.14, "nod": 0.2, "turn": 0.0, "L": [0.3, 0.12, -0.46], "R": [-0.32, 0.12, -0.46], "lf": [0.16, 0.1, 0.44], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}],
-		[2.2, {"hip": [0, -0.76, -0.24], "lean": 0.05, "turn": 0.0, "L": [0.3, 0.12, -0.46], "R": [-0.32, 0.12, -0.46], "lf": [0.16, 0.1, 0.44], "rf": [-0.18, 0.1, 0.36], "fist": 0.0}]],
-	# Hands on the knees on a kerb of 0.36 m that begins 0.28 m behind the feet, out of breath.
-	"kerb_sit": [1.9, true, [0.0, {"hip": [0, -0.41, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
-		[0.8, {"hip": [0, -0.41, -0.42], "lean": 0.42, "nod": 0.28, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}],
-		[1.9, {"hip": [0, -0.41, -0.42], "lean": 0.55, "nod": 0.1, "turn": 0.0, "twist": 0.0, "L": [0.19, 0.60, 0.02], "R": [-0.19, 0.60, 0.0], "le": [1, -0.3, -0.4], "re": [-1, -0.3, -0.4], "lf": [0.17, 0.1, 0.04], "rf": [-0.17, 0.1, 0.0], "fist": 0.25}]]}
-# Steps from side to side, once for each guard: the arms stay as they are.
-const SHUFFLE := [[0.0, {}], [0.115, {"lf": [0.13, 0.15, 0.31], "hip": [0, -0.11, 0.01]}], [0.23, {"hip": [0, -0.08, 0.02]}],
-	[0.345, {"rf": [-0.19, 0.15, -0.19], "hip": [0, -0.11, 0.01]}], [0.46, {}]]
 # There is no recording of a blow in the public bank. These are stand-ins that nobody has judged by ear. What is in a hand has its own, see place/prop.gd.
 const HEARD := {"light": ["step_wood", 74.0, 1.25], "heavy": ["door_shut", 80.0, 1.7], "impact": ["door_shut", 84.0, 1.0], "guard": ["step_stone", 72.0, 0.9]}
 
@@ -119,8 +99,15 @@ var _story_moves := []
 var _forms_known := {}
 ## Every clip that can be played, as it was written.
 var moves := {}
-var _moves := {}
-var _ready_made := []       # who waits unseen for their wave
+## Steps after which somebody is made, see _step().
+const MADE := 5
+var _ready_made: Array[Fighter] = []       # who waits unseen until enter() asks for them
+var _making: Recruit
+## Milliseconds that the last step of making somebody ready took, and what it was, for tests/look_first.gd.
+var took := 0.0
+var did := ""
+## How many had to be made when they were asked for, with everybody looking on. For tests.
+var late := 0
 var _taking := {}
 var _spark := MeshInstance3D.new()
 var _spark_age := INF
@@ -137,7 +124,7 @@ var _still := false
 var _streak
 var _sprint := false
 var _over := false
-static var _taught := {}
+static var _said_once := {}
 
 
 ## One person in the fight: the actor that is moved and the figure that acts. place/bears.gd speaks to it as if it were a reacting Body.
@@ -349,28 +336,28 @@ class Fighter extends CharacterBody3D:
 
 # --- making ready
 
-static func ready_to_fight() -> bool:
-	return ResourceLoader.exists(FIGHTING + "freeflow.gd")
+static func ready_to_fight() -> bool: return Taught.possible()
 
 
-## False, with a warning, as long as Atum World's fighting/ is not in the tree.
+## False, with a warning, as long as Atum World's fighting/ is not in the tree. It waits for Taught if that is not done.
 func begin(for_loc, for_hud) -> bool:
 	loc = for_loc
 	hud = for_hud
 	if not ready_to_fight():
 		push_warning("Atum World's fighting/ is not here yet. See docs/PLAYABLE_ARENA.md.")
 		return false
-	forms = Forms.new()
+	forms = Taught.forms()
+	moves = Taught.moves()
 	fight = load(FIGHTING + "freeflow.gd").new(self, forms.book)
 	turns = load(FIGHTING + "turns.gd").new()
 	eye = load(FIGHTING + "eye.gd").new()
+	Taught.trail()
 	_streak = load(FIGHTING + "streak.gd").new()
 	add_child(_streak)
 	if not wardrobe: wardrobe = Wardrobe.new()
-	_story_moves = JSON.parse_string(FileAccess.get_file_as_string("res://story/moves.json"))
-	_barks = JSON.parse_string(FileAccess.get_file_as_string("res://story/barks.json"))
-	_moves = _own_moves(forms)
-	moves = forms.book.moves.merged(_moves)
+	if not _said_once: _said_once = {"moves": JSON.parse_string(FileAccess.get_file_as_string("res://story/moves.json")), "barks": JSON.parse_string(FileAccess.get_file_as_string("res://story/barks.json"))}
+	_story_moves = _said_once.moves
+	_barks = _said_once.barks
 	_build_spark()
 	return true
 
@@ -413,14 +400,19 @@ func teach(ids: Array, disciplines := []) -> void:
 
 ## Puts somebody of data/novino/cast.json on the ground. Side 0 is the player's. Null if the cast does not know them.
 func enter(id: String, at: Vector3, yaw: float, side := 0, more := {}) -> Fighter:
-	var who: Fighter
-	for one in _ready_made: if one.role == id and one.get_meta("more") == more: who = one
-	if who:
-		_ready_made.erase(who)
-		who.process_mode = PROCESS_MODE_INHERIT
-		who.visible = true
-	else: who = _made(id, side, more)
+	var who := _waiting(id, more)
+	if who: _ready_made.erase(who)
+	else:
+		late += 1
+		who = _made(id, more)
 	if not who: return null
+	who.process_mode = PROCESS_MODE_INHERIT
+	who.visible = true
+	who.side = side
+	who.full = more.get("wind", PLAYER_WIND)
+	who.wind = who.full
+	who.rounds = more.get("rounds", 1)
+	who.lives = who.rounds
 	who.global_position = at
 	who.rotation.y = yaw
 	if side == 0 and not player: player = who
@@ -434,30 +426,135 @@ func enter(id: String, at: Vector3, yaw: float, side := 0, more := {}) -> Fighte
 	return who
 
 
-## Makes somebody ready who comes later. It costs a frame or two each, and enter() with the same words then costs next to nothing.
-func prepare(id: String, side := 0, more := {}) -> void:
-	var who := _made(id, side, more)
-	if not who: return
-	who.set_meta("more", more)
-	who.global_position = Vector3(3.0 * _ready_made.size(), -60, 0)
-	who.visible = false
-	who.process_mode = PROCESS_MODE_DISABLED
-	_ready_made.append(who)
+# --- people who are made before they are needed
+
+## One step toward everybody of `rows` waiting unseen, each row as [id, more] in the words of enter(), which then costs next to nothing. True if it did something.
+## Call it once in a picture at most. Nothing takes longer than some milliseconds, for files are read and clips are baked beside the game.
+func makes(rows: Array) -> bool:
+	took = 0.0
+	did = ""
+	if not _making:
+		var wants := {}
+		for row: Array in rows:
+			var key := _key(row[0], row[1])
+			wants[key] = wants.get(key, 0) + 1
+			if _ready_made.filter(func(one: Fighter) -> bool: return one.get_meta("key") == key).size() >= wants[key]: continue
+			_making = Recruit.new(row[0], row[1])
+			break
+		if not _making: return false
+	var from := Time.get_ticks_usec()
+	did = "%s %d" % [_making.id, _making.step]
+	var does := _next(_making)
+	took = (Time.get_ticks_usec() - from) / 1000.0
+	return does
 
 
-func _made(id: String, side: int, more: Dictionary) -> Fighter:
-	var who := Fighter.new()
-	who.host = self
-	who.role = id
-	who.side = side
-	who.full = more.get("wind", PLAYER_WIND)
-	who.wind = who.full
-	who.rounds = more.get("rounds", 1)
-	who.lives = who.rounds
-	who.figure = wardrobe.dress(id, more.get("config", {}), int(more.get("nth", 0)))
-	if not who.figure:
-		who.free()
-		return null
+## Whether all of these wait.
+func has_ready(rows: Array) -> bool:
+	var wants := {}
+	for row: Array in rows: wants[_key(row[0], row[1])] = wants.get(_key(row[0], row[1]), 0) + 1
+	return wants.keys().all(func(key: String) -> bool: return _ready_made.filter(func(one: Fighter) -> bool: return one.get_meta("key") == key).size() >= wants[key])
+
+
+func waiting() -> int: return _ready_made.size()
+
+
+## Out of the way until somebody fights here, or back.
+func rests(still: bool) -> void:
+	visible = not still
+	process_mode = PROCESS_MODE_DISABLED if still else PROCESS_MODE_INHERIT
+
+
+## Lets go of one who waits and is in none of these rows, but never of the last `most` of them. Whoever is half made and not wanted any more goes as well.
+func forgets(rows: Array, most := 0) -> void:
+	var keys := rows.map(func(row: Array) -> String: return _key(row[0], row[1]))
+	if _making and _key(_making.id, _making.more) not in keys:
+		if _making.who: _making.who.queue_free()
+		_making = null
+	var others := _ready_made.filter(func(one: Fighter) -> bool: return one.get_meta("key") not in keys)
+	if others.size() <= most: return
+	_ready_made.erase(others[0])
+	others[0].queue_free()
+
+
+# What of these words is seen. Wind and rounds are given to whoever comes.
+static func _key(id: String, more: Dictionary) -> String:
+	var wears: Dictionary = more.get("config", {})
+	return "%s %d %s %s" % [id, more.get("nth", 0), wears.get("outfit", ""), wears.get("hair", "")]
+
+
+func _waiting(id: String, more: Dictionary) -> Fighter:
+	for one in _ready_made: if one.get_meta("key") == _key(id, more): return one
+	return null
+
+
+## Somebody on the way, and how far they are.
+class Recruit:
+	var id := ""
+	var more := {}
+	var who: Fighter
+	var step := 0
+	func _init(whom: String, words: Dictionary) -> void:
+		id = whom
+		more = words
+
+
+# Everything at once, for whoever comes before they are ready. One who was half done is finished.
+func _made(id: String, more: Dictionary) -> Fighter:
+	var one := _making if _making and _key(_making.id, _making.more) == _key(id, more) else Recruit.new(id, more)
+	if one == _making: _making = null
+	one.step = maxi(one.step, 1)
+	while one.step < MADE: if not _step(one): return null
+	return one.who
+
+
+# The next piece of work on somebody, or false while their files are still read.
+func _next(one: Recruit) -> bool:
+	if one.step == 0:
+		var has: int = wardrobe.brings(one.id, one.more.get("config", {}), int(one.more.get("nth", 0)))
+		if has == Wardrobe.ALL: one.step = 1
+		return has != Wardrobe.NONE
+	if not _step(one):
+		_making = null
+		return true
+	# They wait from the first moment on, so that nobody meets them half made.
+	if one.step == 2: _wait(one)
+	if one.step < MADE: return true
+	_making = null
+	_ready_made.append(one.who)
+	return true
+
+
+func _wait(one: Recruit) -> void:
+	one.who.set_meta("key", _key(one.id, one.more))
+	one.who.global_position = Vector3(3.0 * _ready_made.size(), -60, 0)
+	one.who.visible = false
+	one.who.process_mode = PROCESS_MODE_DISABLED
+
+
+func _step(one: Recruit) -> bool:
+	match one.step:
+		1:
+			one.who = Fighter.new()
+			one.who.host = self
+			one.who.role = one.id
+			one.who.figure = wardrobe.dress(one.id, one.more.get("config", {}), int(one.more.get("nth", 0)))
+			if not one.who.figure:
+				one.who.free()
+				return false
+			_stands(one.who)
+		2: _falls(one.who)
+		3:
+			# What the two walks do with the feet of this body, one walk in each step.
+			if Actor.learns(one.who.figure.skeleton): return true
+			_learns(one.who)
+		# The player looks up once where every track of every clip goes.
+		4: one.who.player.advance(0.0)
+	one.step += 1
+	return true
+
+
+func _stands(who: Fighter) -> void:
 	who.collision_layer = PEOPLE
 	who.collision_mask = SCENERY | EDGE
 	var shape := CollisionShape3D.new()
@@ -467,16 +564,14 @@ func _made(id: String, side: int, more: Dictionary) -> Fighter:
 	shape.position.y = 0.87
 	who.add_child(shape)
 	who.add_child(who.figure)
-	who.name = "%s%d" % [id.to_pascal_case(), get_child_count()]
+	who.name = "%s%d" % [who.role.to_pascal_case(), get_child_count()]
 	add_child(who)
-	_animate(who)
 	who.bears.surrendered.connect(_surrendered.bind(who))
-	return who
 
 
-func _animate(who: Fighter) -> void:
+func _falls(who: Fighter) -> void:
 	var rig := who.figure.skeleton
-	var clips: AnimationLibrary = load(CLIPS) if ResourceLoader.exists(CLIPS) else null
+	var clips := Taught.clips()
 	# The ragdoll was tuned on Jolt. Godot's own physics throws it off the floor.
 	if clips and ResourceLoader.exists(BODY) and ProjectSettings.get_setting("physics/3d/physics_engine", "") == "Jolt Physics":
 		who.body = load(BODY).new(who, rig, clips)
@@ -492,90 +587,23 @@ func _animate(who: Fighter) -> void:
 		who.player = AnimationPlayer.new()
 		who.add_child(who.player)
 		who.player.root_node = who.player.get_path_to(rig.get_parent())
-	# The engine moves hips by shares of this, so that long and short legs can share a clip. See _shares().
+
+
+func _learns(who: Fighter) -> void:
+	var rig := who.figure.skeleton
+	# The engine moves hips by shares of this, so that long and short legs can share a clip. See Taught._shares().
 	rig.motion_scale = rig.get_bone_global_rest(rig.find_bone("Hips")).origin.y
-	# Taught once for each kind of skeleton. It takes a third of a second, so all builds of one sex share the clips of its plain body.
-	var drawn := rig
-	var mould := Node3D.new()
-	if who.figure.form:
-		rig = Wardrobe.Stock.rig(who.figure.form)
-		mould.add_child(rig)
-	var root := rig.get_parent()
-	var key := "%s %s %d" % [who.figure.source, rig.name, hash(range(rig.get_bone_count()).map(func(i): return rig.get_bone_rest(i)))]
-	if not _taught.has(key):
-		var Motions = load(FIGHTING + "motions.gd")
-		var library := AnimationLibrary.new()
-		var own := {"moves": _moves, "hits": {}, "contact": {}, "blend_s": {}, "mirrored": false}
-		# Atum finds the palms itself since the book knows wrist rolls. The first fighting/ took the back of the hand for it.
-		var hands := {} if mended(Motions) else palms(rig, Motions.humanoid(), root)
-		if not Motions.teach(library, rig, hands, Motions.humanoid(), fight.book, root) or not Motions.teach(library, rig, hands, Motions.humanoid(), own, root):
-			push_error("This skeleton cannot be taught to fight: " + who.role)
-		Forms.collars(library, rig)
-		Forms.grip(library, rig, moves, root)
-		Forms.thumbs(library, rig, moves)
-		_shares(library, rig)
-		_taught[key] = library
-	mould.free()
-	rig = drawn
-	who.player.add_animation_library("fight", _taught[key])
+	# All builds of one sex share the clips of its plain body.
+	who.player.add_animation_library("fight", Taught.plain(who.figure.form) if who.figure.form else Taught.library(rig, rig.get_parent()))
 	# The last of all modifiers, so it sees what is drawn.
 	who.footwork = Footwork.new(who)
 	rig.add_child(who.footwork)
 
 
-# fighting/ writes the place of the hips in metres. The engine takes it as a share of how high they are at rest, as in every retargeted clip, and multiplied it
-# by that height: all who fought stood 9 cm too low, with their shoes in the floor and their knees bent far more than the clips say.
-static func _shares(library: AnimationLibrary, rig: Skeleton3D) -> void:
-	var high := rig.get_bone_global_rest(rig.find_bone("Hips")).origin.y
-	for id in library.get_animation_list():
-		var clip := library.get_animation(id)
-		for i in clip.get_track_count():
-			if clip.track_get_type(i) != Animation.TYPE_POSITION_3D: continue
-			for k in clip.track_get_key_count(i): clip.track_set_key_value(i, k, clip.track_get_key_value(i, k) / high)
-
-
-## True from Atum aa4beac8 on: palms are found the right way round there, and wrists can roll.
-static func mended(Motions: Script) -> bool:
-	return Motions.get_script_constant_map().get("STAND", {}).has("lr")
-
-
-## Only for a fighting/ from before that. Where each palm looks at rest, which its Motions.teach took the back of the hand for. docs/PLAYABLE_ARENA.md has
-## the measurements.
-static func palms(rig: Skeleton3D, names: Dictionary, root: Node3D) -> Dictionary:
-	var model := rig.transform
-	var node := rig.get_parent()
-	while rig != root and node != root:
-		model = node.transform * model
-		node = node.get_parent()
-	var out := {}
-	for s in ["L", "R"]:
-		var at := []
-		for bone in ["Hand", "Finger1", "Finger2", "Finger4"]:
-			var i := rig.find_bone(names.get(s + " " + bone, ""))
-			if i < 0: break
-			at.append(model * rig.get_bone_global_rest(i).origin)
-		if at.size() < 4: continue
-		var palm: Vector3 = (at[3] - at[1]).cross(at[2] - at[0]) * (1.0 if s == "L" else -1.0)
-		if palm.length_squared() > 1e-10: out[s] = {"palm": palm.normalized()}
-	return out
-
-
-static func _own_moves(all: Forms) -> Dictionary:
-	var out := OWN_MOVES.duplicate(true)
-	for guard in ["fists", "wc_guard"] + all.props.values().map(func(row): return row.guard):
-		if out.has(guard + "_walk") or not all.book.moves.has(guard): continue
-		var stands: Dictionary = all.book.moves[guard][2][1]
-		out[guard + "_walk"] = [0.46, true] + SHUFFLE.map(func(key): return [key[0], stands.merged({"lf": [0.13, 0.1, 0.25], "rf": [-0.19, 0.1, -0.25], "hip": [0, -0.09, 0]}, true).merged(key[1], true)])
-	for move in out.values():
-		for i in range(2, move.size()):
-			var pose: Dictionary = move[i][1]
-			for key in pose: if pose[key] is Array: pose[key] = Vector3(pose[key][0], pose[key][1], pose[key][2])
-	return out
-
-
 ## Everybody goes, and the clock runs as it should again.
 func _exit_tree() -> void:
-	Engine.time_scale = 1.0
+	# A host that only waits has never touched the clock.
+	if process_mode != PROCESS_MODE_DISABLED: Engine.time_scale = 1.0
 	if _still: _rest_bodies(false)
 
 
@@ -1067,25 +1095,7 @@ func flash(at: Vector3, force: float, color: Color) -> void:
 func _build_spark() -> void:
 	var quad := QuadMesh.new()
 	var paint := ShaderMaterial.new()
-	paint.shader = Shader.new()
-	paint.shader.code = "
-shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, depth_test_disabled, fog_disabled;
-uniform vec4 hue : source_color; uniform float age; uniform float turn;
-void vertex() {
-	float s = length(MODEL_MATRIX[0].xyz);
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s, INV_VIEW_MATRIX[2] * s, MODEL_MATRIX[3]);
-}
-void fragment() {
-	vec2 q = UV * 2.0 - 1.0;
-	float r = length(q);
-	float a = atan(q.y, q.x) + turn;
-	float rays = pow(abs(cos(a * 3.0)), 14.0) + 0.6 * pow(abs(cos(a * 2.0 + 0.7)), 26.0);
-	float heart = exp(-r * r * 34.0);
-	float star = rays * exp(-r * 4.2) * smoothstep(1.0, 0.55, r);
-	float ring = exp(-pow((r - 0.25 - 0.6 * age) * 16.0, 2.0)) * 0.35;
-	ALBEDO = hue.rgb * (heart * 1.5 + star + ring) * hue.a * (1.0 - age) * (1.0 - age);
-}"
+	paint.shader = Taught.flash()
 	_spark.mesh = quad
 	_spark.material_override = paint
 	_spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

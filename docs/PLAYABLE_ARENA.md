@@ -183,7 +183,37 @@ public one in Atum would be better. The test reads the seat from the skeleton as
 - A burst of light where a blow lands, in the colour of the style. It follows the shockwave slider, as the ring does, and is gone at 0.
 - The camera kick is Atum's. It follows the shake slider.
 - Bat and broom have a thwack, computed in `prop.gd`. Nobody has heard it: Godot ran with a silent driver.
-- Later waves are dressed while the room opens and wait unseen, so a new wave on the lagoon should no longer cost a tick of 0.1 s. **Not measured yet.**
+- Nobody is made in the first picture of a fight any more. See the next section.
+
+## Ready before the fight
+
+Until 1 January 2027 a first fight held one picture for 0.7 to 1.8 s. Three quarters of it went into baking the clips of the fight for the two skeletons of the cast (`Motions.teach`, 865 ms), the rest into the shaders of spark and trail (90 ms), the recorded clips, which were read from the disk again for everybody (10 to 40 ms each), and the people themselves (35 to 50 ms each). Now it goes like this:
+
+1. **`taught.gd` keeps what all fights share**: the scripts of `fighting/`, the books of blows, the baked clips of the two skeletons, and the two shaders of light. `Taught.expect()` starts one task beside the game that bakes them. The town calls it a second after the title is there, the arena when its panel opens. Nobody waits for it, unless a fight begins before it is done.
+2. **A host waits out of the way.** `arena.make_ready(rows)` takes one small step toward a fight with these people: it makes the host (`arena.soon`), then has each of them read, dressed, given a body, taught and looked through once (`fighter_host.makes()`, five steps or a few more). Each row is `[id, more]` in the words of `Host.enter()`. There is one step every 0.1 s, and never in the same picture as one of `strangers.gd`.
+3. **The fight takes that host.** `enter()` finds whoever it is asked for by role, number, clothes and hair (`_key`). Wind, rounds and what they hold are given on entry. Whoever does not wait yet is made on the spot, as before: a fight that begins too early works, only with a pause.
+4. **Later waves** are made during the fight in the same steps, and behind the card at its end the same people once more, for whoever wants it again.
+
+**Who is made ready.** In the arena: whoever belongs to the button under the mouse or with the focus. In the town `street._expected()` asks twice a second: the player in the clothes that they wear, the first wave of the next fight of the story (`missions.next_fight()`), the teacher of a place within 70 m (`LESSONS`), up to two kinds of people within 25 m who could be struck, and later waves of the story's fight, nine people at most. Four more may wait on although nobody expects them any more. Friends who only help (M16) wait as actors.
+
+**The story's fights stand in one table**, `missions.FIGHTS`, by the step that they belong to. A new fight of the story goes there, or nobody knows of it before it begins. `tests/test_sandbox_host.gd -- --expected` goes through all of them and fails if anybody had to be made late (`host.late`); `tests/test_arena.gd -- --only ready` does so for the rooms.
+
+**What it brought.** Old and new code in turns on the MacBook, 1 January 2027, `tests/look_first.gd -- --middle`, in ms. Load over one minute 4 to 17, in the first round 50 to 105:
+
+| | Before | Now |
+| --- | --- | --- |
+| `street.fight()`, public cast, three rounds | 1816, 1003, 898 | 19, 20, 9 |
+| First picture of the fight, public cast | 1861, 1042, 933 | 77, 64, 51 |
+| `street.fight()`, private cast, two rounds | 783, 1291 | 15, 11 |
+| First picture of the fight, private cast | 817, 1345 | 70, 49 |
+| First picture in six more rounds of the public cast, slow phase of the machine | 765 to 1082 | 36 to 110 |
+| Programs made while a fight is drawn | 6 surfaces, 2 single | none |
+| Worst step of the preparation | all at once | 3 to 10 |
+| An ordinary picture, the last 180 of 360 (`--long`), five fights each | 34, 48, 50, 51, 58 | 35, 47, 51, 52, 55 |
+
+Four people who wait take 2 MB, and 5 MB of the graphics card.
+
+**How to compare two versions of a fight.** The MacBook draws the same fight of the same version in 35 ms or in 50 to 60, from one run to the next. And after everything has stood still for a second it draws quickly for two to four seconds: with `--long --pause` the same code took 36 ms at first and 48 later. The old code always stood still before its fight, so its first 90 pictures looked 5 to 10 ms quicker than those of the new one. Compare the later half of `--long`, in the order old, new, new, old.
 
 ## What was run, and what was not
 

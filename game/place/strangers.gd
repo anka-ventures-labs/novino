@@ -57,9 +57,10 @@ var plain := PLAIN
 var riding := RIDING
 ## id of the crowd: {one, actor, says, does, who}, and `seat` for whoever rides
 var rows := {}
-## Milliseconds that the last step() took, and whether it made something: for tests/look_strangers.gd.
+## Milliseconds that the last step() took, whether it made something and what: for tests/look_strangers.gd and tests/look_first.gd.
 var took := 0.0
 var made := false
+var did := ""
 var _company := {}	# id: Member
 var _kept := {}	# id of the crowd: the Member who is their figure, or will be
 var _next := 0.0
@@ -165,6 +166,7 @@ func _come(close: Array, here: Dictionary) -> void:
 			_leave(far)
 		if join(one):
 			made = true
+			did = "came"
 			_next = 0.06
 			return
 
@@ -422,6 +424,7 @@ func _prepare() -> bool:
 		if member.ready(): continue
 		var wardrobe: Wardrobe = sandbox._wardrobe
 		var worn := []
+		did = member.id + " read"
 		for person: String in CLOTHES:
 			var outfit: String = CLOTHES[person][0]
 			if _sex(person) == member.sex and outfit not in worn: worn.append(outfit)
@@ -429,10 +432,14 @@ func _prepare() -> bool:
 			# Read beside the game, then handed to the renderer one by one.
 			if not worn.map(func(outfit): return wardrobe.ready(member.id, outfit)).all(func(all): return all): return false
 			for outfit in worn: if not wardrobe.laid_out(member.id, outfit): return true
+			did = member.id + " dressed"
 			if not member.figure:
 				member.figure = wardrobe.dress(member.id, {"outfit": worn[0]})
 				return member.figure != null
 			var figure := member.figure
+			did = member.id + " walks"
+			if Actor.learns(figure.skeleton): return true
+			did = member.id + " stands"
 			member.actor = Actor.new()
 			add_child(member.actor)
 			member.actor.setup(figure, main.town.footing.floor_height_at)
@@ -441,6 +448,7 @@ func _prepare() -> bool:
 			member.tall = (figure.skeleton.get_bone_global_rest(figure.skeleton.find_bone("Head")).origin.y + 0.235) / TALL
 		else:
 			# Every shoe is looked at once from below.
+			did = "%s wears %d" % [member.id, member.done]
 			wardrobe.wear(member.actor.figure, {"outfit": worn[posmod(-1 - member.done, worn.size())]})
 			member.actor.shod()
 			member.done += 1

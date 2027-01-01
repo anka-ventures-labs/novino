@@ -108,7 +108,7 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
 - **The company.** Fourteen people (`COMPANY`), seven women and seven men, wait dressed and hidden: [ten](pictures/people/street_faces.jpg) who were made for the street (`street_f1` to `f5`, `street_m1` to
   `m5`), and four heads lent by a resident, a pupil, a VinUni student and the prefect (`ALIKE`). Each has a head, hair and build of their own, and each is in the street only once. So no two in one picture are the same
   person, and there are more of them than can be shown at once.
-- **Made ahead.** The company is read beside the game after the town has opened. In each picture at most one mesh, one picture, one garment or one figure is made (`_prepare`). When somebody comes near later, nothing is left to
+- **Made ahead.** The company is read beside the game after the town has opened. Meshes, textures and what `feet.gd` wants to know of the soles are made there as well (`stock.gd`): before, the soles alone had each garment read back from the graphics card, for 40 to 60 ms of one picture. In each picture at most one garment, one walk or one figure is made (`_prepare`). When somebody comes near later, nothing is left to
   make: the figure only puts on clothes that it has worn before. The company is complete after about 65 pictures.
 - **Who takes whose place.** `LIKE` names the three of the company whose hair is most like each figure of the crowd. The choice is made at 34 m (`KNOWN`), and from then on the crowd draws that person as tall
   as the figure will be. `CLOTHES` names the outfit, with the colours of shirt, legs and shoes measured from pictures of the crowd. A person who comes back is played by the same one again.
