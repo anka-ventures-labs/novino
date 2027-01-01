@@ -73,7 +73,10 @@ func _process(dt: float) -> void:
 		var flash := ShaderMaterial.new()
 		flash.shader = Taught.flash()
 		_add(flash, QuadMesh.new(), 0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	elif _count == AFTER + 2 and Taught.trail(): _add_kind(Taught.trail(), TRAIL, Mesh.PRIMITIVE_TRIANGLES, null, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		return
+	if _count == AFTER + 2:
+		if Taught.trail(): _add_kind(Taught.trail(), TRAIL, Mesh.PRIMITIVE_TRIANGLES, null, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		return
 	_look()
 	if _way > 0:
 		_turn()

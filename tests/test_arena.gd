@@ -672,6 +672,7 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 	# One late tick says how busy the machine is, 1 in 100 says how heavy the fight is.
 	all.sort()
 	var usual: float = all[int(all.size() * 0.99) - 1] / 1000.0
+	print("  %s: 99 of 100 ticks within %.1f ms, the middle %.1f" % [id, usual, all[all.size() / 2] / 1000.0])
 	check(usual < 40.0, "%s: 99 of 100 ticks are short, %.1f ms" % [id, usual])
 	return theirs
 

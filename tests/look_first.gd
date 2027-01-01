@@ -9,6 +9,7 @@ extends "res://tests/look_place.gd"
 #   ... --unread                       a fight before the game has read who is in it, and before it has made anybody ready
 #   ... --patient                      the title stands until early.gd has nothing left to do
 #   ... --deep                         where the time of the first thirty pictures of a fight goes
+#   ... --long, --pause                a fight of 360 pictures in place of 90, and one before which everything stands still for a second. To see whether a fight is slow for long, or only differently
 #   ... --hurry                        the title is left after a fifth of a second, as by somebody who clicks at once
 # Opens the title, walks through places one after the other, and then does what a player does first. Prints what was compiled in each, and for what reason: "draw" and "surface" are the
 # ones that make a picture wait. Then how long the pictures took: the worst one of the first two (they always wait for the town after a jump), the worst after them, and the middle.
@@ -55,14 +56,18 @@ func run() -> void:
 	var n := -1
 	while n < (5 if args.has("--hurry") else 89) or args.has("--patient") and early and early._due.size() > 0:
 		n += 1
+		var at := Time.get_ticks_usec()
 		host.present(1 / 30.0)
+		var ours := (Time.get_ticks_usec() - at) / 1000.0
 		await picture()
+		if n > 0: _says_of.append("%.0f the game's own, strangers %.1f, early.gd draws %d kinds" % [ours, host.strangers.took if host.strangers.made else 0.0, early._shown.size() if early else 0])
 		if host.strangers.made:
 			steps.append(host.strangers.took)
 			if host.strangers.took > 12.0 and host.strangers.get("did"): print("    a long step, %.0f ms: %s" % [host.strangers.took, host.strangers.did])
 		if n == 0: print("first picture after %.2f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	said_("title", before)
-	_slowest()
+	_slowest(8)
+	_says_of = []
 	_says("steps toward the company", steps)
 	if early: print("  prepared %d kinds, %d wait" % [early._known.size(), early._due.size()])
 	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
@@ -254,16 +259,21 @@ func _fight() -> void:
 	await goes(20)
 	_says("pictures before", _took.slice(-20))
 	_took = []
+	if OS.get_cmdline_user_args().has("--pause"): OS.delay_msec(1000)
 	var began := Time.get_ticks_usec()
 	var does: bool = street.fight({"ground": ground, "who": "varsity_jock", "waves": [3], "wind": 420.0, "title": "arena.title", "helpers": []})
 	print("  a fight: %s, begun in %.0f ms" % [does, (Time.get_ticks_usec() - began) / 1000.0])
 	var deep := OS.get_cmdline_user_args().has("--deep")
-	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), deep)
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	var costs := []
 	var ticks := [Engine.get_physics_frames()]
 	var counted := [counts()]
 	_says_of = []
-	for i in 90:
-		if i % 12 == 6: street.press(["strike", "heavy", "strike", "dodge"][i / 12 % 4])
+	var long := 360 if OS.get_cmdline_user_args().has("--long") else 90
+	for i in long:
+		# Nobody wins the long one.
+		if i == 90: street.host.ai = false
+		if i % 12 == 6 and i < 90: street.press(["strike", "heavy", "strike", "dodge"][i / 12 % 4])
 		var at := Time.get_ticks_usec()
 		host.present(1 / 30.0)
 		var ours := (Time.get_ticks_usec() - at) / 1000.0
@@ -271,11 +281,19 @@ func _fight() -> void:
 		_says_of.append("%.0f the town's own, %d ticks, strangers %.1f, ready %.1f" % [ours, Engine.get_physics_frames() - ticks[-1], host.strangers.took if host.strangers.made else 0.0, street.took if street.get("took") else 0.0])
 		if deep and i < 30: print("    %2d: %3.0f ms, %.1f of it the town's own, %.1f and %.1f to draw it (processor, card), %d things in %d calls, strangers %.1f" % [i, _took[-1], ours, RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()),
 			RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), host.strangers.took])
+		costs.append([_took[-1], ours, RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()), RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()),
+			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Engine.get_physics_frames() - ticks[-1],
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
 		ticks.append(Engine.get_physics_frames())
 		counted.append(counts())
 	_slowest()
 	# The ticks of the fight that fell into each picture behind it, and what it compiled.
 	print("  pictures of it: %s" % " ".join(range(30).map(func(i): return "%.0f/%d%s" % [_took[i], ticks[i + 1] - ticks[i], "" if counted[i + 1] == counted[i] else "(%s)" % "+".join(WHY.keys().filter(func(k): return counted[i + 1][k] > counted[i][k]))])))
+	for part in range(0, long, 30):
+		print("  pictures %d to %d in the middle: %s" % [part, part + 29, ", ".join(range(10).map(func(k: int) -> String:
+			var all: Array = costs.slice(part, part + 30).map(func(row: Array) -> float: return row[k])
+			all.sort()
+			return ["%.1f ms", "the town's own %.1f", "processor %.1f", "card %.1f", "%d things", "%d calls", "%.2f million triangles", "%d ticks", "process %.1f", "a tick %.1f"][k] % all[15]))])
 	street.stop()
 	if not street.has_method("make_ready"): return
 	# What they cost who wait for the next one.
