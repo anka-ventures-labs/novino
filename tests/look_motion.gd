@@ -1,13 +1,17 @@
 extends "res://tests/look_place.gd"
 # What MetalFX Temporal drags behind it when the eye moves fast: a ride and quick turns, at 30 pictures a second, as the player's window draws them.
-#   sh tools/mac.sh draw OUT tests/look_motion.gd -- --middle [--only ride,turn]
+#   sh tools/mac.sh draw OUT tests/look_motion.gd -- --middle [--only ride,turn] [--hour 20] [--thin 0,0.7]
 # NAME.0.png to NAME.2.png follow each other in motion. NAME.rest.png is the last of them again, after the eye and the town have stood still for 24 pictures.
+# --thin draws each of them again for each width in pixels from which a fence's bars become a pane (roadside/bars.gdshaderinc). 0: always steel, as before.
 # Whatever is in the last one of the row and not in the one at rest is a ghost or a smear.
 
 # From a view of place_views.json or near_views.json: how far to turn first, degrees to the left, metres a second straight on, and degrees a second to the left.
 const MOVES := {"ride": {"view": "vinschool-gate", "first": 34.0, "go": 12.0, "turn": 0.0}, "turn": {"view": "sapphire-court", "first": 25.0, "go": 0.0, "turn": -120.0},
 	"night": {"view": "village-alley", "first": 20.0, "go": 3.0, "turn": -90.0}, "plaza": {"view": "s1-plaza", "first": 20.0, "go": 4.0, "turn": -60.0},
-	"leaves": {"view": "leaf-lane-back", "first": 8.0, "go": 1.5, "turn": -20.0}, "lawn": {"view": "lawn-day", "first": 0.0, "go": 4.0, "turn": 0.0}, "lawn_night": {"view": "court-night", "first": 0.0, "go": 4.0, "turn": 0.0}}
+	"leaves": {"view": "leaf-lane-back", "first": 8.0, "go": 1.5, "turn": -20.0}, "lawn": {"view": "lawn-day", "first": 0.0, "go": 4.0, "turn": 0.0}, "lawn_night": {"view": "court-night", "first": 0.0, "go": 4.0, "turn": 0.0},
+	# Along fences of thin bars, on foot and riding.
+	"garden": {"view": "fence-garden", "first": 0.0, "go": 1.35, "turn": 0.0}, "garden_ride": {"view": "fence-garden", "first": 0.0, "go": 8.0, "turn": 0.0},
+	"school": {"view": "fence-school", "first": 0.0, "go": 1.35, "turn": 0.0}, "school_ride": {"view": "fence-school", "first": 0.0, "go": 8.0, "turn": 0.0}}
 const STEP := 1.0 / 30.0
 const MOVING := 14
 
@@ -33,10 +37,14 @@ func run() -> void:
 	target.add_child(main.camera)
 	main.camera.current = true
 	var only := said("--only")
-	for name: String in MOVES:
+	for name: String in MOVES: for thin: String in (said("--thin").split(",") if said("--thin") else PackedStringArray([""])):
 		if only and not name in only.split(","): continue
+		if thin: for look: ShaderMaterial in main.parts.finish.finish.bars: look.set_shader_parameter("thinnest", float(thin))
+		var shown := name + ("_" + thin if thin else "") + ("_at_" + said("--hour") if said("--hour") else "")
 		var move: Dictionary = MOVES[name]
-		main.show_view(views[move.view])
+		var view: Dictionary = views[move.view].duplicate()
+		if said("--hour"): view.hour = float(said("--hour"))
+		main.show_view(view)
 		var eye: Camera3D = main.camera
 		eye.global_rotation.y += deg_to_rad(move.first)
 		for i in 90:
@@ -48,11 +56,11 @@ func run() -> void:
 			eye.global_rotation.y += deg_to_rad(move.turn) * STEP
 			main.seen_from(STEP, eye)
 			await Capture.draw(self)
-			if i >= MOVING - 3: save(out.path_join("%s.%d.png" % [name, i - MOVING + 3]))
+			if i >= MOVING - 3: save(out.path_join("%s.%d.png" % [shown, i - MOVING + 3]))
 		for i in 24:
 			await Capture.draw(self)
-		save(out.path_join(name + ".rest.png"))
-		print("drew ", name)
+		save(out.path_join(shown + ".rest.png"))
+		print("drew ", shown)
 	quit()
 
 

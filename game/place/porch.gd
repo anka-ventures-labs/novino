@@ -1,23 +1,39 @@
 extends Node3D
 ## Light under roofs and before tall shop windows. The lamps of a landmark are drawn as bright discs, and a wall of shops as bright rooms, but neither threw anything on what
-## stands before it. landmarks.gd asks for them here. All of them are narrow lights without a shadow, for these cost next to nothing. One light as large as the roof or the glass
+## stands before it. landmarks.gd asks for them here. Nearly all of them are narrow lights without a shadow, for these cost next to nothing. One light as large as the roof or the glass
 ## looked the same and took 2 to 5 ms (AreaLight3D). Without a shadow a light may stand where no lamp could: that of a window some metres behind the glass, and what paving throws back
 ## under the paving. Far off they fade out.
+##
+## Only a round roof has one light with a shadow, in its middle, so that people and cars below it stand on the ground and do not float.
 
 const FADE := 75.0
 ## One light for so many metres of glass.
 const PANE := 13.0
 const BEHIND := 6.0
+## A roof on this layer throws no shadow in its own light, which hangs between its ribs. Everything that asks for no layer of its own still sees it.
+const ROOF := 1 << 12
+## How much of a round roof's light comes from its middle and throws shadows. The rest comes from the ring of lamps and fills them, as twelve lamps would.
+const MIDST := 0.75
 ## False on the cheap level, which may not get slower: it has none of this.
 var on := true
 var _lamps: Array[SpotLight3D] = []
 
 
-## A round roof with a ring of lamps: `at` is the foot of its trunk. Every third lamp has a pool, wide enough to reach the trunk and people beside it.
+## A round roof with a ring of lamps: `at` is the foot of its trunk. Two lamps that face each other have a pool, wide enough to reach the trunk and people beside it. Its mesh has to be on ROOF.
 func roof(at: Vector3, high: float, reach: float, lamps: int, tone: Color, strength: float) -> void:
-	for i in range(0, lamps, 3):
-		var a := TAU * (i + 0.5) / lamps
-		_down(at + Vector3(cos(a) * reach * 0.7, high - 0.1, sin(a) * reach * 0.7), 56.0, 1.5, high * 1.7, tone, 8.4 * strength)
+	for i in 2:
+		var a := PI * i + TAU * 0.5 / lamps
+		_down(at + Vector3(cos(a) * reach * 0.7, high - 0.1, sin(a) * reach * 0.7), 56.0, 1.5, high * 1.7, tone, 16.8 * (1.0 - MIDST) * strength)
+	# Near the trunk it alone is brighter than the ring was, and at the rim darker: as much light in all.
+	var midst := _add(Transform3D(Basis(Vector3.RIGHT, -PI / 2), at + Vector3.UP * (high - 0.4)), 76.0, 2.5, high * 3.0, 0.5, tone, 4.6 * MIDST * strength, false, true)
+	if midst:
+		midst.shadow_enabled = true
+		# No lamp hangs there, so nothing may mirror one.
+		midst.light_specular = 0.0
+		midst.shadow_caster_mask = 0xFFFFFFFF & ~ROOF
+		midst.shadow_blur = 1.4
+		midst.shadow_opacity = 1.0
+		midst.distance_fade_shadow = 45.0
 	# What comes back from the paving lights the ribs, the underside and chins.
 	_add(Transform3D(Basis(Vector3.RIGHT, PI / 2), at + Vector3.DOWN * 5.0), rad_to_deg(atan(reach * 1.3 / (high + 5.0))), 0.8, high * 2.0 + 5.0, 0.0, tone.lerp(Color("ffdfb8"), 0.5), 0.45 * strength)
 
@@ -36,12 +52,18 @@ func window(at: Transform3D, size: Vector2, tone: Color, strength: float) -> voi
 		_add(at * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.3), Vector3(x, size.y * 0.25, -BEHIND)), 64.0, 0.8, 21.0, 1.0, tone, strength, true)
 
 
+## What the lit street and its paving throw back at whatever stands before a roof: weak, from low down and nearly level, so that it lights fronts and hardly the ground.
+func facing(at: Vector3, toward: Vector3, reach: float, tone: Color, strength: float) -> void:
+	var light := _add(Transform3D(Basis.looking_at(toward - at), at), 42.0, 1.0, reach, 0.3, tone, strength)
+	if light: light.set_meta("facing", true)
+
+
 func _down(at: Vector3, angle: float, soft: float, reach: float, tone: Color, strength: float) -> void:
 	_add(Transform3D(Basis(Vector3.RIGHT, -PI / 2), at), angle, soft, reach, 0.8, tone, strength, false, true)
 
 
-func _add(at: Transform3D, angle: float, soft: float, reach: float, falls: float, tone: Color, strength: float, shop := false, lamp := false) -> void:
-	if not on: return
+func _add(at: Transform3D, angle: float, soft: float, reach: float, falls: float, tone: Color, strength: float, shop := false, lamp := false) -> SpotLight3D:
+	if not on: return null
 	var light := SpotLight3D.new()
 	light.transform = at
 	light.spot_angle = angle
@@ -49,7 +71,7 @@ func _add(at: Transform3D, angle: float, soft: float, reach: float, falls: float
 	light.spot_range = reach
 	light.spot_attenuation = falls
 	light.light_color = tone
-	# Glass and paving are no points of light, and would lie as bright spots in whatever shines.
+	# Glass and paving are no points of light, and would lie as bright spots in whatever shines: in the lamps of cars and as a streak on a wet road.
 	light.light_specular = 0.5 if lamp else 0.0
 	light.light_volumetric_fog_energy = 0.0
 	light.shadow_enabled = false
@@ -61,6 +83,7 @@ func _add(at: Transform3D, angle: float, soft: float, reach: float, falls: float
 	light.visible = false
 	add_child(light)
 	_lamps.append(light)
+	return light
 
 
 ## `lamps`: how far the lamps of the place are up. `trading`: the share of shops that are open. `dark`: 1 at night, 0 by day, when nobody sees what a window throws.
