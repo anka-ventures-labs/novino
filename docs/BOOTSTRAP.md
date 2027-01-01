@@ -27,15 +27,31 @@ The unmodified [Atum tool](../atum/tools/play/engine.py) expects every file
 in its v2 lock. The root launcher delegates to it and accepts one additional
 offline state, where **all** ignored assets are absent and every other file
 matches. A partial fill fails. Use `python3 engine.py --full` to require all
-files. Since 2 January 2027 the pin is `36a6cab4` on the public branch
-`integrate/ocean-park` of Atum World, no longer Hanoi's `b4833ce`. To move it,
-search each new engine commit for private content and push it to that branch
-(the owner allowed this for every later *Novino* engine change on 1 January 2027; only
-this branch, only forward, never `main`),
-then run in a filled checkout on the build volume
-`python3 engine.py candidate CLONE SHA integrate/ocean-park`.
+files. The post-release-seven candidate is Atum World `577f2ebb` on local
+`feat/novino-on-main`. It joins `main` at `5766681f` with release seven's
+`36a6cab4` and applies the pursuit limit when loading a save. Until that
+commit is published, use the engine checkout containing it for `fill` and
+set `NOVINO_ATUM_LOCAL` to that same checkout for `tools/mac.sh`. The
+offline check works without the assets. A fresh clone of the public engine
+cannot supply a local candidate.
 
-Only the nine JSON inputs enter `game/story/`. Staging rewrites stale files
+For a local trial, run these in a separate copy on the build volume with
+`ENGINE` at the candidate. The empty branch argument on the candidate
+command skips the remote ancestry check for this local trial only.
+
+```sh
+python3 engine.py fill "$ENGINE"
+python3 engine.py candidate "$ENGINE" "$(git -C "$ENGINE" rev-parse HEAD)" ''
+python3 engine.py --full
+```
+
+For a published candidate, name its remote branch in the last argument.
+Check the new engine commits for private content before publishing. The prior
+authorization for forward updates to `integrate/ocean-park` does not cover
+other branches or `main`. After the engine lands, verify ancestry with
+`python3 engine.py landed "$ENGINE"` in a filled checkout.
+
+Only the eleven JSON inputs enter `game/story/`. Staging rewrites stale files
 and refuses unexpected paths. Inspect extras before removing them. The checker
 covers authored contracts. The live loader, gameplay anchors and packaged
 cold load still require runtime verification.

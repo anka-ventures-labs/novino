@@ -43,7 +43,10 @@ func setup(bank: Bank, voices, rows: Array, where: Callable) -> void:
 		player.bus = &"Master" if row.get("inside", false) else out
 		add_child(player)
 		player.global_position = spots[0]
-		_beds.append({"row": row, "at": spots[0], "bed": Bed.new(bank, row.clip, player)})
+		var bed := Bed.new(bank, row.clip, player)
+		if _voices != null and _voices.get("acoustics") != null:
+			bed.acoustics = _voices.acoustics
+		_beds.append({"row": row, "at": spots[0], "bed": bed})
 
 
 func sync(dt: float, ear: Vector3, loss := 0.0) -> void:

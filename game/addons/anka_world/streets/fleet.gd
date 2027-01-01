@@ -98,6 +98,8 @@ var _yaw := {}
 var _lean := {}
 var _crew := {}
 var _known := {}
+# What the drivers are made of, held as long as the fleet lives: whoever drove once is not read again.
+var _people := {}
 # Those that stand, by id: { row, form }, in the order of `standing` as it was, how far the eye must have gone before each is looked at again, and those near enough to be treated like the traffic.
 var _stood := {}
 var _order := []
@@ -244,7 +246,7 @@ func setup(traffic: Traffic, models: Array) -> void:
 	dress(models)
 	_traffic = traffic
 	_clock = traffic.clock
-	if not traffic.vehicles.is_empty() and not traffic.vehicles.any(func(v): return v.kind.has("model")):
+	if models and not traffic.vehicles.is_empty() and not traffic.vehicles.any(func(v): return v.kind.has("model")):
 		push_warning("No vehicle has a model, so none is drawn. Fill the traffic with Fleet.kinds(models)")
 	# All at once behind the first picture, and one a frame later on.
 	for v in traffic.vehicles:
@@ -274,7 +276,7 @@ func dress(models: Array, rows := []) -> void:
 		for one in model.get("shows", {}).values():
 			if one not in signs: signs.append(one)
 	if distant: distant.plates(signs)
-	for one in drivers: Car.Seated.know(one)
+	for one in drivers: _people[one] = Car.Seated.know(one) # held here, or they would be read again for the first car
 	for model in models:
 		_sort_model(model)
 	for row in rows:
@@ -455,6 +457,9 @@ func _car(id, model: int, overrides := {}) -> Car:
 	var car := Car.new()
 	add_child(car)
 	car.open(row.folder, with)
+	if car.driver: # one of each kind, with the wheel in their hands or without
+		var held := [car.driver.who, car.driver.furnished]
+		if not _people.has(held): _people[held] = car.driver.shared_parts()
 	Car.Surroundings.adopt(car, Car.Surroundings.LAYER | Car.Surroundings.OTHERS)
 	cars[id] = car
 	_model_of[id] = model

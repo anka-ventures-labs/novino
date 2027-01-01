@@ -29,6 +29,13 @@ const CLEAR := 3.0
 const OUT := 1.5
 # How far ahead a way is decided, in metres.
 const SIGHT := 60.0
+# Who comes up behind somebody with a speed of their own goes along with them: that much faster than they are, for so many seconds since they were last close.
+const ALONG := 1.05
+const ALONG_FOR := 4.0
+# Nobody brakes hard because they want to go slower from now on.
+const LESS := 0.87
+# Metres between two places where it looks for somebody beside its way, farther on than it has to at the pace of the signs.
+const ROUGH := 8.0
 # Seconds a shoved vehicle stands before it drives on, and how often it looks for a way back.
 const REST := 1.3
 # Seconds before it thinks of another way, and before it leaves the town if nobody looks.
@@ -406,7 +413,8 @@ static func _beside(o: Dictionary, side: float, width: float) -> bool:
 func choose(v: Dictionary) -> void:
 	var metres := 0.0
 	for id in v.plan: metres += net.length(id)
-	while metres < SIGHT or (v.plan.size() < 24 and _onward_needed(v)):
+	var far := _sight(v)
+	while metres < far or (v.plan.size() < 24 and _onward_needed(v)):
 		var last: int = v.plan[-1] if not v.plan.is_empty() else v.lane
 		var n := _onward(v, last)
 		if n < 0: break
@@ -609,6 +617,35 @@ static func _follow(v: Dictionary, want: float, gap: float, lead: float) -> floa
 	return k.pull * (1.0 - pow(v.v / maxf(want, 0.1), 4.0) - pow(keep / maxf(gap, 0.05), 2.0))
 
 
+## How fast it would like to go there. With `cruise`, in metres a second, that fast whatever the signs say, and slower only for a bend. It still
+## stops for lights, for whoever is before it and for its goal. Cars that it comes up behind go along until they are out of its way.
+func wish(v: Dictionary, id: int, s: float) -> float:
+	var legal: float = net.pace(id, s) * v.kind.pace
+	if v.has("cruise"): return minf(maxf(v.cruise, v.v * LESS), net.bends(id, s))
+	if _hurried(v): return maxf(legal, minf(maxf(v.hurry[0], v.v * LESS), net.bends(id, s)))
+	# Back to the signs, without a jolt.
+	if v.has("brisk"): return maxf(legal, minf(v.v * LESS, net.bends(id, s)))
+	return legal
+
+
+func _hurried(v: Dictionary) -> bool: return v.has("hurry") and v.hurry[1] > clock
+
+
+# Faster than the signs say, or still on its way back to them.
+func _own_pace(v: Dictionary) -> bool: return v.has("cruise") or _hurried(v) or v.has("brisk")
+
+
+# What a lane that is still to come asks for. Whoever has a speed of their own gives way to bends there, and to nothing else before they are in it.
+func _asks(v: Dictionary, id: int) -> float:
+	if not _own_pace(v): return wish(v, id, 0.0)
+	return net.bends(id, 0.0) if v.has("cruise") else maxf(net.pace(id, 0.0) * v.kind.pace, net.bends(id, 0.0))
+
+
+# How far it has to know its way: twice as far as it needs to stop, or it slows down for the end of what it knows.
+func _sight(v: Dictionary) -> float:
+	return SIGHT + v.v * 1.5 + v.v * v.v / v.kind.brake if _own_pace(v) else SIGHT
+
+
 # { gap, v }: what is ahead at one side of the lane, along the way that v will take.
 func _ahead(v: Dictionary, side: float, far: float) -> Dictionary:
 	var best := {"gap": INF, "v": 0.0}
@@ -630,7 +667,7 @@ func _ahead(v: Dictionary, side: float, far: float) -> Dictionary:
 			# Two at one spot, as at a merge: the lower number goes first.
 			if d < 0.0 or (d == 0.0 and o.id > v.id): continue
 			var gap: float = d - (o.kind.length + v.kind.length) * 0.5
-			if gap < best.gap: best = {"gap": gap, "v": o.v}
+			if gap < best.gap: best = {"gap": gap, "v": o.v, "who": o}
 		# Who has just taken another turn from the same lane is still in front for a while.
 		for sister in net.forks[id]:
 			for o in _on.get(sister, []):
@@ -640,7 +677,7 @@ func _ahead(v: Dictionary, side: float, far: float) -> Dictionary:
 				var lies: float = before + rear + o.kind.length * 0.5
 				if rear < net.forks[id][sister] + 0.5 and (lies > 0.0 or (lies == 0.0 and o.id < v.id)):
 					var gap: float = before + rear - v.kind.length * 0.5
-					if gap < best.gap: best = {"gap": gap, "v": o.v}
+					if gap < best.gap: best = {"gap": gap, "v": o.v, "who": o}
 		before += net.length(id)
 		if before > far: break
 	return best
@@ -697,18 +734,40 @@ func _judge(v: Dictionary, dt: float, others: Array) -> float:
 	var k: Dictionary = v.kind
 	var left: float = net.length(v.lane) - v.s
 	var far: float = v.v * 3.5 + 18.0
-	var want: float = net.pace(v.lane, v.s) * k.pace
+	var want := wish(v, v.lane, v.s)
+	var near := far
+	var sees := near
+	if v.has("cruise") or _hurried(v): v.brisk = true
+	elif v.has("brisk") and v.v <= net.pace(v.lane, v.s) * k.pace * 1.05: v.erase("brisk")
+	if _own_pace(v):
+		far = maxf(far, _sight(v))
+		# Whoever stands in the road is seen in time to stop.
+		sees = maxf(near, v.v * 1.5 + v.v * v.v / (2.0 * k.brake) + 18.0)
+		choose(v)
 	v.lead = _ahead(v, v.side, far)
 	var lead: Dictionary = v.lead
+	if lead.has("who"):
+		# They may be in a ring, each with the next one: nobody is kept by whoever follows them.
+		var who: Dictionary = lead.who
+		lead.erase("who")
+		lead.lane = who.lane
+		if lead.gap < near and not who.has("cruise"):
+			if v.has("cruise"): who.hurry = [v.cruise * ALONG, clock + ALONG_FOR]
+			# It is passed on as it is, or it would never end.
+			elif _hurried(v) and (not _hurried(who) or who.hurry[1] < v.hurry[1]): who.hurry = v.hurry.duplicate()
 	var push := _follow(v, want, lead.gap, lead.v)
 	if v.stop < INF: push = minf(push, _follow(v, want, maxf(v.stop - v.s, 0.0) + k.gap, 0.0))
 	# Slow down in time for the bends to come.
 	var to := left
 	for id in v.plan:
+		# Its goal may lie just behind the beginning of its lane.
+		if v.stop == INF and id == v.get("to", -1): push = minf(push, _follow(v, want, to + v.to_s + k.gap, 0.0))
 		# A turn a kilometre ahead slows nobody down yet.
 		if to > far: break
-		var pace: float = net.pace(id, 0.0) * k.pace
-		if v.v > pace: push = minf(push, -(v.v * v.v - pace * pace) / (2.0 * maxf(to, 1.0)))
+		var pace := _asks(v, id)
+		var less: float = (v.v * v.v - pace * pace) / (2.0 * maxf(to, 1.0))
+		# Who looks a kilometre ahead does not begin there either.
+		if less > 0.0 and (far == near or to < near or less > k.brake * 0.8): push = minf(push, -less)
 		to += net.length(id)
 	var ends := left
 	var may := true
@@ -733,14 +792,20 @@ func _judge(v: Dictionary, dt: float, others: Array) -> float:
 	elif not _leaves(v): push = minf(push, _follow(v, want, maxf(ends - k.length * 0.5, 0.0), 0.0))
 	var here := net.point(v.lane, v.s)
 	var path := PackedVector3Array()
+	var rough := PackedVector3Array()
 	for o in others:
 		# Whoever calls may not know how high the ground is.
 		var x: float = here.x - o.at.x
 		var z: float = here.z - o.at.z
-		if x * x + z * z > (far + 4.0) * (far + 4.0): continue
+		var away := x * x + z * z
+		if away > (sees + 4.0) * (sees + 4.0): continue
 		# Its way is the same for all whom it might meet there.
-		if path.is_empty(): path = _path(v, far)
+		if path.is_empty(): path = _path(v, near)
 		var gap := _reach(v, o, path)
+		# Farther on only where somebody is beside the way, which is looked at roughly first.
+		if gap == INF and sees > near:
+			if rough.is_empty(): rough = _path(v, sees - near, near, ROUGH)
+			gap = _farther(v, o, rough, near)
 		if gap < INF:
 			push = minf(push, _follow(v, want, gap, maxf(o.get("velocity", Vector3.ZERO).dot(net.way(v.lane, v.s)), 0.0)))
 			# Give a stopped wreck another half second of clearance. A car
@@ -771,7 +836,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 		# overcome a rubbing tyre when setting off.
 		push -= minf(drag, push * .5) if push > 0. else drag
 	var lead: Dictionary = v.lead
-	var want: float = net.pace(v.lane, v.s) * k.pace
+	var want := wish(v, v.lane, v.s)
 	# Still half beside its lane.
 	if k.width > k.narrow and absf(v.side) > 0.4 and v.v > 3.0: push = minf(push, -1.0)
 	v.brake = push < -0.6 or v.v < 0.1
@@ -934,7 +999,7 @@ func _clear_beside(v: Dictionary, side: float) -> bool:
 
 
 # Metres to somebody in the way, or INF.
-func _reach(v: Dictionary, o: Dictionary, path: PackedVector3Array) -> float:
+func _reach(v: Dictionary, o: Dictionary, path: PackedVector3Array, from := 0.0) -> float:
 	# Whoever stands at the kerb and does not come is passed after a while, slowly and with less room.
 	var wide: float = v.kind.width * 0.5 + o.get("radius", 0.4) + (0.15 if v.get("bold", 0.0) > 0.0 else 0.75)
 	var velocity: Vector3 = o.get("velocity", Vector3.ZERO)
@@ -942,24 +1007,38 @@ func _reach(v: Dictionary, o: Dictionary, path: PackedVector3Array) -> float:
 	var at: Vector3 = o.at
 	for d in path.size():
 		# Where they are going counts as well.
-		var off := path[d] - at - velocity * minf(d / pace, 1.5)
-		if off.x * off.x + off.z * off.z < wide * wide: return maxf(d - v.kind.length * 0.5 - o.get("radius", 0.4) - 0.5, 0.0)
+		var off := path[d] - at - velocity * minf((from + d) / pace, 1.5)
+		if off.x * off.x + off.z * off.z < wide * wide: return maxf(from + d - v.kind.length * 0.5 - o.get("radius", 0.4) - 0.5, 0.0)
 	return INF
 
 
-# Its way ahead, a point for each metre.
-func _path(v: Dictionary, far: float) -> PackedVector3Array:
+# The same from `from` metres on, where `rough` has a point for every `ROUGH` metres.
+func _farther(v: Dictionary, o: Dictionary, rough: PackedVector3Array, from: float) -> float:
+	var at: Vector3 = o.at + o.get("velocity", Vector3.ZERO) * 1.5
+	var wide: float = ROUGH * 0.5 + v.kind.width * 0.5 + o.get("radius", 0.4) + 0.75 + (o.get("velocity", Vector3.ZERO) as Vector3).length() * 1.5
+	for i in rough.size():
+		var x := rough[i].x - at.x
+		var z := rough[i].z - at.z
+		if x * x + z * z > wide * wide: continue
+		var begins := from + maxf(i - 0.5, 0.0) * ROUGH
+		var gap := _reach(v, o, _path(v, ROUGH, begins), begins)
+		if gap < INF: return gap
+	return INF
+
+
+# Its way ahead for so many metres, a point for each `pitch` of them.
+func _path(v: Dictionary, far: float, from := 0.0, pitch := 1.0) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var id: int = v.lane
-	var s: float = v.s
+	var s: float = v.s + from
 	var next := 0
-	for d in ceili(far):
+	for d in ceili(far / pitch) + int(from > 0.0):
 		while next < v.plan.size() and s > net.length(id):
 			s -= net.length(id)
 			id = v.plan[next]
 			next += 1
 		out.append(net.beside(id, s, v.side))
-		s += 1.0
+		s += pitch
 	return out
 
 
@@ -1165,7 +1244,7 @@ func _stray(v: Dictionary, dt: float) -> void:
 		var there := net.project(out.lane, _on_lane(out))
 		var yaw := _askew(out, there.s)
 		if there.away < 1.8 and absf(yaw) < 0.4:
-			var found_route := _route_for(v, out.lane, there.s, PAST)
+			var found_route: Variant = _route_for(v, out.lane, there.s, PAST)
 			if found_route != null: _rejoin(v, there, yaw, found_route)
 			else: _once_more(v)
 		else: _once_more(v)
