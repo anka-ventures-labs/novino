@@ -2102,3 +2102,8 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **App on the Mac mini** replaced at 05:08 ICT while the game was closed: 3,774 files, all equal to the MacBook's copy, only the path of Godot in the launcher differs. The MacBook's copy had started without a window and without an error and is removed again. Release six is kept in `/Volumes/NovinoBuild/app-before-r7`.
 - **Bases renewed** on the build disk, the MacBook and acer-aspire with the six lighter scooters. The tests of 04:45 to 05:02 had run with the heavier bodies, so `test_wheels` and `start` ran again with the new ones and the private cast: both pass.
 - **Nobody has opened this version in a window on the mini yet.** That first start is the owner's.
+
+## 2027-01-02 05:16 ICT: news from the Atum World thread (coordinator)
+
+- Its second round is in `main` (`5766681f`). It takes our `36a6cab4` into its third round and has the commit of release seven (`8d5a894`). The parts that could replace ours have a row in the backlog, and the lane *main line* knows them. Nothing waits for this.
+- *Robot seven* reached M2 after a Continue on a school yard. It has mended two faults of the marker in M10 (`17e82d6`, local).
