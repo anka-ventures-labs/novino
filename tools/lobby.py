@@ -37,6 +37,8 @@ UP = 3.03              # the gallery: 17 risers of 17 cm
 EDGE = -10.0           # where it ends
 STAIR = dict(left=-11.1, right=-9.35, foot=-5.28, risers=17, tread=0.295)
 GATES = -5.75          # the middle of the gates
+FELT = (-3.9, 5.1)     # the part of the gallery's back wall round the screen
+RAFT = (-7.4, 8.6, -15.5, -11.0)  # the ceiling that hangs over the chairs
 CORNER = (-8.0, -3.95)  # where the glass that runs round the foot of the stair turns
 DOOR = 2.3             # clear width of the door
 
@@ -54,7 +56,9 @@ FINISHES = {
     "textile.rug": {"class": "canvas", "base_rgb": [150, 146, 138], "scale_m": 0.7},
     "textile.seat": {"class": "canvas", "base_rgb": [92, 104, 112]},
     "textile.light": {"class": "fabric", "base_rgb": [186, 178, 164]},
-    "accent.hall": {"class": "canvas", "base_rgb": [52, 60, 74], "scale_m": 0.55},
+    "accent.hall": {"class": "canvas", "base_rgb": [104, 112, 124], "scale_m": 0.55},
+    "accent.felt": {"class": "canvas", "base_rgb": [146, 144, 141], "scale_m": 0.9},
+    "accent.raft": {"class": "emulsion", "base_rgb": [222, 217, 208]},
     "metal.fin": {"class": "coated_metal", "base_rgb": [74, 80, 86]},
     "accent.leaf": {"class": "lacquer", "base_rgb": [62, 92, 52], "roughness": 0.5},
     "accent.pot": {"class": "emulsion", "base_rgb": [206, 202, 194]},
@@ -136,7 +140,13 @@ def shell(L):
         s.box("wall.paint", x, (HIGH + 0.1) / 2, DEEP / 2, t, HIGH + 0.1, -DEEP)
         for z in (-2.95, -5.28, -7.64):
             if side > 0: s.box("accent.behind", side * (HALF - 0.0015), (HIGH + FLOOR) / 2, z, 0.003, HIGH - FLOOR, 0.008)
-    s.box("accent.behind", 0, (UP + HIGH) / 2, DEEP - 0.1, 2 * HALF, HIGH - UP + 0.2, 0.2)
+    # Upstairs: felt behind the screen, in panels with a joint between them, and wood on both sides of it.
+    a, b = FELT
+    s.box("accent.felt", (a + b) / 2, (UP + HIGH) / 2, DEEP - 0.1, b - a, HIGH - UP + 0.2, 0.2)
+    for k in range(1, 6): s.box("accent.behind", a + (b - a) * k / 6, (UP + HIGH) / 2, DEEP + 0.0015, 0.012, HIGH - UP, 0.003)
+    for x0, x1 in ((-HALF, a), (b, HALF)):
+        s.box("accent.behind", (x0 + x1) / 2, (UP + HIGH) / 2, DEEP - 0.1, x1 - x0, HIGH - UP + 0.2, 0.2)
+        for i in range(int((x1 - x0 - 0.04) / 0.12)): s.box("accent.slat", x0 + 0.06 + 0.12 * i, (UP + HIGH) / 2, DEEP + 0.022, 0.06, HIGH - UP, 0.045, 0.004)
     # The wall under the gallery: stone with the lifts in it, wood behind the desk.
     s.box("accent.clad", (-9.35 + 2.6) / 2, (FLOOR + UP - 0.3) / 2, EDGE - 0.1, 2.6 + 9.35, UP - 0.3 - FLOOR + 0.1, 0.2)
     s.box("accent.behind", (2.6 + HALF) / 2, (FLOOR + UP - 0.3) / 2, EDGE - 0.1, HALF - 2.6, UP - 0.3 - FLOOR + 0.1, 0.2)
@@ -416,10 +426,33 @@ def gallery(L):
 def lamps(L):
     """Lines of light in the high ceiling, spots in the low one and over the desk, a washed edge, a dim hall above."""
     s = L.s
-    for x in (-8.0, -4.0, 0.0, 4.0, 8.0): L.line([x, HIGH - 0.006, -9.6], [x, HIGH - 0.006, -3.6], 17.0, 15.0)
+    # Slim profiles on wires. They shine down and, much weaker, up: recessed in the ceiling they left the ceiling itself black.
+    y = HIGH - 0.5
+    for x in (-8.0, -4.0, 0.0, 4.0, 8.0):
+        s.box("joinery.white", x, y + 0.03, -6.6, 0.09, 0.06, 6.04, 0.004)
+        for z in (-9.2, -6.6, -4.0): s.rod("metal.steel", [x, y + 0.06, z], [x, HIGH, z], 0.002, k=6)
+        L.line([x, y - 0.008, -9.6], [x, y - 0.008, -3.6], 17.0, 15.0, 0.07)
+        L.line([x, y + 0.075, -9.6], [x, y + 0.075, -3.6], 2.8, 6.0, up=1, shown=False)
     for x in np.linspace(-9.8, 9.8, 8): L.spot(float(x), LOW, -1.45)
     L.line([-HALF + 0.3, LOW + 0.1, STEP - 0.03], [HALF - 0.3, LOW + 0.1, STEP - 0.03], 9.0, 9.0, 0.03, 1)
-    for x in (-8.0, -3.0, 4.2, 9.0): L.line([x, HIGH - 0.006, -16.0], [x, HIGH - 0.006, -11.0], 3.2, 9.0)
+    # Upstairs the lamps are turned down for the screen. A flat ceiling of felt hangs over the chairs, with lines of light in it and a hidden line along its edge that lights the ceiling
+    # above it; the wood beside the screen is washed from a slot, and a few spots graze the side walls.
+    x0, x1, z0, z1 = RAFT
+    y = HIGH - 0.36
+    s.box("accent.raft", (x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, 0.06, z1 - z0, 0.006)
+    # A lip, so that the hidden line lights the ceiling and throws no edge on the walls.
+    for z in (z0 + 0.015, z1 - 0.015): s.box("accent.raft", (x0 + x1) / 2, y + 0.09, z, x1 - x0, 0.14, 0.03)
+    for x in (x0 + 0.015, x1 - 0.015): s.box("accent.raft", x, y + 0.09, (z0 + z1) / 2, 0.03, 0.14, z1 - z0)
+    for x in (x0 + 0.5, (x0 + x1) / 2, x1 - 0.5):
+        for z in (z0 + 0.5, z1 - 0.5): s.rod("metal.steel", [x, y + 0.03, z], [x, HIGH, z], 0.003, k=6)
+    for z in (z0 + 0.1, z1 - 0.1): L.line([x0 + 0.1, y + 0.05, z], [x1 - 0.1, y + 0.05, z], 4.6, 5.0, 0.03, 1)
+    for x in (x0 + 0.1, x1 - 0.1): L.line([x, y + 0.05, z0 + 0.1], [x, y + 0.05, z1 - 0.1], 1.3, 5.0, 0.03, 1)
+    for x in (-5.4, -1.6, 2.8, 6.6): L.line([x, y - 0.036, z0 + 0.35], [x, y - 0.036, z1 - 0.35], 4.6, 9.0, 0.06)
+    for a, b in ((-HALF + 0.1, FELT[0] - 0.1), (FELT[1] + 0.1, HALF - 0.1)):
+        s.box("accent.ceiling", (a + b) / 2, HIGH - 0.1, DEEP + 0.5, b - a + 0.2, 0.2, 0.03)
+        s.box("light", (a + b) / 2, HIGH - 0.03, DEEP + 0.44, b - a, 0.02, 0.03)
+        L.strips.append({"from": [a, HIGH - 0.05, DEEP + 0.42], "to": [b, HIGH - 0.05, DEEP + 0.42], "facing": [0, -0.8, -0.6], "reach": 5.0, "power": 2.6})
+    for z in (-11.6, -13.3, -15.0): L.spot(HALF - 0.75, HIGH, z), L.spot(-HALF + 0.95, HIGH, z)
     # Two slim bars hang over the desk.
     for x in (4.75, 7.25):
         s.box("metal.black", x, 2.62, -6.0, 1.9, 0.05, 0.05, 0.004)

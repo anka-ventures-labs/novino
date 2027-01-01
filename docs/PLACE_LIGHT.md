@@ -120,6 +120,10 @@ sh tools/mac.sh draw OUT tests/look_spray.gd -- --middle --hour 16.5,20 --kinds 
 
 This is the engine's `fronts/spill.gdshader`, reaching a little more than twice as far. In the Old Village the open shops give the alley most of its light. A shop that is open by `TRADING` (see the next part) throws light, whatever the share of lit flats is.
 
+## Light fins and strips of the towers: `game/place/fin.gdshader`, `shops.gd`
+
+The TechnoPark tower has fins of light up its front and strips along its floors. They shine across the lake, where each is thinner than a point of the picture, and for that they need seven times the light of a white wall. From the plaza that strength made white bars with a wide glow, which hid the tower. Now the strength goes with the distance. The fins of `landmarks.json` (`bars`) have a program of their own: 1.9 from the plaza to their full value from 260 m, and near by one sees a milky tube in lengths of 2.4 m with a joint between them, bright in its middle and darker at its edges. The strips that the engine draws on the walls do the same by the metres that a point covers (two lines in `CHANGES` and `PANES.cell`). `tests/thirteen_views.json` has the tower from its door, from the plaza, from across the street and across the lake.
+
 ## Walls seen from afar: `game/place/walls.gd`, `fronts.lived` in the engine
 
 Within 62 m a window or balcony is built, with its pots, washing, blind, bars and air conditioner. Beyond that a strip of wall is one flat piece, and its shader drew the opening, the glass and the room behind, but nothing that people had put there. So every tower was a grid of even squares.
@@ -139,6 +143,7 @@ The engine draws the room behind each pane in the shader of the pane. By day all
 - The pane is clear glass. Rows of tubes run along the ceiling and the tiles of the floor mirror them, which shows how deep the room is.
 - Bookshops and clothes shops have plain white upper walls. Brick with pictures is left to places where people eat.
 - **Guests.** Cafés, restaurants, salons and clinics have two rows of people and furniture, 1.5 and 3.2 m behind the pane. The engine's are drawn from its coarse crowd at 160 points a metre: from the footway a head was thirty points high and a hand a mitten. `finish.gd` (`_guests`) gives it ours, `assets/cast/guests`: the public company of the street at 320 points a metre, who eat, drink, type and wait with things in their hands. `docs/PEOPLE.md` says how they are made. An engine without `fronts.guests()` and `--cheap` keep the coarse ones.
+- **They move a little.** They lean by three centimetres, bow or turn their head, and their hands are busy, each for themselves and at no regular time; chairs, tables and plants stay. Nothing is drawn in addition: `anka_guest()` in `shops.gd` shifts the spot at which the picture is read, round the head and above the seat of whoever sits there. `anka_heads` says where heads are in the sixteen pictures, so **new pictures of guests need new numbers there**. Farther off than some forty metres they sit still. `tests/look_guests.gd -- --live 6` draws them one after the other.
 - **Neighbours have other guests.** Each of the four trades has a second company (`KIND.near.2.bin`, `KIND.mid.2.bin`). Every shop has a number in its row, and its two lowest bits say which company sits in the front row and which in the one behind it, so two shops of a trade next to each other never show the same people, and four in a row are four different rooms. An engine that knows only one company passes over the other files.
 - **Whoever stands at the counter** on the back wall was part of the coarse picture of that wall. They are taken out of it, and twelve people of ours (`counter.bin`, three a trade) stand there, chosen by the same number. `counter.json` says where in which wall.
 - A kind of front counts as a shop if its `lit` is over 1.35. `finish.gd` raises it to 1.4 for every kind with "shop" or "storefront" in its name. Offices stay below.
@@ -157,7 +162,9 @@ The road at the foot of S1 had no lamp within 54 m, and the Old Village none wit
 - Lamps on two or three sides of a ring light a face from any side of the fight camera. One alone makes black shapes before a bright ground.
 - More lamps close the camera: `opened()` counts heads within 50 m, so what has no lamp gets darker when its neighbour gets one.
 
-The TechnoPark fountain has three, the forecourt of Vincom three, and the back lot of Vincom, the Sao Biển promenade and the edge of the old village one each. `tests/look_fight.gd` draws every night fight from its own camera, from four sides and close to a face, and the steps round it; `tests/night_views.json` has cameras for cost.
+The way to a fight needs light as much as the ring. In M12 one comes to the fountain on the lane west of the TechnoPark, 110 m under trees without one lamp, and the road side of the ring before Vincom was black. Eight `lamp_low` now stand along that lane, every 26 m on the kerb of its west side where nothing is parked, and between them on its east pavement, and two `lamp` stand at the kerb of the forecourt with their arms over the road. None is within a ring. Lamps of 6 m stay below the crowns; the 9 m kind would stand in them.
+
+The TechnoPark fountain has three, the forecourt of Vincom five, and the back lot of Vincom, the Sao Biển promenade and the edge of the old village one each. `tests/look_fight.gd` draws every night fight from its own camera, from four sides and close to a face, and the steps round it; `tests/night_views.json` has cameras for cost.
 
 The concrete of village lanes has poured fields of 3 m, cracks, stains and grain now (`concrete` in `data/finish.json`). `finish.gd` lays the ground rows and the front kinds and palettes of `data/finish.json` over the built town at the start, so such a change needs no new build.
 
@@ -191,6 +198,16 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **Hedges** (`HEDGES` in `turf.gd`). A hedge is a box with a picture of leaves on it and twigs on top. Where no twig covered it, its edge was ruled, and its upper side mirrored the sky like glass. The whole hedge now waves by some centimetres from metre to metre, the box mirrors a fifth of the sky it did and is as dark as its sides, and where it is seen along its side, the dark between the leaves is a gap that one looks through.
 - **Blades of grass in shade** mirrored the sky more than the ground of the lawn does and lay on it grey and blue. They now mirror half as much.
 - **More than one green.** Trees along a street differ from yellow and young to dark and old. The change flows over some metres, so that trees in a row differ and the bushes of one hedge do not. Leaves no longer mirror a street lamp beside them, which had made whole palm fronds white at night.
+
+**Green at night.** Leaves and lawns beside a lamp were the brightest and purest green of every night view, as if they shone themselves. Eye and camera see little colour in the dark. So with the lamps up, leaves keep about half of their colour (`DULL`) and let less light through (`SUNLIT`), and lawns keep seven tenths (`GROUND`, `BLADES`). By day nothing changes, for all of it goes with `anka_lamp_tone` and `lamplit`.
+
+**Crowns beyond 75 m** (`ROUND` in `turf.gd`, over `planting/far.gdshaderinc` of the engine). A far tree is one upright pane with one of two pictures of the plant, taken at right angles. Past the diagonal it jumped from one to the other, its light turned with the eye, and the sun's shade cut it along a straight line. Now each point knows how far the crown bulges towards the eye there. A very small copy of the picture says so, for that is full where the crown is thick and nearly empty at the trunk and the rim. Three things follow from it:
+
+- Going round a tree, bunches in the middle of the crown pass before those at the rim. Each bunch of about a metre moves as one piece, for a shift from leaf to leaf drew leaves out into streaks.
+- Near the diagonal one bunch after the other takes its leaves from the next picture, over some thirty degrees, in place of all at once.
+- Light falls on leaves as they stand in the world, and shade as on something round (`LIGHT_VERTEX`).
+
+It is drawn with the same two triangles; each point reads two more small copies. `--cheap` keeps the flat picture, and `--flat-crowns` shows it at any level. `tests/look_crowns.gd` draws one tree of each kind from ten sides, as a mesh and as a pane. What the pane still lacks beside the mesh are sharp single leaves against the sky.
 
 ## Rain on the ground and in the air
 
@@ -363,6 +380,7 @@ M10 says that Phong walks past the guard into the lobby and up to a projector. B
 - **What is in it.** A glass front with a sliding door that opens by itself. A floor of stone plates, a white ceiling of 4.9 m behind the glass and 6.4 m over the hall, with lines of light. A reception desk before a wall of wooden slats with the name of the tower. Four gates with glass flaps, and a glass fence on both sides of them, so that nobody gets past. Lifts, seats, plants, a stair of 17 steps, and a gallery with a low stage, a screen, chairs and the projector. The only words are ones that the game already had: the name of the tower, the title of the gala, and the sheet that the USB drive shows.
 - **Town data stays as it was generated.** The town has walls inside the building, 5 m apart and seen by nobody. They are records in memory. `named.gd` takes away those that stand in the hall, and the lowest storeys of those that go on above it, before the first front is drawn. `hollow` in `story_places.json` names them by number and says where they have to be. If the town is built anew and the numbers mean other walls, nothing is taken away and a warning says so.
 - **Light.** `tools/lobby.py` draws the room and bakes two lights for it with the baker of Atum World (`tools/roomlight`): that of the sky through the glass, and that of the lamps. `lit()` mixes them for the hour. The sun comes in as the real light with real shadows. The gloss of floor and stone mirrors a simple copy of the room and the plaza (`lobby.gdshaderinc`). Four lamps fall only on people.
+- **The gallery was almost black,** by day as well, for its back wall, carpet and ceiling were all dark and its lamps shone only on the carpet. It is a pitch room with the lights down now, not a cave. Grey felt lies round the screen and oak slats on both sides of it, washed by a hidden slot of light. A pale raft hangs under the ceiling over the chairs, with four lines in it and light from its upper edge on the ceiling. Small spots stand along the end wall. In the hall below, the lines hang half a metre under the ceiling and light it as well. All of that is baked. The screen lights floor, stage, wall and chairs in `lobby.gdshader` (`from_screen`, four points, no shadows), and the faces that look at it by one real light which falls on people only. Its colour goes with the slide: blue for the title, pale for the invoice (`_shines()`).
 - **The moon** throws shadows only at the full level of detail, so at the others it shone through the walls and made white stone blue. The room is on a render layer of its own (`INDOORS`) that the moon does not light. The sun always has its shadows.
 - **The light fins of the tower** (`techno fins fold west` in `data/landmarks.json`) began at 5 m and hung into the hall. The first ten metres of that row now begin over the roof of the entrance. The file belongs to the Hanoi project and stays as it is; the other numbers stand under `instead` in `data/novino/porches.json`.
 - **Walls.** `data/novino/lobby.json` has floors, walls and furniture, and the same tool writes it. Feet, guards and the camera ask `footing` for them. They are in its list only while somebody is within 70 m, because everybody in town goes through that list with every step.
@@ -372,7 +390,7 @@ M10 says that Phong walks past the guard into the lobby and up to a projector. B
 - **The people in it** were the dear part: to move one costs a millisecond or more. Those further off move every second, fourth or eighth picture and not all in the same one. That brought the gallery with its 13 people from 15 ms a picture to 2.6, and the hall to 0.5.
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --light draft --rays 48    # room and light, with numpy, Pillow and embreex
+PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --light draft --rays 96    # room and light, with numpy, Pillow and embreex; ten minutes on acer-aspire. 48 rays leave spots beside hidden lamps
 PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --walls        # only walls and floors
 sh tools/mac.sh test tests/test_lobby.gd -- --play
 sh tools/mac.sh test tests/test_lobby_load.gd -- --play --prepare
@@ -444,6 +462,27 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+Pass thirteen (2 January 2027), `--middle`, window 2560 × 1440, against `9e84165`. Two programs in turns, `--tight`, 12 rounds, the same picture twice in each round. New less old in ms, in brackets half of the rounds. The limit was about 0.5.
+
+| View | Old | New less old | Control |
+|---|---|---|---|
+| `tree-road` | 22.8 | 0.44 (0.36 to 0.56) | 0.05 |
+| `haiau-cafes-day` | 26.7 | 0.44 (0.33 to 0.52) | -0.06 |
+| `gate-row` | 23.2 | 0.47 (0.36 to 0.56) | 0.04 |
+| `plaza-noon` | 24.6 | 0.44 (0.38 to 0.53) | -0.02 |
+| `mall-road` | 18.0 | 0.18 (0.12 to 0.26) | 0.00 |
+| `fountain-night` | 20.4 | 0.55 (0.53 to 0.61) | 0.10 |
+| `forecourt-night` | 16.2 | 0.33 (0.32 to 0.43) | -0.03 |
+| `lane-north` | 21.4 | 0.19 (0.15 to 0.32) | -0.02 |
+| `leaf-lane-night` | 16.8 | 0.21 (0.16 to 0.31) | 0.00 |
+| `lob_hall` at 21 | 19.5 | 0.83 (0.80 to 0.84) | 0.00 |
+| `lob_up` at 21 (gallery) | 16.5 | 0.66 (0.62 to 0.74) | -0.01 |
+| `lob_over` at 21 | 17.1 | 0.41 (0.39 to 0.57) | 0.02 |
+
+The hall and the gallery take more than half a millisecond for their lamps and things, but they are far cheaper than any street by day, so that stayed. `tests/cost_lobby.gd` says 0.00 for the card on the MacBook, which gives no such times there; measure the lobby with `cost_place.gd` and the views of `story_rooms_views.json`.
+
+The first version took 1.34 at `tree-road` and 0.96 at `haiau-cafes-day`, on a busier machine. Far crowns asked for their picture by slopes (`textureGrad`), and looked for bunches in the shadow pass too, where nobody sees them. Now they ask for one numbered copy (`textureLod`), which for a pane that faces the eye is the same picture: the mean difference is 1.3 of 255 or less.
 
 Night fights (2 January 2027), `--middle`, window 2560 × 1440, cameras of `tests/night_views.json`, against `46f6d74`. Two programs in turns, `--tight`, 16 rounds, the same picture twice in each round. New less old in ms, in brackets half of the rounds. The limit was 0.3.
 

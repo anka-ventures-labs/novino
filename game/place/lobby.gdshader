@@ -37,6 +37,7 @@ void fragment() {
 	RoomLight light = room_light(light_page, tint_page, UV2, light_scale);
 	vec3 arriving = baked ? light.tone * (light.light.x * sky_light + light.light.y * lamp_light) + light.light.z * lamp_light : lamp_light * 0.5 + sky_light * 0.08;
 	float open_ = baked ? light.near : 1.0;
+	if (at.z < -9.0 && at.y > UPSTAIRS - 0.02) arriving += from_screen(at, n) * mix(0.5, 1.0, open_);
 	vec3 eye = (hall * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	vec3 v = normalize(eye - at);
 	float facing = clamp(dot(n, v), 0.0, 1.0);

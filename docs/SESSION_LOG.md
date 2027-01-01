@@ -2078,6 +2078,47 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **The Atum World thread** has the new SHA and the lines of shader text that this game looks for.
 - The joined state (`a206cd7`) is being tested on both computers: 33 parts with the public cast on acer-aspire, 19 with the private cast on the MacBook.
 
+## 2027-01-02 05:11 ICT: picture pass thirteen, streets at night (Opus)
+
+- **Lamps where the story walks at night.** Eight low lamps on the lane under trees that leads to the TechnoPark fountain (M12) and two street lamps at the road side of the ring before Vincom. Only rows in `story_places.json`. `tests/thirteen_views.json` has the cameras.
+- **Checked:** `tests/story_places.gd` (ground, rings, parked cars), `stage_story.py --check`, `check_story.py --staged`, and the same views before and after on the MacBook and acer-aspire.
+
+## 2027-01-02 05:28 ICT: picture pass thirteen, light fins of the TechnoPark (Opus)
+
+- **The fins and strips of light are calm from the plaza and as strong as before across the lake.** `fin.gdshader` for the fins, two lines in `shops.gd` for the strips, which the engine draws (`docs/PLACE_LIGHT.md`, "Light fins and strips of the towers").
+- **Checked:** the four views `fins-*` of `tests/thirteen_views.json` before and after.
+
+## 2027-01-02 05:32 ICT: picture pass thirteen, the gallery of the TechnoPark (Opus)
+
+- **The pitch room of M10 is no longer black.** Felt and oak slats on the back wall, a raft with lines of light over the chairs, a lit ceiling in the hall below, and a screen that lights the room and the faces before it. Built and baked by `tools/lobby.py` (96 rays, ten minutes on acer-aspire); walls and floors that feet ask for are unchanged.
+- **Checked:** `test_lobby --play` passes; views `lob_*` of `tests/story_rooms_views.json` at 10, 15 and 21 o'clock on the MacBook, before and after.
+
+## 2027-01-02 05:32 ICT: picture pass thirteen, guests that move (Opus)
+
+- **Guests and whoever stands at the counter move a little** in cafés, restaurants, salons and clinics. Only the spot at which their picture is read moves, so there is no new draw call (`shops.gd`, one function and two changed lines of the engine's shop room).
+- **Checked:** `tests/shops.gd` passes; `look_guests.gd -- --live 4` on acer-aspire.
+
+## 2027-01-02 05:41 ICT: picture pass thirteen, far crowns (Opus)
+
+- **Crowns beyond 75 m have depth and no longer jump.** `ROUND` in `turf.gd`; `docs/PLACE_LIGHT.md`, "Lawns and plants", says how.
+- **Tried and dropped:** a shift that changes from leaf to leaf (streaks at 40 to 60 degrees), and more shift than a quarter of the crown.
+- **Tools:** `tests/look_crowns.gd` is new. `tests/look_motion.gd` no longer opens the game that somebody has saved on the machine.
+- **Checked:** ten sides of four kinds of tree, rides at 8 and 14 m/s, `tree-road` and `plaza-noon`, with and without, on the MacBook.
+
+## 2027-01-02 05:45 ICT: picture pass thirteen, a walk through the town (Opus)
+
+- **The town at 08, 12, 16, 18.5 and 21 o'clock,** fifteen views in `tests/tour_views.json`, held against pictures of Veil.
+- **Mended first: neon green trees.** They stood in nearly every view at night, were the purest colour in it, and nothing in Veil's night shines that does not burn. Leaves keep half of their colour beside lamps, lawns seven tenths.
+- **Mended second: the villa street.** Each gate had two lengths of pale brass pipe, which are its lock plates: dark bronze now (`over.grounds.looks.garden` in `data/finish.json`, laid over the built town at the start). Dark stains on roads had a cut edge and are paler and softer.
+- **Seen and left:** white villas all alike, few people at noon, a smooth sky without afterglow at 18.5, lawns without single blades from some metres on.
+
+## 2027-01-02 06:24 ICT: picture pass thirteen, frame times and last tests (Opus)
+
+- **Far crowns cost too much at first:** 1.34 ms at `tree-road`, 0.96 at `haiau-cafes-day`. Now one numbered copy of the picture is read in place of `textureGrad`, and the shadow pass does without the bunches. Both views are at 0.44, and the pictures are the same to the eye. All streets are between 0.18 and 0.55 ms, the hall of the TechnoPark 0.83. The table is in `PLACE_LIGHT.md`.
+- **Tests on this state,** headless on acer-aspire, all with exit code 0: `story_places`, `shops`, `start`, `test_early`, `test_lobby -- --play`, `test_speech`, `test_pavement`, `test_sandbox_host -- --spar --court --finish`, `play_missions -- --from 7 --to 12` (no failures, every line said). The static checks of `ci.yml` pass too.
+- **Not done:** no look with the private cast. Nothing is pushed.
+- **Next step:** merge `t3/picture-pass-thirteen-rooms-and-streets`. What is left stands in rows 38, 44 and 54 of `BACKLOG.md` and in the entry before this one.
+
 ## 2027-01-02 05:02:07 ICT · Run Ocean Park on the joined Atum World foundation
 
 Local engine 577f2ebb joins main 5766681f with 36a6cab4 through merge 2feeb7e3. No Git conflicts. An uncapped restore failed the new four-star fixture before the engine fix and passed after. Removed the private Pursuit reads and standalone search. The first launch found a duplicate marks field and an empty fleet with live buses. The first screen run found a delivery label off screen until the marks constructor called its parent. See ENGINE_MAIN.md for the fixes and reproduction. Full and light pins, all 1,675 files against the engine, offline CI, story runtime, heat, shops in both detail levels, start and all 1,368 screen layouts passed. On Metal all 91 distinct shader search strings matched. The engine things run is repeating after a timing failure in the bow test. The game suite and matched final views follow the smaller adoptions.
@@ -2157,3 +2198,8 @@ Game code b11a9ff with engine 577f2ebb passed all requested scenarios across ful
 - **Not started, and why:** people on the shared engine (see the ledger: feet wait for Atum World's third round, faces and gestures for *films in motion*); work on shops, walls, mirrors and water waits for the third round; the title at 25 ms per picture needs a quiet MacBook, which *picture pass thirteen* uses for its times; a further picture lane waits for Claude's reset at 08:00 ICT.
 - **Next:** merge *robot seven* and *picture pass thirteen*, test the join with `577f2ebb`, the two reviews of release eight, pull request, app.
 - **Next sweep:** 07:44 ICT / 00:44 UTC.
+
+## 2027-01-02, after the sweep of 06:17 ICT: picture pass thirteen is merged (coordinator)
+
+- **Merged** `b896452` (Opus) after reading its changes of shaders and looking at its pictures. It was built and timed with engine `36a6cab4`. The join with `577f2ebb` is tested next, since `turf.gd` and `shops.gd` change the engine's shaders as text.
+- For the Atum World thread: `0f2334c` and `c99523f` change `shops.gd`; `walls.gd`, `mirror.gd`, `skyline.gd` and the water are as they were.

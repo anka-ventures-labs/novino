@@ -13,6 +13,8 @@ var ware := ShaderMaterial.new()
 var plaster: ShaderMaterial
 ## Bars and edges that shine at night, and pictures on screens.
 var glows: Array[StandardMaterial3D] = []
+## Fins of light on a tower, which shine across the lake and may not blind whoever stands below them.
+var fins: Array[ShaderMaterial] = []
 var made := {}
 var porch := Porch.new()
 
@@ -34,7 +36,7 @@ func setup(to: Node) -> void:
 		call(row.make, row, s, light)
 		var mesh := ArrayMesh.new()
 		s.add_to(mesh, plaster if str(row.id).begins_with("vinuni") or row.make == "court" else ware)
-		if light.triangles(): light.add_to(mesh, glow(row))
+		if light.triangles(): light.add_to(mesh, fin(row) if row.make == "bars" else glow(row))
 		if mesh.get_surface_count() == 0: continue
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
@@ -44,6 +46,17 @@ func setup(to: Node) -> void:
 		add_child(node)
 		made[row.id] = node
 	preload("named.gd").build(self)
+
+
+func fin(row: Dictionary) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("fin.gdshader")
+	var shown = main.parts.finish.show if main.parts.has("finish") else null
+	mat.set_shader_parameter("tone", Color(row.light_by_show[shown] if row.has("light_by_show") and row.light_by_show.has(shown) else row.get("light", "dfe6ff")))
+	mat.set_shader_parameter("unlit", Color(row.get("light_off", "c9ced6")))
+	mat.set_meta("full", row.get("bright", 6.0))
+	fins.append(mat)
+	return mat
 
 
 func glow(row: Dictionary) -> StandardMaterial3D:
@@ -65,6 +78,7 @@ func lit(sun: float) -> void:
 	var dark := smoothstep(0.06, -0.06, sun)
 	# `night`: what burns as long as the street lamps do. The show of the towers ends at half past ten.
 	for mat in glows: mat.emission_energy_multiplier = maxf(maxf(share, mat.get_meta("day", 0.0)), mat.get_meta("night", 0.0) * dark) * mat.get_meta("full")
+	for mat in fins: mat.set_shader_parameter("strength", share * mat.get_meta("full"))
 	porch.lit(share, main.parts.finish.trading() if main.parts.has("finish") else 0.0, dark)
 
 
