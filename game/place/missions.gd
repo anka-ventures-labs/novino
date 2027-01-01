@@ -719,7 +719,14 @@ func _return_card() -> void:
 
 
 func _wear_vest() -> void:
-	if await later(_run): barks(_run, says("m10/vest"))
+	var run := _run
+	var trang := person("trang", at("vinuni_arches", 0.6, -0.3), at("vinuni_arches", 0, 4))
+	trang.serve(Things.delivery(sandbox.artifact))
+	_goal = trang.global_position
+	if not await press(run, "badge", trang, 2.6, "hud.prompt.artifact", {"item": story.artifacts.technopark_badge.title}): return
+	story.set_fact("m10.tray")
+	story.acquired.technopark_badge = true
+	sandbox._read(true, true)
 
 
 func _swap_usb() -> void:
@@ -727,15 +734,21 @@ func _swap_usb() -> void:
 	var guard := person("guard", at("technopark_lobby", 0.5, -0.4), at("technopark_lobby", 0, 4), "bql_guard", "arms_crossed")
 	var hall := at("technopark_lobby", -4.5, -1.2)
 	thing("screen", "screen", hall, sandbox.scenes.frame("technopark_lobby").basis.get_euler().y)
+	if story.line.has_fact("m10.tray"): sandbox.player_holds("tray")
 	if not story.counters.get("m10.lobby", 0):
 		_goal = guard.global_position
+		barks(run, says("m10/vest"))
 		while run == _run:
-			if not await press(run, "guard", guard, 2.8, "hud.prompt.talk", {"who": "speaker.bql_guard"}): return
-			if sandbox.heat.level() == 0: break
+			if not await near(run, _goal, 2.8): return
+			var main = sandbox.main
+			var running: bool = main.hands.get("run", false) if main.hands else main.hud.keys.held("run", "foot")
+			if not seated() and not running and not sandbox.heat.level() and sandbox.carrying == "tray" and story.inspected.has("technopark_badge"): break
 			fails("sneak")
-			while run == _run and sandbox.heat.level():
-				_progress = [{"key": "hud.goal.lose_heat"}]
+			while run == _run and (sandbox.heat.level() or gap(_goal) < 3.2):
+				_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
 				await ticked
+			if run != _run: return
+			if story.line.has_fact("m10.tray"): sandbox.player_holds("tray")
 			_progress = []
 		if run != _run or not await talk(run, says("m10/lobby"), "technopark_lobby"): return
 		story.increment("m10.lobby")

@@ -184,6 +184,29 @@ func play(step: String, waited: int) -> void:
 	host.tick(0.1)
 	if host.blocked(): return
 	var story = host.story
+	if step == "wear_vest":
+		check(not story.acquired.has("technopark_badge"), "no pass before handoff")
+		if resume_once(step): return
+	if step == "swap_usb":
+		check(not host.spots.rows.has("m.guard") and host.carrying == "tray", "walk through with tray, no guard key")
+		if not restored.has("sneak") and not ride.seated:
+			restored.sneak = true
+			var guard: Vector3 = host.missions.goal()
+			var from: Vector3 = game.walker.body
+			for cause in ["run", "heat", "empty"]:
+				game.walker.place(guard)
+				game.hands.run = cause == "run"
+				if cause == "heat": host.missions.stars(1)
+				if cause == "empty": host.player_holds("")
+				host.tick(0.1)
+				check(host.card.showing() == "lost" and not story.counters.has("m10.lobby"), "sneak refused for " + cause)
+				host.card.dismiss()
+				game.hands.run = false
+				host.heat.search.capture()
+				host.heat._sync("")
+				game.walker.place(from)
+				host.tick(0.1)
+		if story.counters.get("m10.lobby", 0) and resume_once(step): return
 	if step == "grab_rig" and story.counters.get("m7.speakers", 0) == 2 and resume_once(step): return
 	if step == "deliver_village" and waited >= 5:
 		check(host.guards.cones and host.guards.cones.get_child_count() >= 12, "delivery roadblocks")

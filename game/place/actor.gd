@@ -143,6 +143,11 @@ func mood(id: String, seconds := 0.0, much := 1.0) -> void: figure.mood(id, seco
 
 
 ## Lets go of a gesture that is held.
+func serve(tray: Node3D) -> void:
+	hold(tray)
+	act("tray", INF)
+
+
 func rest() -> void:
 	for one in _plays: one.ends = true
 
@@ -242,6 +247,7 @@ func step(dt: float) -> void:
 	feet.step(dt, place, floor_at, _velocity, how)
 	_head(dt, poses)
 	_arms(dt, poses)
+	if doing() == "tray": lays(Transform3D(Basis.IDENTITY, Vector3(0, 1.16, 0.38)), 1.0)
 	wrists.limit()
 	_face(dt)
 	_ground()

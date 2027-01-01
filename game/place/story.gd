@@ -141,6 +141,8 @@ func _stop(mission: Dictionary) -> Dictionary:
 			# Nam's speakers have to come along. Being there on foot is not a delivery.
 			step.done.append("fact m7.delivered")
 			conditions.append("fact m7.delivered")
+		elif step.id == "wear_vest":
+			step.done.append("fact m10.tray")
 		elif step.id == "escort_van":
 			step.done.append("fact m15.escorted")
 		if PICKUPS.has(step.id):
@@ -176,8 +178,7 @@ func _begin(id: String) -> void:
 		_queue("scene", stop.cutscene_on_start)
 	if id == "m1_first_bell":
 		acquired.gate_cam_slip = true
-	elif id == "m10_intern":
-		acquired.technopark_badge = true
+
 
 
 func current_step() -> Dictionary:
@@ -414,6 +415,11 @@ func restore(data: Dictionary) -> void:
 	counters = data.counters.duplicate()
 	acquired = data.acquired.duplicate()
 	inspected = data.inspected.duplicate()
+	# Before the handoff existed, inspecting the badge was the whole pickup.
+	if line.is_step_done("m10_intern", "wear_vest") and inspected.has("technopark_badge"):
+		line.set_fact("m10.tray")
+	elif not line.has_fact("m10.tray"):
+		acquired.erase("technopark_badge")
 	learned = data.learned.duplicate()
 	talks = data.talks.duplicate()
 	pending = data.pending.duplicate(true)

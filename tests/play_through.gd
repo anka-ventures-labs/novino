@@ -699,7 +699,7 @@ func plan(at: Vector3, to: Vector3, scale_: float) -> Array:
 
 func direction(delta: Vector3, yaw: float) -> Array:
 	var local := delta.normalized().rotated(Vector3.UP, -yaw)
-	var want := [KEY_SHIFT]
+	var want := [] if step.ends_with("/swap_usb") and game.walker.body.distance_to(goal) < 8 else [KEY_SHIFT]
 	if absf(local.x) > 0.38: want.append(KEY_D if local.x > 0 else KEY_A)
 	if absf(local.z) > 0.38: want.append(KEY_S if local.z > 0 else KEY_W)
 	return want
@@ -889,7 +889,7 @@ func from_hud() -> void:
 	if marks:
 		var mark: Dictionary = marks[-1] if args.has("--decoy") else marks[0]
 		goal = mark.at - Vector3.UP * 2
-	if id in ["read_probation", "check_cam", "inspect_flyer", "wear_vest", "read_invoice"]:
+	if id in ["read_probation", "check_cam", "inspect_flyer", "read_invoice"]:
 		keys([])
 		if prompts and frames % 20 == 0:
 			if "hud.prompt.artifact" in prompts: tap(KEY_E)
@@ -915,11 +915,11 @@ func from_hud() -> void:
 		"pe_class": "class", "spar_tam": "spar", "meet_my": "talk", "barista_shift": "job",
 		"distract_brick": "throw", "scrap_ringers": "take_bag", "swap_four": "swap_banner",
 		"meet_chi": "talk", "smash_scooters": "smash", "grab_rig": "load_speakers",
-		"race_tu": "race", "return_card": "talk", "wreck_vf9": "hit_trunk", "take_bands": "take_wristbands"
+		"race_tu": "race", "return_card": "talk", "wear_vest": "artifact", "wreck_vf9": "hit_trunk", "take_bands": "take_wristbands"
 	}.get(id, "")
 	var first: String = prompts[0].trim_prefix("hud.prompt.") if prompts and prompts[0] is String else ""
 	if id == "clear_bridge" and first in ["ask_favor", "radio", "give_radio", "talk", "firecracker"] and gap < 3: use = first
-	if id == "swap_usb" and first in ["talk", "plug_usb"]: use = first
+	if id == "swap_usb" and first == "plug_usb": use = first
 	if first in ["class", "job"] and first == use:
 		var subject = host.hud._prompts[0].vars["subject" if first == "class" else "job"]
 		if not marks[0].label.begins_with(host.loc.pick(subject)): use = ""

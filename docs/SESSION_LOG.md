@@ -1426,3 +1426,7 @@ Only the two-star banner response changes. The existing approach, observation an
 ### Offer the VinBus and EC Van and barricade the village delivery
 
 At the last cabinet the player chooses an empty vehicle with the existing choice screen. A scheduled bus still refuses. E loads the rig, F borrows it, and the player must stop at the village after losing heat. Three roadblocks leave clearance for the chosen vehicle. MacBook tests moved the loaded bus under power, restored it, drove the van route and exercised both mission choices with restores.
+
+### Collect Trang’s pass and walk the coffee tray through lobby security
+
+E takes the badge and four coffees at the arches and opens the reader. A temporary orange vest and tray leave the saved wardrobe intact. Approaching the guard triggers all four lines automatically, or the existing failure for running, heat, a missing tray or a vehicle. MacBook tests covered all three on-foot refusals, save restoration before pickup and after the talk, M9–12 dialogue and six story walks.

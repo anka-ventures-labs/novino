@@ -63,6 +63,7 @@ var _own := Node.new()       # what stops with the tree while the settings are o
 var _mission := ""
 var _target := ""
 var _last_read := ""
+var carrying := ""
 var _grab := 0.0
 var _excuse := -1
 var _last_pair := -1
@@ -833,6 +834,7 @@ func show_player(shown: bool) -> void:
 
 ## What the player carries through the town: "bat", "stick" or "".
 func player_holds(kind: String) -> void:
+	carrying = kind
 	if main.parts.has("shoulder"): main.parts.shoulder.carries = kind
 
 
