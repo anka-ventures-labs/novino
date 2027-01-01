@@ -1642,3 +1642,7 @@ The alternative bridge replay stopped repeatedly at a junction about 90 m from T
 ### Keep the projection screen out of the lobby approach
 
 A drawn F9 replay showed only the blue projection surface behind the HUD. The screen now appears after the guard conversation at lecture size, behind the USB station. The same save and camera now show the player and the canopy. M9–12 and the story-places checks passed again.
+
+### Exercise My’s scooter date in both languages
+
+The activity fixture now declines an arrival on foot, checks a moving scooter with My in the pillion seat and nobody left waiting at the mark, and finishes the visit with a response. Both languages passed on the MacBook.

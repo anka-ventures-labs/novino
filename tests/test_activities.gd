@@ -206,6 +206,27 @@ func dates() -> void:
 		skip()
 		check(not life.busy, "daily limit")
 	check(host.scenes._photo() == "linh", "photograph")
+	story.perform("hours 24".split(" "))
+	use("friend.my")
+	choice.answer(1)
+	choice.answer(1)
+	skip()
+	check(life.route.place == "haiau_scooter_cruise", "My chose the cruise")
+	use("goal")
+	check(life.busy and not life.route.ridden, "arriving on foot is not a scooter ride")
+	game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to))
+	game.ride.enter()
+	game.ride.driver.drive.speed = 2.0
+	life.tick(DT)
+	game.parts.driving._pose_riders(DT)
+	check(life.dates.riding() and game.parts.driving.passenger.visible and not life.dates.people.has("my"), "My sits on the pillion instead of waiting at the mark")
+	game.ride.driver.drive.stop()
+	check(host.spots.use(host.position(), true), "end the cruise at the mark")
+	skip()
+	choice.answer(0)
+	skip()
+	check(not life.busy and story.counters["date.my"] == story.trip.day, "cruise conversation completes")
+	game.walker.place(game.ride.leave())
 
 
 func training() -> void:
