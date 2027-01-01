@@ -1702,3 +1702,4 @@ The MacBook wheels fixture drove both loaded vehicles to the village. The bus st
 - **Published** as a fast-forward to `integrate/ocean-park`, and sent to the Atum World foundation thread, which had waited for it. Its hosted run of the whole suite (53174371471) cannot finish within 15 minutes before that thread splits it.
 - **Pinned here:** `atum.lock.json` names `bed75eda`. `engine.py --full` passes, and the engine folder equals its source.
 - The lane *walls from afar* now joins this engine with its own.
+- **Tested with the pin** (`2708eb3`, MacBook, one after the other, 00:41 to 00:46 ICT): `shops` (90 of 90 signs, our programs still on the walls), `test_wheels` all, `test_heat`, `test_story_runtime`, `test_sandbox_host --spar --court --finish`, `test_early`, and the missions 0 to 4, 5 to 8, 9 to 12 and 13 to 16: all exit 0, no error, no line unsaid. With the public cast.
