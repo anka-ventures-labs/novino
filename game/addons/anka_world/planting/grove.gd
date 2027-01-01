@@ -12,6 +12,7 @@ extends Node3D
 const Threads := preload("../threads.gd")
 const Pictures := preload("../pictures.gd")
 const Foot := preload("../lighting/foot.gd")
+const Simple := preload("../display/simple.gd")
 const DEFAULTS := {
 	# Metres to which a plant is drawn leaf by leaf, then with a tenth of the triangles, then as a picture on two panes.
 	"near": 34.0, "mid": 115.0, "far": 2600.0, "band": 7.0,
@@ -437,7 +438,7 @@ func _put(node: MultiMeshInstance3D, rows: PackedFloat32Array) -> void:
 	var many := node.multimesh
 	var count := rows.size() / (16 if many.use_custom_data else 12)
 	if many.instance_count != count: many.instance_count = count
-	if count: many.buffer = rows
+	if count: Simple.pour(many, rows)
 	node.visible = count > 0
 
 

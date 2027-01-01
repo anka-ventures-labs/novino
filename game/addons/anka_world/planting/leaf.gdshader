@@ -83,7 +83,7 @@ void fragment() {
 	EMISSION += anka_through_leaves(colour, through, daylight * street * thin, under);
 	ROUGHNESS = rough;
 	// What looks up mirrors the sky. What looks to the side or down has its own crown before it, and grey patches in its shade otherwise.
-	SPECULAR = shine * open * open * smoothstep(0.55, 0.2, under);
+	SPECULAR = shine * open * open * (1.0 - smoothstep(0.2, 0.55, under));
 	// tools/planting reckons it for each corner. Held against light through a round crown, it is right to 0.06.
 	AO = open * street;
 	AO_LIGHT_AFFECT = 0.15;

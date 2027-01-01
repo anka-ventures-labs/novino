@@ -28,6 +28,18 @@ static func row_of(seed_: float, rows: int) -> int:
 	return int(short(short(part(short(seed_ * 3.0)) * rows) * short(0.9999)))
 
 
+## What shops.gd and walls.gd write into the engine's shaders is still there once the engine has read its goods, with room for its rooms and our guests. An engine that gives the walls its own
+## programs at that moment puts out the lamps in the shops, and says nothing. Each word stands in our text alone: tubes under the ceiling, the clear pane, and light of the front across.
+static func programs(fronts) -> Array:
+	var wrong := []
+	for mat: ShaderMaterial in fronts.materials():
+		var of: String = ["_solid", "_panes", "_blind", "_shell", "_flat"].filter(func(name): return fronts.get(name) == mat)[0]
+		for word in ["anka_shop_tube(", "anka_shop_glass(", "novino_back("]: if not word in mat.shader.code: wrong.append("%s has lost %s" % [of, word])
+		for name in ["anka_front_rooms", "anka_front_guests"]:
+			if not mat.shader.get_shader_uniform_list().any(func(one): return one.name == name) or mat.get_shader_parameter(name) == null: wrong.append("%s is without %s" % [of, name])
+	return wrong
+
+
 func run() -> void:
 	Shopfronts.idle = OS.get_cmdline_user_args().has("--old")
 	var main: Node3D = load("res://main.tscn").instantiate()
@@ -48,6 +60,7 @@ func run() -> void:
 		if got != trade: wrong.append("%s should sell as a %s and shows %s" % [words[i].say, trade, got])
 		var room: int = scenes[shown[i]] if scenes and shown[i] >= 0 else -1
 		if (book.kinds[room] if room >= 0 else "") != (trade if trade in book.kinds else ""): wrong.append("%s has the wrong room" % words[i].say)
+	wrong.append_array(programs(fronts))
 	var kinds: Array = fronts.index.kinds
 	var signed := 0
 	var split := 0

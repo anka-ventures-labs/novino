@@ -50,10 +50,8 @@ func sees() -> bool: return here() and not first
 ## Clothes and hair that the story names, also in the middle of a walk.
 func dress() -> void:
 	var story = main.sandbox.story
-	var wants := [story.outfit, story.hair]
-	if who and carries != _carried:
-		who.hold(Prop.make(carries) if carries else null)
-		_carried = carries
+	var outfit: String = "varsity_orange" if carries == "tray" else story.outfit
+	var wants := [outfit, story.hair]
 	if who and wants == _worn: return
 	if not who:
 		_wardrobe = main.sandbox.get("_wardrobe")
@@ -61,8 +59,8 @@ func dress() -> void:
 		who = Actor.new()
 		who.name = "Player"
 		add_child(who)
-		who.setup(_wardrobe.dress("player", {"outfit": story.outfit, "hair": story.hair}), main.town.footing.floor_height_at)
-	else: _wardrobe.wear(who.figure, {"outfit": story.outfit, "hair": story.hair})
+		who.setup(_wardrobe.dress("player", {"outfit": outfit, "hair": story.hair}), main.town.footing.floor_height_at)
+	else: _wardrobe.wear(who.figure, {"outfit": outfit, "hair": story.hair})
 	_worn = wants
 
 
@@ -78,6 +76,12 @@ func walk(dt: float) -> void:
 		walker.facing = main.yaw
 		who.reset()
 		view.reset()
+	if carries != _carried or (carries == "tray" and who.doing() != "tray"):
+		if carries == "tray": who.serve(preload("things.gd").delivery(main.sandbox.artifact))
+		else:
+			if _carried == "tray": who.rest()
+			who.hold(Prop.make(carries) if carries else null)
+		_carried = carries
 	who.global_position = walker.body
 	who.rotation.y = walker.facing
 	who.air = walker.stride.air or walker.lift > 0.01

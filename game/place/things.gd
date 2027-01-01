@@ -214,6 +214,14 @@ func _tray(_more: Dictionary) -> void:
 		cup.position = Vector3(0.08 * cos(TAU * i / 4.0), 0.03, 0.08 * sin(TAU * i / 4.0))
 
 
+static func delivery(reader) -> Node3D:
+	var tray := make("tray")
+	var badge := make("sheet", {"wide": 0.12, "artifact": "technopark_badge", "reader": reader})
+	tray.add_child(badge)
+	badge.position = Vector3(0, -0.024, 0.18)
+	return tray
+
+
 func _usb(_more: Dictionary) -> void:
 	solid(box(0.02, 0.045, 0.009), paint(PINK, 0.4))
 	solid(box(0.013, 0.014, 0.005), paint(Color("c9ced6"), 0.3, 0.9), Vector3(0, 0.028, 0))

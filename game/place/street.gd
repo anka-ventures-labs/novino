@@ -29,12 +29,13 @@ var _middle := Vector3.ZERO
 var _begins := Vector3.INF
 var _barks := []
 var _bark := 0.0
-var _good := 0
+const DRILL_SECONDS := 30.0
+const DRILL_CUES := ["jab", "cross", "hook", "well_done"]
+const CUE_SECONDS := DRILL_SECONDS / 4.0
 var _flow := 0
 var _more := 0.0
 var _tips := []
 var _shown := 0.0
-var _heard := 0
 ## Whether gather() waits for anybody. Without a screen no picture can be held, and a test that calls a fight finds it there at once.
 var patient := DisplayServer.get_name() != "headless"
 ## Who is waited for now, in the words of Host.enter(), and for which call.
@@ -205,8 +206,6 @@ func fight(how: Dictionary) -> bool:
 	_allies(how.get("helpers", []))
 	_barks = how.get("barks", []).duplicate()
 	_bark = 1.2
-	_good = 0
-	_heard = 0
 	_flow = 0
 	_more = 0.0
 	_shown = 0.0
@@ -214,7 +213,8 @@ func fight(how: Dictionary) -> bool:
 	if how.has("boss"): hud.say(how.boss, 4.0)
 	if how.has("drill"):
 		host.ai = false
-		hud.say(how.drill.jab)
+		if how.has("timed"): _shown = sandbox.story.counters.get("m1.training", 0.0)
+		_coach()
 	# In the drill and pier duel the opponent was directly behind the player’s head.
 	yaw = facing + PI + (0.58 if how.has("drill") or (how.has("lead") and rules.waves == [1]) else 0.0)
 	pitch = -0.14
@@ -463,7 +463,9 @@ func _show_reach() -> void:
 	hud.show_prompts(rows + _tips.slice(int(_shown / 3.0), int(_shown / 3.0) + 1))
 
 
-func _standing() -> String: return "" if retry.has("drill") else super()
+func _standing() -> String:
+	if retry.has("timed"): return "0:%02d" % ceili(DRILL_SECONDS - _shown)
+	return "" if retry.has("drill") else super()
 
 
 func _won() -> void:
@@ -520,24 +522,26 @@ func press(id: String) -> void:
 		_: super(id)
 
 
-# A lesson: nobody hits back. Each blow that lands calls for the next, and three rounds of them are enough.
-func _teach() -> void:
-	var order := ["jab", "cross", "hook"]
-	while _heard < host.history.size() and _good < 9:
-		_heard += 1
-		_good += 1
-		host.standing().map(func(g): g.wind = g.full)
-		if _good < 9: hud.say(retry.drill[order[_good % 3]])
-	if _good >= 9 and state == "fight": _next = minf(_next, host.now() + 0.8)
+# The pausable street clock counts play, including time spent finding the rhythm.
+func _coach() -> void:
+	# Praise gets a full turn before the mission stinger replaces the HUD.
+	hud.say(retry.drill[DRILL_CUES[int(_shown / CUE_SECONDS)]])
 
 
 func _physics_process(dt: float) -> void:
 	if not host: return
 	super(dt)
 	if state != "fight": return
+	var before := _shown
 	_shown += dt
 	_count_flow()
-	if retry.has("drill"): _teach()
+	if retry.has("timed"):
+		if _shown + 0.000001 >= DRILL_SECONDS:
+			sandbox.story.counters.erase("m1.training")
+			_won()
+			return
+		sandbox.story.counters["m1.training"] = _shown
+		if int(before / CUE_SECONDS) != int(_shown / CUE_SECONDS): _coach()
 	_assist(dt)
 	_bark -= dt
 	# The story's own line waits while others are still shouting: a full queue would drop it.

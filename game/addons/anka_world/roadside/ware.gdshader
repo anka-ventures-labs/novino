@@ -30,13 +30,13 @@ void fragment() {
 	AO = anka_field_surface(at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).x;
 	// Rain dust on what looks up, splashes near the ground.
 	float up = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
-	float low = smoothstep(0.6, 0.0, fract(at.y / 50.0) * 50.0 - 0.1);
+	float low = (1.0 - smoothstep(0.0, 0.6, fract(at.y / 50.0) * 50.0 - 0.1));
 	vec3 colour = COLOR.rgb * mix(0.93, 1.05, dice);
 	colour = mix(colour, vec3(0.24, 0.21, 0.17), 0.16 * up + 0.14 * low);
 	if (grain > 0.0 && a > 0.8) {
 		float pixel = max(length(dFdx(at)), length(dFdy(at))), earth = smoothstep(0.93, 0.96, a);
 		vec3 q = fract(at / 64.0) * 64.0;
-		float g = speck(q * 9.0) * 0.5 + speck(q * 41.0) * smoothstep(0.03, 0.01, pixel) + speck(q * 170.0) * smoothstep(0.008, 0.002, pixel);
+		float g = speck(q * 9.0) * 0.5 + speck(q * 41.0) * (1.0 - smoothstep(0.01, 0.03, pixel)) + speck(q * 170.0) * (1.0 - smoothstep(0.002, 0.008, pixel));
 		colour *= 1.0 + g * grain * mix(0.45, 1.1, earth);
 	}
 	if (a < 0.02) {

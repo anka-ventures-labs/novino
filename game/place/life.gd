@@ -122,10 +122,22 @@ func setup(place) -> void:
 	strollers.unseen = main.unseen
 	strollers.blocked = _taken
 	if "avoid_furniture" in strollers: strollers.set("avoid_furniture", true)
-	strollers.setup(JSON.parse_string(FileAccess.get_file_as_string("res://data/paths.json")), main.town.footing, int(data.seed))
+	strollers.setup(footways(), main.town.footing, int(data.seed))
 	buses.unseen = main.unseen
 	if not buses.setup(main.traffic, kinds.filter(func(k): return k.as == "bus")[0], JSON.parse_string(FileAccess.get_file_as_string("res://data/buses.json")).stops, int(data.bus.count), data.bus.stands, int(data.seed)):
 		push_error("The town is newer than data/buses.json. Run tools/buses.gd")
+
+
+# This isolated 6.4 m path crosses the school carriageway. Neither end has a
+# pavement link. As a normal path it supplies two spawn points but no exit.
+# Keep the crossing geometry and let Strollers exclude it from spawning.
+static func footways() -> Dictionary:
+	var paths: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/paths.json"))
+	for row in paths.lines:
+		var xy: Array = row.points
+		if row.kind == "path" and xy.size() == 8 and Vector2(xy[0], xy[1]).distance_to(Vector2(-1028.14, 52.0)) < 0.1 and Vector2(xy[-2], xy[-1]).distance_to(Vector2(-1022.49, 48.98)) < 0.1:
+			row.kind = "crossing"
+	return paths
 
 
 # main.gd has already furnished the town from tools/furniture.py. Add only what came later.

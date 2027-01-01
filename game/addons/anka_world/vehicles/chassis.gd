@@ -101,14 +101,14 @@ func update(dt: float, speed: float, yaw: float, lever: float, parked := false):
 # last quarter of its travel with a continuous slope. Leave the oscillator
 # alone so the body comes off the stop smoothly. Wheels use the inverse.
 func body() -> Transform3D:
-	var load := absf(pitch) * _arms.x + absf(roll) * _arms.y
+	var load := absf(bump) + absf(pitch) * _arms.x + absf(roll) * _arms.y
 	var scale := 1.0
 	if _limit > 0 and load > .75 * _limit:
 		var room := .25 * _limit
 		var excess := load - .75 * _limit
 		scale = (_limit - room + room * excess / (room + excess)) / load
 	var tilt := Basis(Vector3.RIGHT, pitch * scale + heave * .15) * Basis(Vector3.BACK, roll * scale)
-	return Transform3D(tilt, Vector3.UP * (_centre + heave) - tilt.y * _centre)
+	return Transform3D(tilt, Vector3.UP * (_centre + heave + bump * scale) - tilt.y * _centre)
 
 
 ## A short hit below the sprung mass. Delta-v in car axes, m/s. The normal

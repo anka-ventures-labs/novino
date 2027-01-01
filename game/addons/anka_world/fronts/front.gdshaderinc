@@ -320,18 +320,13 @@ uniform sampler2DArray anka_front_stands : source_color, filter_linear_mipmap, r
 uniform float anka_front_goods_kinds = 0.0;
 // Trades where people sit and eat, a bit for each: tables in place of shelves in the middle, and plain walls at the sides.
 uniform int anka_front_eats = 0;
-// Whole rooms, 4.8 by 2.4 m, drawn by recipes/goods/rooms.py: for each kind its back wall with a counter, and two rows of what stands before that with nothing round it. Then what is over 2.4 m, and what
-// hangs from the ceiling, two in a picture: alpha 1 shines. x: how many kinds, 0 for none, y: the first picture of those over 2.4 m, z: the first of those that hang.
-uniform sampler2DArray anka_front_rooms : source_color, filter_linear_mipmap, repeat_disable;
-uniform ivec3 anka_front_rooms_at = ivec3(0);
+// Whole rooms and guests are two more pictures, and the simple renderer, which is the browser's, has no place left for them. The word is in every program from the start, also in those that a place
+// makes of this text: whoever gave a wall another shader once the pictures are read would throw away what the place wrote, and make one more program while somebody plays.
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 #ifndef ANKA_PLAIN
-// Finer pictures of the two rows with people in them, twice as many pixels a metre, that a place brings itself: fronts.gd, guests. How many kinds of room have them.
-uniform sampler2DArray anka_front_guests : source_color, filter_linear_mipmap, repeat_disable;
-uniform int anka_front_guests_kinds = 0;
+#include "../fronts/rooms.gdshaderinc"
 #endif
-// For each trade: which kind of room it is, below zero for shelves, and what is over its head: the picture over 2.4 m, and four times that of what hangs.
-uniform int anka_front_scene[16];
-uniform int anka_front_upper[16];
+#endif
 
 // Plain enough for tools/finish to work out as well, which sets tables before the shop that sells coffee.
 int anka_row(float seed) { return int(fract(seed * 3.0) * anka_front_word_rows * 0.9999); }
@@ -687,9 +682,11 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 		int said = anka_front_word_rows > 0.0 ? anka_front_trade[min(anka_row(seed), anka_front_trade.length() - 1)] : -1;
 		// A sign that does not say what is sold hangs over a bare, painted room (15), never over goods that do not fit it. By lot only where no sign has words.
 		kind = said >= 0 ? float(said) : (anka_front_word_rows > 0.0 ? 15.0 : floor(anka_dice(id + 31.0) * anka_front_goods_kinds * 0.9999));
+#ifdef ANKA_ROOMS
 		if (anka_front_rooms_at.x > 0) scene = anka_front_scene[min(int(kind), 15)];
 		// Behind the counter is a wall. Kitchen and store lie beyond it.
 		if (scene >= 0) size.z = min(size.z, 4.6 + 1.2 * anka_dice(id + 51.0));
+#endif
 	}
 	float tx = abs(d.x) < 1e-4 ? 1e4 : ((d.x > 0.0 ? size.x : 0.0) - p.x) / d.x;
 	float ty = abs(d.y) < 1e-4 ? 1e4 : ((d.y > 0.0 ? size.y : 0.0) - p.y) / d.y, tz = size.z / d.z;
@@ -725,6 +722,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 			vec4 one = uv.x > 0.0 && uv.x < 1.0 ? textureLod(anka_front_stands, vec3(uv, kind), max(level, 0.0)) : vec4(0.0);
 			if (one.a > 0.45) return one.rgb * (anka_front_outside * 0.30 + lamp_ * anka_shop_fall(g, size) * 0.8);
 		}
+#ifdef ANKA_ROOMS
 		if (anka_front_rooms_at.x > 0) {
 			// From the pane to the back: tables and guests, what hangs from the ceiling, more of both. Each stands at its own depth, so that they shift against each other as one goes by.
 			int upper = anka_front_upper[min(int(kind), 15)];
@@ -740,11 +738,8 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 				if (whole < 0.5) continue;
 				float v = hangs ? (float((upper >> 2) & 1) + down / 1.2) * 0.5 : 1.0 - q.y / 2.4;
 				vec4 one;
-#ifndef ANKA_PLAIN
 				if (!hangs && scene < anka_front_guests_kinds) one = textureLod(anka_front_guests, vec3(u, v, float(scene * 2 + i / 2)), max(level, 0.0));
-				else
-#endif
-				one = textureLod(anka_front_rooms, vec3(u, v, float(hangs ? anka_front_rooms_at.z + (upper >> 3) : scene * 3 + 1 + i / 2)), max(level - 1.0, 0.0));
+				else one = textureLod(anka_front_rooms, vec3(u, v, float(hangs ? anka_front_rooms_at.z + (upper >> 3) : scene * 3 + 1 + i / 2)), max(level - 1.0, 0.0));
 				if (one.a < 0.42) continue;
 				vec3 there = anka_front_outside * anka_shop_day(size.xy, z) + lamp_ * anka_shop_fall(q, size) * 0.9;
 				if (hangs) return one.rgb * there * 0.9 + (on ? one.rgb * lamp_ * 2.4 * smoothstep(0.82, 0.95, one.a) : vec3(0.0));
@@ -756,6 +751,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 			vec3 wall = textureLod(anka_front_rooms, vec3(u, v, float(scene * 3)), max((t == tz ? level : aside) - 1.0, t == tz ? 0.0 : 3.0)).rgb;
 			return wall * light * (t == tz ? 0.95 : 0.8 * mix(0.6, 1.0, smoothstep(0.0, 0.5, size.z - at.z)));
 		}
+#endif
 		if (scene < 0 && ((anka_front_eats >> int(kind)) & 1) == 1) {
 			// Tops of tables and seats, seen from above. Nobody sees their legs from the street.
 			for (int i = 0; i < 2 && kind < 14.5; i++) {
@@ -788,6 +784,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 			float x = t == tz ? at.x : at.z;
 			return textureLod(anka_front_goods, vec3(fract(x / 2.4 + b * 3.0), 1.0 - at.y / 2.4, kind), max((t == tz ? level : aside) + 0.7, 0.0)).rgb * light;
 		}
+#ifdef ANKA_ROOMS
 		if (anka_front_rooms_at.x > 0 && t != ty && at.y >= 2.36) {
 			// Shelves up to the ceiling, menus, or what else a trade has over its head.
 			float whole, u = t == tz ? anka_room_along(at.x, size.x, anka_dice(id + 67.0), whole) : fract(at.z / 4.8 + b), v = clamp(1.0 - (at.y - 2.36) / 2.4, 0.004, 0.996);
@@ -795,6 +792,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 			return wall * mix(0.7, 1.0, smoothstep(0.0, 0.8, size.y - at.y)) * light * 0.95;
 		}
 		if (t == ty && d.y > 0.0 && anka_front_rooms_at.x > 0 && size.y >= 2.9) return vec3(0.5) * light * mix(0.75, 1.0, smoothstep(0.0, 1.0, min(min(at.x, size.x - at.x), size.z - at.z)));
+#endif
 		if (t == ty && d.y > 0.0) return vec3(0.55) * light + lamp_ * 2.2 * step(abs(at.x - size.x * 0.5), 0.09) * step(0.35, fract(at.z / 1.5));
 		if (t != ty) {
 			// Over the shelves: boxes that found no other place, a band in the shop's colour, and paint that gets darker towards the ceiling and the corners.

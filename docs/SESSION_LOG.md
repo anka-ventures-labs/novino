@@ -1411,6 +1411,90 @@ There are 54 distinct 1280 × 720 PNGs and four act sheets under `~/novino-pictu
 
 Merged as `3957dce`. The coordinator read all of its code, its report and all four sheets of pictures. Ten parts of the combined code run on the MacBook. **Release six** is what is merged now: people lane four, picture pass eleven, no stutter after a jump, both playthroughs, bowls and windows, engine `0eb338f3`. It does not wait for the lanes that still run (*picture pass twelve*, *story places*, *the game does what the objective says*): the owner's copy has faults that are mended here, such as forgotten progress in saves and cars inside fights. Review in one pass: Astra reads what Opus built, Opus what Astra built.
 
+### Time Chú Tám’s boxing drill on the village mat
+
+The drill uses thirty seconds of unpaused street physics. Its existing opponent counter shows time left. Each third has a coaching cue and the story snapshot retains elapsed time. The MacBook mission fixture completed M0–4 with all lines and a mid-drill restore.
+
+### Let Brighton’s ringers intercept the player before the bag pickup
+
+Approaching the yard or the bag starts the challenge. The victory fact survives loading and E secures the bag afterwards. The MacBook fixture restored between those actions and passed M0–4 with all lines, including the idle drill.
+
+### Dispatch a mounted BQL Evo200 for the Vincom banner chase
+
+Only the two-star banner response changes. The existing approach, observation and dismount use a scooter-sized obstacle and a helmeted guard. The full MacBook guard suite passed and M5 retained its two stars across restore. The fixture now records completed steps on jumps as Journey does on restore.
+
+### Offer the VinBus and EC Van and barricade the village delivery
+
+At the last cabinet the player chooses an empty vehicle with the existing choice screen. A scheduled bus still refuses. E loads the rig, F borrows it, and the player must stop at the village after losing heat. Three roadblocks leave clearance for the chosen vehicle. MacBook tests moved the loaded bus under power, restored it, drove the van route and exercised both mission choices with restores.
+
+### Collect Trang’s pass and walk the coffee tray through lobby security
+
+E takes the badge and four coffees at the arches and opens the reader. A temporary orange vest and tray leave the saved wardrobe intact. Approaching the guard triggers all four lines automatically, or the existing failure for running, heat, a missing tray or a vehicle. MacBook tests covered all three on-foot refusals, save restoration before pickup and after the talk, M9–12 dialogue and six story walks.
+
+### Require Long’s full lake circuit and moving pursuit before the turn
+
+The cached route passes the east shore and returns to San Hô at 3,417 m. Long checks for a clear passing lane in queues. Both drivers must move to accrue close time, and three impacts still require the lap. Flight progress survives Continue. The focused MacBook chase passed in 232 seconds with the white pigment checked, and the separate three-impact and stationary follower tests passed.
+
+### Take the wristbands across both sides of the pool gardens
+
+The two measured standing points on the garden deck give separate entry and exit markers. Entry survives Continue. The bundle, crossing and zero heat must all hold. The story test rejected each shortcut and the MacBook mission replay completed the crossing after a mid-garden load.
+
+### Stage Tú’s decoy beside the San Hô crossing
+
+The location and camera share a hand-placed stage beside lane 1579. The marker takes its name from the road graph, avoiding a new UI string. The diversion draws the gate post away until delivery without the tea route’s permanent perk. The heat test and the MacBook decoy branch after restoring the plan passed.
+
+### Close the existing cinema curtain before restoring a hand save
+
+F9 freezes control, fades to opaque, waits for the picture, restores and fills the nearby town, then fades back. The load is still synchronous and its cost is measured separately. The MacBook jump test exercised the fade headlessly and checked the loaded location and bodies. The sandbox host passed.
+
+### Keep the introduction clock out of paid lessons
+
+The lesson audit found that paid practice shares the non-attacking partner flag. A separate flag now limits the clock and its saved seconds to M1. The daily life test checks that training a counter does not bank any time.
+
+### Make the afternoon café rush count four drinks served
+
+M2 schedules the rush in the afternoon. A missed order returns to the queue until all four are served. Free shifts keep the previous pay and tips. Earlier attendance cannot bypass either of the two introductory appointments. The bilingual activity test passed and the MacBook mission fixture served four orders after one wrong choice.
+
+### Give the Brighton guard both authored distractions
+
+The existing choice panel uses the two object names verbatim from the objective. A stone or bottle must draw the actual bench guard. If the bench itself is occupied, the guard stands to the side. The guard suite and the M3–4 bottle replay passed after correcting the occupied-bench case.
+
+### Wait for the player to step onto Sapphire court
+
+The showdown requires arrival on foot. The story test now checks that proximity alone cannot begin it. The campaign robot already walks onto the court.
+
+### Bring Chi along in the borrowed VF 7
+
+Chi waits at the passenger door and occupies the second seat from the VF 7 cabin data. The M3–6 replay checked the passenger before and after restoring the getaway and heard every line. All six story walks passed.
+
+### Carry the visitor pass through the lobby conversation
+
+The conversation now keeps the vest and tray through each camera cut. The player’s hands remain on the tray while speaking. The dialogue and timing are unchanged. The next mission replay exercises the cuts.
+
+### Route side jobs to the named places and take My on the scooter
+
+The garage check goes to the alley mouth. The beach shift goes to the sand, palm huts and pier. Each courier leg and the garage check require movement on a scooter. The cruise gives My a pillion seat, and date conversations temporarily use the light at the stated hour. The bilingual activity fixture verified job stops, missing rides and payment. The other manual jobs still use E interactions.
+
+### Capture the changed objectives during the single-slot town run
+
+The HUD driver verifies the lap before accepting the pursuit result. Extra hand saves preserve the bag, delivery, guard, lake and garden approaches for a separate picture pass. They do not supply input decisions or restart the campaign. The run log and step timings follow separately.
+
+### Check pedestrians as well as cars when the test driver passes
+
+The first new campaign stopped outside school after four recoveries at the same spot. The robot braked for pedestrians but chose a passing side using only vehicles. It now checks both. The four-recovery limit is unchanged. The bilingual action audit is in PLAYTHROUGH.md.
+
+### Give the controller room to pass and approach blocked destination lanes
+
+The second clean start reached M2. A recovery left the driver without a route to the café. The driver now checks both ends of a broken route and can reverse clear of a bumper before it tries R. It keeps the original stop conditions and sends only ordinary keys. This attempt is excluded from the campaign timing.
+
+### Keep the player clear of fallen scooters after Continue
+
+The two-hit M6 save put the player inside a wider fallen-bike footprint. A free nearby standing point now resolves that overlap. The controller also checks the eight actual key directions if its walking angle stalls. The original save resumed 0.5 m away and reached the VF 7 after the remaining three hits in 274 frames. The isolated scooter collision test passed.
+
+### Use the existing guard label during the scooter pursuit
+
+The two star icons now sit beside the guard name for M5. The radio uses the existing Evo and all-clear barks during this mission. Other patrols still use their full set of lines. The text coverage test passed and the mission fixture checks the label.
+
 **Combined code of release six** (`3957dce`, engine `0eb338f3`), by 20:40 ICT: all seventeen missions (0 to 8 with the private cast, 9 to 16 with the public one), sandbox host, story runtime and wheels (private), screen and heat (public) pass. `test_guards` missed its budget of 1 ms by 0.05 ms in one of three parts while another test ran beside it; repeated alone it passed twice, with 0.31 to 0.34 ms in every part, so that was load. To come before the release: the rest of the 41 parts, the engine's own tests of what changed, a pass of `test_arena` on a quiet machine, and whatever the two reviews change.
 
 ### Release six review of people and streaming (2027-01-01, Codex Astra)
@@ -1449,6 +1533,34 @@ Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, mis
 **Checks** on the MacBook with Atum World `e5fad2e4`: `play_missions` 0–4, 5–8, 9–12, 13–16 and 14–16 with decoy and duel, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`, `test_wheels`, `test_guards`, `test_heat`, `test_screen` pass. `test_guards` missed its cost budget once with another run beside it and passed alone. Seven pictures of the edge marks in both languages were looked at.
 
 **Open:** `play_through.sh town-0` passes, `town-1` does not reach the school, with and without these changes: its rider yields for ever to the people on the crossing at (-1025, 51). Somebody who rides on gets past. Six of them stay within 9 m of that crossing, and up to 35 of 74 gathered there when the player walked 110 m away: for whoever keeps the walkers.
+
+### Merge the local release six review into the objective work
+
+Both session histories are retained. The mission fixture combines the review’s give-up and retry cases with the objective saves. After a retry, the Brighton marker returns from the ring to the bag. The release changes to rendering, combat, marker projection and strikes come from 0728b3b.
+
+### Classify the isolated Vinschool footpath as a crossing
+
+The baked path from (−1028.14, 52) to (−1022.49, 48.98) has no connected ends. Atum Strollers allows spawning on a path and reverses walkers at dead ends. Marking this particular road crossing correctly when loading the town keeps the geometry and excludes those spawns. Twelve 74-person fills observed a peak of ten walkers within 9 m on raw data and zero with the correction. The engine remains unchanged.
+
+### Keep the rear bearing steady across small camera turns
+
+A two-degree band behind the camera retains each plate’s side until a clear turn. The bilingual screen test checks both the small and large turns, with two independent bridge markers, and passed 1,368 layouts.
+
+### Reconnect the speaker load to a van parked between loans
+
+Ride already saves the parked vehicle. Wheels now saves the cargo identity even after the player takes a second vehicle and reconnects it to the restored parked row. The MacBook van test borrowed a VF 7, reloaded, verified the parked van’s coordinates and took the same loaded van back.
+
+### Leave the vehicle before starting or retrying a street fight
+
+All mission fights now wait for dismount before gathering. The M2, M4 and M9 fixtures deliberately start retries from the seat and check the player is on foot during combat. M0–4 and M9–10 passed with all lines after the release merge.
+
+### Record the interrupted aim05 campaign before continuing
+
+The Mac mini connection interrupted the coordinating session after its last M10 update. On reconnect, the local logs showed that aim05 on 83d7336 continued through town-15. All sixteen planned restores matched. The separate town-16 trace ended at frame 18441, at 22:42 ICT in M15 escort_van. The controller reported road blocked at (−992.04, 916.92) after four road returns, with 63 percent cargo last recorded. The trace does not support attributing that driving failure to the outage. Keep the automatic slot for recovery. No development save has been used for this run.
+
+### Clear the village wall on the resumed escort and log the full route
+
+The connection interrupted the session. The separate controller failure at the M15 village wall required one additional automatic restore. After adjusting the steering and reverse distance in the robot, the same slot reached free roam with the broadcast ending and 48 percent cargo at the gate. The 424,800 play frames include the failed leg. All 17 planned restores matched. The run used no development saves. PLAYTHROUGH.md gives the per-step timing and limitations.
 
 ## 2027-01-01 21:47 ICT: release six is complete, engine pin moved to `e5fad2e4`
 
@@ -1498,6 +1610,100 @@ Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, mis
 - `test_pavement`: a walker stopped at Chú Tám's shack, before the crates that *story places* had put there. One stack less, and the rest 30 cm to the side.
 After that `story_places`, `test_pavement`, `shops` and missions 0 to 2 and 10 to 12 pass. `play_missions -- --from 1 --to 1` alone says that one line of Chú Tám was not said, for it ends before that line. That is the test's range and no fault.
 
+**22:47 ICT, the connection broke and the lanes go on:** the Mac mini lost the internet shortly before 22:46, which ended the runs of all four lanes (*night fights*, *what the objective says*, *walls from afar*, *Atum World's own tests*). Their worktrees kept everything. Each was started again in its own thread with the request to commit first. The robot's one run of the whole campaign was in M10 at the last report. (Its own record shows more: see the sweep below.) The sweep of 22:44 waited behind it.
+- **Pictures looked at** after `46f6d74`: the fountain stands free behind those who talk; the square is still too dark at night, which *night fights* has.
+- **The engine lane** has mended the four causes and found others: suspension that did not move, and panels of three vehicles that were out of step with their meshes. Six bike bodies and three palms are heavier than the engine's own limits. Decision of the coordinator: they stay as they look, the audit names each with its present count as a ceiling, and lighter bike bodies are later work.
+- **The MacBook** was down to 1.2 GB free. Fourteen test copies of finished lanes are deleted there (copies of commits, and pictures of tests that the lanes had already handed in), 3.2 GB free now.
+
+## 2027-01-01 22:48 ICT (15:48 UTC): sweep
+
+- **Read:** the playbook in full (checksum as before), ledger, log. The architecture plan is unchanged since 2026-12-31.
+- **Since 21:14:** release six is live (PR #7, `6d14387`) and on the owner's mini; *story places* and *picture pass twelve* are merged into `feat/living-town-6` and tested; *night fights* and *walls from afar* dispatched; all four lanes restarted after the connection broke.
+- **Lanes, none stalled, no question, no approval waiting:** *night fights* (Opus, not committed yet, 10 files), *walls from afar* (Opus, `15c1f03`, engine `2e811f4e`), *the game does what the objective says* (Astra, `15f9b55`), *Atum World's own tests* (Astra, engine `38e1efe2`).
+- **The campaign in one go** went on by itself on the MacBook while the connection was gone and came as far as M15 `escort_van`. All sixteen planned restores matched. There the robot's driver found the road blocked at (-992, 917) after four returns to the road, at 22:42 ICT. Whether a player can be stuck there is for the lane to find out.
+- **Also mended in that lane:** walkers no longer gather at the crossing by the school (a loose piece of path was not known as a crossing), a loaded van is kept between two loans, street fights begin on foot, the arrow for a goal behind stays on one side.
+- **Not running, and why:** lighter bike bodies, lighter figures of near women and heels, and double work in `arena.gd` have no file conflict, but the Mac mini has 3.2 GB of disk and almost no memory left (swap 5.6 of 6 GB), and two lanes already share the one drawing place of the MacBook. They wait for one of the four lanes to end. The cross-family review of release seven waits for all four.
+- **Quota at 22:47:** Codex weekly 36 % used (reset 2027-01-08 08:34 ICT), Claude weekly 87 % and Fable 100 % (reset 2027-01-02 08:00 ICT, no work for it until then), Gemini weekly 39 %, Claude and GPT pool of Antigravity 1 % (reset at 22:41). Routing followed the split.
+- **Machines:** two finished worktrees removed (merged and pushed). NovinoBuild 46 GB, My Book 1.4 TB, MacBook 3.0 GB. No paid machine, no open pull request, CI green on `b57e3cf`. A headless test of *Veil* runs on the mini. It is not ours.
+- **Next sweep:** 2027-01-02 00:14 ICT (2027-01-01 17:14 UTC).
+
+## 2027-01-01 23:19 ICT: the engine's tests are mended, one foundation for all games
+
+- **Atum World's own tests** (Astra, engine `feat/novino-ci`, `24e56ec8`, thirteen commits, local only): all seven parts pass one after the other on the MacBook (`things` 970 s, `streets` 768 s), and so do Novino's wheels (all), heat and sandbox host (`--spar --court --finish`). Read by the coordinator; the search of all commits found nothing private. No pictures were compared, so the review draws some. The review by Opus (*Review: Atum World's tests, suspension, panels and shop windows*) is dispatched. The pin is unchanged.
+- **The Atum World foundation thread** wrote: the owner asked on 2027-01-01 for one shared foundation. It has merged `main` and our `integrate/ocean-park` (`e5fad2e4`) on the public branch `integrate/one-foundation` (`aaedf527`) and waits for the commits above before its pull request to `main`. Agreed: (1) after the review we push to `integrate/ocean-park` as usual and send that thread the commit; (2) we go on working on `integrate/ocean-park`; (3) **we do not merge Atum World's `main` into our branch until that pull request has landed.**
+- **For the day `main` comes back to us:** `_known` in `streets/fleet.gd` has another meaning there. In the merged tree the drivers' parts are in `_people`, `Seated._seen` holds weak references, and parts are read through `Seated.know(folder)`.
+- **A clash known beforehand:** *walls from afar* changes the same three files in `fronts/` as the mended tests. That lane merges `feat/novino-ci` itself as its last engine step and tests again.
+
+## 2027-01-01 23:24 ICT: a fault in the mended engine found before it was published
+
+- **Shop windows:** `walls.gd` puts Novino's own shaders on the fronts (`shops.gd`), then `goods()` loads the rooms. Since `3af2c247`/`38e1efe2` of `feat/novino-ci` the engine sets its plain shaders again at that moment, so our lit shops, clear panes, tubes, tiles and thrown-back sunlight would be gone without a warning. Nothing of it is published or in the game. The review mends it in the engine and in `walls.gd`, with a test. *Walls from afar* was told not to merge that branch until then.
+- **All 84 pieces of text** that `mirror.gd`, `shade.gd`, `turf.gd` and `shops.gd` look for in engine shaders are still found in the same files of `24e56ec8`. Each of the four warns when one is missing.
+- **The foundation thread** splits hosted CI into four machines of 15 minutes (`native.yml` is its file now, we leave it alone), takes over `spots.gd`, `marks.gd` and `loc.gd` now, and water, mirror, rig, shade, beams, halo, spray and turf after the lanes on walls and night. Until then nobody reformats the engine shaders that we change as text. No new part was added to `tests/run.sh`; `anka_solid_jumps` and `anka_bodies` run inside `streets`.
+### Merge release seven after the objective campaign
+
+Merged feat/living-town-6 at fd726c1, which includes 46f6d74. Kept every release-seven place, stage and camera position and both session histories. The San Hô decoy is a second transform on the lake walk rather than a new named place needing a UI key. The MacBook story-places check passed for 14 places, 14 shops and 102 things. The text coverage check also passed. The mission fixtures are being repeated on this tree.
+
+### Give all four coaching cues time on the mat
+
+The mission stinger could replace the final praise immediately after the bout. Four equal intervals now cover the thirty seconds and the last cue appears during the closing combination. The idle M0–4 fixture checked the line on screen at second 24, restored at the midpoint and passed with all dialogue after the merge.
+
+### Walk the last block to Tú when traffic stops the controller
+
+The alternative bridge replay stopped repeatedly at a junction about 90 m from Tú. After a road return the driver now walks the remaining short approach. The replay resumed from its own autosave and used E at (−157.42, 134.53) before starting M15. Check the actual firecracker position when archiving that approach, since the previous frame can still point to Tú. This branch is outside the main timing.
+
+### Keep the projection screen out of the lobby approach
+
+A drawn F9 replay showed only the blue projection surface behind the HUD. The screen now appears after the guard conversation at lecture size, behind the USB station. The same save and camera now show the player and the canopy. M9–12 and the story-places checks passed again.
+
+### Exercise My’s scooter date in both languages
+
+The activity fixture now declines an arrival on foot, checks a moving scooter with My in the pillion seat and nobody left waiting at the mark, and finishes the visit with a response. Both languages passed on the MacBook.
+
+### Drive the loaded VinBus to the village and record release seven verification
+
+The MacBook wheels fixture drove both loaded vehicles to the village. The bus stopped 9.70 m from the target after a save and restore. The combined pursuit now starts on the same Evo as the standalone test. Story places, the four mission groups, both alternate fixtures, all wheels tests, guards, activities in both languages, six story walks and the jump test passed. The report records the interrupted main run, robot repairs, 17 reviewed pictures and remaining staging limits. The logs are in /Volumes/NovinoBuild/tmp/objective and the public pictures in ~/novino-pictures/objective. No push, PR, engine change or deployment was made.
+
+## 2027-01-01 23:28 ICT: the objective lane is merged
+
+- **Merged** `599aa32` as `691beb1`. Nothing but these two documents differs from the head that the lane tested, so its tests count for the merge: missions 0 to 16 in four groups without a missing line, story places, wheels, guards, activities, story runtime, jump. The coordinator read the whole change of the game and looked at its 17 pictures.
+- **Two faults seen in the pictures,** given to the review by Opus (*Review of the objectives work, a real courier vest, and the camera at the Brighton fence*): the courier of M10 wears the basketball kit `varsity_orange`, and the camera stands outside the Brighton fence while the player is inside.
+- **For Neon, later and small:** the prompt at the loading bay says "van" in English although the VinBus can be chosen now, and so does Tám's line at the arrival. Two answers in the game are words taken from the objectives (stone, bottle).
+- **Room:** the Mac mini had 1.0 GB left, for swap (6.5 of 7.7 GB) and other projects. Two worktrees of finished lanes are removed (merged and pushed, or a log line that is told above), 121 MB of the coordinator's scratch files moved to NovinoBuild. 1.3 GB now. New lanes write their files to NovinoBuild.
+
+## 2027-01-02 00:07 ICT: the Acer joins
+
+- **acer-aspire** is a test and drawing machine for this game now: `docs/BOOTSTRAP.md`, "The Linux test machine". `tools/mac.sh` has `NOVINO_MAC=acer-aspire` and, for checkouts on that machine, `NOVINO_MAC=here`. The name of the tool stays, since all briefs and lanes use it.
+- **Checked there** on `691beb1` with engine `e5fad2e4`: story runtime, wheels (all), and title and town drawn and looked at. All names, shops, guests and riders are right.
+- **The machine is shared:** the Atum World foundation thread set up drivers and its test suite there at the same time, and *Wanderlust* tests there. Memory was the first thing to run short.
+- The Acer's driver installation restarted it once at 23:52 ICT. The first download of Godot broke off then and was done again with a right check sum.
+- 00:09 ICT: the first lane works on the Acer itself, *Lighter scooters that look the same up close* (Astra, engine branch `feat/novino-bikes` in `~/Projects/novino-engine-bikes` there). It had waited for memory and a drawing place. The four running lanes may test and draw there too. About 1.3 GB of memory was available at that time, for the foundation thread's suite and *Wanderlust*.
+
+## 2027-01-02 00:15 ICT (sweep due 00:14 ICT, 17:14 UTC)
+
+- **Read:** the playbook in full; it has changed (checksum `f482ae4a`). New for us: the Acer comes first for all work that is not for Macs only, and the Mac mini is a hub for light work. Ledger and log read. The architecture plan is unchanged.
+- **Since 22:48:** the objective lane is merged (`691beb1`); Atum World's tests are mended and in review, where a fault in shop windows was found before publishing; the Acer runs our tests, pictures and its first lane; the Atum World foundation thread takes over `spots.gd`, `marks.gd` and `loc.gd`.
+- **Five lanes, all working, no question, no approval waiting:** *objective review with vest and camera* (Opus, `f7011b4`, camera at fences done, vest in work), *engine review* (Opus, engine `bed75eda`, shop windows mended there), *night fights* (Opus, `8b047cb`, last checks), *walls from afar* (Opus, `59a03e7`, engine `b7390868`, its notes are written), *lighter scooters* (Astra, on the Acer, waits for memory before Godot and prepares without it).
+- **Not running, and why:** heels and builds of near women (the review holds the same files of the wardrobe), M9 in the colonnade, the lobby of M10 and the loading of a save (the review holds `missions.gd`, `sandbox.gd` and the stages), programs made when one leaves the title at once (see the ledger), Neon's small lines on van and bus (they go together with the words that the review reports). All of them start when the review is merged.
+- **Quota:** Codex weekly 40 % used (read 22:46 ICT, reset 2027-01-08 08:34 ICT), Claude weekly 89 %, Fable 100 % (both reset 2027-01-02 08:00 ICT), Gemini weekly 42 %, Claude and GPT pool of Antigravity 3 % weekly. No new reset announced. Routing followed the split.
+- **Machines:** Mac mini 16 GB free, swap 3.1 of 4 GB. MacBook 5.8 GB free, load 12 to 20. Acer 233 GB free, 2.9 GB of memory available, shared. NovinoBuild 45 GB, My Book 1.4 TB. No paid machine. No open pull request, CI green on the pushed head.
+- **Next sweep:** 2027-01-02 01:44 ICT (2027-01-01 18:44 UTC).
+
+## 2027-01-02 00:31 ICT · The private cast on acer-aspire
+
+- **Owner:** *"yes on private cast"*. The folder of finished packs went straight from the Mac mini to the Acer over ssh, into `~/novino-run/private-studio`, which only the user of that machine can open. All 226 files have the same check sums on both machines.
+- `tools/play_cast.sh` now also looks in `~/novino-run/private-studio`, so that `NOVINO_PRIVATE=1` works from a checkout on the Acer, where there is no NovinoBuild disk. The order of the older places is unchanged, and the Mac mini still picks the same folder.
+- **Checked:** `NOVINO_PRIVATE=1 NOVINO_MAC=acer-aspire`, `tests/startup.gd` drawn with title and town: exit 0, no error, both pictures looked at, the performer of Phong in his uniform on both. Boot to the first drawn picture 46 s there, while other projects kept the machine busy.
+- No pack is tracked by git or uploaded anywhere. Lanes may now test the real performers on two machines instead of one.
+
+## 2027-01-02 00:45 ICT · Atum World's tests reviewed, published and pinned
+
+- **2027-01-02 00:35 ICT, review of the engine batch `e5fad2e4..24e56ec8`:** VERDICT: SHIP `bed75edad014f02e50f66f7ff5538c72f121d2ff`, not `24e56ec8`. That one took our programs off the walls when the goods were read (tubes, clear panes, light from across). `bed75eda` lets the renderer decide inside the shader instead, and `tests/shops.gd` now checks it: it fails on `24e56ec8` and passes on `e5fad2e4` and `bed75eda`.
+- **Read before publishing:** the whole mend of the review, its pictures of shop rows and of the Model Y, and every line and message of the fourteen commits `e5fad2e4..bed75eda` for private content (none; both changed binary files are meshes of two public cars). All 84 places where our own scripts change engine shaders as text still match.
+- **Published** as a fast-forward to `integrate/ocean-park`, and sent to the Atum World foundation thread, which had waited for it. Its hosted run of the whole suite (53174371471) cannot finish within 15 minutes before that thread splits it.
+- **Pinned here:** `atum.lock.json` names `bed75eda`. `engine.py --full` passes, and the engine folder equals its source.
+- The lane *walls from afar* now joins this engine with its own.
+
+
 ## 2027-01-01 22:48 ICT: walls believed from afar, guests with room, names without long pictures (Claude Opus, walls lane)
 
 - **First state, committed so that nothing is lost.** Far walls ask the engine for what hangs between windows (`fronts.lived`, Atum World branch `feat/novino-walls`; with the public engine nothing changes). Low tables are as large as the people round them need, their guests sit further from the corners, and a table moves together with everybody at it. Every trade behind panes has a second company, and whoever stands at the counter has a picture of their own (`tools/people/guests.py`, `tests/make_guests.gd`). New tools: `tests/look_tables.gd`, `tests/names_first.gd`, `tests/far_views.json`.
@@ -1511,4 +1717,4 @@ After that `story_places`, `test_pavement`, `shops` and missions 0 to 2 and 10 t
 - **In motion (23:39 ICT):** four rides of twelve pictures (`look_motion.gd -- --only walls,walls_past,walls_far,walls_row --row 12`) by the old and the new version. Single points that stand out of all eight neighbours, in the upper two thirds of the picture, old and new: 3159 and 3169, 523 and 515, 718 and 785 (the far one, some 5 more a picture), 2851 and 2873. Blinds and washing stay in their places from picture to picture.
 - **All ninety names are the same picture as before**, byte for byte, by the old and the new `boards.gd` one after the other.
 - **Passed on the final state:** `shops`, `start`, `test_early`, `test_speech`, `story_places`, `test_pavement`, `test_sandbox_host -- --expected`, `play_missions -- --from 0 --to 3`; in the engine `anka_fronts`, `anka_finish`, `anka_panes`, `anka_streets`, `anka_street_life`; the static checks of CI.
-- **Joining with the engine's `feat/novino-ci` waits for the coordinator**, whose review mends that branch first: it keeps rooms and guests in a file of their own and puts its own shaders in place of ours once the rooms load. What was joined already is kept apart, not pushed and only tried by the shader checks: `wip/novino-walls-join` in the engine, `wip/walls-join` here.
+- **Joined with release seven (2027-01-02 00:42 ICT):** the engine branch has `bed75eda` (rooms and guests in `rooms.gdshaderinc`, which our uniforms moved into; no wall changes its program any more), this branch has the tip of `feat/living-town-6`. An earlier joining with `24e56ec8` stays unused on `wip/novino-walls-join` and `wip/walls-join`.

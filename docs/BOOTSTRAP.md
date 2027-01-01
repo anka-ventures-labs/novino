@@ -27,7 +27,7 @@ The unmodified [Atum tool](../atum/tools/play/engine.py) expects every file
 in its v2 lock. The root launcher delegates to it and accepts one additional
 offline state, where **all** ignored assets are absent and every other file
 matches. A partial fill fails. Use `python3 engine.py --full` to require all
-files. Since 1 January 2027 the pin is `e5fad2e4` on the public branch
+files. Since 2 January 2027 the pin is `bed75eda` on the public branch
 `integrate/ocean-park` of Atum World, no longer Hanoi's `b4833ce`. To move it,
 search each new engine commit for private content and push it to that branch
 (the owner allowed this for every later *Novino* engine change on 1 January 2027; only
@@ -344,3 +344,24 @@ samples remain under `/Volumes/NovinoBuild/out/{build.log,disk.tsv}`.
   Keep [Hanoi credits](../CREDITS.md) and asset notices. Confirm redistribution
   authorization for [Atum](../atum/LICENSE) and Hanoi before publication.
   The place importer stays local until a second consumer needs it.
+
+## The Linux test machine: acer-aspire
+
+New in the fleet since 2027-01-01 (owner: *"Decently strong performance with plenty of disk space. Prioritize moving work there as appropriate"*). Ubuntu 26.04, Ryzen 5 5500U with twelve threads, 7.1 GB of memory and 32 GB of swap, GeForce GTX 1650 with 4 GB, about 250 GB free in the home folder. It is the first choice for our tests, for drawing, and for new agents.
+
+| What | Where |
+| --- | --- |
+| Godot 4.7.2, checked against the sum in Atum World's workflow | `~/novino-run/godot/` |
+| The town, cars and public people | `~/novino-run/base`, from `NOVINO_MAC=acer-aspire NOVINO_ATUM_LOCAL=/Volumes/NovinoBuild/atum-batch sh tools/mac.sh base` on the Mac mini, again after each new build of the town or newly packed pictures |
+| This repository and the engine (`integrate/ocean-park`) | `~/Projects/novino` (a T3 project), `~/Projects/novino-engine` |
+
+- **From the Mac mini:** `NOVINO_MAC=acer-aspire` before any `sync`, `test` or `draw` of `tools/mac.sh`.
+- **From a checkout on the Acer itself:** `NOVINO_MAC=here`. The engine is then `~/Projects/novino-engine`, unless `NOVINO_ATUM_LOCAL` names another.
+- **Drawing** gives Godot a screen of its own (Xvfb) and uses the GeForce through Vulkan. It has its own lock, so one lane can draw here while another draws on the MacBook.
+- **What it cannot say:** it has no MetalFX. Frame times, and the last look of edges, leaves and anything that MetalFX gathers, are judged on the MacBook. `app` and `play` stay on Macs.
+- **Memory is the limit, not the processor.** Other projects test there too. At most two headless runs of ours and one that draws, and none while `free -m` shows less than 1500 MB available.
+- **A lane that starts there** gets a worktree of `main`, not of our working branch. Its brief has to name the branch (`feat/...`) when it needs more than that.
+- **Roles of the machines** (owner's playbook, 2027-01-01): the Acer first for everything that is not for Macs only, the MacBook for what needs a Mac, the Mac mini only as a hub with light work.
+- **The private cast is there** since 2027-01-02 (owner: *"yes on private cast"*), in `~/novino-run/private-studio`, a folder that only the user of the machine can open. `NOVINO_PRIVATE=1` works there as on the MacBook, from the Mac mini and, with `NOVINO_MAC=here`, from a checkout on the Acer. The rules are the same as on the Macs: never into a repository, never uploaded, never described.
+
+Measured on 2027-01-01 about 23:57 ICT with other projects running: `test_story_runtime` 2 s, `test_wheels` with all scenarios 21 s, `startup.gd` drawn with title and town 95 s.

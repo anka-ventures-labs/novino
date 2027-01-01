@@ -62,7 +62,7 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var only := args[args.find("--only") + 1] if args.has("--only") else ""
 	if only == "draw": await pictures()
-	var parts := ["grab", "parked", "stuck", "village", "lure", "sight", "escape", "sapphire", "haiau", "ngoctrai"]
+	var parts := ["grab", "parked", "stuck", "village", "lure", "sight", "scooters", "escape", "sapphire", "haiau", "ngoctrai"]
 	check(not only or only == "draw" or only in parts, "unknown test " + only)
 	for part in parts:
 		if only and only != part: continue
@@ -235,6 +235,28 @@ func sight() -> void:
 				print("Sight blocked between ", start, " and ", end)
 				return
 	check(false, "no house crossing found")
+
+
+func scooters() -> void:
+	var story = game.sandbox.story
+	var save: Dictionary = story.snapshot()
+	for stop in story.line.stops.slice(0, 5): story.line.done_stops[stop.id] = true
+	story.line.set_fact("begun.m5_banner_swap")
+	place(Vector3(1199.2, 0, 84.6))
+	heat.search.alert(2, 60.0, "uniform", 0)
+	for i in 120:
+		guards.tick(DT)
+		if guards.buggies: break
+	check(not guards.buggies.is_empty(), "Vincom dispatch")
+	if guards.buggies:
+		var patrol = guards.buggies[0]
+		check(patrol.rider and patrol.crew and patrol.car.sheet.id == "vinfast_evo200", "guard rides an Evo")
+		check(patrol.obstacle().half.x < Guards.Buggy.HALF.x, "scooter collision width")
+		for i in 600:
+			guards.tick(DT)
+			if not patrol.crew: break
+		check(not patrol.crew and not patrol.rider.visible, "off the scooter on arrival")
+	story.restore(save)
 
 
 func escape() -> void:

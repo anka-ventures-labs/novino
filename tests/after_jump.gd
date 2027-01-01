@@ -79,6 +79,14 @@ func run() -> void:
 	var before := Time.get_ticks_usec()
 	main.act("load")
 	var held := (Time.get_ticks_usec() - before) / 1e6
+	if main.load_curtain:
+		check(main.load_curtain.busy, "curtain closes before restore")
+		var covered := false
+		while main.load_curtain.busy:
+			if main.load_curtain.color.a >= 0.999: covered = true
+			await process_frame
+		check(covered and not main.load_curtain.visible, "opaque frame and return to play")
+		held = main.load_seconds
 	main.keep = null
 	check(main.walker.body.distance_to(save.at) < 2.0, "the saved game is somewhere else")
 	check(main.town.complete_near(main.walker.body, 300.0), "a saved game begins in an unfinished place")

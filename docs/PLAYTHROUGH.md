@@ -1,5 +1,7 @@
 # Last Bell at Ocean Park • controller run
 
+See the [English and Vietnamese objective audit](#objective-audit-after-the-living-town-review) and the [118-minute campaign with one extra restore](#objective-run-in-the-living-town) for the updated game. The earlier runs and author notes below retain their original observations.
+
 [The living town run](#living-town-audit) covers all 42 objectives, both bridge routes and all three endings. It includes the time spent in interrupted attempts.
 
 **Earlier run without ambient traffic, 1 January 2027.** Godot 4.7.2, public cast, Atum World 129305e5. The `proof2` slot ran the build at 4eaf097 from New Game to free roam with the radio route and broadcast ending. The 42 steps and epilogue took **96 minutes 45 seconds** (348,302 frames). All 40 films and filmed conversations on that path ran without a skip. The game returned control after the bus. The decoy, pier duel and deal also passed from in-game saves.
@@ -276,3 +278,165 @@ The reviewed frames showed no remaining HUD plates covering one another or vehic
 ### Verification
 
 The screen check inspected 1,320 layouts in English and Vietnamese. The heat, guard, sandbox host and full wheels tests passed. The staged story check passed. The existing mission exercise passed M0–4, M5–8, M9–12 and M13–16 with no failures or missing lines. This separate exercise uses fixtures and is not part of the controller timing. The MacBook's single drawing lock twice exceeded its ten-minute wait during this work. Later calls through the same lock returned the pictures. The runner and the tests kept their original limits. Some Godot processes reported leftover objects or textures at shutdown. Only the picture replays used a graphics window. The audit did not test continuous rendering over an entire playthrough, or how long a human takes to navigate.
+
+## Objective audit after the living town review
+
+The notes for the author above describe the earlier build. The table below compares the English and Vietnamese instructions in `story/missions.json`, `story/activities.json`, `story/moves.json` and `story/regards.json` with the actions the game accepts. The second column summarises the shared instruction. Where language or scope differs, the last column explains the difference. A match describes the required action. It does not certify a building interior, facial animation or continuous human play.
+
+### Campaign
+
+| Step | What the two texts ask | What the player does | Agreement |
+| --- | --- | --- | --- |
+| M0 ride_school | Take Nam to Vinschool on the Evo200. | Ride into the 10 m gate circle with Nam on the pillion. | Yes. |
+| M0 read_probation | Inspect the stamped notice. | Open the notice after the gate scene. | Yes. |
+| M1 check_cam | Read Linh’s camera printout. | Open the gate slip. | Yes. |
+| M1 pe_class | Learn to dodge and counter at PE. | Attend this appointment and alternate six successful responses. | Yes. An earlier lesson no longer skips this one. |
+| M1 chase_snitch | Corner the prefect and shake the one-star guard on the way into the village. | Catch the runner, hear the confession and reach the shack with no stars. | Yes. |
+| M1 spar_tam | Box for 30 seconds on the mat. | Start with E. The fight strip counts down while Tám calls jab, cross and hook. | Yes. Hits cannot end it early and missing every punch is allowed. |
+| M2 meet_my | Meet My at her Hải Âu 2 café. | Speak to My at the bar. | Yes. |
+| M2 barista_shift | Serve four orders during the afternoon rush. | Choose drinks until four are correct. A wrong or late ticket returns to the queue. | Yes. A free shift cannot substitute for this one. |
+| M2 patio_brawl | Clear three jocks with fists or a broomstick. | Fight three opponents with a stick in reach. | Yes. |
+| M2 escape_scooter | Board a VinFast and evade one star. | Get aboard, then finish with zero heat. | Yes. The plate points to the current vehicle as one option. |
+| M3 go_brighton | Reach the side gate. | Enter the 15 m approach. | Yes. |
+| M3 distract_brick | Distract the bench guard with a stone or bottle. | Use E, choose the object and draw the guard off the bench. | Yes. The original E prompt names only the stone. |
+| M3 scrap_ringers | Beat four ringers and take Đức’s bag. | Approach the yard or bag, win, then return to the bag and press E. | Yes. The victory survives loading. |
+| M4 meet_court | Walk onto Sapphire court. | Enter the 10 m circle on foot. | Yes. |
+| M4 defeat_duc | Beat Đức and the varsity team. | Defeat the captain and three players in freeflow. | Yes. |
+| M4 inspect_flyer | Read the dropped VIP flyer. | Open the flyer after the surrender. | Yes. |
+| M5 swap_four | Replace four VIP standees at Vincom. | Use each distinct standee once. | Yes. |
+| M5 lose_bql | Outrun the two-star scooter response. | Evade a mounted Evo200 patrol and foot guards until heat clears. | Yes. Other two-star patrols keep their buggies. |
+| M6 meet_chi | Meet Chi behind the Hải Âu 2 shops. | Speak to Chi at her marker. | Yes. |
+| M6 smash_scooters | Bat five parked display scooters. | Take the bat and strike each marked scooter with E. | Yes. |
+| M6 getaway_vf7 | Borrow a VF 7 with Chi and lose two stars. | Take the parked VF 7. Chi sits beside the driver during the getaway. | Yes. Her lines mention two buggies. The normal two-star roster sends one at a time. |
+| M7 grab_rig | Load the speakers on a VinBus or EC Van at the bay. | Use E on three cabinets and choose the carrier with the last one. | Both work. The English E prompt and Tám’s arrival line still say van on the bus route. The Vietnamese prompt uses the generic xe. |
+| M7 deliver_village | Get through the roadblocks and park by the village. | Drive the loaded vehicle past three cone lines, lose heat and stop within 15 m. | Yes. Players may take another road. |
+| M8 race_tu | Beat Tú in a midnight scooter loop. | Line up on a scooter and beat Tú through all nine gates. | Yes. |
+| M8 brawl_crew | Beat Tú and five riders at Vincom. | Defeat two waves of three on the forecourt. | Yes. |
+| M9 brawl_vinuni | Clear the gym crew from the colonnade. | Beat five opponents in two waves on the VinUni lawn. | Partial. The campus fight and the arches use different stages. |
+| M9 return_card | Return the card to Trang by the arches. | Meet Trang and finish her exchange. | Yes. |
+| M10 wear_vest | Pick up the badge and tray. | Press E with Trang at the arches. The reader opens and the player carries four cups and the badge. | Yes. The orange vest uses the existing wardrobe. |
+| M10 swap_usb | Slip past security and plug in the USB. | Walk into the guard’s range with the pass, tray and no stars. After the automatic talk, use E at the projector. | The action matches. The lobby and mezzanine share an outdoor stage at the canopy. |
+| M10 exit_plaza | Get outside as the investors laugh. | Leave the canopy for the fountain while the reactions play. | Yes. |
+| M11 chase_vf9 | Keep pace with Long’s white VF 9 around the lake and force the turn. | Follow the car past the east shore to San Hô and earn 45 moving seconds within 25 m or three impacts. | Yes. Both paths require the circuit. The VF 9 uses the same warm white paint in flight and at rest. |
+| M11 shake_lockdown | Weave past three-star cone barriers. | Follow the marker to the fountain past the roadblocks. | Yes. The marker supplies the unnamed destination. |
+| M12 brawl_fountain | Beat Long and his entourage. | Fight through two waves at the fountain. | Yes. |
+| M12 wreck_vf9 | Bash the VF 9 until the trunk opens. | Land three strikes on the indicated vehicle. | Yes. |
+| M12 read_invoice | Inspect the signed 68 million đồng invoice. | Open the invoice after the surrender. | Yes. |
+| M13 raid_saobien | Beat the villa prefects at the printer. | Fight two groups of three at the shop. | Yes. |
+| M13 take_bands | Take the gold bands and escape through the pool gardens. | Use the crate, read the bundle and cross the two garden markers. Finish with no stars. | Yes. Cooling before the garden no longer skips it. |
+| M14 clear_bridge | Retrieve Hùng’s radio or stage Tú’s decoy in San Hô. | Ask Hùng, fetch the radio and return it, or ask Tú and set off paper poppers on Đường San Hô. | Yes. The distraction removes the gate post for the crossing. Only Hùng’s favour earns friendship. |
+| M15 escort_van | Drive the speaker van from the village to the lagoon gate under three stars. | Take the loaded EC Van through the cordon with cargo remaining. | Yes. Three stars start on departure and cool normally. |
+| M15 clear_gate | Defeat the last bouncers. | Fight the four guards at the entrance. | Yes. |
+| M16 sand_brawl | Fight the villa clique beside allies at the palm huts. | Fight two waves alongside Tú, Chi and Tám on the sand. | Yes. |
+| M16 confront_khanh | Choose broadcast, duel or deal at the round pier. | Approach Khánh and choose the outcome. Only the duel requires a win. | Yes. |
+
+### School and the mat
+
+| Lesson | What the two texts ask | What the player does | Agreement |
+| --- | --- | --- | --- |
+| PE | Slip red swings and counter gold cues. | Complete three of each. Misses prompt a retry. | Yes. |
+| Civic Ed | Debate six situations about responsibility and conduct. | Answer three randomly selected questions under the class clock. | Yes. Attendance rewards participation. |
+| Physics | Reason about braking, clearance, grip, load and momentum. | Answer three timed questions from the five situations. | Yes. |
+| English and Art | Choose English phrases and judge layout, colour and composition. | Answer three timed questions from five. | Yes. |
+| Boxing 1-2-hook | Jab, cross and hook in order. | Practise on the timed mat. Three consecutive light strikes produce the string. | Yes. Completing the string is optional in M1. |
+| Shoulder roll | Counter on gold. | Time Counter against the tutor’s jab. | Yes. |
+| Plum clinch knee | Grab, then Heavy. | Clinch and land a knee. | Yes. |
+| Low sweep | Use Heavy twice. | Chain two heavy attacks. | Yes. |
+| Horizontal elbow | Follow Light with Heavy. | Land the resulting elbow. | Yes. |
+| Pak Sao | Counter a late strike and chop. | Deflect the tutor’s jab into the chop. | Yes. |
+| Short elbows | Light, Light, Heavy up close. | Land the second elbow. | Yes. |
+| Stop-kick | Use Heavy while closing. | Sprint or attack from approach range. | Yes. |
+| Chain punches | Three Lights and Heavy. | Connect the fifth rapid punch. | Yes. |
+| One-inch punch | Finish at close range with a full meter. | Press Finish near the tutor. Practice supplies the meter. | Yes. |
+
+### Work and dates
+
+| Activity | What the two texts ask | What the player does | Agreement |
+| --- | --- | --- | --- |
+| Café | Match each request to a drink. | Choose from four drinks before time expires. | Yes. Outside M2, accuracy affects tips and the shift ends after four tickets. |
+| Courier | Take the scooter from S1 and deliver parcels to the named stops. | Ride on each leg and hand over three timed deliveries, mounted or on foot. | Yes. The eight possible stops are S1, Vinschool, VinUni, TechnoPark, Sao Biển, Ngọc Trai, the lagoon and Vincom. |
+| Beach attendant | Align loungers, catch a hat, move a scooter, take towels to the east huts and sweep at the pier. | Follow five markers on the sand, boardwalk and pier and use E at each. | Partial. The locations change but the hat, guests and cleaning actions are represented by prompts. |
+| Garage helper | Work on the Evo and pink Klara, test a scooter, wipe the mat and replace a mirror. | Visit five stops and ride a scooter to the alley mouth for the road test. | Partial. The repair and wiping actions use E. The test accepts any scooter. |
+| Linh | Meet for tea at S1, sunset by the lake or a chat on the west bench. | Invite her, meet at the chosen spot and answer her question. | Yes. The conversations use afternoon or sunset light. |
+| My | Meet after closing, ride together on Hải Âu 2 or eat by Vincom. | Meet at the shop or mall, or take My on the pillion for the cruise, then choose a reply. | Partial. The ride is playable. The song and food are conveyed in conversation. |
+| Chi | Visit the smash yard, the pier at dusk or the village food stall. | Meet her and choose a reply at the selected location. | Partial. The dialogue describes a bat swing but the date still uses a conversation. |
+| Trang | Pose by the tower at blue hour, the arches in the afternoon or the huts at five. | Visit the selected mark and answer the photo question in the specified light. | Partial. Framing and posing are dialogue choices. |
+
+The date progression uses four regard stages per friend. Talking shows the current stage line. A gift consumes the item, with a larger increase for favourites. A good answer improves regard, and a second invitation that day gets the busy response. The class quiz topics, combat inputs and date branches above were checked against the authored rows and their handlers. The bilingual daily-life fixture samples each class, job and friend. It does not prove every answer, animation or possible trip.
+
+## Objective run in the living town
+
+On 1 January 2027 the public-cast slot `aim05` went from New Game to movement in free roam, by the radio and the broadcast. It used Godot 4.7.2 on the MacBook, Atum World `e5fad2e4` and Novino `83d7336` before the release-seven merge. All 17 planned quit and Continue pairs matched the saved progress. The driver saw 40 films and filmed exchanges without requesting a skip. It used the EC Van, beat Tú through nine gates, passed the guard without E and cornered Long after 3,436.49 m with 262.33 moving seconds in range, no impacts and an 11.09 m gap. The circuit threshold was 3,416.88 m.
+
+**This was not an uninterrupted run.** The Mac mini connection interrupted the session after the M10 progress report. When it returned, the logs showed that the campaign had continued to M15. The last process had stopped at frame 18,441 of town-16. Its own error was a blocked road. The test driver steered the van into the projecting wall at (−992.04, 916.92) and exhausted the four road returns. The trace does not show the network failure causing that collision.
+
+I corrected the robot to reverse farther and allow extra clearance on that bend. The same automatic slot restored the van at the wall with 63% cargo. It reached the gate with 48%, made the planned pier save and completed town-17. No hand or development save supplied progress. The extra process, the robot change and the later release merge mean this cannot certify an uninterrupted campaign on the merged revision.
+
+The table counts 424,800 frames at 60 Hz, including both parts of the failed driving leg. Its first part contributes 18,390 frames from the first reported frame 51 through the stop. Four logged recovery calls in that part were on the road. The rest uses the controller’s step and partial-step counters. A retry is a failure or detention card. Loading, title selection and downtime are excluded. Times are rounded after summing the frames. They are play time, not elapsed test-machine time.
+
+| Step | Play min | Retries | Road R | Foot R |
+| --- | ---: | ---: | ---: | ---: |
+| M0 ride_school | 2.13 | 0 | 0 | 0 |
+| M0 read_probation | 0.80 | 0 | 0 | 0 |
+| M1 check_cam | 1.23 | 0 | 0 | 0 |
+| M1 pe_class | 0.84 | 0 | 0 | 0 |
+| M1 chase_snitch | 3.93 | 0 | 0 | 1 |
+| M1 spar_tam | 1.27 | 0 | 0 | 0 |
+| M2 meet_my | 9.74 | 0 | 2 | 1 |
+| M2 barista_shift | 1.08 | 0 | 0 | 0 |
+| M2 patio_brawl | 0.60 | 0 | 0 | 0 |
+| M2 escape_scooter | 0.61 | 0 | 0 | 1 |
+| M3 go_brighton | 5.18 | 0 | 0 | 0 |
+| M3 distract_brick | 0.08 | 0 | 0 | 0 |
+| M3 scrap_ringers | 0.71 | 0 | 0 | 0 |
+| M4 meet_court | 0.93 | 0 | 0 | 0 |
+| M4 defeat_duc | 0.86 | 0 | 0 | 0 |
+| M4 inspect_flyer | 0.73 | 0 | 0 | 0 |
+| M5 swap_four | 1.36 | 0 | 0 | 0 |
+| M5 lose_bql | 0.94 | 0 | 0 | 1 |
+| M6 meet_chi | 5.27 | 0 | 0 | 0 |
+| M6 smash_scooters | 0.13 | 0 | 0 | 0 |
+| M6 getaway_vf7 | 0.87 | 0 | 0 | 0 |
+| M7 grab_rig | 6.48 | 0 | 0 | 0 |
+| M7 deliver_village | 4.55 | 0 | 0 | 0 |
+| M8 race_tu | 8.50 | 0 | 0 | 0 |
+| M8 brawl_crew | 2.58 | 0 | 0 | 0 |
+| M9 brawl_vinuni | 4.99 | 0 | 0 | 0 |
+| M9 return_card | 2.79 | 0 | 0 | 0 |
+| M10 wear_vest | 0.20 | 0 | 0 | 0 |
+| M10 swap_usb | 2.04 | 0 | 0 | 0 |
+| M10 exit_plaza | 0.19 | 0 | 0 | 0 |
+| M11 chase_vf9 | 8.69 | 0 | 1 | 0 |
+| M11 shake_lockdown | 4.26 | 0 | 1 | 0 |
+| M12 brawl_fountain | 1.01 | 0 | 0 | 0 |
+| M12 wreck_vf9 | 0.19 | 0 | 0 | 0 |
+| M12 read_invoice | 1.05 | 0 | 0 | 0 |
+| M13 raid_saobien | 4.70 | 0 | 1 | 1 |
+| M13 take_bands | 2.04 | 0 | 0 | 1 |
+| M14 clear_bridge | 8.65 | 0 | 1 | 3 |
+| M15 escort_van | 11.45 | 0 | 4 | 1 |
+| M15 clear_gate | 0.67 | 0 | 0 | 0 |
+| M16 sand_brawl | 0.88 | 0 | 0 | 0 |
+| M16 confront_khanh | 0.94 | 0 | 0 | 0 |
+| Epilogue | 1.85 | 0 | 0 | 0 |
+| Total | 118.00 | 0 | 10 | 10 |
+
+### What changed during verification
+
+Earlier starts stopped on the school approach, on the way to the café and after restoring two smashed scooters. These attempts are outside the table. The test driver now checks pedestrians when choosing a passing side, leaves more room behind a stopped car, can reverse before a road return and looks near both ends of a disconnected route. On foot it can choose an open direction when a grid angle falls between two key combinations. The M6 failure also affected players. A fallen scooter could overlap the saved position. Clearing the wider footprint moved the player half a metre in the failing save, which then completed the three remaining strikes.
+
+The school crossing also had a map error. The baked footway from (−1028.14, 52) to (−1022.49, 48.98) was an isolated 6.4 m path in a traffic lane. Neither end joined another path. Atum’s Strollers sampled it for spawns and turned walkers back at both ends. Novino now loads that line as a crossing, retaining the geometry and keeping spawn points off it. In twelve fills with a target population of 74, the peak within nine metres went from ten to zero. The corrected campaign reached school with zero road returns. Atum World is unchanged.
+
+After the campaign, merge `679a2f7` brought in release seven, including the new shop, bench, villa, alley and date locations. The firecrackers use a separate transform on the lake walk at (−157, 132) beside Đường San Hô, lane 1579. Its label comes from the town road graph. The alternative controller replay got stuck near Tú, then resumed from its own automatic save. The driver can now finish a short approach on foot after a road return. It used E at (−157.42, 134.53) and reached M15. This replay skipped dialogue and is outside the main timing.
+
+### Pictures and limits
+
+I inspected seventeen public-cast pictures in `~/novino-pictures/objective/`. The first eleven cover PE, the mat, the café, the Brighton distraction and bag, the court transition, the two-star response, the scooter display and getaway, and loading and delivering the rig. They were made before the release-seven merge. The remaining six show the campus fight approach, badge handoff, lobby approach, pursuit, gardens and San Hô after the merge. They are single frames from separate replays, with the F9 curtain used between pictures. Some processes reported leftover objects or textures at shutdown.
+
+The original lobby picture was entirely blue behind the HUD. The outdoor projection surface stood across the camera. The screen now appears at lecture size behind the USB station once the guard has spoken. The replacement from the same save shows the orange vest and canopy. The player’s back hides the cups from this angle. Trang’s handoff shows the tray. Grass protrudes at one edge of the mat. The Brighton fence crosses the camera after the fight, the camera misses the mounted guard at Vincom, and the night pictures are dark at the loading bay, gardens and decoy. The guard fixture checks the mount and dismount. The vehicle test checks the pursuit car’s white paint directly.
+
+The unmodified guard budget was exceeded under load on two earlier checks. The merged run passed, with quiet stretches of 0.48, 0.48 and 0.73 ms against the 1 ms limit. The F9 test covers a jump while the curtain is opaque and checks nearby terrain and collision. It does not establish faster loading. The campaign used the EC Van. A separate wheels test drove the VinBus under power on the 3,672.74 m bay-to-village route, with a restore after departure. It stopped 9.70 m from the goal with the same load. That drive used the furnished town without ambient traffic. The mission fixture separately checked the bus choice and roadblocks. There was no uninterrupted campaign after the merge.
+
+After the final scene changes, the MacBook passed the story-places check for 14 places, 14 shops and 102 objects. The four mission groups covered M0–4, M5–8, M9–12 and M13–16 with no failures or missing lines. The fixture checks each fight’s retry marker as well as restores inside the changed steps. The test of My’s second date checked both languages, the moving scooter, the passenger and the conversation. The final coaching test checks that Tám’s praise is already visible at second 24. The four cues get 7.5 seconds each, so the mission stinger cannot hide the last one immediately.
+
+When the bus test first drove the full route, the combined suite also carried the bus into the following pursuit and lost Long. The pursuit fixture now restores the same fresh Evo that starts the standalone chase. This change is confined to the test. All wheels cases, the jump with the test curtain and the six story-runtime walks passed. The live campaign used the VF 7 for Long’s pursuit. The suite does not establish that a VinBus can keep up with him.

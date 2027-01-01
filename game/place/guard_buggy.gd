@@ -2,12 +2,15 @@ extends Node3D
 ## A short directed approach to the last report. The crew leave on foot
 ## at the first obstruction, even if a route changed after dispatch.
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
+const Astride := preload("astride.gd")
 const MODEL := "res://assets/cars/vinfast_vf3"
 const HALF := Vector2(0.87, 1.65)
 const WIDTH := 2.2 # clearance with mirrors, wider than the village alley
 var net
 var heat
 var car := Car.new()
+var half := HALF
+var rider: Astride
 var route := PackedInt32Array()
 var metres := 0.0
 var stop := 0.0
@@ -22,12 +25,24 @@ var rammed := -INF
 var feet
 
 
-func setup(guards, pose: Transform3D) -> void:
+func setup(guards, pose: Transform3D, scooter := false) -> void:
 	feet = guards.feet
 	net = guards.net
 	heat = guards.heat
 	global_transform = pose
 	add_child(car)
+	if scooter:
+		car.open("res://assets/bikes/vinfast_evo200", {"pigment": "#305da3", "throws": false})
+		car.put(0)
+		half = Vector2(car.sheet.size[1], car.sheet.size[0]) * 0.5
+		rider = Astride.new()
+		add_child(rider)
+		rider.dress(guards._dressed("bql_guard"))
+		beacon = box(self, Vector3(0, 0.88, 0.78), Vector3(0.25, 0.055, 0.09), Color("ffb627"))
+		beacon.emission_enabled = true
+		beacon.emission = Color("ffad08")
+		solid(true)
+		return
 	car.open(MODEL, {"pigment": "#305da3", "throws": false})
 	car.put(0)
 	box(self, Vector3(0, 1.65, -0.18), Vector3(1.05, 0.075, 0.26), Color("19263d"))
@@ -41,14 +56,14 @@ func setup(guards, pose: Transform3D) -> void:
 
 ## Neither feet nor wheels go through it. It lifts its own block while it drives, or it would stand in its own way.
 func solid(on: bool) -> void:
-	if on: feet.blocks[name] = {"at": global_position + Vector3.UP * 0.8, "size": Vector3(HALF.x * 2.0, 1.6, HALF.y * 2.0), "rotation": global_rotation.y}
+	if on: feet.blocks[name] = {"at": global_position + Vector3.UP * 0.8, "size": Vector3(half.x * 2.0, 1.6, half.y * 2.0), "rotation": global_rotation.y}
 	else: feet.blocks.erase(name)
 
 
 ## Whether a point lies in it, or within `more` metres of it.
 func holds(at: Vector3, more := 0.0) -> bool:
 	var local := to_local(at)
-	return absf(local.x) < HALF.x + more and absf(local.z) < HALF.y + more
+	return absf(local.x) < half.x + more and absf(local.z) < half.y + more
 
 
 static func box(parent: Node3D, at: Vector3, size: Vector3, colour: Color) -> StandardMaterial3D:
@@ -206,7 +221,9 @@ func drive(dt: float, guards) -> void:
 	solid(true)
 	if not route: speed = 0
 	car.move(dt, speed, 0)
+	if rider and crew:
+		rider.step(dt, {"at": car.global_transform, "car": car, "speed": speed, "helmet": Color("305da3")})
 
 
 func obstacle() -> Dictionary:
-	return {"pose": global_transform, "half": HALF, "velocity": -global_basis.z * speed}
+	return {"pose": global_transform, "half": half, "velocity": -global_basis.z * speed}

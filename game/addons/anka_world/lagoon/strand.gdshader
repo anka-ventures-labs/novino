@@ -29,6 +29,6 @@ void fragment() {
 	ALBEDO = colour * mix(1.0, 0.62, wet);
 	ROUGHNESS = mix(0.93, 0.28, wet);
 	SPECULAR = mix(0.3, 0.5, wet);
-	float show = smoothstep(0.03, 0.006, anka_bounded(length(fwidth(here.xz))));
+	float show = (1.0 - smoothstep(0.006, 0.03, anka_bounded(length(fwidth(here.xz)))));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(up + vec3((got.r - 0.5) * 2.0, 0.0, (0.5 - got.g) * 2.0) * relief * show * (1.0 - 0.6 * wet)), 0.0)).xyz);
 }
