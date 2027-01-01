@@ -18,8 +18,8 @@ const SLOW := 0.06
 const MUCH := 1.6
 const MOST := 8
 const PLAYED := 3
-## What the title does not have in its picture, but every street has as soon as one is in it: the glass of near cells, both strips of front, and people who sit. [what wears it, layout of its corners]
-const LATER := [["_clear", 0x80000e047], ["_shell", 0x800000017], ["_flat", 0x800000017], ["seated", 0x82000001f]]
+## What the title does not have in its picture, but every street has as soon as one is in it: the glass of near cells, all strips of front, and people who sit. [what wears it, layout of its corners]
+const LATER := [["_clear", 0x80000e047], ["_panes", 0x80000e047], ["_shell", 0x800000017], ["_blind", 0x800000017], ["_flat", 0x800000017], ["seated", 0x82000001f]]
 ## Corners of the trail behind a blow: a place and a colour.
 const TRAIL := 0x800000009
 ## The first pictures are those that somebody waits for.
