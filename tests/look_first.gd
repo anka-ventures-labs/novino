@@ -73,7 +73,15 @@ func run() -> void:
 	_says_of = []
 	_says("steps toward the company", steps)
 	if early: print("  prepared %d kinds, %d wait" % [early._known.size(), early._due.size()])
+	before = counts()
+	var cut := Time.get_ticks_msec()
+	# Take the live cut. A town stepped by hand normally jumps straight to the street.
+	main.set_physics_process(true)
 	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
+	main.set_physics_process(false)
+	while main.load_curtain and main.load_curtain.busy: await RenderingServer.frame_post_draw
+	var after := counts()
+	print("  cut %.2f s, surface %d, draw %d" % [(Time.get_ticks_msec() - cut) / 1000.0, after.surface - before.surface, after.draw - before.draw])
 	host.story.pending.clear()
 	host.hud.visible = false
 	var spray: Node3D = main.parts.ground.get("spray")
@@ -99,7 +107,12 @@ func run() -> void:
 				await picture()
 				if main.parts.landmarks.get("porch"): main.parts.landmarks.porch.visible = true
 		said_(place.id, before)
-		if early and args.has("--new"): for kind in early._known: if not kind in had: print("    new: %s, layout %x" % [named(kind[0]), kind[1]])
+		if early and args.has("--new"):
+			for kind in early._known:
+				if kind in had: continue
+				# Label3D has a list of drawing flags in place of a mesh layout.
+				if kind[1] is bool: print("    new: ", kind)
+				else: print("    new: %s, layout %x" % [named(kind[0]), kind[1]])
 	quit()
 
 

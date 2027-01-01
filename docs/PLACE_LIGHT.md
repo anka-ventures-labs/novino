@@ -68,12 +68,12 @@ A bar of 18 mm is narrower than a point of the picture from some metres on. As s
 
 The first picture with a new kind of thing in it has to wait for a program on the graphics card. The first street at night needed 22 to 28 at once. **What they were:** the whole street once more. By day a picture has light that is thrown from the screen (`ssil_enabled`), which needs a first pass with the slopes of everything in it. In the dark `light_rig.gd` turns that light off, and the first pass becomes a plainer one that no material had a program for. Turning over that one switch in front of the same street compiled 22 programs. Turning over mirrors on the screen, shade in corners, sun or moon compiled none (`tests/look_first.gd -- --flip dry_street`).
 
-`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before two small cameras in a world of their own, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way. Nobody sees the triangles. Until 1 January 2027 that camera stood high over the town itself, and it and its sun went through everything that stands there once more: each picture of a fight took twice as long while the materials of its people had their turn. It starts after the third picture, so the first one comes as early as before. Up to eight kinds take their turn together as long as the title's pictures come quickly, and three in the game. "Quickly" is measured against the quickest picture of the turn before. A busy machine has slow pictures anyway, and used to get one kind at a time for it.
+`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before two small cameras in a world of their own, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way. Nobody sees the triangles. Until 1 January 2027 that camera stood high over the town itself, and it and its sun went through everything that stands there once more: each picture of a fight took twice as long while the materials of its people had their turn. At the first turn it takes everything already in the tree together. The camera and the player on the pier stay at the opening pose for the four passes. What comes later takes up to eight kinds per turn while the title runs quickly and three in play. "Quickly" is measured against the quickest picture of the turn before. A busy machine has slow pictures anyway, and used to get one kind at a time for it.
 
 - **Its small view must not use MetalFX.** A scaler made for it froze the title for 3.4 s. It gathers with `use_taa` in its place.
 - **Two cameras, because MetalFX takes two programs for each material.** What moves is drawn with its motion, as `use_taa` draws everything, and what stands still is drawn without, as in a picture that gathers nothing. So the second camera gathers nothing. With the first one alone the dry street after the title had eight or nine programs left to make, and for a long time nobody knew why.
 - **`LATER`** names what no title has in its picture but every street needs. A new shader that comes into the town only in the game belongs there.
-- **It cannot prepare a shader that is made anew each time.** The sparks of a fight were one, and are a file now (`spark.gdshader`). They and the trail behind a blow take their turn in the fourth and fifth picture of the title, for 45 ms each, among pictures that take longer than that anyway.
+- **It cannot prepare a shader that is made anew each time.** The sparks of a fight were one, and are a file now (`spark.gdshader`). They and the trail behind a blow take their turn with the first group. So do both forms of the first passer-by's hair. A large group repeats the same eight places inside the two cameras. Moving the rest farther to the right would put them out of sight.
 
 What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the code of that morning with `--cold`, "One camera" the same with `early.gd` as it was then, and "Now" has the second camera and the lights of a fight. The private cast gives the same column "Now", but for 342 / 185 in the title and 0 / 1 in the dry street.
 
@@ -92,7 +92,7 @@ What was compiled while a place came into the picture, `tests/look_first.gd -- -
 
 What was left in the dry street was the writing of the signs on the landmarks (`Label3D`). `early.gd` shows its camera one letter of each kind of writing now. Until the second camera there were seven or eight more, one each of walls, plants, goods, lawn, tufts, car park and distant cars. `--who dry_street` names whatever is left.
 
-Somebody who leaves the title before `early.gd` is done meets the rest in the street. `-- --hurry` leaves after six pictures: 86 and 93 programs are then made in the first street, for 47 before the second camera, because both forms of each material are. The pictures do not take longer for it, 70 and 73 ms at worst for 68, and 38 in the middle for 37. How long a first stranger and a first fight take is in `docs/PLAYABLE_ARENA.md`, "Ready before the fight".
+The first time the live game leaves the title, the existing curtain fades to black. After that picture has reached the screen, the street takes the place of the pier. `early.finish()` lets new surfaces and any unfinished passes draw together under the curtain, including the last pass of a group already on the card. It stops asking for more pictures after 1.5 seconds of real time. A draw already in progress and the synchronous fill itself can take longer. The game clock and input follow the existing load curtain. There is no delay on reopening the menu, in headless tests or in a town stepped by hand. `look_first.gd` takes the live cut and reports it separately. See the measurements at the end of this file.
 
 ## Looking at it
 
@@ -246,7 +246,7 @@ It takes the place of the engine's `fronts/fronts.gd` object and extends it. The
 - The last cell before a corner is always kept, because its posts and rooms reach round the corner. Without this rule a window post at Technopark was missing.
 - Stretches that were left out are drawn as the engine's flat strip. Only car mirrors, paint and the water's mirror see that.
 - `-- --all-walls` gives the engine's way, to compare.
-- **Walls and panes have a program each** (`fronts.apart`, set in `finish.gd`; `-- --whole-walls` leaves them in one, to compare). Pass ten had put relief, curtains and mirrored houses into the one large program of the walls, and the street of villas took 2.5 to 4 ms a picture more. Turning them off won nothing back, because a graphics card keeps room in every pixel for the longest way through a program, also in a pixel of bare wall. Now bare wall runs a program without rooms. Far strips without an opening do the same. Whoever changes the text of the walls' shaders has to give it to `_solid`, `_panes`, `_shell`, `_blind` and `_flat`: `_tables()` in `walls.gd` does.
+- **Walls and panes have a program each** (`fronts.apart`, set in `finish.gd`; `-- --whole-walls` leaves them in one, to compare). Pass ten had put relief, curtains and mirrored houses into the one large program of the walls, and the street of villas took 2.5 to 4 ms a picture more. Turning them off won nothing back, because a graphics card keeps room in every pixel for the longest way through a program, also in a pixel of bare wall. Now bare wall runs a program without rooms. Far strips without an opening do the same. In `walls.gd`, `_shell` and `_flat` now share a shader. Only the second material has `novino_flat` set. It keeps the other side of the distance limit, casts no shadows and leaves out both the balcony details and the long stains as before. The other three programs stay separate.
 
 ## Water without a mirror: `air.gdshaderinc`, `skyline.gd`
 
@@ -636,3 +636,63 @@ The older table, from before the walls were chosen by what the eye sees: MacBook
 - **The two lighter levels are faster because they draw fewer lines.** On a dense screen they used to draw more than the full level (0.75 and 0.62 of the window against 0.5). `main.lines()` no longer allows that. They are a little softer than before for it.
 - **The S1 plaza** is slow on every level and was so before. It draws over 1,100 things. That is a matter of the buildings and trees there, not of the light.
 - A wet street on the full level also has the mirror. It was not timed.
+
+## The first start after the far walls, 2 January 2027
+
+The MacBook used Metal Forward+ on the M2 at `--middle`. The comparison starts at `fb087ac`, with Atum World `36a6cab4` on both sides. The public cast and the ordinary window were used throughout.
+
+[Godot's pipeline guide](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html) describes what Forward+ already does. It precompiles from meshes and surfaces, and draws with ubershaders while it specializes. The `Performance.PIPELINE_COMPILATIONS_*` monitors in `look_first.gd` distinguish a draw that needs a program from a specialization. Neither count measures seconds. The export baker prepares intermediate code. The driver still builds the pipelines here, and `tools/mac_app.sh` launches a project with `--path` without exporting a PCK.
+
+**Which wall costs time?** A temporary test took each actual material's program, used a fresh constant in its colour for each round and showed just its test triangle to the two small cameras with the main 3D picture off. The order reversed each round. Nothing was removed from a cache. The one-minute load was 8.22 at launch and reached 39 during this run. These are seconds for a new program by itself, including its four ways of drawing and two extra frames. They cannot be added to predict a start, where compilation overlaps.
+
+| Material | Round 1 | Round 2, reversed | Round 3 |
+|---|---:|---:|---:|
+| Far strip with rooms | 17.02 | 12.55 | 13.47 |
+| Same without `ANKA_LIVED` | 14.48 | 1.52 | 13.43 |
+| Strip without openings | 11.71 | 11.02 | 10.51 |
+| Near reflection strip | 1.59 | 15.87 | 1.48 |
+| Near wall | 10.49 | 10.78 | 9.68 |
+| Near panes | 11.53 | 11.47 | 11.05 |
+
+Whichever of the reflection strip and the strip without `ANKA_LIVED` came second took only 1.5 seconds. Their fragment programs match. The balcony details made those two different in the game. The near walls and panes already lacked the definition. The large saving available was the second program for reflections, even when drawing the balcony details themselves costs very little. In the two whole starts below the old reflection strip held pictures 19 and 23 for 2.38 and 2.20 seconds when it reached the hidden camera.
+
+**Pictures 5 to 9.** In a separate trace at load 19.81, preparation alone took 22 and 38 ms for the flash and trail, then 356 and 155 ms when the two cameras opened and the scan of 16,000 nodes began. The first passer-by stood up and changed clothes in those pictures, taking 1 to 7 ms each. At load 17.18 the first group took 239 ms together on the script side. Pictures 5 to 9 spent under 0.5 ms each in that script. The new hair programs which still came in then went into the first group too. Frames can still wait on the renderer and scheduling even when no new programs are counted.
+
+**Whole starts.** A temporary copy of `names_first.gd -- --play --middle --tight --pictures 55 --timing` also read the pipeline monitors after each draw and recorded the materials under the hidden cameras. Each fresh test build added a different constant below one millionth to the final strip colour, so Metal saw new strip programs. This simulates a wall update. A fresh installation would have many more misses. Each warm row repeated the build immediately. The bare control was the original game with `--bare-walls`, which removes the details on distant walls. It approximates the earlier release.
+
+Load is the one-minute value from `uptime` at launch. Draws are in milliseconds, counting from 1. The last column is seconds from when the first picture could be drawn through picture 47, when the signs hang. The table follows the order of the runs. The intermediate build shared the program and drew the first group together, but waited for the first process step to submit it. The final build submits it as soon as the pier is ready, before drawing.
+
+| Start | Load | First draw | Second | Third | 5–9 middle / max | 4–47 middle / max | Through 47 (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Before, cold | 10.21 | 26966 | 2219 | 159 | 105 / 181 | 77.6 / 2382.7 | 35.02 |
+| Before, warm | 16.73 | 3793 | 531 | 66 | 109 / 146 | 77.9 / 146.1 | 7.61 |
+| Intermediate, cold | 12.85 | 24343 | 3079 | 223 | 140 / 156 | 59.2 / 269.8 | 30.87 |
+| Intermediate, warm | 22.21 | 1637 | 759 | 65 | 62 / 94 | 44.8 / 94.4 | 4.93 |
+| Before, cold | 17.90 | 23354 | 2508 | 90 | 90 / 159 | 85.0 / 2203.8 | 32.27 |
+| Before, warm | 23.29 | 1670 | 709 | 118 | 112 / 133 | 81.7 / 133.2 | 5.70 |
+| Intermediate, cold | 16.31 | 17880 | 2116 | 84 | 84 / 99 | 47.5 / 98.7 | 22.44 |
+| Intermediate, warm | 20.51 | 1442 | 500 | 60 | 61 / 91 | 48.1 / 110.9 | 4.64 |
+| Final, cold | 15.53 | 20671 | 836 | 108 | 83 / 155 | 49.2 / 154.5 | 24.25 |
+| Final, warm | 20.07 | 1896 | 555 | 82 | 80 / 87 | 47.3 / 104.4 | 5.17 |
+| Bare control, cold | 13.16 | 21380 | 2208 | 198 | 110 / 196 | 75.0 / 195.6 | 27.50 |
+| Final, cold | 24.77 | 21186 | 567 | 119 | 82 / 87 | 43.8 / 95.2 | 24.14 |
+| Final, warm | 19.49 | 2359 | 542 | 96 | 78 / 95 | 63.3 / 141.8 | 6.00 |
+
+On the last cold row, load had fallen to 13.31 when the window became available. From process launch the first picture took 51.92 and 44.91 s cold before, 40.31 and 43.33 s with the final code. Warm, 25.69 and 20.24 s became 17.72 and 21.56 s. The first draw is still expensive and the shared machine varied too much to promise a particular speedup. The clearest change is how much work remains after that draw. Picture 2 went from 71 surfaces and 24 draws requiring new pipelines to 70 surfaces and zero such draws. These counts are from the tight loop, which draws before the next process step. Cold pictures 4 through 47 at or above 90 ms fell from 10 and 16 to 3 and 1. On warm starts pictures 5 through 9 no longer started the hidden cameras or made either light. Their longest went from 146 and 133 ms to 87 and 95 ms. The machine was never quiet during these pairs and even some later pictures were over 100 ms. The 25 ms target remains open.
+
+**Leaving the title.** `look_first.gd -- --middle --hurry` leaves after six pictures. It then jumps to the dry street for 90 pictures. The cut includes changing the scene and the fill as well as any fade and wait. The middle and longest are after the first two pictures of that jump. These runs used the original colours.
+
+| Build | Load | Cut, s | Surface / draw in cut | Surface / draw on dry street | First two, max ms | Then middle / max ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Before | 12.95 | 1.30 | 0 / 0 | 31 / 62 | 354 | 59 / 224 |
+| Intermediate | 12.08 | 1.98 | 0 / 3 | 0 / 0 | 62 | 45 / 83 |
+| Before | 15.18 | 0.93 | 0 / 0 | 27 / 91 | 96 | 47 / 93 |
+| Final | 15.24 | 1.82 | 7 / 0 | 0 / 0 | 82 | 31 / 75 |
+| Final, full route with the ordinary 90-picture title | 11.08 | 1.87 | 0 / 0 | 0 / 0 | 81 | 29 / 54 |
+| Final, full route with six pictures | 10.43 | 1.61 | 7 / 0 | 4 / 0 | 46 | 29 / 44 |
+| Before, six pictures with `--new` | 10.55 | 0.87 | 0 / 0 | 27 / 95 | 89 | 30 / 49 |
+| Final, six pictures with `--new` | 9.88 | 1.55 | 7 / 0 | 0 / 0 | 56 | 29 / 71 |
+
+Both full routes had zero new draw pipelines in all twelve places and activities, including the first stranger, scooter and fight. The four surface compilations on the short title route are the only surface compilations after the cut in those two runs. The 90-picture title had a 28 ms middle and 58 ms longest after the first two intervals.
+
+**Picture check.** `startup.gd -- --play --middle --timing` at loads 9.80 and 10.41 drew the same title over the pier and the same first street by the car park. The camera coordinates match. On visual inspection nothing moved or disappeared. The PNGs differ slightly, especially at edges and in foliage. Mean absolute channel differences were 0.033 and 0.073 in 255, maxima 23 and 22. These separate runs are for checking pictures. They reached the first draw at 16.62 and 22.27 s with no control over what Metal had cached.

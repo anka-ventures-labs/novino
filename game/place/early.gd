@@ -18,12 +18,11 @@ const SLOW := 0.06
 const MUCH := 1.6
 const MOST := 8
 const PLAYED := 3
-## What the title does not have in its picture, but every street has as soon as one is in it: the glass of near cells, all strips of front, and people who sit. [what wears it, layout of its corners]
-const LATER := [["_clear", 0x80000e047], ["_panes", 0x80000e047], ["_shell", 0x800000017], ["_blind", 0x800000017], ["_flat", 0x800000017], ["seated", 0x82000001f]]
+## What the title does not have in its picture, but every street has as soon as one is in it: the glass of near cells, all strips of front, people who sit and the two kinds of hair of the first passer-by. [what wears it, layout of its corners]
+const LATER := [["_clear", 0x80000e047], ["_panes", 0x80000e047], ["_shell", 0x800000017], ["_blind", 0x800000017],
+	[preload("res://addons/anka_world/people/seated.gdshader"), 0x82000001f], [preload("people/hair.gdshader"), 0x80000003f], [preload("people/hair_far.gdshader"), 0x80000003f]]
 ## Corners of the trail behind a blow: a place and a colour.
 const TRAIL := 0x800000009
-## The first pictures are those that somebody waits for.
-const AFTER := 3
 ## Skinning and the order of the corners make no other program.
 const SAME := Mesh.ARRAY_FORMAT_BONES | Mesh.ARRAY_FORMAT_WEIGHTS | Mesh.ARRAY_FORMAT_INDEX | Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE
 ## False, and nothing is prepared: to see what it is good for.
@@ -37,7 +36,9 @@ var _way := 0
 var _many := 1
 var _late := 0.0
 var _least := INF
-var _count := 0
+## Keep the opening shot still through the first four passes.
+var opening := false
+var _finishing := false
 var _view: SubViewport
 ## With MetalFX, the same things once more without motion in their picture, see _open().
 var _still: SubViewport
@@ -47,37 +48,53 @@ var _air := Environment.new()
 func setup(main: Node) -> void:
 	_main = main
 	process_mode = PROCESS_MODE_ALWAYS
-	if main.sandbox == null or DisplayServer.get_name() == "headless":
-		set_process(false)
-		return
+	set_process(false)
+	if main.sandbox == null or DisplayServer.get_name() == "headless": return
+	opening = true
 	for node in get_tree().root.find_children("*", "GeometryInstance3D", true, false): _new.append(node.get_instance_id())
 	get_tree().node_added.connect(_came)
 	for row in LATER:
-		var look = main.parts.finish.finish.fronts.get(row[0]) if main.parts.has("finish") else null
-		if row[0] == "seated":
+		var look: ShaderMaterial
+		if row[0] is Shader:
 			look = ShaderMaterial.new()
-			look.shader = preload("res://addons/anka_world/people/seated.gdshader")
+			look.shader = row[0]
+		elif main.parts.has("finish"): look = main.parts.finish.finish.fronts.get(row[0])
 		if look and look.shader: _add_kind(look, row[1], Mesh.PRIMITIVE_TRIANGLES, null, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 
+	# As soon as the pier is dressed, give the renderer the first group along with the town. Wait for it to draw once before moving those triangles.
+	_begin.call_deferred()
 
-func _came(node: Node) -> void: if node is GeometryInstance3D: _new.append(node.get_instance_id())
+
+func _begin() -> void:
+	if not on: return
+	# Neither light of a fight is in the tree at the title. Each used to stop a different picture.
+	var flash := ShaderMaterial.new()
+	flash.shader = Taught.flash()
+	_add(flash, QuadMesh.new(), 0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	if Taught.trail(): _add_kind(Taught.trail(), TRAIL, Mesh.PRIMITIVE_TRIANGLES, null, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_process(0.0)
+	await RenderingServer.frame_post_draw
+	set_process(true)
+
+
+func _came(node: Node) -> void: if node is GeometryInstance3D and not node.has_meta("early"): _new.append(node.get_instance_id())
+
+
+## At the first cut, take whatever the title did not get to, including the surfaces that came in with the street.
+func finish() -> void:
+	_finishing = true
+	var until := Time.get_ticks_msec() + 1500
+	while on and (opening or _new or _due or _way) and Time.get_ticks_msec() < until:
+		await RenderingServer.frame_post_draw
+	_finishing = false
 
 
 func _process(dt: float) -> void:
-	_count += 1
+	if not on: return
 	_late = maxf(_late, dt)
 	_least = minf(_least, dt)
-	if not on or _count <= AFTER: return
-	# The lights of a fight, of which nothing is in the tree before there is one. Each takes the engine 45 ms, so each has a picture to itself.
-	if _count == AFTER + 1:
-		var flash := ShaderMaterial.new()
-		flash.shader = Taught.flash()
-		_add(flash, QuadMesh.new(), 0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-		return
-	if _count == AFTER + 2:
-		if Taught.trail(): _add_kind(Taught.trail(), TRAIL, Mesh.PRIMITIVE_TRIANGLES, null, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-		return
-	_look()
+	var together := opening or _finishing
+	_look(_new.size() if together else 400)
 	if _way > 0:
 		_turn()
 		return
@@ -92,7 +109,7 @@ func _process(dt: float) -> void:
 	_many = 1 if _late > maxf(SLOW, _least * MUCH) else mini(_many + 1, PLAYED if _main.sandbox.started else MOST)
 	_late = 0.0
 	_least = INF
-	for i in mini(_many, _due.size()):
+	for i in (_due.size() if together else mini(_many, _due.size())):
 		var pair: Array = _due.pop_front()
 		var one: GeometryInstance3D = pair[0] if pair.size() == 1 else MeshInstance3D.new()
 		if one is MeshInstance3D:
@@ -100,7 +117,7 @@ func _process(dt: float) -> void:
 			one.material_override = pair[0]
 			one.cast_shadow = pair[2]
 		one.custom_aabb = AABB(-Vector3.ONE * 0.2, Vector3.ONE * 0.4)
-		one.position = Vector3(0.1 * i, 0, 0)
+		one.position = Vector3(0.1 * (i % MOST), 0, 0)
 		one.set_meta("early", true)
 		_view.add_child(one)
 		_shown.append(one)
@@ -112,16 +129,17 @@ func _turn() -> void:
 	_air.ssil_enabled = WAYS[_way]
 	if _way % 2: for one in _shown: one.position.y += 0.01
 	_way = (_way + 1) % WAYS.size()
+	if _way == 0: opening = false
 
 
 ## What is new in the town, a few hundred things in a picture.
-func _look() -> void:
+func _look(limit := 400) -> void:
 	if _new.is_empty(): return
-	var some := _new.slice(0, 400)
-	_new = _new.slice(400)
+	var some := _new.slice(0, limit)
+	_new = _new.slice(limit)
 	for id in some:
 		var node := instance_from_id(id) as GeometryInstance3D
-		if node == null or not is_instance_valid(node) or node.is_queued_for_deletion() or node.has_meta("early"): continue
+		if node == null or not is_instance_valid(node) or node.is_queued_for_deletion(): continue
 		if node is Label3D:
 			_add_words(node)
 			continue
