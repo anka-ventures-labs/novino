@@ -225,9 +225,17 @@ Four people who wait take 2 MB, and 5 MB of the graphics card.
 
 1. The engine (`b13e9cf2` and after) brings the triangles along from the thread that reads the block, and sorts them on another. One body comes into the world in each picture. `hulls.prepare()` reads the bodies of all kinds of cars beside the game once the town stands; `driving.gd` asks for it.
 2. `guards.gd` makes the parts of its people one at a time, one step in a picture, and the chief only once somebody is looked for.
-3. **`main.arrive(at)`** is for a jump with no card in front of it: a loaded save, back to the car, let go by the guards. It waits in that one picture until everything within 300 m (`NEAR`) stands, with its bodies, and is over at once if it stands already. The rest comes in behind. Jumps with a card call `fill()` as before, which is through in half the time.
+3. **`main.arrive(at)`** is for an instant jump back to the car or after the guards let the player go. It waits until everything within 300 m (`NEAR`) stands, with its bodies, and returns at once if it stands already. The rest comes in behind. Jumps with a card call `fill()` as before.
 
-All of it is asked for only if the engine has it. With an older one the game runs as before, pauses included.
+For F9, `main.gd` asks the town to start reading the saved neighbourhood during the fade. Behind the opaque curtain it restores the story, the vehicle and the walker in stages. When the same vehicle is still parked it reuses the body and restores its position. It turns the walker and resets the shoulder camera before gathering the new fronts. Street sections, parking, pedestrians and traffic come in over several pictures. Ordinary play stays paused until the nearby streets and their collision bodies are ready.
+
+The engine could offer a nonblocking `prepare_near(at, radius)` that reports completion for the town, fronts, nearby objects and parking, and a budgeted pedestrian fill. For now Novino uses the loaders' task state and the same placement calls as the engine's full fill. No engine files change. The load check measures the longest picture including both fades, as well as the full preparation time and whether anything close was late.
+
+On a quiet MacBook, run the following from a freshly synced checkout with the same graphics settings on each run.
+
+    sh tools/mac.sh draw out/after-jump tests/after_jump.gd -- --middle
+
+The test visits the east villas and the west side, then loads the same on-foot save near (1206, 103) at nine in the morning. Compare the longest frame in `Loading with both fades` against 100 ms and `preparing the save` against one second. The latter covers the work behind the curtain. The frame count includes both fades and will vary with the frame rate. Check that the walker faces the saved direction, the town is complete within 300 m and nothing within 290 m arrives late during the next 90 frames. The third slowest block update after the load should take at most 12 ms. A successful run prints `AFTER JUMP OK`.
 
 `tests/after_jump.gd -- --middle` jumps to two places with nothing in front, loads a save at a third and rides from there, `--fast` at 36 m/s, and says what part of each picture was the town's. `--pictures` saves what is seen of the 1st, 8th, 20th and 39th picture after jumps to four places. It fails with the engine as it was.
 

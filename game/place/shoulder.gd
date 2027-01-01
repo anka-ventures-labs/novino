@@ -68,6 +68,15 @@ func dress() -> void:
 	_worn = wants
 
 
+func resume() -> void:
+	_there = false
+	_fresh = true
+	if main.state() == "foot":
+		main.walker.facing = main.yaw
+		if main.ride: main.ride._out = 1.0
+		walk(0.0)
+
+
 ## Behind the walker, wherever that has gone.
 func walk(dt: float) -> void:
 	if not here():

@@ -420,6 +420,34 @@ func _taken(at: Vector3) -> bool:
 	return main.state() == "foot" and Vector2(at.x - main.walker.body.x, at.z - main.walker.body.z).length() < 0.6
 
 
+## The curtain has already given parked.follow time to place the cars.
+## Give passers-by the same number of chances as Strollers.fill, spread
+## over frames. Show the new traffic and the crowd before the fade.
+func arrival(eye: Vector3) -> void:
+	_numbers()
+	var until := Time.get_ticks_usec() + 16000
+	around._leave(eye, true)
+	for i in around.count * 6:
+		if around.mine.size() >= around.count: break
+		around._one(eye, 12.0, around.far, false)
+		if Time.get_ticks_usec() >= until:
+			await get_tree().process_frame
+			until = Time.get_ticks_usec() + 16000
+	_park(eye)
+	main.traffic.stand(parked.news(), true)
+	await get_tree().process_frame
+	strollers._leave(eye, true)
+	until = Time.get_ticks_usec() + 16000
+	for i in strollers.count * 5:
+		if strollers.people.size() >= strollers.count: break
+		strollers._one(eye, 6.0, strollers.far, false)
+		if Time.get_ticks_usec() >= until:
+			await get_tree().process_frame
+			until = Time.get_ticks_usec() + 16000
+	await get_tree().process_frame
+	step(0.0, eye)
+
+
 func fill(eye: Vector3) -> void:
 	_numbers()
 	around.fill(eye)
