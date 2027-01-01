@@ -10,6 +10,7 @@ extends SceneTree
 #   ... --off "old_fences,roof_shade,old_green,nothing_too"   the same for picture pass eight
 #   ... --off "pass_ten,nothing_too"         what picture pass ten costs: relief on walls, dressed windows, blades on the ground
 #   ... --off "no_bunches,nothing_too"       what light and dark bunches in crowns cost (picture pass twelve), for the leaves to 75 m
+#   ... --off "bare_far,nothing_too"         what people have on far walls costs: far strips with the program without it (fronts.lived)
 #   ... --settle 15                          first draws so many seconds untimed: programs and people are made ready in the first ones
 #   ... --turn /tmp/x --me old --other new   two programs at the same time, each in its own lane, which take the rounds in turns: a shared machine that gets warm or busy does it to both.
 #                                             Write "old" into /tmp/x before the start. Useless while the screen of that Mac is locked: pictures come in steps of 33 ms then
@@ -396,6 +397,7 @@ func switches() -> Dictionary:
 		"lines 75": func(): return put(target, "scaling_3d_scale", 0.75),
 		"one picture": func(): return one_picture(),
 		"guests": func(): return guests(),
+		"bare far": func(): return bare_far(),
 		"finer pictures": func(): return put(target, "texture_mipmap_bias", -0.5),
 		"temporal": func(): return put(target, "scaling_3d_mode", Viewport.SCALING_3D_MODE_METALFX_TEMPORAL),
 		"fsr": func(): return put(target, "scaling_3d_mode", Viewport.SCALING_3D_MODE_FSR),
@@ -473,6 +475,17 @@ func smooth_glow() -> Callable:
 
 
 # The vehicles of the car parks.
+func bare_far() -> Callable:
+	var fronts = main.parts.finish.fronts
+	if not _programs.has("bare far"):
+		_programs["bare far"] = [fronts._shell, fronts._blind].map(func(mat):
+			var bare := Shader.new()
+			bare.code = mat.shader.code.replace("#define ANKA_LIVED\n", "")
+			return bare)
+	var backs := [put(fronts._shell, "shader", _programs["bare far"][0]), put(fronts._blind, "shader", _programs["bare far"][1])]
+	return func(): for back in backs: back.call()
+
+
 func guests() -> Callable:
 	var life = main.parts.life
 	var eye: Vector3 = main.camera.global_position

@@ -1490,3 +1490,8 @@ Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, mis
 - **Merged into `feat/living-town-6`:** *story places* (`b6c0bbf`) and *picture pass twelve*. In `stages.json` both lanes had moved places: fights of Brighton, Vincom, the fountain and the beach are those of the playthrough, the café, the closing shift, the bench and the cruise those of *story places*. The coordinator read both differences and looked at the sheets of all places by day and night and four pairs of pass twelve.
 - **Not taken:** another stage for the talks at Brighton (4.15 in place of 0.26). In the picture the fence is still between camera and street, so it is no gain. Nor the engine commit `be0eb966`, which the game leaves off.
 - **The Mac mini** has 4 GB free in place of 11 an hour ago. Nearly all of it is swap (6 of 7 GB used); no large file of ours is there.
+
+## 2027-01-01 22:48 ICT: walls believed from afar, guests with room, names without long pictures (Claude Opus, walls lane)
+
+- **First state, committed so that nothing is lost.** Far walls ask the engine for what hangs between windows (`fronts.lived`, Atum World branch `feat/novino-walls`; with the public engine nothing changes). Low tables are as large as the people round them need, their guests sit further from the corners, and a table moves together with everybody at it. Every trade behind panes has a second company, and whoever stands at the counter has a picture of their own (`tools/people/guests.py`, `tests/make_guests.gd`). New tools: `tests/look_tables.gd`, `tests/names_first.gd`, `tests/far_views.json`.
+- **Checked so far:** the far walls were drawn at 60, 150 and 400 m and looked at. Tables, shops, cost and tests follow.

@@ -53,12 +53,14 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	var word: Array = [["shader_type spatial;", "shader_type spatial;\n#define ANKA_PLAIN"]] if plain else []
 	# Rain pipes and caps of fans on walls without windows.
 	if get("fitted") == true: word.append(["render_mode", "#define ANKA_FITTED\nrender_mode"])
+	# Washing, pots, blinds, bars and air conditioners on far strips as well. The strip within reach of the cells is only seen in water and car mirrors, and does without.
+	var far: Array = word + ([["render_mode", "#define ANKA_LIVED\nrender_mode"]] if get("lived") == true and not plain else [])
 	# Plain wall and rooms behind glass each have a program of their own, where the engine knows how. So have far strips without an opening.
 	_solid.shader = Shops.shader("cell", BACK.cell + word + _only("ANKA_WALLS"))
 	if _parted():
 		get("_panes").shader = Shops.shader("cell", BACK.cell + word + _only("ANKA_PANES"))
-		get("_blind").shader = Shops.shader("shell", BACK.shell + word + _only("ANKA_BLIND"))
-	_shell.shader = Shops.shader("shell", BACK.shell + word)
+		get("_blind").shader = Shops.shader("shell", BACK.shell + far + _only("ANKA_BLIND"))
+	_shell.shader = Shops.shader("shell", BACK.shell + far)
 	if _shell.shader.code.contains(rule):
 		# The strip that the engine draws past the reach of the cells, here within it.
 		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]] + BACK.shell + word)
