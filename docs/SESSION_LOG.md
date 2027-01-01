@@ -1416,3 +1416,9 @@ Merged as `3957dce`. The coordinator read all of its code, its report and all fo
 ### Release six review of people and streaming (2027-01-01, Codex Astra)
 
 Removed private performer descriptions from the release notes and casting comments. Only the casting table adds performer numbers. Atum World `e5fad2e4` retires completed jobs for departed blocks before attaching the next collision body. On the MacBook the new regression failed before and passed after. Twelve scene changes held at 1,552 objects and zero orphan nodes. Passed headless on Godot 4.7.2 with both casts for speech and arena outfits, and with the public cast for after_jump, early_fight, shops, start, test_early and test_actor part 1/4. Some tests warned of ObjectDB instances at shutdown. GPU compilation was not measured in this review.
+
+## 2027-01-01 20:47 ICT: first review of release six merged, engine published
+
+- Astra's review: `SHIP bef5070`, engine `e5fad2e4`. Two mends: after many quick jumps, collision bodies of blocks left behind no longer delay those of the place one is in (224 waiting jobs before, seven after); notes that put hair lengths beside performers' numbers are gone. Those notes stay in the history of this branch. They name lengths of hair only, no names, pictures or files, so the history was not rewritten.
+- **Atum World published:** `129305e5` to `e5fad2e4` on `integrate/ocean-park`, as a fast-forward, with the owner's standing yes, after a search of all nine commits (messages, authors, text, binaries): nothing private, no binaries. The pin of this repository still names `129305e5` and moves with the release. The engine's whole test suite runs on its free CI: https://github.com/anka-ventures-labs/atum-world/actions/runs/53147216189. Its `tests/run.sh` does not contain `anka_bodies` and `anka_solid_jumps` yet; both passed on the MacBook.
+- Opus still reviews Astra's part. Twenty parts of our suite run on the MacBook.
