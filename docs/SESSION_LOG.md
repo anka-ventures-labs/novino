@@ -925,3 +925,10 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Looked at with both casts:** riders by night and against a low sun, the row at 22 m, meals, hair from behind by day, dusk and night, hair of a walker and of a pillion rider.
 - **Left out:** creases for the faces of the studio cast. `creases()` in `skin.gdshader` is laid out for the sheet of the public heads. Each studio sheet would need its own places for the corners of eyes and mouth, the wings of the nose and the brows, best written by `tools/people/studio/fit.py` into a new bake.
 - **Still to be seen, most noticeable first:** tufts at the ends of short hair on top (Khanh's most), long studio hair a little paler and flatter in full sun than before, a few gaps at Linh's nape, broad bobs, and clothes that still differ at the change (collars of polos, straps, belts, bags, headphones).
+
+### No pause at a first fight, part one: people, clips and lights are ready before (2027-01-01, Claude Opus, pause lane)
+- **Where the first picture of a fight went**, by stamps inside `street.fight()` at a load of 12 (1.32 s of a picture of 1.41 s): baking the clips of the fight for one skeleton 865 ms, grip, thumbs and collars 60 ms, two shaders that were made anew for each fight 91 ms, scripts of `fighting/` 37 ms, the books of blows 34 ms, `clips.res` read from the disk again for each person 69 ms, clothes, bodies and feet of four people 150 ms.
+- **Now** `taught.gd` bakes the clips once, beside the game, and keeps them with the shaders and recorded clips. `arena.make_ready()` makes a waiting host and its people in steps, and a fight takes that host. `missions.FIGHTS` says who stands up in which fight of the story, so the next one is known. See "Ready before the fight" in `docs/PLAYABLE_ARENA.md`.
+- **Meshes, textures and soles** of the cast are made beside the game (`stock.gd`, `feet.read()`). `feet.gd` no longer reads a garment back from the graphics card.
+- **`early.gd`** has a world of its own, and on a busy machine it no longer falls back to one kind at a time.
+- **New checks:** `test_arena -- --only ready`, `test_sandbox_host -- --expected`.

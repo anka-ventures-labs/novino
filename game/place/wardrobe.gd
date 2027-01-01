@@ -149,6 +149,9 @@ void fragment() {
 }
 "
 
+## What brings() says: nobody has read it yet, one thing was handed over now, all of it is there.
+enum {NONE, SOME, ALL}
+
 static var _shader: Shader
 static var _prototypes := {}
 
@@ -279,14 +282,26 @@ func laid_out(id: String, outfit: String, nth := 0) -> bool:
 	return ready(id, outfit, nth) and Stock.hand_over.callv(_files(id, outfit, nth))
 
 
-func _files(id: String, outfit: String, nth: int) -> Array:
+## The same for whoever dress() is going to be asked for in just these words, their hair with it. People who come from elsewhere than stock.gd have nothing to bring.
+func brings(id: String, config := {}, nth := 0) -> int:
+	if humans and cast.get(id, {}).get("atum_humans_id") is String and humans.offers(cast[id].atum_humans_id): return ALL
+	var hairs: Array = Picture.HAIRS
+	var files := _files(id, config.outfit if config.get("outfit") in OUTFITS else WEARS.get(id, "uniform"), nth, config.hair if config.get("hair") in hairs else hairs[nth % hairs.size()])
+	if not files: return ALL
+	Stock.expect(files[0], files[1])
+	if not Stock.there(files[0], files[1]): return NONE
+	return ALL if Stock.hand_over(files[0], files[1]) else SOME
+
+
+func _files(id: String, outfit: String, nth: int, hair := "") -> Array:
 	var heads: Array = ALIKE.get(id, [id])
 	var face: String = heads[nth % heads.size()]
 	if not stocked or not Stock.has(face): return []
 	var garment: String = CUTS[outfit][Stock.facts(face).sex]
 	var shape: String = studio.fitting(id, face, nth, heads) if studio else ""
 	if not shape: shape = face
-	return [[shape, shape + "_brow", shape + "_hair", garment], [Stock.portrait(shape), Stock.portrait(shape) + "_relief", garment, garment + "_relief"]]
+	var own := "%s_hair_%s" % [shape, hair]
+	return [[shape, shape + "_brow", own if hair and Stock.has(own) else shape + "_hair", garment], [Stock.portrait(shape), Stock.portrait(shape) + "_relief", garment, garment + "_relief"]]
 
 
 ## Other clothes and hair on somebody who may be in the middle of something. Unknown words are left as they were.

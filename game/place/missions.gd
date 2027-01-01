@@ -17,6 +17,21 @@ const TALKS := {"my.hire": "haiau_cafe", "chi.bat": "haiau_2", "trang.card": "vi
 	"m4_duc_showdown": "sapphire_court", "chu_tam_wingchun_unlock": "old_village_shack"}
 ## Where somebody of a mission stands whom the script names without a place.
 const MARKS := {"chu_tam": "old_village_shack", "chi": "haiau_2", "trang": "vinuni_arches", "my": "haiau_cafe", "nam": "vincom_bay"}
+## Who stands up in each fight of the story, by its step, in the words of place/street.gd. They are here so that place/street.gd can make them ready before.
+const FIGHTS := {
+	"pe_class": {"who": "student", "waves": [1]},
+	"spar_tam": {"who": "chu_tam", "waves": [1], "wind": 1e6},
+	"patio_brawl": {"who": "varsity_jock", "waves": [3], "wind": 190.0, "lies": {"stick": [1.6, 1.2]}},
+	"scrap_ringers": {"who": "varsity_jock", "waves": [4], "wind": 200.0, "lies": {"brick": [1.8, 1.4]}},
+	"defeat_duc": {"who": "varsity_jock", "waves": [["duc", "varsity_jock", "varsity_jock", "varsity_jock"]], "wind": 210.0, "lead": "duc", "lead_wind": 300.0, "lead_rounds": 2},
+	"brawl_crew": {"who": "haiau_rider", "waves": [["tu", "haiau_rider", "haiau_rider"], 3], "wind": 190.0, "lead": "tu", "lead_wind": 300.0, "lead_rounds": 2},
+	"brawl_vinuni": {"who": "vinuni_bro", "waves": [3, 2], "wind": 240.0},
+	"brawl_fountain": {"who": "vinuni_bro", "waves": [["long", "vinuni_bro", "vinuni_bro"], 3], "wind": 240.0, "lead": "long", "lead_wind": 280.0, "lead_rounds": 2},
+	"raid_saobien": {"who": "villa_prefect", "waves": [3, 3], "wind": 220.0},
+	"clear_gate": {"who": "villa_prefect", "waves": [4], "wind": 240.0},
+	"sand_brawl": {"who": "villa_prefect", "waves": [5, 5], "wind": 230.0, "helpers": ["tu", "chi", "chu_tam"]},
+	"confront_khanh": {"who": "khanh", "waves": [1], "wind": 320.0, "lead": "khanh", "lead_wind": 320.0, "lead_rounds": 2},
+}
 const COACH := {"jab": "jab", "cross": "cross", "hook": "hook"}
 
 var sandbox
@@ -176,6 +191,15 @@ func barks(run: int, rows: Array, pause := 1.5) -> void:
 		if not await rest(run, sandbox.scenes.reading(row) + pause): return
 
 
+## The row of FIGHTS that the story comes to next, the one that is fought now included, or an empty one.
+func next_fight() -> Dictionary:
+	var line = story.line
+	var from: int = line.stops.find(line.current_stop())
+	for stop: Dictionary in line.stops.slice(from) if from >= 0 else []:
+		for step: Dictionary in stop.steps: if FIGHTS.has(step.id) and not line.is_step_done(stop.id, step.id): return FIGHTS[step.id]
+	return {}
+
+
 ## Fights until it is won. Whoever gives up finds everybody there again: those whom the step has hidden for the fight stand at their place until the next try.
 func fight(run: int, how: Dictionary) -> bool:
 	how.title = story.line.current_stop().title
@@ -282,7 +306,7 @@ func _spar_tam() -> void:
 	while run == _run:
 		if not await press(run, "spar", mat, 3.0, "hud.prompt.spar"): return
 		people.chu_tam.hide()
-		var began: bool = sandbox.street.fight({"ground": sandbox.ground("old_village_shack"), "who": "chu_tam", "waves": [1], "wind": 1e6, "drill": says("m1/drill"), "title": story.line.current_stop().title})
+		var began: bool = sandbox.street.fight(FIGHTS.spar_tam.merged({"ground": sandbox.ground("old_village_shack"), "drill": says("m1/drill"), "title": story.line.current_stop().title}))
 		if not began: return
 		var won: bool = await sandbox.street.over
 		await ticked
@@ -317,8 +341,8 @@ func _patio_brawl() -> void:
 	if not await near(run, stage, 9.0): return
 	if not await talk(run, says("m2/patio/arrive"), "haiau_cafe"): return
 	for i in 3: people["jock%d" % i].hide()
-	if not await fight(run, {"ground": sandbox.ground("haiau_cafe"), "who": "varsity_jock", "waves": [3], "wind": 190.0, "lies": {"stick": [1.6, 1.2]},
-		"barks": [sandbox._guard_lines.combat_barks.rival_taunt[3].merged({"who": "varsity_jock"})]}): return
+	if not await fight(run, FIGHTS.patio_brawl.merged({"ground": sandbox.ground("haiau_cafe"),
+		"barks": [sandbox._guard_lines.combat_barks.rival_taunt[3].merged({"who": "varsity_jock"})]})): return
 	if not await talk(run, says("m2/patio/after"), "haiau_cafe"): return
 	stars(1, 60.0)
 	story.set_fact("fight.m2_patio.won")
@@ -366,7 +390,7 @@ func _scrap_ringers() -> void:
 	if not await press(run, "bag", spot, 2.4, "hud.prompt.take_bag"): return
 	things.bag.hide()
 	if not await talk(run, says("m3/ringers/before"), "brighton_gate"): return
-	if not await fight(run, {"ground": sandbox.ground("brighton_gate"), "who": "varsity_jock", "waves": [4], "wind": 200.0, "lies": {"brick": [1.8, 1.4]}}): return
+	if not await fight(run, FIGHTS.scrap_ringers.merged({"ground": sandbox.ground("brighton_gate")})): return
 	if not await talk(run, says("m3/ringers/after"), "brighton_gate"): return
 	story.set_fact("fight.m3_brighton.won")
 
@@ -374,8 +398,7 @@ func _scrap_ringers() -> void:
 func _defeat_duc() -> void:
 	var run := _run
 	if not await later(run): return
-	if not await fight(run, {"ground": sandbox.ground("sapphire_court"), "who": "varsity_jock", "waves": [["duc", "varsity_jock", "varsity_jock", "varsity_jock"]], "wind": 210.0,
-		"lead": "duc", "lead_wind": 300.0, "lead_rounds": 2, "barks": says("m4/duc_fight")}): return
+	if not await fight(run, FIGHTS.defeat_duc.merged({"ground": sandbox.ground("sapphire_court"), "barks": says("m4/duc_fight")})): return
 	story.set_fact("boss.duc.beaten")
 
 
@@ -595,8 +618,7 @@ func _brawl_crew() -> void:
 	on_foot()
 	if not await talk(run, says("m8/brawl"), "vincom_plaza"): return
 	for who in people.values(): who.hide()
-	if not await fight(run, {"ground": sandbox.ground("vincom_plaza"), "who": "haiau_rider", "waves": [["tu", "haiau_rider", "haiau_rider"], 3], "wind": 190.0,
-		"lead": "tu", "lead_wind": 300.0, "lead_rounds": 2}): return
+	if not await fight(run, FIGHTS.brawl_crew.merged({"ground": sandbox.ground("vincom_plaza")})): return
 	story.set_fact("boss.tu.beaten")
 
 
@@ -610,7 +632,7 @@ func _brawl_vinuni() -> void:
 	if not await near(run, spot, 10.0): return
 	if not await talk(run, says("m9/bros/before"), "vinuni_lawn"): return
 	for who in people.values(): who.hide()
-	if not await fight(run, {"ground": sandbox.ground("vinuni_lawn"), "who": "vinuni_bro", "waves": [3, 2], "wind": 240.0}): return
+	if not await fight(run, FIGHTS.brawl_vinuni.merged({"ground": sandbox.ground("vinuni_lawn")})): return
 	if not await talk(run, says("m9/bros/after"), "vinuni_lawn"): return
 	story.set_fact("fight.m9_vinuni.won")
 
@@ -722,8 +744,7 @@ func _brawl_fountain() -> void:
 	on_foot()
 	if not await later(run): return
 	for who in people.values(): who.hide()
-	if not await fight(run, {"ground": sandbox.ground("technopark_fountain"), "who": "vinuni_bro", "waves": [["long", "vinuni_bro", "vinuni_bro"], 3], "wind": 240.0,
-		"lead": "long", "lead_wind": 280.0, "lead_rounds": 2, "barks": says("m12/long_fight")}): return
+	if not await fight(run, FIGHTS.brawl_fountain.merged({"ground": sandbox.ground("technopark_fountain"), "barks": says("m12/long_fight")})): return
 	story.set_fact("boss.long.beaten")
 
 
@@ -762,7 +783,7 @@ func _raid_saobien() -> void:
 	if not await near(run, spot, 10.0): return
 	if not await talk(run, says("m13/prefects/before"), "saobien_shop"): return
 	for who in people.values(): who.hide()
-	if not await fight(run, {"ground": sandbox.ground("saobien_shop"), "who": "villa_prefect", "waves": [3, 3], "wind": 220.0}): return
+	if not await fight(run, FIGHTS.raid_saobien.merged({"ground": sandbox.ground("saobien_shop")})): return
 	if not await talk(run, says("m13/prefects/after"), "saobien_shop"): return
 	story.set_fact("fight.m13_saobien.won")
 
@@ -875,7 +896,7 @@ func _clear_gate() -> void:
 	on_foot()
 	if not await talk(run, says("m15/gate/bouncers") + says("m15/gate/player"), "lagoon_gate"): return
 	for who in people.values(): who.hide()
-	if not await fight(run, {"ground": sandbox.ground("lagoon_gate"), "who": "villa_prefect", "waves": [4], "wind": 240.0}): return
+	if not await fight(run, FIGHTS.clear_gate.merged({"ground": sandbox.ground("lagoon_gate")})): return
 	story.set_fact("fight.m15_gate.won")
 
 
@@ -890,8 +911,8 @@ func _sand_brawl() -> void:
 	for who in people.values(): who.hide()
 	var friends: Dictionary = says("m16/sand/allies")
 	var clique: Array = says("m16/sand/clique")
-	if not await fight(run, {"ground": sandbox.ground("lagoon_beach"), "who": "villa_prefect", "waves": [5, 5], "wind": 230.0, "helpers": ["tu", "chi", "chu_tam"],
-		"barks": [clique[0], friends.tu, friends.chi, friends.chu_tam, clique[1], friends.nam]}): return
+	if not await fight(run, FIGHTS.sand_brawl.merged({"ground": sandbox.ground("lagoon_beach"),
+		"barks": [clique[0], friends.tu, friends.chi, friends.chu_tam, clique[1], friends.nam]})): return
 	story.set_fact("fight.m16_sand.won")
 
 
@@ -915,7 +936,7 @@ func _confront_khanh() -> void:
 			if run != _run: return
 		if picked[0] == 1:
 			people.khanh.hide()
-			if not await fight(run, {"ground": sandbox.ground("lagoon_pier"), "who": "khanh", "waves": [1], "wind": 320.0, "lead": "khanh", "lead_wind": 320.0, "lead_rounds": 2, "barks": says("m16/duel")}): return
+			if not await fight(run, FIGHTS.confront_khanh.merged({"ground": sandbox.ground("lagoon_pier"), "barks": says("m16/duel")})): return
 		if picked[0] >= 0:
 			story.set_fact("finale." + ["broadcast", "pier_clean", "deal"][picked[0]])
 			return

@@ -50,7 +50,7 @@ The first picture with a new kind of thing in it has to wait for a program on th
 
 - **Its small view must not use MetalFX.** A scaler made for it froze the title for 3.4 s. It gathers with `use_taa` in its place, which asks for the same programs.
 - **`LATER`** names what no title has in its picture but every street needs. A new shader that comes into the town only in the game belongs there.
-- **It cannot prepare a shader that is made anew each time**, such as the sparks in `fighter_host.gd`.
+- **It cannot prepare a shader that is made anew each time.** The sparks of a fight were one, and are a file now (`spark.gdshader`). They and the trail behind a blow take their turn in the fourth and fifth picture of the title, for 45 ms each, among pictures that take longer than that anyway.
 
 What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the same code with `--cold`.
 

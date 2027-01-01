@@ -9,10 +9,19 @@ signal over(won: bool)
 
 const Actor := preload("res://place/actor.gd")
 const GRID := 1.0
+## Who stands at the two places of lessons, and within how many metres a place or somebody in the street counts for make_ready().
+const LESSONS := {"old_village_shack": "chu_tam", "vinschool_yard": "student"}
+const CLOSE := 70.0
+const NEAR := 25.0
+## So many people wait at most.
+const MOST := 9
 var sandbox
 var ground: Array
 var retry := {}
 var helpers := []
+var _friends := {}       # id: Actor who waits to help
+var _wanted := []
+var _looks := 0
 var _middle := Vector3.ZERO
 var _begins := Vector3.INF
 var _barks := []
@@ -99,15 +108,11 @@ func _challenge() -> bool:
 ## `waves` are counts of `who`, or lists of ids for a mixed one. `lead` stands in the first wave with more wind and gets up `lead_rounds` times.
 func fight(how: Dictionary) -> bool:
 	clear()
-	var new := Host.new()
-	add_child(new)
-	if not new.begin(loc, hud):
-		new.free()
-		return false
+	var new := _opened()
+	if not new: return false
 	host = new
-	retry = how
 	room = "street"
-	rules = {"role": how.get("who", "varsity_jock"), "waves": how.waves.map(func(w): return w.size() if w is Array else int(w)), "wind": how.get("wind", 210.0)}
+	_plays(how)
 	ground = how.ground
 	wave = 0
 	_cut = Node3D.new()
@@ -125,7 +130,7 @@ func fight(how: Dictionary) -> bool:
 	var way := (_middle - at) * Vector3(1, 0, 1)
 	var facing := atan2(way.x, way.z) if way.length() > 0.5 else 0.0
 	# What the lessons in the yard are good for: more breath, a combo that fills sooner and a heavier bat.
-	host.enter("player", at, facing, 0, {"config": sandbox.senior(), "wind": Host.PLAYER_WIND * sandbox.story.trained("pe", "wind_multiplier")})
+	host.enter("player", at, facing, 0, {"config": _me()[1].config, "wind": Host.PLAYER_WIND * sandbox.story.trained("pe", "wind_multiplier")})
 	host.impact = sandbox.story.trained("physics", "impact_multiplier")
 	host.beaten.connect(func(_who): _count())
 	host.player_down.connect(_lost)
@@ -140,7 +145,6 @@ func fight(how: Dictionary) -> bool:
 		var there: Array = how.lies[kind]
 		_lay(kind, _down(_middle + Vector3(there[0], 0, there[1])) + Vector3.UP * 0.1)
 	_next_wave()
-	for later in range(1, rules.waves.size()): for i in rules.waves[later]: host.prepare(_role(later, i), 1, _who(later, i))
 	_allies(how.get("helpers", []))
 	_barks = how.get("barks", []).duplicate()
 	_bark = 1.2
@@ -162,6 +166,76 @@ func fight(how: Dictionary) -> bool:
 	camera.make_current()
 	_mouse(true)
 	return true
+
+
+func _plays(how: Dictionary) -> void:
+	retry = how
+	rules = {"role": how.get("who", "varsity_jock"), "waves": how.waves.map(func(w): return w.size() if w is Array else int(w)), "wind": how.get("wind", 210.0)}
+
+
+func _me() -> Array: return ["player", {"config": sandbox.senior()}]
+
+
+# One small step in a picture while nobody fights, from the title on. Strangers have their own, and no picture has both.
+func _readies() -> void:
+	if state:
+		super()
+		return
+	if sandbox.strangers.made:
+		_rests = 0.0
+		return
+	if _looks % 5 == 0: _wanted = _expected()
+	_looks += 1
+	if make_ready(_wanted): return
+	if soon and soon.has_ready(_wanted): _befriends(sandbox.missions.next_fight().get("helpers", []))
+
+
+## Who may fight next, the likeliest first, in the words of Host.enter(): the player, whom the story has next, a teacher who is close, and whoever could be struck in the
+## street from here.
+func _expected() -> Array:
+	var out := [_me()]
+	var later := []
+	var next: Dictionary = sandbox.missions.next_fight()
+	if next:
+		_plays(next)
+		later = _roster()
+		out += later.slice(0, rules.waves[0])
+		later = later.slice(rules.waves[0])
+	if not sandbox.started: return out
+	var at: Vector3 = sandbox.position()
+	for place: String in LESSONS: if sandbox._frame(place).origin.distance_to(at) < CLOSE: out.append([LESSONS[place], {}])
+	if sandbox.story.line.has_fact("sandbox.open"):
+		var near := []
+		for row: Dictionary in sandbox.guards.people: if row.rest <= 0: near.append([row.at.distance_to(at), row.who])
+		if sandbox.main.parts.has("life"): for one: Dictionary in sandbox.main.parts.life.strollers.people: near.append([one.at.origin.distance_to(at), one])
+		near = near.filter(func(row: Array) -> bool: return row[0] < NEAR)
+		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		var roles := {}
+		for row: Array in near: if roles.size() < 2: roles[row[1] if row[1] is String else sandbox.role_of(row[1])] = true
+		for role: String in roles: out.append([role, {}])
+	return (out + later).slice(0, MOST)
+
+
+# The friends of a fight are actors, for they only help.
+func _befriends(ids: Array) -> void:
+	for id: String in ids:
+		if _friends.has(id): continue
+		var has: int = sandbox._wardrobe.brings(id)
+		if has == Host.Wardrobe.ALL: _friends[id] = _friend(id)
+		return
+	for id: String in _friends.keys():
+		if id in ids: continue
+		_friends[id].queue_free()
+		_friends.erase(id)
+
+
+func _friend(id: String) -> Actor:
+	var who := Actor.new()
+	add_child(who)
+	who.setup(sandbox._wardrobe.dress(id), sandbox.main.town.footing.floor_height_at)
+	who.hide()
+	who.process_mode = PROCESS_MODE_DISABLED
+	return who
 
 
 func clear() -> void:
@@ -248,9 +322,10 @@ func _next_wave() -> void:
 # Friends who fight along: each takes on whoever is furthest from the player, one after the other.
 func _allies(ids: Array) -> void:
 	for i in ids.size():
-		var who := Actor.new()
-		_cut.add_child(who)
-		who.setup(sandbox._wardrobe.dress(ids[i]), sandbox.main.town.footing.floor_height_at)
+		var who: Actor = _friends[ids[i]] if _friends.has(ids[i]) else _friend(ids[i])
+		_friends.erase(ids[i])
+		who.show()
+		who.process_mode = PROCESS_MODE_INHERIT
 		var turn := TAU * (i + 0.5) / ids.size()
 		who.global_position = _down(_middle + Vector3(sin(turn), 0, cos(turn)) * (float(ground[2]) - 1.2))
 		if ids[i] == "chi": who.hold(Host.Prop.make("bat"), "right")

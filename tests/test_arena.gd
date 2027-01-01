@@ -64,7 +64,7 @@ func run() -> void:
 		arena.play(Arena.wanted(args))
 		return
 	root.size = Vector2i(1280, 720)
-	var parts := {"flags": flags, "outfits": outfits, "books": books, "bodies1": bodies.bind(BODIES[0]), "bodies2": bodies.bind(BODIES[1]), "bodies3": bodies.bind(BODIES[2]), "bodies4": bodies.bind(THEIRS.keys(), true), "faults": faults, "court": court, "styles": styles, "props": props, "brick": brick, "edge": edge, "stops": stops, "menu": menu,
+	var parts := {"flags": flags, "outfits": outfits, "books": books, "bodies1": bodies.bind(BODIES[0]), "bodies2": bodies.bind(BODIES[1]), "bodies3": bodies.bind(BODIES[2]), "bodies4": bodies.bind(THEIRS.keys(), true), "faults": faults, "court": court, "styles": styles, "props": props, "brick": brick, "edge": edge, "stops": stops, "menu": menu, "ready": ready,
 		"chutam": played.bind("chutam", "wing_chun"), "vincom6": played.bind("vincom6", "boxing"), "lagoon16": played.bind("lagoon16", "muay_thai"), "lost": lost,
 		"chutam_bat": played.bind("chutam", "boxing", "bat"), "vincom6_bat": played.bind("vincom6", "wing_chun", "bat"),
 		"sapphire4_stick": played.bind("sapphire4", "wing_chun", "stick"), "lagoon16_stick": played.bind("lagoon16", "muay_thai", "stick")}
@@ -265,7 +265,7 @@ func books() -> void:
 	for id in ["wc_guard", "wc_chain_l", "wc_chain_r", "wc_pak_chop", "wc_tan_chop", "wc_elbow_in", "wc_elbow_across", "wc_stop_kick", "wc_inch", "chain_driven", "arm_slapped", "stopped", "blasted"]:
 		check(wc.moves.has(id), "the 13 moves of the study: " + id)
 	check(wc.blend_s.wc_inch <= 0.05, "the still beat of the one-inch is not blended away")
-	if Host.mended(load(Host.FIGHTING + "motions.gd")):
+	if Host.Taught.mended(load(Host.FIGHTING + "motions.gd")):
 		var found := baked_wrong(who)
 		check(found.is_empty(), "baked as written: " + ", ".join(found))
 	# The arm is longest when it lands.
@@ -365,7 +365,7 @@ func faults() -> void:
 	watch.said = watch.said.filter(func(line): return not "Forms: " in line)
 	check(Host.Forms.new().wrong.is_empty(), "and the real ones are whole")
 	var who: Host.Fighter = await lab()
-	if Host.mended(load(Host.FIGHTING + "motions.gd")):
+	if Host.Taught.mended(load(Host.FIGHTING + "motions.gd")):
 		var path := str(who.player.get_animation("fight/wc_tan_chop").track_get_path(0)).get_slice(":", 0)
 		check(noticed(who, "wc_inch", func(clip): clip.remove_meta("blend_s")), "noticed: no blend")
 		check(noticed(who, "wc_chain_l", func(clip):
@@ -697,6 +697,44 @@ func menu() -> void:
 	check(DirAccess.get_files_at("user://") == saves, "nothing was saved")
 
 
+# A fight finds its people made. What is asked of them here must be just what play() asks of them, or the first picture of a fight stands still again.
+func ready() -> void:
+	arena.clear()
+	arena.menu.open("practice")
+	arena.every = 0.0
+	for id: String in Arena.ROOMS:
+		arena.menu.buttons[id].grab_focus()
+		# Steps of it are counted, not their milliseconds: those say how busy the machine is.
+		for i in 1200:
+			await process_frame
+			if arena.rules == Arena.ROOMS[id] and arena.soon and arena.soon.has_ready([arena._me()] + arena._roster()): break
+		var rows := [arena._me()] + arena._roster()
+		check(arena.soon and arena.soon.has_ready(rows), "%s: all %d wait behind its button" % [id, rows.size()])
+		var those := arena.soon.get_children().filter(func(one): return one is Host.Fighter)
+		check(those.all(func(one): return not one.is_visible_in_tree() and not one.can_process() and one.get_meta("key")), id + ": nobody of them is seen or moves")
+		arena.play(id)
+		check(arena.host.late == 0, "%s: %d were not ready when it began" % [id, arena.host.late])
+		check(arena.host.player in those and arena.host.rivals.all(func(one): return one in those and one.is_visible_in_tree() and one.can_process()), id + ": those who waited are those who fight")
+		check(arena.soon == null, id + ": and nobody waits for a next fight")
+		arena.to_menu()
+	# One set of clips for each of the two skeletons, and one program for all sparks.
+	check(Host.Taught._libraries.size() == 2, "clips are baked for %d skeletons" % Host.Taught._libraries.size())
+	# What was read beside the game about the shoes is what the drawn garment says.
+	var wardrobe := Host.Wardrobe.new()
+	for id: String in ["player", "student", "villa_prefect", "linh"]:
+		var who := wardrobe.dress(id)
+		if who.clothes == null: continue
+		var told: Dictionary = who.clothes.mesh.get_meta("soles")
+		var found: Dictionary = Host.Footwork.Feet._scan(who.clothes, Host.Wardrobe.Stock.rig(Host.Wardrobe.Stock.facts(who.face).sex))
+		check(told.size() == 5 and found.size() == 5 and absf(told.low - found.low) < 1e-3 and absf(told.heel - found.heel) < 1e-3 and absf(told.tip - found.tip) < 1e-3, "%s: soles %s, and by the drawn shoe %s" % [id, [told.low, told.heel, told.tip], [found.low, found.heel, found.tip]])
+		for side: String in ["Left", "Right"]: check(range(4).all(func(k): return told[side][k].size() == found[side][k].size()), id + ": as many points of the %s shoe" % side)
+		who.free()
+	arena.menu.close()
+	for i in 5: await process_frame
+	arena.every = 0.1
+	check(arena.soon == null, "nobody waits once the menu is closed")
+
+
 func played(id: String, style: String, hold := "") -> void:
 	arena.style = style
 	arena.held = hold
@@ -705,7 +743,11 @@ func played(id: String, style: String, hold := "") -> void:
 	var how: Dictionary = Arena.ROOMS[id]
 	var all: int = how.waves.reduce(func(sum, n): return sum + n, 0)
 	check(arena.hud._style == style and host.style == style and (host.player.prop.kind if host.player.prop else "") == hold, "%s begins with %s and '%s'" % [id, style, hold])
-	check(host._ready_made.size() == all - how.waves[0], "%s: whoever comes later is dressed already, %d" % [id, host._ready_made.size()])
+	var later: Array = arena._roster(1)
+	for i in 900:
+		if host.has_ready(later): break
+		await process_frame
+	check(host.has_ready(later) and host.waiting() == all - how.waves[0], "%s: whoever comes later is made ready while the first wave fights, %d" % [id, host.waiting()])
 	for g in host.rivals:
 		check(host.bounds.has_point(Vector2(g.global_position.x, g.global_position.z)), "stands on the ground")
 		check((g.prop.kind if g.prop else "") == how.get("prop", ""), "%s holds what the room gives them" % g.name)

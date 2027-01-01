@@ -433,6 +433,7 @@ func _prepare() -> bool:
 				member.figure = wardrobe.dress(member.id, {"outfit": worn[0]})
 				return member.figure != null
 			var figure := member.figure
+			if Actor.learns(figure.skeleton): return true
 			member.actor = Actor.new()
 			add_child(member.actor)
 			member.actor.setup(figure, main.town.footing.floor_height_at)

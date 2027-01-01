@@ -6,7 +6,8 @@ extends "res://tests/look_place.gd"
 #   ... --flip dry_street              turns over, one after the other, what only some pictures have, and says what each alone compiles
 #   ... --cold                         without what place/early.gd draws unseen, to compare
 #   ... --new                          names what early.gd had not seen before that place
-#   ... --unread                       a fight before the game has read who is in it
+#   ... --unread                       a fight before the game has read who is in it, and before it has made anybody ready
+#   ... --deep                         where the time of the first thirty pictures of a fight goes
 #   ... --hurry                        the title is left after a fifth of a second, as by somebody who clicks at once
 # Opens the title, walks through places one after the other, and then does what a player does first. Prints what was compiled in each, and for what reason: "draw" and "surface" are the
 # ones that make a picture wait. Then how long the pictures took: the worst one of the first two (they always wait for the town after a jump), the worst after them, and the middle.
@@ -46,11 +47,14 @@ func run() -> void:
 	if early and args.has("--cold"): early.on = false
 	var before := counts()
 	var host = main.sandbox
+	var steps := []
 	for i in 6 if args.has("--hurry") else 90:
 		host.present(1 / 30.0)
 		await picture()
+		if host.strangers.made: steps.append(host.strangers.took)
 		if i == 0: print("first picture after %.2f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	said_("title", before)
+	_says("steps toward the company", steps)
 	if early: print("  prepared %d kinds, %d wait" % [early._known.size(), early._due.size()])
 	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
 	host.story.pending.clear()
@@ -129,10 +133,21 @@ func _on_foot() -> void:
 	main.fill(main.camera.global_position)
 
 
-# Somebody of the crowd comes within reach and gets a figure of their own.
+# The company of place/strangers.gd is made ready first, and then somebody of the crowd gets a figure of their own. Both are measured apart from the jump across the town before,
+# after which one picture always takes long: `steps` are what strangers.gd itself needed in its slowest pictures.
 func _stranger() -> void:
 	_on_foot()
-	await goes(20)
+	var strangers = main.sandbox.strangers
+	var most: int = strangers.most
+	strangers.most = -1
+	var steps := []
+	var from := Time.get_ticks_msec()
+	var waits := func() -> bool: return strangers._company.values().any(func(member): return not member.ready())
+	while waits.call() and Time.get_ticks_msec() - from < 60000:
+		await goes(1)
+		if strangers.made: steps.append(strangers.took)
+	_says("company", steps, "ready after %.1f s" % ((Time.get_ticks_msec() - from) / 1000.0))
+	_says("pictures meanwhile", _took.slice(2))
 	var life = main.parts.life
 	var best := Vector3.INF
 	for one in life.strollers.people + life._guests: if one.at.origin.distance_to(main.walker.body) < best.distance_to(main.walker.body): best = one.at.origin
@@ -140,8 +155,29 @@ func _stranger() -> void:
 		var at: Vector3 = main.town.footing.standing(best + Vector3(2.0, 0, 2.0))
 		if at.is_finite(): main.walker.place(at)
 		main.yaw = atan2(at.x - best.x, at.z - best.z)
-	await goes(70)
-	print("  figures of strangers: %d" % main.sandbox.strangers.rows.size())
+	await goes(40)
+	_says("the town after a jump", _took.slice(-40))
+	strangers.most = most
+	strangers._new = 1.0
+	_took = []
+	steps = []
+	var with := []
+	for i in 60:
+		await goes(1)
+		if not strangers.made: continue
+		steps.append(strangers.took)
+		if _took: with.append(_took[-1])
+	_says("steps", steps)
+	_says("pictures with a step", with)
+	print("  figures of strangers: %d" % strangers.rows.size())
+
+
+# The slowest five of some milliseconds, and the middle.
+func _says(what: String, all: Array, more := "") -> void:
+	var sorted := all.duplicate()
+	sorted.sort()
+	sorted.reverse()
+	print("  %s: worst %s, middle %.1f, of %d. %s" % [what, ", ".join(sorted.slice(0, 5).map(func(ms): return "%.0f" % ms)), sorted[sorted.size() / 2] if sorted else 0.0, sorted.size(), more])
 
 
 func _scooter() -> void:
@@ -160,20 +196,68 @@ func _scooter() -> void:
 func _fight() -> void:
 	_on_foot()
 	var host = main.sandbox
-	for fact in ["shown.fight", "shown.styles"]: host.story.line.set_fact(fact)
+	var line = host.story.line
+	for fact in ["shown.fight", "shown.styles"]: line.set_fact(fact)
 	var ground: Array = host.ground("sapphire_court")
 	main.walker.place(main.town.footing.standing(Vector3(ground[0], 0, ground[1] + 3.0)))
-	# The game reads one of its people a second beside the play, and this comes earlier than any story does. Without that a fight waits for them: `--unread`.
+	# The story stands before the brawl on the patio, so the game knows who comes next and makes them ready beside the play. This comes earlier than any story does, so it waits for that.
+	for stop in ["m0_eighteen", "m1_first_bell"]: line.done_stops[stop] = true
+	var street = host.street
+	var memory := OS.get_static_memory_usage()
+	var video := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
+	var steps := []
+	var last := ""
+	var from := Time.get_ticks_msec()
 	if not OS.get_cmdline_user_args().has("--unread"):
-		while not range(3).all(func(i): return host._wardrobe.ready("varsity_jock", host._wardrobe.WEARS.varsity_jock, i)): await goes(1)
-	await goes(10)
+		while Time.get_ticks_msec() - from < 60000:
+			await goes(1)
+			if not street.has_method("make_ready"):
+				if range(3).all(func(i): return host._wardrobe.ready("varsity_jock", host._wardrobe.WEARS.varsity_jock, i)): break
+				continue
+			if street.took <= 0.05 or street.soon == null or street.soon.did == last: continue
+			last = street.soon.did
+			steps.append(street.took)
+			if street.took > 12.0: print("    a long step, %.0f ms: %s" % [street.took, street.soon.did])
+			if street.soon and street._wanted.size() > 3 and street.soon.has_ready(street._wanted): break
+		_says("made ready", steps, "after %.1f s, %d people, %.0f MB and %.0f MB for the graphics card" % [(Time.get_ticks_msec() - from) / 1000.0, street.soon.waiting() if street.get("soon") else 0,
+			(OS.get_static_memory_usage() - memory) / 1e6, (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) - video) / 1e6])
+	await goes(20)
+	_says("pictures before", _took.slice(-20))
 	_took = []
-	print("  a fight: %s" % host.street.fight({"ground": ground, "who": "varsity_jock", "waves": [3], "wind": 420.0, "title": "arena.title", "helpers": []}))
+	var began := Time.get_ticks_usec()
+	var does: bool = street.fight({"ground": ground, "who": "varsity_jock", "waves": [3], "wind": 420.0, "title": "arena.title", "helpers": []})
+	print("  a fight: %s, begun in %.0f ms" % [does, (Time.get_ticks_usec() - began) / 1000.0])
+	var deep := OS.get_cmdline_user_args().has("--deep")
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), deep)
+	var ticks := [Engine.get_physics_frames()]
+	var counted := [counts()]
 	for i in 90:
-		if i % 12 == 6: host.street.press(["strike", "heavy", "strike", "dodge"][i / 12 % 4])
+		if i % 12 == 6: street.press(["strike", "heavy", "strike", "dodge"][i / 12 % 4])
+		var at := Time.get_ticks_usec()
 		host.present(1 / 30.0)
+		var ours := (Time.get_ticks_usec() - at) / 1000.0
 		await picture()
-	host.street.stop()
+		if deep and i < 30: print("    %2d: %3.0f ms, %.1f of it the town's own, %.1f and %.1f to draw it (processor, card), %d things in %d calls, strangers %.1f" % [i, _took[-1], ours, RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()),
+			RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), host.strangers.took])
+		ticks.append(Engine.get_physics_frames())
+		counted.append(counts())
+	# The ticks of the fight that fell into each picture behind it, and what it compiled.
+	print("  pictures of it: %s" % " ".join(range(30).map(func(i): return "%.0f/%d%s" % [_took[i], ticks[i + 1] - ticks[i], "" if counted[i + 1] == counted[i] else "(%s)" % "+".join(WHY.keys().filter(func(k): return counted[i + 1][k] > counted[i][k]))])))
+	street.stop()
+	if not street.has_method("make_ready"): return
+	# What they cost who wait for the next one.
+	from = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < 30000 and not (street.soon and street.soon.has_ready(street._wanted)): await goes(1)
+	await goes(3)
+	if not street.soon: return
+	var many: int = street.soon.waiting()
+	memory = OS.get_static_memory_usage()
+	video = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
+	street.soon.free()
+	street.soon = null
+	street._rests = 9.0
+	await goes(3)
+	print("  %d who wait for the next one: %.1f MB, and %.1f MB for the graphics card" % [many, (memory - OS.get_static_memory_usage()) / 1e6, (video - RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)) / 1e6])
 
 
 # The same street with one thing of its picture turned over: what does that alone compile?

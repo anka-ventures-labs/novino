@@ -3,21 +3,25 @@ extends Node3D
 ## first night in a street needed some thirty of them: the whole street once more, because in the dark a picture is made in fewer passes than by day. The engine prepares most of these programs by
 ## itself when a mesh gets its material, but not those.
 ##
-## Of each shader and each layout of corners, one triangle without any size stands before a camera of its own, 128 points wide, high over the town, for as many pictures as there are ways of
-## drawing (WAYS). Nobody sees it. Whatever comes into the town later, such as the figures of strangers, takes its turn as soon as it is there.
+## Of each shader and each layout of corners, one triangle without any size stands before a camera of its own, 128 points wide, in a world of its own, for as many pictures as there are ways of
+## drawing (WAYS). Nobody sees it. In the world of the town that camera and its sun went through everything that stands there once more, and each picture of a fight took twice as long while the
+## materials of its people had their turn. Whatever comes into the town later, such as the figures of strangers, takes its turn as soon as it is there.
 ## Tests: tests/look_first.gd, and `--cold` there for the game without this.
 
-## Layer of the triangles. No other camera draws it.
-const LAYER := 1 << 22
-const AT := Vector3(0, 1400, 0)
+const Taught := preload("taught.gd")
 ## With light thrown from the screen (Environment.ssil_enabled) as by day, or without as in a dry night. That one switch was 22 programs in one street. Mirrors out of the screen, shade in corners
 ## and the moon were none: `--flip` in tests/look_first.gd. Each of them twice, for a thing that has moved is drawn in yet another way.
 const WAYS := [false, false, true, true]
-## How many kinds take their turn together: one more each time as long as the title's pictures come quickly, and one again as soon as one took longer than this many seconds. In the game only one.
+## How many kinds take their turn together: one more each time, and one again as soon as a picture took longer than this many seconds and than so many times the quickest picture of that turn. A busy
+## machine has slow pictures without any of them, and used to get one kind at a time for it: 41 of 102 still waited when the title was left. In the game at most three.
 const SLOW := 0.06
+const MUCH := 1.6
 const MOST := 8
+const PLAYED := 3
 ## What the title does not have in its picture, but every street has as soon as one is in it: the glass of near cells, both strips of front, and people who sit. [what wears it, layout of its corners]
 const LATER := [["_clear", 0x80000e047], ["_shell", 0x800000017], ["_flat", 0x800000017], ["seated", 0x82000001f]]
+## Corners of the trail behind a blow: a place and a colour.
+const TRAIL := 0x800000009
 ## The first pictures are those that somebody waits for.
 const AFTER := 3
 ## Skinning and the order of the corners make no other program.
@@ -32,6 +36,7 @@ var _shown: Array[MeshInstance3D] = []
 var _way := 0
 var _many := 1
 var _late := 0.0
+var _least := INF
 var _count := 0
 var _view: SubViewport
 var _air := Environment.new()
@@ -59,7 +64,14 @@ func _came(node: Node) -> void: if node is GeometryInstance3D: _new.append(node.
 func _process(dt: float) -> void:
 	_count += 1
 	_late = maxf(_late, dt)
+	_least = minf(_least, dt)
 	if not on or _count <= AFTER: return
+	# The lights of a fight, of which nothing is in the tree before there is one. Each takes the engine 45 ms, so each has a picture to itself.
+	if _count == AFTER + 1:
+		var flash := ShaderMaterial.new()
+		flash.shader = Taught.flash()
+		_add(flash, QuadMesh.new(), 0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	elif _count == AFTER + 2 and Taught.trail(): _add_kind(Taught.trail(), TRAIL, Mesh.PRIMITIVE_TRIANGLES, null, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	_look()
 	if _way > 0:
 		_turn()
@@ -72,19 +84,19 @@ func _process(dt: float) -> void:
 		return
 	if _view == null: _open()
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_many = 1 if _late > SLOW or _main.sandbox.started else mini(_many + 1, MOST)
+	_many = 1 if _late > maxf(SLOW, _least * MUCH) else mini(_many + 1, PLAYED if _main.sandbox.started else MOST)
 	_late = 0.0
+	_least = INF
 	for i in mini(_many, _due.size()):
 		var pair: Array = _due.pop_front()
 		var one := MeshInstance3D.new()
 		one.mesh = pair[1]
 		one.material_override = pair[0]
 		one.cast_shadow = pair[2]
-		one.layers = LAYER
 		one.custom_aabb = AABB(-Vector3.ONE * 0.2, Vector3.ONE * 0.4)
-		one.position = AT + Vector3(0.1 * i, 0, 0)
+		one.position = Vector3(0.1 * i, 0, 0)
 		one.set_meta("early", true)
-		add_child(one)
+		_view.add_child(one)
 		_shown.append(one)
 	_turn()
 
@@ -186,9 +198,9 @@ func _open() -> void:
 		_view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		_view.use_taa = true
 	_view.positional_shadow_atlas_size = 256
+	_view.own_world_3d = true
 	add_child(_view)
 	var eye := Camera3D.new()
-	eye.cull_mask = LAYER
 	eye.near = 0.05
 	# The shadow of the sun is drawn only as far as this eye sees.
 	eye.far = 4.0
@@ -196,12 +208,15 @@ func _open() -> void:
 	_air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	eye.environment = _air
 	_view.add_child(eye)
-	eye.position = AT + Vector3(0, 0, 2)
+	eye.position = Vector3(0, 0, 2)
+	# The sun of the town, which throws shadows in two steps.
+	var sun := DirectionalLight3D.new()
+	for what in ["shadow_enabled", "directional_shadow_mode", "directional_shadow_blend_splits", "light_angular_distance", "shadow_blur", "sky_mode"]: sun.set(what, _main.rig.sun.get(what))
+	sun.directional_shadow_max_distance = 4.0
+	_view.add_child(sun)
 	# A lamp with a shadow: porch.gd has one.
 	var lamp := SpotLight3D.new()
 	lamp.shadow_enabled = true
 	lamp.spot_range = 4.0
-	lamp.light_cull_mask = LAYER
-	lamp.shadow_caster_mask = LAYER
-	add_child(lamp)
-	lamp.position = AT + Vector3(0, 0, 2)
+	_view.add_child(lamp)
+	lamp.position = Vector3(0, 0, 2)

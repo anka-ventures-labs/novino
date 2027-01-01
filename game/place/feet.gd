@@ -23,6 +23,9 @@ const EDGE := 0.055
 ## Metres a second that a foot comes down at most in a walk.
 const DOWN := 2.6
 
+## The bones that a shoe hangs on.
+const SHOES: Array[String] = ["LeftFoot", "LeftToes", "RightFoot", "RightToes"]
+
 static var _soles := {}
 static var _gaits := {}
 
@@ -150,63 +153,86 @@ static func _sole_of(on: Skeleton3D) -> Dictionary:
 	for who: MeshInstance3D in on.find_children("*", "MeshInstance3D", true, false):
 		if not who.mesh or not who.skin: continue
 		var key := who.mesh.get_instance_id()
-		if not _soles.has(key): _soles[key] = _scan(who, on)
+		# Who made the mesh may have looked already, see people/stock.gd.
+		if not _soles.has(key): _soles[key] = who.mesh.get_meta("soles") if who.mesh.has_meta("soles") else _scan(who, on)
 		var seen: Dictionary = _soles[key]
 		if seen: return seen
 	return out
 
 
 static func _scan(who: MeshInstance3D, on: Skeleton3D) -> Dictionary:
+	var sets := []
+	for s in who.mesh.get_surface_count():
+		var binds := {}
+		for i in who.skin.get_bind_count():
+			var bone := who.skin.get_bind_bone(i)
+			if bone < 0: bone = on.find_bone(who.skin.get_bind_name(i))
+			if bone < 0 or on.get_bone_name(bone) not in SHOES: continue
+			var rest := on.get_bone_global_rest(bone)
+			binds[i] = [on.get_bone_name(bone), rest * who.skin.get_bind_pose(i), rest.origin]
+		sets.append([who.mesh.surface_get_arrays(s), binds, who.has_meta("garment")])
+	return read(sets)
+
+
+## The soles in the corners of a body, each set as [arrays of a surface, what hangs on a shoe as {index: [bone, from the corners as drawn to rest, the joint]},
+## whether the colours say what is shoe]. It may run beside the game, several at once, so every line of it knows its types.
+static func read(sets: Array) -> Dictionary:
 	var box := AABB()
 	var any := false
 	# Every shoe as its two bones see it at rest: bone -> points, and triangles that lie wholly on one of them.
 	var shoes := {}
 	var faces := {}
-	for bone in ["LeftFoot", "LeftToes", "RightFoot", "RightToes"]:
+	for bone: String in SHOES:
 		shoes[bone] = PackedVector3Array()
 		faces[bone] = PackedVector3Array()
-	for s in who.mesh.get_surface_count():
-		var arrays := who.mesh.surface_get_arrays(s)
+	for one: Array in sets:
+		var arrays: Array = one[0]
+		var binds: Dictionary = one[1]
 		var places: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		if arrays[Mesh.ARRAY_BONES] == null: continue
+		if arrays[Mesh.ARRAY_BONES] == null or binds.is_empty(): continue
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 		@warning_ignore("integer_division")
-		var each := bones.size() / places.size()
+		var each: int = bones.size() / places.size()
 		# The clothes of the public cast say what is shoe and sole (tools/people/dress.py). A trouser hem that hangs behind the heel is neither.
-		var parts: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if who.has_meta("garment") and arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
-		var binds := {}
-		for i in who.skin.get_bind_count():
-			var bone := who.skin.get_bind_bone(i)
-			if bone < 0: bone = on.find_bone(who.skin.get_bind_name(i))
-			if bone >= 0 and shoes.has(on.get_bone_name(bone)): binds[i] = [on.get_bone_name(bone), on.get_bone_global_rest(bone) * who.skin.get_bind_pose(i), on.get_bone_global_rest(bone).origin]
+		var parts := PackedColorArray()
+		if one[2] and arrays[Mesh.ARRAY_COLOR] != null: parts = arrays[Mesh.ARRAY_COLOR]
 		# Which bone has most of a point, and where that is.
-		var whose := {}
-		for v in places.size():
-			if parts and roundi(parts[v].b * 10.0) not in [2, 7]: continue
-			var best := v * each
-			for k in range(v * each + 1, v * each + each): if weights[k] > weights[best]: best = k
+		var whose := PackedStringArray()
+		var where := PackedVector3Array()
+		whose.resize(places.size())
+		where.resize(places.size())
+		for v: int in places.size():
+			if not parts.is_empty():
+				var part: int = roundi(parts[v].b * 10.0)
+				if part != 2 and part != 7: continue
+			var best: int = v * each
+			for k: int in range(v * each + 1, v * each + each): if weights[k] > weights[best]: best = k
 			if not binds.has(bones[best]): continue
 			var bind: Array = binds[bones[best]]
-			var at: Vector3 = bind[1] * places[v]
-			whose[v] = [bind[0], at - bind[2]]
-			if at.y < 0.06: shoes[bind[0]].append(at - bind[2])
-			if weights[best] < 0.5 or not bind[0].begins_with("Left"): continue
+			var bone: String = bind[0]
+			var turn: Transform3D = bind[1]
+			var joint: Vector3 = bind[2]
+			var at: Vector3 = turn * places[v]
+			whose[v] = bone
+			where[v] = at - joint
+			if at.y < 0.06: shoes[bone].append(at - joint)
+			if weights[best] < 0.5 or not bone.begins_with("Left"): continue
 			box = box.expand(at) if any else AABB(at, Vector3.ZERO)
 			any = true
 		if arrays[Mesh.ARRAY_INDEX] == null: continue
 		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		for t in range(0, index.size(), 3):
-			if not (whose.has(index[t]) and whose.has(index[t + 1]) and whose.has(index[t + 2])): continue
-			var a: Array = whose[index[t]]
-			if whose[index[t + 1]][0] == a[0] and whose[index[t + 2]][0] == a[0]: faces[a[0]].append_array([a[1], whose[index[t + 1]][1], whose[index[t + 2]][1]])
+		for t: int in range(0, index.size(), 3):
+			var bone: String = whose[index[t]]
+			if bone == "" or whose[index[t + 1]] != bone or whose[index[t + 2]] != bone: continue
+			for k: int in 3: faces[bone].append(where[index[t + k]])
 	if not any or box.size.z < 0.12: return {}
 	var out := {"low": box.position.y, "heel": box.position.z + 0.003, "tip": box.end.z - 0.006}
-	for side in ["Left", "Right"]:
-		var row := []
-		for part in ["Foot", "Toes"]: row.append(_touches(shoes[side + part]))
-		for part in ["Foot", "Toes"]: row.append(_under(faces[side + part], row[0 if part == "Foot" else 1]))
-		if not row[0].is_empty() and not row[1].is_empty(): out[side] = row
+	for side: String in ["Left", "Right"]:
+		var foot := _touches(shoes[side + "Foot"])
+		var toes := _touches(shoes[side + "Toes"])
+		if foot.is_empty() or toes.is_empty(): continue
+		out[side] = [foot, toes, _under(faces[side + "Foot"], foot), _under(faces[side + "Toes"], toes)]
 	return out
 
 
@@ -214,11 +240,11 @@ static func _scan(who: MeshInstance3D, on: Skeleton3D) -> Dictionary:
 static func _touches(of: PackedVector3Array) -> PackedVector3Array:
 	var best := {}
 	for tilt: float in [0.0, 5.0, 14.0, 32.0, 60.0]:
-		for turn in (1 if tilt == 0.0 else 10):
+		for turn: int in (1 if tilt == 0.0 else 10):
 			var down := Basis(Vector3.UP, turn * TAU / 10.0) * Vector3(sin(deg_to_rad(tilt)), -cos(deg_to_rad(tilt)), 0.0)
 			var most := -INF
 			var which := -1
-			for i in of.size():
+			for i: int in of.size():
 				var far := down.dot(of[i])
 				if far > most:
 					most = far
@@ -232,10 +258,10 @@ static func _under(faces: PackedVector3Array, rim: PackedVector3Array) -> Packed
 	var out := PackedVector3Array(rim)
 	if faces.is_empty(): return out
 	var box := AABB(faces[0], Vector3.ZERO)
-	for p in faces: box = box.expand(p)
+	for p: Vector3 in faces: box = box.expand(p)
 	var long := maxi(2, ceili(box.size.z / 0.016))
 	var lows := {}
-	for t in range(0, faces.size(), 3):
+	for t: int in range(0, faces.size(), 3):
 		var a := Vector2(faces[t].x, faces[t].z)
 		var b := Vector2(faces[t + 1].x, faces[t + 1].z) - a
 		var c := Vector2(faces[t + 2].x, faces[t + 2].z) - a
@@ -243,14 +269,15 @@ static func _under(faces: PackedVector3Array, rim: PackedVector3Array) -> Packed
 		if absf(area) < 1e-9: continue
 		var from := ceili((a.y + minf(0.0, minf(b.y, c.y)) - box.position.z) / box.size.z * long)
 		var to := floori((a.y + maxf(0.0, maxf(b.y, c.y)) - box.position.z) / box.size.z * long)
-		for n in range(from, to + 1):
-			for lane in 3:
+		for n: int in range(from, to + 1):
+			for lane: int in 3:
 				var p := Vector2(box.position.x + box.size.x * (0.25 + 0.25 * lane), box.position.z + box.size.z * n / long) - a
 				var u := p.cross(c) / area
 				var v := b.cross(p) / area
 				if u < -0.001 or v < -0.001 or u + v > 1.001: continue
 				var y := faces[t].y * (1.0 - u - v) + faces[t + 1].y * u + faces[t + 2].y * v
-				if not lows.has([n, lane]) or lows[[n, lane]].y > y: lows[[n, lane]] = Vector3(p.x + a.x, y, p.y + a.y)
+				var low: Vector3 = lows.get([n, lane], Vector3.INF)
+				if low.y > y: lows[[n, lane]] = Vector3(p.x + a.x, y, p.y + a.y)
 	for p: Vector3 in lows.values(): out.append(p)
 	return out
 
@@ -282,10 +309,17 @@ func reset() -> void:
 
 # --- what a walk does
 
+static func _key(clip: Animation, on: Skeleton3D) -> String: return "%d %s" % [clip.get_instance_id(), on.get_bone_global_rest(on.find_bone("LeftFoot"))]
+
+
+## Whether gait() has looked at this clip on these legs already. It takes some milliseconds the first time.
+static func knows(clip: Animation, on: Skeleton3D) -> bool: return _gaits.has(_key(clip, on))
+
+
 ## When each foot carries weight in a clip that walks on the spot, where it lands and how fast the body should go: {"speed", "stride", "legs": [{"from", "to",
 ## "land"}]}. Shares of the clip, `to` may be over 1.
 static func gait(clip: Animation, on: Skeleton3D) -> Dictionary:
-	var key := "%d %s" % [clip.get_instance_id(), on.get_bone_global_rest(on.find_bone("LeftFoot"))]
+	var key := _key(clip, on)
 	if _gaits.has(key): return _gaits[key]
 	var feet = new(on)
 	const N := 96

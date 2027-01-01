@@ -41,6 +41,8 @@ const BINDINGS := {"strike": MOUSE_BUTTON_LEFT, "heavy": KEY_R, "counter": KEY_C
 	"language": KEY_F8, "settings": KEY_TAB, "again": KEY_ENTER, "skip": KEY_ESCAPE}
 const STYLES := ["boxing", "muay_thai", "wing_chun"]
 const HOLDS := ["", "bat", "stick"]
+## How many people wait on although nobody expects them any more.
+const SPARE := 4
 const FIGHT := ["strike", "heavy", "counter", "dodge", "grab", "finish"]
 
 ## `waves` are how many stand up at a time, `rounds` how often each has to be put down. Wind and light are gameplay and look, both by eye.
@@ -59,6 +61,13 @@ var hud
 var menu
 var card
 var host: Host
+## The next fight before it begins: a host out of the way, in whom those wait who will be needed. See make_ready().
+var soon: Host
+## Milliseconds that the last step of make_ready() took, for tests.
+var took := 0.0
+## Seconds between two steps of make_ready(). A test sets it to 0.
+var every := 0.1
+var _rests := 1.0
 var room := ""
 ## The row of ROOMS that is played, or what place/street.gd was told to play in the town.
 var rules := {}
@@ -168,11 +177,8 @@ func play(id: String) -> bool:
 		if id != "": push_error("No arena called " + id)
 		if not menu.visible: menu.open()
 		return false
-	var new := Host.new()
-	new.name = "Fight"
-	add_child(new)
-	if not new.begin(loc, hud):
-		new.free()
+	var new := _opened()
+	if not new:
 		if not menu.visible: menu.open()
 		return false
 	host = new
@@ -203,8 +209,6 @@ func play(id: String) -> bool:
 	hud.set_flow(0)
 	for kind in ROOMS[id].get("lies", {}): _lay(kind, ROOMS[id].lies[kind])
 	_next_wave()
-	# Whoever comes later is dressed now, while the room still opens.
-	for later in range(1, ROOMS[id].waves.size()): for i in ROOMS[id].waves[later]: host.prepare(ROOMS[id].role, 1, _who(later, i))
 	if full_bar: host.fight.combo.flow = host.fight.FULL
 	host.say(ROOMS[id].opens[0], ROOMS[id].opens[1], ROOMS[id].role)
 	yaw = 0.0
@@ -216,6 +220,76 @@ func play(id: String) -> bool:
 	_mouse(true)
 	entered.emit(id)
 	return true
+
+
+# --- what is ready before a fight
+
+## One small step toward a fight with these people, each [id, more] in the words of Host.enter(). True if it did something. Nothing waits here: clips are baked
+## and files are read beside the game. Call it once in a picture at most.
+func make_ready(rows: Array) -> bool:
+	took = 0.0
+	if not Host.ready_to_fight(): return false
+	Host.Taught.expect()
+	if not Host.Taught.there(): return false
+	var from := Time.get_ticks_usec()
+	var did := true
+	if not soon:
+		soon = Host.new()
+		add_child(soon)
+		soon.rests(true)
+		soon.begin(loc, hud)
+	else:
+		soon.forgets(rows, SPARE)
+		did = soon.makes(rows)
+	took = (Time.get_ticks_usec() - from) / 1000.0
+	return did
+
+
+# Whoever waits for the next fight, or a new host with nobody in it. Null if there is nothing to fight with.
+func _opened() -> Host:
+	var out := soon
+	soon = null
+	if out: out.rests(false)
+	else:
+		out = Host.new()
+		add_child(out)
+		if not out.begin(loc, hud):
+			out.free()
+			return null
+	out.name = "Fight"
+	return out
+
+
+func _role(_of_wave: int, _i: int) -> String: return rules.role
+
+
+## Everybody of these waves, in the words of Host.enter().
+func _roster(from_wave := 0) -> Array:
+	var out := []
+	for later in range(from_wave, rules.waves.size()): for i in rules.waves[later]: out.append([_role(later, i), _who(later, i)])
+	return out
+
+
+func _me() -> Array: return ["player", {"config": senior}]
+
+
+# Who is made ready now: the later waves of this fight, and behind the card at its end everybody once more, for whoever wants it again.
+func _readies() -> void:
+	if state == "fight":
+		var later := _roster(wave + 1)
+		if host.waiting() or later: host.forgets(later)
+		if later: host.makes(later)
+	elif state in ["won", "lost"]: make_ready([_me()] + _roster())
+	elif menu.visible and menu.showing() == "practice":
+		# The button that a player has under their hand is the likeliest.
+		for id: String in ROOMS:
+			if not menu.buttons[id].is_hovered() and not menu.buttons[id].has_focus(): continue
+			rules = ROOMS[id]
+			make_ready([_me()] + _roster())
+			if menu.buttons[id].is_hovered(): return
+	elif soon:
+		soon.queue_free()
+		soon = null
 
 
 ## Everything of the last fight goes. The words, the menu and the senior stay.
@@ -253,6 +327,7 @@ func to_menu() -> void:
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 	if _own_ui:
+		Host.Taught.forget()
 		Wardrobe.forget()
 		Host.Prop.forget()
 
@@ -441,8 +516,12 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	if not host or not host.player: return
 	var real := dt / maxf(Engine.time_scale, 0.01)
+	_rests -= real
+	if _rests <= 0.0:
+		_rests = every
+		_readies()
+	if not host or not host.player: return
 	_look(real)
 	# Whoever has more breath than others has a longer bar.
 	_breath.get_parent().custom_minimum_size.x = 286.0 * host.player.full / Host.PLAYER_WIND
