@@ -288,13 +288,30 @@ func _tasks(token: int, rows: Dictionary, config: Dictionary) -> int:
 		var task: Dictionary = rows.tasks[i].text
 		_next("work.good" if i else "work.start", task)
 		var at := _at(config.place, steps[i].x, steps[i].y)
+		var riding: bool = config.place == "old_village_shack" and i == 2
+		if riding:
+			at = sandbox._frame("old_village_edge").origin
+			loan_bike()
+		elif config.place == "old_village_shack" and i == 3:
+			at = _at("old_village_shack", 1.0, -1.0)
+		elif config.place == "lagoon_beach":
+			# The beach sign is at a road crossing. Work on the sand instead.
+			at = [_at("lagoon_palm_huts", -7, 8), _at("lagoon_palm_huts", 3, -4),
+				_at("lagoon_beach"), _at("lagoon_palm_huts", 6, 0), _at("lagoon_pier", -6, 0)][i]
 		# The words are Neon's. Only the cap of the key goes before them, as every other prompt has it.
-		if await travel(at, {"en": "[E] " + task.en, "vi": "[E] " + task.vi}, {}, 20.0) < 0 or token != run: return -1
+		if await travel(at, {"en": "[E] " + task.en, "vi": "[E] " + task.vi}, {}, 100.0 if riding or i == 3 or config.place == "lagoon_beach" else 20.0, INF, 0, "", riding) < 0 or token != run: return -1
 		sandbox.sound("stamp")
 	return 0
 
 
+func loan_bike() -> void:
+	if sandbox.main.ride.bike and sandbox.main.ride.car.sheet.has("pillion") and sandbox.main.ride.away(sandbox.position()) < 20: return
+	var at: Vector3 = sandbox.position() + Vector3.RIGHT * 3
+	sandbox.wheels.stand(sandbox.missions.EVO, at, 0.0, {"locked": false, "id": "life.evo." + str(at.snapped(Vector3.ONE * 20))})
+
+
 func _courier(token: int, rows: Dictionary) -> int:
+	loan_bike()
 	var parcels: Array = rows.parcels.duplicate()
 	parcels.shuffle()
 	var tips := 0
@@ -304,7 +321,7 @@ func _courier(token: int, rows: Dictionary) -> int:
 		_next(verdict, parcel.text)
 		var to := _at(parcel.to)
 		var seconds: float = 30 + sandbox.position().distance_to(to) / 5.0
-		var result := await travel(to, "hud.prompt.deliver", {}, 160.0, seconds, i, parcel.to)
+		var result := await travel(to, "hud.prompt.deliver", {}, 160.0, seconds, i, parcel.to, true)
 		if token != run or result < 0: return -1
 		if result: tips += 10000
 		verdict = "work.perfect" if result else "work.too_late"
@@ -317,13 +334,13 @@ func _courier(token: int, rows: Dictionary) -> int:
 ## Waiting in the world never pauses movement. A detour is fine, but walking
 ## well past the closest approach, or away again after arrival, ends the trip.
 ## Only feet arrive: a scooter on the road may pass the door and turn round.
-func travel(at: Vector3, label, vars: Dictionary, slack: float, seconds := INF, delivered := 0, place := "") -> int:
+func travel(at: Vector3, label, vars: Dictionary, slack: float, seconds := INF, delivered := 0, place := "", bike := false) -> int:
 	route = {"to": at, "best": sandbox.position().distance_to(at), "slack": slack,
-		"there": false, "left": seconds, "delivered": delivered, "place": place}
+		"there": false, "left": seconds, "delivered": delivered, "place": place, "bike": bike, "ridden": false}
 	var delivery := is_finite(seconds)
 	ticket.visible = delivery
 	ticket.text = ""
-	sandbox.spots.offer("life.goal", at, 5.0 if delivery else 2.2, label, _arrive, vars, {"car": "also" if delivery else "no", "first": true})
+	sandbox.spots.offer("life.goal", at, 5.0 if delivery else 2.2, label, _arrive, vars, {"car": "also" if delivery or bike else "no", "first": true})
 	var result: int = await answered
 	sandbox.spots.drop("life.goal")
 	route = {}
@@ -332,10 +349,15 @@ func travel(at: Vector3, label, vars: Dictionary, slack: float, seconds := INF, 
 
 
 func _arrive() -> void:
+	if route.bike and not route.ridden:
+		_notice("help.ride")
+		return
 	answered.emit(1 if route.left > 0 else 0)
 
 
 func _travel(dt: float) -> void:
+	if route.bike and sandbox.main.state() == "car" and sandbox.main.ride.bike:
+		if absf(sandbox.main.ride.driver.speed()) > 0.5 and (route.place != "haiau_scooter_cruise" or dates.riding()): route.ridden = true
 	var gap: float = sandbox.position().distance_to(route.to)
 	route.best = minf(route.best, gap)
 	if gap < 6.0 and sandbox.main.state() == "foot": route.there = true
@@ -346,7 +368,7 @@ func _travel(dt: float) -> void:
 	if route.place: label = sandbox.loc.t("place." + route.place) + "  ·  " + label
 	if is_finite(route.left):
 		# The host binds Use only on foot. Riding through the mark hands it over.
-		if sandbox.main.state() == "car" and gap <= 5.0:
+		if sandbox.main.state() == "car" and gap <= 5.0 and (not route.bike or route.ridden):
 			_arrive()
 			return
 		route.left -= dt

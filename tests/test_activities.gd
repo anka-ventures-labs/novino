@@ -140,6 +140,15 @@ func jobs() -> void:
 		for i in (3 if id == "courier" else 5):
 			var label: String = host._resolve(host.spots.rows["life.goal"].label)
 			check(label.begins_with("[E] "), "the key stands before: " + label)
+			if id == "courier" or (id == "garage_helper" and i == 2):
+				host.spots.rows["life.goal"].does.call()
+				check(life.route and not life.route.ridden, "walking alone cannot complete the scooter job")
+				game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to + Vector3.RIGHT * 8))
+				game.ride.enter()
+				game.ride.driver.drive.speed = 3.0
+				life.tick(DT)
+				game.ride.driver.drive.stop()
+				game.walker.place(game.ride.leave())
 			if id == "courier" and i == 1:
 				life.tick(DT)
 				check(":" in life.ticket.text, "courier clock")

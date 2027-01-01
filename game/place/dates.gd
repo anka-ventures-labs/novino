@@ -48,7 +48,9 @@ func tick(dt: float) -> void:
 		if not host.missions.people.has(id) and story.line.holds([friend.unlock]):
 			for shift in friend.schedule:
 				if story.trip.hour >= shift.from and story.trip.hour < shift.to: place = shift.place
-			if meeting.get("id") == id: place = meeting.place
+			if meeting.get("id") == id:
+				place = meeting.place
+				if riding(): place = ""
 		if people.has(id) and people[id].get_meta("place") != place: _remove(id)
 		if not place: continue
 		if not people.has(id):
@@ -152,6 +154,10 @@ func _visit(token: int, friend: Dictionary) -> void:
 		await _invite(token, friend, rows)
 
 
+func riding() -> bool:
+	return meeting.get("place") == "haiau_scooter_cruise" and host.main.ride.seated and host.main.ride.bike and host.main.ride.car.sheet.has("pillion")
+
+
 func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	var id: String = friend.id
 	var choices: Array = friend.date_spots.map(func(place): return {"text": "place." + place})
@@ -163,7 +169,9 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	var place: String = friend.date_spots[pick]
 	var at: Vector3 = life._at(place)
 	meeting = {"id": id, "place": place, "at": at}
-	var arrival: int = await life.travel(at, "hud.prompt.sit_with", {"who": friend.name}, 160.0, INF, 0, place)
+	var cruise := place == "haiau_scooter_cruise"
+	if cruise: life.loan_bike()
+	var arrival: int = await life.travel(at, "hud.prompt.sit_with", {"who": friend.name}, 160.0, INF, 0, place, cruise)
 	if token != life.run: return
 	meeting = {}
 	if arrival < 0:
@@ -188,6 +196,9 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 func _sit(rows: Array, place: String) -> void:
 	host.converse(rows, place)
 	if not host.scenes.playing(): return
+	var hour: float = {"s1_coffee": 15, "ngoc_trai_sunset": 17.6, "vinschool_bench": 16.5, "haiau_closing_shift": 21,
+		"haiau_scooter_cruise": 20, "lagoon_dusk_pier": 17.8, "technopark_blue_hour": 18.3, "vinuni_arches": 15, "lagoon_palm_huts": 17}.get(place, -1.0)
+	if hour >= 0: host.scene_begins(hour, false)
 	# talk() normally schedules a standing gesture for each speaker.
 	# Keep this conversation seated and lower the matching camera setups.
 	for shot in host.scenes._shots: shot.beats.clear()

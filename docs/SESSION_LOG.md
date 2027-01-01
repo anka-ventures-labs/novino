@@ -1470,3 +1470,7 @@ Chi waits at the passenger door and occupies the second seat from the VF 7 cabin
 ### Carry the visitor pass through the lobby conversation
 
 The conversation now keeps the vest and tray through each camera cut. The player’s hands remain on the tray while speaking. The dialogue and timing are unchanged. The next mission replay exercises the cuts.
+
+### Route side jobs to the named places and take My on the scooter
+
+The garage check goes to the alley mouth. The beach shift goes to the sand, palm huts and pier. Each courier leg and the garage check require movement on a scooter. The cruise gives My a pillion seat, and date conversations temporarily use the light at the stated hour. The bilingual activity fixture verified job stops, missing rides and payment. The other manual jobs still use E interactions.
