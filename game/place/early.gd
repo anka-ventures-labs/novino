@@ -39,6 +39,8 @@ var _late := 0.0
 var _least := INF
 var _count := 0
 var _view: SubViewport
+## With MetalFX, the same things once more without motion in their picture, see _open().
+var _still: SubViewport
 var _air := Environment.new()
 
 
@@ -80,10 +82,10 @@ func _process(dt: float) -> void:
 	_shown.clear()
 	if _due.is_empty():
 		# Not freed: what comes later needs it again. A view that is not drawn costs nothing.
-		if _view: _view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		for view in [_view, _still]: if view: view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
 	if _view == null: _open()
-	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for view in [_view, _still]: if view: view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_many = 1 if _late > maxf(SLOW, _least * MUCH) else mini(_many + 1, PLAYED if _main.sandbox.started else MOST)
 	_late = 0.0
 	_least = INF
@@ -189,26 +191,18 @@ static func _dot(layout: int, drawn: int) -> ArrayMesh:
 
 # A camera whose pictures are made as those of the window are, only smaller.
 func _open() -> void:
-	var window := get_window()
-	_view = SubViewport.new()
-	_view.size = Vector2i(128, 128)
-	for what in ["msaa_3d", "screen_space_aa", "use_taa", "use_debanding", "scaling_3d_mode", "scaling_3d_scale", "use_hdr_2d"]: _view.set(what, window.get(what))
-	# MetalFX would build a machine of its own for this view, and the title stood still for three seconds. Its pictures are the same as those of the engine's own gathering.
-	if _view.scaling_3d_mode == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL:
-		_view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-		_view.use_taa = true
-	_view.positional_shadow_atlas_size = 256
-	_view.own_world_3d = true
-	add_child(_view)
-	var eye := Camera3D.new()
-	eye.near = 0.05
-	# The shadow of the sun is drawn only as far as this eye sees.
-	eye.far = 4.0
 	_air.background_mode = Environment.BG_COLOR
 	_air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	eye.environment = _air
-	_view.add_child(eye)
-	eye.position = Vector3(0, 0, 2)
+	_view = _eye()
+	_view.own_world_3d = true
+	# MetalFX would build a machine of its own for this view, and the title stood still for three seconds. What moves is drawn for it as the engine's own gathering (TAA) draws everything, and what
+	# stands still as in a picture that gathers nothing: two programs for each material. Without the second view the first dry street had to make eight or nine of them while it was drawn.
+	if _view.scaling_3d_mode == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL:
+		_still = _eye()
+		for view in [_view, _still]: view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+		_view.use_taa = true
+		_still.use_taa = false
+	add_child(_view)
 	# The sun of the town, which throws shadows in two steps.
 	var sun := DirectionalLight3D.new()
 	for what in ["shadow_enabled", "directional_shadow_mode", "directional_shadow_blend_splits", "light_angular_distance", "shadow_blur", "sky_mode"]: sun.set(what, _main.rig.sun.get(what))
@@ -220,3 +214,21 @@ func _open() -> void:
 	lamp.spot_range = 4.0
 	_view.add_child(lamp)
 	lamp.position = Vector3(0, 0, 2)
+	if _still == null: return
+	_still.world_3d = _view.find_world_3d()
+	add_child(_still)
+
+
+func _eye() -> SubViewport:
+	var view := SubViewport.new()
+	view.size = Vector2i(128, 128)
+	for what in ["msaa_3d", "screen_space_aa", "use_taa", "use_debanding", "scaling_3d_mode", "scaling_3d_scale", "use_hdr_2d"]: view.set(what, get_window().get(what))
+	view.positional_shadow_atlas_size = 256
+	var eye := Camera3D.new()
+	eye.near = 0.05
+	# The shadow of the sun is drawn only as far as this eye sees.
+	eye.far = 4.0
+	eye.environment = _air
+	view.add_child(eye)
+	eye.position = Vector3(0, 0, 2)
+	return view

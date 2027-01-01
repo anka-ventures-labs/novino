@@ -31,6 +31,9 @@ const WHY := {"mesh": Performance.PIPELINE_COMPILATIONS_MESH, "surface": Perform
 	"better form": Performance.PIPELINE_COMPILATIONS_SPECIALIZATION, "canvas": Performance.PIPELINE_COMPILATIONS_CANVAS}
 var _took := []
 var _last := 0
+var _why := []       # what each picture compiled, beside _took from its end
+var _were := {}
+var _says_of := []   # and in a fight, where its time went
 
 
 func run() -> void:
@@ -102,6 +105,9 @@ func picture() -> void:
 	var now := Time.get_ticks_usec()
 	if _last: _took.append((now - _last) / 1000.0)
 	_last = now
+	var all := counts()
+	_why.append(", ".join(WHY.keys().filter(func(k): return all[k] > _were.get(k, 0)).map(func(k): return "%s %d" % [k, all[k] - _were.get(k, 0)])))
+	_were = all
 
 
 func said_(name: String, before: Dictionary) -> void:
@@ -183,7 +189,15 @@ func _stranger() -> void:
 		if _took: with.append(_took[-1])
 	_says("steps", steps)
 	_says("pictures with a step", with)
+	_slowest()
 	print("  figures of strangers: %d" % strangers.rows.size())
+
+
+# The slowest of the pictures since `_took` was emptied: which, how long and what they compiled.
+func _slowest(n := 5) -> void:
+	var order := range(_took.size())
+	order.sort_custom(func(a, b): return _took[a] > _took[b])
+	print("  slowest: %s" % "; ".join(order.slice(0, n).map(func(i): return "no. %d %.0f ms%s" % [i, _took[i], (" (%s)" % _why[_why.size() - _took.size() + i]) if _why[_why.size() - _took.size() + i] else ""] + (" [%s]" % _says_of[i] if i < _says_of.size() else ""))))
 
 
 # The slowest five of some milliseconds, and the middle.
@@ -246,16 +260,19 @@ func _fight() -> void:
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), deep)
 	var ticks := [Engine.get_physics_frames()]
 	var counted := [counts()]
+	_says_of = []
 	for i in 90:
 		if i % 12 == 6: street.press(["strike", "heavy", "strike", "dodge"][i / 12 % 4])
 		var at := Time.get_ticks_usec()
 		host.present(1 / 30.0)
 		var ours := (Time.get_ticks_usec() - at) / 1000.0
 		await picture()
+		_says_of.append("%.0f the town's own, %d ticks, strangers %.1f, ready %.1f" % [ours, Engine.get_physics_frames() - ticks[-1], host.strangers.took if host.strangers.made else 0.0, street.took if street.get("took") else 0.0])
 		if deep and i < 30: print("    %2d: %3.0f ms, %.1f of it the town's own, %.1f and %.1f to draw it (processor, card), %d things in %d calls, strangers %.1f" % [i, _took[-1], ours, RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()),
 			RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), host.strangers.took])
 		ticks.append(Engine.get_physics_frames())
 		counted.append(counts())
+	_slowest()
 	# The ticks of the fight that fell into each picture behind it, and what it compiled.
 	print("  pictures of it: %s" % " ".join(range(30).map(func(i): return "%.0f/%d%s" % [_took[i], ticks[i + 1] - ticks[i], "" if counted[i + 1] == counted[i] else "(%s)" % "+".join(WHY.keys().filter(func(k): return counted[i + 1][k] > counted[i][k]))])))
 	street.stop()
