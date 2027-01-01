@@ -2029,3 +2029,8 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **Astra's review of what Opus built: SHIP `9156769`,** read and merged. Two faults that a player would have met are mended: a game saved inside the lobby of M10 opened on an empty shell or under the stairs, and the camera went into the columns in the fight of M9. All seventeen missions were played on the joined state in both forms of save.
 - The review by Opus (fences, loading, mission faults, smooth start) is still running. It is the last thing before the engine is published and the pull request is opened.
 - For the next picture pass: the gallery of the lobby has walls that are almost black by day.
+
+## 2027-01-02 04:30 ICT: preparing release seven (coordinator)
+
+- **Pictures packed:** the second company of guests and the people behind counters, one file of 8.0 MB, on the MacBook, the build disk and acer-aspire (`docs/BOOTSTRAP.md`).
+- **Engine commits `bed75eda..36a6cab4` searched** (text, messages, authors, binaries): nothing private. They are published once the Opus review has passed the scooters.

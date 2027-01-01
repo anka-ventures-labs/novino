@@ -205,6 +205,12 @@ make it again, run `atum/tools/play/pack.gd` in a test lane whose
 script deletes what the game did not ask for, and every lane reads that
 folder. Then copy only new files over. Without the file the game runs the
 same and holds 50 MB for these guests in place of 12.6.
+Release seven replaces that file with `c6a28bd147da794a56ee65262949a0f7.bin`
+(8.0 MB), since there are now two companies of guests and people behind
+counters. It was made in the same way on 2 January 2027 (33 s) and lies in the
+same places and in the base of acer-aspire. The pack script did not ask for the
+four scans of the VF 7's cabin that time, so its list was joined with the old
+one and their files were kept.
 Both packs passed `store.py check` in the play tree. In a fresh directory
 with the verified assets and Git's tracked `game/data`, `store.py get`
 verified both archives and restored 2,203 files without overwriting.
