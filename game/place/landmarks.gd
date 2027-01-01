@@ -42,6 +42,7 @@ func setup(to: Node) -> void:
 		node.visibility_range_end = row.get("seen", 1500.0)
 		add_child(node)
 		made[row.id] = node
+	preload("named.gd").build(self)
 
 
 func glow(row: Dictionary) -> StandardMaterial3D:

@@ -29,7 +29,7 @@
     "roads": ["secondary", "secondary_link", "tertiary", "tertiary_link", "residential", "unclassified"],
     "from": "stops are the map's, their order is ours: the nearest next one. Routes OCP1 and OCP2 run every 20 to 30 minutes over 6 to 12 km, which gives four or five buses. Lime green, sampled from daylight pictures of the buses at Ocean Park (Newone - VinBus 01 to 18). White and blue parts of the livery are missing"},
   "parked": {
-    "clear": {"spots": [[814.5, 195.0, 9.0], [823.0, 195.0, 9.0]], "from": "the end of the showcase, where Hải Âu meets the shore road: choice. Nobody may park at a corner"},
+    "clear": {"spots": [[768.5, 257.0, 8.5], [814.5, 195.0, 9.0], [823.0, 195.0, 9.0]], "from": "the end of the showcase, where Hải Âu meets the shore road: choice. Nobody may park at a corner"},
     "share": {"residential": 0.5, "service": 0.3, "tertiary": 0.42, "secondary": 0.0}, "bikes": 14, "mixed": 0.7,
     "strip": 2.1, "ways": {"residential": {"road": 0.53, "half": 0.32, "up": 0.15}, "tertiary": {"up": 1.0}},
     "ways_from": "research/parking.json. Residential: 34 cars in four streets of San Hô on the drone picture DJI_0095, straightened by its solved camera: 18 on the road along the kerb, 11 half up, 5 on the pavement. A school street on a picture of VnExpress: 6 on the road, 1 on the pavement. Tertiary: the only cars that can be read, four before the shops of Hải Âu 2 on the first blue VF 9 02 and 03, stand on the pavement. Service roads: no photograph, they stand as the engine has them, for a lane of 3 m leaves no other way",
