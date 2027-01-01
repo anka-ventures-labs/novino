@@ -215,13 +215,16 @@ func fight(how: Dictionary) -> bool:
 	if how.has("drill"):
 		host.ai = false
 		hud.say(how.drill.jab)
-	yaw = facing + PI
+	# In a stationary drill the coach was directly behind the player's head.
+	yaw = facing + PI + (0.58 if how.has("drill") else 0.0)
 	pitch = -0.14
 	_focus = host.player.global_position + Vector3.UP * 1.4
 	_boom.reset()
 	# The town is drawn from there before the next _process(). Where the camera was left is anywhere, and the town let go of its sections here and hung them in again, for 50 ms in each of the next 18 pictures.
 	_look(0.0)
 	state = "fight"
+	# The regular walk layout stops while this camera is current. Clear its last plates now.
+	sandbox.layout()
 	camera.make_current()
 	_mouse(true)
 	spent += (Time.get_ticks_usec() - began) / 1000.0

@@ -7,6 +7,21 @@ class Quiet extends "res://main.gd":
 		if parts.has("life"): parts.life.fill(eye)
 	func seen_from(_dt: float, _eye: Camera3D) -> void: pass
 
+# Draw-only slot reader. Mount the list before touching the title. Each
+# F9 reads the next unchanged F5 file. The timed run uses the normal Keep.
+class Album extends "res://addons/anka_world/interface/keep.gd":
+	var files := []
+
+	func file(slot: String) -> String:
+		if slot == "hand" and files: return files.front()
+		return super(slot)
+
+	func read(slot: String, like := {}) -> Dictionary:
+		var data := super(slot, like)
+		if slot == "hand" and files: files.pop_front()
+		return data
+
+
 const Route := preload("res://place/wheels_route.gd")
 const FLAT := Vector3(1, 0, 1)
 var game
@@ -49,6 +64,10 @@ var road_returns := 0
 var foot_returns := 0
 var active := 0
 var exposed := 0
+var fighting_frames := 0
+var picture := ""
+var queue := []
+var fight_picture := false
 var close_copy := false
 var cut := 0
 var began := false
@@ -59,6 +78,11 @@ var passing := 0.0
 var lane_shift := 0.0
 var avoid_until := 0
 var last_goal := Vector3.INF
+var trail := PackedVector3Array()
+var last_mark := Vector3.INF
+var pace := 0.0
+var gate_count := 0
+var delivering := false
 var checkpoint := ""
 var archive := ""
 var before := {}
@@ -100,6 +124,20 @@ func run() -> void:
 			return
 	game.saves = archive + "replay-" + replay.validate_filename() if replay else "user://test-through-" + option("--slot", "one").validate_filename()
 	view.add_child(game)
+	if args.has("--picture"):
+		picture = option("--at")
+		fight_picture = args.has("--fight")
+		if args.has("--also"):
+			var album := Album.new(game.saves)
+			for entry in option("--also").split(","):
+				var file := archive + entry.validate_filename()
+				if not FileAccess.file_exists(file):
+					push_error("Missing " + file)
+					quit(1)
+					return
+				album.files.append(file)
+				queue.append(entry.get_slice("-", 1))
+			game.keep = album
 	host = game.sandbox
 	ride = game.ride
 	await wait(30)
@@ -133,6 +171,9 @@ func run() -> void:
 			if step.ends_with("/clear_bridge") and not line.has_fact("tu_decoy" if args.has("--decoy") else "hung_tea"):
 				fail("wrong bridge route")
 				return
+			if screen and step.ends_with("/race_tu") and gate_count != 9:
+				fail("missed a race marker")
+				return
 			if step: summary("STEP")
 			active = 0
 			close_copy = false
@@ -142,6 +183,11 @@ func run() -> void:
 			recorded = false
 			began = false
 			last_goal = Vector3.INF
+			trail.clear()
+			last_mark = Vector3.INF
+			pace = 0.0
+			gate_count = 0
+			delivering = false
 			step = now
 			leg = ""
 			start = frames
@@ -179,31 +225,45 @@ func run() -> void:
 		lost = failed
 		if (args.has("--record") or checkpoint or args.has("--picture")) and not host.blocked() and not host.falling() and not host.street.gathers():
 			active += 1
-			if not began and step != "free":
+			if not began and step != "free" and host.missions._key == step:
 				began = true
 				print("OBJECTIVE ", step, " ", host.hud.mission_step.text, " ", game.hud.marks.marks, " ", host.hud._prompts)
 				if game.parts.has("life"):
 					var life = game.parts.life
 					print("TOWN ", life.around.mine.size(), " parked ", life.fleet.standing.size(), " walkers ", life.strollers.people.size(), " rain ", game.rain)
-			if args.has("--record") and step != "free" and host.missions._key == step:
+			if args.has("--record") and step != "free":
 				if not recorded:
 					recorded = FileAccess.file_exists(archive + step.replace("/", "-")) or remember(step)
 				elif not close_copy and goal.is_finite() and host.position().distance_to(goal) < 22 and step.get_slice("/", 1) in ["meet_court", "brawl_crew", "brawl_vinuni", "brawl_fountain", "raid_saobien", "sand_brawl", "confront_khanh"]:
 					close_copy = remember(step + "-near")
-		if args.has("--picture") and step.ends_with("/" + option("--at")):
+		if picture and step.ends_with("/" + picture):
 			var fighting: bool = host.street.state == "fight"
-			var visible: bool = not host.blocked() and host.hud.mission_step.is_visible_in_tree() and host.hud._step and host.hud._step.id == option("--at")
-			if fighting or (visible and not args.has("--fight")):
+			var visible: bool = not host.blocked() and host.hud.mission_step.is_visible_in_tree() and host.hud._step and host.hud._step.id == picture
+			if fighting: fighting_frames += 1
+			if fighting or (visible and not fight_picture):
 				exposed += 1
-				if exposed >= 180:
+				if (fighting_frames if fight_picture else exposed) >= 180:
 					keys([])
 					await RenderingServer.frame_post_draw
 					var photo := view.get_texture().get_image()
-					var name := step.replace("/", "-") + ("-fight" if args.has("--fight") else "") + ".png"
+					var name := step.replace("/", "-") + ("-fight" if fight_picture else "") + ".png"
 					if photo.get_size() != view.size or photo.save_png(OS.get_environment("OUT").path_join(name)) != OK:
 						fail("picture " + name)
 						return
-					print("PHOTO ", name, " ", exposed, " ", host.street.state)
+					print("PHOTO ", name, " ", fighting_frames if fight_picture else exposed, " ", host.street.state)
+					exposed = 0
+					if queue:
+						picture = queue.pop_front()
+						tap(KEY_F9)
+						await wait(3)
+						if not line.current_step_key().ends_with("/" + picture):
+							fail("picture load " + picture)
+							return
+						continue
+					if args.has("--then-fight") and not fight_picture:
+						fight_picture = true
+						await wait(1)
+						continue
 					quit()
 					return
 				if not fighting:
@@ -264,7 +324,7 @@ func summary(kind: String) -> void:
 
 func progress_of(save: Dictionary) -> Array:
 	var s: Dictionary = save.novino.story
-	return [s.line, s.counters, s.trip.cash, s.conduct, s.acquired, s.inspected, s.learned, s.talks, save.novino.van, save.ride.identity]
+	return [s.line, s.counters, s.trip.cash, s.conduct, s.acquired, s.inspected, s.learned, s.talks, save.novino.van, save.ride.identity, save.novino.get("snitch", {})]
 
 
 # Copy only the game's own F5 output. The draw pass reads a separate slot.
@@ -509,7 +569,11 @@ func taxi(where: String) -> void:
 
 func own() -> void:
 	keys([])
-	if frames % 18 == 0: tap(KEY_F if ride.near(game.walker.body) else KEY_R)
+	if frames % 18: return
+	if screen:
+		var offer: bool = host.hud.prompt_box.is_visible_in_tree() and host.hud._prompts.any(func(row): return row.key is String and row.key == "hud.prompt.ride")
+		tap(KEY_F if offer else KEY_R)
+	else: tap(KEY_F if ride.near(game.walker.body) else KEY_R)
 
 
 func offered(activity: String) -> bool:
@@ -593,16 +657,17 @@ func drive(to: Vector3) -> void:
 	travel += 1
 	var at: Vector3 = ride.driver.pose.origin
 	if frames < rescue: return
+	var van: bool = delivering if screen else step.ends_with("/escort_van") and to.x > 0
 	if not road or destination.distance_to(to) > 10:
 		destination = to
 		road = Route.new()
 		var points := Route.between(game.traffic.net, at, to)
-		if step.ends_with("/escort_van") and to.x > 0:
+		if van and not screen:
 			points = host.wheels.route("old_village_edge", "lagoon_gate")
 		if points.size() < 2:
 			fail("missing road")
 			return
-		if step.ends_with("/escort_van") and to.x > 0: road.build(points, 15, 2.6, 3.5)
+		if van: road.build(points, 15, 2.6, 3.5)
 		else: road.build(points, 17, 1.75, 3.2)
 		print("ROAD ", road.length, " ", points.slice(0, 3), " end ", points[-1])
 	var s: float = road.line.get_closest_offset(at)
@@ -629,7 +694,7 @@ func drive(to: Vector3) -> void:
 		return
 	var aim: Vector3 = road.at(s + maxf(2.8 if ride.bike else 4.2, speed * 0.48)) if s < road.length - 3 else to
 	var top: float = road.limit[int(s)]
-	if step.ends_with("/escort_van") and to.x > 0:
+	if van:
 		# Ease around a barricade, or the car we left at the village.
 		for block in game.town.footing.blocks.values():
 			if at.distance_to(block.at) > 36: continue
@@ -768,6 +833,9 @@ func from_hud() -> void:
 	var first: String = prompts[0].trim_prefix("hud.prompt.") if prompts and prompts[0] is String else ""
 	if id == "clear_bridge" and first in ["ask_favor", "radio", "give_radio", "talk", "firecracker"] and gap < 3: use = first
 	if id == "swap_usb" and first in ["talk", "plug_usb"]: use = first
+	if first in ["class", "job"] and first == use:
+		var subject = host.hud._prompts[0].vars["subject" if first == "class" else "job"]
+		if not marks[0].label.begins_with(host.loc.pick(subject)): use = ""
 	if use and first == use and (gap < 3 or use in ["throw", "hit_trunk", "race"]):
 		keys([])
 		if frames % 12 == 0:
@@ -778,9 +846,20 @@ func from_hud() -> void:
 		if ride.seated: drive(goal)
 		else: own()
 		return
-	if id in ["race_tu", "chase_vf9"] and host.wheels.course and host.wheels._s.get("id", "") in ["m8", "m11"]:
-		contest(host.wheels._s)
+	if id == "race_tu":
+		if first.begins_with("race.count.") or first == "race.lost":
+			road = null
+			last_mark = Vector3.INF
+			gate_count = 0
+			keys([])
+			return
+		if "race.go" in prompts or "hud.goal.gates" in prompts:
+			race_to_mark()
+			return
+	if id == "chase_vf9" and ("hud.goal.stay_close" in prompts or "hud.goal.too_far" in prompts):
+		follow_car()
 		return
+	delivering = id == "escort_van" and "hud.goal.load" in prompts
 	if id in ["getaway_vf7", "deliver_village", "escort_van", "chase_vf9", "race_tu"]:
 		if id == "race_tu" and not "help.ride" in prompts:
 			if ride.seated and not ride.bike and gap < 43: parked = true
@@ -791,7 +870,13 @@ func from_hud() -> void:
 				else: walk(goal)
 			elif not ride.seated: own()
 			elif ride.bike: drive(goal)
-			else: taxi("haiau")
+			elif not ride.driver.driving_itself():
+				keys([])
+				if frames % 24 == 0:
+					# T announces its selection. Match the district on the start marker.
+					var place: String = host.loc.t("place.haiau")
+					tap(KEY_G if marks[0].label.contains(place) and game.hud.said.contains(place) else KEY_T)
+			else: travel += 1
 			return
 		if id == "escort_van" and "help.ride" in prompts and gap > 80 and not parked:
 			if ride.seated: drive(goal)
@@ -817,6 +902,46 @@ func from_hud() -> void:
 			return
 	if ride.seated: leave()
 	else: walk(goal)
+
+
+# Trace each gate separately, without the opponent's route or race state.
+func race_to_mark() -> void:
+	travel += 1
+	var at: Vector3 = ride.driver.pose.origin
+	if goal != last_mark:
+		last_mark = goal
+		gate_count += 1
+		var points := Route.between(game.traffic.net, at, goal)
+		if points.size() < 2:
+			fail("no road to gate")
+			return
+		road = Route.new()
+		road.build(points, 18.1, 5.4, 5.5)
+		print("GATE ", gate_count, " ", goal, " lane ", road.length)
+	var s: float = road.line.get_closest_offset(at)
+	var ahead := maxf(3.0, ride.driver.speed() * 0.52)
+	var aim: Vector3 = road.pose(minf(road.length, s + ahead), -0.82).origin
+	watch_traffic(road, s)
+	steer_towards(aim + road.pose(s).basis.x * lane_shift, minf(road.limit[int(s)] * 1.05, lane_speed))
+
+
+# The chase plate follows Long. Follow the trail of its last few readings.
+func follow_car() -> void:
+	travel += 1
+	var at: Vector3 = ride.driver.pose.origin
+	if last_mark.is_finite(): pace = lerpf(pace, last_mark.distance_to(goal) * 60.0, 0.15)
+	last_mark = goal
+	if not trail: trail.append(at)
+	if trail[-1].distance_to(goal) > 0.7: trail.append(goal)
+	while trail.size() > 2 and at.distance_to(trail[1]) <= at.distance_to(trail[0]): trail.remove_at(0)
+	var aim := goal
+	for p in trail:
+		if at.distance_to(p) >= maxf(3, ride.driver.speed() * 0.52):
+			aim = p
+			break
+	var top := clampf(pace + (at.distance_to(goal) - 13.0) * 0.4, 0, 17.0)
+	if top < 0.5: keys([KEY_SPACE])
+	else: steer_towards(aim, top)
 
 
 # An escape has no destination. Follow the road ahead through the next junctions.
@@ -847,8 +972,9 @@ func watch_traffic(route, s: float) -> void:
 		var at: Vector3 = ride.driver.pose.origin
 		var nearest := 42.0
 		var offset := 0.0
+		var to_lane: Transform3D = route.pose(s).affine_inverse()
 		for walker in game.parts.life.strollers.people:
-			var local: Vector3 = ride.driver.pose.affine_inverse() * walker.body
+			var local: Vector3 = to_lane * walker.body
 			if local.z >= 0 or local.z < -28 or absf(local.x - passing) > ride._half.x + 0.85: continue
 			lane_speed = minf(lane_speed, sqrt(8.0 * maxf(0, -local.z - ride._half.y - 2.3)))
 		for car in game.traffic.vehicles:
@@ -870,7 +996,7 @@ func watch_traffic(route, s: float) -> void:
 		if frames >= avoid_until: passing = 0.0
 		if lane_speed < 1.5 and absf(ride.driver.speed()) < 1.8:
 			wait_car += 6
-			if wait_car == 6: print("WAIT ", step, " ", at)
+			if wait_car == 6: print("WAIT ", step, " ", at, " ahead ", nearest, " side ", offset)
 			if wait_car > 90 and not passing:
 				for side in ([-1, 1] if offset >= -0.2 else [1, -1]):
 					var shift: float = side * (2.15 if ride.bike else 3.0)
@@ -882,6 +1008,7 @@ func watch_traffic(route, s: float) -> void:
 							break
 					if not free: continue
 					passing = shift
+					slow = 0
 					avoid_until = frames + 220
 					print("PASS ", step, " ", at)
 					break

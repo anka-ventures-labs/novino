@@ -41,6 +41,8 @@ var people := {}
 var things := {}
 var _key := ""
 var _run := 0
+# The prefect must still be running when Continue returns to the school.
+var snitch := {}
 var _goal := Vector3.INF
 var _progress := []
 var _dt := 0.0
@@ -250,6 +252,8 @@ func escape(run: int, fact: String, by_car := false) -> void:
 	var rode := not by_car
 	while run == _run:
 		rode = rode or seated()
+		if by_car and sandbox.main.ride:
+			_goal = Vector3.INF if rode else sandbox.main.ride.car.global_position
 		_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
 		if rode and sandbox.heat.level() == 0:
 			_progress = []
@@ -275,12 +279,15 @@ func _chase_snitch() -> void:
 	if story.counters.get("m1.snitch", 0) == 0:
 		var spot := at("vinschool_gate", 2.5, -1.0)
 		var kid := person("snitch", spot, point("vinschool_yard"), "villa_prefect", "hold_phone")
+		if snitch:
+			kid.global_transform = snitch.pose
 		_goal = kid.global_position
-		if not await near(run, spot, 9.0): return
-		barks(run, says("m1/snitch/run"), 0.6)
+		if not snitch:
+			if not await near(run, spot, 9.0): return
+			barks(run, says("m1/snitch/run"), 0.6)
 		var path: PackedVector3Array = sandbox.wheels.route("vinschool_gate", "old_village_edge") if sandbox.wheels else PackedVector3Array([spot, spot + Vector3(-60, 0, 0)])
-		var ran := 0.0
-		var i := 0
+		var ran: float = snitch.get("ran", 0.0)
+		var i: int = mini(snitch.get("next", 0), path.size() - 1)
 		while gap(kid.global_position) > 1.9:
 			await ticked
 			if run != _run: return
@@ -294,8 +301,10 @@ func _chase_snitch() -> void:
 			var step := way.normalized() * speed * _dt
 			ran += step.length()
 			kid.global_transform = Transform3D(Basis.looking_at(way), sandbox.scenes._ground(kid.global_position + step))
+			snitch = {"pose": kid.global_transform, "ran": ran, "next": i}
 		on_foot()
 		if not await talk(run, says("m1/snitch/cornered"), Transform3D(Basis(Vector3.UP, sandbox.main.yaw), kid.global_position)): return
+		snitch = {}
 		story.increment("m1.snitch")
 		stars(1, 45.0)
 	_goal = point("old_village_shack")
@@ -836,7 +845,7 @@ func _take_bands() -> void:
 		_goal = spot
 		if not await press(run, "bands", spot, 2.6, "hud.prompt.take_wristbands"): return
 		stars(2, 60.0)
-		sandbox._read(true)
+		sandbox._read(true, true)
 		if not await later(run): return
 	_goal = point("ngoc_trai_pool")
 	while run == _run:

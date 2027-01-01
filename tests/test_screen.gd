@@ -198,7 +198,11 @@ func riding() -> void:
 func fight() -> void:
 	on(false)
 	var street = host.street
+	host._target = "sapphire_court"
+	host.layout()
+	check(not game.hud.marks.marks.is_empty(), where + ": missing pre-fight mark")
 	check(street.fight({"ground": [host.position().x, host.position().z, 9.0], "who": "varsity_jock", "waves": [3, 2], "wind": 210.0}), where + ": no fight")
+	check(game.hud.marks.marks.is_empty(), where + ": walking mark during fight")
 	street.set_process(false)
 	street.set_physics_process(false)
 	host.story.line.facts.erase("shown.fight")
