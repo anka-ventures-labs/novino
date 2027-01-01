@@ -230,6 +230,8 @@ func talk(rows: Array, where: Transform3D, stands := {}, vars := {}) -> bool:
 	left.merge(stands, true)
 	var said := {"cast": {}, "shots": []}
 	for tag in left: said.cast[tag] = {"role": _role(tag)}
+	var delivery: bool = sandbox.carrying == "tray" and left.has("bql_guard")
+	if delivery: said.cast.player.outfit = "varsity_orange"
 	var middle := Vector3.ZERO
 	for tag in left: middle += left[tag] / left.size()
 	var turn := rad_to_deg(where.basis.get_euler().y)
@@ -242,6 +244,9 @@ func talk(rows: Array, where: Transform3D, stands := {}, vars := {}) -> bool:
 		var shot := {"says": [[who if left.has(who) else "player", {"en": rows[i].en, "vi": rows[i].vi, "vars": vars}, reading(rows[i])]], "lead": 0.35 if i == 0 else 0.12}
 		if i == 0: shot.put = put
 		var known := {"extra": {}, "at": where, "beats": [[0.0, "act", who, ["talk_a", "talk_b", "talk_c"][i % 3]]] if left.has(who) else [], "walks": [], "insert": {}, "id": str(i), "title_at": -1.0}
+		if delivery:
+			known.extra.tray = true
+			if who == "player": known.beats = []
 		if i == 0 or not left.has(who): shot.cam = {"from": _list(where * (middle + Vector3(-0.9, 1.6, 3.3))), "look": _list(where * (middle + Vector3(0, 1.28, 0))), "to": _list(where * (middle + Vector3(-0.5, 1.58, 2.9))), "fov": 34}
 		else:
 			# Over the shoulder of whoever listens.
@@ -337,6 +342,7 @@ func _cut(i: int) -> void:
 		cinema.cast[tag].visible = true
 		cinema.cast[tag].hold(null, "right")
 		cinema.cast[tag].hold(null, "left")
+		if tag == "player" and now.extra.get("tray", false): cinema.cast[tag].serve(Things.delivery(sandbox.artifact))
 		cinema.cast[tag].talking = false
 		cinema.cast[tag].mood("neutral")
 		if cinema.cast[tag].figure.life: cinema.cast[tag].figure.life.at_once = true

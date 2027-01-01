@@ -1466,3 +1466,7 @@ The showdown requires arrival on foot. The story test now checks that proximity 
 ### Bring Chi along in the borrowed VF 7
 
 Chi waits at the passenger door and occupies the second seat from the VF 7 cabin data. The M3–6 replay checked the passenger before and after restoring the getaway and heard every line. All six story walks passed.
+
+### Carry the visitor pass through the lobby conversation
+
+The conversation now keeps the vest and tray through each camera cut. The player’s hands remain on the tray while speaking. The dialogue and timing are unchanged. The next mission replay exercises the cuts.
