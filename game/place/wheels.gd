@@ -24,6 +24,9 @@ var ride
 var data: Dictionary
 var anchors: Dictionary
 var course: Route
+var _loop := PackedVector3Array()
+var _delivery := PackedVector3Array()
+var saved_van := {}
 var rival: Ride.Car
 var rider
 var _tread: Ride.Scooter
@@ -59,6 +62,11 @@ func setup(sandbox) -> void:
 	ride.driver.crashed.connect(_impact)
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/wheels.json"))
 	anchors = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/anchors.json"))
+	# Mark the loop before a borrowed scooter leaves the previous vehicle
+	# across a lane. A parked van must not erase the entire return leg.
+	_delivery = route("old_village_edge", "lagoon_gate")
+	var via: Array = data.m8.via
+	for i in range(1, via.size()): _loop.append_array(route(via[i-1], via[i]))
 
 
 func point(key) -> Vector3:
@@ -74,14 +82,17 @@ func route(from_anchor, to_anchor) -> PackedVector3Array:
 	# Turn at the mouth. The nearest lane leads INTO the alley and takes a
 	# van around a dead end. The outbound edge is narrower than the van.
 	var village: bool = from_anchor is String and from_anchor == "old_village_edge"
+	if village and to_anchor is String and to_anchor == "lagoon_gate" and _delivery.size(): return _delivery
 	if village: from_anchor = [-1224, 728]
 	if to_anchor is String and to_anchor == "old_village_edge": to_anchor = [-1224, 726]
 	var points := Route.between(main.traffic.net, point(from_anchor), point(to_anchor))
 	if village:
 		for i in points.size() - 1:
 			var left := 1.4 * (1.0 - smoothstep(30, 42, points[0].distance_to(points[i])))
-			if left == 0: break
-			points[i] -= points[i].direction_to(points[i+1]).cross(Vector3.UP) * left
+			# The wall on the right projects into the bend. Give a van
+			# room for its rear axle to cut the corner as well.
+			left += 0.9 * (1.0 - smoothstep(7, 24, points[i].distance_to(Vector3(-992, 0, 917))))
+			if left > 0: points[i] -= points[i].direction_to(points[i+1]).cross(Vector3.UP) * left
 	return points
 
 
@@ -94,7 +105,9 @@ func _begin(id: String, folder: String) -> void:
 	_last = id
 	var spec: Dictionary = data[id]
 	var path := PackedVector3Array()
-	for i in range(1, spec.via.size()): path.append_array(route(spec.via[i-1], spec.via[i]))
+	if id == "m8": path = _loop
+	else:
+		for i in range(1, spec.via.size()): path.append_array(route(spec.via[i-1], spec.via[i]))
 	if id == "m11":
 		var end := point("technopark_fountain")
 		var kerb := path[-1]
@@ -288,6 +301,7 @@ func retry() -> String:
 
 
 func stop() -> void:
+	saved_van = {}
 	for item in _thrown.items: item.node.free()
 	_thrown.items.clear()
 	if is_instance_valid(_beacon): _beacon.free()
@@ -401,16 +415,39 @@ func loaded(id: String) -> bool:
 	return _cargo.has(id)
 
 
+# Ride saves the vehicle itself. Keep its link to the speakers too, or
+# Continue leaves an empty van here and another loaded one in the village.
+func van_state() -> Dictionary:
+	if saved_van: return saved_van
+	for id in _cargo:
+		var identity: String = _rows[id].get("identity", "")
+		if identity == ride._identity:
+			return {"id": id, "identity": identity, "load": _s.get("load", 1.0)}
+	return {}
+
+
+func resume_van() -> String:
+	var van := saved_van
+	saved_van = {}
+	if not van or ride.folder != VAN or ride._identity != van.identity: return ""
+	_rows[van.id] = {"id": van.id, "folder": VAN, "identity": van.identity}
+	self.load(van.id)
+	return van.id
+
+
 func escort(id := "m15") -> String:
 	var path := route("old_village_edge", "lagoon_gate")
 	var start := Transform3D(Basis.looking_at(path[0].direction_to(path[1])), path[0])
 	if _escort and not driving(_escort): stop()
+	var left: float = saved_van.get("load", 1.0)
+	var resumed := not saved_van.is_empty()
+	if resumed: _escort = resume_van()
+	elif _cargo: _escort = _cargo.keys()[0]
 	if not _cargo:
 		_escort = stand(VAN, start.origin, start.basis.get_euler().y)
 		if not _escort: return ""
 		self.load(_escort)
-	else:
-		_escort = _cargo.keys()[0]
+	elif not resumed:
 		if driving(_escort) and (_last == "m15" or ride.car.position.distance_to(start.origin) < 20):
 			if not main.traffic.touched(start, ride._half):
 				ride.driver.place(start.origin, start.basis.get_euler().y)
@@ -419,7 +456,7 @@ func escort(id := "m15") -> String:
 				_carry(_escort)
 	_last = id
 	_impact_time = -1
-	_s = {"id": id, "vehicle": _escort, "load": 1.0, "result": "", "time": 0.0, "next": point("lagoon_gate"), "countdown": 0.0}
+	_s = {"id": id, "vehicle": _escort, "load": left, "result": "", "time": 0.0, "next": point("lagoon_gate"), "countdown": 0.0}
 	return id
 
 
@@ -506,7 +543,9 @@ func showcase() -> Array:
 
 
 func getaway() -> String:
-	return stand(VF7, point("haiau_2") + Vector3(9, 0, 0), PI / 2, {"id": "m.getaway"})
+	# On the street side of the trees. From the pavement the first turn
+	# out wedges the car between the trunk and the post.
+	return stand(VF7, point("haiau_2") + Vector3(9, 0, 4.6), PI / 2, {"id": "m.getaway"})
 
 
 func _struck(id: String) -> void:

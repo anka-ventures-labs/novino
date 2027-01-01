@@ -71,6 +71,31 @@ const Arena := preload("res://place/arena.gd")
 const Sandbox := preload("res://place/sandbox.gd")
 
 
+# Hải Đăng's planted island is missing from the junction in the street
+# graph. Bend the through and left movements round it before indexing.
+class Roads extends "res://addons/anka_world/streets/network.gd":
+	const CENTRE := Vector2(-874.8, -70.1)
+
+	func setup(data: Dictionary) -> void:
+		for lane in data.lanes:
+			if lane.get("junction") != 1877 or lane.turn == "right": continue
+			var p: Array = lane.points
+			var a := Vector2(p[0], p[2]) - CENTRE
+			var b := Vector2(p[-3], p[-1]) - CENTRE
+			if maxf(a.length(), b.length()) > 16: continue
+			var arc := fposmod(a.angle() - b.angle(), TAU)
+			var count := ceili(arc * 6)
+			var points := p.slice(0, 3)
+			for i in range(1, count):
+				var t := float(i) / count
+				var radius := lerpf(10.8, lerpf(a.length(), b.length(), t), pow(2.0 * t - 1, 4))
+				var q := CENTRE + Vector2.from_angle(a.angle() - arc * t) * radius
+				points.append_array([q.x, 0.0, q.y])
+			points.append_array(p.slice(-3))
+			lane.points = points
+		super(data)
+
+
 static func practice(args: PackedStringArray) -> String:
 	return "" if args.has("--capture") else Arena.wanted(args)
 
@@ -97,10 +122,10 @@ func _ready() -> void:
 	# Hanoi test scenes and the pinned P0 tree keep their own controls and saves.
 	if not capturing and (args.has("--play") or get_tree().current_scene == self) and Sandbox.available():
 		sandbox = Sandbox.new()
-		saves = "user://novino"
+		if saves == "user://hanoi": saves = "user://novino"
 	var title: bool = sandbox != null and DisplayServer.get_name() != "headless"
 	# Read the lanes alongside the sky, walls and footing.
-	var roads := Town.Network.new()
+	var roads := Roads.new()
 	var reading := WorkerThreadPool.add_task(roads.open.bind("res://data/town"))
 	if title: sandbox._wardrobe.expect(["player", "nam"])
 	rig = preload("res://place/rig.gd").new()

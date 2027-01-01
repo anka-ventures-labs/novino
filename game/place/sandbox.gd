@@ -259,6 +259,10 @@ func layout() -> void:
 		var place := place_at(goal, 25.0)
 		if place: label = loc.t(place) + "  ·  " + label
 		marks.append({"at": goal + Vector3.UP * 2.0, "label": label, "key": "•", "near": 1.0})
+		# Both ways across the bridge are open. Only Hùng had a marker.
+		if spots.rows.has("m.tu"):
+			var tu: Vector3 = spots.rows["m.tu"].at.global_position
+			marks.append({"at": tu + Vector3.UP * 2.0, "label": loc.t("speaker.tu") + "  ·  %d m" % roundi(position().distance_to(tu)), "key": "•", "near": 1.0})
 	main.hud.marks.taken = taken() + (activities.marks.marks.map(activities.marks.plate_of) if activities and activities.marks.visible else [])
 	main.hud.marks.show_marks(main.camera, marks)
 
@@ -335,7 +339,7 @@ func _read(objective_only := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
+	return {"story": story.snapshot(), "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
 
 
 func restore(data: Dictionary) -> void:
@@ -357,6 +361,7 @@ func restore(data: Dictionary) -> void:
 	hud.hush()
 	while card.showing(): card.dismiss()
 	story.restore(data.story)
+	if wheels: wheels.saved_van = data.get("van", {})
 	workshop.restore(data.get("scooter", {}))
 	guards.clear()
 	knocks.clear()

@@ -409,13 +409,27 @@ func _defeat_duc() -> void:
 
 # --- Act Two
 
+# A count alone loses which of several simultaneous prompts was taken.
+# Older saves offered the first n as done. Keep that once on upgrade.
+func completed(key: String, count: int) -> Array:
+	var ids := []
+	for i in count:
+		if story.line.has_fact("%s.%d" % [key, i]): ids.append(i)
+	if not ids:
+		for i in int(story.counters.get(key, 0)):
+			story.set_fact("%s.%d" % [key, i])
+			ids.append(i)
+	return ids
+
+
 func _swap_four() -> void:
 	var run := _run
 	var row: Array = says("m5/banner")
 	var spots := [at("vincom_plaza", -9, 1), at("vincom_plaza", 8, -4), at("vincom_plaza", 14, 7), at("vincom_plaza", -14, -8)]
-	var done := [int(story.counters.get("m5.banners", 0))]
+	var swapped := completed("m5.banners", 4)
+	var done := [swapped.size()]
 	for i in 4:
-		var mine: bool = i < done[0]
+		var mine: bool = i in swapped
 		var spot: Vector3 = sandbox.main.town.footing.standing(spots[i])
 		if not spot.is_finite(): spot = spots[i]
 		var yaw := atan2(point("vincom_plaza").x - spot.x, point("vincom_plaza").z - spot.z)
@@ -428,6 +442,7 @@ func _swap_four() -> void:
 			done[0] += 1
 			sandbox.hud.say(row[done[0] - 1])
 			if done[0] >= 2: stars(1 if done[0] < 4 else 2, 60.0)
+			story.set_fact("m5.banners.%d" % i)
 			story.increment("m5.banners"))
 	while run == _run:
 		_progress = [{"key": "hud.goal.banners", "vars": {"done": done[0], "of": 4}}]
@@ -455,9 +470,13 @@ func _smash_scooters() -> void:
 	sandbox.player_holds("bat")
 	var row: Array = says("m6/crew/panic")
 	var ids: Array = sandbox.wheels.showcase() if sandbox.wheels else []
-	var done := [int(story.counters.get("m6.smashed", 0))]
+	var smashed := completed("m6.smashed", 5)
+	var done := [smashed.size()]
 	for i in 5:
-		if i >= ids.size() or not ids[i] or i < done[0]: continue
+		if i >= ids.size() or not ids[i]: continue
+		if i in smashed:
+			sandbox.wheels._struck(ids[i])
+			continue
 		var id: String = ids[i]
 		sandbox.spots.offer("m.smash%d" % i, sandbox.wheels.vehicle(id).origin, 2.1, "hud.prompt.smash", func():
 			if not sandbox.main.parts.driving.strike(sandbox.main.walker.body): sandbox.wheels._struck(id)
@@ -466,6 +485,7 @@ func _smash_scooters() -> void:
 			done[0] += 1
 			if done[0] <= row.size(): sandbox.hud.say(row[done[0] - 1])
 			if done[0] == 5: stars(2, 70.0)
+			story.set_fact("m6.smashed.%d" % i)
 			story.increment("m6.smashed"))
 	while run == _run:
 		_progress = [{"key": "hud.goal.scooters", "vars": {"done": done[0], "of": 5}}]
@@ -537,6 +557,8 @@ func _deliver_village() -> void:
 # The loaded van, where it was left. After a load of the game it stands at `place` again.
 func _van(place: String) -> String:
 	if not sandbox.wheels: return ""
+	var carried: String = sandbox.wheels.resume_van()
+	if carried: return carried
 	var id := stand("res://assets/cars/vinfast_ecvan", at(place, 0, -3), sandbox.scenes.frame(place).basis.get_euler().y + PI / 2, {"id": "m.van"})
 	if id: sandbox.wheels.load(id)
 	return id
@@ -683,10 +705,11 @@ func _exit_plaza() -> void:
 func _chase_vf9() -> void:
 	var run := _run
 	var spot := point("ngoc_trai_lake_walk")
-	stand("res://assets/cars/vinfast_vf7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
+	var car := stand("res://assets/cars/vinfast_vf7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
 	while run == _run:
 		_goal = spot
 		while gap(spot) > 45.0 or not seated():
+			_goal = sandbox.wheels.vehicle(car).origin if sandbox.wheels._rows.has(car) and not seated() else spot
 			_progress = [{"key": "help.ride"}] if not seated() else []
 			await ticked
 			if run != _run: return
@@ -838,8 +861,10 @@ func _tea(run: int) -> void:
 
 func _decoy(run: int) -> void:
 	var tu := person("tu", at("haiau_start", 0.6, 0), at("haiau_start", 0, 4))
-	if not await press(run, "tu", tu, 2.8, "hud.prompt.talk", {"who": "Tú"}): return
-	if not await talk(run, says("m14/decoy/plan"), "haiau_start"): return
+	if not story.counters.get("m14.planned", 0):
+		if not await press(run, "tu", tu, 2.8, "hud.prompt.talk", {"who": "Tú"}): return
+		if not await talk(run, says("m14/decoy/plan"), "haiau_start"): return
+		story.increment("m14.planned")
 	var spot := at("lagoon_gate", 0, 0)
 	thing("crackers", "firecrackers", spot)
 	_goal = spot

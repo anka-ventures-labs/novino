@@ -39,7 +39,7 @@ func borrow(actor: Actor, stands: bool) -> void:
 
 
 func give_back() -> void:
-	if not who: return
+	if not who or (DisplayServer.get_name() == "headless" and OS.get_cmdline_user_args().has("--no-poses")): return
 	_cover(null)
 	if who.figure.swing: who.figure.swing.air = 1.0
 	who.figure.transform = Transform3D(HALF_TURN, Vector3.ZERO)

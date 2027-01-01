@@ -1308,3 +1308,25 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Without the new engine** (files of `129305e5`): `test_story_runtime` and `test_sandbox_host -- --expected` pass, and the pauses after a jump are those of before.
 - **`--cheap`,** one run each, load about 20 to 30: the town's part of a picture with a new block 33 and 40 ms before, 1.2 and 1.3 now; all steps of the game 59 and 61 ms before, 23 and 20 now. Memory 816 MB before and 812 now, 1626 and 1625 on the card.
 - **Next:** the coordinator takes the engine's `feat/novino-jump` into the batch, publishes it and moves the pin. Until then only early fights, signs and the guards are quicker.
+
+### Drive to school and play through the café escape with real keys (playthrough, 2027-01-01)
+- MacBook, public actors, fixed 60 Hz, --play --parts driving --no-poses --skip. The school ride, PE and snitch worked. Continued the resulting autosave during the chase, took R back to the scooter, drove to the village, sparred, rode to My, served the orders, beat the three jocks and drove off the heat. Quit through the menu at M3. A full uninterrupted verification with the films still follows.
+- The left turn through the planted island at Hải Đăng ejected the rider twice. The town now curves turns round the island before the engine indexes the network. An explicit saves path survives sandbox startup. The headless-only pose option omits civilian and scooter skeleton work. The driving-only configuration omits ambient life, keeps furniture, patrols and mission vehicles.
+
+### Check the resumed step and play Brighton and the court (playthrough, 2027-01-01)
+- After Continue from M3 the scooter reached Brighton, E distracted the guard, the robot won the bag and court fights, read the flyer and quit at the start of M5. --expect checks the step on reload. The robot reads the offers without invoking the spot lookup that can discard expired nodes. The six-minute mark is reported even when a long trip subsequently succeeds.
+
+### Remember individual pickups and keep the midnight race a loop (playthrough, 2027-01-01)
+- M5/M6 now store which banners and scooters were taken. Old saves keep the previous first-n interpretation. --stop banners can interrupt the swap after two. The robot uses R/F to return to its ride and boards the specific mission vehicles.
+- M6 and M7 worked by hand including all five scooters, the VF 7 escape, loading and the 3.67 km delivery. After taking the race bike the parked vehicle could close a lane, leaving the last 312 m of the race unbuilt. That first nominal win did not count. Mark out the loop at setup, assert the return and gate length in test_wheels and in the input test. Full rerun pending.
+
+### Follow Long in a borrowed VF 7 and recover the invoice (playthrough, 2027-01-01)
+- The MacBook reached M13 from the M9 save. The driver ran around the campus walls, used the guard and USB prompts, borrowed the VF 7, followed Long with keys and cornered him in one pursuit. Long's fight ended normally, three E presses opened the trunk and the invoice was inspected. Count failure cards including detention, even where a race controller is already gone by the next frame.
+
+### Bring the loaded van through Continue and play both bridges and three finales (playthrough, 2027-01-01)
+- M13 reached the bridge, then a real F5/F9 fork reached the van via Tú and via Hùng. The VF 7 and Tú now use the existing marker system. Record the decoy plan across reloads. No story edits.
+- Continue during the escort left an empty van and pointed back to a replacement. Keep the Ride identity and cargo fraction and route around the parked car and guard barrier. Verified a Continue with 12.94% of the load after two losses, delivered it, won at the gate and on the sand and used F5 before the choice. All three endings played the bus and returned movement. No difficulty changes. Next, rerun the assembled game on a fresh slot with the films and record timings.
+
+### Clear the VF 7 exit and the loaded van's tight bend (playthrough, 2027-01-01)
+- Full-film pass through M14 and the beach on the MacBook. The corrected 1,344 m loop was won twice on keys and all nine gates counted. The robot now runs from the finish to Vincom. The first two banners really were out of order across the Quit and Continue split.
+- The getaway was between a tree and a post, so park it 4.6 m closer to the street. The outbound van grazed the wall near (-992, 917), so the route eases left by up to 0.9 m. Recovery via R still counts in the trace. Replay the assembled build before recording the final times.
