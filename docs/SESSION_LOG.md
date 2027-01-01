@@ -1041,3 +1041,14 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Merged** `3e01e9d` into `feat/living-town-3` and the engine's `67150654` into `/Volumes/NovinoBuild/atum-batch` (`82233e5a`, not published). Both were read. On the pinned engine walkers go as before, through trunks.
 - **Passed on the merged code on the MacBook:** `test_pavement` with both casts (14.7 km, no contact, no standstill), `test_sandbox_host -- --spar --court --finish`, `test_speech` and `play_missions` 0 to 4 with the private cast, `test_activities` with the public one, and the static checks.
 - **No new lane in its place:** hair and creases wait for no pause (`wardrobe.gd`); the other small faults are in files that no pause or pass ten have open.
+
+### Sweep 2027-01-01 10:44 ICT / 03:44 UTC (coordinator)
+- **Running, both working:** `novino-no-pause-opus-r1` (`61933c1`, tests on the MacBook), `novino-picture-pass-ten-opus-r1` (nothing committed yet, 16 files changed). Done since the last sweep: `novino-picture-pass-nine-opus-r1` (`75735e6`), `novino-walk-round-astra-r1` (`3e01e9d`), both merged into `feat/living-town-3`, built and not live.
+- **Quota:** Codex weekly 5 % used (03:28 UTC, resets 2027-01-08), Claude 78 % (02:35 UTC, resets 2027-01-02 01:00 UTC), Gemini 31 % and Antigravity's Claude and GPT pool 24 % (02:32 UTC).
+- **Routing:** pictures and the start of fights with Opus, the walkers (a system) with Astra, no writing to do.
+- **Disk:** Mac mini 4.5 GB free. It had 8.7 GB at 09:21; most of it went into swap, for there are 8 GB of memory. The scratch of pass nine (551 MB) was moved to `/Volumes/NovinoBuild/cast32/scratch/p9`. NovinoBuild 53 GB, My Book 1.5 TB, MacBook 2.5 GB. No lane was added for memory's sake.
+- **Pull requests and CI:** none open, the last three runs are green. **Cost:** no paid machine. **Threads:** no finished top-level thread of ours to archive.
+- **Not started and why:** tufts of short hair and studio creases (`wardrobe.gd`, open in no pause); emptier rows of shops and the short waits while names are made (`early.gd` and the walls, open in the two lanes).
+- **Waits for the owner:** leave to publish later engine commits (OR-02), playing the version of this morning.
+- **Read again:** the ledger and the recent log. The playbook is unchanged since it was read in full at 09:21, the architecture plan since 2026-12-31 13:11.
+- **Next:** merge the two lanes, time the villa street old against new, full test, one review, one pull request, update the app; the lane for short hair as soon as no pause ends. Next sweep 2027-01-01 12:14 ICT / 05:14 UTC.
