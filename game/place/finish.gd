@@ -50,6 +50,8 @@ func setup(to: Node) -> void:
 	finish.middle = OS.get_cmdline_user_args().has("--middle")
 	# Without white spots before every leaf on a wet road. An engine without that draws them as before.
 	finish.set("litter_last", not OS.get_cmdline_user_args().has("--litter-first"))
+	# A plant that gets another's number on the card (steady_plants) loses what MetalFX had gathered of it. An engine without that draws as before.
+	finish.set("steady_plants", not OS.get_cmdline_user_args().has("--plants-anew"))
 	if not finish.open("res://data/finish", "res://assets/finish"):
 		push_error("No data/finish. Run tools/dress.py")
 		return

@@ -4,6 +4,8 @@ extends "res://tests/look_place.gd"
 # NAME.0.png to NAME.2.png follow each other in motion. NAME.rest.png is the last of them again, after the eye and the town have stood still for 24 pictures.
 # --thin draws each of them again for each width in pixels from which a fence's bars become a pane (roadside/bars.gdshaderinc). 0: always steel, as before.
 # --still 1,0.15 does the same for what is left at speed of the pattern by which leaves are cut out (turf.gd, rides()). 1: all of it, as before.
+# --row N draws N pictures in a row in place of three, and says in which of them plants were sorted anew.
+# --mix with --row 12 turns the list of every plant round before the sixth picture, as the worst that sorting can do. --plants-anew leaves out steady_plants.
 # Whatever is in the last one of the row and not in the one at rest is a ghost or a smear.
 
 # From a view of place_views.json, near_views.json or day_views.json: how far to turn first, degrees to the left, metres a second straight on, and degrees a second to the left.
@@ -14,7 +16,7 @@ const MOVES := {"ride": {"view": "vinschool-gate", "first": 34.0, "go": 12.0, "t
 	"garden": {"view": "fence-garden", "first": 0.0, "go": 1.35, "turn": 0.0}, "garden_ride": {"view": "fence-garden", "first": 0.0, "go": 8.0, "turn": 0.0},
 	"school": {"view": "fence-school", "first": 0.0, "go": 1.35, "turn": 0.0}, "school_ride": {"view": "fence-school", "first": 0.0, "go": 8.0, "turn": 0.0},
 	# Past gates of gardens on the other side of the street, and under trees at the speed of a car.
-	"gates": {"view": "gate-row", "first": 0.0, "go": 1.35, "turn": 0.0}, "gates_ride": {"view": "gate-row", "first": 0.0, "go": 8.0, "turn": 0.0}, "trees_ride": {"view": "tree-road", "first": 0.0, "go": 14.0, "turn": 0.0}}
+	"gates": {"view": "gate-row", "first": 0.0, "go": 1.35, "turn": 0.0}, "gates_ride": {"view": "gate-row", "first": 0.0, "go": 8.0, "turn": 0.0}, "trees_ride": {"view": "tree-road", "first": 0.0, "go": 14.0, "turn": 0.0}, "trees_eight": {"view": "tree-road", "first": 0.0, "go": 8.0, "turn": 0.0}}
 const STEP := 1.0 / 30.0
 const MOVING := 14
 
@@ -55,12 +57,18 @@ func run() -> void:
 			main.seen_from(1 / 60.0, eye)
 			if i % 3 == 0: await Capture.draw(self)
 		var ahead := Vector3(-eye.global_basis.z.x, 0, -eye.global_basis.z.z).normalized()
-		for i in MOVING:
+		var row := int(said("--row", "3"))
+		var moving := maxi(MOVING, row + 4)
+		var grove = main.parts.finish.finish.grove
+		for i in moving:
 			eye.global_position += ahead * move.go * STEP
 			eye.global_rotation.y += deg_to_rad(move.turn) * STEP
 			main.seen_from(STEP, eye)
+			if OS.get_cmdline_user_args().has("--mix") and i == moving - row + 5: mix(grove)
 			await Capture.draw(self)
-			if i >= MOVING - 3: save(out.path_join("%s.%d.png" % [shown, i - MOVING + 3]))
+			if i < moving - row: continue
+			save(out.path_join("%s.%d.png" % [shown, i - moving + row]))
+			if row > 3: print("picture %d, sorting %s, sorted at %s" % [i - moving + row, grove._sorts >= 0, grove._sorted])
 		main.parts.finish.turf.rides(0.0)
 		for i in 24:
 			await Capture.draw(self)
@@ -73,3 +81,12 @@ func save(path: String) -> void:
 	var image := target.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
 	image.save_png(path)
+
+
+# The same plants in the opposite order on the card, as the worst that sorting them anew can do.
+func mix(grove: Node) -> void:
+	for node in grove._lies:
+		var rows: PackedFloat32Array = grove._lies[node]
+		var back := PackedFloat32Array()
+		for i in range(rows.size() / 12 - 1, -1, -1): back.append_array(rows.slice(i * 12, i * 12 + 12))
+		if back: node.multimesh.buffer = back

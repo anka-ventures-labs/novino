@@ -170,6 +170,10 @@ const DOTS := [
 	["float anka_dither(vec2 pixel) {", "global uniform float novino_turn;\nglobal uniform float novino_calm;\nfloat anka_dither(vec2 pixel) {"],
 	["return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));", "return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))) + novino_turn);"]]
 
+## The same where one form of a tree takes the other's place: who rides past sees the pattern of it where nothing is gathered yet. Both forms ask the same bar, so there is never a hole.
+const TRADE := [["	float d = anka_dither(pixel);\n	return share.x", "	float d = 0.5 + (anka_dither(pixel) - 0.5) * max(novino_calm, 0.3);\n	return share.x"]]
+const SWAY := "res://addons/anka_world/planting/sway.gdshaderinc"
+
 ## No two trees of a street are one green: some have young yellow leaves, some old dark ones. The engine keeps them within a tenth of each other, which a whole town of one
 ## species makes one colour from afar. Near and far forms say the same.
 const TREES := [["tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.14, 1.08, 1.02), dice.x) * mix(0.9, 1.08, dice.y);",
@@ -194,19 +198,22 @@ const FINE := [["	ALPHA_SCISSOR_THRESHOLD = cutoff;", """	bool gathers = novino_
 const FINE_FAR := [["	ALPHA_SCISSOR_THRESHOLD = 0.4;", """	bool gathers = novino_turn > 0.0 && PROJECTION_MATRIX[3][3] < 0.5;
 	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.06 * smaller), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = gathers ? 0.5 + 0.76 * novino_calm * (anka_dither(FRAGCOORD.xy + 41.0) - 0.5) : 0.4;"""]]
+## MetalFX wants pictures finer than the points that are drawn, for it gathers several of them. Whoever rides leaves it no time, and the rims of crowns broke into single light and dark
+## points. So the faster the eye goes, the coarser leaves are read, until a point holds what it can show by itself.
+const HASTE := "novino_turn > 0.0 ? mix(1.4, -%s, novino_calm) : 0.0"
 ## A crown from some thirty metres on is not a cloud of one green. Bunches of leaves stand in the sun before gaps that are nearly black, its inside and its underside are dark, and its green is a dull
 ## one: photographs of the estate show all of that. A smaller copy of a picture has lost most of it, so a finer copy is read, which MetalFX makes smooth, and what is darker or lighter in it than the
 ## picture as a whole is laid on once more. The sky lies on single leaves and not on a whole bunch, which was blue from it.
 const DULL := "mix(vec3(dot(%s, vec3(0.3, 0.6, 0.1))), %s, 0.8)"
 const BUNCHES := [["varying float sky;", "varying float sky;\nvarying float usual;"],
 	["	sky = COLOR.b;", "	sky = COLOR.b;\n	usual = dot(textureLod(map, vec2(0.5), 12.0).rgb, vec3(0.3, 0.6, 0.1));"],
-	["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, -0.7);"],
+	["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, " + HASTE % "0.7" + ");"],
 	["	vec3 colour = leaf.rgb * tint * mix(0.72, 1.1, open);", """	float afar = smoothstep(0.8, 2.8, smaller);
 	vec3 colour = leaf.rgb * tint * mix(mix(0.72, 0.42, afar), mix(1.1, 1.08, afar), open);
 	colour *= mix(1.0, clamp(dot(leaf.rgb, vec3(0.3, 0.6, 0.1)) / max(usual, 0.004), 0.35, 1.7), 0.85 * afar);
 	colour = """ + DULL % ["colour", "colour"] + ";"],
 	["	AO_LIGHT_AFFECT = 0.15;", "	AO_LIGHT_AFFECT = mix(0.15, 0.45, afar);\n	SPECULAR *= 1.0 - 0.75 * afar;"]]
-const BUNCHES_FAR := [["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, -0.8);"],
+const BUNCHES_FAR := [["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, " + HASTE % "0.8" + ");"],
 	["	ALBEDO = leaf.rgb * mix(vec3(1.0), tint, green);", """	vec3 colour = leaf.rgb * mix(vec3(1.0), tint, green);
 	float around = dot(textureLod(map, UV, smaller + 3.0).rgb, vec3(0.3, 0.6, 0.1)), bunch = clamp(dot(leaf.rgb, vec3(0.3, 0.6, 0.1)) / max(around, 0.004), 0.3, 2.0), tree = green * (1.0 - level);
 	colour *= mix(1.0, bunch * bunch * 0.97, tree);
@@ -281,6 +288,7 @@ const SOAKED := [
 const LEAVES := ["res://addons/anka_world/planting/leaf.gdshader", "res://addons/anka_world/planting/far.gdshaderinc"]
 
 var _plants: ShaderInclude
+var _sway: ShaderInclude
 var _leaves := []
 var _bark: Resource
 var _calm := 1.0
@@ -300,6 +308,8 @@ func setup() -> void:
 	_change(Paving.SHADER, GROUND, "lawns stay flat and wet streets dull")
 	_plants = load(PLANTS)
 	_change(_plants, DOTS, "plants change form in dots")
+	_sway = load(SWAY)
+	_change(_sway, TRADE, "trees change form in dots at speed")
 	for path in LEAVES:
 		_leaves.append(load(path))
 		_change(_leaves[-1], TREES, "trees are of one green")
