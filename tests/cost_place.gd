@@ -19,6 +19,8 @@ extends SceneTree
 #   ... --alone walls                        everything but this group is left out, so that what it costs is not lost in the noise of the rest
 #   ... --off "walls:old,ground:old"         the same walls or ground with the programs in tests/programs/old, which are laid there by hand: cell.gdshader, shell.gdshader and front.gdshaderinc of
 #                                             another engine, or turf.gd. Two programs within one run, which is surer than two runs. What a place puts into the engine's text goes into them as well
+#   ... --off "walls:old,walls:new"          with the programs before and after in two folders: the running walls have a program each for plain wall and rooms, which these do without, so
+#                                             only the two against each other say what a change costs
 #   ... --rounds 6 --frames 12 --middle       A switch is one of those in switches() below, or a part of the name of groups that --list prints,
 #                                             or `shade:` before such a name, which keeps the things and takes away only their shadows
 
@@ -559,6 +561,9 @@ func walls_by(name: String) -> Callable:
 			var shared: String = Shops._change(FileAccess.get_file_as_string(folder + "front.gdshaderinc"), Shops.CHANGES)
 			var code: String = Shops._change(FileAccess.get_file_as_string(folder + kind + ".gdshader"), Shops.PANES[kind] + [["#include \"front.gdshaderinc\"", shared], ["#include \"../", "#include \"res://addons/anka_world/"]] + Walls.BACK[kind])
 			if code.is_empty(): push_error("The lines of shops.gd do not fit " + folder + kind)
+			# What the running walls were told to leave out or to add counts here as well, as far as these programs know the word.
+			for word in ["ANKA_PLAIN", "ANKA_FITTED", "ANKA_LIVED"]:
+				if code.contains("def " + word) and (fronts._shell if kind == "shell" else fronts._solid).shader.code.contains("#define %s\n" % word): code = code.replace("render_mode", "#define %s\nrender_mode" % word)
 			made.append(Shader.new())
 			made[-1].code = code
 		_programs["walls " + name] = made
