@@ -2023,3 +2023,9 @@ The campaign fixture reached the end of every group with zero failures and zero 
 | M13–16 | Release six | 38.3 | 7.06, 8.30, 10.47 |
 
 Still visible in some runs were the existing shutdown warnings about objects and four resources in use. A language switch while a slide is already showing leaves the current set in its original language until the screen is built again. During the first frames of the fade the HUD can still show the old distance and the people are added over subsequent frames. No changes to those details.
+
+## 2027-01-02 04:20 ICT: the first review of release seven is in (coordinator)
+
+- **Astra's review of what Opus built: SHIP `9156769`,** read and merged. Two faults that a player would have met are mended: a game saved inside the lobby of M10 opened on an empty shell or under the stairs, and the camera went into the columns in the fight of M9. All seventeen missions were played on the joined state in both forms of save.
+- The review by Opus (fences, loading, mission faults, smooth start) is still running. It is the last thing before the engine is published and the pull request is opened.
+- For the next picture pass: the gallery of the lobby has walls that are almost black by day.
