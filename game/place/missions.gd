@@ -764,7 +764,6 @@ func _swap_usb() -> void:
 	var run := _run
 	var guard := person("guard", at("technopark_lobby", 0.5, -0.4), at("technopark_lobby", 0, 4), "bql_guard", "arms_crossed")
 	var hall := at("technopark_lobby", -4.5, -1.2)
-	thing("screen", "screen", hall, sandbox.scenes.frame("technopark_lobby").basis.get_euler().y)
 	if story.line.has_fact("m10.tray"): sandbox.player_holds("tray")
 	if not story.counters.get("m10.lobby", 0):
 		_goal = guard.global_position
@@ -783,6 +782,10 @@ func _swap_usb() -> void:
 			_progress = []
 		if run != _run or not await talk(run, says("m10/lobby"), "technopark_lobby"): return
 		story.increment("m10.lobby")
+	# The outdoor screen is ten metres across and can swallow the approach
+	# camera. Set a lecture-sized screen behind the USB station after entry.
+	var screen := thing("screen", "screen", at("technopark_lobby", -4.5, -2.4), sandbox.scenes.frame("technopark_lobby").basis.get_euler().y)
+	screen.scale = Vector3.ONE * 0.32
 	_goal = hall
 	if not await press(run, "usb", hall, 3.0, "hud.prompt.plug_usb"): return
 	sandbox.sound("plug", hall)

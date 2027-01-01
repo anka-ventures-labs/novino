@@ -1638,3 +1638,7 @@ The mission stinger could replace the final praise immediately after the bout. F
 ### Walk the last block to Tú when traffic stops the controller
 
 The alternative bridge replay stopped repeatedly at a junction about 90 m from Tú. After a road return the driver now walks the remaining short approach. The replay resumed from its own autosave and used E at (−157.42, 134.53) before starting M15. Check the actual firecracker position when archiving that approach, since the previous frame can still point to Tú. This branch is outside the main timing.
+
+### Keep the projection screen out of the lobby approach
+
+A drawn F9 replay showed only the blue projection surface behind the HUD. The screen now appears after the guard conversation at lecture size, behind the USB station. The same save and camera now show the player and the canopy. M9–12 and the story-places checks passed again.
