@@ -499,10 +499,12 @@ def airy(g, long_=0.052, full=1.0):
 
 WOMEN = {"linh": ponytail, "my": lambda g: loose(g, end=-0.29, part=-0.020, wave=0.006, turns=2.2), "chi": lambda g: loose(g, end=-0.125, part=0.026, blunt=0.7, room=0.008, lift=0.004), "trang": lambda g: ponytail(g, tie=(0.0, -0.025, -0.108), long_=0.24, bangs=0.0),
          "student": lambda g: loose(g, end=-0.18, part=0.0, bangs=1.6, blunt=0.5), "co_lan": bun, "adult_resident": lambda g: loose(g, end=-0.120, part=-0.030, wave=0.005, turns=2.4, room=0.008, lift=0.003),
-         "street_f1": lambda g: loose(g, end=-0.30, part=0.018, wave=0.003, turns=1.6), "street_f2": lambda g: ponytail(g, tie=(0.0, 0.010, -0.110), long_=0.27, bangs=0.6), "street_f3": lambda g: bun(g, tie=(0.0, 0.004, -0.116), size=0.034),
-         "street_f4": lambda g: loose(g, end=-0.105, part=0.0, bangs=1.8, blunt=0.9, room=0.008, lift=0.004), "street_f5": lambda g: loose(g, end=-0.075, part=-0.022, wave=0.007, turns=3.2, room=0.010, lift=0.005)}
+         "street_f1": lambda g: loose(g, end=-0.30, part=0.018, wave=0.003, turns=1.6), "street_f2": lambda g: ponytail(g, tie=(0.0, 0.010, -0.110), long_=0.27, bangs=0.6), "street_f3": lambda g: ponytail(g, tie=(0.0, -0.004, -0.110), long_=0.25, bangs=0.0),
+         "street_f4": lambda g: loose(g, end=-0.105, part=0.0, bangs=1.8, blunt=0.9, room=0.008, lift=0.004), "street_f5": lambda g: loose(g, end=-0.25, part=0.020, wave=0.004, turns=1.8),
+         # Half of the men that the crowd draws far away have their hair tied back. Two of the near ones have it too.
+         "street_m1": lambda g: ponytail(g, tie=(0.0, 0.004, -0.112), long_=0.20, bangs=0.0), "street_m4": lambda g: ponytail(g, tie=(0.0, -0.012, -0.112), long_=0.17, bangs=0.0)}
 # What long hair has to lie on.
-WEARS = {"linh": ["f_polo"], "my": ["f_summer"], "chi": ["f_jacket"], "trang": ["f_hoodie"], "student": ["f_polo"], "co_lan": ["f_blazer"], "adult_resident": ["f_tee"], "tu": ["m_jacket"], **{f"street_f{k}": ["f_tee"] for k in range(1, 6)}}
+WEARS = {"linh": ["f_polo"], "my": ["f_summer"], "chi": ["f_jacket"], "trang": ["f_hoodie"], "student": ["f_polo"], "co_lan": ["f_blazer"], "adult_resident": ["f_tee"], "tu": ["m_jacket"], **{f"street_f{k}": ["f_tee"] for k in range(1, 6)}, "street_m1": ["m_tee"], "street_m4": ["m_tee"]}
 
 
 # --- lashes and brows

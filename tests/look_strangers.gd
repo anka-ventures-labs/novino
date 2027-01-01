@@ -117,7 +117,13 @@ func row(eye: Camera3D, faces) -> void:
 		for one in shown:
 			var twin: Dictionary = one.duplicate()
 			twin.at.origin += side * 0.75 * from
+			# Everybody is free, so each gets whoever is most like them.
+			for id in faces._kept.keys(): faces._lets_go(id)
+			while faces.waits().size() < 14:
+				faces._prepare()
+				await process_frame
 			while not faces.join(twin): await process_frame
+			if from > 0.0: print(twin.who + 1, " ", faces._kept[twin.id].id)
 			var actor: Node3D = faces.rows[twin.id].actor
 			for i in 8:
 				life.crowd.show_people(eye.global_position, [one])

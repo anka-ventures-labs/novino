@@ -114,8 +114,11 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
   person, and there are more of them than can be shown at once.
 - **Made ahead.** The company is read beside the game after the town has opened. Meshes, textures and what `feet.gd` wants to know of the soles are made there as well (`stock.gd`): before, the soles alone had each garment read back from the graphics card, for 40 to 60 ms of one picture. In each picture at most one garment, one walk or one figure is made (`_prepare`). When somebody comes near later, nothing is left to
   make: the figure only puts on clothes that it has worn before. The company is complete after about 65 pictures.
-- **Who takes whose place.** `LIKE` names the three of the company whose hair is most like each figure of the crowd. The choice is made at 34 m (`KNOWN`), and from then on the crowd draws that person as tall
-  as the figure will be. `CLOTHES` names the outfit, with the colours of shirt, legs and shoes measured from pictures of the crowd. A person who comes back is played by the same one again.
+- **Who takes whose place.** `LIKE` names the three of the company whose hair is most like each figure of the crowd. Half of the crowd's women have long open hair, a quarter have it tied and a quarter wear a bob, and half of its men have it tied back.
+  The company has about the same shares: `f1`, `f5` and `f7` long, `f2` and `f3` tied, `f4` and `f6` short, `m1` and `m4` tied. The casting of the studio (`studio.gd`) keeps to that, with performers who have such hair themselves. When three women with the same hair are near at once, the third may get other hair.
+  The choice is made at 34 m (`KNOWN`), and from then on the crowd draws that person as tall as the figure will be. `CLOTHES` names the outfit, with the colours of shirt, legs and shoes measured from pictures of the crowd. A person who comes back is played by the same one again.
+- **Skin at the change.** `SKIN` holds the skin of each figure of the crowd, measured on face and arms of its page. `_tans` makes face and hands of whoever takes their place as light as that, and halfway as yellow, because some of the crowd are more orange than a face may be near by. A performer of the studio goes four fifths of the
+  way. Nobody of the crowd is grey, so the two old people of the company have only a little grey there (`GREY`).
 - **The change** happens farther away than 13 m (`PLAIN`), or outside the picture, or right after a cut of the camera. The figure begins with the leg on which the crowd's walk was (`actor.goes_on`). Whoever would have to change
   nearer than that in plain sight stays as they are.
 - **At tables.** Guests on stools and chairs, those who eat and those who talk get figures as well. `DO` says which gesture belongs to which clip of the crowd. `actor.sits(gesture, share)` begins it at once and not
@@ -127,7 +130,7 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
   where hips, hands and feet go. `astride.gd` seats them, with the helmet in the colour that the crowd's had. A scooter whose sheet names no hands, like the stand-in, keeps the rider of the crowd.
 - **Clothes at the change.** The crowd's eight figures are avatars of the same library that our clothes come from. So seven garments (`STREET` in `tools/people/dress.py`) are cut from the very bodies that the crowd shows far away: tee and jeans,
   a shirt with buttons, a striped polo with dark collar, a top with thin straps and a belt of cloth, a tank top, a tee over a leather belt, a tee with a pale band. Their pictures keep how light the avatar's own cloth is in every place, bleached knees and dark folds too, and the
-  script prints the colour that goes with them for `CLOTHES`. The crowd's tint colours trousers and shoes as well, and `_dye` does the same. What could be read or belongs to a film (a figure on a tee, writing on an arm) is left out; `print` 20 and 21 draw a patch and squares instead. High heels became flat shoes, because feet are planted on flat soles.
+  script prints the colour that goes with them for `CLOTHES`. The crowd's tint colours trousers and shoes as well, and `_dye` does the same. What could be read or belongs to a film (a figure on a tee, writing on an arm) is left out; `print` 20 and 21 draw a patch and squares instead. High heels became flat shoes, because feet are planted on flat soles. Two backs had the shade of the avatar's own long hair painted on the cloth, which stood there as a dark patch under anybody's shorter hair; `SHADED` in `dress.py` takes it out.
 - **Light at the change.** A house front between other houses gets less of the sky than the street does (`place/shade.gd`), and near people were counted as such fronts, so whoever came near in the shade grew darker and the crowd did not. `surroundings()` in
   `light.gdshaderinc` gives people the sky of the ground that they stand on, as the crowd's shader does.
 - **Who speaks.** `strangers.speaker(at)` gives whoever is near enough to be heard, for the `from` of `hud.bark`. They stop, turn to the player for 4.5 seconds, look at them and walk on. The owner of a
@@ -259,7 +262,7 @@ sh tools/play_cast.sh --check                                    # says which pe
 NOVINO_PRIVATE=1 sh tools/mac.sh play --play --middle            # copies the packs to the MacBook and plays with them
 ```
 
-`play_cast.sh` looks into `/Volumes/NovinoBuild/cast32/street` first and then into `/Volumes/NovinoBuild/cast32`. The first holds the 28 packs of the second and seven more men for the street. The second was left as it was.
+`play_cast.sh` looks into `/Volumes/NovinoBuild/cast32/street` first and then into `/Volumes/NovinoBuild/cast32`. The first holds the 28 packs of the second, seven more men and two more women (p046, p023, both with long hair) for the street. The second was left as it was.
 
 **Privacy.** This repository is public. Meshes, pictures, screenshots and descriptions of the performers stay outside it, in `/Volumes/NovinoBuild/cast32`. Only their numbers appear here.
 
@@ -277,9 +280,9 @@ NOVINO_PRIVATE=1 sh tools/mac.sh play --play --middle            # copies the pa
 | Long | p071 | Chú Tám | p024 |
 | Chú Hùng | p100 | | |
 
-Those who come in numbers: guards p102, p031, p106. Jocks, riders, VinUni boys and the prefect p034, p102, p106, p031. Students p101, p105, p109, p042, and boys from the row before.
-Residents p103, p082, p110, p054, p062, p086. p039 is built and spare.
-The street: women p101, p105, p110, p054, p086, p062, p082 and men p015, p018, p036, p041, p075, p089, p104. Every person of the story is 18 or older, and so is every performer.
+Those who come in numbers: guards p102, p018, p106. Jocks, riders, VinUni boys and the prefect p034, p102, p106, p018. Students p101, p105, p109, p042, and boys from the row before.
+Residents p103, p082, p110, p054, p062, p086. Of these, p110, p054, p062 and p086 walked in the street before and no longer do.
+The street: women p046, p105, p042, p101, p023, p082, p039 and men p031, p041, p104, p089, p036, p075, p015. Every person of the story is 18 or older, and so is every performer.
 
 ### How it works
 

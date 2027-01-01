@@ -41,11 +41,18 @@ const CLOTHES := {
 	"summer_3": ["street_knit", "8d8c84", "496176", 3, "7a6f72", {"trim": Color("6b3a28"), "sole": Color("cac9ca")}], "summer_4": ["street_band", "67a87e", "8cafbe", 3, "a0959a", {"trim": Color("dcd8cc"), "sole": Color("544644")}],
 	"summer_5": ["street_tee", "2a2930", "809297", 3, "d9c1a6", {"print": 20, "trim": Color("77767c"), "sole": Color("d1ccb2")}], "summer_6": ["street_knit", "c7beb4", "ac976e", 12, "c5c2be", {"trim": Color("4a4039"), "shirt": Color("4a4039"), "sole": Color("bebebe")}],
 	"summer_7": ["street_shirt", "363329", "718e9f", 3, "654c34", {"sole": Color("22160c")}], "summer_8": ["street_tee", "41607f", "78919f", 3, "c9c6c0", {"print": 21, "trim": Color("9fc4da"), "sole": Color("e0ded6")}]}
-## The company, and for each figure of the crowd who of it is most like them, by their hair: first those who may take their place in plain sight.
-const COMPANY := {"f": ["street_f1", "street_f2", "street_f4", "street_f6", "street_f7", "street_f3", "street_f5"], "m": ["street_m1", "street_m2", "street_m4", "street_m5", "street_m6", "street_m7", "street_m3"]}
+## The company, and for each figure of the crowd who of it is most like them, by their hair: three women have it long and open, two tied at the back and two short, and two
+## men have it tied, in about the shares of the crowd. Both casts keep to that (WOMEN in tools/people/hair.py, CASTING in people/studio.gd).
+const COMPANY := {"f": ["street_f1", "street_f2", "street_f4", "street_f5", "street_f3", "street_f6", "street_f7"], "m": ["street_m1", "street_m5", "street_m4", "street_m6", "street_m7", "street_m2", "street_m3"]}
 const LIKE := {
-	"summer_1": ["street_f1", "street_f7", "street_f3"], "summer_2": ["street_f2", "street_f3", "street_f7"], "summer_3": ["street_f7", "street_f1", "street_f6"], "summer_4": ["street_f4", "street_f6", "street_f1"],
-	"summer_5": ["street_m6", "street_m4", "street_m1"], "summer_6": ["street_m2", "street_m5", "street_m3"], "summer_7": ["street_m7", "street_m1", "street_m2"], "summer_8": ["street_m4", "street_m5", "street_m6"]}
+	"summer_1": ["street_f1", "street_f5", "street_f7"], "summer_2": ["street_f2", "street_f3", "street_f6"], "summer_3": ["street_f5", "street_f1", "street_f7"], "summer_4": ["street_f4", "street_f6", "street_f7"],
+	"summer_5": ["street_m1", "street_m4", "street_m2"], "summer_6": ["street_m6", "street_m5", "street_m7"], "summer_7": ["street_m5", "street_m6", "street_m7"], "summer_8": ["street_m4", "street_m1", "street_m2"]}
+## The skin of the crowd, between that of face and arms on its pages. Whoever takes their place is as light or dark as they, and halfway as yellow or red: some of the crowd are
+## as orange as no face may be near by. A performer of the studio goes four fifths of the way. Nobody of the crowd is grey, so neither is their double.
+const SKIN := {"summer_1": "c18e78", "summer_2": "c89780", "summer_3": "b47f60", "summer_4": "b78262", "summer_5": "cc9c86", "summer_6": "c38855", "summer_7": "c18654", "summer_8": "c4926e"}
+const GREY := 0.12
+## Pores and the shade between them swallow light too, a little less than cloth does.
+const PALER := 1.25
 ## How tall the people of the crowd are, in metres, and as what share of that they are drawn when nobody knows yet who will be whom.
 const TALL := 1.78
 ## The weave and the folds in cloth.gdshader swallow light that the page of the crowd still has: a third in the sun, a little more in the shade.
@@ -560,3 +567,19 @@ func _dye(figure: Wardrobe.Figure, one: Dictionary) -> void:
 	var top: Color = dyed.call(clothes[1])
 	for row in [["top", top], ["trim", top.darkened(0.25)], ["shirt", top.lightened(0.5)], ["legs", dyed.call(clothes[2])], ["shoes", dyed.call(clothes[4])], ["print", 0], ["badge", Vector2.ZERO], ["stuff_top", 1], ["sole", Color(0.85, 0.85, 0.85)], ["leather", Color(0.05, 0.045, 0.042)], ["stuff_legs", clothes[3]]]: figure.paints[0].set_shader_parameter(row[0], row[1])
 	if clothes.size() > 5: for key: String in clothes[5]: figure.paints[0].set_shader_parameter(key, clothes[5][key])
+	_tans(figure, _person(one))
+
+
+func _tans(figure: Wardrobe.Figure, person: String) -> void:
+	if not figure.shape: return
+	var facts := Wardrobe.Stock.facts(figure.shape)
+	var own := Color8(facts.tone[0], facts.tone[1], facts.tone[2])
+	var goal := Color(SKIN[person]).srgb_to_linear()
+	var from := own.srgb_to_linear()
+	var light := goal.get_luminance() * PALER / from.get_luminance()
+	var way := 0.8 if figure.source == "studio" else 1.0
+	var much := Vector3.ONE
+	for i in 3: much[i] = pow(light * sqrt(goal[i] / from[i] / light), way)
+	figure.paints[1].set_shader_parameter("complexion", much)
+	figure.paints[0].set_shader_parameter("skin", Color(from.r * much.x, from.g * much.y, from.b * much.z).linear_to_srgb())
+	for paint in figure.paints: paint.set_shader_parameter("grey", minf(facts.grey, GREY))

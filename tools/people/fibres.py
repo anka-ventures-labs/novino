@@ -354,7 +354,7 @@ def bowl(g):
 
 PLAYER = {"crop": crop, "fringe": fringe, "quiff": quiff, "tousled": tousled}
 MEN = {"nam": bowl, "khanh": parted, "duc": buzz, "tu": wolf, "long": slick, "chu_tam": elder, "chu_hung": elder, "bql_guard": crop, "varsity_jock": crew, "haiau_rider": tousled, "vinuni_bro": curtain, "villa_prefect": fringe,
-       "street_m1": lambda g: parted(g, at=-0.028, long_=0.068, lift=0.50), "street_m2": crew, "street_m3": elder, "street_m4": tousled, "street_m5": quiff}
+       "street_m2": crew, "street_m3": elder, "street_m5": quiff}
 
 
 # --- a look without the game

@@ -1259,3 +1259,13 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - Read the code of both repositories and looked at the pairs `school`, `haiau-row-day` and `rain-day`: smooth paint instead of raw concrete, tables before BÚN CHẢ, no white specks on the wet road. Conflicts only in this log and the ledger.
 - It needs the engine's `3bc902d5` (`feat/novino-relief`), which goes into `integrate/ocean-park-batch`. Without it the game runs as before. The pin in this repository stays at `129305e5` until the engine is published.
 - To look at before the release: 377 ms for the first picture of the first fight in one `look_first` run of the lane (36 ms in another), and paired timing on the merged code.
+
+### Faces and bowls, part one: a near woman is the one who was far away (2027-01-01, Claude Opus)
+- **Hair.** The crowd has four women: two with long open hair, one with it tied, one with a bob. The company had one with long hair, so most women lost their hair when they came near. Two public heads were combed anew (`f5` long, `f3` tied), and two men have theirs tied back like half of the crowd's men (`m1`, `m4`).
+  `LIKE` and the casting of the studio follow the same plan. Nobody of the studio was given other hair: two performers with long hair were baked for it (p046, p023; the packs are in `cast32/street` only), and the guards got p018 in place of p031, who walks in the street now because that hair is tied.
+- **Skin.** Near figures take the lightness of the distant one's skin (`SKIN`, `_tans`). Before, arms of a pale woman turned brown at 22 m. Near skin is still about a fifth darker in the same light, on purpose: lighter, a face near by looked like plaster.
+- **Dark patch at the back of two necklines:** the avatars have the shade of their own long hair painted on the cloth. `dress.py` takes it out (`SHADED`), and only the two pictures changed.
+- **Long hair of performers in the sun** was grey from a few steps away. It throws back less and less of the sun between 1.5 m and 4.5 m, and keeps its shine nearer than that.
+- **Test pictures were misleading:** `look_strangers.gd -- --row` gave each figure whoever happened to be free, not whoever the game prefers. It frees everybody first now and prints who came.
+- **`test_arena`** checks that the first choice for each woman and for the men with tied hair has hair of that kind.
+- **Left:** heels are flat near by, and the near women are slimmer and shorter in the neck than the far ones.
