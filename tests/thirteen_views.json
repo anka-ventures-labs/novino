@@ -1,0 +1,15 @@
+{
+ "about": "Picture pass thirteen: the road side of the ring at Vincom, the street under trees beside the TechnoPark fountain, the light fins of the tower from near and far, and crowns beyond 75 m. For look_place.gd and cost_place.gd.",
+ "views": [
+  {"id": "mall-road", "at": [1216.0, 1.9, 100.0], "look": [1227.0, 1.3, 122.0], "hour": 21.0, "fov": 60, "play": true},
+  {"id": "mall-road-back", "at": [1233.0, 1.7, 124.0], "look": [1219.0, 1.3, 103.0], "hour": 21.0, "fov": 60, "play": true},
+  {"id": "mall-kerb", "at": [1203.0, 1.7, 117.0], "look": [1226.0, 1.3, 113.0], "hour": 21.0, "fov": 60, "play": true},
+  {"id": "lane-come", "at": [-704.0, 1.7, 547.0], "look": [-668.0, 1.4, 588.0], "hour": 21.0, "fov": 62, "play": true},
+  {"id": "lane-back", "at": [-672.0, 1.7, 590.0], "look": [-704.0, 1.3, 552.0], "hour": 21.0, "fov": 62, "play": true},
+  {"id": "lane-north", "at": [-634.0, 1.7, 634.0], "look": [-664.0, 1.4, 592.0], "hour": 21.0, "fov": 62, "play": true},
+  {"id": "fins-door", "at": [-630.0, 1.7, 622.0], "look": [-609.0, 11.0, 630.0], "hour": 21.0, "fov": 65, "play": true},
+  {"id": "fins-lake", "at": [-650.0, 1.7, 612.0], "look": [-630.0, 12.0, 606.0], "hour": 21.0, "fov": 65, "play": true},
+  {"id": "fins-mid", "at": [-715.0, 1.7, 606.0], "look": [-630.0, 14.0, 612.0], "hour": 21.0, "fov": 55, "play": true},
+  {"id": "fins-far", "at": [-880.0, 2.2, 610.0], "look": [-620.0, 24.0, 620.0], "hour": 21.0, "fov": 50, "play": true}
+ ]
+}

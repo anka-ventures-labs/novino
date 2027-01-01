@@ -157,7 +157,9 @@ The road at the foot of S1 had no lamp within 54 m, and the Old Village none wit
 - Lamps on two or three sides of a ring light a face from any side of the fight camera. One alone makes black shapes before a bright ground.
 - More lamps close the camera: `opened()` counts heads within 50 m, so what has no lamp gets darker when its neighbour gets one.
 
-The TechnoPark fountain has three, the forecourt of Vincom three, and the back lot of Vincom, the Sao Biển promenade and the edge of the old village one each. `tests/look_fight.gd` draws every night fight from its own camera, from four sides and close to a face, and the steps round it; `tests/night_views.json` has cameras for cost.
+The way to a fight needs light as much as the ring. In M12 one comes to the fountain on the lane west of the TechnoPark, 110 m under trees without one lamp, and the road side of the ring before Vincom was black. Eight `lamp_low` now stand along that lane, every 26 m on the kerb of its west side where nothing is parked, and between them on its east pavement, and two `lamp` stand at the kerb of the forecourt with their arms over the road. None is within a ring. Lamps of 6 m stay below the crowns; the 9 m kind would stand in them.
+
+The TechnoPark fountain has three, the forecourt of Vincom five, and the back lot of Vincom, the Sao Biển promenade and the edge of the old village one each. `tests/look_fight.gd` draws every night fight from its own camera, from four sides and close to a face, and the steps round it; `tests/night_views.json` has cameras for cost.
 
 The concrete of village lanes has poured fields of 3 m, cracks, stains and grain now (`concrete` in `data/finish.json`). `finish.gd` lays the ground rows and the front kinds and palettes of `data/finish.json` over the built town at the start, so such a change needs no new build.
 

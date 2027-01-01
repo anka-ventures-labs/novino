@@ -2077,3 +2077,8 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **Pinned** with `engine.py candidate`. The full check and a comparison of every file with the engine's checkout show no difference.
 - **The Atum World thread** has the new SHA and the lines of shader text that this game looks for.
 - The joined state (`a206cd7`) is being tested on both computers: 33 parts with the public cast on acer-aspire, 19 with the private cast on the MacBook.
+
+## 2027-01-02 05:11 ICT: picture pass thirteen, streets at night (Opus)
+
+- **Lamps where the story walks at night.** Eight low lamps on the lane under trees that leads to the TechnoPark fountain (M12) and two street lamps at the road side of the ring before Vincom. Only rows in `story_places.json`. `tests/thirteen_views.json` has the cameras.
+- **Checked:** `tests/story_places.gd` (ground, rings, parked cars), `stage_story.py --check`, `check_story.py --staged`, and the same views before and after on the MacBook and acer-aspire.
