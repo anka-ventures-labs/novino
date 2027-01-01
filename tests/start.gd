@@ -67,7 +67,7 @@ func run() -> void:
 	want.call(ride.blink() == 2 and part.lamps == 1 and part.destination == 1 and not scene.hud.dial.visible and scene.hud.credit.text.contains("OpenStreetMap"), "keys do what they say")
 	scene.hud.press("hazard")
 	for i in 40: scene.advance(1.0 / 60)
-	want.call(scene.hud.hint.text.contains("Get Off / Out") and scene.hud.trip.text.contains(part.data.destinations[1].name), "the hints: " + scene.hud.hint.text)
+	want.call(scene.hud.hint.text.contains("Get Off / Out") and scene.hud.trip.text.contains(part.called(1)), "the hints: %s | %s" % [scene.hud.hint.text, scene.hud.trip.text])
 	scene.hud.press("leave")
 	for i in 120: scene.advance(1.0 / 60)
 	want.call(scene.state() == "foot", "somebody gets out")
