@@ -10,6 +10,7 @@ Feet that stay where they are put, wrists that a person could have, gestures tha
 | `gestures.gd` | The gestures as keyed poses, measured on the body and not on a bone, so both figures use the same table. |
 | `astride.gd` | Somebody on a scooter: hips on the saddle, both palms on the grips, feet on the board, the left one on the road below 0.7 m/s. For the player, Nam, riders in missions and, borrowed from their company, people of the street. |
 | `footwork.gd` | The same feet and wrists for the fighters of `fighter_host.gd`, as the last modifier of the skeleton. |
+| `fences.gd` | The fences and garden walls that the camera on foot stays in front of. |
 | `shoulder.gd` | The player on foot in the town: the dressed body and the camera over the shoulder. `main.parts.shoulder`. |
 
 ## The order inside one picture
@@ -34,6 +35,15 @@ The clip, then what a gesture does with back and hips, then the feet, the head, 
 68 degrees to the palm or back, 30 to the side, 42 about its length are the most that `limit()` lets through, and it takes away gently before that. What a hand still has to turn goes to the forearm. The test allows 75, 35 and 60. The angles are those between forearm and hand, as the hand sees them.
 
 `regrip()` is for a hand that a clip has closed round a bar. A bar does not mind which way round it is held, so the hand goes round it, lies a little aslant, and the elbow swings out, until the wrist is at ease. The bar stays where the clip has it.
+
+**A tray** (`actor.serve()`) lies at `Gestures.TRAY` in the space of the figure, level, and both palms are flat under it. The gesture has `"carries"`, which lets it go on while somebody walks: other gestures without an end stop there. The fingers look inwards, as the forearms do. Straight ahead was more than a wrist has to the side, and hands and tray hung down for it.
+
+## The camera and fences
+
+`fences.gd` is the ground as the camera on foot knows it: that of the town, and the 1003 pieces of fence and garden wall from `data/finish/grounds.json`. The town's own ground has none of these. `shoulder.gd` gives it to the camera in place of the walker's ground, and `street.gd` asks it for the camera of a fight. The camera comes nearer in front of a fence as it does in front of a house, and the same calm way. Gates, posts, poles and hedges are left out on purpose, so nothing twitches along them. Feet and wheels do not know these fences yet.
+
+    NOVINO_LIMIT=300 sh tools/mac.sh test tests/test_fences.gd -- --play --cheap
+    sh tools/mac.sh draw OUT tests/look_fences.gd -- --play --middle --hour 16,21
 
 ## Fighters
 

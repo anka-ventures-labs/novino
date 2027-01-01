@@ -550,6 +550,8 @@ func _physics_process(dt: float) -> void:
 		_bark = 7.0
 
 
-# The arena asks its boxes. Here the walls of the town answer.
+# The arena asks its boxes. Here the walls of the town answer, and the fences round its schools and gardens.
 func _open(at: Vector3) -> bool:
-	return at.y > _middle.y - 0.6 and sandbox.main.town.footing.hit(_focus, at, 0.12) < 0
+	if at.y <= _middle.y - 0.6 or sandbox.main.town.footing.hit(_focus, at, 0.12) >= 0: return false
+	var on_foot = sandbox.main.parts.get("shoulder")
+	return not (on_foot and on_foot.fences and on_foot.fences.between(_focus, at))

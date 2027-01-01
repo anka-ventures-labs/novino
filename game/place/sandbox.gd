@@ -795,7 +795,7 @@ func _filmed() -> void:
 func _where(event) -> Transform3D:
 	var place = event.get("place", Missions.TALKS.get(event.get("id", ""), "")) if event is Dictionary else event
 	if place is Transform3D: return place
-	return scenes.frame(place) if place else Transform3D(Basis(Vector3.UP, main.yaw), position())
+	return scenes.talks_at(place) if place else Transform3D(Basis(Vector3.UP, main.yaw), position())
 
 
 ## Films any rows of dialogue and comes back when they are said or skipped.

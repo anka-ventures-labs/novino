@@ -93,6 +93,12 @@ func frame(place: String) -> Transform3D:
 	return _framed(row)
 
 
+## Where a talk of that place is filmed: its "talk", or else its stage. Things and posts of a mission are counted from the stage and stay where they are.
+func talks_at(place: String) -> Transform3D:
+	var row: Array = stages.get(place, {}).get("talk", [])
+	return _framed(row) if row else frame(place)
+
+
 func _framed(row: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, row[2]), _ground(Vector3(row[0], 0, row[1])))
 

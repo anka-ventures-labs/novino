@@ -1662,3 +1662,11 @@ The activity fixture now declines an arrival on foot, checks a moving scooter wi
 ### Drive the loaded VinBus to the village and record release seven verification
 
 The MacBook wheels fixture drove both loaded vehicles to the village. The bus stopped 9.70 m from the target after a save and restore. The combined pursuit now starts on the same Evo as the standalone test. Story places, the four mission groups, both alternate fixtures, all wheels tests, guards, activities in both languages, six story walks and the jump test passed. The report records the interrupted main run, robot repairs, 17 reviewed pictures and remaining staging limits. The logs are in /Volumes/NovinoBuild/tmp/objective and the public pictures in ~/novino-pictures/objective. No push, PR, engine change or deployment was made.
+
+## 2027-01-02 00:08 ICT: review of the objectives work (Claude Opus, review lane)
+
+### The camera on foot stays on the player's side of a fence
+
+At the Brighton fence the camera stood outside while the player stood in the yard, so bars ran across the picture (M3 `scrap_ringers`, walking off in M4). The cause was general: the ground of the town knows no fence and no garden wall at all. `place/fences.gd` now reads the 1003 pieces of `data/finish/grounds.json` and answers the camera's question about them, on foot and in street fights. Feet and wheels still go through them, which is noted as open. `tests/test_fences.gd` walks past and turns at the fences of the whole town: without the change the eye was on the other side at 740 of 740 places, with it at none, without a jump along a fence. It costs about 0.06 ms of a picture on the MacBook under load. Hedges, poles, gates and posts were left out on purpose.
+
+The talk of M3 was filmed through the same fence. `stages.json` can now name a `talk` beside the `stage`, and `brighton_gate` has one in the yard. The stage, the bag and the ring of the fight did not move.

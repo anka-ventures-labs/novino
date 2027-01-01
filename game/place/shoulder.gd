@@ -12,6 +12,7 @@ const Actor := preload("res://place/actor.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Prop := preload("res://place/prop.gd")
 const Shoulder := preload("res://addons/anka_world/camera/shoulder.gd")
+const Fences := preload("res://place/fences.gd")
 const ONLY := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 const ON := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
@@ -25,6 +26,8 @@ var filmed := false
 var carries := ""
 var _carried := ""
 var view := Shoulder.new()
+## The ground as the camera knows it, with the fences round schools and gardens. Null looks through them, as before, for a test that compares.
+var fences: Fences
 var _wardrobe: Wardrobe
 var _worn := []
 var _ghost := false
@@ -35,6 +38,7 @@ var _fresh := true
 func setup(place) -> void:
 	main = place
 	visible = false
+	if main.get("town"): fences = Fences.new(main.town.footing)
 
 
 ## Whether the player is on their own feet in the town, and nothing else shows them.
@@ -95,7 +99,7 @@ func walk(dt: float) -> void:
 func eye(dt: float) -> Transform3D:
 	if _fresh: view.reset()
 	_fresh = false
-	return view.eye(main.walker, main.yaw, main.pitch, dt)
+	return view.eye(fences.seen(main.walker) if fences else main.walker, main.yaw, main.pitch, dt)
 
 
 func _process(_dt: float) -> void:
