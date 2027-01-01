@@ -1102,3 +1102,21 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Looked at** eight pictures at full size, before and after: school, street of towers, lawn near by and the court late in the day. Windows and lawns gain most: curtains, blinds and dark rooms in place of white panes, and blades in place of a green sheet with combs on it. Relief on walls and haze are real but quiet.
 - **`tests/start.gd`** asked for the hint "Get out", which has read "Get Off / Out" since the keys were written for both languages. Put right; it is in no list of checks.
 - **Checked on the merged code:** `test_sandbox_host -- --expected` and `test_story_runtime` with the private cast, `shops`, `test_pavement`, `test_early` with the public one, and the static checks.
+
+### Sweep 2027-01-01 12:14 ICT / 05:14 UTC (coordinator)
+- **Done since the last sweep:** `novino-no-pause-opus-r1` (`ffdec20`, merged as `cdbdc98`), `novino-picture-pass-ten-opus-r1` (`b5a02db` and engine `059f738c`, merged as `c5a2cbb` and `129305e5`). Built, not live.
+- **Running, both working, nothing asked or blocked:** `novino-review-batch-five-astra-r1` (Astra: one pass of review and mending over `9ccab59..c5a2cbb` and the engine since `cdbd0629`), `novino-people-four-opus-r1` (Opus: short hair, creases on studio faces, long hair in full sun, clothes at 22 m).
+- **Quota at 05:13 UTC:** Codex weekly 8 % used (resets 2027-01-08 01:34 UTC), Claude 79 % (resets 2027-01-02 01:00 UTC), Gemini weekly 32 %, Antigravity's Claude and GPT pool 24 %. No provider is tight enough to change a route.
+- **Routing:** pictures, people and fights with Opus, the review of them with Astra. Nothing to write for Neon.
+- **Disk and memory:** Mac mini 3.0 GB free, 4.3 GB after two finished worktrees (184 MB) and a worker's scratch (95 MB) were removed; both branches are in the pushed branch. Its swap has grown to 6 GB. MacBook 2.2 GB after five old lane folders of ours were removed. NovinoBuild 52 GB, My Book 1.5 TB.
+- **Pull requests and CI:** none open, CI green on `c5a2cbb`. **Cost:** no paid machine. **Threads:** no finished top-level thread of ours to archive.
+- **Not started and why:** more relief on walls, far lawns and asphalt (next picture lane) waits for the cost found below, for it would touch the same shaders. Emptier rows of shops and short waits while names are made are small and go with it. A third lane would not fit into 8 GB of memory.
+- **Waits for the owner:** leave to publish later engine commits (OR-02), playing the version of this morning.
+- **Playbook** read in full (unchanged), the architecture plan unchanged since 2026-12-31.
+
+### What the batch costs, old against new, and a better way to time it (2027-01-01, coordinator)
+- **Whole runs in turns** (four pairs, six places, `--middle`) read 4 to 6 ms more for the new version, but single pairs went from 8 ms less to 19 more, and whoever ran first in a pair was quicker.
+- **New: both programs at the same time**, each in its own lane, taking the rounds in turns over a small file (`cost_place.gd --settle 15 --turn FILE --me old --other new`). Heat and other programs then meet both. Half of the rounds lie within one to four milliseconds of each other.
+- **Live version against this batch, new less old:** villa street, view `gate-row` +4.2 ms (half of the rounds 2.8 to 7.0), `tree-road` +1.6 (0.9 to 2.4), S1 plaza at noon +0.6 (-0.2 to 1.9). So the street of villas does cost more, as three pairs had hinted after pass nine.
+- **Which part:** pass nine against the live version +0.8 at the plaza and -0.4 in `gate-row`; this batch against pass nine +2.5 in `gate-row` (1.0 to 4.4). So it is picture pass ten, which draws the many near windows and walls of villas dearer. Which of its parts could not be told: the screen of the MacBook was locked by then, pictures came in steps of 33 ms, and Godot gives no time of the graphics card on Metal.
+- **Decision:** ship it. Windows, walls and lawns gain much, the plaza and the first fights are not slower. To win the 3 ms back is the first job of the next picture lane, before anything is added.
