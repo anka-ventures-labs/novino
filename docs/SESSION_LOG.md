@@ -1168,3 +1168,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Waits for the owner:** playing the version on the MacBook.
 - **Playbook** unchanged since it was read in full at 13:45 (same checksum), architecture plan unchanged since 2026-12-31; neither was read again.
 - **Last sweep** 15:14 ICT / 08:14 UTC. **Next** 16:44 ICT / 09:44 UTC. **Queue:** merge the three lanes as they finish, send out the lane for bowls and shop windows, then batch six: paired timing, full suite, one review by Astra, publish the engine, pin, pull request, app.
+
+### The owner asks whether the game can be played from end to end (2027-01-01, after the 15:14 sweep)
+- **Read, not run:** `tests/play_missions.gd` and the results of the last full test. All content from M0 to the epilogue is in the app and every step can be reached in order, but the robot is set down at each goal, its fights and races are declared won (`_won()`, `won.emit`), cutscenes are skipped after a moment, and M0 to M16 run as four parts with the missions before them marked as done. So nothing proves yet that the whole campaign can be won by playing.
+- **Ledger corrected** (OR-12 said more than that), with a new row under Small Known Faults. **Next lane, before bowls and shop windows:** the whole campaign with key presses only, in one saved game.
