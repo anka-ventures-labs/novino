@@ -1553,3 +1553,7 @@ Ride already saves the parked vehicle. Wheels now saves the cargo identity even 
 ### Leave the vehicle before starting or retrying a street fight
 
 All mission fights now wait for dismount before gathering. The M2, M4 and M9 fixtures deliberately start retries from the seat and check the player is on foot during combat. M0–4 and M9–10 passed with all lines after the release merge.
+
+### Record the interrupted aim05 campaign before continuing
+
+The Mac mini connection interrupted the coordinating session after its last M10 update. On reconnect, the local logs showed that aim05 on 83d7336 continued through town-15. All sixteen planned restores matched. The separate town-16 trace ended at frame 18441, at 22:42 ICT in M15 escort_van. The controller reported road blocked at (−992.04, 916.92) after four road returns, with 63 percent cargo last recorded. The trace does not support attributing that driving failure to the outage. Keep the automatic slot for recovery. No development save has been used for this run.
