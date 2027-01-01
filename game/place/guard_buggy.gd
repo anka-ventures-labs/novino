@@ -38,6 +38,7 @@ func setup(guards, pose: Transform3D, scooter := false) -> void:
 		rider = Astride.new()
 		add_child(rider)
 		rider.dress(guards._dressed("bql_guard"))
+		_pose(0.4)
 		beacon = box(self, Vector3(0, 0.88, 0.78), Vector3(0.25, 0.055, 0.09), Color("ffb627"))
 		beacon.emission_enabled = true
 		beacon.emission = Color("ffad08")
@@ -222,7 +223,11 @@ func drive(dt: float, guards) -> void:
 	if not route: speed = 0
 	car.move(dt, speed, 0)
 	if rider and crew:
-		rider.step(dt, {"at": car.global_transform, "car": car, "speed": speed, "helmet": Color("305da3")})
+		_pose(dt)
+
+
+func _pose(dt: float) -> void:
+	rider.step(dt, {"at": car.global_transform, "car": car, "speed": speed, "helmet": Color("305da3")})
 
 
 func obstacle() -> Dictionary:

@@ -305,14 +305,16 @@ func _tasks(token: int, rows: Dictionary, config: Dictionary) -> int:
 
 
 ## A scooter for who needs one now. The one that was lent here before may have been ridden off, and wheels.stand() would only give back its name.
-func loan_bike() -> void:
-	if sandbox.main.ride.bike and sandbox.main.ride.car.sheet.has("pillion") and sandbox.main.ride.away(sandbox.position()) < 20: return
-	var at: Vector3 = sandbox.position() + Vector3.RIGHT * 3
+func loan_bike(near := Vector3.INF) -> void:
+	var at: Vector3 = near if near.is_finite() else sandbox.position()
+	var reach := 5.0 if near.is_finite() else 20.0
+	if sandbox.main.ride.bike and sandbox.main.ride.car.sheet.has("pillion") and sandbox.main.ride.away(at) < reach: return
+	at += Vector3.RIGHT * 3
 	var id := "life.evo." + str(at.snapped(Vector3.ONE * 20))
 	var nth := 1
 	while sandbox.wheels._rows.has(id):
 		var row: Dictionary = sandbox.wheels._rows[id]
-		if row in sandbox.main.ride.fleet.standing and not row.get("fallen", false) and row.at.origin.distance_to(at) < 20: return
+		if row in sandbox.main.ride.fleet.standing and not row.get("fallen", false) and row.at.origin.distance_to(near if near.is_finite() else at) < reach: return
 		nth += 1
 		id = id.get_slice("#", 0) + "#%d" % nth
 	sandbox.wheels.stand(sandbox.missions.EVO, at, 0.0, {"locked": false, "id": id})
@@ -357,7 +359,8 @@ func travel(at: Vector3, label, vars: Dictionary, slack: float, seconds := INF, 
 
 
 func _arrive() -> void:
-	if route.bike and not route.ridden:
+	var alone: bool = route.place == "haiau_scooter_cruise" and not dates.riding() and dates.meeting.at.distance_to(route.to) > 5.0
+	if route.bike and (not route.ridden or alone):
 		_notice("help.ride")
 		return
 	answered.emit(1 if route.left > 0 else 0)

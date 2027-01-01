@@ -31,7 +31,9 @@ class Fixture extends "res://main.gd":
 		town.open("res://data/town")
 		var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
 		town.footing.furnish(solids.boxes, solids.rounds)
+		fences = Fences.new(town.footing)
 		traffic.setup(town.network())
+		fences.lanes(traffic.net)
 		traffic.ground = town.footing
 		walker.setup(town.footing)
 		sandbox = Host.new()
@@ -186,7 +188,7 @@ func village() -> void:
 
 
 func lure() -> void:
-	place(Vector3(-802.1, 0, 151))
+	place(guards._point("brighton_gate") + Vector3(4, 0, -1))
 	guards.tick(DT)
 	var row: Dictionary = guards.people.front()
 	var at: Vector3 = row.at
@@ -210,6 +212,11 @@ func lure() -> void:
 		check(feet.body_clear(pose.translated_local(Vector3(0, 0, off.z)), Vector2(1.1, 2.6)), "roadblock leaves room for the van")
 	guards.roadblock([], false)
 	check(not guards.cones and not guards.buggies, "dismantled")
+	guards.clear()
+	for i in Guards.LIMIT: guards._add("", at + Vector3.RIGHT * (40 + i))
+	guards.man("brighton_gate")
+	check(guards._count() == Guards.LIMIT, "an existing guard takes the bench at full strength")
+	check(not guards.lure(at) and guards.lure(at, "brighton_gate") and guards.lured("brighton_gate"), "one throw reaches the assigned guard beyond 32 m")
 
 
 func sight() -> void:

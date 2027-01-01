@@ -114,7 +114,7 @@ func act(id: String) -> bool:
 	match id:
 		"ride", "enter":
 			if wrecks and borrow(main.walker.body): return true
-			if ride.near(main.walker.body):
+			if _within_reach(main.walker.body):
 				ride.enter(main.camera)
 				face(0.0)
 			elif wrecks and donors(main.walker.body, 1.2, true): bus_wanted.emit(main.walker.body)
@@ -420,9 +420,13 @@ func donors(at: Vector3, reach := 0.0, buses := false) -> Array:
 	return near
 
 
+func _within_reach(at: Vector3) -> bool:
+	return ride.near(at) and main.town.footing.hit(at, ride.car.global_position, 0.01) < 0
+
+
 # The prompt and F have to agree when two cars are within arm's reach.
 func offered_vehicle(at: Vector3) -> String:
-	var own: bool = ride.near(at)
+	var own := _within_reach(at)
 	for row in donors(at):
 		if own and ride.away(at) <= row.gap: break
 		if not row.v.get("locked", false): return row.folder
@@ -433,7 +437,7 @@ func borrow(at: Vector3) -> bool:
 	if not ride.has_method("take") or ride.seated: return false
 	if ride.folder and ride.away(at) > 40.0 and not ride._can_release(): _clear_own()
 	for row in donors(at):
-		if ride.near(at) and ride.away(at) <= row.gap: break
+		if _within_reach(at) and ride.away(at) <= row.gap: break
 		var donor: Dictionary = row.v
 		var occupied := donor.has("kind")
 		if donor.get("locked", false) or not ride.take(donor, {}): continue
@@ -470,7 +474,7 @@ func strike(at: Vector3, target := "") -> bool:
 	var id = "own"
 	var story_vehicle := false
 	var folder: String = ride.folder
-	var nearest: float = ride.away(at) if not target and ride.near(at) else INF
+	var nearest: float = ride.away(at) if not target and _within_reach(at) else INF
 	for row in donors(at):
 		if target and not is_same(row.v.id, target): continue
 		if row.gap >= nearest: break

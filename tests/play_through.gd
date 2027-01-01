@@ -183,6 +183,9 @@ func run() -> void:
 		while game.load_curtain and game.load_curtain.busy: await wait(1)
 		await wait(3)
 	var line = host.story.line
+	if args.has("--free-ride"):
+		await free_ride()
+		return
 	if args.has("--after") and line.current_step_key().get_slice("/", 1) != BREAKS[int(option("--after"))]:
 		fail("unexpected Continue at " + line.current_step_key())
 		return
@@ -375,6 +378,44 @@ func run() -> void:
 
 # Take additional hand saves only for later picture review. These observations
 # never contribute destinations, decisions or inputs to the driver.
+# Start at Continue after the bus epilogue. Use the usual keys to call
+# the vehicle, drive to Brighton, park, and walk in and back out.
+func free_ride() -> void:
+	if not host.story.line.has_fact("freeroam.forever") or host.story.line.current_stop():
+		fail("the story is still running")
+		return
+	step = "free/ride"
+	var gate: Vector3 = host.missions.point("brighton_gate")
+	var start: Vector3 = host.position()
+	print("FREE RIDE ", start, " to ", gate)
+	while not ride.seated and frames < 900:
+		own()
+		await wait(1)
+	if not ride.seated:
+		fail("no vehicle")
+		return
+	while not parked and frames < 42000:
+		drive(gate)
+		await wait(1)
+	while ride.seated and frames < 43000:
+		leave()
+		await wait(1)
+	if ride.seated or host.position().distance_to(gate) > 35 or host.position().distance_to(start) < 100:
+		fail("the ride did not reach Brighton")
+		return
+	for at in [host.scenes.frame("brighton_gate").origin, gate]:
+		while host.position().distance_to(at) > 1.2 and frames < 48000:
+			walk(at)
+			await wait(1)
+		if host.position().distance_to(at) > 1.2:
+			fail("cannot walk through Brighton gate")
+			return
+		print("AT ", host.position())
+	keys([])
+	print("FREE RIDE OK ", frames, " frames, ", rescues, " rescues")
+	quit()
+
+
 func close_view() -> bool:
 	var gap: float = host.position().distance_to(goal)
 	match step.get_slice("/", 1):

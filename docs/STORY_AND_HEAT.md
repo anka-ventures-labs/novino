@@ -160,6 +160,8 @@ playback remain host integration work.
 
 ## BQL on foot
 
+At Brighton the guard on the bench is the target of the throw. A throw for this particular post reaches its guard even if he has followed somebody more than 32 metres away. Ordinary noises still carry 32 metres. If the patrol already has eight people, the nearest available guard takes the post. A guard on a scooter sits on it as soon as it appears.
+
 The host adds a Guards node and calls setup(self), then tick(dt) even at zero heat.
 Use sees(at) for an offence. The tick reports confirmed sight after 0.28 s
 and a gap in metres. Sandbox still owns outfit identification, the continuous

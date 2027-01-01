@@ -1860,3 +1860,43 @@ Open: a figure on a tee becomes a patch, tattoos and bracelets go, torn knees ar
 
 - **Merged** `6a0a8ac` after reading the change and looking at the pairs, the walk, the stairs and the kerb. Heels stand on heel and ball. Atum World's foundation thread hears of `_thin_heel()` in `feet.gd` and of `Build.drawn()` with the release.
 - **Far walls with the joined engine (`36a6cab4`) on acer-aspire:** `shops`, `start`, `story_places`, `test_early`, `test_speech`, `test_pavement`, missions 0 to 3, 7 and 8, 12 to 14 end with code 0 and no error. Four views drawn on the MacBook (forecourt and rain by night, towers by day and night) have the new lamps, the dark wet road and the far washing together.
+
+## 2027-01-02 01:24:48 ICT. Keep feet, fighters and vehicles on their side of garden and school walls
+
+The town now knows all 1003 stretches. Lane drivers measure the space left by each wall when the road network opens. Old saves check for a way back to a street. The Vinschool and Brighton entrances, guards and signs moved to the actual gates on plots 5 and 9 because the former marks faced solid bars. The Brighton bag is inside the gate. Four scooters backed out of walls without changing their numbers.
+
+On the Acer the controller finished M0 through M5 across the school, court and banner saves. All three static checks passed. The first survey found a way out at 141 places and none of the three mission routes crossed a fence. It found those four scooters among 2012 parking places. The fighter stopped 41 cm from Brighton. Both old saves escaped the sealed yard. The first driving probe used the engine's soft steering around walls. It now uses the game's crash response. The parking and impact checks will run again.
+
+## 2027-01-02 01:31:25 ICT. Let one throw distract the Brighton guard even during a full patrol
+
+A named guard can hear the mission throw beyond 32 metres. The mission keeps that throw if the guard is still resting. At the limit of eight, the nearest available guard takes the bench instead of adding a ninth. The rider now takes his seat as soon as the scooter appears. M3 and M5 passed with the controller. The first patrol suite looked towards the new post, which prevented the hidden spawn. Its approach now starts beside the moved gate. The full patrol and its unchanged timing check still need a fresh run.
+
+## 2027-01-02 01:32:04 ICT. Keep passengers with the player and give Long a way out of a blockade
+
+Chi gets out of the VF 7 and can join the player in the next car. My waits where the ride begins or where she dismounted. The ride cannot finish without her. A stationary blockade that Long cannot pass ends the attempt after twelve seconds. The pursuit keeps the identity of a borrowed VF 7 and a retry sets up an available car. The full wheels suite passed. Daily activities passed in both languages before the additional dismount and remount checks. The mission robot now also forces a failed pursuit.
+
+M2 still asks again for a missed drink. Its objective requires four served coffees. The existing test deliberately makes one mistake and requires five attempts. Counting that mistake as a served drink would contradict the objective.
+
+## 2027-01-02 01:56:29 ICT. Drive from the epilogue to Brighton and walk through the gate both ways
+
+The controller can continue from the epilogue save written by the mission fixture, call the player's vehicle, follow the roads to Brighton and use the gate in both directions. A fresh slot keeps the ride separate from the campaign. The older save simulation also drops the fence marker. M0 through M4 passed in both modes, and the normal M13 through M16 run wrote the free ride save without missing a line. The normal M5 through M8 run reported zero failed checks but timed out while exiting. It will run again with more time for the process.
+
+## 2027-01-02 03:16:49 ICT. Prepare the saved neighbourhood in stages and restore the walker’s facing
+
+F9 used to restore the story and vehicle and fill the town, fronts, parking, traffic and walkers in one frame. The saved east-side walk in tests/after_jump.gd showed ten frames including both fades before the change. The last run showed 38. In a separate trace the neighbourhood advanced in 22 passes and the unchanged parked vehicle reused its body. While the curtain is opaque the view stops drawing the old town. It draws the new one before the curtain opens. Loading now resets the walker's facing and the shoulder view.
+
+The headless fade check passed. The drawn run found the saved direction, the nearby town complete and no late arrivals near the walker over 90 frames. It missed the frame, total preparation and later block timing limits. The shared Acer was swapping heavily. The guard and arena suites also failed their timing checks only. The coordinator will compare the longest frame, total preparation and third slowest block update on a quiet MacBook as described in docs/PLAYABLE_ARENA.md. The 100 ms target remains unverified.
+
+Every group of play_missions passed in both normal and release-six mode, with no missing lines. The two groups that exceeded the first shell allowance passed unchanged on rerun. The controller played M0 through M5, then in a separate epilogue save drove 3151 m to Brighton and walked through the gate both ways in 13704 frames without a rescue. The fences, wheels, heat, guard pairs, activities, story runtime, sandbox with sparring, court and finish, courier and pavement tests passed. So did all three static checks. Some Godot runs reported resources still in use at shutdown.
+
+The final fence survey found no new obstruction in 728 openings, no missed wall among 1003, no camera crossing at 740 places, and no overlap among 2012 fixed parking places. A scooter and car stopped with two millimetres to spare and both reversed away. The access test checked 141 distinct points, three road routes, both kinds of trapped save and a pushed fighter. Lane clearance is measured once on the road worker. The movement comparison makes 3000 pairs of walking and vehicle checks with and without the new walls. Compare these on the same quiet machine as well.
+
+## 2027-01-02 03:14 ICT / 2027-01-01 20:14 UTC: sweep (coordinator)
+
+- **Playbook** read in full (md5 `f482ae4a98f92fb4cebfbc9596ec3309`, unchanged), with ledger, log and plan. Routing of the last round followed it: people, walls and night by Opus, fences, loading and scooters by Astra, four lines by Neon. No worker stalled or asked.
+- **Finished since 01:45:** night fights (`4b96e10`), far walls and guests (`196a7c6`), shoes and builds (`fb087ac`), and now fences, loading and ten mission faults (`ab31a34`, Astra), read and merged here. Its timing could not be judged on acer-aspire, which has a load of 25 from other projects and under 1 GB free; loading is measured on the MacBook next.
+- **Running:** M9 in the colonnade and the lobby of M10 (Opus, acer-aspire, `feat/m9-m10-places`, in its last tests and pictures). Started: *a smooth start* (Astra, this computer with tests on the MacBook, engine checkout `/Volumes/NovinoBuild/atum-smooth`, branch `feat/novino-smooth-start`): first start after an update, leaving the title at once, pictures 5 to 9.
+- **Not started, with reason:** Chú Tám through the court's wall (small, waits for the review of the fences, which touch the same ring); picture pass thirteen (Vincom's dim ring, the dark street to the fountain, far crowns, guests that move): it needs the MacBook's graphics, which the release tests and the smooth start use until release seven.
+- **Quota:** Codex weekly 41 % used (reset 2027-01-08 08:34 ICT), Claude 94 % and Fable 100 % (both reset today 08:00 ICT), Gemini weekly 43 %, Claude and GPT at Antigravity weekly 3 %. Claude stays on its subscription until 99 %, then Antigravity's pool. The reset feed shows one of 2027-01-01 08:10 ICT, which the readings already have.
+- **Disks:** Mac mini 6.7 GB, MacBook 3.8 GB, acer-aspire 85 GB, build disk 44 GB, My Book 1.4 TB. Seven finished checkouts were removed. No paid machine runs, no pull request is open, CI is green on every pushed head.
+- **Next:** review of everything by the other family, engine to `integrate/ocean-park`, pin, pictures packed, last tests, release seven, app on the mini. Next sweep 04:44 ICT / 21:44 UTC.

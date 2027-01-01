@@ -79,6 +79,9 @@ func run() -> void:
 			if not host.story.pending: break
 			turn("", i)
 		check(not host.blocked() and host.story.line.has_fact("freeroam.forever"), "epilogue returns control")
+		if args.has("--save-free"):
+			var slot: String = args[args.find("--save-free") + 1].validate_filename()
+			check(game.Keep.new("user://test-through-" + slot).write("auto", game.snapshot()), "save for a free ride")
 		for row in host.story.scenes["m16_finale_" + ending] + host.story.scenes.epilogue_bus_east:
 			check(said.has(row.en), "missing finale or bus line: " + row.en)
 	var missing := []
@@ -194,6 +197,7 @@ func turn(step: String, waited: int) -> void:
 func from_release_six(key: String) -> void:
 	hear()
 	var save: Dictionary = game.snapshot()
+	save.erase("fenced")
 	save.novino.erase("chase")
 	for fact: String in save.novino.story.line.facts.keys():
 		if NEW_FACTS.any(func(one): return fact.begins_with(one)): save.novino.story.line.facts.erase(fact)
@@ -318,6 +322,13 @@ func play(step: String, waited: int) -> void:
 		elif wheels.state().time > 90.0: wheels.won.emit("m8")
 	if step == "chase_vf9" and wheels.state().get("id") == "m11":
 		var now := wheels.state()
+		if not given_up.has(step) and now.time > 1:
+			given_up[step] = true
+			ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+			wheels._finish("escaped")
+			host.missions.tick(DT)
+			check(wheels._rows.has("m.vf7") and wheels.vehicle("m.vf7").origin.is_finite(), "a VF 7 is available for the second chase")
+			return
 		if now.time > 55 and resume_once(step): return
 		if now.phase == "flee":
 			ride.driver.place(wheels.course.at(now.metres - 14), 0.0)

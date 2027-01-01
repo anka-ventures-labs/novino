@@ -94,14 +94,19 @@ func tick(dt: float) -> void:
 	var eye: Vector3 = sandbox.position() + Vector3.UP * 1.55
 	for id in people:
 		var who: Actor = people[id]
-		if id == "chi" and step.get("id") == "getaway_vf7" and seated() and sandbox.main.ride.folder == sandbox.wheels.VF7:
-			# The car sheet has a front passenger seat opposite the driver.
+		if id == "chi" and step.get("id") == "getaway_vf7":
 			var vehicle = sandbox.main.ride.car
-			var seat: Array = vehicle.sheet.cabin.seats[1]
-			who.global_transform = vehicle.global_transform.translated_local(Vector3(seat[0], 0.2, seat[2]))
-			who.sits("chair")
-			who.step(dt)
-			continue
+			var seats: Array = vehicle.sheet.get("cabin", {}).get("seats", [])
+			if seated() and seats.size() > 1 and (sandbox.main.ride.folder == sandbox.wheels.VF7 or who.has_meta("getaway")):
+				var seat: Array = seats[1]
+				who.global_transform = vehicle.global_transform.translated_local(Vector3(seat[0], 0.2, seat[2]))
+				who.sits("chair")
+				who.step(dt)
+				continue
+			if who.doing() == "chair":
+				var beside: Vector3 = sandbox.main.town.footing.standing(who.global_transform * Vector3(1.4, 0, 0))
+				who.rest()
+				if beside.is_finite(): who.global_position = beside
 		who.look(eye if who.global_position.distance_to(eye) < 7.0 else null)
 		who.step(dt)
 	ticked.emit()
@@ -404,13 +409,15 @@ func _distract_brick() -> void:
 				if not await later(run): return
 			from = sandbox.position()
 			sandbox.guards.man("brighton_gate")
-			var aim := at("brighton_gate", -3, 2)
+			var aim := at("brighton_gate", 5, 9)
 			if sandbox.wheels:
 				var way: Vector3 = (aim - from) * FLAT
 				sandbox.wheels.throw(from + Vector3.UP * 1.5, way.normalized() * clampf(way.length() * 0.72, 5.0, 14.0) + Vector3.UP * 5.5, "stone" if pick[0] == 0 else "bottle")
 			if not await rest(run, 1.3): return
 			sandbox.sound("serve", aim)
-			if not sandbox.guards.lure(aim, "brighton_gate"): continue
+			while not sandbox.guards.lure(aim, "brighton_gate"):
+				if not await later(run): return
+				sandbox.guards.man("brighton_gate")
 			sandbox.hud.say(says("m3/bench")[0])
 			if not await rest(run, 3.4): return
 			sandbox.hud.say(says("m3/bench")[1])
@@ -430,7 +437,7 @@ func _scrap_ringers() -> void:
 		var ringers := []
 		for i in 4:
 			ringers.append(person("ringer%d" % i, yard + Vector3(3, 0, i * 1.4 - 2), spot, "varsity_jock"))
-		while gap(spot) > 5.0 and gap(yard) > ground[2]:
+		while gap(yard) > ground[2] and (gap(spot) > 5.0 or sandbox.main.town.footing.hit(sandbox.position(), spot, 0.1) >= 0):
 			if not await later(run): return
 		on_foot()
 		if not await talk(run, says("m3/ringers/before"), "brighton_gate"): return
@@ -565,6 +572,7 @@ func _getaway_vf7() -> void:
 		if beside.is_finite(): chi.global_position = beside
 		await ticked
 	if run != _run: return
+	chi.set_meta("getaway", true)
 	_goal = Vector3.INF
 	barks(run, says("m6/crew/car"), 3.0)
 	escape(run, "m6.escaped", true)
@@ -798,8 +806,8 @@ func _exit_plaza() -> void:
 func _chase_vf9() -> void:
 	var run := _run
 	var spot := point("ngoc_trai_lake_walk")
-	var car := stand("res://assets/cars/vinfast_vf7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
 	while run == _run:
+		var car := stand("res://assets/cars/vinfast_vf7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
 		_goal = spot
 		while not sandbox.wheels.saved_chase and (gap(spot) > 45.0 or not seated()):
 			_goal = sandbox.wheels.vehicle(car).origin if sandbox.wheels._rows.has(car) and not seated() else spot
@@ -831,7 +839,9 @@ func _chase_vf9() -> void:
 			story.set_fact("m11.cornered")
 			return
 		fails("chase")
+		var loan: Dictionary = sandbox.wheels.loan_state()
 		sandbox.wheels.stop()
+		sandbox.wheels.saved_loan = loan
 
 
 func _shake_lockdown() -> void:

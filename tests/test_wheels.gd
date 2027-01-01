@@ -28,7 +28,9 @@ class Fixture extends "res://main.gd":
 		town.open("res://data/town")
 		var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
 		town.footing.furnish(solids.boxes, solids.rounds)
+		fences = Fences.new(town.footing)
 		traffic.setup(town.network())
+		fences.lanes(traffic.net)
 		traffic.unseen = func(_at): return false
 		walker.setup(town.footing)
 		hud = Hud.new()
@@ -342,6 +344,18 @@ func chase() -> void:
 	wheels.chase()
 	for i in 50: wheels.tick(0.25)
 	check(events == [["m11", "gap"]], "lost sight for over 12 s")
+	events.clear()
+	wheels.retry()
+	# Block both passing lanes and park the player's own vehicle across
+	# the nose of the VF 9. Leaving it here must not freeze the pursuit.
+	var start: float = wheels.state().metres
+	ride.set_down(wheels.course.pose(start + wheels._half.y + ride._half.y + 0.15))
+	for side in [-1, 1]:
+		var pose := wheels.course.pose(start, side * 2.4)
+		game.town.footing.blocks[side] = {"at": pose.origin + Vector3.UP, "size": Vector3(1, 2, 9), "rotation": pose.basis.get_euler().y}
+	for i in 140: wheels.tick(DT)
+	for side in [-1, 1]: game.town.footing.blocks.erase(side)
+	check(events == [["m11", "escaped"]], "a stationary blockade ends the chase")
 	events.clear()
 	wheels.retry()
 	var path := wheels.course

@@ -103,7 +103,17 @@ func setup(place) -> void:
 	parked.mixed = float(data.parked.mixed)
 	parked.ways = data.parked.ways
 	parked.setup(main.traffic.net, main.town.footing, int(data.seed), data.parked.share, standing)
-	if main.parts.has("finish") and main.parts.finish.finish.how: _stands = main.parts.finish.finish._things.get("scooter", [])
+	if main.parts.has("finish") and main.parts.finish.finish.how:
+		# Four marked bays put a wheel through a garden wall. Back those
+		# scooters out on the pavement, keeping their numbers for old saves.
+		const BACK := {782.758: 0.65, 784.152: 0.55, -211.517: 0.45, -115.851: 0.8}
+		for row in main.parts.finish.finish._things.get("scooter", []):
+			if BACK.has(row[0]):
+				var move: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, row[3]) * BACK[row[0]]
+				row = row.duplicate()
+				row[0] += move.x
+				row[2] += move.z
+			_stands.append(row)
 	if main.parts.has("garage"): _stands = _stands + main.parts.garage.scooters
 	# Who sits and sells before the shops, where a table or a cart stands for them: shopfronts.gd.
 	_company = company.people
@@ -408,6 +418,34 @@ func _park(eye: Vector3) -> void:
 func _taken(at: Vector3) -> bool:
 	if main.town.footing.taken(at, 0.35): return true
 	return main.state() == "foot" and Vector2(at.x - main.walker.body.x, at.z - main.walker.body.z).length() < 0.6
+
+
+## The curtain has already given parked.follow time to place the cars.
+## Give passers-by the same number of chances as Strollers.fill, spread
+## over frames. Show the new traffic and the crowd before the fade.
+func arrival(eye: Vector3) -> void:
+	_numbers()
+	var until := Time.get_ticks_usec() + 16000
+	around._leave(eye, true)
+	for i in around.count * 6:
+		if around.mine.size() >= around.count: break
+		around._one(eye, 12.0, around.far, false)
+		if Time.get_ticks_usec() >= until:
+			await get_tree().process_frame
+			until = Time.get_ticks_usec() + 16000
+	_park(eye)
+	main.traffic.stand(parked.news(), true)
+	await get_tree().process_frame
+	strollers._leave(eye, true)
+	until = Time.get_ticks_usec() + 16000
+	for i in strollers.count * 5:
+		if strollers.people.size() >= strollers.count: break
+		strollers._one(eye, 6.0, strollers.far, false)
+		if Time.get_ticks_usec() >= until:
+			await get_tree().process_frame
+			until = Time.get_ticks_usec() + 16000
+	await get_tree().process_frame
+	step(0.0, eye)
 
 
 func fill(eye: Vector3) -> void:

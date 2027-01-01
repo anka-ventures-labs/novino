@@ -41,6 +41,16 @@ func _yield_to_missions() -> void:
 
 
 func tick(dt: float) -> void:
+	if meeting.get("place") == "haiau_scooter_cruise":
+		var ride = host.main.ride
+		if ride.seated and ride.bike and ride.car.sheet.has("pillion"):
+			if not meeting.aboard and meeting.at.distance_to(host.position()) < 6.0 and host.main.town.footing.hit(meeting.at, host.position(), 0.1) < 0:
+				meeting.aboard = true
+			if meeting.aboard: meeting.last = ride.car.global_transform
+		elif meeting.aboard:
+			meeting.aboard = false
+			var beside: Vector3 = host.main.town.footing.standing(meeting.last * Vector3(1, 0, 0.4))
+			meeting.at = beside if beside.is_finite() else host.position()
 	for i in friends.size():
 		var friend: Dictionary = friends[i]
 		var id: String = friend.id
@@ -161,7 +171,7 @@ func _visit(token: int, friend: Dictionary) -> void:
 
 
 func riding() -> bool:
-	return meeting.get("place") == "haiau_scooter_cruise" and host.main.ride.seated and host.main.ride.bike and host.main.ride.car.sheet.has("pillion")
+	return meeting.get("aboard", false) and host.main.ride.seated and host.main.ride.bike
 
 
 func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
@@ -176,7 +186,10 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	var at: Vector3 = life._at(place)
 	meeting = {"id": id, "place": place, "at": at}
 	var cruise := place == "haiau_scooter_cruise"
-	if cruise: life.loan_bike()
+	if cruise:
+		meeting.at = people[id].global_position if people.has(id) else host.position()
+		meeting.aboard = false
+		life.loan_bike(meeting.at)
 	var arrival: int = await life.travel(at, "hud.prompt.sit_with", {"who": friend.name}, 160.0, INF, 0, place, cruise)
 	if token != life.run: return
 	meeting = {}
