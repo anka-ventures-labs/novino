@@ -293,7 +293,7 @@ Names and trades are dealt out over ten thousand shops by one number each, and t
 
 | Place | What the story calls it | What one sees now |
 | --- | --- | --- |
-| `haiau_cafe`, `haiau_closing_shift` | Quán Cà Phê Hải Âu 2; Sân Trước Quán Hải Âu | **Changed.** Three bays with a café behind the panes, one long green board with the name, striped awnings, a lit sign across the pavement at each end, tables with guests and plants on both sides, a menu. The middle is free for the story. The fight is before it on the café's side of the street |
+| `haiau_cafe`, `haiau_closing_shift` | Quán Cà Phê Hải Âu 2; Sân Trước Quán Hải Âu | **Changed.** Three bays with a café behind the panes, one long green board with the name, striped awnings, a lit sign across the pavement at each end, tables with guests and plants on both sides, a menu. The middle is free for the story. The fight is on the pavement before it and on the near lane: the patio is 4.5 m deep and a fight needs more |
 | `haiau_scooter_cruise` | Đoạn Phố Hải Âu 2 | **Changed.** The pavement east of the café, with its awnings and palms behind. The camera had stood in a shop |
 | `haiau_2` | Phố Hải Âu 2 | The street with its row of shops, and the café across it |
 | `haiau_start` | Vạch Xuất Phát Hải Âu 2 | Open road. Gates and a line come with the race; before it nothing shows a start. Left, see below |
@@ -307,9 +307,11 @@ Names and trades are dealt out over ten thousand shops by one number each, and t
 | `vincom_plaza` | Sảnh Vincom Mega Mall | The mall, its plaza and the roof on a trunk. Its own name is nowhere |
 | `vincom_bay` | Bãi Hậu Cần Vincom | **Changed.** Crates and parcels by the wall of the mall and on the paving. There is still no dock |
 | `vincom_snacks` | Góc Ăn Vặt Vincom | **Changed.** Three carts with stools by the roof on a trunk, where there was only paving |
-| `technopark_lobby`, `technopark_blue_hour` | Sảnh Tòa TechnoPark; Sân Ngôi Sao TechnoPark | The tower with its name; the terrace |
+| `technopark_lobby` | Sảnh Tòa TechnoPark | **Changed.** A hall behind the glass that one walks into, see "The lobby of the TechnoPark" below. It was the paving under the canopy, before painted shop shelves |
+| `technopark_blue_hour` | Sân Ngôi Sao TechnoPark | The terrace |
 | `technopark_fountain` | Đài Phun Nước TechnoPark | **Changed.** A round basin with a bowl from which water falls. It stands behind those who talk, 14 m from the middle of the ring, between the forecourt and the wall |
-| `vinuni_lawn`, `vinuni_arches` | Bãi Cỏ VinUni; Mái Vòm VinUni | Lawn and arches |
+| `vinuni_lawn` | Bãi Cỏ VinUni | The lawn before the university |
+| `vinuni_arches` | Mái Vòm VinUni | **Changed.** The gate, and beside it the two arcs of columns with a stone floor and lamps in the beam. Long's gym crew trains between the columns (`crew`, `fight`) |
 | `ocp23_bus_stop` | Bến Trả OCP 2-3 | The stop with its shelter |
 | `ngoc_trai_villa` | Biệt Thự Ngọc Trai | **Changed.** A street of villas with their fences. It was a bus stop before noodle shops; the anchor moved 95 m to the nearest villas |
 | `ngoc_trai_lake_walk`, `ngoc_trai_sunset`, `ngoc_trai_pool` | Đường Dạo Hồ; Bờ Hồ; Vườn Bể Bơi Ngọc Trai | Path, shore and pool |
@@ -328,6 +330,32 @@ Left as it is: the start line of Hải Âu (a painted line would lie on the road
 **Talks at the Brighton gate** were filmed through the fence: the stage stands 1.1 m inside it and its camera outside. The row has a `talk` of its own now, `[-808.5, 151.5, 4.15]`, in the yard. Fence, street and the board with the name lie behind the people. Stage and ring are where they were.
 
 **Rooms need the names.** Until all names of the shops are made, some fifty drawn pictures after the start, every room behind a pane has goods at random and no board has a word on it. In the game that falls into the first seconds after the start, but a tool that takes pictures has to draw until `fronts.named()` says yes, as `look_place.gd` and `look_scenes.gd` do.
+
+### The lobby of the TechnoPark: `game/place/lobby.gd`, `tools/lobby.py`
+
+M10 says that Phong walks past the guard into the lobby and up to a projector. Behind the glass of the west entrance there was only a painted picture of shop shelves. Now there is a hall, 22 m wide and 17 m deep, and one walks into it from the plaza at any hour and without a loading picture.
+
+- **What is in it.** A glass front with a sliding door that opens by itself. A floor of stone plates, a white ceiling of 4.9 m behind the glass and 6.4 m over the hall, with lines of light. A reception desk before a wall of wooden slats with the name of the tower. Four gates with glass flaps, and a glass fence on both sides of them, so that nobody gets past. Lifts, seats, plants, a stair of 17 steps, and a gallery with a low stage, a screen, chairs and the projector. The only words are ones that the game already had: the name of the tower, the title of the gala, and the sheet that the USB drive shows.
+- **Town data stays as it was generated.** The town has walls inside the building, 5 m apart and seen by nobody. They are records in memory. `named.gd` takes away those that stand in the hall, and the lowest storeys of those that go on above it, before the first front is drawn. `hollow` in `story_places.json` names them by number and says where they have to be. If the town is built anew and the numbers mean other walls, nothing is taken away and a warning says so.
+- **Light.** `tools/lobby.py` draws the room and bakes two lights for it with the baker of Atum World (`tools/roomlight`): that of the sky through the glass, and that of the lamps. `lit()` mixes them for the hour. The sun comes in as the real light with real shadows. The gloss of floor and stone mirrors a simple copy of the room and the plaza (`lobby.gdshaderinc`). Four lamps fall only on people.
+- **The moon** throws shadows only at the full level of detail, so at the others it shone through the walls and made white stone blue. The room is on a render layer of its own (`INDOORS`) that the moon does not light. The sun always has its shadows.
+- **The light fins of the tower** (`techno fins fold west` in `data/landmarks.json`, made by hand) began at 5 m and hung into the hall. The first ten metres of that row now begin over the roof of the entrance.
+- **Walls.** `data/novino/lobby.json` has floors, walls and furniture, and the same tool writes it. Feet, guards and the camera ask `footing` for them. They are in its list only while somebody is within 70 m, because everybody in town goes through that list with every step.
+- **The story.** The gates stay shut until the guard has seen the badge (`m10.lobby`). Then the wide one opens for the player. Long and his investors are upstairs as long as `swap_usb` or `exit_plaza` lasts, and the screen changes when the drive is in (`m10.deck_swapped`).
+- **Far away** there is one sheet with a picture of the hall behind the glass, from 130 m on. The file is read 240 m before the door, in a thread, and put up one piece a picture. `tests/cost_lobby.gd` measures what the place costs with and without it.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --light draft --rays 48    # room and light, with numpy, Pillow and embreex
+PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --walls        # only walls and floors
+sh tools/mac.sh test tests/test_lobby.gd -- --play
+sh tools/mac.sh draw OUT tests/look_places_story.gd -- --play --middle --views res://tests/story_rooms_views.json --hour 10,15,18.5,21
+```
+
+### The colonnade of VinUni: `game/place/colonnade.gd`
+
+The text of M9 puts the gym crew into the colonnade. It is the pair of arcs beside the gate, and the crew stands in the south-eastern one, between the columns. The arcs got a floor of stone plates in the lawn, and round lamps in the beam over every bay, half of which are real. During M9 there are rubber mats, a bench with a bar, weights, bags and bottles. What is heavy is known to feet and camera.
+
+The fight has a ring of 7.5 m across the columns and the lawn inside the arc. A ring with columns in it is new: a stage whose row in `missions.gd` has `pillars` gets round solid columns, nobody comes on in one, and the camera goes neither into a column nor behind one (`street.gd`).
 
 ## People at night: `game/place/faces.gd`
 

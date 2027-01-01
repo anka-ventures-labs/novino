@@ -8,6 +8,7 @@ extends Node3D
 
 signal ticked
 
+const Colonnade := preload("res://place/colonnade.gd")
 const Actor := preload("res://place/actor.gd")
 const Things := preload("res://place/things.gd")
 const FLAT := Vector3(1, 0, 1)
@@ -25,7 +26,7 @@ const FIGHTS := {
 	"scrap_ringers": {"who": "varsity_jock", "waves": [4], "wind": 200.0, "lies": {"brick": [1.8, 1.4]}},
 	"defeat_duc": {"who": "varsity_jock", "waves": [["duc", "varsity_jock", "varsity_jock", "varsity_jock"]], "wind": 210.0, "lead": "duc", "lead_wind": 300.0, "lead_rounds": 2},
 	"brawl_crew": {"who": "haiau_rider", "waves": [["tu", "haiau_rider", "haiau_rider"], 3], "wind": 190.0, "lead": "tu", "lead_wind": 300.0, "lead_rounds": 2},
-	"brawl_vinuni": {"who": "vinuni_bro", "waves": [3, 2], "wind": 240.0},
+	"brawl_vinuni": {"who": "vinuni_bro", "waves": [3, 2], "wind": 240.0, "pillars": true},
 	"brawl_fountain": {"who": "vinuni_bro", "waves": [["long", "vinuni_bro", "vinuni_bro"], 3], "wind": 240.0, "lead": "long", "lead_wind": 280.0, "lead_rounds": 2},
 	"raid_saobien": {"who": "villa_prefect", "waves": [3, 3], "wind": 220.0},
 	"clear_gate": {"who": "villa_prefect", "waves": [4], "wind": 240.0},
@@ -367,8 +368,9 @@ func _barista_shift() -> void:
 func _patio_brawl() -> void:
 	var run := _run
 	var stage := at("haiau_cafe", 0, 1.0)
-	person("my", at("haiau_cafe", 1.8, -0.8), stage)
-	for i in 3: person("jock%d" % i, at("haiau_cafe", -1.0 + i * 0.9, 2.6 + 0.4 * (i % 2)), stage, "varsity_jock", "arms_crossed" if i == 1 else "")
+	# Beside the tables, outside the ring.
+	person("my", at("haiau_cafe", 3.8, -1.4), stage)
+	for i in 3: person("jock%d" % i, at("haiau_cafe", -1.0 + i * 0.9, 1.75 + 0.35 * (i % 2)), stage, "varsity_jock", "arms_crossed" if i == 1 else "")
 	_goal = stage
 	if not await near(run, stage, 9.0): return
 	if not await talk(run, says("m2/patio/arrive"), "haiau_cafe"): return
@@ -731,14 +733,20 @@ func _brawl_crew() -> void:
 
 func _brawl_vinuni() -> void:
 	var run := _run
-	var spot := point("vinuni_lawn")
-	for i in 4: person("bro%d" % i, at("vinuni_lawn", -1.8 + 1.2 * i, -1.2), at("vinuni_lawn", 0, 4), "vinuni_bro", "arms_crossed" if i % 2 else "")
+	# The story has them in the colonnade. Its mark is the lawn, 350 m away, and the anchor nearest to the columns is that of the arches (stages.json: "crew").
+	var here: Transform3D = sandbox.scenes._framed(sandbox.scenes.stages.vinuni_arches.crew)
+	var spot := here.origin
+	var gym := Colonnade.gym(sandbox)
+	add_child(gym)
+	things.gym = gym
+	Colonnade.lay(gym, here)
+	for i in 4: person("bro%d" % i, here * Vector3(-1.3 + 0.87 * i, 0, -1.0 if i % 2 else -1.6), here * Vector3(0, 0, 6), "vinuni_bro", "arms_crossed" if i % 2 else "")
 	_goal = spot
-	if not await near(run, spot, 10.0): return
-	if not await talk(run, says("m9/bros/before"), "vinuni_lawn"): return
+	if not await near(run, spot, 8.0): return
+	if not await talk(run, says("m9/bros/before"), here): return
 	for who in people.values(): who.hide()
-	if not await fight(run, FIGHTS.brawl_vinuni.merged({"ground": sandbox.ground("vinuni_lawn")})): return
-	if not await talk(run, says("m9/bros/after"), "vinuni_lawn"): return
+	if not await fight(run, FIGHTS.brawl_vinuni.merged({"ground": sandbox.ground("vinuni_arches")})): return
+	if not await talk(run, says("m9/bros/after"), here): return
 	story.set_fact("fight.m9_vinuni.won")
 
 
@@ -765,7 +773,9 @@ func _wear_vest() -> void:
 func _swap_usb() -> void:
 	var run := _run
 	var guard := person("guard", at("technopark_lobby", 0.5, -0.4), at("technopark_lobby", 0, 4), "bql_guard", "arms_crossed")
-	var hall := at("technopark_lobby", -4.5, -1.2)
+	# The projector stands on the gallery. lobby.gd opens the gate to the stair as soon as the guard has seen the badge.
+	var lobby: Node3D = sandbox.main.parts.lobby
+	var hall: Vector3 = lobby.spot(-3.9, -11.36, lobby.data.up)
 	if story.line.has_fact("m10.tray"): sandbox.player_holds("tray")
 	if not story.counters.get("m10.lobby", 0):
 		_goal = guard.global_position
@@ -784,12 +794,8 @@ func _swap_usb() -> void:
 			_progress = []
 		if run != _run or not await talk(run, says("m10/lobby"), "technopark_lobby"): return
 		story.increment("m10.lobby")
-	# The outdoor screen is ten metres across and can swallow the approach
-	# camera. Set a lecture-sized screen behind the USB station after entry.
-	var screen := thing("screen", "screen", at("technopark_lobby", -4.5, -2.4), sandbox.scenes.frame("technopark_lobby").basis.get_euler().y)
-	screen.scale = Vector3.ONE * 0.32
 	_goal = hall
-	if not await press(run, "usb", hall, 3.0, "hud.prompt.plug_usb"): return
+	if not await press(run, "usb", hall, 1.6, "hud.prompt.plug_usb"): return
 	sandbox.sound("plug", hall)
 	story.set_fact("m10.deck_swapped")
 

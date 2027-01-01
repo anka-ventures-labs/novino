@@ -18,9 +18,12 @@ func said(flag: String, other := "") -> PackedStringArray:
 	return (args[args.find(flag) + 1] if args.has(flag) else other).split(",", false)
 
 
+func hours_of(row: Dictionary) -> PackedStringArray: return PackedStringArray((row.hour if row.hour is Array else [row.hour]).map(func(h): return str(h)))
+
+
 func save(name: String) -> void:
-	for i in 10:
-		game.light()
+	for i in 22:
+		if i < 3: game.light()
 		await Capture.draw(self)
 	var picture := view.get_texture().get_image()
 	picture.convert(Image.FORMAT_RGB8)
@@ -50,27 +53,33 @@ func run() -> void:
 		if game.parts.finish.fronts.named(): break
 		await process_frame
 	var only := said("--only")
-	for row: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(said("--views")[0])):
-		if only and row.id not in only: continue
-		var at := Vector3(row.at[0], row.at[1], row.at[2])
-		var look := Vector3(row.look[0], row.look[1], row.look[2])
-		game.fill(at)
-		var lobby = game.parts.get("lobby")
-		if row.get("pitch", false) and lobby and not lobby._pitch:
-			lobby._holds(true)
-			lobby._shows("reel" if row.pitch is String else "deck")
-		if row.get("gym", false) and not gym:
-			gym = load("res://place/colonnade.gd").gym(host)
-			game.add_child(gym)
-			load("res://place/colonnade.gd").lay(gym, host.scenes._framed(host.scenes.stages.vinuni_arches.crew))
-		game.camera.look_at_from_position(at, look)
-		# People are read beside the game, and come one after the other.
-		if lobby and at.distance_to(lobby.global_position) < 30.0:
-			for i in 900:
-				game.seen_from(DT, game.camera)
-				await process_frame
-				if lobby.people.size() >= (13 if lobby._pitch else 6) and i > 60: break
-		for hour in said("--hour") if said("--hour") else PackedStringArray((row.hour if row.hour is Array else [row.hour]).map(func(h): return str(h))):
+	# One hour after the other: lamps and the eye need longer for a new hour than for a new place.
+	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string(said("--views")[0]))
+	var hours := said("--hour")
+	if not hours:
+		for row in rows: for h in hours_of(row): if not hours.has(h): hours.append(h)
+	for hour in hours:
+		for row: Dictionary in rows:
+			if only and row.id not in only: continue
+			if not said("--hour") and not hours_of(row).has(hour): continue
+			var at := Vector3(row.at[0], row.at[1], row.at[2])
+			var look := Vector3(row.look[0], row.look[1], row.look[2])
+			game.fill(at)
+			var lobby = game.parts.get("lobby")
+			if row.get("pitch", false) and lobby:
+				if not lobby._pitch: lobby._holds(true)
+				lobby._shows("reel" if row.pitch is String else "deck")
+			if row.get("gym", false) and not gym:
+				gym = load("res://place/colonnade.gd").gym(host)
+				game.add_child(gym)
+				load("res://place/colonnade.gd").lay(gym, host.scenes._framed(host.scenes.stages.vinuni_arches.crew))
+			game.camera.look_at_from_position(at, look)
+			# People are read beside the game, and come one after the other.
+			if lobby and at.distance_to(lobby.global_position) < 30.0:
+				for i in 900:
+					game.seen_from(DT, game.camera)
+					await process_frame
+					if lobby.people.size() >= (13 if lobby._pitch else 6) and i > 60: break
 			game.hour = float(hour)
 			game.camera.look_at_from_position(at, look)
 			game.camera.fov = row.get("fov", 62.0)

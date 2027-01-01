@@ -1748,3 +1748,19 @@ Decided:
 - **The lobby is a real room.** Generated town data stays as it is. The town has walls inside the building that nobody ever saw. They are records in memory, and `named.gd` empties or shortens those that stand in the hall before the first front is drawn (`hollow` in `story_places.json`). Every record keeps its number, for others count on them.
 - **`tools/lobby.py` draws the room** with the furniture and the light baker of Atum World (`tools/interior`, `tools/roomlight`), so nothing was bought or downloaded.
 - **The colonnade that the text means** is the pair of arcs beside the gate of VinUni, and not the lawn 350 m away where the mark of the step lies. The crew stands in the south-eastern arc, whose inner side has the sun in the afternoon.
+
+### The gym crew stands in the colonnade, and the lobby of the TechnoPark is a room
+
+Written 2027-01-02 03:16 ICT. What one sees and how it is made is in `PLACE_LIGHT.md`, "The lobby of the TechnoPark" and "The colonnade of VinUni".
+
+Decided on the way:
+
+- **The crew's place is a second frame in the row of the arches** (`crew` in `stages.json`), not an anchor of its own. A new anchor would need a name on the map, and that is a writer's word.
+- **The fight of M9 has columns in its ring.** Until now every ring was empty ground. `street.gd` gives the columns bodies, lets nobody come on in one, and keeps the camera out of them. Only a row with `pillars` pays for that.
+- **The projector is upstairs, on a gallery.** The objective speaks of a lobby and of a projector, the old stage had both on one spot outdoors. The gates open when the guard has seen the badge, so the way up is the reward for the disguise. The door of the building is open for everybody at any hour.
+- **Thirty hidden walls of the town are taken away in memory**, and others begin higher up. Strips that were only made nothing wide still drew their trims as small boxes under the ceiling; they are now put far below the ground.
+- **The ring of the café** in M2 moved 3 m to the pavement. See the table in `PLACE_LIGHT.md`.
+
+- **What the screen shows after the swap** is the sheet of the event invoice, because the investors quote two of its rows. The player finds the invoice itself only in M12. If Nam's meme is to look like something else, a writer has to supply its words.
+
+Found by looking: the first bake had lamps twenty times too weak, and the sky made white stone blue at night. Pictures drawn by turns at 15:00 and 21:00 showed the light of the hour before, for the light of the sky needs some ten pictures to follow. Both drawing tools wait for it now. Five light fins of the tower hung through the ceiling, and the moon shone through the walls.

@@ -78,7 +78,7 @@ if [ -z "${NOVINO_SYNCED:-}" ]; then
 python3 tools/stage_story.py >/dev/null
 copy --exclude '*.uid' game/place game/ui game/story tests game/main.gd game/main.tscn game/project.godot "$at$far/lanes/$lane/"
 copy --exclude '*.uid' "$engine/addons/anka_world" "$at$far/lanes/$lane/addons/"
-copy game/assets/cast "$at$far/lanes/$lane/assets/"
+copy game/assets/cast game/assets/lobby "$at$far/lanes/$lane/assets/"
 copy game/data/ "$at$far/lanes/$lane/data/"
 fi
 case $what in

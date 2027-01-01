@@ -8,6 +8,7 @@ var game
 var host
 var view: SubViewport
 var hour := 15.0
+var _lit := -1.0
 
 
 func _initialize() -> void: run.call_deferred()
@@ -19,9 +20,13 @@ func said(flag: String, other := "") -> String:
 
 
 func save(name: String, settle := 6) -> void:
-	for i in settle:
-		game.hour = hour
-		game.light()
+	# The light of a new sky comes in over some ten pictures, and begins anew whenever the hour is set.
+	var fresh := hour != _lit
+	_lit = hour
+	for i in settle + (16 if fresh else 0):
+		if i < 3:
+			game.hour = hour
+			game.light()
 		await Capture.draw(self)
 	var picture := view.get_texture().get_image()
 	picture.convert(Image.FORMAT_RGB8)

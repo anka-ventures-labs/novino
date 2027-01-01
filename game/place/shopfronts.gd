@@ -133,6 +133,8 @@ func _reckon(fronts, words: Array) -> void:
 	var names := words.map(func(word): return how.names.get(word.say, {}).merged({"menu": how.menus.get(word.trade, -1), "sets": how.trades.get(word.trade, {}), "share": how.share.get(word.trade, how.share.other)}))
 	for at in range(1, room.size(), ROW):
 		var i := room[at]
+		# A front that a hall of its own has taken the place of (named.gd, _hollow).
+		if records[i * fronts.FIELDS + 16] == 0.0: continue
 		var said: Dictionary = names[row_of(records[i * 20 + 19], words.size())]
 		dice.seed = i * 7919 + 13
 		if dice.randf() > said.share: continue

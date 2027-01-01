@@ -9,7 +9,7 @@ Writes game/assets/lobby/lobby.bin (shapes, pictures, light) and game/data/novin
 
 The frame: metres, y up from the ground of the town, x to the right as one stands on the plaza and looks at the building, z out of it. The glass stands at z = 0, the room
 behind it. HERE says where that is in the town. What the town itself has in this room are only fronts that nobody sees; named.gd takes them away, see
-`lobby_techno` in data/novino/story_places.json.
+`technopark_lobby` in data/novino/story_places.json.
 """
 
 import argparse
@@ -202,7 +202,7 @@ def stair(L):
     rise = (UP - FLOOR) / n
     for i in range(n - 1):
         z, y = STAIR["foot"] - run * (i + 0.5), FLOOR + rise * (i + 1)
-        s.box("wall.paint", (a + b) / 2, (FLOOR + y - 0.04) / 2, z - 0.01, wide, y - 0.04 - FLOOR, run - 0.02)
+        s.box("wall.paint", (a + b) / 2, (FLOOR + y - 0.04) / 2, z - 0.01, wide, y - 0.04 - FLOOR, run, 0.0)
         s.box("accent.pale", (a + b) / 2 + 0.01, y - 0.02, z + 0.012, wide + 0.02, 0.04, run + 0.024, 0.006)
         s.box("metal.black", (a + b) / 2, y + 0.0006, STAIR["foot"] - run * i - 0.03, wide - 0.1, 0.002, 0.035)
         L.floor(a, b, round(z - run / 2, 4), round(z + run / 2, 4), y, 2.6)
@@ -224,7 +224,7 @@ def stair(L):
         z = STAIR["foot"] - 0.6 - 1.1 * k
         y = FLOOR + 0.62 + slope * (STAIR["foot"] - z)
         s.box("light", a + 0.012, y, z, 0.014, 0.035, 0.5)
-        L.strips.append({"from": [a + 0.04, y, z - 0.25], "to": [a + 0.04, y, z + 0.25], "facing": [0.5, -0.75 ** 0.5, 0], "reach": 2.2, "power": 0.12})
+        L.strips.append({"from": [a + 0.04, y, z - 0.25], "to": [a + 0.04, y, z + 0.25], "facing": [0.5, -0.75 ** 0.5, 0], "reach": 2.2, "power": 0.3})
 
 
 def gates(L):
@@ -416,17 +416,17 @@ def gallery(L):
 def lamps(L):
     """Lines of light in the high ceiling, spots in the low one and over the desk, a washed edge, a dim hall above."""
     s = L.s
-    for x in (-8.0, -4.0, 0.0, 4.0, 8.0): L.line([x, HIGH - 0.006, -9.6], [x, HIGH - 0.006, -3.6], 0.9, 9.0)
+    for x in (-8.0, -4.0, 0.0, 4.0, 8.0): L.line([x, HIGH - 0.006, -9.6], [x, HIGH - 0.006, -3.6], 17.0, 15.0)
     for x in np.linspace(-9.8, 9.8, 8): L.spot(float(x), LOW, -1.45)
-    L.line([-HALF + 0.3, LOW + 0.1, STEP - 0.03], [HALF - 0.3, LOW + 0.1, STEP - 0.03], 0.3, 2.5, 0.03, 1)
-    for x in (-8.0, -3.0, 4.2, 9.0): L.line([x, HIGH - 0.006, -16.0], [x, HIGH - 0.006, -11.0], 0.16, 7.0)
+    L.line([-HALF + 0.3, LOW + 0.1, STEP - 0.03], [HALF - 0.3, LOW + 0.1, STEP - 0.03], 9.0, 9.0, 0.03, 1)
+    for x in (-8.0, -3.0, 4.2, 9.0): L.line([x, HIGH - 0.006, -16.0], [x, HIGH - 0.006, -11.0], 3.2, 9.0)
     # Two slim bars hang over the desk.
     for x in (4.75, 7.25):
         s.box("metal.black", x, 2.62, -6.0, 1.9, 0.05, 0.05, 0.004)
         for e in (-0.8, 0.8): s.rod("metal.black", [x + e, 2.64, -6.0], [x + e, HIGH, -6.0], 0.003, k=6)
-        L.line([x - 0.92, 2.586, -6.0], [x + 0.92, 2.586, -6.0], 0.7, 4.0, 0.035)
+        L.line([x - 0.92, 2.586, -6.0], [x + 0.92, 2.586, -6.0], 1.5, 5.0, 0.035)
     # A washed wall of wood behind it.
-    L.line([2.7, UP - 0.34, EDGE + 0.16], [HALF - 0.1, UP - 0.34, EDGE + 0.16], 0.35, 3.0, 0.03)
+    L.line([2.7, UP - 0.34, EDGE + 0.16], [HALF - 0.1, UP - 0.34, EDGE + 0.16], 2.2, 4.0, 0.03)
     for k, x in enumerate((-9.5, 9.5)): s.box("joinery.white", x, HIGH - 0.02, -6.6, 0.6, 0.03, 0.6, 0.004)
     for x in (-6, -2, 2, 6):
         for z in (-4.6, -8.4): s.disc("joinery.white", x, HIGH - 0.03, z, 0.05, 0.03)
@@ -470,8 +470,12 @@ def draw():
     return L, {name: maps[name] for name in sorted(worn)}
 
 
-def bake(L, folder, draft, work):
+def bake(L, folder, draft, work, rays=0):
     from tools.roomlight import atlas, lightmap
+    from tools.roomlight import bake as baker
+
+    # A draft asks 16 ways from every texel. --rays asks more, for less grain in the same sizes.
+    if rays: baker.SKETCH = rays
 
     s = L.s
     patches, lit, structure = s.patches()
@@ -555,6 +559,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("work", type=Path)
     parser.add_argument("--light", choices=["draft", "web"])
+    parser.add_argument("--rays", type=int, default=0, help="rays from every texel of a draft, 16 if not said")
     parser.add_argument("--walls", action="store_true", help="write only what feet and camera know, lobby.json")
     parser.add_argument("--engine", type=Path, default=ENGINE)
     args = parser.parse_args()
@@ -568,7 +573,7 @@ def main():
     if args.walls: return tell(L)
     pictures = args.work / "maps"
     surface.render(maps, pictures, None)
-    made = bake(L, pictures, args.light == "draft", args.work) if args.light else None
+    made = bake(L, pictures, args.light == "draft", args.work, args.rays) if args.light else None
     out = pack(L, maps, pictures, made, args.work)
     tell(L)
     count = {g: sum(len(q[3]) // 3 for pieces in mats.values() for q in pieces) for g, mats in L.s.parts.items()}

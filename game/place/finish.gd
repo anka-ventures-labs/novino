@@ -170,6 +170,8 @@ func _without_courts(map: ImageTexture, town: Array) -> ImageTexture:
 			for x in range(box.position.x, box.end.x):
 				var p := (Vector2(town[0], town[1]) + (Vector2(x, y) + Vector2.ONE * 0.5) * metres - middle).rotated(row.turn).abs()
 				if p.x < half.x and p.y < half.y: image.set_pixel(x, y, bare)
+	# Nor under the stone between the columns of VinUni.
+	preload("colonnade.gd").bare(image, town)
 	return ImageTexture.create_from_image(image)
 
 

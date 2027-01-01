@@ -146,6 +146,14 @@ func setup(place) -> void:
 	main.add_child(pier)
 	pier.setup(main)
 	main.parts.pier = pier
+	var lobby: Node3D = load("res://place/lobby.gd").new()
+	main.add_child(lobby)
+	lobby.setup(main)
+	main.parts.lobby = lobby
+	var colonnade: Node3D = load("res://place/colonnade.gd").new()
+	main.add_child(colonnade)
+	colonnade.setup(main)
+	main.parts.colonnade = colonnade
 	add_child(scenes)
 	scenes.setup(self)
 	cinema = scenes.cinema

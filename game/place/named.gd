@@ -59,8 +59,33 @@ static func wear(fronts, words: Array) -> Dictionary:
 			records[k + 19] = number(row, words.size(), int(shop.get("which", 0)))
 			if shop.has("kind"): records[k + 12] = fronts.index.kinds.find(shop.kind)
 			changed[roundi(was * 10000.0)] = {"at": Vector2(shop.at[0], shop.at[1]), "seed": records[k + 19], "kind": records[k + 12], "palette": records[k + 13]}
+		if said()[id].has("hollow"): _hollow(records, id, said()[id].hollow)
 	fronts._records = records
 	return changed
+
+
+## Makes room for a hall behind a front (lobby.gd). The town has walls in there that nobody saw. Every strip keeps its number, for others count on it: `gone` ones are nothing wide, and of
+## those under `up` the lowest storeys go, as many as it says. `around`: x, z and metres, so that a town built anew is noticed.
+static func _hollow(records: PackedFloat32Array, id: String, how: Dictionary) -> void:
+	for row: Array in how.gone + how.up:
+		for strip in range(int(row[0]), int(row[1]) + 1):
+			var k := strip * FIELDS
+			if k >= records.size() or Vector2(records[k + 3], records[k + 11]).distance_to(Vector2(how.around[0], how.around[1])) > how.around[2]:
+				push_warning("%s: the town was built anew and strip %d is another wall. See data/novino/story_places.json." % [id, strip])
+				return
+	for row: Array in how.gone:
+		for strip in range(int(row[0]), int(row[1]) + 1):
+			records[strip * FIELDS + 16] = 0.0
+			records[strip * FIELDS + 17] = 0.0
+			# The trims round a cell keep their size however small the cell is: out of sight with them.
+			records[strip * FIELDS + 7] -= 90.0
+	for row: Array in how.up:
+		for strip in range(int(row[0]), int(row[1]) + 1):
+			var k := strip * FIELDS
+			records[k + 7] += row[2] * records[k + 17]
+			records[k + 14] -= row[2]
+			# What stands in a cell comes from its storey: those that stay look as before.
+			records[k + 19] += row[2] * 0.61803
 
 
 ## Where something of a place stands.
