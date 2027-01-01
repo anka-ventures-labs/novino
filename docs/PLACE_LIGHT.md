@@ -154,6 +154,14 @@ The town was dressed with an older list of 30 names, so a pharmacy could have ca
 - **People** sit only where a seat stands. Not quite half of the groups have guests (`busy`), and `there` of their seats are taken; whoever sells is always there. `life.gd` asks `company()` for them and for the ground that parked scooters keep free. Tables have no collision, as before, so nobody bumps into what is gone.
 - **Own goods** are in `wares.gd`: a blank folding board, a clothes rail, buckets of flowers, boxes and tyres. Everything else is made by Atum World's `trade.gd`.
 - `tests/shops.gd` asks each shop whether what stands there belongs to its name. `-- --old` shows the town as it was dressed, and fails.
+- **Cost.** `tests/cost_shops.gd` has the old and the new things ready in one opening and shows them by turns, `--middle`, new against dressed in ms: S1 row +0.8 ± 0.6, Hải Âu row -0.1 ± 1.2, Old Village row -1.0 ± 0.8, `s1-garage` +1.0 ± 0.8, `s1-plaza` -0.6 ± 0.7, `sapphire-court` -0.9 ± 0.8. In S1 eight guests sit near the eye where nobody sat before. Fewer guests: lower `busy`.
+
+| `jump_place.gd -- --middle --once --each`, ms | engine before | `feat/novino-shopfronts` |
+| --- | --- | --- |
+| pictures while the names are set | about 36 | about 41, single ones to 52 |
+| the picture after they hang | 79 to 123 | 34 to 44 |
+| pictures until they hang | 14 to 20 | 46 |
+| the 10th and the 18th picture | about 65 | about 70 |
 
 ## People at night: `game/place/faces.gd`
 

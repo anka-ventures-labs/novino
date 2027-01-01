@@ -1,8 +1,8 @@
 extends "res://tests/jump_place.gd"
 # What the things and guests before the shops cost in a frame, as the town was dressed against place/shopfronts.gd. The machine is never quiet, and two openings of the town differ by more
-# than all of this costs. So both lie ready in one opening, and blocks of 34 pictures show them by turns: dressed, new, new, dressed.
+# than all of this costs. So both lie ready in one opening, and blocks of 34 pictures show them by turns, there and back: dressed, new, and empty, which is new without its guests.
 #   sh tools/mac.sh draw OUT tests/cost_shops.gd -- --middle [--rounds 4] [--views s1-row-day,haiau-row-day] [--file place_views.json]
-# Milliseconds of the middle picture of each block without its first 14, their mean for each side, and the mean of the differences between neighbours with its error. Plants in tubs stay, and the writing on menus is left out.
+# Milliseconds of the middle picture of each block without its first 14, their mean for each side, and the mean difference to dressed with its error. Plants in tubs stay, and the writing on menus is left out.
 
 const Shopfronts := preload("res://place/shopfronts.gd")
 const Wares := preload("res://place/wares.gd")
@@ -15,7 +15,7 @@ func run() -> void:
 	await stage()
 	var finish = main.parts.finish.finish
 	var life = main.parts.life
-	var guests := {"new": life._company, "dressed": JSON.parse_string(FileAccess.get_file_as_string("res://data/finish/company.json")).people}
+	var guests := {"new": life._company, "empty": [], "dressed": JSON.parse_string(FileAccess.get_file_as_string("res://data/finish/company.json")).people}
 	var things: Dictionary = finish._things
 	var old: Dictionary = things.duplicate()
 	old.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/finish/things.json")), true)
@@ -43,6 +43,7 @@ func run() -> void:
 		for kind in Shopfronts.OWN: it.add(Wares.make(kind), finish.poses(kind), true, finish._tints(kind, ["ffffff"]))
 		finish.near = all
 		sides[side] = [holder, it]
+	sides.empty = sides.new
 	finish._things = things
 	for key in finish.near._cells: finish.near._cells[key] = finish.near._cells[key].filter(func(row): return not mine.has(row[1].origin))
 	for key in finish.near._here.keys():
@@ -53,12 +54,12 @@ func run() -> void:
 		main.show_view(views[id])
 		for side in sides: sides[side][1].fill(main.camera.global_position)
 		for i in 60: await one()
-		var ms := {"dressed": [], "new": []}
+		var ms := {"dressed": [], "new": [], "empty": []}
 		var note := {}
-		var apart := []
+		var apart := {"new": [], "empty": []}
 		for round in int(said("--rounds", "4")):
-			for side in ["dressed", "new", "new", "dressed"]:
-				for other in sides: sides[other][0].visible = other == side
+			for side: String in ["dressed", "new", "empty", "empty", "new", "dressed"]:
+				for other in sides: sides[other][0].visible = sides[other] == sides[side]
 				if life._company != guests[side]:
 					life._company = guests[side]
 					life._asked = Vector3.INF
@@ -70,11 +71,14 @@ func run() -> void:
 				times.sort()
 				ms[side].append(times[10])
 				note[side] = [life._guests.size(), [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW].map(func(kind): return RenderingServer.viewport_get_render_info(target.get_viewport_rid(), kind, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))]
-			apart.append((ms.new[-1] + ms.new[-2] - ms.dressed[-1] - ms.dressed[-2]) * 0.5)
+			for side in apart: apart[side].append((ms[side][-1] + ms[side][-2] - ms.dressed[-1] - ms.dressed[-2]) * 0.5)
 		var mean := func(list: Array) -> float: return list.reduce(func(a, b): return a + b, 0.0) / list.size()
-		var middle: float = mean.call(apart)
-		var error := sqrt(mean.call(apart.map(func(a): return pow(a - middle, 2.0))) / maxf(apart.size() - 1.0, 1.0))
-		print("%s: dressed %.1f, new %.1f ms, new - dressed %+.2f +- %.2f; guests within 70 m and triangles, seen and in shadows: %s" % [id, mean.call(ms.dressed), mean.call(ms.new), middle, error, note])
+		var out := "%s: dressed %.1f ms" % [id, mean.call(ms.dressed)]
+		for side in apart:
+			var middle: float = mean.call(apart[side])
+			var error := sqrt(mean.call(apart[side].map(func(a): return pow(a - middle, 2.0))) / maxf(apart[side].size() - 1.0, 1.0))
+			out += ", %s %+.2f +- %.2f" % [side, middle, error]
+		print(out, "; guests within 70 m and triangles, seen and in shadows: ", note)
 	quit()
 
 

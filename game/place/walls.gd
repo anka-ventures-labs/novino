@@ -44,7 +44,7 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 		_more.append(_flat)
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)
-	before.begin(get_parent(), self, styles.signs.slice(0, Boards.MOST))
+	before.begin(get_parent(), self, styles.signs.slice(0, _most()))
 
 
 func materials() -> Array[ShaderMaterial]:
@@ -58,6 +58,10 @@ func named() -> bool:
 	if DisplayServer.get_name() == "headless" or not _styles.get("signs"): return true
 	var rows = _solid.get_shader_parameter("anka_front_word_rows")
 	return rows != null and rows > 0.0
+
+
+# How many of the names the engine hangs: 96, or 48 before feat/novino-even-start. What stands before the shops has to reckon with the same number.
+func _most() -> int: return (Boards as GDScript).get_script_constant_map().get("MOST", 48)
 
 
 # The names are known now, and the engine has not yet set tables and stools before their shops.
