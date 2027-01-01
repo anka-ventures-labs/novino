@@ -72,6 +72,10 @@ To watch a scene:
     sh tools/mac.sh draw OUT tests/look_scenes.gd --fixed-fps 30 -- --play --middle --strip 10 --scenes act1_start
     python3 tests/strips.py OUT --film
 
+To ask without drawing whether whoever speaks can be seen, whether a camera stands in a wall or in a head, and whether a scene can be skipped at every moment:
+
+    sh tools/mac.sh test tests/test_scenes.gd [-- --all] [--scenes act1_end] [--play --cheap]
+
 ## What a viewer sees in each shot
 
 Written down while watching all 28 shots from the first to the last picture on 2027-01-02. "Before" is one camera for the whole shot.

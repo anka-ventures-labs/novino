@@ -556,13 +556,24 @@ func _faces() -> void:
 		if tag != who: actor.look(cinema.cast[who].global_position + Vector3.UP * (1.55 + cinema.cast[who].figure.lift) if cinema.cast.has(who) else null)
 		else:
 			var near: Variant = null
-			var least := 6.0
+			var to := _told(who)
+			var least := 6.0 if to == "" else 0.0
+			if to: near = cinema.cast[to].global_position + Vector3.UP * (1.55 + cinema.cast[to].figure.lift)
 			for other in cinema.cast:
 				var gap: float = cinema.cast[other].global_position.distance_to(actor.global_position)
 				if other != tag and cinema.cast[other].visible and gap < least:
 					least = gap
 					near = cinema.cast[other].global_position + Vector3.UP * (1.55 + cinema.cast[other].figure.lift)
 			actor.look(near)
+
+
+# Whom a line is said to, as the cuts have it: the last one that showed the speaker, or the first that will.
+func _told(who: String) -> String:
+	var out := ""
+	for cut in _shots[_shot].cuts:
+		var to: Variant = cut.get("to", cut.get("over", ""))
+		if cut.get("on") is String and cut.on == who and to is String and cinema.cast.has(to) and (out == "" or cut.t <= cinema._time + 0.05): out = to
+	return out
 
 
 ## A mood of people/life.gd from the marks of a line, the English one. Rough on purpose, and weak where it is used.

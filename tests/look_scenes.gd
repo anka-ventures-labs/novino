@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   sh tools/mac.sh draw OUT tests/look_scenes.gd -- --play --middle --scenes open_eighteen,act1_start [--at 0.3,0.8]
 ##
-## A talk of the dialogue files is drawn by its id too, for example chi.bat.
+## A talk of the dialogue files is drawn by its id too, for example m6_chi_bat, and one of a mission by its path and place: m10/lobby@technopark_lobby.
 ##
 ## To watch a scene move, draw it as a strip, ten small pictures for each second, with everything in the game going on as it does for a player:
 ##
@@ -58,7 +58,8 @@ func run() -> void:
 	var scenes: PackedStringArray = said.call("--scenes", ",".join(host.scenes.written.keys()))
 	for id in scenes:
 		for ending in ["broadcast", "pier_clean", "deal"]: host.story.line.facts.erase("finale." + ending)
-		if not host.scenes.play({"id": id}, {"fine": 200000}) and not host.scenes.talk(host.story.dialogue(id), host._where({"id": id})):
+		var said_there := "@" in id and host.scenes.talk(host.missions.says(id.get_slice("@", 0)), host._where(id.get_slice("@", 1)))
+		if not said_there and not host.scenes.play({"id": id}, {"fine": 200000}) and not host.scenes.talk(host.story.dialogue(id), host._where({"id": id})):
 			push_error("Cannot play " + id)
 			continue
 		host._filmed()
@@ -92,7 +93,7 @@ func scene(id: String, stops: Array) -> void:
 			if not host.scenes.playing() or host.scenes._shot != shot: break
 			var picture := view.get_texture().get_image()
 			picture.convert(Image.FORMAT_RGB8)
-			var file := "%s_%d_%s_%d.jpg" % [id.replace(".", "_"), shot, now.get("id", "talk"), i]
+			var file := "%s_%d_%s_%d.jpg" % [id.get_slice("@", 0).replace(".", "_").replace("/", "_"), shot, now.get("id", "talk"), i]
 			picture.save_jpg(OS.get_environment("OUT").path_join(file), 0.86)
 			print("Drew ", file, " at %.1f of %.1f s" % [cinema._time, long])
 		while host.scenes.playing() and host.scenes._shot == shot:
@@ -103,7 +104,7 @@ func scene(id: String, stops: Array) -> void:
 # The game itself runs, 30 steps in a second whatever the machine needs for them, and every third is drawn.
 func film(id: String, rate: int, only: PackedStringArray) -> void:
 	var watch := Watch.new(host)
-	var notes := FileAccess.open(OS.get_environment("OUT").path_join(id.replace(".", "_") + ".jsonl"), FileAccess.WRITE)
+	var notes := FileAccess.open(OS.get_environment("OUT").path_join(id.get_slice("@", 0).replace(".", "_").replace("/", "_") + ".jsonl"), FileAccess.WRITE)
 	game.set_process(true)
 	host.set_process(true)
 	host.hud.set_process(true)
@@ -121,7 +122,7 @@ func film(id: String, rate: int, only: PackedStringArray) -> void:
 			await Capture.draw(self)
 			if not host.scenes.playing(): break
 			var now := watch.now()
-			now.file = "%s_%d_%s_%04d.jpg" % [id.replace(".", "_"), host.scenes._shot, now.shot, roundi(now.t * 100.0)]
+			now.file = "%s_%d_%s_%04d.jpg" % [id.get_slice("@", 0).replace(".", "_").replace("/", "_"), host.scenes._shot, now.shot, roundi(now.t * 100.0)]
 			var picture := view.get_texture().get_image()
 			picture.convert(Image.FORMAT_RGB8)
 			picture.save_jpg(OS.get_environment("OUT").path_join(now.file), 0.86)

@@ -2152,3 +2152,4 @@ Game code b11a9ff with engine 577f2ebb passed all requested scenarios across ful
 - **What:** `game/place/lens.gd` films cuts inside a shot and lights the faces. `scenes.gd` reads `cuts`, times that go with the words, `parts` and new beats. 11 new gestures, readable props, a town that goes on behind a scene. All 28 shots have directions in `staging.json`. Talks in missions are cut by rule (`_covers()`).
 - **To watch:** `tests/look_scenes.gd --strip 10` and `tests/strips.py`. Both are described in `docs/CUTSCENES.md`, with what was wrong in each shot.
 - **Not done yet:** a second look at 10 pictures a second, the public cast, the talks in missions, and every test. Only the scripts were loaded and the scenes filmed.
+- **Then:** act 4 and the endings mended after watching them, and `tests/test_scenes.gd` added. It found three lines whose speaker was turned away and two cameras that stood in somebody. Mended, and to be run again when acer-aspire has memory.

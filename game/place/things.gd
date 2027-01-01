@@ -396,11 +396,16 @@ func _poster(more: Dictionary) -> void:
 			face.add_child(made)
 
 
-func _rope(_more: Dictionary) -> void:
+## `down` true: unhooked at one post, and the velvet lies on the planks.
+func _rope(more: Dictionary) -> void:
 	for x in [-0.8, 0.8]:
 		solid(round_(0.15, 0.15, 0.02), paint(Color("c9a24a"), 0.25, 0.9), Vector3(x, 0.01, 0))
 		solid(round_(0.022, 0.022, 0.95), paint(Color("c9a24a"), 0.25, 0.9), Vector3(x, 0.48, 0))
 		solid(ball(0.036), paint(Color("c9a24a"), 0.25, 0.9), Vector3(x, 0.97, 0))
+	if more.get("down", false):
+		for i in 7: solid(box(0.03, 0.14, 0.03), paint(Color("8c1c2c"), 0.95), Vector3(-0.77, 0.84 - 0.13 * i, 0.0))
+		for i in 8: solid(box(0.15, 0.03, 0.035), paint(Color("8c1c2c"), 0.95), Vector3(-0.68 + 0.13 * i, 0.016, 0.05 * sin(i * 1.1)), Vector3(0, -20.0 * cos(i * 1.1), 0))
+		return
 	for i in 12:
 		var t := (i + 0.5) / 12.0
 		var x := lerpf(-0.8, 0.8, t)

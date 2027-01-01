@@ -78,7 +78,7 @@ func step(dt: float, shot: int, now: Dictionary, t: float) -> bool:
 	var cuts: Array = now.cuts
 	var main = scenes.sandbox.main
 	if cuts.is_empty():
-		main.rig.lens = now.extra.get("exposure", 1.0)
+		if main.rig: main.rig.lens = now.extra.get("exposure", 1.0)
 		on = {}
 		return false
 	var i := 0
@@ -110,7 +110,7 @@ func step(dt: float, shot: int, now: Dictionary, t: float) -> bool:
 	var camera: Camera3D = scenes.cinema.camera
 	camera.look_at_from_position(eye, look + hand)
 	camera.fov = lerpf(at.fov, at.fov_to, k)
-	main.rig.lens = on.get("exposure", now.extra.get("exposure", 1.0))
+	if main.rig: main.rig.lens = on.get("exposure", now.extra.get("exposure", 1.0))
 	_light(now, eye)
 	return true
 
