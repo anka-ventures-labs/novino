@@ -198,6 +198,23 @@ Until 1 January 2027 a first fight held one picture for 0.7 to 1.8 s. Three quar
 
 **The story's fights stand in one table**, `missions.FIGHTS`, by the step that they belong to. A new fight of the story goes there, or nobody knows of it before it begins. `tests/test_sandbox_host.gd -- --expected` goes through all of them and fails if anybody had to be made late (`host.late`); `tests/test_arena.gd -- --only ready` does so for the rooms.
 
+**What it brought.** Old and new code in turns on the MacBook, 1 January 2027, `tests/look_first.gd -- --middle`, in ms. Load over one minute 4 to 17, in the first round 50 to 105:
+
+| | Before | Now |
+| --- | --- | --- |
+| `street.fight()`, public cast, three rounds | 1816, 1003, 898 | 19, 20, 9 |
+| First picture of the fight, public cast | 1861, 1042, 933 | 77, 64, 51 |
+| `street.fight()`, private cast, two rounds | 783, 1291 | 15, 11 |
+| First picture of the fight, private cast | 817, 1345 | 70, 49 |
+| First picture in six more rounds of the public cast, slow phase of the machine | 765 to 1082 | 36 to 110 |
+| Programs made while a fight is drawn | 6 surfaces, 2 single | none |
+| Worst step of the preparation | all at once | 3 to 10 |
+| An ordinary picture, the last 180 of 360 (`--long`), five fights each | 34, 48, 50, 51, 58 | 35, 47, 51, 52, 55 |
+
+Four people who wait take 2 MB, and 5 MB of the graphics card.
+
+**How to compare two versions of a fight.** The MacBook draws the same fight of the same version in 35 ms or in 50 to 60, from one run to the next. And after everything has stood still for a second it draws quickly for two to four seconds: with `--long --pause` the same code took 36 ms at first and 48 later. The old code always stood still before its fight, so its first 90 pictures looked 5 to 10 ms quicker than those of the new one. Compare the later half of `--long`, in the order old, new, new, old.
+
 ## What was run, and what was not
 
 Godot 4.7.2 on the Mac mini, 31 December 2026, against Atum `aa4beac8`, until the owner stopped it at about 15:45.

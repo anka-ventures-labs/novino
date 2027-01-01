@@ -228,7 +228,10 @@ func _scooter() -> void:
 
 
 func _fight() -> void:
+	var rode: bool = main.ride.seated
 	_on_foot()
+	# Who gets off is put down beside the scooter at the end of it, 138 m from the fight, and the town was hung in for the fight then.
+	if rode: await goes(60)
 	var host = main.sandbox
 	var line = host.story.line
 	for fact in ["shown.fight", "shown.styles"]: line.set_fact(fact)
@@ -262,7 +265,7 @@ func _fight() -> void:
 	if OS.get_cmdline_user_args().has("--pause"): OS.delay_msec(1000)
 	var began := Time.get_ticks_usec()
 	var does: bool = street.fight({"ground": ground, "who": "varsity_jock", "waves": [3], "wind": 420.0, "title": "arena.title", "helpers": []})
-	print("  a fight: %s, begun in %.0f ms" % [does, (Time.get_ticks_usec() - began) / 1000.0])
+	print("  a fight: %s, begun in %.0f ms, %.0f m from where the player stood" % [does, (Time.get_ticks_usec() - began) / 1000.0, main.camera.global_position.distance_to(street.camera.global_position)])
 	var deep := OS.get_cmdline_user_args().has("--deep")
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	var costs := []
@@ -275,7 +278,8 @@ func _fight() -> void:
 		if i == 90: street.host.ai = false
 		if i % 12 == 6 and i < 90: street.press(["strike", "heavy", "strike", "dodge"][i / 12 % 4])
 		var at := Time.get_ticks_usec()
-		host.present(1 / 30.0)
+		if deep: _in_parts(street.camera)
+		else: host.present(1 / 30.0)
 		var ours := (Time.get_ticks_usec() - at) / 1000.0
 		await picture()
 		_says_of.append("%.0f the town's own, %d ticks, strangers %.1f, ready %.1f" % [ours, Engine.get_physics_frames() - ticks[-1], host.strangers.took if host.strangers.made else 0.0, street.took if street.get("took") else 0.0])
@@ -309,6 +313,26 @@ func _fight() -> void:
 	street._rests = 9.0
 	await goes(3)
 	print("  %d who wait for the next one: %.1f MB, and %.1f MB for the graphics card" % [many, (memory - OS.get_static_memory_usage()) / 1e6, (video - RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)) / 1e6])
+
+
+# main.seen_from(), which is all that the town does in a picture of a fight, and what takes longer than 4 ms in it.
+func _in_parts(eye: Camera3D) -> void:
+	var slow := []
+	var at := eye.global_position
+	var from := [Time.get_ticks_usec()]
+	var took := func(what: String) -> void:
+		var ms: float = (Time.get_ticks_usec() - from[0]) / 1000.0
+		if ms > 4.0: slow.append("%s %.0f" % [what, ms])
+		from[0] = Time.get_ticks_usec()
+	main.rig.toward = -eye.global_basis.z
+	main.rig.update_light()
+	main.town.follow(at)
+	took.call("town")
+	for name: String in main.parts:
+		if main.parts[name].has_method("step"): main.parts[name].step(1 / 30.0, at)
+		took.call(name)
+	main.drops.sync(1 / 30.0, at, main.rain, maxf(main.rig.day, 0.5))
+	if slow: print("    of the town: ", ", ".join(slow))
 
 
 # The same street with one thing of its picture turned over: what does that alone compile?

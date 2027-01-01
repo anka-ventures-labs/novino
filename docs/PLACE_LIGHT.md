@@ -53,24 +53,24 @@ The first picture with a new kind of thing in it has to wait for a program on th
 - **`LATER`** names what no title has in its picture but every street needs. A new shader that comes into the town only in the game belongs there.
 - **It cannot prepare a shader that is made anew each time.** The sparks of a fight were one, and are a file now (`spark.gdshader`). They and the trail behind a blow take their turn in the fourth and fifth picture of the title, for 45 ms each, among pictures that take longer than that anyway.
 
-What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the same code with `--cold`.
+What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the code of that morning with `--cold`, "One camera" the same with `early.gd` as it was then, and "Now" has the second camera and the lights of a fight. The private cast gives the same column "Now", but for 342 / 185 in the title and 0 / 1 in the dry street.
 
-| First time | Without | With |
-|---|---|---|
-| Title | 322 / 91 | 339 / 165 |
-| Dry street by day | 21 / 23 | 0 / 8, 4 / 9 |
-| Rain | 0 / 1 | 0 / 0 |
-| Lawn | 0 / 3 | 0 / 1 |
-| Street at night | 0 / 28 | 0 / 0 |
-| Canopy, lamps off | 0 / 9 | 0 / 2 |
-| Canopy with its lamps, plaza, spray | 0 / 0 | 0 / 0 |
-| First stranger | 0 / 3 | 0 / 0 |
-| First scooter | 0 / 0 | 0 / 0 |
-| First fight | 6 / 2 | 6 / 2 |
+| First time | Without | One camera | Now |
+|---|---|---|---|
+| Title | 322 / 91 | 339 / 165 | 345 / 186 |
+| Dry street by day | 21 / 23 | 0 / 8, 4 / 9 | 4 / 1 |
+| Rain | 0 / 1 | 0 / 0 | 0 / 0 |
+| Lawn | 0 / 3 | 0 / 1 | 0 / 0 |
+| Street at night | 0 / 28 | 0 / 0 | 0 / 0 |
+| Canopy, lamps off | 0 / 9 | 0 / 2 | 0 / 0 |
+| Canopy with its lamps, plaza, spray | 0 / 0 | 0 / 0 | 0 / 0 |
+| First stranger | 0 / 3 | 0 / 0 | 0 / 0 |
+| First scooter | 0 / 0 | 0 / 0 | 0 / 0 |
+| First fight | 6 / 2 | 6 / 2 | 0 / 0 |
 
 What is left in the dry street is the writing of the signs on the landmarks (`Label3D`, which `early.gd` does not look at). Until the second camera there were seven or eight more, one each of walls, plants, goods, lawn, tufts, car park and distant cars. `--who dry_street` names whatever is left.
 
-Somebody who leaves the title before `early.gd` is done meets the rest in the street. `-- --hurry` leaves after six pictures. How long a first stranger and a first fight take is in `docs/PLAYABLE_ARENA.md`, "Ready before the fight".
+Somebody who leaves the title before `early.gd` is done meets the rest in the street. `-- --hurry` leaves after six pictures: 86 and 93 programs are then made in the first street, for 47 before the second camera, because both forms of each material are. The pictures do not take longer for it, 70 and 73 ms at worst for 68, and 38 in the middle for 37. How long a first stranger and a first fight take is in `docs/PLAYABLE_ARENA.md`, "Ready before the fight".
 
 ## Looking at it
 
