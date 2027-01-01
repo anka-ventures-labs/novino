@@ -115,7 +115,7 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
 - **Made ahead.** The company is read beside the game after the town has opened. Meshes, textures and what `feet.gd` wants to know of the soles are made there as well (`stock.gd`): before, the soles alone had each garment read back from the graphics card, for 40 to 60 ms of one picture. In each picture at most one garment, one walk or one figure is made (`_prepare`). When somebody comes near later, nothing is left to
   make: the figure only puts on clothes that it has worn before. The company is complete after about 65 pictures.
 - **Who takes whose place.** `LIKE` names the three of the company whose hair is most like each figure of the crowd. Half of the crowd's women have long open hair, a quarter have it tied and a quarter wear a bob, and half of its men have it tied back.
-  The company has about the same shares: `f1`, `f5` and `f7` long, `f2` and `f3` tied, `f4` and `f6` short, `m1` and `m4` tied. The casting of the studio (`studio.gd`) keeps to that, with performers who have such hair themselves. When three women with the same hair are near at once, the third may get other hair.
+  The public company has about the same shares. When three women with the same hair are near at once, the third may get other hair.
   The choice is made at 34 m (`KNOWN`), and from then on the crowd draws that person as tall as the figure will be. `CLOTHES` names the outfit, with the colours of shirt, legs and shoes measured from pictures of the crowd. A person who comes back is played by the same one again.
 - **Skin at the change.** `SKIN` holds the skin of each figure of the crowd, measured on face and arms of its page. `_tans` makes face and hands of whoever takes their place as light as that, and halfway as yellow, because some of the crowd are more orange than a face may be near by. A performer of the studio goes four fifths of the
   way. Nobody of the crowd is grey, so the two old people of the company have only a little grey there (`GREY`).
@@ -271,7 +271,7 @@ sh tools/play_cast.sh --check                                    # says which pe
 NOVINO_PRIVATE=1 sh tools/mac.sh play --play --middle            # copies the packs to the MacBook and plays with them
 ```
 
-`play_cast.sh` looks into `/Volumes/NovinoBuild/cast32/street` first and then into `/Volumes/NovinoBuild/cast32`. The first holds the 28 packs of the second, seven more men and two more women (p046, p023, both with long hair) for the street. The second was left as it was.
+`play_cast.sh` looks into `/Volumes/NovinoBuild/cast32/street` first and then into `/Volumes/NovinoBuild/cast32`. The first holds the 28 packs of the second and nine more for the street. The second was left as it was.
 
 **Privacy.** This repository is public. Meshes, pictures, screenshots and descriptions of the performers stay outside it, in `/Volumes/NovinoBuild/cast32`. Only their numbers appear here.
 
@@ -289,9 +289,7 @@ NOVINO_PRIVATE=1 sh tools/mac.sh play --play --middle            # copies the pa
 | Long | p071 | Chú Tám | p024 |
 | Chú Hùng | p100 | | |
 
-Those who come in numbers: guards p102, p018, p106. Jocks, riders, VinUni boys and the prefect p034, p102, p106, p018. Students p101, p105, p109, p042, and boys from the row before.
-Residents p103, p082, p110, p054, p062, p086. Of these, p110, p054, p062 and p086 walked in the street before and no longer do.
-The street: women p046, p105, p042, p101, p023, p082, p039 and men p031, p041, p104, p089, p036, p075, p015. Every person of the story is 18 or older, and so is every performer.
+See `CASTING` for the rotating roles and street company. Every person of the story is 18 or older, and so is every performer.
 
 ### How it works
 
