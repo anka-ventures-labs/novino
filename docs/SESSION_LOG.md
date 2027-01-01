@@ -1231,12 +1231,12 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Not measured:** `--cheap` in the town itself and the private cast, because other programs drowned the difference.
 - **Next:** repeat `test_arena` with `NOVINO_PRIVATE=1` on a quiet MacBook, then merge. After that, give the women of the street haircuts of their own.
 
-### People lane four merged (coordinator, 2027-01-01 16:30 ICT)
+### People lane four merged (coordinator, 2027-01-01 16:21 ICT)
 - Read the code, looked at the pairs of Khanh, the tousled player and the near and distant people of the street at full size: better in each. Conflicts only in this log and the ledger. The typed changes in `stock.gd` (`6b4b0e6`) are kept.
 - **The owner's app on the Mac mini** got the two files of `4afda4d` (`cloth.gdshader`, `strangers.gd`) at once, for it is about to be played and every school polo had pale squares. Otherwise it is still `main` `3f4ac51`. The files before it are in `~/novino-run/before-4afda4d` there.
 - **Tests of the merge on the MacBook** (engine `129305e5`): host, story, speech, swing, all parts of `test_actor`, `--fight` and `test_early` pass in the casts they were run with. `test_arena` public missed only its limit for 99 of 100 ticks in two fights (57.6 and 81.9 ms, middle 15.0 and 14.3 as always) at a load of 17; the six other fights stayed near 22 ms. It is repeated alone.
 - **Real playthrough** sent out to Astra (`novino-real-playthrough-astra-r1`): one saved game from the title to the epilogue with key presses only. Astra, because Opus wrote the missions and a stranger finds more.
-- **Disk of the Mac mini:** 1.9 GB free at 16:20, 4.1 GB at 16:45. What moved was the Veil phone export in `~/.cache/veil-phone` and swap (5 GB); neither is ours, nothing was deleted.
+- **Disk of the Mac mini:** 1.9 GB free at about 16:18, 4.1 GB at about 16:30. What moved was the Veil phone export in `~/.cache/veil-phone` and swap (5 GB); neither is ours, nothing was deleted.
 
 ### Picture pass eleven: the villa street won back, clean walls, dust on asphalt (2027-01-01, Claude Opus, picture lane)
 - **Why the street of villas had become dearer.** With walls alone in the picture, all lines of the window drawn (`cost_place.gd --tight --alone walls --lines 1`, view `gate-row`), the wall programs of pass nine saved 10.6 ms of 75.3, and no single new function explained it: without relief 3.2, without curtains 4.3, without mirrored houses 0.7, and without all of them together as much as the old ones. So it was the size of the one program that drew both bare wall and the rooms behind glass.
@@ -1255,7 +1255,19 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Not done:** dots at the edges of trees at 8 m/s, windows beside open sky at a low angle, pictures of 50 to 70 ms while the names of shops are made.
 - **Next:** merge this branch together with Atum World `feat/novino-relief` (`3bc902d5`). With the public engine `cdbd0629` the game runs and draws walls and litter as before.
 
-### Picture pass eleven merged (coordinator, 2027-01-01 17:10 ICT)
+### Picture pass eleven merged (coordinator, 2027-01-01 16:45 ICT)
 - Read the code of both repositories and looked at the pairs `school`, `haiau-row-day` and `rain-day`: smooth paint instead of raw concrete, tables before BÚN CHẢ, no white specks on the wet road. Conflicts only in this log and the ledger.
 - It needs the engine's `3bc902d5` (`feat/novino-relief`), which goes into `integrate/ocean-park-batch`. Without it the game runs as before. The pin in this repository stays at `129305e5` until the engine is published.
 - To look at before the release: 377 ms for the first picture of the first fight in one `look_first` run of the lane (36 ms in another), and paired timing on the merged code.
+
+### Sweep 2027-01-01 16:44 ICT / 09:44 UTC (coordinator)
+- **Done since the last sweep:** the app moved to the Mac mini, with clean school polos; people lane four (`64f3be6`) and picture pass eleven (`b8a2691`, engine `3bc902d5` in `integrate/ocean-park-batch`) merged into `feat/living-town-5` and pushed, CI green. Both tasks are finished.
+- **Running, nothing asked or blocked:** `novino-real-playthrough-astra-r1` (by its own word M0 to M14 won with keys, both ways over the bridge; at M15 the van loses its cargo, being looked into; found so far: saves that forget which banners and scooters were done, and a race in M8 that could be won on a loop cut short), `novino-no-stutter-after-a-jump-opus-r1` (last tests; found that a scooter at arm's length could not be hit in the first seconds). **Sent out:** `novino-bowls-and-windows-opus-r1` (near women like their distant figures, bowls that empty, faces behind shop windows, the road before Vincom), engine tree `/Volumes/NovinoBuild/atum-faces` from `3bc902d5`.
+- **Open check:** `test_arena` public misses its limit for the slowest hundredth of ticks in two fights, in other fights each time, with the middle tick as before (14 to 15 ms). Old and new people take turns on the MacBook to find out whether the finer hair does it. No release before that is known.
+- **Quota:** Codex weekly 17 % used (09:44 UTC, resets 2027-01-08 01:34 UTC), Claude 84 % and Fable 98 % (09:44 UTC, both reset 2027-01-02 01:00 UTC; the owner says not to hold back), Gemini weekly 35 %, Antigravity's Claude and GPT pool 49 % (resets 15:39 UTC). Nothing is constrained, so the reset feeds were not asked.
+- **Routing:** the playthrough with Astra (missions, a stranger to Opus' work; Opus reviews what it changes), people and picture with Opus (Astra reviews them in the batch). Nothing to write for Neon.
+- **Disk and memory:** Mac mini 3.8 GB free, swap 3.9 of 5 GB; MacBook 4.7 GB; NovinoBuild 51 GB; My Book 1.5 TB. Nothing pruned. **Pull requests:** none open. **Cost:** no paid machine. **Threads:** no top-level ones to archive.
+- **Not started, and why:** a picture pass twelve (upright tufts on far lawns, trees in the distance, dots at tree edges at 8 m/s). Its files are free, but the MacBook takes three tests at once at most and three lanes use it. It starts when the jump lane is merged. Small ones wait with it (names of shops in the first seconds).
+- **Waits for the owner:** playing the version on the Mac mini.
+- **Playbook** read in full again, unchanged (same checksum). Of the architecture plan, unchanged since 2026-12-31, the summary and the inventory were read.
+- **Last sweep** 16:44 ICT / 09:44 UTC. **Next** 18:14 ICT / 11:14 UTC. **Queue:** settle the fight timing, merge the jump lane and the playthrough, send out pass twelve, then batch six: paired timing, full suite, engine tests, one review (Astra for Opus' parts, Opus for Astra's), publish the engine, pin, pull request, app on the mini.
