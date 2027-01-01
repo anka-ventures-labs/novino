@@ -1430,3 +1430,7 @@ At the last cabinet the player chooses an empty vehicle with the existing choice
 ### Collect Trang’s pass and walk the coffee tray through lobby security
 
 E takes the badge and four coffees at the arches and opens the reader. A temporary orange vest and tray leave the saved wardrobe intact. Approaching the guard triggers all four lines automatically, or the existing failure for running, heat, a missing tray or a vehicle. MacBook tests covered all three on-foot refusals, save restoration before pickup and after the talk, M9–12 dialogue and six story walks.
+
+### Require Long’s full lake circuit and moving pursuit before the turn
+
+The cached route passes the east shore and returns to San Hô at 3,417 m. Long checks for a clear passing lane in queues. Both drivers must move to accrue close time, and three impacts still require the lap. Flight progress survives Continue. The focused MacBook chase passed in 232 seconds with the white pigment checked, and the separate three-impact and stationary follower tests passed.

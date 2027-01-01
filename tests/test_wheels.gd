@@ -282,7 +282,27 @@ func chase() -> void:
 	events.clear()
 	wheels.retry()
 	var path := wheels.course
+	check(wheels.rival.sheet.finishes.paint.pigment == "#f6f5f1", "white VF 9")
+	check(wheels.state().lap > 3000 and path.line.get_closest_point(Vector3(693, 0, 192)).distance_to(Vector3(693, 0, 192)) < 5, "around the east shore")
 	ride.set_down(path.pose(0))
+	var car: Dictionary = game.traffic.add_loose({"as": "car", "width": 1.84, "length": 4.42, "axles": 2.7}, path.pose(45))
+	for i in 150: wheels.tick(DT)
+	check(wheels.state().close == 0 and wheels.state().metres > 50 and not car.away, "passes queue without awarding idle follower")
+	game.traffic.remove(car)
+	wheels.retry()
+	path = wheels.course
+	for i in 3200:
+		if wheels.state().metres >= wheels.state().lap - 50 or events: break
+		var s := path.line.get_closest_offset(ride.car.position)
+		var target: float = wheels.state().speed + (wheels.state().gap - 13) * 0.4
+		follow(path, s, minf(path.limit[int(s)], maxf(0, target)))
+		if i == 550:
+			var saved := wheels.state()
+			game.restore(game.snapshot())
+			wheels.chase()
+			path = wheels.course
+			check(wheels.state().metres == saved.metres and wheels.state().close == saved.close, "moving pursuit restored")
+	check(not events and wheels.state().metres >= wheels.state().lap - 50, "stays in pursuit to the far bend")
 	for i in 800:
 		var s := path.line.get_closest_offset(ride.car.position)
 		var target: float = wheels.state().speed + (wheels.state().gap - 13) * 0.4
@@ -310,6 +330,12 @@ func ram() -> void:
 			ride.step(DT, Vector2.ZERO)
 			wheels.tick(DT)
 	for i in 15: wheels.tick(DT)
+	check(wheels.state().rams == 3 and wheels.state().phase == "flee", "three impacts before the bend do not skip the lake")
+	for i in 1600:
+		if wheels.state().phase != "flee": break
+		ride.set_down(wheels.course.pose(wheels.state().metres - 15))
+		wheels.tick(0.25)
+	for i in 15: wheels.tick(0.25)
 	check(wheels.state().rams == 3 and wheels.state().phase in ["hold", "plaza"], "three separate collisions")
 	print("Ram ", wheels.state())
 	wheels.stop()

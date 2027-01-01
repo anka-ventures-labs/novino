@@ -263,7 +263,15 @@ func play(step: String, waited: int) -> void:
 			rematch = true
 			wheels.lost.emit("m8", "beaten")
 		elif wheels.state().time > 90.0: wheels.won.emit("m8")
-	if step == "chase_vf9" and wheels.state().get("id") == "m11" and wheels.state().time > 60.0: wheels.cornered.emit("m11")
+	if step == "chase_vf9" and wheels.state().get("id") == "m11":
+		var now := wheels.state()
+		if now.time > 55 and resume_once(step): return
+		if now.phase == "flee":
+			ride.driver.place(wheels.course.at(now.metres - 14), 0.0)
+			ride.driver.drive.speed = now.speed
+			ride.car.transform = ride.driver.stand(0.0)
+			return
+		check(now.metres >= now.lap and now.close >= 45, "lake crossed under moving pursuit")
 	if not goal.is_finite() or waited % 5 or waited < _there: return
 	if ride.seated and step in BY_CAR: ride.driver.place(goal, 0.0); ride.car.transform = ride.driver.stand(0.0)
 	else:

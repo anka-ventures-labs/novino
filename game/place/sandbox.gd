@@ -379,7 +379,7 @@ func _read(objective_only := false, collected := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "snitch": missions.snitch, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
+	return {"story": story.snapshot(), "snitch": missions.snitch, "chase": wheels.chase_state() if wheels else {}, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
 
 
 func restore(data: Dictionary) -> void:
@@ -404,6 +404,7 @@ func restore(data: Dictionary) -> void:
 	missions.snitch = data.get("snitch", {})
 	if wheels:
 		wheels.saved_van = data.get("van", {})
+		wheels.saved_chase = data.get("chase", {})
 		wheels.saved_loan = data.get("loan", {})
 	workshop.restore(data.get("scooter", {}))
 	guards.clear()

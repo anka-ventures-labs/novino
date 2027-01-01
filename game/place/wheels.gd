@@ -27,6 +27,9 @@ var anchors: Dictionary
 var course: Route
 var _loop := PackedVector3Array()
 var _delivery := PackedVector3Array()
+var _pursuit := PackedVector3Array()
+var _lap := 0.0
+var saved_chase := {}
 var saved_van := {}
 var saved_loan := {}
 var rival: Ride.Car
@@ -69,6 +72,11 @@ func setup(sandbox) -> void:
 	_delivery = route("old_village_edge", "lagoon_gate")
 	var via: Array = data.m8.via
 	for i in range(1, via.size()): _loop.append_array(route(via[i-1], via[i]))
+	via = data.m11.via
+	for i in range(1, via.size()):
+		_pursuit.append_array(route(via[i-1], via[i]))
+		if i == via.size() - 2:
+			for j in range(1, _pursuit.size()): _lap += _pursuit[j - 1].distance_to(_pursuit[j])
 
 
 func point(key) -> Vector3:
@@ -106,10 +114,7 @@ func _begin(id: String, folder: String) -> void:
 	stop()
 	_last = id
 	var spec: Dictionary = data[id]
-	var path := PackedVector3Array()
-	if id == "m8": path = _loop
-	else:
-		for i in range(1, spec.via.size()): path.append_array(route(spec.via[i-1], spec.via[i]))
+	var path := _loop if id == "m8" else _pursuit.duplicate()
 	if id == "m11":
 		var end := point("technopark_fountain")
 		var kerb := path[-1]
@@ -252,14 +257,53 @@ func _traffic_pace() -> float:
 	return pace
 
 
+# After waiting, pull out beside the queue. Check the whole lane change and
+# the next car length before committing. Keep the normal swept body checks.
+func _pass() -> void:
+	for side in [0.0, -3.0, 3.0, -5.4, 5.4]:
+		if is_equal_approx(_side, side): continue
+		var clear := true
+		for i in range(1, 13):
+			var pose := course.pose(_s.metres, lerpf(_side, side, i / 12.0))
+			if not _free_spot(pose, _half):
+				clear = false
+				break
+		if not clear: continue
+		for i in range(1, 11):
+			if not _free_spot(course.pose(_s.metres + i, side), _half):
+				clear = false
+				break
+		if clear:
+			_s.lane = side
+			_s.until = _s.metres + 14.0
+			return
+
+
 func _move(dt: float, want: float) -> void:
 	_look_in -= dt
 	if _look_in <= 0:
 		_pace = _traffic_pace()
 		_look_in = 0.15
-	want = minf(want, _pace)
 	var blocks: Dictionary = main.town.footing.blocks
 	blocks.erase(RIVAL)
+	if _s.id == "m11" and want > 0:
+		_s.still = _s.still + dt if _s.speed < 0.6 else 0.0
+		if _s.still > 1.4 and _side == _s.lane:
+			_pass()
+			_s.still = 0.0
+		if _side != 0 and _s.metres > _s.until and _s.lane != 0:
+			if _free_spot(course.pose(_s.metres + 5), _half) and _free_spot(course.pose(_s.metres), _half):
+				_s.lane = 0.0
+		if _side != _s.lane:
+			var next_side: float = move_toward(_side, _s.lane, dt * 2.5)
+			if _free_spot(course.pose(_s.metres, next_side), _half):
+				_side = next_side
+				_look_in = 0.0
+			else:
+				_s.lane = _side
+				_s.until = _s.metres + 3
+			want = minf(want, 6)
+	want = minf(want, _pace)
 	var speed := move_toward(_s.speed, want, dt * (3.0 if want > _s.speed else 6.5))
 	var old := course.pose(_s.metres, _side)
 	var pose := old
@@ -305,6 +349,7 @@ func retry() -> String:
 func stop() -> void:
 	saved_van = {}
 	saved_loan = {}
+	saved_chase = {}
 	for item in _thrown.items: item.node.free()
 	_thrown.items.clear()
 	if is_instance_valid(_beacon): _beacon.free()
@@ -492,10 +537,23 @@ func _impact(hit: Dictionary) -> void:
 	_s.load = maxf(0, _s.load - clampf((closing - 3) * 0.055, 0.15, 0.65))
 
 
+func chase_state() -> Dictionary:
+	if saved_chase: return saved_chase
+	if _s.get("phase") != "flee" or _s.result: return {}
+	return {"state": _s.duplicate(), "side": _side, "impact": _impact_time}
+
+
 func chase(id := "m11") -> String:
+	var resume := saved_chase
 	_begin(id, VF9)
+	if resume:
+		_s = resume.state.duplicate()
+		_side = resume.side
+		_impact_time = resume.impact
+		_move(0, 0)
+		return id
 	_impact_time = -1
-	_s.merge({"phase": "flee", "close": 0.0, "away": 0.0, "rams": 0, "gap": 0.0, "metres": 17.0, "hold": 0.0}, true)
+	_s.merge({"phase": "flee", "close": 0.0, "away": 0.0, "rams": 0, "gap": 0.0, "metres": 17.0, "hold": 0.0, "lap": _lap, "still": 0.0, "lane": 0.0, "until": 0.0}, true)
 	for offset in range(17, 55, 3):
 		if _free_spot(course.pose(offset), _half):
 			_s.metres = float(offset)
@@ -512,8 +570,9 @@ func _chase(dt: float) -> void:
 		if _s.away > 12:
 			_finish("gap")
 			return
-		if _s.gap <= 25 and ride.seated: _s.close += dt
-		if _s.close >= 45 or _s.rams >= 3: _s.phase = "braking"
+		if _s.gap <= 25 and ride.seated and _s.speed > 0.5 and absf(ride.driver.speed()) > 0.5:
+			_s.close += dt
+		if _s.metres >= _lap and (_s.close >= 45 or _s.rams >= 3): _s.phase = "braking"
 	if _s.phase == "hold":
 		_s.hold -= dt
 		if _s.hold > 0: return

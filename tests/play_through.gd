@@ -366,7 +366,7 @@ func summary(kind: String) -> void:
 
 func progress_of(save: Dictionary) -> Array:
 	var s: Dictionary = save.novino.story
-	return [s.line, s.counters, s.trip.cash, s.conduct, s.acquired, s.inspected, s.learned, s.talks, save.novino.van, save.ride.identity, save.novino.get("snitch", {}), save.novino.get("loan", {})]
+	return [s.line, s.counters, s.trip.cash, s.conduct, s.acquired, s.inspected, s.learned, s.talks, save.novino.van, save.ride.identity, save.novino.get("snitch", {}), save.novino.get("loan", {}), save.novino.get("chase", {})]
 
 
 # Copy only the game's own F5 output. The draw pass reads a separate slot.

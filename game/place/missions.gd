@@ -770,7 +770,7 @@ func _chase_vf9() -> void:
 	var car := stand("res://assets/cars/vinfast_vf7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
 	while run == _run:
 		_goal = spot
-		while gap(spot) > 45.0 or not seated():
+		while not sandbox.wheels.saved_chase and (gap(spot) > 45.0 or not seated()):
 			_goal = sandbox.wheels.vehicle(car).origin if sandbox.wheels._rows.has(car) and not seated() else spot
 			_progress = [{"key": "help.ride"}] if not seated() else []
 			await ticked
@@ -782,8 +782,9 @@ func _chase_vf9() -> void:
 		var lost := func(_id, _why): end[0] = "lost"
 		sandbox.wheels.cornered.connect(corner, CONNECT_ONE_SHOT)
 		sandbox.wheels.lost.connect(lost, CONNECT_ONE_SHOT)
+		var resumed: bool = not sandbox.wheels.saved_chase.is_empty()
 		sandbox.wheels.chase("m11")
-		stars(3, 120.0)
+		if not resumed: stars(3, 120.0)
 		var chase: Dictionary = says("m11/chase")
 		barks(run, [chase.nam[0], chase.long[0], chase.chu_hung[0], chase.long[1], chase.chu_hung[1]], 0.3)
 		while run == _run and not end[0]:
