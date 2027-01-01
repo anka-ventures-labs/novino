@@ -1908,3 +1908,11 @@ The final fence survey found no new obstruction in 728 openings, no missed wall 
 - **A click behind the curtain could begin a street fight** with somebody who had just turned up there. `sandbox.blocked()` counts the closed curtain. Keys were shut out already.
 - **New test** `tests/test_load.gd`: quits in every picture of a load (15 times the old game, 85 to 101 times the new one, never a mixture), no time passes, a second F9 does nothing, and a part that never gets ready. Passed on the MacBook.
 - **The load itself, before these changes,** drawn on the MacBook at a load of 19 (`after_jump.gd -- --middle`): longest picture 54 ms with both fades, 0.44 s of preparation, third worst block 3.0 ms. Limits are 100 ms, 1 s and 12 ms.
+
+## 2027-01-02 03:38 ICT: whoever is flung through the wall of a ring is back inside it (Claude Opus, review of release seven)
+
+- **Chú Tám behind the court's wall.** In one tick a hard throw carries the hips into the wall, and physics pushes the body out on the nearer side. Flung with 9000 Ns on the old code, three of 24 lay up to 4.6 m past the kerb and never got up. That fight could not end.
+- **The fences made this worse in street fights.** They are 0.3 m thick there. On the old code somebody flung at Brighton's fence with 1600 Ns stood up 1 m behind it, and with 9000 Ns lay 2.7 m behind it. Neither side could reach the other.
+- **Now** `Fighter._stay_within()` remembers where the hips last were on this side of every wall and looks along that line in each tick. Whoever crossed a wall goes back as a whole, at once. It holds for the player too. `tally.held` counts how often.
+- **Tests:** `test_arena -- --only edge` has a third push of 9000 Ns, `test_fences` flings at the fence with 300, 1600 and 9000 Ns from two distances. Both fail on the old code and pass on the new one. Nobody ends behind a wall.
+- **Left as it is:** some who get up lose their balance and begin again, up to 16 s in one case. That is in Atum's `reacting/` and was so before.

@@ -231,6 +231,30 @@ func fight_at(at: Vector3, normal: Vector3) -> void:
 	var away := side(ring.host.player.global_position, A, B)
 	check(away > 0.15 and away < 0.9, "a pushed fighter stopped %.2f m from the fence" % away)
 	ring.stop()
+	await flung(ring, at, normal)
+
+
+# A fence is thin: whoever is flung through it would lie behind it, where neither side reaches the other and the fight never ends.
+func flung(ring, at: Vector3, normal: Vector3) -> void:
+	var centre := at + normal * 2
+	for push in [300.0, 1600.0, 9000.0]:
+		for near in [0.4, 1.5]:
+			game.walker.place(at + normal * 3)
+			ring.fight({"ground": [centre.x, centre.z, 6.0], "waves": [1], "who": "student"})
+			ring.host.ai = false
+			var foe = ring.host.rivals[0]
+			foe.global_position = at + normal * near
+			for i in 5: await physics_frame
+			foe.drop(-normal * push + Vector3.UP * push * 0.1)
+			var ticks := 0
+			# Every third loses the balance as they rise and does it again, which is up to Atum's reacting/. That is no standstill.
+			while foe.state != foe.FIGHTS and ticks < 2400:
+				ring.host.step(DT)
+				await physics_frame
+				ticks += 1
+			var lies: Vector3 = foe.body.ragdoll.bones.Hips.global_position
+			check(foe.state == foe.FIGHTS and side(foe.global_position, A, B) > 0.15, "flung at the fence from %.1f m with %.0f Ns: %s after %.1f s, %.2f m before it, hips %.2f m" % [near, push, "stands" if foe.state == foe.FIGHTS else "lies", ticks * DT, side(foe.global_position, A, B), side(lies, A, B)])
+			ring.stop()
 
 
 func access() -> void:

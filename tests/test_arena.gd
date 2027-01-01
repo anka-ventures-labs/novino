@@ -595,8 +595,9 @@ func edge() -> void:
 	var stands := -INF
 	var longest := 0
 	var stood := 0
+	# The last is far beyond any blow of the game: some two metres a tick.
 	for near in [0.5, 1.5]:
-		for push in [300.0, 1600.0]:
+		for push in [300.0, 1600.0, 9000.0]:
 			arena.play("lagoon16")
 			var host: Host = arena.host
 			host.ai = false
