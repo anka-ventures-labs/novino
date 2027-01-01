@@ -925,3 +925,17 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Looked at with both casts:** riders by night and against a low sun, the row at 22 m, meals, hair from behind by day, dusk and night, hair of a walker and of a pillion rider.
 - **Left out:** creases for the faces of the studio cast. `creases()` in `skin.gdshader` is laid out for the sheet of the public heads. Each studio sheet would need its own places for the corners of eyes and mouth, the wings of the nose and the brows, best written by `tools/people/studio/fit.py` into a new bake.
 - **Still to be seen, most noticeable first:** tufts at the ends of short hair on top (Khanh's most), long studio hair a little paler and flatter in full sun than before, a few gaps at Linh's nape, broad bobs, and clothes that still differ at the change (collars of polos, straps, belts, bags, headphones).
+
+### Picture pass nine: daylight, and the last things that broke up in motion (2027-01-01, Claude Opus)
+- **Ten ordinary views by day beside Veil's pictures** (`tests/day_views.json`, drawn with `--middle --played`). What was farthest from Veil, most noticeable first:
+  1. Shade had no darks and no shape. The darkest twentieth of a picture lay at 29 to 58 of 255 and lies at 18 to 20 in Veil's. Walls were lit alike from the foot to the roof, and a narrow street was nearly as bright as an open square.
+  2. Trunks stood smooth and brown straight on the slabs, in every street.
+  3. The ground fills a third to a half of each picture, and was even: asphalt one grey from near to far, coloured rows of a pavement that wound beside a straight kerb.
+  4. Lawns were one green, soft near by and streaky farther out.
+  5. Car parks were as bright inside as the street before them.
+  6. Near and far hardly differ.
+- **Mended: 1, 2, 3 and 5, and 4 in part.** How each works stands in `docs/PLACE_LIGHT.md`: "Shade between houses by day", "What street trees stand in", "Lawns and plants", "Inside the car parks".
+- **Left: 6.** Air 1.5 and 2.5 times as thick was tried at the court, the school and in the street of towers. It greyed the shaded street and added next to no depth.
+- **Gates** keep their bars in motion. The engine hangs them the way it hangs fences (Atum World `d3b68164`, branch `feat/novino-daylight`, in the worktree `/Volumes/NovinoBuild/atum-daylight`, not pushed).
+- **Bright dots at the edges of trees** came from the fixed pattern by which two models of a tree share their pixels. From 3 m/s on it narrows.
+- **Red light on the road behind tail lamps,** so that the streak in a wet road begins at the vehicle.

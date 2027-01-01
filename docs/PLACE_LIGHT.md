@@ -38,9 +38,25 @@ The lamps under Vincom's round roof and in the canopies of the TechnoPark were b
 - No other light has a shadow, so it may stand where no lamp could: six metres behind the glass, or five metres under the paving. All fade out between 75 and 105 m.
 - **Do not use `AreaLight3D` for this.** One light as large as the roof or the glass was the first way, and looked the same. Under the canopy eight of them took 10 to 20 ms, while the six narrow lights beside them took nothing that could be measured. They also shone on the dark that the engine draws at the foot of cars (`lighting/foot.gdshader`), which answers no other lamp, and drew a pale box round each parked car.
 
+## Shade between houses by day: `game/place/shade.gd`, `canyon.gdshader`
+
+The engine keeps a map of how much sky each spot of the town sees. Two rules in it made shaded streets flat: a house always gave back four tenths of the sky that it hides, and a front counted as open to the whole sky from 2.5 m over the pavement. So a narrow street was nearly as bright as an open square, and its walls were lit alike from the foot to the roof. By day three things are different now, and by night nothing (`novino_shade.x` follows `rig.day`).
+
+- **What houses hide gives back less.** `THROWS`, 0.2 in place of 0.4.
+- **A front sees the sky over the houses across only as it rises.** `canyon.gdshader` draws once, while the town is put together, how steeply these stand before a wall that looks east, west, south or north, and how much of that is lost with each metre of height. Two lookups for each point of a wall read it. Before a low house a front is as bright as it was, from a few metres up.
+- **Sunlight comes back from the front across,** warm, onto fronts that look away from the sun and onto the ground before them. `PAINT`, 0.16 of the sun, is an estimate: what paint gives back, times the part of such a wall that is not in the shade itself.
+
+It is text put into `environment/field.gdshaderinc`, so everything that asks for its share of the sky has it: ground, walls, people, cars, furniture, trunks and leaves. `tests/look_place.gd -- --set "shade.on=false/shade.on=true"` draws both from one camera, and `shade.throws`, `shade.paint` try other numbers.
+
+Since most of the light that streets throw back is reckoned there, the general `fill` in `data/look.json` is less than half of what it was by day. The contrast of AgX is 1.48 and not 1.35 while the sun stands above 20 degrees (1.42 at 8 degrees, 1.35 from sunset on). That is a choice by eye beside Veil's pictures, whose darkest twentieth lies at 18 to 20 of 255 where ours lay at 29 to 58.
+
+## What street trees stand in: `game/place/pits.gd`
+
+Trunks came straight out of the slabs. Each tree on a pavement or on the paved part of a plot, 12,051 of them, now stands in a square pit of 1.1 m with a low border of stone and earth in it, laid along the street. Which trees: `data/finish/lies.bin` and `data/lawns.bin` say what lies under each. That the streets have such pits, and how large they are, is an estimate. They use the paving's own materials, so nothing new compiles, and throw no shadows. Seen to 90 m.
+
 ## Fences of thin bars: `roadside/grounds.gd`, `bars_far.gdshader` in Atum World
 
-A bar of 18 mm is narrower than a point of the picture from some metres on. As steel it broke into dashes that crawled when the eye moved. The engine now draws the bars of far bays as one pane for each bay, whose shader reckons how much of a point the bars cover. The change comes bar by bar where one is 0.7 points wide. `tests/look_motion.gd -- --middle --only school,school_ride --thin 0,0.7` draws the old and the new way from the same cameras, on foot and riding; `--hour 20.5` by night.
+A bar of 18 mm is narrower than a point of the picture from some metres on. As steel it broke into dashes that crawled when the eye moved. The engine now draws the bars of far bays as one pane for each bay, whose shader reckons how much of a point the bars cover. The change comes bar by bar where one is 0.7 points wide. `tests/look_motion.gd -- --middle --only school,school_ride --thin 0,0.7` draws the old and the new way from the same cameras, on foot and riding; `--hour 20.5` by night. The leaves of garden gates are hung the same way, each by its hinge: `--only gates,gates_ride`.
 
 ## Programs for the graphics card before they are needed: `game/place/early.gd`
 
@@ -125,8 +141,12 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **No yellow bands.** The built town tints its lawns by up to 3 to 1 in red. `over.ground.rows.grass.drift` in `data/finish.json` takes that down to 1.32 without a new build.
 - **Crowns with sun in them.** Leaves let through 2.6 times as much sun as in the engine, and more light of the sky reaches the inside of a crown, which was black. By night both stay as they were near lamps. Where MetalFX Temporal gathers, each point of a distant leaf has its own threshold in every frame, so a crown gets fine holes and soft tips in place of flat clumps. Shadows keep the fixed threshold.
 - **Leaves near the eye** (`CLOSE` in `turf.gd`). From 14 m on, and fully from 5 m, a crown is no longer lit as one round thing. Leaflets of palms are lit by the plane in which each lies. All other leaves lean more than twice as strongly by their picture of slopes, and take a lighter or darker tone from it. They are glossier, but only where their upper side looks at the eye: a leaf seen from below was as white as the sky otherwise. A card seen along its edge looked like a ribbon and now goes.
+- **Bark** (`BARK`). Trunks were smooth and brown. Bark now turns grey in streaks and patches, and its cracks are darker than its ridges.
+- **Roads at a low angle.** Asphalt was one dark grey from one's feet to the end of the street. At a low angle one sees the worn tips of its stones and not the tar between them, so it is up to half as bright again far ahead.
+- **Straight rows on pavements.** The red band and the yellow guide strip wound like snakes beside straight kerbs, for the map that says how far the road is has squares of a metre. Within 60 m the ground now takes the mean of that map over seven places along the street. Not on `--cheap`.
+- **Tufts of more than one tone.** Blades near the eye and tufts farther out differ more from their neighbours, and one in twenty is straw. Tufts mirror less sky: those that leaned away from the eye were blue.
 - **The map is read only where a plot is divided into lawn and paving.** Read for every point of the ground, it cost up to 0.8 ms at S1.
-- **Dots.** Two models of a plant share their pixels by a fixed pattern while one takes the other's place. With MetalFX Temporal the pattern now changes in every frame (`novino_turn`), and MetalFX gathers it into a soft change. Where MetalFX Temporal is not used, the pattern stands still as before.
+- **Dots.** Two models of a plant share their pixels by a fixed pattern while one takes the other's place. With MetalFX Temporal the pattern now changes in every frame (`novino_turn`), and MetalFX gathers it into a soft change. Where MetalFX Temporal is not used, the pattern stands still as before. Whoever rides past a tree uncovers a new strip in each frame where nothing is gathered yet, and saw the pattern itself there. So from 3 m/s on the thresholds of leaves and tufts draw together, down to 0.15 of their range at 9 m/s (`novino_calm`, `rides()`).
 
 - **Hedges** (`HEDGES` in `turf.gd`). A hedge is a box with a picture of leaves on it and twigs on top. Where no twig covered it, its edge was ruled, and its upper side mirrored the sky like glass. The whole hedge now waves by some centimetres from metre to metre, the box mirrors a fifth of the sky it did and is as dark as its sides, and where it is seen along its side, the dark between the leaves is a gap that one looks through.
 - **Blades of grass in shade** mirrored the sky more than the ground of the lawn does and lay on it grey and blue. They now mirror half as much.
@@ -154,6 +174,8 @@ On `full` the mirror smears its picture with another pattern in every frame (`no
 The engine lights the lamps on a car but not what they throw, except for the player's. At night each moving vehicle within 130 m now has a glow round its lamps and the light of its low beams on the road, all in one draw. The twelve nearest that no house hides are told to the wet street, which draws them as white and red streaks. `skyline.gd` answers whether a house hides one: by the outline of the high houses, which is reckoned every ten metres, and by a walk through `data/finish/lies.bin` from the lamp to the eye in steps of 1.5 m, which also knows the low houses of the villages. Each vehicle is asked again every seventh frame, and only in the wet. Parked cars have no light.
 
 On `full` pictures of wet roads showed no streak under the lamps of cars. Why the mirror hardly shows them was not traced. `novino_cars()` now adds the streaks of the same twelve lamps there too. Street lamps stay with the mirror.
+
+Behind each tail lamp the road is red for three metres, stronger while the vehicle brakes. Without it the red streak in a wet road began where water mirrors the lamp, some metres nearer to the eye, and hung there by itself.
 
 ## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
 
@@ -196,6 +218,7 @@ The engine draws an open storey as an empty white box. `garage.gd` reads the sam
 - `STOREYS` says how deep a storey is and whether it has parked vehicles. `life.gd` takes these cars and scooters into its own rows, so they get the same models, plates and dark ground as others in the street.
 - The light of the strip lamps on walls and floor is reckoned in the shader. Lamps of Godot's own light only the vehicles, only at night and only within 60 m.
 - The house stays solid. Nobody can walk in.
+- By day the strip lamps count for a third of what they did (`by_day`, 0.07 in place of 0.2): a car park was as bright inside as the street before it.
 
 ## Shop signs
 

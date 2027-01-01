@@ -54,7 +54,7 @@ void vertex() {
 		// The colour of the ground there, as turf.gd draws it.
 		float worn = anka_patch(root, 2.9, 83u) * 0.6 + anka_patch(root, 0.9, 81u) * 0.4;
 		colour = mix(low, high, 0.5) * anka_lawn_tint(root, tinge, textureLod(drifts, (root - drifts_town.xy) / drifts_town.zw, 0.0).r);
-		colour *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, worn)) * mix(0.9, 1.25, 1.0 - way.y / away) * mix(0.9, 1.12, k.y);
+		colour *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, worn)) * mix(0.9, 1.25, 1.0 - way.y / away) * mix(0.72, 1.32, k.y) * (h.y > 0.95 ? vec3(1.5, 1.25, 1.1) : vec3(1.0));
 		// As the ground under them looks from there, by day and under lamps.
 		colour *= mix(vec3(1.02, 1.0, 0.62), vec3(0.56, 0.68, 1.35), lamplit);
 		sees = anka_field(VERTEX).x;
@@ -71,7 +71,7 @@ void fragment() {
 		float own = throw(floor(x));
 		float off = abs(fract(x) - 0.5 + (own - 0.5) * 0.5 * up) * 2.0;
 		float top = mix(0.45, 1.0, own) * (1.0 - off * off);
-		if (top > tops) tone = mix(0.78, 1.25, throw(floor(x) + 0.5));
+		if (top > tops) tone = mix(0.66, 1.4, throw(floor(x) + 0.5));
 		tops = max(tops, top);
 	}
 	float ends = 1.0 - side * side * side * side;
@@ -81,11 +81,13 @@ void fragment() {
 	float many = smoothstep(0.4, 1.4, pixel);
 	share = mix(share, smoothstep(1.0, 0.25, up / max(ends, 0.05)), many);
 	ALPHA = share;
-	ALPHA_SCISSOR_THRESHOLD = novino_turn > 0.0 ? 0.08 + 0.84 * anka_dither(FRAGCOORD.xy + 17.0) : 0.5;
+	ALPHA_SCISSOR_THRESHOLD = novino_turn > 0.0 ? 0.5 + 0.84 * novino_calm * (anka_dither(FRAGCOORD.xy + 17.0) - 0.5) : 0.5;
 	vec3 green = colour * mix(tone, 1.0, many) * mix(0.72, 1.32, up);
 	ALBEDO = green;
 	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));
 	BACKLIGHT = green * vec3(0.4, 0.45, 0.2) * (1.0 - 0.7 * lamplit);
 	ROUGHNESS = 0.9;
+	// As the lawn under it: with more, those that leaned away from the eye were blue with sky.
+	SPECULAR = 0.2;
 	AO = sees * mix(0.75, 1.0, up);
 }

@@ -32,7 +32,7 @@ func setup(main: Node, streets: Array) -> void:
 	_many.use_colors = true
 	_many.use_custom_data = true
 	_many.mesh = QuadMesh.new()
-	_many.instance_count = MOST * 5
+	_many.instance_count = MOST * 6
 	_many.visible_instance_count = 0
 	_node.multimesh = _many
 	_node.material_override = _look
@@ -74,6 +74,10 @@ func step(eye: Vector3, night: float) -> void:
 			if faces <= 0.0: continue
 			for s in ([0.0] if bike else [-side, side]):
 				_put(n, Transform3D(Basis.from_scale(Vector3.ONE * (0.7 if back else 1.1)), middle + at.basis.x * s), (TAIL if back else HEAD) * power * faces * share, 0.0)
+				n += 1
+			if back:
+				# Red light on the road right behind it. The streak in the water begins where water mirrors the lamp, some metres nearer to the eye, and hung there by itself.
+				_put(n, Transform3D(Basis(at.basis.x * (1.6 if bike else 3.0), way * -2.8, Vector3.UP), at.origin + way * (half * 0.9 + 1.4) + Vector3.UP * 0.07), TAIL * (0.2 if row[2].brake else 0.08) * share, 2.0)
 				n += 1
 			if seen.size() < IN_WATER and not _hid.get(row[2].id, true): seen.append([middle, (9.0 if row[2].brake else 4.0) if back else 9.0 * faces, TAIL if back else HEAD, way])
 		# The beam on the road: a square on its back, its foot at the bumper.

@@ -21,7 +21,11 @@ reflections/reflection_atlas/reflection_count=2
 
 [shader_globals]
 anka_cloud_clock={"type": "float", "value": 0.0}
+novino_calm={"type": "float", "value": 1.0}
 novino_turn={"type": "float", "value": 0.0}
+novino_canyon={"type": "sampler2D", "value": ""}
+novino_shade={"type": "vec4", "value": Vector4(0, 0.4, 0, 0)}
+novino_thrown={"type": "vec3", "value": Vector3(0, 0, 0)}
 
 [threading]
 ; On a first start Godot's workers, one a processor, can all wait for shaders whose compiling needs a free one, and then nothing ever moves again.

@@ -376,9 +376,21 @@ func switches() -> Dictionary:
 		"ring": func(): return roof_part("pools"),
 		"old green": func(): return old_green(),
 		"engine ground": func(): return engine_ground(),
+		"shade": func(): return no_shade(),
+		"pits": func(): return gone(main.parts.finish.pits),
 		"faces": func(): return put(main.parts.faces, "on", false),
 		"lod 4": func(): return put(target, "mesh_lod_threshold", 4.0),
 	}
+
+
+# The shade between houses, as the engine has it. Its lines stay in the shaders, and turn back at once.
+func no_shade() -> Callable:
+	var shade: Node = main.parts.finish.shade
+	shade.on = false
+	shade.lit()
+	return func():
+		shade.on = true
+		shade.lit()
 
 
 # Glow drawn larger with four samples in place of sixteen.
