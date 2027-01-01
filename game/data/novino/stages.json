@@ -23,6 +23,7 @@
   "vinuni_arches": {"stage": [-424.1, 810.04, 0.0], "fight": [-450.1, 818.7, 11.0]},
   "ocp23_bus_stop": {"stage": [-373.8, 421.3, 1.309], "fight": [-366.8, 421.3, 11.0]},
   "ngoc_trai_villa": {"stage": [53.3, -129.6, 0.0], "fight": [47.8, -129.6, 11.0]},
+  "san_ho": {"stage": [-157.0, 132.0, 0.55], "by": "hand", "basis": "Town lane 1579 on Đường San Hô, pavement east of the west lake crossing."},
   "ngoc_trai_lake_walk": {"stage": [-162.0, 97.0, 2.0944], "fight": [-170.46, 85.08, 11.0]},
   "ngoc_trai_sunset": {"stage": [-160.5, 96.33, 2.0944], "fight": [-170.14, 83.18, 11.0]},
   "ngoc_trai_pool": {"stage": [121.0, -60.0, 0.0], "fight": [112.54, -63.08, 11.0]},

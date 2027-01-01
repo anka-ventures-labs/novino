@@ -184,6 +184,11 @@ func play(step: String, waited: int) -> void:
 	host.tick(0.1)
 	if host.blocked(): return
 	var story = host.story
+	if step == "clear_bridge" and story.counters.get("m14.planned" if decoy else "m14.asked", 0):
+		if decoy and host.spots.rows.has("m.crackers"):
+			var spot: Vector3 = host.spots.rows["m.crackers"].at
+			check(spot.distance_to(wheels.point("ngoc_trai_lake_walk")) < 65 and host._goal_name(spot).contains("San Hô"), "decoy on San Hô by the bridge")
+		if resume_once(step): return
 	if step == "take_bands" and story.line.has_fact("m13.entered") and resume_once(step): return
 	if step == "wear_vest":
 		check(not story.acquired.has("technopark_badge"), "no pass before handoff")

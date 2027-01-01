@@ -1438,3 +1438,7 @@ The cached route passes the east shore and returns to San Hô at 3,417 m. Long c
 ### Take the wristbands across both sides of the pool gardens
 
 The two measured standing points on the garden deck give separate entry and exit markers. Entry survives Continue. The bundle, crossing and zero heat must all hold. The story test rejected each shortcut and the MacBook mission replay completed the crossing after a mid-garden load.
+
+### Stage Tú’s decoy beside the San Hô crossing
+
+The location and camera share a hand-placed stage beside lane 1579. The marker takes its name from the road graph, avoiding a new UI string. The diversion draws the gate post away until delivery without the tea route’s permanent perk. The heat test and the MacBook decoy branch after restoring the plan passed.

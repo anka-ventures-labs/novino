@@ -70,6 +70,8 @@ func active_posts(facts: Dictionary) -> Array:
 	_cooling(facts)
 	var active := []
 	for id in posts:
+		# The diversion lasts through the crossing. It grants no friendship perk.
+		if id == "south_gate" and facts.get("tu_decoy", false) and not facts.get("m15.escorted", false): continue
 		if not facts.get(posts[id].get("remove_if", ""), false):
 			active.append(id)
 	return active

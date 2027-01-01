@@ -279,7 +279,10 @@ func _goal_name(goal: Vector3) -> String:
 		"pe_class": return loc.pick(activities.words.classes.pe.title)
 		"barista_shift": return loc.pick(activities.words.jobs.barista.title)
 		"clear_bridge":
-			if spots.rows.has("m.hung") and not spots.rows.has("m.crackers"): return loc.t("speaker.chu_hung")
+			if spots.rows.has("m.crackers") and goal == spots.rows["m.crackers"].at:
+				var road: Dictionary = main.traffic.net.nearest(goal)
+				if road: return main.traffic.net.lanes[road.lane].name
+			if spots.rows.has("m.hung"): return loc.t("speaker.chu_hung")
 		"getaway_vf7": return main.parts.driving.called_by_maker(wheels.VF7)
 		"deliver_village":
 			if not wheels.driving("m.van"): return main.parts.driving.called_by_maker(wheels.BUS if story.line.has_fact("m7.bus") else wheels.VAN)

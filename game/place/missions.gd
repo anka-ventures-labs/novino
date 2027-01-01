@@ -939,7 +939,7 @@ func _decoy(run: int) -> void:
 		if not await press(run, "tu", tu, 2.8, "hud.prompt.talk", {"who": "Tú"}): return
 		if not await talk(run, says("m14/decoy/plan"), "haiau_start"): return
 		story.increment("m14.planned")
-	var spot := at("lagoon_gate", 0, 0)
+	var spot := at("san_ho", 0, 0)
 	thing("crackers", "firecrackers", spot)
 	_goal = spot
 	if not await press(run, "crackers", spot, 2.6, "hud.prompt.firecracker"): return
@@ -950,7 +950,7 @@ func _decoy(run: int) -> void:
 		paper.global_position = spot + Vector3.UP * 0.6
 		things["paper%d" % i] = paper
 		if not await rest(run, 0.35): return
-	if not await talk(run, says("m14/decoy/go"), "lagoon_gate"): return
+	if not await talk(run, says("m14/decoy/go"), "san_ho"): return
 	story.set_fact("tu_decoy")
 
 
