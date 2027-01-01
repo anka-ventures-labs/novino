@@ -1450,7 +1450,7 @@ Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, mis
 
 **Open:** `play_through.sh town-0` passes, `town-1` does not reach the school, with and without these changes: its rider yields for ever to the people on the crossing at (-1025, 51). Somebody who rides on gets past. Six of them stay within 9 m of that crossing, and up to 35 of 74 gathered there when the player walked 110 m away: for whoever keeps the walkers.
 
-## 2027-01-01 21:50 ICT: release six is complete, engine pin moved to `e5fad2e4`
+## 2027-01-01 21:47 ICT: release six is complete, engine pin moved to `e5fad2e4`
 
 - **Last review merged** (`0728b3b`, Opus on Astra's part, `SHIP 96d79ea`). The coordinator read the whole difference. Its open points went to the lane *the game does what the objective says*, or into the ledger.
 - **Fights timed by turns** (private cast, one process at a time, people of the live version against release six, four rounds, loads 10 to 25). 99 of 100 ticks of Chú Tám's drill: 22.9 to 37.4 ms before, 22.4 to 23.5 ms now. Six people at Vincom: 29.2 to 79.4 before, 22.9 to 31.4 now. The middle tick is about 15 ms in both. So the misses noted at 21:11 came from the load on the machine.
@@ -1483,7 +1483,7 @@ Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, mis
 - **All fifteen pairs** of day, wet and night views and a ride of twelve pictures were drawn again from this version and looked at in full size.
 - **Still short:** lawns from 30 m on are flat strokes rather than grass, leaves are large cards up close, and trees that change form at some 34 m show a fine pattern at 8 m/s. In the rain at night the road beyond the crossing is nearly white (`rain-night`); it was before, and was not looked into.
 
-## 2027-01-01 22:05 ICT: release six is live, release seven begins
+## 2027-01-01 21:55 ICT: release six is live, release seven begins
 
 - **Live:** pull request #7 merged as `6d14387`, CI green on its exact head `09bcad1`. A start drawn on the MacBook with the private cast (title and first street) was looked at before.
 - **The owner's app on the mini** is release six since 21:52 ICT: 3,744 files of the app and 226 of the private cast equal the MacBook's installation (`md5`), which started without a window and without an error. Saves were not touched, the game was closed. The MacBook's copy is removed. The version before is kept in `/Volumes/NovinoBuild/app-before-r6`.
@@ -1491,4 +1491,4 @@ Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, mis
 - **Not taken:** another stage for the talks at Brighton (4.15 in place of 0.26). In the picture the fence is still between camera and street, so it is no gain. Nor the engine commit `be0eb966`, which the game leaves off.
 - **The Mac mini** has 4 GB free in place of 11 an hour ago. Nearly all of it is swap (6 of 7 GB used); no large file of ours is there.
 
-**21:58 ICT, two lanes started** from `9884db6`: *night fights one can see* (Opus; fountain, Sao Biển, workshop yard, the white road in the rain, the shack's cost) and *walls one believes from afar* (Opus; distant walls, guests at low tables and in shops of one trade, shop names without long pictures; engine branch `feat/novino-walls`). Still running: *the game does what the objective says* and *Atum World's own tests pass* (both Astra). Fourteen parts of the suite run on `9884db6`.
+**21:55 ICT, two lanes started** from `9884db6`: *night fights one can see* (Opus; fountain, Sao Biển, workshop yard, the white road in the rain, the shack's cost) and *walls one believes from afar* (Opus; distant walls, guests at low tables and in shops of one trade, shop names without long pictures; engine branch `feat/novino-walls`). Still running: *the game does what the objective says* and *Atum World's own tests pass* (both Astra). Fourteen parts of the suite run on `9884db6`.
