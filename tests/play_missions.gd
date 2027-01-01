@@ -3,7 +3,8 @@ extends "res://tests/test_wheels.gd"
 ## chase and wins its fights. It proves that every step of story/missions.json can be reached and finished, and that every line Neon wrote for the
 ## missions is said. How it looks and how hard it is, only a person can say.
 ##
-##   NOVINO_LIMIT=80 sh tools/mac.sh test tests/play_missions.gd -- --from 0 --to 4 [--ending deal] [--decoy]
+##   NOVINO_LIMIT=80 sh tools/mac.sh test tests/play_missions.gd -- --from 0 --to 4 [--ending deal] [--decoy] [--release-six]
+## `--release-six` saves twice in every step as release six did, without what it did not know yet, and goes on from that save.
 class Quiet extends Fixture:
 	func light() -> void: pass
 	func fill(_eye: Vector3) -> void: pass
@@ -13,6 +14,8 @@ class Quiet extends Fixture:
 const BY_CAR := ["escape_scooter", "getaway_vf7", "race_tu", "chase_vf9"]
 const VANS := ["deliver_village", "escort_van"]
 const PATIENCE := 4000
+## What release seven writes down and a save of release six has not got.
+const NEW_FACTS := ["attended.", "m3.bag", "m4.walked", "m7.bus", "m10.tray", "m13.entered", "m13.crossed"]
 
 var host
 var said := {}
@@ -67,6 +70,7 @@ func run() -> void:
 		if waited > PATIENCE:
 			check(false, "%.1f m away, %s, stuck in %s: goal %s, spots %s, progress %s, heat %d, pending %s" % [host.missions.gap(host.missions.goal()), game.state(), key, host.missions.goal(), host.spots.rows.keys(), host.missions.progress(), host.heat.level(), host.story.pending])
 			break
+		if args.has("--release-six") and waited in [4, 70] and not host.blocked() and not host.street.state and not host.falling(): from_release_six(key)
 		turn(key.get_slice("/", 1), waited)
 		if waited % 40 == 0: await process_frame
 	if first <= 2 and last >= 2: check(orders == 5, "four drinks served after correcting one miss")
@@ -82,7 +86,8 @@ func run() -> void:
 		for line in lines_of(host.missions.words.get("m%d" % i, {})):
 			if not said.has(line.en) and not skipped(line, i): missing.append("m%d %s: %s" % [i, line.who, line.en.left(60)])
 	for one in missing: print("  not said  ", one)
-	check(missing.is_empty(), "missing mission lines")
+	# Loading cuts off whoever is shouting at that moment, and nobody shouts twice.
+	check(missing.is_empty() or args.has("--release-six"), "missing mission lines")
 	print("PLAYED %d to %d in %.1f s, failures=%d, lines not said=%d" % [first, last, (Time.get_ticks_msec() - began) / 1000.0, failures, missing.size()])
 	quit(int(failures > 0))
 
@@ -184,6 +189,17 @@ func turn(step: String, waited: int) -> void:
 		if not fight.state: _busy = 0
 	elif host.story.pending: host.present(0.1)
 	else: play(step, waited)
+
+
+func from_release_six(key: String) -> void:
+	hear()
+	var save: Dictionary = game.snapshot()
+	save.novino.erase("chase")
+	for fact: String in save.novino.story.line.facts.keys():
+		if NEW_FACTS.any(func(one): return fact.begins_with(one)): save.novino.story.line.facts.erase(fact)
+	game.restore(save)
+	check(not host.blocked() or host.scenes.playing() or host.story.pending, "input is free after a save of release six in " + key)
+	check(host.story.line.current_step_key() == key or host.story.pending, "%s goes on, not %s" % [key, host.story.line.current_step_key()])
 
 
 func resume_once(label: String) -> bool:

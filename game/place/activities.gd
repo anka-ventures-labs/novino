@@ -304,10 +304,18 @@ func _tasks(token: int, rows: Dictionary, config: Dictionary) -> int:
 	return 0
 
 
+## A scooter for who needs one now. The one that was lent here before may have been ridden off, and wheels.stand() would only give back its name.
 func loan_bike() -> void:
 	if sandbox.main.ride.bike and sandbox.main.ride.car.sheet.has("pillion") and sandbox.main.ride.away(sandbox.position()) < 20: return
 	var at: Vector3 = sandbox.position() + Vector3.RIGHT * 3
-	sandbox.wheels.stand(sandbox.missions.EVO, at, 0.0, {"locked": false, "id": "life.evo." + str(at.snapped(Vector3.ONE * 20))})
+	var id := "life.evo." + str(at.snapped(Vector3.ONE * 20))
+	var nth := 1
+	while sandbox.wheels._rows.has(id):
+		var row: Dictionary = sandbox.wheels._rows[id]
+		if row in sandbox.main.ride.fleet.standing and not row.get("fallen", false) and row.at.origin.distance_to(at) < 20: return
+		nth += 1
+		id = id.get_slice("#", 0) + "#%d" % nth
+	sandbox.wheels.stand(sandbox.missions.EVO, at, 0.0, {"locked": false, "id": id})
 
 
 func _courier(token: int, rows: Dictionary) -> int:

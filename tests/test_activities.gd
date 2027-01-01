@@ -169,6 +169,7 @@ func jobs() -> void:
 		skip()
 		var tips := 37500 if id == "courier" else 0
 		check(story.trip.cash == before + story.life.jobs[id].pay_vnd + tips and story.counters["job." + id] == 1, id)
+	lent()
 	var purse: int = story.trip.cash
 	story.perform(("take cash %d" % purse).split(" "))
 	use("noodles")
@@ -177,6 +178,25 @@ func jobs() -> void:
 	use("noodles")
 	use("rest")
 	check(story.counters.noodles == 1 and story.counters.rest == 1 and story.trip.hour == 15.25, "rest")
+
+
+# Whoever rode the lent scooter off and comes back on foot for another shift is lent one again, and nobody who has one standing there.
+func lent() -> void:
+	var was: Vector3 = game.walker.body
+	var standing: Array = game.ride.fleet.standing
+	var there := func() -> Array: return standing.filter(func(row): return String(row.get("id", "")).begins_with("life.evo.") and row.at.origin.distance_to(game.walker.body) < 20)
+	game.walker.place(Vector3(400, 0, 400))
+	life.loan_bike()
+	check(there.call().size() == 1, "a scooter is lent")
+	life.loan_bike()
+	check(there.call().size() == 1, "and not a second beside it")
+	standing.erase(there.call()[0])
+	life.loan_bike()
+	check(there.call().size() == 1, "another one when the first was ridden off")
+	for row in there.call():
+		standing.erase(row)
+		game.town.footing.blocks.erase(row.id)
+	game.walker.place(was)
 
 
 func dates() -> void:
