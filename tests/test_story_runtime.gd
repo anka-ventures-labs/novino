@@ -232,6 +232,12 @@ func walk(bridge: String, ending: String) -> void:
 	reward(12)
 	event("fight.m13_saobien.won")
 	inspect("lagoon_wristband")
+	check(story.current_step().id == "take_bands", "bundle and zero heat alone are insufficient")
+	story.heat = 1
+	event("m13.crossed")
+	check(story.current_step().id == "take_bands", "crossing while wanted is insufficient")
+	story.heat = 0
+	story.look()
 	reward(13)
 	finish("scene", "act4_start")
 	check(story.set_fact(bridge), "bridge")

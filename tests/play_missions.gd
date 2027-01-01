@@ -184,6 +184,7 @@ func play(step: String, waited: int) -> void:
 	host.tick(0.1)
 	if host.blocked(): return
 	var story = host.story
+	if step == "take_bands" and story.line.has_fact("m13.entered") and resume_once(step): return
 	if step == "wear_vest":
 		check(not story.acquired.has("technopark_badge"), "no pass before handoff")
 		if resume_once(step): return

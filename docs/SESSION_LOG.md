@@ -1434,3 +1434,7 @@ E takes the badge and four coffees at the arches and opens the reader. A tempora
 ### Require Long’s full lake circuit and moving pursuit before the turn
 
 The cached route passes the east shore and returns to San Hô at 3,417 m. Long checks for a clear passing lane in queues. Both drivers must move to accrue close time, and three impacts still require the lap. Flight progress survives Continue. The focused MacBook chase passed in 232 seconds with the white pigment checked, and the separate three-impact and stationary follower tests passed.
+
+### Take the wristbands across both sides of the pool gardens
+
+The two measured standing points on the garden deck give separate entry and exit markers. Entry survives Continue. The bundle, crossing and zero heat must all hold. The story test rejected each shortcut and the MacBook mission replay completed the crossing after a mid-garden load.

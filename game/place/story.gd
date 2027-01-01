@@ -143,6 +143,8 @@ func _stop(mission: Dictionary) -> Dictionary:
 			conditions.append("fact m7.delivered")
 		elif step.id == "wear_vest":
 			step.done.append("fact m10.tray")
+		elif step.id == "take_bands":
+			step.done.append("fact m13.crossed")
 		elif step.id == "escort_van":
 			step.done.append("fact m15.escorted")
 		if PICKUPS.has(step.id):

@@ -894,10 +894,16 @@ func _take_bands() -> void:
 		stars(2, 60.0)
 		sandbox._read(true, true)
 		if not await later(run): return
-	_goal = point("ngoc_trai_pool")
-	while run == _run:
-		_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
-		await ticked
+	# Enter from Sao Biển and leave by the west side of the pool deck.
+	for leg in ["m13.entered", "m13.crossed"]:
+		if story.line.has_fact(leg): continue
+		_goal = at("ngoc_trai_pool", 10, 0) if leg == "m13.entered" else at("ngoc_trai_pool", -8, -4)
+		while gap(_goal) > 4.0:
+			_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
+			if not await later(run): return
+		story.set_fact(leg)
+	_goal = Vector3.INF
+	_progress = [{"key": "hud.goal.lose_heat"}] if sandbox.heat.level() else []
 
 
 # Two ways across the bridge. Whichever is finished first is the one that happened.
