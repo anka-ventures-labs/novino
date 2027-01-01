@@ -241,7 +241,7 @@ func play(step: String, waited: int) -> void:
 		if resume_once(step): return
 	if step == "swap_usb":
 		check(not host.spots.rows.has("m.guard") and host.carrying == "tray", "walk through with tray, no guard key")
-		check(host.missions.things.has("screen") == story.counters.has("m10.lobby"), "projector appears after passing security")
+		if host.main.parts.lobby._there: check(host.main.parts.lobby.opened == story.counters.has("m10.lobby") or waited < 30, "the gate opens after passing security")
 		if not restored.has("sneak") and not ride.seated:
 			restored.sneak = true
 			var guard: Vector3 = host.missions.goal()

@@ -146,6 +146,14 @@ func setup(place) -> void:
 	main.add_child(pier)
 	pier.setup(main)
 	main.parts.pier = pier
+	var lobby: Node3D = load("res://place/lobby.gd").new()
+	main.add_child(lobby)
+	lobby.setup(main)
+	main.parts.lobby = lobby
+	var colonnade: Node3D = load("res://place/colonnade.gd").new()
+	main.add_child(colonnade)
+	colonnade.setup(main)
+	main.parts.colonnade = colonnade
 	add_child(scenes)
 	scenes.setup(self)
 	cinema = scenes.cinema
@@ -210,6 +218,20 @@ func start_new_game(config: Dictionary) -> void:
 
 func _resume() -> void:
 	if arena.state or street.state or scenes.playing(): return
+	# close() and the new game both call this. Only the first cut from the live title needs a curtain.
+	if not _been and vista.now and main.is_physics_processing() and main.load_curtain and main.parts.has("early"):
+		main.load_curtain.across(_first_street)
+		return
+	_back()
+
+
+func _first_street() -> void:
+	await RenderingServer.frame_post_draw
+	_back()
+	await main.parts.early.finish()
+
+
+func _back() -> void:
 	_been = true
 	vista.leave()
 	# The view cuts from the title to the player. The engine has this from feat/novino-shopfronts on.
@@ -722,7 +744,9 @@ func present(dt: float) -> void:
 	if workshop.screen.visible: return
 	if menu.visible and not arena.state:
 		if menu.showing() == "custom": vista.step(dt, "custom")
-		elif not _been: vista.step(dt, "title")
+		elif not _been:
+			var early = main.parts.get("early")
+			vista.step(0.0 if early and early.on and early.opening and main.is_physics_processing() else dt, "title")
 		else: vista.leave()
 		return
 	if not started or arena.state or menu.visible or card.visible or artifact.visible: return

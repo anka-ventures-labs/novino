@@ -70,6 +70,8 @@ func run() -> void:
 		if not host.blocked(): break
 	if game.state() != "foot": game.act("leave")
 	var spot: Transform3D = host.scenes.frame("technopark_lobby")
+	# Out on the plaza before the doors: he needs room to walk, turn and run.
+	spot.origin = game.town.footing.standing(spot.translated_local(Vector3(0, 0, 10)).origin)
 	game.walker.place(spot.origin)
 	game.yaw = spot.basis.get_euler().y + PI
 	await go(0.5)

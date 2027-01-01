@@ -1,0 +1,151 @@
+extends SceneTree
+## The lobby of the TechnoPark (place/lobby.gd) as feet and camera know it: its walls hold, one gets in from the plaza, through the gate only after the guard's check, up the side stair to the
+## projector, and out again. And the columns of VinUni hold as well.
+##   sh tools/mac.sh test tests/test_lobby.gd -- --play
+const Sight := preload("res://addons/anka_world/camera/sight.gd")
+const DT := 1.0 / 30.0
+var failures := 0
+var game
+var host
+var lobby
+## The furthest that anybody got out of the room without the door.
+var _through := ""
+## How far the door has been open.
+var _door := 0.0
+
+
+func _initialize() -> void: run.call_deferred()
+
+
+func check(value: bool, label: String) -> void:
+	print("  " if value else "BAD ", label)
+	if not value: failures += 1
+
+
+func at() -> Vector3: return lobby.inside(game.walker.body)
+
+
+## Walks straight towards a place of the lobby's frame. True if they got there.
+func goes(x: float, z: float, seconds := 12.0) -> bool:
+	var there := Vector2(x, z)
+	for i in roundi(seconds / DT):
+		var here := at()
+		var left := there - Vector2(here.x, here.z)
+		if left.length() < 0.25: return true
+		var way: Vector3 = lobby.global_basis * Vector3(left.x, 0, left.y)
+		game.yaw = atan2(-way.x, -way.z)
+		# The walker and the lobby alone: the streets of the town need not go on for this.
+		game.walker.step(DT, Vector2(0, 1), game.yaw, 1.9)
+		lobby.think(DT, game.walker.body)
+		var now := at()
+		_door = maxf(_door, lobby.door)
+		# From within to without, and not through the door.
+		if here.z < -0.1 and now.z >= -0.1 and absf(now.x) > 1.2 and absf(now.x) < 11.1 or absf(now.x) > 11.1 and now.z < 0.0 or now.z < -17.1: _through = str(now)
+		if i % 60 == 0: await process_frame
+	return false
+
+
+func run() -> void:
+	game = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	for one in [game, game.sandbox, game.sandbox.hud]:
+		one.set_process(false)
+		one.set_physics_process(false)
+	host = game.sandbox
+	lobby = game.parts.lobby
+	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
+	host.story.pending.clear()
+	for i in 60:
+		host.present(DT)
+		if host.cinema.playing(): host.cinema.skip()
+		if host.card.showing(): host.card.dismiss()
+		if not host.blocked(): break
+	if game.state() != "foot": game.act("leave")
+	var foot = game.town.footing
+	# Whoever is sent there from afar is sent to a floor.
+	check(absf(foot.floor_height_at(lobby.spot(0, -5)) - lobby.data.floor) < 0.01 and absf(foot.floor_height_at(lobby.spot(-3.9, -11.4)) - lobby.data.up) < 0.01, "hall and gallery have a floor from afar")
+	var many: int = foot.blocks.size()
+	check(not foot.blocks.keys().any(func(id): return str(id).begins_with("lobby")), "from afar nobody is asked for its walls")
+	game.walker.place(foot.standing(lobby.spot(0, 6, 0)))
+	lobby.think(DT, game.walker.body)
+	check(foot.blocks.size() > many + 50, "near by they count, %d of them" % (foot.blocks.size() - many))
+	check(at().z > 4.0, "somebody can stand on the plaza before the door")
+	# The light fins of the tower end over the roof of the entrance (`instead` in porches.json).
+	var fins: MeshInstance3D = game.parts.landmarks.made["techno fins fold west"]
+	var hang := 0
+	for one: Vector3 in fins.mesh.get_faces():
+		var p: Vector3 = lobby.inside(fins.global_transform * one)
+		if absf(p.x) < 11.1 and p.z < 0.0 and p.z > -17.1 and p.y < 7.0: hang += 1
+	check(hang == 0, "nothing of the tower's light fins hangs in the hall")
+	# In, and no further than the gates.
+	check(await goes(0, -3.2) and absf(game.walker.body.y - lobby.data.floor) < 0.02, "in through the door")
+	check(_door > 0.9, "it opens by itself")
+	check(not await goes(-2.45, -8.0, 7.0), "the gate is shut before the guard has seen the badge")
+	for x in [-1.27, -0.26, 1.6, -5.5]:
+		await goes(x, -4.4, 6.0)
+		if await goes(x, -7.5, 4.0): check(false, "through the barrier at %.1f" % x)
+	check(at().z > lobby.data.gates, "nor does anybody get round it")
+	await goes(-8.9, -2.9)
+	check(not await goes(-10.2, -6.5, 5.0), "nor to the stair")
+	# The walls: from seven places in every direction.
+	var held := true
+	for from in [[0, -3.0], [-9.6, -2.6], [4.5, -3.8], [9.3, -5.4], [-4.5, -4.4]]:
+		for k in 12:
+			game.walker.place(lobby.spot(from[0], from[1]))
+			var way := Vector2.from_angle(TAU * k / 12.0) * 30.0
+			_through = ""
+			await goes(from[0] + way.x, from[1] + way.y, 5.0)
+			var p := at()
+			if _through or p.z < lobby.data.gates: 
+				held = false
+				print("      from ", from, " at ", p, " through ", _through)
+	check(held, "the walls of the hall hold")
+	# The camera: wherever somebody stands, no eye behind them is outside of the room.
+	var bad := 0
+	for spot in [[0, -3.5, 0.14], [-9.0, -2.6, 0.14], [10.3, -4.0, 0.14], [-3.0, -8.5, 0.14], [5.0, -8.7, 0.14], [-10.3, -16.0, 3.03], [10.4, -12.0, 3.03], [-3.9, -11.4, 3.03]]:
+		var body: Vector3 = lobby.spot(spot[0], spot[1], spot[2])
+		var head := body + Vector3.UP * 1.45
+		var sight = Sight.about(foot, head, 4.0)
+		for k in 32:
+			for up in [-0.15, 0.1, 0.4]:
+				var ray := Vector3(sin(TAU * k / 32.0), up, cos(TAU * k / 32.0)).normalized()
+				var eye: Vector3 = lobby.inside(head + ray * sight.reach(head, ray, 3.3))
+				var out: bool = absf(eye.x) > 11.06 or eye.z < -16.95 or eye.y > 6.36 or eye.y < 0.14 or eye.z > -0.05 and absf(eye.x) > 1.2 or eye.y < 3.0 and eye.z < -10.0
+				if out:
+					bad += 1
+					if bad < 6: print("      from ", spot, " the eye is at ", eye)
+	check(bad == 0, "the camera stays in the room")
+	# With the guard's leave: the gate, the stair, the projector, and the way back.
+	host.story.counters["m10.lobby"] = 1
+	game.walker.place(lobby.spot(-2.45, -4.2))
+	for i in 30: lobby.think(DT, game.walker.body)
+	check(lobby.opened, "the guard's word opens the gate")
+	check(await goes(-2.45, -7.2), "through the gate")
+	check(lobby.gate < 0.5 or await goes(-4.0, -7.4), "and on")
+	check(await goes(-8.65, -6.4) and await goes(-8.7, -4.75) and await goes(-10.2, -4.75), "round to the foot of the stair")
+	check(await goes(-10.2, -10.6) and absf(at().y - lobby.data.up) < 0.02, "up the stair, to %.2f m" % at().y)
+	check(await goes(-3.9, -11.36), "to the projector")
+	host.story.counters.erase("m10.lobby")
+	for i in 20: lobby.think(DT, game.walker.body)
+	check(await goes(-10.2, -10.8) and await goes(-10.2, -4.75) and await goes(-8.7, -4.75) and await goes(-8.65, -6.5) and await goes(-2.45, -7.2), "down again")
+	check(await goes(-2.45, -4.4), "the gate lets everybody out")
+	check(await goes(0, -2.0) and await goes(0, 4.0), "and out to the plaza")
+	# Far away it is forgotten again.
+	game.walker.place(foot.standing(lobby.spot(0, 120, 0)))
+	game.camera.position = game.walker.body
+	for i in 5: lobby.think(DT, game.walker.body)
+	check(not foot.blocks.keys().any(func(id): return str(id).begins_with("lobby")), "its walls are forgotten from afar")
+	# The columns: nobody walks through one of those round the crew.
+	var here: Transform3D = host.scenes._framed(host.scenes.stages.vinuni_arches.crew)
+	var into := 0
+	for k in 48:
+		var p: Vector3 = here.origin + Vector3(sin(TAU * k / 48.0), 0, cos(TAU * k / 48.0)) * 0.3
+		for i in 30:
+			var step := Vector3(sin(TAU * k / 48.0), 0, cos(TAU * k / 48.0)) * 0.2
+			if not foot.opens(p, p + step, 0.184, 0.2): break
+			p += step
+		if foot.blocks.keys().any(func(id): return str(id).begins_with("landmark vinuni colonnade") and foot.inside(foot.blocks[id], p, 0.0) > 0.0): into += 1
+	check(into == 0, "the columns of VinUni hold")
+	check(foot.blocks.keys().filter(func(id): return str(id).begins_with("landmark vinuni colonnade")).size() == 44, "all 44 of them")
+	print("PASS" if not failures else "FAILED %d" % failures)
+	quit(1 if failures else 0)

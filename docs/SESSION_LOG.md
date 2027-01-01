@@ -1916,3 +1916,69 @@ The final fence survey found no new obstruction in 728 openings, no missed wall 
 - **Now** `Fighter._stay_within()` remembers where the hips last were on this side of every wall and looks along that line in each tick. Whoever crossed a wall goes back as a whole, at once. It holds for the player too. `tally.held` counts how often.
 - **Tests:** `test_arena -- --only edge` has a third push of 9000 Ns, `test_fences` flings at the fence with 300, 1600 and 9000 Ns from two distances. Both fail on the old code and pass on the new one. Nobody ends behind a wall.
 - **Left as it is:** some who get up lose their balance and begin again, up to 16 s in one case. That is in Atum's `reacting/` and was so before.
+
+## 2027-01-02 03:38 ICT: loading measured, bodies and fights with the private cast (coordinator)
+
+- **Loading a save** (`after_jump.gd -- --middle`, MacBook, two runs at a load of 25 and 14): longest picture 67.5 and 57.3 ms with both fades, where it was 600 to 700; preparing takes 0.34 and 0.43 s behind the curtain; the third slowest block of the town takes 1.5 ms. The targets were 100 ms, 1 s and 12 ms.
+- **Shoes and builds:** `test_actor` 1/4 to 4/4, `test_swing`, `test_sandbox_host` and `test_pavement` pass with the public cast (acer-aspire), `test_actor` 1/4 and 3/4 with the private cast (MacBook).
+- **`test_arena` with the private cast** fails only in its four checks of time (load 18, 44 to 350 ms for 99 of 100 ticks). Every rule of the fights holds, and Chú Tám stayed in the court. Times are repeated before the release when nothing else runs there.
+
+## 2027-01-02 01:57 ICT · M9 and M10 in the places that the text names (Claude Opus, places lane)
+
+The gym crew of M9 is to stand in the colonnade of VinUni and the lobby of M10 is to be a room. Before anything was changed, the two steps were drawn as they were, by `tests/look_story_step.gd`, which plays one step of the story, draws whoever waits, every shot of the talk and a fight by a robot. `tests/look_places_story.gd` draws places from a list of views.
+
+Decided:
+
+- **The lobby is a real room.** Generated town data stays as it is. The town has walls inside the building that nobody ever saw. They are records in memory, and `named.gd` empties or shortens those that stand in the hall before the first front is drawn (`hollow` in `story_places.json`). Every record keeps its number, for others count on them.
+- **`tools/lobby.py` draws the room** with the furniture and the light baker of Atum World (`tools/interior`, `tools/roomlight`), so nothing was bought or downloaded.
+- **The colonnade that the text means** is the pair of arcs beside the gate of VinUni, and not the lawn 350 m away where the mark of the step lies. The crew stands in the south-eastern arc, whose inner side has the sun in the afternoon.
+
+### The gym crew stands in the colonnade, and the lobby of the TechnoPark is a room
+
+Written 2027-01-02 03:16 ICT. What one sees and how it is made is in `PLACE_LIGHT.md`, "The lobby of the TechnoPark" and "The colonnade of VinUni".
+
+Decided on the way:
+
+- **The crew's place is a second frame in the row of the arches** (`crew` in `stages.json`), not an anchor of its own. A new anchor would need a name on the map, and that is a writer's word.
+- **The fight of M9 has columns in its ring.** Until now every ring was empty ground. `street.gd` gives the columns bodies, lets nobody come on in one, and keeps the camera out of them. Only a row with `pillars` pays for that.
+- **The projector is upstairs, on a gallery.** The objective speaks of a lobby and of a projector, the old stage had both on one spot outdoors. The gates open when the guard has seen the badge, so the way up is the reward for the disguise. The door of the building is open for everybody at any hour.
+- **Thirty hidden walls of the town are taken away in memory**, and others begin higher up. Strips that were only made nothing wide still drew their trims as small boxes under the ceiling; they are now put far below the ground.
+- **The ring of the café** in M2 moved 3 m to the pavement. See the table in `PLACE_LIGHT.md`.
+
+- **What the screen shows after the swap** is the sheet of the event invoice, because the investors quote two of its rows. The player finds the invoice itself only in M12. If Nam's meme is to look like something else, a writer has to supply its words.
+
+Found by looking: the first bake had lamps twenty times too weak, and the sky made white stone blue at night. Pictures drawn by turns at 15:00 and 21:00 showed the light of the hour before, for the light of the sky needs some ten pictures to follow. Both drawing tools wait for it now. Five light fins of the tower hung through the ceiling, and the moon shone through the walls.
+
+### The cost of the lobby, and a pinned file put back
+
+Written 2027-01-02 03:46 ICT.
+
+- **A mistake of the commit before this one:** it changed `data/landmarks.json`, which belongs to the Hanoi project and is pinned by checksum. `tools/ocp1.py check` noticed. The file is back as it was, and the shorter light fins stand under `instead` in `data/novino/porches.json`. `test_lobby` now looks for fins in the hall; without the other numbers it fails.
+- **People in the lobby move by distance** (`lobby.gd`, `_company`), because moving 13 of them in every picture cost 15 ms on this machine.
+- **`shopfronts.bin` was made anew**, for some bays that had shops are now the hall.
+- **How the cost is measured.** The first numbers jumped by a factor of two, for another project drew on the same graphics card. `cost_lobby.gd` now switches the lobby on and off in many short turns and compares neighbours (`--pictures 5 --turns 24`). The numbers are in `PLACE_LIGHT.md`.
+
+Passed here: `test_lobby`, `story_places`, `technopark`, `shops`, `play_missions` 0–4 and 9–12 and `test_courier`, the last two with both casts, `test_story_runtime`, `test_fences`, `test_screen`, `test_sandbox_host --spar --court --finish`, `ocp1.py check`, `stage_story.py --check`, `check_story.py --staged`. `test_guards` fails on this machine on its limits of time only, and so does the code before this work when both are run in turns. It has to be run again on a quiet machine.
+
+Open: the fight of M2 is on the pavement and not on the patio, which is 4.5 m deep and full of tables. The fight of M9 begins between the columns and can drift onto the lawn.
+
+## 2027-01-02 03:47 ICT: M9 in the colonnade and the lobby of M10 merged (coordinator)
+
+- **Merged** `c9f7cdd` after reading what it changes in shared code and looking at hall, desk, talk, screen, plaza and colonnade at full size. Two new functions met in `named.gd`; both stay. The screen on the gallery shows Long's title first and, once the stick is in, the invoice, as the investors' lines in M10 quote it.
+- **To be made again on the merged state:** the list of free ground before shops (`find_shopfronts.gd`), since the entrances of Vinschool and Brighton moved too; `test_guards` on a quiet machine.
+- **Next:** one review by Astra of all that Opus built for release seven, a name and a line for Nam's slide by Neon.
+
+## 2027-01-02 03:46 ICT · A still first picture and the cut to the street
+
+- Compared with `fb087ac` on the MacBook with the public cast. Atum World stayed at `36a6cab4` throughout. The earlier engine checkout had been switched to the initially assigned branch before the correction arrived. It was put straight back on its original branch without edits or runs. All tests used the corrected checkout.
+- The far program and the strip for reflections used to compile the same fragment code until the far walls changed. The reflection strip then stopped a later picture for 2.38 and 2.20 s. Both materials now use the same shader with a switch for the side of the distance limit and the two additions to far walls. Near walls and panes had already left those out. `shops.gd` in tests checks sharing, the switch, room textures and our changes to the shader text.
+- The first group of test triangles now goes to the renderer with the pier. The shot holds while the two cameras draw four ways. The first departure from the live title takes the existing fade and lets the remainder draw behind it, with a further 1.5 s at most between draws. Synchronous filling and a driver call already running are outside that allowance. No words were added. The save path and `main.gd` are unchanged.
+- Cold wall update, two rounds. From when drawing could start to picture 47, 35.02 and 32.27 s became 24.25 and 24.14 s. Warm pictures 5 to 9 peaked at 87 and 95 ms against 146 and 133 ms. On the two full routes the dry street had 0 and 4 surface compilations and both had zero draw compilations, against 62 and 91 draw compilations after a quick exit before. The 25 ms title is still open. Loads, the isolated wall tests, the earlier build without the far detail, the intermediate result and exact timings are at the end of `PLACE_LIGHT.md`.
+- Passed `start`, `continue`, `shops`, `test_early`, missions 0 to 1, and the static checks of CI. Compared the actual `startup -- --play --middle --timing` title and street before and after. Visually the same, with small differences in the pixels. Both `look_first -- --middle` and `--hurry` completed all twelve stops with exit status 0. The test now reports the cut separately. Its `--new` can print the flags of a Label3D without treating them as a mesh format.
+- The drawn tests reported seven texture RIDs at shutdown. The routes with a fight also reported four resources still in use. Verbose runs of the original and changed builds with the dry street and fight identified the same four scripts for stride, ground, footing and fences. Left for their own lane. No cache was cleared. No private assets, install, export or deployment.
+
+## 2027-01-02 03:49 ICT: a smooth start merged (coordinator)
+
+- **Merged** `4dd610d` (Astra) after reading it and looking at the title and the first street. No engine change was needed. After an update the second picture takes 0.6 to 0.8 s in place of 2.2 to 2.5, and the later pause of two seconds is gone; whoever leaves the title at once waits at most 1.5 s more behind the fade that is there already.
+- **Empty boards in `startup.gd`'s picture of the street are right:** it is taken after some 20 pictures, the names hang after 47.
+- All lanes of release seven are in. It now waits for its two reviews.
