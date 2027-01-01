@@ -101,7 +101,9 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 			EMISSION = novino_streaks(n, way, at, CAMERA_POSITION_WORLD, lies.y) * (0.02 + 0.98 * pow(1.0 - clamp(dot(n, way), 0.0, 1.0), 5.0)) * lies.x;
 			// What is mirrored on the screen is a clear picture. Leaning a little otherwise at each point and in each frame, it is drawn out as well, and MetalFX makes it smooth. Where nothing gathers, it stays clear.
 			// The screen is mirrored in squares of two points, so these lean alike. Far ahead, where a ray that leans meets nothing any more, there is less of it: that drew a weave of dots.
-			float t = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy * 0.5), vec2(0.06711056, 0.00583715))) + novino_turn) * 2.0 - 1.0;
+			// The pattern itself moves on too: where it stood still and only its numbers turned, lamps left a fine weave of it in the road.
+			vec2 square = floor(FRAGCOORD.xy * 0.5) + floor(novino_turn * vec2(61.0, 37.0));
+			float t = fract(52.9829189 * fract(dot(square, vec2(0.06711056, 0.00583715))) + novino_turn) * 2.0 - 1.0;
 			n = normalize(n + vec3(way.x, 0.0, way.z) * t * abs(t) * step(1e-6, novino_turn) * min(lies.y * 0.6, dot(n, way) * 0.45) * smoothstep(0.08, 0.2, way.y));
 		}"""],
 	# A scan of a lawn is one flat green from some metres on. What an eye sees there are tufts that stand up before each other, the dark between them, and soft worn places. Two
