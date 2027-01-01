@@ -440,3 +440,10 @@ The unmodified guard budget was exceeded under load on two earlier checks. The m
 After the final scene changes, the MacBook passed the story-places check for 14 places, 14 shops and 102 objects. The four mission groups covered M0–4, M5–8, M9–12 and M13–16 with no failures or missing lines. The fixture checks each fight’s retry marker as well as restores inside the changed steps. The test of My’s second date checked both languages, the moving scooter, the passenger and the conversation. The final coaching test checks that Tám’s praise is already visible at second 24. The four cues get 7.5 seconds each, so the mission stinger cannot hide the last one immediately.
 
 When the bus test first drove the full route, the combined suite also carried the bus into the following pursuit and lost Long. The pursuit fixture now restores the same fresh Evo that starts the standalone chase. This change is confined to the test. All wheels cases, the jump with the test curtain and the six story-runtime walks passed. The live campaign used the VF 7 for Long’s pursuit. The suite does not establish that a VinBus can keep up with him.
+
+## One ride after the story
+
+Use a new test slot for this pair of commands. The mission fixture plays through the bus epilogue and writes the resulting save. The controller chooses Continue, collects the vehicle with the ordinary keys, drives to Brighton, parks and walks through the gate in both directions.
+
+    sh tools/mac.sh test tests/play_missions.gd -- --from 13 --to 16 --save-free ridehome
+    sh tools/mac.sh test tests/play_through.gd --fixed-fps 60 -- --play --parts driving --no-poses --slot ridehome --continue --free-ride

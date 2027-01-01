@@ -79,6 +79,9 @@ func run() -> void:
 			if not host.story.pending: break
 			turn("", i)
 		check(not host.blocked() and host.story.line.has_fact("freeroam.forever"), "epilogue returns control")
+		if args.has("--save-free"):
+			var slot: String = args[args.find("--save-free") + 1].validate_filename()
+			check(game.Keep.new("user://test-through-" + slot).write("auto", game.snapshot()), "save for a free ride")
 		for row in host.story.scenes["m16_finale_" + ending] + host.story.scenes.epilogue_bus_east:
 			check(said.has(row.en), "missing finale or bus line: " + row.en)
 	var missing := []
@@ -194,6 +197,7 @@ func turn(step: String, waited: int) -> void:
 func from_release_six(key: String) -> void:
 	hear()
 	var save: Dictionary = game.snapshot()
+	save.erase("fenced")
 	save.novino.erase("chase")
 	for fact: String in save.novino.story.line.facts.keys():
 		if NEW_FACTS.any(func(one): return fact.begins_with(one)): save.novino.story.line.facts.erase(fact)

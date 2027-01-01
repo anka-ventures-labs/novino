@@ -1754,3 +1754,7 @@ A named guard can hear the mission throw beyond 32 metres. The mission keeps tha
 Chi gets out of the VF 7 and can join the player in the next car. My waits where the ride begins or where she dismounted. The ride cannot finish without her. A stationary blockade that Long cannot pass ends the attempt after twelve seconds. The pursuit keeps the identity of a borrowed VF 7 and a retry sets up an available car. The full wheels suite passed. Daily activities passed in both languages before the additional dismount and remount checks. The mission robot now also forces a failed pursuit.
 
 M2 still asks again for a missed drink. Its objective requires four served coffees. The existing test deliberately makes one mistake and requires five attempts. Counting that mistake as a served drink would contradict the objective.
+
+## 2027-01-02 01:56:29 ICT. Drive from the epilogue to Brighton and walk through the gate both ways
+
+The controller can continue from the epilogue save written by the mission fixture, call the player's vehicle, follow the roads to Brighton and use the gate in both directions. A fresh slot keeps the ride separate from the campaign. The older save simulation also drops the fence marker. M0 through M4 passed in both modes, and the normal M13 through M16 run wrote the free ride save without missing a line. The normal M5 through M8 run reported zero failed checks but timed out while exiting. It will run again with more time for the process.
