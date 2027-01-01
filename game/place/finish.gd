@@ -137,8 +137,9 @@ func mow() -> void:
 	tufts = Tufts.new()
 	add_child(tufts)
 	tufts.setup(finish.lawn.material)
-	if finish.still: finish.still.bind(tufts.look)
-	turf.night([finish.lawn.material, tufts.look])
+	for look in tufts.looks:
+		if finish.still: finish.still.bind(look)
+	turf.night([finish.lawn.material] + tufts.looks)
 	turf.feet(finish.paving.materials())
 	turf.hedges(finish.grove)
 

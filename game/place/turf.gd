@@ -12,6 +12,8 @@ const GROUND := [
 	["uniform vec4 grain[ROWS];", """uniform vec4 grain[ROWS];
 uniform sampler2D lawns : filter_linear, repeat_disable;
 #include "res://place/sward.gdshaderinc"
+#include "res://place/thin.gdshaderinc"
+#include "res://place/rows.gdshaderinc"
 // How far the street lamps are up.
 uniform float lamplit = 0.0;
 // How far wet streets are drawn as below: 1, or 0 where place/mirror.gd does it. `street_lamps` is place/skyline.gd's picture of the lamps round the eye.
@@ -55,8 +57,8 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 	return street_tone * min(sum, 14.0) + novino_cars(n, eye, here, lens, steep);
 }"""],
 	# Lawn and paving are divided by one map, the same that the blades stand by, and not by a rule here and by squares of two metres there. It falls by four tenths a metre at the edge.
-	["	if (r > 254) {", "	if (r > 254 || own < 0 && (r == split_rows.x || r == split_rows.y)) {"],
-	["float inner = min(lie.g * 6.4 - split.x, lie.b * 8.0 - split.y);", "float inner = (textureLod(lawns, (p - town_near.xy) / town_near.zw, 0.0).r - 0.5) * 2.5;"],
+	["	if (r > 254) {", "	// Metres from the edge of a lawn, where that is known.\n	float rim = 9.0;\n	if (r > 254 || own < 0 && (r == split_rows.x || r == split_rows.y)) {"],
+	["float inner = min(lie.g * 6.4 - split.x, lie.b * 8.0 - split.y);", "float inner = (textureLod(lawns, (p - town_near.xy) / town_near.zw, 0.0).r - 0.5) * 2.5;\n		rim = inner;"],
 	# Rain leaves a film on the whole of a paved street, not only in its puddles: the sky and the lamps lie in it.
 	["		anka_wet_look(water, colour, rough, shine);", """		bool street = drift[r].w <= 0.0;
 		bool walk = street && look[r].w < 0.5 && !upright;
@@ -129,9 +131,18 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 				vec3 grown = texture(scans, vec3(turned(p, 0.7) / 3.1, lay[r].x), -1.7).rgb, wide = texture(scans, vec3(turned(p, 2.1) / 13.7, lay[r].x), -1.7).rgb;
 				tuft *= 1.0 + afar * (clamp((grown.b - 0.5) * 4.6, -0.45, 0.7) + clamp((wide.b - 0.5) * 4.2, -0.35, 0.6));
 				lumps = ((grown.rg - 0.5) * 2.2 + (wide.rg - 0.5) * 1.8) * vec2(1.0, -1.0) * afar;
+				// Farther than any tuft stands, each still has a lit side and a dark one. Against the sun one sees the dark ones, and light that comes through the tips. With the sun behind one
+				// each hides its own shadow.
+				float facing = dot(way.xz, novino_shade.zw) * novino_shade.x * smoothstep(20.0, 60.0, far);
+				tuft *= facing > 0.0 ? vec3(1.0 + 0.22 * facing) : mix(vec3(1.0), vec3(0.86, 0.84, 0.66), -facing);
 			}
 		}
 		colour = mix(colour * mix(vec3(0.82), tuft, smoothstep(2.5, 7.0, far)), blades, feet);
+		if (!lean) {
+			float thin = novino_thin(p, place, rim), stands = smoothstep(9.0, 17.0, far) * smoothstep(95.0, 55.0, far);
+			colour = novino_straw(colour, thin * smoothstep(4.0, 9.0, far), rim);
+			if (stands > 0.0) colour *= mix(1.0, novino_rows(scans, lay[r].x, p, way, mix(0.075, 0.045, thin), length(dFdx(p))), stands);
+		}
 		// Under a warm lamp a lawn turned to mustard. Eye and camera give way to such a light, and grass keeps its green there.
 		colour *= mix(vec3(1.0), vec3(0.62, 0.9, 1.5), lamplit);
 	} else if (!upright && look[r].w > 0.5) {
