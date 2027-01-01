@@ -344,3 +344,22 @@ samples remain under `/Volumes/NovinoBuild/out/{build.log,disk.tsv}`.
   Keep [Hanoi credits](../CREDITS.md) and asset notices. Confirm redistribution
   authorization for [Atum](../atum/LICENSE) and Hanoi before publication.
   The place importer stays local until a second consumer needs it.
+
+## The Linux test machine: acer-aspire
+
+New in the fleet since 2027-01-01 (owner: *"Decently strong performance with plenty of disk space. Prioritize moving work there as appropriate"*). Ubuntu 26.04, Ryzen 5 5500U with twelve threads, 7.1 GB of memory and 32 GB of swap, GeForce GTX 1650 with 4 GB, about 250 GB free in the home folder. It is the first choice for our tests, for drawing, and for new agents.
+
+| What | Where |
+| --- | --- |
+| Godot 4.7.2, checked against the sum in Atum World's workflow | `~/novino-run/godot/` |
+| The town, cars and public people | `~/novino-run/base`, from `NOVINO_MAC=acer-aspire NOVINO_ATUM_LOCAL=/Volumes/NovinoBuild/atum-batch sh tools/mac.sh base` on the Mac mini, again after each new build of the town or newly packed pictures |
+| This repository and the engine (`integrate/ocean-park`) | `~/Projects/novino` (a T3 project), `~/Projects/novino-engine` |
+
+- **From the Mac mini:** `NOVINO_MAC=acer-aspire` before any `sync`, `test` or `draw` of `tools/mac.sh`.
+- **From a checkout on the Acer itself:** `NOVINO_MAC=here`. The engine is then `~/Projects/novino-engine`, unless `NOVINO_ATUM_LOCAL` names another.
+- **Drawing** gives Godot a screen of its own (Xvfb) and uses the GeForce through Vulkan. It has its own lock, so one lane can draw here while another draws on the MacBook.
+- **What it cannot say:** it has no MetalFX. Frame times, and the last look of edges, leaves and anything that MetalFX gathers, are judged on the MacBook. `app` and `play` stay on Macs.
+- **Memory is the limit, not the processor.** Other projects test there too. At most two headless runs of ours and one that draws, and none while `free -m` shows less than 1500 MB available.
+- **No private cast.** Its files lie on the two Macs only, so `NOVINO_PRIVATE=1` stays on the MacBook until the owner says otherwise.
+
+Measured on 2027-01-01 about 23:57 ICT with other projects running: `test_story_runtime` 2 s, `test_wheels` with all scenarios 21 s, `startup.gd` drawn with title and town 95 s.

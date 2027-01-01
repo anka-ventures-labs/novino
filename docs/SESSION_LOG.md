@@ -1669,3 +1669,10 @@ The MacBook wheels fixture drove both loaded vehicles to the village. The bus st
 - **Two faults seen in the pictures,** given to the review by Opus (*Review of the objectives work, a real courier vest, and the camera at the Brighton fence*): the courier of M10 wears the basketball kit `varsity_orange`, and the camera stands outside the Brighton fence while the player is inside.
 - **For Neon, later and small:** the prompt at the loading bay says "van" in English although the VinBus can be chosen now, and so does Tám's line at the arrival. Two answers in the game are words taken from the objectives (stone, bottle).
 - **Room:** the Mac mini had 1.0 GB left, for swap (6.5 of 7.7 GB) and other projects. Two worktrees of finished lanes are removed (merged and pushed, or a log line that is told above), 121 MB of the coordinator's scratch files moved to NovinoBuild. 1.3 GB now. New lanes write their files to NovinoBuild.
+
+## 2027-01-02 00:07 ICT: the Acer joins
+
+- **acer-aspire** is a test and drawing machine for this game now: `docs/BOOTSTRAP.md`, "The Linux test machine". `tools/mac.sh` has `NOVINO_MAC=acer-aspire` and, for checkouts on that machine, `NOVINO_MAC=here`. The name of the tool stays, since all briefs and lanes use it.
+- **Checked there** on `691beb1` with engine `e5fad2e4`: story runtime, wheels (all), and title and town drawn and looked at. All names, shops, guests and riders are right.
+- **The machine is shared:** the Atum World foundation thread set up drivers and its test suite there at the same time, and *Wanderlust* tests there. Memory was the first thing to run short.
+- The Acer's driver installation restarted it once at 23:52 ICT. The first download of Godot broke off then and was done again with a right check sum.
