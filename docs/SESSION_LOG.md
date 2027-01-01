@@ -1646,3 +1646,7 @@ A drawn F9 replay showed only the blue projection surface behind the HUD. The sc
 ### Exercise My’s scooter date in both languages
 
 The activity fixture now declines an arrival on foot, checks a moving scooter with My in the pillion seat and nobody left waiting at the mark, and finishes the visit with a response. Both languages passed on the MacBook.
+
+### Drive the loaded VinBus to the village and record release seven verification
+
+The MacBook wheels fixture drove both loaded vehicles to the village. The bus stopped 9.70 m from the target after a save and restore. The combined pursuit now starts on the same Evo as the standalone test. Story places, the four mission groups, both alternate fixtures, all wheels tests, guards, activities in both languages, six story walks and the jump test passed. The report records the interrupted main run, robot repairs, 17 reviewed pictures and remaining staging limits. The logs are in /Volumes/NovinoBuild/tmp/objective and the public pictures in ~/novino-pictures/objective. No push, PR, engine change or deployment was made.

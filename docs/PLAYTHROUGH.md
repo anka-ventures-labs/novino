@@ -1,5 +1,7 @@
 # Last Bell at Ocean Park • controller run
 
+See the [English and Vietnamese objective audit](#objective-audit-after-the-living-town-review) and the [118-minute campaign with one extra restore](#objective-run-in-the-living-town) for the updated game. The earlier runs and author notes below retain their original observations.
+
 [The living town run](#living-town-audit) covers all 42 objectives, both bridge routes and all three endings. It includes the time spent in interrupted attempts.
 
 **Earlier run without ambient traffic, 1 January 2027.** Godot 4.7.2, public cast, Atum World 129305e5. The `proof2` slot ran the build at 4eaf097 from New Game to free roam with the radio route and broadcast ending. The 42 steps and epilogue took **96 minutes 45 seconds** (348,302 frames). All 40 films and filmed conversations on that path ran without a skip. The game returned control after the bus. The decoy, pier duel and deal also passed from in-game saves.
@@ -366,7 +368,7 @@ The date progression uses four regard stages per friend. Talking shows the curre
 
 On 1 January 2027 the public-cast slot `aim05` went from New Game to movement in free roam, by the radio and the broadcast. It used Godot 4.7.2 on the MacBook, Atum World `e5fad2e4` and Novino `83d7336` before the release-seven merge. All 17 planned quit and Continue pairs matched the saved progress. The driver saw 40 films and filmed exchanges without requesting a skip. It used the EC Van, beat Tú through nine gates, passed the guard without E and cornered Long after 3,436.49 m with 262.33 moving seconds in range, no impacts and an 11.09 m gap. The circuit threshold was 3,416.88 m.
 
-**This was not an uninterrupted run.** The Mac mini connection interrupted the session after the M10 progress report. When it returned, the logs showed that the campaign had continued to M15. The last process had stopped at frame 18,441 of town-16. Its own error was a blocked road. The test driver had steered the van into the projecting wall at (−992.04, 916.92) and exhausted the four road returns. The trace does not show the network failure causing that collision.
+**This was not an uninterrupted run.** The Mac mini connection interrupted the session after the M10 progress report. When it returned, the logs showed that the campaign had continued to M15. The last process had stopped at frame 18,441 of town-16. Its own error was a blocked road. The test driver steered the van into the projecting wall at (−992.04, 916.92) and exhausted the four road returns. The trace does not show the network failure causing that collision.
 
 I corrected the robot to reverse farther and allow extra clearance on that bend. The same automatic slot restored the van at the wall with 63% cargo. It reached the gate with 48%, made the planned pier save and completed town-17. No hand or development save supplied progress. The extra process, the robot change and the later release merge mean this cannot certify an uninterrupted campaign on the merged revision.
 
@@ -418,3 +420,23 @@ The table counts 424,800 frames at 60 Hz, including both parts of the failed dri
 | M16 confront_khanh | 0.94 | 0 | 0 | 0 |
 | Epilogue | 1.85 | 0 | 0 | 0 |
 | Total | 118.00 | 0 | 10 | 10 |
+
+### What changed during verification
+
+Earlier starts stopped on the school approach, on the way to the café and after restoring two smashed scooters. These attempts are outside the table. The test driver now checks pedestrians when choosing a passing side, leaves more room behind a stopped car, can reverse before a road return and looks near both ends of a disconnected route. On foot it can choose an open direction when a grid angle falls between two key combinations. The M6 failure also affected players. A fallen scooter could overlap the saved position. Clearing the wider footprint moved the player half a metre in the failing save, which then completed the three remaining strikes.
+
+The school crossing also had a map error. The baked footway from (−1028.14, 52) to (−1022.49, 48.98) was an isolated 6.4 m path in a traffic lane. Neither end joined another path. Atum’s Strollers sampled it for spawns and turned walkers back at both ends. Novino now loads that line as a crossing, retaining the geometry and keeping spawn points off it. In twelve fills with a target population of 74, the peak within nine metres went from ten to zero. The corrected campaign reached school with zero road returns. Atum World is unchanged.
+
+After the campaign, merge `679a2f7` brought in release seven, including the new shop, bench, villa, alley and date locations. The firecrackers use a separate transform on the lake walk at (−157, 132) beside Đường San Hô, lane 1579. Its label comes from the town road graph. The alternative controller replay got stuck near Tú, then resumed from its own automatic save. The driver can now finish a short approach on foot after a road return. It used E at (−157.42, 134.53) and reached M15. This replay skipped dialogue and is outside the main timing.
+
+### Pictures and limits
+
+I inspected seventeen public-cast pictures in `~/novino-pictures/objective/`. The first eleven cover PE, the mat, the café, the Brighton distraction and bag, the court transition, the two-star response, the scooter display and getaway, and loading and delivering the rig. They were made before the release-seven merge. The remaining six show the campus fight approach, badge handoff, lobby approach, pursuit, gardens and San Hô after the merge. They are single frames from separate replays, with the F9 curtain used between pictures. Some processes reported leftover objects or textures at shutdown.
+
+The original lobby picture was entirely blue behind the HUD. The outdoor projection surface stood across the camera. The screen now appears at lecture size behind the USB station once the guard has spoken. The replacement from the same save shows the orange vest and canopy. The player’s back hides the cups from this angle. Trang’s handoff shows the tray. Grass protrudes at one edge of the mat. The Brighton fence crosses the camera after the fight, the camera misses the mounted guard at Vincom, and the night pictures are dark at the loading bay, gardens and decoy. The guard fixture checks the mount and dismount. The vehicle test checks the pursuit car’s white paint directly.
+
+The unmodified guard budget was exceeded under load on two earlier checks. The merged run passed, with quiet stretches of 0.48, 0.48 and 0.73 ms against the 1 ms limit. The F9 test covers a jump while the curtain is opaque and checks nearby terrain and collision. It does not establish faster loading. The campaign used the EC Van. A separate wheels test drove the VinBus under power on the 3,672.74 m bay-to-village route, with a restore after departure. It stopped 9.70 m from the goal with the same load. That drive used the furnished town without ambient traffic. The mission fixture separately checked the bus choice and roadblocks. There was no uninterrupted campaign after the merge.
+
+After the final scene changes, the MacBook passed the story-places check for 14 places, 14 shops and 102 objects. The four mission groups covered M0–4, M5–8, M9–12 and M13–16 with no failures or missing lines. The fixture checks each fight’s retry marker as well as restores inside the changed steps. The test of My’s second date checked both languages, the moving scooter, the passenger and the conversation. The final coaching test checks that Tám’s praise is already visible at second 24. The four cues get 7.5 seconds each, so the mission stinger cannot hide the last one immediately.
+
+When the bus test first drove the full route, the combined suite also carried the bus into the following pursuit and lost Long. The pursuit fixture now restores the same fresh Evo that starts the standalone chase. This change is confined to the test. All wheels cases, the jump with the test curtain and the six story-runtime walks passed. The live campaign used the VF 7 for Long’s pursuit. The suite does not establish that a VinBus can keep up with him.

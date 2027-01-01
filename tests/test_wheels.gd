@@ -306,6 +306,8 @@ func vinbus() -> void:
 	check(from.distance_to(ride.driver.pose.origin) > 3, "bus moves under power")
 	game.restore(game.snapshot())
 	check(wheels.resume_van() == id and wheels.loaded(id) and wheels.driving(id) and ride.folder == Wheels.BUS, "same loaded bus after Continue")
+	deliver(path, "old_village_edge")
+	check(wheels.driving(id) and wheels.loaded(id), "VinBus arrives with the rig")
 	wheels.stop()
 
 
@@ -330,6 +332,10 @@ func reload_van(yaw: float) -> void:
 
 
 func chase() -> void:
+	# As in --only chase, start with a fresh Evo. The bus delivery can
+	# otherwise leave a ten-metre bus in the chase fixture.
+	game.restore(game.sandbox._initial.duplicate(true))
+	check(ride.folder == Driving.EVO and ride.seated, "fresh chase vehicle")
 	events.clear()
 	wheels.cornered.connect(func(id): events.append([id, "cornered"]))
 	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
