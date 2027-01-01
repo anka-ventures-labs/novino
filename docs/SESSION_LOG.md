@@ -995,3 +995,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Waits for the owner:** leave to publish later engine commits (OR-02), and playing the new version by hand.
 - **Read again:** the playbook in full (unchanged), the ledger, the recent log, the outline of the architecture plan (unchanged since 2026-12-31 13:11).
 - **Next:** merge both lanes, move `integrate/ocean-park` and the bundles forward, then the lane for short hair and creases. Next sweep 2027-01-01 10:44 ICT / 03:44 UTC.
+- **The app started twice.** At 09:22 ICT, beside two runs of the lanes, the MacBook's load rose above 200, logins failed for some minutes and the game took minutes to close. At 09:33, with one other run, the load stayed at 11 to 14, the game used one to two cores and up to 2.2 GB, and closed 2 s after being asked. So the first time was the crowd on that machine, as far as one repeat can show. Do not start the app beside two runs.
+- **System Settings on the MacBook** was closed at the owner's word. Its view of the storage had been counting for 17 hours and took about one and a half cores.
