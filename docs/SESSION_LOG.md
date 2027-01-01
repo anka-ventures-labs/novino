@@ -1486,3 +1486,7 @@ The first new campaign stopped outside school after four recoveries at the same 
 ### Give the controller room to pass and approach blocked destination lanes
 
 The second clean start reached M2. A recovery left the driver without a route to the café. The driver now checks both ends of a broken route and can reverse clear of a bumper before it tries R. It keeps the original stop conditions and sends only ordinary keys. This attempt is excluded from the campaign timing.
+
+### Keep the player clear of fallen scooters after Continue
+
+The two-hit M6 save put the player inside a wider fallen-bike footprint. A free nearby standing point now resolves that overlap. The controller also checks the eight actual key directions if its walking angle stalls. The original save resumed 0.5 m away and reached the VF 7 after the remaining three hits in 274 frames. The isolated scooter collision test passed.

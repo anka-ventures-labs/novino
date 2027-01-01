@@ -686,6 +686,22 @@ func walk(to: Vector3) -> void:
 		path = plan(at, to, 0.55 if at.distance_to(to) < 35 else (1.25 if still > 50 else 2.25))
 	while path and at.distance_to(path.back()) < 0.38: path.pop_back()
 	var delta: Vector3 = (to if not path else path.back()) - at
+	if still > 24 and delta.length() > 0.1:
+		# The grid can fit along a kerb at an angle that the eight WASD
+		# directions cannot match. Try the closest unobstructed key chord.
+		var best := -INF
+		var aim := Vector3.ZERO
+		for i in 8:
+			var way := Vector3.FORWARD.rotated(Vector3.UP, game.yaw + i * PI / 4)
+			var score := way.dot(delta.normalized())
+			if score > best and clear(game.walker.body, game.walker.body + way * 0.32):
+				aim = way
+				best = score
+		if still == 25:
+			print("FOOT TURN ", at, " toward ", delta, " via ", aim, " room ", game.town.footing.room(game.walker.body))
+		if aim.length_squared() > 0:
+			keys(direction(aim, game.yaw))
+			return
 	keys(direction(delta, game.yaw) if path or delta.length() > 0.5 else [])
 
 

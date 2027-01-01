@@ -649,6 +649,12 @@ func _struck(id: String) -> void:
 		block.size = Vector3(1.18, 0.52, 1.81)
 		block.at = row.at.origin + row.at.basis.y.slide(Vector3.UP) * 0.48
 		drive.story_road[id] = {"pose": Transform3D(Basis(Vector3.UP, block.rotation), block.at), "half": Vector2(0.59, 0.91)}
+		# The fallen bike is wider. It can cover the player's toes, especially
+		# when Continue restages two wrecks in a different order.
+		var feet = main.town.footing
+		if not ride.seated and not feet.room(main.walker.body):
+			var out: Vector3 = feet.standing(main.walker.body)
+			if out.is_finite() and out.distance_to(main.walker.body) < 3: main.walker.place(out)
 		_smashed += 1
 		marked.emit("m6", _smashed, 5)
 	elif row.folder == VF9 and row.hits == 3:
