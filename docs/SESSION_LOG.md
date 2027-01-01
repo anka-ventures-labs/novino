@@ -2097,3 +2097,7 @@ With the asset, front, gameplay and town checks passing, removed the duplicate p
 ## 2027-01-02 05:17:19 ICT · Configure the engine translator with Novino’s existing bilingual rules
 
 Loc, six story walks and the UI fixture passed on the MacBook while Acer had 852 MB available. Checked decomposed Vietnamese names, amounts, action labels, live switching and save messages. The UI fixture reports two missing built-in font glyphs and passes. The authored files are unchanged.
+
+## 2027-01-02 05:18:09 ICT · Use Pursuit zones and per-tick cooling for the existing patrol rules
+
+Heat and all eleven guard cases passed with the MacBook while the Acer was running the engine checks. The village multiplier, follow-up offence, restore, campus fines, diversion and dispatch limits held. The code and save format for the town’s special offences and patrol stay in the game.

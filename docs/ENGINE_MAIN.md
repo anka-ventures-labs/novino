@@ -109,3 +109,19 @@ variables, key labels, save messages and digit separators. The engine
 reads the existing tables, renders templates, validates names and emits
 the change signal. The wallet still calls `format_vnd`. The tables remain
 available to the bilingual dialogue and activity code. No text moved.
+
+## Stealth
+
+Pursuit compiles the seven district polygons in the supplied order and
+returns the matching row, including the village's alley and buggy rules.
+The game now passes the friendship multiplier to each tick. This removes
+the second set of polygons and the copy of the cooling table that used to
+be rewritten when a friendship changed.
+
+Keep the local offence adapter and patrol. The local table has separate
+wreck and guard escalation rows, counters in the existing save and school
+conduct and warning effects. The shared offence lookup picks one row and
+expects escalation inside that row. Guard and Hunt would also change how
+the Brighton diversion, foot pursuit through the village, dispatch and
+buggy roadblocks work. They do not replace the town's actor, footing,
+vehicle and mission logic without changing those rules.

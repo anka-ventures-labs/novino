@@ -10,14 +10,10 @@ const Pursuit := preload("res://addons/anka_world/stealth/pursuit.gd")
 var search: Pursuit
 var rules: Dictionary
 var offences: Dictionary
-var zones: Dictionary
 var posts: Dictionary
 var life: Dictionary
 var recognised := false
 var _story
-var _polygons := {}
-var _base_cooling: Dictionary
-var _multiplier := 1.0
 var _wrecks := []
 var _guards_down := 0
 
@@ -25,17 +21,10 @@ var _guards_down := 0
 func _init(story_adapter = null) -> void:
 	_story = story_adapter
 	rules = _read("heat")
-	_base_cooling = rules.cooling.duplicate()
 	offences = _read("offence")
-	zones = _read("zones")
+	rules.zones = _read("zones")
 	posts = _read("posts")
 	life = _read("life")
-	for id in zones:
-		var polygon := PackedVector2Array()
-		for point in zones[id].polygon:
-			polygon.append(Vector2(point[0], point[1]))
-		_polygons[id] = polygon
-		zones[id].id = id
 	search = Pursuit.new(rules)
 
 
@@ -44,30 +33,22 @@ func _read(id: String) -> Dictionary:
 
 
 func zone_at(pos: Vector2) -> Dictionary:
-	for id in _polygons:
-		if Geometry2D.is_point_in_polygon(pos, _polygons[id]):
-			return zones[id]
-	return {}
+	return search.zone_at(pos)
 
 
 func allows_buggy(pos: Vector2) -> bool:
 	return zone_at(pos).get("allow_buggy", true)
 
 
-func _cooling(facts: Dictionary) -> void:
+func _cooling(facts: Dictionary) -> float:
 	var multiplier := 1.0
 	for fact in rules.cooling_multiplier_by_fact:
 		if facts.get(fact, false):
 			multiplier *= float(rules.cooling_multiplier_by_fact[fact])
-	if multiplier == _multiplier:
-		return
-	_multiplier = multiplier
-	for key in _base_cooling:
-		rules.cooling[key] = _base_cooling[key] * multiplier
+	return multiplier
 
 
 func active_posts(facts: Dictionary) -> Array:
-	_cooling(facts)
 	var active := []
 	for id in posts:
 		# The diversion lasts through the crossing. It grants no friendship perk.
@@ -135,10 +116,9 @@ func report_offence(event_id: String, at: Vector3, witnessed: bool, outfit: Stri
 
 func tick(dt: float, seen_and_identified: bool, outfit: String, pos: Vector2,
 		hidden_cover: bool, facts: Dictionary, exposure := "open") -> void:
-	_cooling(facts)
 	var cover: String = zone_at(pos).get("cover", "hidden" if hidden_cover else exposure)
 	# Once the chase is over, passing a guard must not refresh a description.
-	search.tick(dt, seen_and_identified and level() > 0, outfit, cover)
+	search.tick(dt, seen_and_identified and level() > 0, outfit, cover, _cooling(facts))
 	if level() == 0:
 		_guards_down = 0
 	_sync(outfit)
