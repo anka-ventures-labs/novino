@@ -1503,7 +1503,7 @@ After that `story_places`, `test_pavement`, `shops` and missions 0 to 2 and 10 t
 - **The engine lane** has mended the four causes and found others: suspension that did not move, and panels of three vehicles that were out of step with their meshes. Six bike bodies and three palms are heavier than the engine's own limits. Decision of the coordinator: they stay as they look, the audit names each with its present count as a ceiling, and lighter bike bodies are later work.
 - **The MacBook** was down to 1.2 GB free. Fourteen test copies of finished lanes are deleted there (copies of commits, and pictures of tests that the lanes had already handed in), 3.2 GB free now.
 
-## 2027-01-01 22:52 ICT (15:52 UTC): sweep
+## 2027-01-01 22:48 ICT (15:48 UTC): sweep
 
 - **Read:** the playbook in full (checksum as before), ledger, log. The architecture plan is unchanged since 2026-12-31.
 - **Since 21:14:** release six is live (PR #7, `6d14387`) and on the owner's mini; *story places* and *picture pass twelve* are merged into `feat/living-town-6` and tested; *night fights* and *walls from afar* dispatched; all four lanes restarted after the connection broke.
