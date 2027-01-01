@@ -2107,3 +2107,7 @@ Still visible in some runs were the existing shutdown warnings about objects and
 
 - Its second round is in `main` (`5766681f`). It takes our `36a6cab4` into its third round and has the commit of release seven (`8d5a894`). The parts that could replace ours have a row in the backlog, and the lane *main line* knows them. Nothing waits for this.
 - *Robot seven* reached M2 after a Continue on a school yard. It has mended two faults of the marker in M10 (`17e82d6`, local).
+
+## 2027-01-02 05:20 ICT: what the Atum World thread builds from our work (coordinator)
+
+- `36a6cab4` is on its `integrate/third-round`. Our shaders of shops, far walls, mirrors and water are being brought over there, so these files stay as they are for now. *Picture pass thirteen* knows it and keeps what it needs there small and in commits of its own. The new backlog row has the details and the order of our half.
