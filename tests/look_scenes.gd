@@ -58,8 +58,8 @@ func run() -> void:
 	var scenes: PackedStringArray = said.call("--scenes", ",".join(host.scenes.written.keys()))
 	for id in scenes:
 		for ending in ["broadcast", "pier_clean", "deal"]: host.story.line.facts.erase("finale." + ending)
-		var said_there := "@" in id and host.scenes.talk(host.missions.says(id.get_slice("@", 0)), host._where(id.get_slice("@", 1)))
-		if not said_there and not host.scenes.play({"id": id}, {"fine": 200000}) and not host.scenes.talk(host.story.dialogue(id), host._where({"id": id})):
+		var said_there: bool = "@" in id and host.scenes.talk(host.missions.says(id.get_slice("@", 0)), host._where(id.get_slice("@", 1)))
+		if not said_there and not host.scenes.play({"id": id}, {"fine": 200000}) and not host.scenes.talk(host.story.dialogue(id), host._where({"id": id}), {}, {}, id):
 			push_error("Cannot play " + id)
 			continue
 		host._filmed()

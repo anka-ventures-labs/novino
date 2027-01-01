@@ -129,6 +129,7 @@ func act(id: String, seconds := 0.0) -> bool:
 	var one := Gestures.play(id, seconds)
 	if not one: return false
 	one.sat = one.one.has("seat") and not _plays.is_empty() and _plays[-1].one.has("seat")
+	one.rises = not one.one.has("seat") and _plays.any(func(other): return other.one.has("seat") and other.share() > 0.5)
 	for other in _plays: other.ends = true
 	_plays.append(one)
 	return true

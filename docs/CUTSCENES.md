@@ -65,7 +65,7 @@ More beats: `is` (somebody is already seated, or has the arms crossed, when the 
 
 Whoever listens shifts the weight or nods now and then (`_listens()`), and the town goes on behind them: cars stop before the scene and passers-by go round it (`_goes_on()`, `life.gd`).
 
-A talk of a mission has no staging. `_covers()` in `scenes.gd` cuts it by the same rules: first both of them, then whoever speaks, now over a shoulder and now alone, and in a line of more than 5.5 s whoever has to listen. Its camera looks for a place without a wall behind it.
+A talk of a mission needs no staging (`"talk/<id>"` may add people, things and beats for each line). `_covers()` in `scenes.gd` cuts it by the same rules: first both of them, then whoever speaks, now over a shoulder and now alone, and in a line of more than 5.5 s whoever has to listen. Its camera looks for a place without a wall behind it.
 
 To watch a scene:
 

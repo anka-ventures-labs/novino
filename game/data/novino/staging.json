@@ -6,7 +6,7 @@
     "cuts": [{"at": 0, "on": "player", "size": 0.92, "fov": 44, "turn": 14, "push": 0.1, "to": [0.3, 1.5, 2.0], "drop": 0.2, "deep": 0.6},
       {"at": "0%38", "cam": {"from": [0.5, 1.5, 0.52], "to": [0.68, 1.45, -0.26], "fov": 24, "dolly": [0.05, -0.05, -0.1], "then": [0.0, -0.05, 0.0]}, "sharp": true},
       {"at": "0%78", "on": "player", "size": "close", "turn": 24, "to": [0.5, 1.5, 1.5], "push": 0.05},
-      {"at": "1-0.35", "on": "player", "size": 0.74, "fov": 38, "turn": 20, "to": [-0.3, 1.5, 1.5], "drop": 0.24, "push": 0.06}],
+      {"at": "1-0.35", "on": "player", "size": 0.84, "fov": 38, "turn": 20, "to": [-0.3, 1.5, 1.5], "drop": 0.33, "push": 0.06, "light": 0.6}],
     "beats": [[0, "hold", "player", "cupcake", "left", {"turned": [90, 0, 0]}], [0, "is", "player", "hold_cake"], [0, "look", "player", [0.1, 1.25, 0.6]], ["0+1.4", "look", "player", [0.1, 1.55, 2.2]],
       ["0%26", "look", "player", [0.67, 1.47, -0.2]], ["0%76", "look", "player", [0.1, 1.35, 1.2]], ["0%84", "look", "player", [0.1, 1.55, 2.2]], ["1-0.3", "look", "player", [0.05, 1.25, 0.6]],
       ["1+0.0", "act", "player", "blow_candle"], ["1+1.5", "out", "player", "left"], [0, "mood", "player", "smile", 0.8], ["0%40", "mood", "player", "neutral"],
@@ -53,7 +53,7 @@
     "title": true,
     "cuts": [{"at": 0, "on": "co_lan", "over": "player", "size": 1.05, "push": 0.08, "back": 1.0, "beside": 0.5}, {"at": "0%32", "on": "player", "size": "chest", "push": 0.05, "light": 0.7},
       {"at": "0%58", "on": "co_lan", "size": "close", "push": 0.05},
-      {"at": "1-0.85", "cam": {"from": [0.42, 1.42, 0.62], "to": [-0.08, 0.82, -0.1], "fov": 25, "dolly": [-0.06, -0.05, -0.08]}, "sharp": true, "lights": [-0.1, 1.1, 0.0]},
+      {"at": "1-0.85", "cam": {"from": [0.42, 1.42, 0.62], "to": [-0.08, 0.82, -0.1], "fov": 29, "dolly": [-0.06, -0.05, -0.08]}, "sharp": true, "lights": [-0.1, 1.1, 0.0]},
       {"at": "1+0.5", "on": "player", "size": "chest", "push": 0.16, "turn": 20, "light": 0.7}],
     "beats": [[0, "hold", "co_lan", "stamp", "right"], [0.5, "act", "co_lan", "talk_c"], ["0%40", "act", "co_lan", "talk_c"], ["1-0.9", "act", "co_lan", "stamp"], ["1-0.34", "thud"],
       ["1+0.5", "look", "player", [-0.1, 0.8, 0.0]], ["1%45", "look", "player", [0.3, 1.5, -1.5]], ["1%70", "act", "player", "slump"], [0, "mood", "co_lan", "angry", 0.6],
@@ -420,5 +420,13 @@
       ["1-0.45", "act", "player", "shift_l"], ["1+0.3", "act", "player", "talk_c"], ["1%70", "look", "co_lan", [-0.6, 1.6, -0.75]], ["1%92", "look", "co_lan", null],
       ["2+0.2", "act", "co_lan", "shake_head"], ["2%16", "act", "co_lan", "talk_c"], ["2%44", "act", "player", "nod"], ["2%62", "drop", "player", "right"], ["2%64", "act", "co_lan", "point"],
       ["2%66", "act", "player", "nod"], [0, "mood", "co_lan", "angry", 0.4], [0, "mood", "player", "tired"], ["1-0.4", "mood", "player", "smile", 0.9], ["1%62", "mood", "co_lan", "smug", 0.5],
-      ["2%36", "mood", "player", "smile"], ["2%60", "mood", "co_lan", "neutral"], ["2%84", "mood", "co_lan", "smile", 0.5]]}
+      ["2%36", "mood", "player", "smile"], ["2%60", "mood", "co_lan", "neutral"], ["2%84", "mood", "co_lan", "smile", 0.5]]},
+  "talk/chi.bat": {
+    "beats": {"0": [[0, "hold", "chi", "bat", "right"], [0, "mood", "chi", "smug", 0.8], [0.25, "act", "chi", "give"], [0.55, "act", "player", "take"], [0.85, "drop", "chi", "right"], [0.85, "fly", "bat", "chi", "player", 0.5], [1.35, "hold", "player", "bat", "right"], [1.0, "mood", "player", "surprised", 0.8]], "1": [[0, "hold", "player", "bat", "right"], [0, "mood", "player", "surprised", 0.6], [0, "mood", "chi", "smug", 0.7]], "2": [[0, "hold", "player", "bat", "right"], [0, "mood", "chi", "angry", 0.3], [3.4, "mood", "chi", "grin", 0.7], [0, "mood", "player", "neutral"]], "3": [[0, "hold", "player", "bat", "right"], [0, "mood", "player", "grin", 0.7], [0, "mood", "chi", "smile", 0.8]]}},
+  "talk/trang.card": {
+    "beats": {"0": [[0.2, "act", "player", "give"], [0.6, "act", "trang", "take"], [0, "mood", "trang", "surprised", 0.8]], "1": [[0, "mood", "player", "smug", 0.6], [0, "mood", "trang", "smile", 0.7]], "2": [[0, "mood", "trang", "grin", 0.7], [0, "mood", "player", "surprised", 0.5]]}},
+  "talk/m4_duc_showdown": {
+    "cast": {"jock_1": "varsity_jock", "jock_2": "varsity_jock", "jock_3": "varsity_jock"}, "put": {"jock_1": [1.55, 0, -0.95, -1.2], "jock_2": [1.75, 0, 0.3, -1.6], "jock_3": [2.35, 0, -0.45, -1.4]}, "beats": {"0": [[0, "is", "duc", "arms_crossed"], [0, "is", "jock_1", "arms_crossed"], [0, "is", "jock_3", "stand_easy"], [2.2, "act", "duc", "talk_b"], [0, "mood", "duc", "smug", 0.9], [0, "mood", "jock_1", "smug", 0.6], [0, "mood", "jock_2", "grin", 0.5], [0, "mood", "player", "neutral"], [3.0, "act", "jock_2", "laugh"]], "1": [[0, "mood", "player", "smug", 0.8], [0, "mood", "duc", "surprised", 0.7], [0, "mood", "jock_2", "worried", 0.5], [3.0, "act", "jock_2", "shrug"]], "2": [[0, "mood", "duc", "angry", 0.9], [0.2, "act", "duc", "shake_head"], [4.3, "act", "duc", "point"], [4.6, "walk", "jock_1", [0.95, 0, -1.0], 1.0], [4.8, "walk", "jock_2", [1.05, 0, 0.75], 1.0], [0, "mood", "jock_1", "angry", 0.6], [0, "mood", "jock_2", "angry", 0.6]], "3": [[0, "mood", "player", "grin", 0.8], [0.3, "act", "player", "shrug"], [0, "mood", "duc", "angry", 0.7]]}},
+  "talk/m1_chu_tam_meet": {
+    "beats": {"0": [[0, "mood", "chu_tam", "smile", 0.6], [0, "mood", "player", "worried", 0.7], [0.3, "act", "chu_tam", "talk_c"]], "1": [[0, "mood", "player", "surprised", 0.5], [1.2, "mood", "player", "smile", 0.8]], "2": [[0, "mood", "chu_tam", "smug", 0.5], [0, "mood", "player", "surprised", 0.6]], "3": [[0, "mood", "player", "worried", 0.5]], "4": [[0, "mood", "chu_tam", "neutral"], [0.3, "act", "chu_tam", "shake_head"], [5.5, "mood", "chu_tam", "smile", 0.9], [0, "mood", "player", "smile", 0.6]]}}
 }

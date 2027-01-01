@@ -2153,3 +2153,6 @@ Game code b11a9ff with engine 577f2ebb passed all requested scenarios across ful
 - **To watch:** `tests/look_scenes.gd --strip 10` and `tests/strips.py`. Both are described in `docs/CUTSCENES.md`, with what was wrong in each shot.
 - **Not done yet:** a second look at 10 pictures a second, the public cast, the talks in missions, and every test. Only the scripts were loaded and the scenes filmed.
 - **Then:** act 4 and the endings mended after watching them, and `tests/test_scenes.gd` added. It found three lines whose speaker was turned away and two cameras that stood in somebody. Mended, and to be run again when acer-aspire has memory.
+- **Seen at 10 pictures a second:** opening and the two quiet endings. The stamp of the probation notice stopped 12 cm above the paper, people were on their feet from sitting within 0.14 s, and the candle left the picture as it was blown out. Mended (`gestures.gd` `stamp`, `RISE`).
+- **Talks of missions** may have a few words of staging of their own now (`"talk/<id>"` in `staging.json`): Chi throws the bat, and Đức's three friends stand behind him.
+- **For whoever films next:** two runs of one checkout on one machine at the same time spoil each other. `mac.sh` takes the links to the town's data away and puts them back as each begins, and for a moment the lagoon was a lawn.

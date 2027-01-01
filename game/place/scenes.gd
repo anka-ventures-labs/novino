@@ -242,7 +242,9 @@ func _guests() -> Array:
 # --- any other dialogue
 
 ## `rows` as in story/dialogues_*.json. `where` is the frame they talk in: the camera side is +Z. Whoever is not in `stands` gets a place.
-func talk(rows: Array, where: Transform3D, stands := {}, vars := {}) -> bool:
+## "talk/<id>" in staging.json may add who else is there ("cast", "put"), what stands there ("sets") and what is done in which line ("beats", "0" is the first line,
+## in seconds after it begins).
+func talk(rows: Array, where: Transform3D, stands := {}, vars := {}, id := "") -> bool:
 	if rows.is_empty(): return false
 	_open(-1.0, false)
 	var tags := []
@@ -252,22 +254,36 @@ func talk(rows: Array, where: Transform3D, stands := {}, vars := {}) -> bool:
 	var others := tags.filter(func(t): return t != "player")
 	for i in others.size(): left[others[i]] = Vector3(0.62 + 0.75 * i, 0, -0.1 - 0.45 * i)
 	left.merge(stands, true)
+	var told: Dictionary = staging.get("talk/" + id, {})
+	var turned := {}
+	for tag in told.get("put", {}):
+		var p: Array = told.put[tag]
+		left[tag] = _vector(p)
+		if p.size() > 3: turned[tag] = float(p[3])
 	var hour: float = sandbox.main.clock.hour
 	var said := {"cast": {}, "shots": [], "night": hour < 6.0 or hour > 18.3}
-	for tag in left: said.cast[tag] = {"role": _role(tag)}
+	for tag in left: said.cast[tag] = {"role": _role(told.get("cast", {}).get(tag, tag))}
 	var delivery: bool = sandbox.carrying == "tray" and left.has("bql_guard")
 	var middle := Vector3.ZERO
-	for tag in left: middle += left[tag] / left.size()
+	for tag in tags: middle += left[tag] / tags.size()
 	var turn := rad_to_deg(where.basis.get_euler().y)
 	var put := []
 	for tag in left:
 		var to: Vector3 = (left.get(others[0], middle) if tag == "player" and others else left.player) - left[tag]
-		put.append([tag, _point(where, _list(left[tag])), turn + rad_to_deg(atan2(to.x, to.z))])
+		put.append([tag, _point(where, _list(left[tag])), turn + rad_to_deg(turned.get(tag, atan2(to.x, to.z)))])
 	for i in rows.size():
 		var who: String = rows[i].get("who", "")
 		var shot := {"says": [[who if left.has(who) else "player", {"en": rows[i].en, "vi": rows[i].vi, "vars": vars}, reading(rows[i])]], "lead": 0.35 if i == 0 else 0.12}
 		if i == 0: shot.put = put
 		var known := {"extra": {}, "at": where, "beats": [[0.0, "act", who, ["talk_a", "talk_b", "talk_c"][i % 3]]] if left.has(who) else [], "cuts": [], "walks": [], "insert": {}, "id": str(i), "title_at": -1.0}
+		if told:
+			known.extra.sets = told.get("sets", [])
+			if told.has("sharp"): known.extra.sharp = told.sharp
+			var mine: Array = told.get("beats", {}).get(str(i), []).map(func(b): return [shot.lead + float(b[0])] + b.slice(1))
+			# What is written for a line goes before what any line does.
+			if mine.any(func(b): return b[1] == "act" and b[2] == who): known.beats = []
+			known.beats = known.beats + mine
+			known.beats.sort_custom(func(a, b): return a[0] < b[0])
 		if others: known.cuts = _covers(rows, i, left, others[0], shot.lead, shot.says[0][2])
 		if delivery:
 			known.extra.tray = true

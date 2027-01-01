@@ -783,7 +783,7 @@ func present(dt: float) -> void:
 		main.hud.hide()
 		hud.say(line.merged({"who": ""}), _orbit.long)
 		return
-	if scenes.play(event) or scenes.talk(story.dialogue(event.id), _where(event)): _filmed()
+	if scenes.play(event) or scenes.talk(story.dialogue(event.id), _where(event), {}, {}, event.id): _filmed()
 	else: _finished(false)
 
 

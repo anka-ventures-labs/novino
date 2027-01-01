@@ -25,6 +25,8 @@ const EASE_IN := 0.14
 ## The middle of a tray that is carried, from between the feet.
 const TRAY := Vector3(0, 1.10, 0.375)
 const EASE_OUT := 0.38
+## Nobody is on their feet at once.
+const RISE := 0.8
 const LE := Vector3(0.45, -1.0, -0.35)
 const RE := Vector3(-0.45, -1.0, -0.35)
 const ZERO := {"hip": Vector3.ZERO, "lean": 0.0, "twist": 0.0, "side": 0.0, "nod": 0.0, "turn": 0.0, "tilt": 0.0, "sh": 0.0, "Lk": 0.0, "Rk": 0.0}
@@ -122,8 +124,8 @@ static func table() -> Dictionary:
 	t.wrap_fist = {"to": "root", "hold": [0.5, 2.1], "lasts": 5.0, "keys": [[0.0, {}], [0.5, around.call(0.0)], [0.9, around.call(PI * 0.5)], [1.3, around.call(PI)], [1.7, around.call(PI * 1.5)], [2.1, around.call(0.0)], [2.7, {}]]}
 	var held_out := {"R": v.call(-0.10, 1.13, 0.50), "Rp": v.call(0.35, -0.95, 0.0), "Rh": "fist", "Re": v.call(-0.7, -1, -0.1), "twist": 0.10}
 	t.hold_out = {"to": "root", "hold": [0.5, 2.9], "lasts": 5.0, "keys": [[0.0, {}], [0.5, held_out], [1.7, held_out.merged({"nod": 0.06}, true)], [2.9, held_out], [3.5, {}]]}
-	t.stamp = {"to": "root", "keys": [[0.0, {}], [0.42, {"R": v.call(-0.14, 1.24, 0.34), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.22, "lean": 0.08}], [0.56, {"R": v.call(-0.12, 0.985, 0.42), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.30, "lean": 0.24}],
-		[0.78, {"R": v.call(-0.12, 0.985, 0.42), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.30, "lean": 0.25}], [1.0, {"R": v.call(-0.14, 1.12, 0.36), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.2, "lean": 0.12}], [1.55, {}]]}
+	t.stamp = {"to": "root", "keys": [[0.0, {}], [0.42, {"R": v.call(-0.14, 1.24, 0.34), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.22, "lean": 0.08}], [0.56, {"R": v.call(-0.12, 0.868, 0.49), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.30, "lean": 0.33}],
+		[0.86, {"R": v.call(-0.12, 0.868, 0.49), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.30, "lean": 0.34}], [1.1, {"R": v.call(-0.14, 1.12, 0.36), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.2, "lean": 0.12}], [1.55, {}]]}
 	var shoots := {"R": v.call(-0.052, 1.625, 0.325), "L": v.call(0.052, 1.615, 0.330), "Rp": v.call(0.9, 0.05, -0.35), "Lp": v.call(-0.9, 0.05, -0.35), "Ra": v.call(0.35, 0.75, 0.6), "La": v.call(-0.35, 0.75, 0.6), "Re": v.call(-0.7, -1, 0.0), "Le": v.call(0.7, -1, 0.0), "Rh": "phone", "Lh": "phone"}
 	t.photo = {"hold": [0.55, 1.75], "lasts": 2.6, "keys": [[0.0, {}], [0.55, shoots], [1.1, shoots.merged({"side": 0.03, "nod": 0.03})], [1.2, shoots.merged({"side": 0.03, "nod": 0.05})], [1.75, shoots], [2.3, {}]]}
 	t.rip = {"keys": [[0.0, {}], [0.45, {"R": v.call(-0.045, 1.22, 0.32), "L": v.call(0.045, 1.22, 0.32), "Rp": v.call(0.75, 0.0, -0.6), "Lp": v.call(-0.75, 0.0, -0.6), "Rh": "pinch", "Lh": "pinch", "nod": 0.24}],
@@ -285,6 +287,8 @@ class Play:
 	var most := 1.0
 	## Sat already when this began, so the hips stay down.
 	var sat := false
+	## Comes after something done sitting, and so takes as long as it takes to stand up.
+	var rises := false
 	## Seconds that it goes round for, INF until told otherwise.
 	func step(dt: float) -> void:
 		left -= dt
@@ -298,7 +302,7 @@ class Play:
 			t += dt
 			if t >= one.keys[-1][0]: ends = true
 		var to := 0.0 if ends else 1.0
-		weight = move_toward(weight, to, dt / (EASE_OUT if ends else EASE_IN))
+		weight = move_toward(weight, to, dt / (RISE if (ends and one.has("seat")) or (rises and not ends) else EASE_OUT if ends else EASE_IN))
 
 	func share() -> float: return minf(smoothstep(0.0, 1.0, weight) * much, most)
 
