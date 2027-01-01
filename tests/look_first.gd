@@ -7,6 +7,7 @@ extends "res://tests/look_place.gd"
 #   ... --cold                         without what place/early.gd draws unseen, to compare
 #   ... --new                          names what early.gd had not seen before that place
 #   ... --unread                       a fight before the game has read who is in it, and before it has made anybody ready
+#   ... --patient                      the title stands until early.gd has nothing left to do
 #   ... --deep                         where the time of the first thirty pictures of a fight goes
 #   ... --hurry                        the title is left after a fifth of a second, as by somebody who clicks at once
 # Opens the title, walks through places one after the other, and then does what a player does first. Prints what was compiled in each, and for what reason: "draw" and "surface" are the
@@ -48,10 +49,14 @@ func run() -> void:
 	var before := counts()
 	var host = main.sandbox
 	var steps := []
-	for i in 6 if args.has("--hurry") else 90:
+	var i := -1
+	while i < (5 if args.has("--hurry") else 89) or args.has("--patient") and early and early._due.size() > 0:
+		i += 1
 		host.present(1 / 30.0)
 		await picture()
-		if host.strangers.made: steps.append(host.strangers.took)
+		if host.strangers.made:
+			steps.append(host.strangers.took)
+			if host.strangers.took > 12.0 and host.strangers.get("did"): print("    a long step, %.0f ms: %s" % [host.strangers.took, host.strangers.did])
 		if i == 0: print("first picture after %.2f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	said_("title", before)
 	_says("steps toward the company", steps)
@@ -133,6 +138,15 @@ func _on_foot() -> void:
 	main.fill(main.camera.global_position)
 
 
+# After a jump the town hangs in one section after the other, for 40 to 80 ms of a picture each. Nobody jumps before a fight or a stranger, so both wait here until that is over.
+func _settled() -> void:
+	var from := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < 40000:
+		await goes(5)
+		if main.town.complete(main.camera.global_position) and main.parts.early._due.is_empty(): break
+	print("  the town stands after %.1f s: %s" % [(Time.get_ticks_msec() - from) / 1000.0, main.town.complete(main.camera.global_position)])
+
+
 # The company of place/strangers.gd is made ready first, and then somebody of the crowd gets a figure of their own. Both are measured apart from the jump across the town before,
 # after which one picture always takes long: `steps` are what strangers.gd itself needed in its slowest pictures.
 func _stranger() -> void:
@@ -155,8 +169,8 @@ func _stranger() -> void:
 		var at: Vector3 = main.town.footing.standing(best + Vector3(2.0, 0, 2.0))
 		if at.is_finite(): main.walker.place(at)
 		main.yaw = atan2(at.x - best.x, at.z - best.z)
-	await goes(40)
-	_says("the town after a jump", _took.slice(-40))
+	await _settled()
+	_says("pictures before", _took.slice(-20))
 	strangers.most = most
 	strangers._new = 1.0
 	_took = []
@@ -203,6 +217,7 @@ func _fight() -> void:
 	# The story stands before the brawl on the patio, so the game knows who comes next and makes them ready beside the play. This comes earlier than any story does, so it waits for that.
 	for stop in ["m0_eighteen", "m1_first_bell"]: line.done_stops[stop] = true
 	var street = host.street
+	await _settled()
 	var memory := OS.get_static_memory_usage()
 	var video := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
 	var steps := []

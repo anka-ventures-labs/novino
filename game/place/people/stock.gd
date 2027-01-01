@@ -228,7 +228,8 @@ static func _read(name: String) -> Array:
 
 # What place/feet.gd wants to know of the shoes of this garment, as the plain body wears them. To read a garment back from the graphics card for it took a picture 40 to 60 ms.
 static func _soles(fact: Dictionary, arrays: Array) -> Dictionary:
-	if fact.kind != "outfit": return {}
+	var kind: String = fact.kind
+	if kind != "outfit": return {}
 	var binds := {}
 	for i: int in fact.bones.size():
 		var bone: String = fact.bones[i]

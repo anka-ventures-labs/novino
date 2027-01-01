@@ -932,3 +932,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Meshes, textures and soles** of the cast are made beside the game (`stock.gd`, `feet.read()`). `feet.gd` no longer reads a garment back from the graphics card.
 - **`early.gd`** has a world of its own, and on a busy machine it no longer falls back to one kind at a time.
 - **New checks:** `test_arena -- --only ready`, `test_sandbox_host -- --expected`.
+- **`look_first.gd` measured the town as well.** After its own jump across the town one section after the other is hung in, for 40 to 80 ms of a picture each, and that fell on the first stranger and on the first twenty pictures of a fight. It now waits until the town stands, and lists the steps of the preparation by themselves. `--deep` says where the time of each picture of a fight goes.

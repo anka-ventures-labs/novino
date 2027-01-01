@@ -189,14 +189,15 @@ static func read(sets: Array) -> Dictionary:
 		var arrays: Array = one[0]
 		var binds: Dictionary = one[1]
 		var places: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		if arrays[Mesh.ARRAY_BONES] == null or binds.is_empty(): continue
+		if arrays[Mesh.ARRAY_BONES] is not PackedInt32Array or binds.is_empty(): continue
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 		@warning_ignore("integer_division")
 		var each: int = bones.size() / places.size()
 		# The clothes of the public cast say what is shoe and sole (tools/people/dress.py). A trouser hem that hangs behind the heel is neither.
 		var parts := PackedColorArray()
-		if one[2] and arrays[Mesh.ARRAY_COLOR] != null: parts = arrays[Mesh.ARRAY_COLOR]
+		var told: bool = one[2]
+		if told and arrays[Mesh.ARRAY_COLOR] is PackedColorArray: parts = arrays[Mesh.ARRAY_COLOR]
 		# Which bone has most of a point, and where that is.
 		var whose := PackedStringArray()
 		var where := PackedVector3Array()
@@ -220,7 +221,7 @@ static func read(sets: Array) -> Dictionary:
 			if weights[best] < 0.5 or not bone.begins_with("Left"): continue
 			box = box.expand(at) if any else AABB(at, Vector3.ZERO)
 			any = true
-		if arrays[Mesh.ARRAY_INDEX] == null: continue
+		if arrays[Mesh.ARRAY_INDEX] is not PackedInt32Array: continue
 		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		for t: int in range(0, index.size(), 3):
 			var bone: String = whose[index[t]]
