@@ -1123,3 +1123,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
   Speech moves the folds a little.
 - **Age.** `lined` is 0.22 for everybody at school, 0.85 for `GROWN` and the street, and up to 0.45 more with grey hair. Public heads at school have less than before as well (0.45 instead of 0.7).
 - **Looked at,** old and new, five moods of five performers from 0.75 m (pictures stay with the private cast). At the first setting, 0.5, the creases of the grown could hardly be seen.
+
+### People lane four: long hair in the sun, and people as light as the street (2027-01-01, Claude Opus)
+- **Long hair in full sun** has its depth and shine back. What lies deep between strands gets less of the sun, because a shadow is too coarse to fall from one hair to the next, and the highlight has a narrow part on a broad one. In the shade nothing changed: there the sheen comes from the sky.
+- **People grew darker when they came near in the shade.** Since picture pass nine a front between houses gets less sky than the ground before it (`shade.gd`), and the people's shaders asked as if they were such fronts. The crowd's shader asks for the ground. `surroundings()` in `light.gdshaderinc` does
+  that now too, for everybody of both casts. `shade.gd` is as it was. It also saves two looks at a picture for each point of a person.
+- **Looked at:** long hair of three performers old and new in sun, dusk and shade; the eight figures of the crowd beside their near ones on the plaza of S1 (`look_strangers.gd -- --play --middle --row`).
