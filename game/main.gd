@@ -32,6 +32,8 @@ const WALK := 1.35
 const RUN := 3.4
 ## Metres around a jump within which nothing may appear afterwards.
 const NEAR := 300.0
+## Seconds that a saved game's neighbourhood may take behind the curtain. What is not there by then comes in while one plays.
+const LATEST := 15.0
 # Saves of the first days, before interface/keep.gd.
 const OLD_SAVE := "user://hanoi-1.json"
 
@@ -51,6 +53,8 @@ var wet := Wet.new()
 var walker := Walker.new()
 var camera: Camera3D
 var town: Town
+const Fences := preload("place/fences.gd")
+var fences: Fences
 ## Everybody who drives. The part `life` puts them there, and the player's car is one of them while it drives itself.
 var traffic := Traffic.new()
 ## The player's car, made by the part `driving`, or null.
@@ -67,6 +71,11 @@ var hands := {}
 var _sky := 0.0
 var _drawn_in := 0.0
 var sandbox
+var load_curtain
+var load_seconds := 0.0
+var latest := LATEST
+# The save that is being put in, while only part of it is.
+var _incoming := {}
 var _timing := OS.get_cmdline_user_args().has("--timing")
 const Arena := preload("res://place/arena.gd")
 const Sandbox := preload("res://place/sandbox.gd")
@@ -127,7 +136,10 @@ func _ready() -> void:
 	var title: bool = sandbox != null and DisplayServer.get_name() != "headless"
 	# Read the lanes alongside the sky, walls and footing.
 	var roads := Roads.new()
-	var reading := WorkerThreadPool.add_task(roads.open.bind("res://data/town"))
+	var grounds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Fences.BOOK))
+	var reading := WorkerThreadPool.add_task(func():
+		roads.open("res://data/town")
+		Fences.clearances(roads, grounds.walls))
 	if title: sandbox._wardrobe.expect(["player", "nam"])
 	rig = preload("res://place/rig.gd").new()
 	drops = Rain.new()
@@ -173,6 +185,7 @@ func _ready() -> void:
 	# Lamp posts, benches, signs and trunks, for feet and wheels: tools/furniture.py.
 	var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
 	town.footing.furnish(solids.boxes, solids.rounds)
+	fences = Fences.new(town.footing, grounds.walls)
 	_mark("solids")
 	Threads.finish(reading)
 	# Newer Footing can reuse the same network to find the nearest street.
@@ -183,6 +196,7 @@ func _ready() -> void:
 	traffic.unseen = unseen
 	walker.setup(town.footing)
 	var start: Vector3 = town.footing.standing(vector(place.start.at))
+	if fences: fences.yards()
 	if not start.is_finite():
 		push_error("Nobody can stand anywhere near the start")
 		start = Vector3.ZERO
@@ -228,6 +242,12 @@ func _ready() -> void:
 	if sandbox:
 		add_child(sandbox)
 		sandbox.setup(self)
+		if DisplayServer.get_name() != "headless" or args.has("--test-fade"):
+			var cover := CanvasLayer.new()
+			cover.layer = 100
+			add_child(cover)
+			load_curtain = preload("res://addons/anka_world/interface/curtain.gd").new()
+			cover.add_child(load_curtain)
 	_mark("sandbox")
 	var last := keep.read("auto", {} if sandbox else snapshot())
 	if keep.trouble: hud.say(hud.loc.saving(keep.trouble))
@@ -320,6 +340,12 @@ func fill(eye: Vector3) -> void:
 		if part.has_method("fill"): part.fill(eye)
 
 
+## Where one stands at a place that the story's data names. tests/test_fences.gd walks out of all of them to a street, so nobody has to look for the way
+## again while the game runs: that is 30 to 150 ms.
+func stands_at(at: Vector3, radius := 0.184, step := 0.2) -> Vector3:
+	return Vector3(at.x, town.footing.floor_height_at(at), at.z) if town.footing.room(at, radius) else town.footing.standing(at, radius, step)
+
+
 ## After a jump that no card and no cut hides. What stands near is there in the first picture of it, and the distance comes in while one looks.
 func arrive(at: Vector3) -> void:
 	if town.complete_near(at, NEAR): return
@@ -335,6 +361,7 @@ func state() -> String:
 
 ## What a key does, by its name in place/hud.gd. What the parts do themselves they are asked for first.
 func act(id: String) -> void:
+	if load_curtain and load_curtain.busy: return
 	if sandbox and sandbox.act(id): return
 	if id == "view" and state() == "foot":
 		if parts.has("shoulder"): parts.shoulder.first = not parts.shoulder.first
@@ -348,13 +375,97 @@ func act(id: String) -> void:
 		"save": hud.say(hud.loc.t("car.saved") if keep.write("hand", snapshot()) else hud.loc.saving(keep.trouble))
 		"load":
 			var from := keep.read("hand", {} if sandbox else snapshot())
-			if from:
-				restore(from)
-				arrive(ride.car.position if ride and ride.seated else walker.body)
-			hud.say(hud.loc.saving(keep.trouble) if keep.trouble else hud.loc.t("car.loaded" if from else "car.nothing_saved"))
+			if not from:
+				hud.say(hud.loc.saving(keep.trouble) if keep.trouble else hud.loc.t("car.nothing_saved"))
+			elif load_curtain:
+				# Start reading during the fade. ahead waits for any old job,
+				# so defer this if a street is still being read.
+				if town._task < 0:
+					var target: Vector3 = from.ride.pose.origin if from.ride.get("seated", false) else from.at
+					town.ahead(target, NEAR)
+				load_curtain.across(_load_hand.bind(from))
+			else: _load_hand(from)
+
+
+# While the curtain is opaque, let each loader read the next section on
+# its worker. Only gather the finished fronts once, with the new camera.
+# False if something was not ready in time.
+func _neighbourhood(at: Vector3) -> bool:
+	var finish = parts.get("finish")
+	var life = parts.get("life")
+	# Nearby town blocks can already be present on a short hop while
+	# their doors, trees and traffic are still outside their own ranges.
+	var streets := not town.complete_near(at, NEAR)
+	var reach := town.reach
+	var end := Time.get_ticks_msec() + int(latest * 1000.0)
+	var late := false
+	if streets: town.reach = minf(NEAR, reach)
+	while true:
+		var until := Time.get_ticks_usec() + 16000
+		if streets:
+			town.follow(at)
+			streets = not town.complete_near(at, NEAR)
+		var left := streets
+		if finish and finish.finish.how:
+			finish.fronts._step(at)
+			var near = finish.finish.near
+			if near.is_inside_tree(): near.follow(at)
+			left = left or finish.fronts._task >= 0 or near._task >= 0
+		if life:
+			life.parked.follow(at)
+			while life.parked._new and Time.get_ticks_usec() < until: life.parked.follow(at)
+			left = left or life.parked._new
+		if not left: break
+		if Time.get_ticks_msec() >= end:
+			late = true
+			break
+		await get_tree().process_frame
+	if town.reach != reach: town.reach = reach
+	# The fills below wait for whatever is still being read, and that is what did not come.
+	if late:
+		push_warning("The neighbourhood was not ready after %.0f s" % latest)
+		return false
+	await get_tree().process_frame
+	# Gather the finished fronts separately from the lights and greenery.
+	if finish and finish.finish.how:
+		finish.fronts.follow(at)
+		await get_tree().process_frame
+	var until := Time.get_ticks_usec() + 16000
+	for part in parts.values():
+		if part == life: await life.arrival(at)
+		elif part.has_method("fill"): part.fill(at)
+		if Time.get_ticks_usec() >= until:
+			await get_tree().process_frame
+			until = Time.get_ticks_usec() + 16000
+	return true
+
+
+func _load_hand(from: Dictionary) -> void:
+	# Let the opaque frame reach the screen before filling the new neighbourhood.
+	if load_curtain and DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+	var before := Time.get_ticks_usec()
+	if load_curtain:
+		await get_tree().process_frame
+		var viewport := get_viewport()
+		var disabled := viewport.disable_3d
+		viewport.disable_3d = true
+		_incoming = from
+		await restore(from, true)
+		_incoming = {}
+		await get_tree().process_frame
+		look_out(0.0)
+		await _neighbourhood(ride.car.position if ride and ride.seated else walker.body)
+		viewport.disable_3d = disabled
+	else:
+		restore(from)
+		arrive(ride.car.position if ride and ride.seated else walker.body)
+		look_out(0.0)
+	load_seconds = (Time.get_ticks_usec() - before) / 1e6
+	hud.say(hud.loc.saving(keep.trouble) if keep.trouble else hud.loc.t("car.loaded"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if load_curtain and load_curtain.busy: return
 	if sandbox and sandbox.blocked(): return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * 0.0025
@@ -364,12 +475,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if load_curtain and load_curtain.busy: return
 	if sandbox and not sandbox.blocked():
 		think(dt)
 		sandbox.tick(dt)
 
 
 func _process(dt: float) -> void:
+	if load_curtain and load_curtain.busy: return
 	if sandbox and sandbox.blocked():
 		sandbox.present(dt)
 		return
@@ -461,34 +574,59 @@ func _notification(what: int) -> void:
 
 
 func autosave() -> void:
-	if keep and (not sandbox or sandbox.started): keep.write("auto", snapshot())
+	# Whoever closes the window while a saved game is being put in goes on with that one, and not with half of each.
+	if keep and (not sandbox or sandbox.started): keep.write("auto", _incoming if _incoming else snapshot())
 
 
 func snapshot() -> Dictionary:
-	var save := kept.merged({"hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {}),
+	var save := kept.merged({"fenced": true, "hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {}),
 		"trip": parts.driving.trip() if parts.has("driving") else kept.get("trip", {})}, true)
 	if sandbox: save.novino = sandbox.snapshot()
 	if parts.has("shoulder"): save.first_person = parts.shoulder.first
 	return save
 
 
-func restore(from: Dictionary) -> void:
+func restore(from: Dictionary, spread := false) -> void:
 	if from.is_empty(): return
 	# Cancel the old scene, fall and mission parking before installing the saved
 	# clock, walker and Ride returns. Their cleanup belongs to the outgoing game.
 	if sandbox: sandbox.restore(from.get("novino", {}))
+	if parts.has("lobby"): parts.lobby.restore(from.at)
 	kept = from
 	clock.hour = from.hour
 	clock.held = from.get("held", false)
 	rain = from.get("rain", 0.0)
 	yaw = from.yaw
-	if ride: ride.restore(from.ride, from.at)
+	if spread: await get_tree().process_frame
+	if ride:
+		var vehicle: Dictionary = from.ride
+		# A parked vehicle that hasn't changed already has its body, paint
+		# and plates. Restore the pose and clearance without rebuilding it.
+		if spread and not ride.seated and ride.folder and not ride._returned and vehicle == ride.state():
+			vehicle = vehicle.duplicate()
+			vehicle.erase("folder")
+		ride.restore(vehicle, from.at)
+	if spread: await get_tree().process_frame
+	# A save from before the fences can be in a perfectly empty but sealed
+	# yard. Check for a route to a public street once, on migration.
+	var old: bool = fences != null and not from.get("fenced", false)
+	if old and ride and ride.folder:
+		var own: Dictionary = town.footing.bodies
+		town.footing.bodies = {}
+		var trapped := not town.footing.gets_out(ride.car.position, walker.radius, walker.step_height, {})
+		town.footing.bodies = own
+		if trapped:
+			ride.driver.rescue()
+			ride.set_down(ride.driver.pose)
+			ride._solid(from.at)
 	if state() == "foot":
-		# Something may stand there by now.
-		var at: Vector3 = from.at if town.footing.room(from.at) else town.footing.standing(from.at)
+		var at: Vector3 = from.at if not old and town.footing.room(from.at) else town.footing.standing(from.at)
+		if not at.is_finite() and old: at = town.footing.standing(vector(place.start.at))
 		if at.is_finite(): walker.place(at)
 	if parts.has("driving"): parts.driving.resume(from.get("trip", {}))
-	if parts.has("shoulder"): parts.shoulder.first = from.get("first_person", false)
+	if parts.has("shoulder"):
+		parts.shoulder.first = from.get("first_person", false)
+		parts.shoulder.resume()
 	light()
 
 

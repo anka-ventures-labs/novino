@@ -4,8 +4,8 @@
 
 Every piece of an avatar that hangs together on its picture is one part of one garment, so PIECES can say which is shirt, tie, belt, sole or skin. An
 outfit takes pieces from up to three avatars, for all men share one skeleton and all women another. The picture keeps no colour, only light and dark:
-colours come from wardrobe.gd. On the picture R is how light the stuff is beside its own middle (0.5), G where the trim runs. The relief has the
-normal in R and G and the gloss in B."""
+colours come from wardrobe.gd. On the picture R is how light the stuff is beside its own middle (0.5), G where the trim runs, and on a low shoe where the
+bare foot is painted. The relief has the normal in R and G and the gloss in B."""
 import json
 import sys
 from pathlib import Path
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.interpolate import LinearNDInterpolator
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, label
 from scipy.spatial import cKDTree
 
 import sew
@@ -55,7 +55,7 @@ PIECES = {
     "Male_Adult_09": {"tee": {"top": [1, 2, 3, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21]}, "trousers": {"legs": [0, 4]}, "hands": {"skin": [18, 22]}, "shoes": {"shoes": [7, 10], "sole": r(23, 26)}},
     "Female_Adult_03": {"straps": {"top": [1, 8, 9, 17, 20, 21, 23] + r(25, 33), "skin": [0, 10, 18, 19]}, "hands": {"skin": r(2, 7) + r(11, 16)}, "trousers": {"legs": [22, 24, 34, 36]},
                         "shoes": {"skin": [35, 37], "shoes": [38, 39, 42, 43, 45], "sole": [40, 41, 44]}},
-    "Female_Adult_08": {"tee": {"top": r(0, 4)}, "hands": {"skin": [5, 6, 19, 20]}, "trousers": {"legs": [7, 8, 9, 12]}, "watch": {"sole": r(21, 24)}},
+    "Female_Adult_08": {"tee": {"top": r(0, 4)}, "hands": {"skin": [5, 6, 19, 20]}, "trousers": {"legs": [7, 8, 9, 12]}, "boots": {"shoes": [10, 11], "sole": r(13, 18)}, "watch": {"leather": r(21, 24)}},
     "Sports_Female_02": {"tank": {"top": [0, 1, 5] + r(6, 16) + r(18, 23) + r(26, 41), "skin": [2, 3]}, "hands": {"skin": [4, 17, 24, 25]}, "trousers": {"legs": [42, 43, 44, 45, 48, 49]},
                          "shoes": {"shoes": [46, 50], "sole": [47, 51]}, "watch": {"leather": r(52, 55)}},
 }
@@ -101,7 +101,7 @@ OUTFITS = {
     "m_knit": ("m", [("Male_Adult_01", "polo"), ("Male_Adult_01", "collar"), ("Male_Adult_01", "hands"), ("Male_Adult_01", "shorts"), ("Male_Adult_01", "barefoot")]),
     "f_straps": ("f", [("Female_Adult_03", "straps"), ("Female_Adult_03", "hands"), ("Female_Adult_03", "trousers"), ("Female_Adult_03", "shoes")]),
     "f_tank": ("f", [("Sports_Female_02", "tank"), ("Sports_Female_02", "hands"), ("Sports_Female_02", "trousers"), ("Sports_Female_02", "shoes"), ("Sports_Female_02", "watch")]),
-    "f_belt": ("f", [("Female_Adult_08", "tee"), ("Female_Adult_08", "hands"), ("Female_Adult_08", "trousers"), ("Female_Adult_17", "shoes"), ("Female_Adult_08", "watch")]),
+    "f_belt": ("f", [("Female_Adult_08", "tee"), ("Female_Adult_08", "hands"), ("Female_Adult_08", "trousers"), ("Female_Adult_08", "boots"), ("Female_Adult_08", "watch")]),
     "f_band": ("f", [("Female_Adult_17", "tee"), ("Female_Adult_17", "hands"), ("Female_Adult_17", "trousers"), ("Female_Adult_17", "shoes")]),
     "f_blazer": ("f", [("Business_Female_01", "blazer"), ("Business_Female_01", "trousers"), ("Business_Female_01", "hands"), ("Business_Female_01", "shoes")]),
 }
@@ -192,6 +192,14 @@ def marked(c, rule, slot):
     if rule == "rings" and slot == "top": return step(top, 0.62, 0.50)
     if rule == "band" and slot == "top": return step(low / np.maximum(top, 0.05), 0.72, 0.84)
     if rule == "belt" and slot == "legs": return step(gaussian_filter(c[..., 0] - c[..., 2], 1.2), 0.03, 0.10)
+    # The bare instep is painted on the same piece as the low shoe round it.
+    if rule == "band" and slot == "shoes":
+        low, top = gaussian_filter(c.min(-1), 1.5), gaussian_filter(c.max(-1), 1.5)
+        of, many = label(((top - low) / np.maximum(top, 0.05) > 0.315) & (top > 0.46))
+        bare = np.isin(of, 1 + np.flatnonzero(np.bincount(of.ravel(), minlength=many + 1)[1:] > 900))        # not the threads of the tweed
+        of, many = label(~bare)
+        bare |= np.isin(of, 1 + np.flatnonzero(np.bincount(of.ravel(), minlength=many + 1)[1:] < 500))
+        return step(gaussian_filter(bare.astype(np.float32), 1.0), 0.3, 0.7)
     return np.zeros(c.shape[:2], np.float32)
 
 
@@ -227,7 +235,11 @@ def like_far(rects, cloths, rule):
             # White threads where a dark tee is worn are seen as scratches from near.
             if rule == "worn" and slot == "top": l = np.minimum(l, 1.25 * gaussian_filter(np.minimum(l, 1.3 * broad), 10, mode="nearest"))
             # The relief draws the small folds once more, so the picture holds back with them.
-            out[slot, *box] = np.stack([np.clip(0.5 * broad / whole * (l / np.maximum(broad, 1e-4)) ** 0.8, 0, 1), trim, 0 * trim], -1)
+            light = np.clip(0.5 * broad / whole * (l / np.maximum(broad, 1e-4)) ** 0.8, 0, 1)
+            if slot == "shoes" and trim.any():        # skin is as light as skin, beside its own middle
+                own = gaussian_filter(c @ [0.2126, 0.7152, 0.0722], 0.8) ** (1 / 2.2)
+                light = light * (1 - trim) + trim * np.clip(0.5 * own / np.median(own[trim > 0.9]), 0, 1)
+            out[slot, *box] = np.stack([light, trim, 0 * trim], -1)
     return out, colours
 
 
@@ -497,6 +509,8 @@ def on_skirt(mesh, on, y):
     return np.array([x, y, float(LinearNDInterpolator(p[:, :2], p[:, 2])(x, y))])
 
 
+# Necklines so wide that one looked past the neck into the shirt.
+BARE = ["f_belt", "f_straps", "f_tank", "f_band"]
 # The middle of the emblem, on the left of the chest: across and high.
 BADGE = {"m_polo": (0.088, 1.340), "f_polo": (0.076, 1.285)}
 
@@ -570,6 +584,13 @@ def main():
                 mesh = joined(mesh, slots, "legs", [sew.skirt(bones, np.array([1, BLANK + 1, w - 2, h - 2]) / ATLAS)])
                 on = mesh["kind"] == len(slots) - 1
                 mesh = joined(mesh, slots, "legs", [sew.button(mesh, on, on_skirt(mesh, on, y), 0.0085, np.array([0.25, 0.75]) * BLANK / ATLAS) for y in (1.042, 0.955)])
+        if name in BARE:
+            neck = base[sex].bind[base[sex].at["Neck"], :3, 3]
+            body = np.isin(mesh["kind"], [k for k in range(len(slots)) if slots[k] in ("top", "skin")]) & (np.abs(mesh["at"][:, 0]) < 0.35)
+            # The opening that goes right round the neck.
+            round_ = lambda loop: abs(np.diff(np.unwrap(np.arctan2(*(np.concatenate([loop, loop[:1]]) - neck)[:, [0, 2]].T))).sum()) > 6
+            rim = max(filter(round_, sew.loops(mesh, body)), key=lambda loop: loop[:, 1].mean())
+            mesh = joined(mesh, slots, "skin", [sew.shoulders(mesh, body, rim, neck, np.array([k == "skin" for k in slots])[mesh["kind"][body]])])
         slot = np.array([SLOTS.index(slots[k]) for k in mesh["kind"]])
         at = mesh["at"]
         n = normals(at, mesh["index"])

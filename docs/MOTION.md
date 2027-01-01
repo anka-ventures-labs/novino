@@ -10,6 +10,7 @@ Feet that stay where they are put, wrists that a person could have, gestures tha
 | `gestures.gd` | The gestures as keyed poses, measured on the body and not on a bone, so both figures use the same table. |
 | `astride.gd` | Somebody on a scooter: hips on the saddle, both palms on the grips, feet on the board, the left one on the road below 0.7 m/s. For the player, Nam, riders in missions and, borrowed from their company, people of the street. |
 | `footwork.gd` | The same feet and wrists for the fighters of `fighter_host.gd`, as the last modifier of the skeleton. |
+| `fences.gd` | School fences and garden walls stop walkers, vehicles and the camera. |
 | `shoulder.gd` | The player on foot in the town: the dressed body and the camera over the shoulder. `main.parts.shoulder`. |
 
 ## The order inside one picture
@@ -20,7 +21,7 @@ The clip, then what a gesture does with back and hips, then the feet, the head, 
 
 - The recorded walk and run put the soles 2 to 3 cm under their own floor. That was the sinking. `Feet.sunk` lifts the hips by as much.
 - `Feet.gait(clip, rig)` finds out once for each clip when a foot carries. While it does, heel or ball are held to one place in the world. The rest of the clip is only the swing.
-- `feet.gd` reads the real sole of every pair of shoes once: the points that can touch a floor however the shoe is tilted, and a grid of how low it is along its length, arch and all. The heights come from those points and not from a line between heel and ball, so a high heel, a leather sole and a sneaker all stand on what they really have.
+- `feet.gd` reads the real sole of every pair of shoes once: the points that can touch a floor however the shoe is tilted, and a grid of how low it is along its length, arch and all. The heights come from those points and not from a line between heel and ball, so a high heel, a leather sole and a sneaker all stand on what they really have. The tip of a high heel is shorter than the grid is fine, so its rim is added to the grid (`_thin_heel`); before, it dipped 16 mm into the next stair. Flat shoes have no such tip, and nothing changes for them.
 - While a foot carries, the very point of the sole that touches is held to its place in the world. When the weight rolls on to another point, that one is held where it was in the last picture.
 - A foot that carries lies flat across, even where the clip tips it onto its side. Its toes lie on the ground while the heel comes up.
 - Down a stair the foot first goes out over its place and then comes down, at 2.6 m/s at most. The hips begin to give before it lands. The other foot waits until it is down.
@@ -34,6 +35,19 @@ The clip, then what a gesture does with back and hips, then the feet, the head, 
 68 degrees to the palm or back, 30 to the side, 42 about its length are the most that `limit()` lets through, and it takes away gently before that. What a hand still has to turn goes to the forearm. The test allows 75, 35 and 60. The angles are those between forearm and hand, as the hand sees them.
 
 `regrip()` is for a hand that a clip has closed round a bar. A bar does not mind which way round it is held, so the hand goes round it, lies a little aslant, and the elbow swings out, until the wrist is at ease. The bar stays where the clip has it.
+
+**A tray** (`actor.serve()`) lies at `Gestures.TRAY` in the space of the figure, level, and both palms are flat under it. The gesture has `"carries"`, which lets it go on while somebody walks: other gestures without an end stop there. The fingers look inwards, as the forearms do. Straight ahead was more than a wrist has to the side, and hands and tray hung down for it.
+
+## Gates and fences
+
+`fences.gd` adds all 1003 stretches in `data/finish/grounds.json` to the same wall index as buildings. The book already leaves the gates open. The walker, pedestrians, guards and driver use their usual checks for walls. Traffic that follows a fixed lane needs the clearance of each turn too. We measure that once with the road network's parking checks. The shoulder camera and the separate physics world of a street fight also allow for the width of the piers.
+
+`footing.standing()` looks for a place from which one can walk to a street, and paces off closed ground to find out. With the fences up it paced off a whole school yard first, about a second for each question. `data/novino/yards.json` therefore holds 1657 spots in the three large yards that surely have a way out, and `fences.yards()` gives them to the search as if they were streets. `tests/find_yards.gd` makes the file. Make it again when a fence or a gate of a school moves; `test_fences` fails if it is out of date. Places that the story's data names use `main.stands_at()`, which does not search at all when there is room, because `test_fences` walks out of all of them.
+
+Vinschool uses the gate on plot 5. Brighton uses the gate on plot 9. At Brighton the bench is outside and the bag is inside. A player standing at the wrong side of the fence must walk through the opening before the fight starts. Old saves lack the `fenced` field. On the first restore we check that both the walker and the vehicle can reach a street and move a trapped one to open ground. The next save records the change.
+
+    NOVINO_LIMIT=300 sh tools/mac.sh test tests/test_fences.gd -- --play --cheap
+    sh tools/mac.sh draw OUT tests/look_fences.gd -- --play --middle --hour 16,21
 
 ## Fighters
 

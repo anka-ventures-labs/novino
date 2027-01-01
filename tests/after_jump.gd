@@ -73,17 +73,36 @@ func run() -> void:
 	# A saved game far away.
 	var save: Dictionary = main.snapshot()
 	save.at = main.town.footing.standing(TO[2])
+	main.walker.facing = save.yaw + 1.0
 	var kept := Kept.new()
 	kept.save = save
 	main.keep = kept
 	var before := Time.get_ticks_usec()
 	main.act("load")
 	var held := (Time.get_ticks_usec() - before) / 1e6
+	if main.load_curtain:
+		check(main.load_curtain.busy, "curtain closes before restore")
+		var covered := false
+		var last := before
+		var peak := 0.0
+		var frames := 0
+		while main.load_curtain.busy:
+			if main.load_curtain.color.a >= 0.999: covered = true
+			await process_frame
+			var now := Time.get_ticks_usec()
+			peak = maxf(peak, (now - last) / 1000.0)
+			frames += 1
+			last = now
+		print("Loading with both fades took %d frames, longest %.2f ms" % [frames, peak])
+		if drawn: check(peak <= 100.0, "load held a picture for %.2f ms" % peak)
+		check(covered and not main.load_curtain.visible, "opaque frame and return to play")
+		held = main.load_seconds
 	main.keep = null
+	check(is_zero_approx(angle_difference(main.parts.shoulder.who.rotation.y, save.yaw)), "the body faces the saved direction")
 	check(main.walker.body.distance_to(save.at) < 2.0, "the saved game is somewhere else")
 	check(main.town.complete_near(main.walker.body, 300.0), "a saved game begins in an unfinished place")
 	if drawn:
-		print("loading a game held its picture for %.2f s" % held)
+		print("preparing the save took %.2f s" % held)
 		check(held < HOLDS, "loading takes %.2f s" % held)
 	var near := {}
 	for id: String in main.town.shown: if main.town.distance(id, main.walker.body) < 300.0: near[id] = true

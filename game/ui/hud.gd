@@ -444,7 +444,8 @@ func _redraw() -> void:
 	@warning_ignore("integer_division")
 	clock.text = "%d/%d   %02d:%02d" % [_day, _days, minutes / 60, minutes % 60]
 	wallet.text = loc.t("hud.vnd", {"amount": loc.format_vnd(_vnd)})
-	heat_text.text = loc.t("hud.heat.%d" % _heat)
+	var scooters: bool = _heat == 2 and _mission.get("id") == "m5_banner_swap"
+	heat_text.text = loc.t("speaker.bql_guard" if scooters else "hud.heat.%d" % _heat)
 	for star in stars: star.queue_redraw()
 	for lang in tongues: tongues[lang].add_theme_color_override("font_color", Kit.GOLD if lang == loc.language else Color(Kit.MUTE, 0.6))
 	objective.visible = not _mission.is_empty()

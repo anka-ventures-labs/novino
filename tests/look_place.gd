@@ -38,6 +38,8 @@ func run() -> void:
 	var sets := Array(said("--set").split("/"))
 	if OS.get_cmdline_user_args().has("--dressed"): load("res://place/shopfronts.gd").idle = true
 	main = load("res://main.tscn").instantiate()
+	# Not the game that somebody has saved on this machine: it would open with their car, place and hour.
+	main.saves = "user://test-nobody"
 	root.add_child(main)
 	await process_frame
 	main.set_process(false)
@@ -69,7 +71,8 @@ func run() -> void:
 	var fronts = main.parts.finish.fronts
 	for i in 300:
 		if not fronts.has_method("named") or fronts.named(): break
-		await process_frame
+		# The names are made only while pictures are drawn, and behind a locked screen none is unless somebody asks for it.
+		await Capture.draw(self)
 	var rows := []
 	for view in views:
 		for i in sets.size(): rows.append([view, sets[i], view.id + ("@%d" % i if sets.size() > 1 else "")])

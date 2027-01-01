@@ -3,7 +3,10 @@
     python3 tools/people/guests.py scans ENGINE WORK          furniture from Poly Haven (CC0), by the list of the engine (a tree of Atum World), into WORK/glb
     scp -r WORK/glb nm-macbook:novino-run/guests-haven        to where it is drawn
     sh tools/mac.sh draw WORK/drawn tests/make_guests.gd -- --haven /Users/NM/novino-run/guests-haven
-    python3 tools/people/guests.py pack WORK/drawn game/assets/cast/guests
+    python3 tools/people/guests.py pack WORK/drawn game/assets/cast/guests ROOMS
+
+ROOMS is where the engine's pictures of rooms lie (assets/goods/shops/rooms, recipes/goods/rooms.py). Whoever stands at the counter is part of the back wall there, drawn at 160
+pixels a metre. The piece of wall round that one is taken from it, freed of them, and given to somebody of ours at twice the size.
 
 Needs Pillow and NumPy, and 200 MB for the scans, which nobody needs afterwards.
 """
@@ -94,20 +97,90 @@ def small(path):
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
-def pack(drawn, out):
+# Where the pieces lie in a back wall of 768 by 384 pixels, each 128 by 192: left and upper edge. Then the boxes of it that the one who is drawn there covers, and how emptied() fills
+# each of them: None for plain wall, or the columns that show what would be seen there, slats, tiles or a poster. And the boxes of pots that stand before them.
+COUNTERS = {
+    "cafe": ((448, 32), [((474, 113, 556, 165), None), ((472, 165, 554, 224), (240, 304))], []),
+    "restaurant": ((323, 51), [((364, 95, 408, 128), None), ((320, 128, 448, 243), (448, 576))], [(315, 208, 358, 243), (329, 202, 343, 209), (408, 211, 456, 243), (423, 207, 441, 212), (428, 199, 436, 208)]),
+    "clinic": ((356, 30), [((368, 138, 377, 168), (368, 377, -30, 0.956)), ((377, 84, 440, 168), (382, 397, 128)), ((440, 138, 472, 168), (288, 320, 0, 0.93)), ((364, 168, 476, 222), None)], []),
+}
+
+
+def counters(drawn, rooms):
+    """Twelve pieces of 256 by 384 pixels in one picture of two rows, and the book of them."""
+    import numpy as np
+    from PIL import Image
+    people = [np.asarray(small(drawn / f"counter.{k}.png"), dtype=np.float32) / 255 for k in range(2)]
+    sheet = np.zeros((SIZE[1], SIZE[0], 4), dtype=np.float32)
+    sheet[..., 3] = 1
+    book = {"about": "Who stands behind the counters, for Fronts.guests(): left and upper edge as shares of the back wall, the first picture of counter.bin, and how many."}
+    for n, (kind, (at, gone, before)) in enumerate(COUNTERS.items()):
+        wall = np.asarray(Image.open(rooms / f"{kind}.back.bin").convert("RGB"), dtype=np.float32) / 255
+        clean = emptied(wall, gone, before)
+        box = (at[0], at[1], at[0] + 128, at[1] + 192)
+        large = lambda image: np.asarray(Image.fromarray((image * 255 + 0.5).astype(np.uint8)).crop(box).resize((256, 384), Image.LANCZOS), dtype=np.float32) / 255
+        empty, full = large(clean), large(wall)
+        stands = np.zeros(wall.shape[:2], dtype=np.float32)
+        for a, b, c, d in before:
+            stands[b:d, a:c] = (np.abs(wall - clean).sum(-1) < 1e-6)[b:d, a:c]
+        stands = large(np.repeat(stands[..., None], 3, 2))[..., :1]
+        for k in range(4):
+            i = n * 4 + k
+            x = (i % 6) * 256
+            one = people[i // 6][:384, x:x + 256]
+            seen = one[..., 3:] * (1 - stands)
+            piece = empty * (1 - seen) + one[..., :3] * seen
+            y = (i // 6) * 384
+            sheet[y:y + 384, x:x + 256, :3] = piece * (1 - stands) + full * stands
+        book[kind] = [at[0] / 768, at[1] / 384, n * 4, 4]
+    return Image.fromarray((np.clip(sheet, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA"), book
+
+
+def emptied(wall, gone, before):
+    """The wall without whoever stands there. Each box in turn is drawn on from both of its sides where the wall is plain (None); or taken from elsewhere (from and to
+    which column, over and over, how many rows away, how much lighter); or the row above it goes on down and darkens as some columns do that nobody hides (from, to, as
+    far down as they are seen). What stands in the boxes `before` stays as it is."""
+    import numpy as np
+    out = wall.copy()
+    for (a, b, c, d), other in gone:
+        if other is None:
+            left, right = out[b:d, a - 3:a].mean(1, keepdims=True), out[b:d, c:c + 3].mean(1, keepdims=True)
+            t = ((np.arange(a, c) - a + 0.5) / (c - a))[None, :, None]
+            out[b:d, a:c] = left * (1 - t) + right * t
+        elif len(other) == 3:
+            start, end, seen = other
+            slope, level = np.polyfit(np.arange(b - 1, seen), wall[b - 1:seen, start:end].mean((1, 2)), 1)
+            lies = level + slope * np.arange(b - 1, d)
+            out[b:d, a:c] = out[b - 3:b, a:c].mean(0)[None] * (lies[1:] / lies[0])[:, None, None]
+        else:
+            start, end, y, light = (*other, 0, 1.0)[:4] if len(other) == 2 else other
+            out[b:d, a:c] = out[b + y:d + y, start + (np.arange(a, c) - a) % (end - start)] * light
+    for a, b, c, d in before:
+        # A pot, rounder than its box.
+        y, x = np.mgrid[b:d, a:c]
+        pot = ((x - (a + c) / 2) / ((c - a) / 2)) ** 4 + ((y - d) / (d - b)) ** 8 < 1
+        out[b:d, a:c][pot] = wall[b:d, a:c][pot]
+    return out
+
+
+def pack(drawn, out, rooms):
     out.mkdir(parents=True, exist_ok=True)
     total = 0
     for kind in KINDS:
-        for row in ["near", "mid"]:
+        for row in ["near", "mid", "near.2", "mid.2"]:
             path = out / f"{kind}.{row}.bin"
             # `exact` keeps the colour under what cannot be seen.
             small(drawn / f"{kind}.{row}.png").save(path, "WEBP", quality=QUALITY, method=6, exact=True)
             total += path.stat().st_size
-    print(f"{len(KINDS) * 2} pictures, {total // 1024} kB")
+    sheet, book = counters(drawn, rooms)
+    sheet.save(out / "counter.bin", "WEBP", quality=QUALITY, method=6, exact=True)
+    (out / "counter.json").write_text(json.dumps(book, indent=1) + "\n")
+    total += (out / "counter.bin").stat().st_size
+    print(f"{len(KINDS) * 4 + 1} pictures, {total // 1024} kB")
 
 
 if __name__ == "__main__":
-    what = sys.argv[1] if len(sys.argv) == 4 else ""
-    if what not in ("scans", "pack"):
+    what = sys.argv[1] if len(sys.argv) > 1 else ""
+    if (what, len(sys.argv)) not in (("scans", 4), ("pack", 5)):
         sys.exit(__doc__)
-    (scans if what == "scans" else pack)(Path(sys.argv[2]), Path(sys.argv[3]))
+    (scans if what == "scans" else pack)(*map(Path, sys.argv[2:]))

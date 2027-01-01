@@ -63,6 +63,7 @@ var _own := Node.new()       # what stops with the tree while the settings are o
 var _mission := ""
 var _target := ""
 var _last_read := ""
+var carrying := ""
 var _grab := 0.0
 var _excuse := -1
 var _last_pair := -1
@@ -100,6 +101,7 @@ func setup(place) -> void:
 	main = place
 	# People stand in the same shade of walls as the ground they stand on, and those who are met first are read while the town opens.
 	if main.parts.has("finish"): _wardrobe.lit = main.parts.finish.finish.still.bind
+	_wardrobe.badge = func(): return Scenes.Things.make("badge", {"artifact": "technopark_badge", "reader": artifact})
 	Wardrobe.Picture.own_hair = _wardrobe.studio != null and _wardrobe.studio.who("player") != ""
 	# The rest are read one a second beside the game, so that nobody's entrance ever waits for a file.
 	var first := ["player", "nam", "linh", "bql_guard"]
@@ -144,6 +146,14 @@ func setup(place) -> void:
 	main.add_child(pier)
 	pier.setup(main)
 	main.parts.pier = pier
+	var lobby: Node3D = load("res://place/lobby.gd").new()
+	main.add_child(lobby)
+	lobby.setup(main)
+	main.parts.lobby = lobby
+	var colonnade: Node3D = load("res://place/colonnade.gd").new()
+	main.add_child(colonnade)
+	colonnade.setup(main)
+	main.parts.colonnade = colonnade
 	add_child(scenes)
 	scenes.setup(self)
 	cinema = scenes.cinema
@@ -208,6 +218,23 @@ func start_new_game(config: Dictionary) -> void:
 
 func _resume() -> void:
 	if arena.state or street.state or scenes.playing(): return
+	# close() and the new game both call this. Only the first cut from the live title needs a curtain.
+	if not _been and vista.now and main.is_physics_processing() and main.load_curtain and main.parts.has("early"):
+		main.load_curtain.across(_first_street)
+		return
+	_back()
+
+
+func _first_street() -> void:
+	# Without a screen nothing is ever drawn, and this would wait for good.
+	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+	_back()
+	# The opening film begins in the dark as well, or the street would stand there for a moment and go black again.
+	if not story.pending.is_empty(): present(0.0)
+	await main.parts.early.finish()
+
+
+func _back() -> void:
 	_been = true
 	vista.leave()
 	# The view cuts from the title to the player. The engine has this from feat/novino-shopfronts on.
@@ -278,10 +305,13 @@ func _goal_name(goal: Vector3) -> String:
 		"pe_class": return loc.pick(activities.words.classes.pe.title)
 		"barista_shift": return loc.pick(activities.words.jobs.barista.title)
 		"clear_bridge":
-			if spots.rows.has("m.hung") and not spots.rows.has("m.crackers"): return loc.t("speaker.chu_hung")
+			if spots.rows.has("m.crackers") and goal == spots.rows["m.crackers"].at:
+				var road: Dictionary = main.traffic.net.nearest(goal)
+				if road: return main.traffic.net.lanes[road.lane].name
+			if spots.rows.has("m.hung"): return loc.t("speaker.chu_hung")
 		"getaway_vf7": return main.parts.driving.called_by_maker(wheels.VF7)
 		"deliver_village":
-			if not wheels.driving("m.van"): return main.parts.driving.called_by_maker(wheels.VAN)
+			if not wheels.driving("m.van"): return main.parts.driving.called_by_maker(wheels.BUS if story.line.has_fact("m7.bus") else wheels.VAN)
 		"escort_van":
 			if not wheels.driving(wheels._s.get("vehicle", "")): return main.parts.driving.called_by_maker(wheels.VAN)
 		"chase_vf9":
@@ -301,6 +331,8 @@ func taken() -> Array:
 
 
 func blocked() -> bool:
+	# A click behind the closed curtain struck whoever had just turned up there.
+	if main.load_curtain and main.load_curtain.busy: return true
 	return not started or menu.visible or artifact.visible or card.visible or choice.visible or workshop.screen.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or not story.pending.is_empty()
 
 
@@ -378,7 +410,7 @@ func _read(objective_only := false, collected := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "snitch": missions.snitch, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
+	return {"story": story.snapshot(), "snitch": missions.snitch, "chase": wheels.chase_state() if wheels else {}, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
 
 
 func restore(data: Dictionary) -> void:
@@ -403,6 +435,7 @@ func restore(data: Dictionary) -> void:
 	missions.snitch = data.get("snitch", {})
 	if wheels:
 		wheels.saved_van = data.get("van", {})
+		wheels.saved_chase = data.get("chase", {})
 		wheels.saved_loan = data.get("loan", {})
 	workshop.restore(data.get("scooter", {}))
 	guards.clear()
@@ -594,6 +627,11 @@ func _opens(stop: Dictionary) -> void:
 
 
 func _guard_bark(group: String, kind: String, who: String) -> void:
+	if story.line.current_stop().get("id") == "m5_banner_swap":
+		# Leave the buggy-specific lines for the ordinary two-star patrols.
+		if kind in ["star_2_buggy_chase", "cooldown_lost"]:
+			hud.bark(_guard_lines[group][kind][1].merged({"who": who}))
+			return
 	hud.bark(shout(group, kind, who))
 
 
@@ -651,7 +689,7 @@ func fell(at: Vector3, kick: Vector3) -> void:
 	var spot: Vector3 = main.town.footing.standing(at)
 	if spot.is_finite(): main.walker.place(spot)
 	if falling() or not ResourceLoader.exists(CLIPS): return
-	var row := Knocks.fallen(self, _wardrobe.dress("player", arena.senior), main.walker.body)
+	var row := Knocks.fallen(self, _wardrobe.dress("player", senior()), main.walker.body)
 	_fallen = row.who
 	_body = row.body
 	_down = 0.0
@@ -709,7 +747,9 @@ func present(dt: float) -> void:
 	if workshop.screen.visible: return
 	if menu.visible and not arena.state:
 		if menu.showing() == "custom": vista.step(dt, "custom")
-		elif not _been: vista.step(dt, "title")
+		elif not _been:
+			var early = main.parts.get("early")
+			vista.step(0.0 if early and early.on and early.opening and main.is_physics_processing() else dt, "title")
 		else: vista.leave()
 		return
 	if not started or arena.state or menu.visible or card.visible or artifact.visible: return
@@ -785,7 +825,7 @@ func _filmed() -> void:
 func _where(event) -> Transform3D:
 	var place = event.get("place", Missions.TALKS.get(event.get("id", ""), "")) if event is Dictionary else event
 	if place is Transform3D: return place
-	return scenes.frame(place) if place else Transform3D(Basis(Vector3.UP, main.yaw), position())
+	return scenes.talks_at(place) if place else Transform3D(Basis(Vector3.UP, main.yaw), position())
 
 
 ## Films any rows of dialogue and comes back when they are said or skipped.
@@ -833,10 +873,11 @@ func show_player(shown: bool) -> void:
 
 ## What the player carries through the town: "bat", "stick" or "".
 func player_holds(kind: String) -> void:
+	carrying = kind
 	if main.parts.has("shoulder"): main.parts.shoulder.carries = kind
 
 
-func senior() -> Dictionary: return arena.senior.merged({"outfit": story.outfit, "hair": story.hair}, true)
+func senior() -> Dictionary: return arena.senior.merged({"outfit": story.wears(), "hair": story.hair}, true)
 
 
 func knows_style(id: String) -> bool:

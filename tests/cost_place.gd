@@ -9,6 +9,8 @@ extends SceneTree
 #   ... --off "pass_seven,nothing_too"       what picture pass seven costs: its light under roofs, spray, tufts and near leaves, in turns with the picture without them
 #   ... --off "old_fences,roof_shade,old_green,nothing_too"   the same for picture pass eight
 #   ... --off "pass_ten,nothing_too"         what picture pass ten costs: relief on walls, dressed windows, blades on the ground
+#   ... --off "no_bunches,nothing_too"       what light and dark bunches in crowns cost (picture pass twelve), for the leaves to 75 m
+#   ... --off "bare_far,nothing_too"         what people have on far walls costs: far strips with the program without it (fronts.lived)
 #   ... --settle 15                          first draws so many seconds untimed: programs and people are made ready in the first ones
 #   ... --turn /tmp/x --me old --other new   two programs at the same time, each in its own lane, which take the rounds in turns: a shared machine that gets warm or busy does it to both.
 #                                             Write "old" into /tmp/x before the start. Useless while the screen of that Mac is locked: pictures come in steps of 33 ms then
@@ -17,6 +19,8 @@ extends SceneTree
 #   ... --alone walls                        everything but this group is left out, so that what it costs is not lost in the noise of the rest
 #   ... --off "walls:old,ground:old"         the same walls or ground with the programs in tests/programs/old, which are laid there by hand: cell.gdshader, shell.gdshader and front.gdshaderinc of
 #                                             another engine, or turf.gd. Two programs within one run, which is surer than two runs. What a place puts into the engine's text goes into them as well
+#   ... --off "walls:old,walls:new"          with the programs before and after in two folders: the running walls have a program each for plain wall and rooms, which these do without, so
+#                                             only the two against each other say what a change costs
 #   ... --rounds 6 --frames 12 --middle       A switch is one of those in switches() below, or a part of the name of groups that --list prints,
 #                                             or `shade:` before such a name, which keeps the things and takes away only their shadows
 
@@ -47,6 +51,8 @@ func said(name: String, usual := "") -> String:
 
 func run() -> void:
 	main = load("res://main.tscn").instantiate()
+	# Not the game that somebody has saved on this machine: it would open with their car, place and hour.
+	main.saves = "user://test-nobody"
 	root.add_child(main)
 	await process_frame
 	main.set_process(false)
@@ -309,6 +315,19 @@ func roof_part(which: String) -> Callable:
 	return func(): for n in lamps: n.visible = true
 
 
+# Real lights of street lamps: `ours` those that data/novino/story_places.json sets near the eye, `all`, or what shines under the water of a basin.
+func street_lamps(which: String) -> Callable:
+	var away: Array = main.parts.furniture.lamps._lights.filter(func(n): return n.visible)
+	if which == "basin": away = main.parts.landmarks.porch.get_children().filter(func(n): return n is Light3D and n.visible and n.has_meta("night") and not n.has_meta("facing"))
+	if which == "ours":
+		var feet := []
+		for rows in load("res://place/named.gd").lamps().values():
+			for row in rows: feet.append(Vector2(row[0], row[2]))
+		away = away.filter(func(n): return feet.any(func(at): return at.distance_to(Vector2(n.position.x, n.position.z)) < 4.0))
+	for n in away: n.visible = false
+	return func(): for n in away: n.visible = true
+
+
 # The leaves of hedges as before picture pass eight.
 func old_green() -> Callable: return leaves("old green", ["NIGHT", "HEDGES"], ["NIGHT"])
 
@@ -395,6 +414,7 @@ func switches() -> Dictionary:
 		"lines 75": func(): return put(target, "scaling_3d_scale", 0.75),
 		"one picture": func(): return one_picture(),
 		"guests": func(): return guests(),
+		"bare far": func(): return bare_far(),
 		"finer pictures": func(): return put(target, "texture_mipmap_bias", -0.5),
 		"temporal": func(): return put(target, "scaling_3d_mode", Viewport.SCALING_3D_MODE_METALFX_TEMPORAL),
 		"fsr": func(): return put(target, "scaling_3d_mode", Viewport.SCALING_3D_MODE_FSR),
@@ -422,7 +442,12 @@ func switches() -> Dictionary:
 		"roof shadows": func(): return roof_part("shadows"),
 		"facing": func(): return roof_part("facing"),
 		"ring": func(): return roof_part("pools"),
+		"story lamps": func(): return street_lamps("ours"),
+		"street lamps": func(): return street_lamps("all"),
+		"basin light": func(): return street_lamps("basin"),
+		"lamp pools": func(): return without(main.parts.furniture.lamps.find_children("*", "GeometryInstance3D", true, false)),
 		"old green": func(): return old_green(),
+		"no bunches": func(): return leaves("no bunches", ["NIGHT", "HEDGES", "CLOSE", "BUNCHES"], ["CLOSE", "HEDGES", "NIGHT"]),
 		"engine ground": func(): return engine_ground(),
 		"shade": func(): return no_shade(),
 		"pits": func(): return gone(main.parts.finish.pits),
@@ -471,6 +496,17 @@ func smooth_glow() -> Callable:
 
 
 # The vehicles of the car parks.
+func bare_far() -> Callable:
+	var fronts = main.parts.finish.fronts
+	if not _programs.has("bare far"):
+		_programs["bare far"] = [fronts._shell, fronts._blind].map(func(mat):
+			var bare := Shader.new()
+			bare.code = mat.shader.code.replace("#define ANKA_LIVED\n", "")
+			return bare)
+	var backs := [put(fronts._shell, "shader", _programs["bare far"][0]), put(fronts._blind, "shader", _programs["bare far"][1])]
+	return func(): for back in backs: back.call()
+
+
 func guests() -> Callable:
 	var life = main.parts.life
 	var eye: Vector3 = main.camera.global_position
@@ -544,6 +580,9 @@ func walls_by(name: String) -> Callable:
 			var shared: String = Shops._change(FileAccess.get_file_as_string(folder + "front.gdshaderinc"), Shops.CHANGES)
 			var code: String = Shops._change(FileAccess.get_file_as_string(folder + kind + ".gdshader"), Shops.PANES[kind] + [["#include \"front.gdshaderinc\"", shared], ["#include \"../", "#include \"res://addons/anka_world/"]] + Walls.BACK[kind])
 			if code.is_empty(): push_error("The lines of shops.gd do not fit " + folder + kind)
+			# What the running walls were told to leave out or to add counts here as well, as far as these programs know the word.
+			for word in ["ANKA_PLAIN", "ANKA_FITTED", "ANKA_LIVED"]:
+				if code.contains("def " + word) and (fronts._shell if kind == "shell" else fronts._solid).shader.code.contains("#define %s\n" % word): code = code.replace("render_mode", "#define %s\nrender_mode" % word)
 			made.append(Shader.new())
 			made[-1].code = code
 		_programs["walls " + name] = made

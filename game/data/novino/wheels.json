@@ -5,7 +5,7 @@
     "speed": 18.1
   },
   "m11": {
-    "via": ["ngoc_trai_lake_walk", "technopark_fountain"],
+    "via": ["ngoc_trai_lake_walk", [693, 192], [-159, 138], "technopark_fountain"],
     "speed": 16.0
   }
 }

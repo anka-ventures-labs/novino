@@ -7,6 +7,7 @@ extends "res://place/arena.gd"
 
 signal over(won: bool)
 
+const Ground := preload("res://addons/anka_world/walking/ground.gd")
 const Actor := preload("res://place/actor.gd")
 const GRID := 1.0
 ## Who stands at the two places of lessons, and within how many metres a place or somebody in the street counts for make_ready().
@@ -18,6 +19,8 @@ const MOST := 9
 ## For a fight that is called before its people are ready: milliseconds of a picture after which no further step toward them begins, and seconds after which it begins all the same.
 const GATHERS := 5.0
 const PATIENCE := 3.0
+## The columns inside the ring, by their names in footing.blocks.
+var _pillars := {}
 var sandbox
 var ground: Array
 var retry := {}
@@ -29,12 +32,13 @@ var _middle := Vector3.ZERO
 var _begins := Vector3.INF
 var _barks := []
 var _bark := 0.0
-var _good := 0
+const DRILL_SECONDS := 30.0
+const DRILL_CUES := ["jab", "cross", "hook", "well_done"]
+const CUE_SECONDS := DRILL_SECONDS / 4.0
 var _flow := 0
 var _more := 0.0
 var _tips := []
 var _shown := 0.0
-var _heard := 0
 ## Whether gather() waits for anybody. Without a screen no picture can be held, and a test that calls a fight finds it there at once.
 var patient := DisplayServer.get_name() != "headless"
 ## Who is waited for now, in the words of Host.enter(), and for which call.
@@ -183,7 +187,7 @@ func fight(how: Dictionary) -> bool:
 	var from: Vector3 = _begins if _begins.is_finite() else sandbox.position()
 	_begins = from
 	var out := (from - _middle) * Vector3(1, 0, 1)
-	var at := _down(_middle + out.limit_length(maxf(ground[2] - 2.0, 1.0)))
+	var at := _beside(_down(_middle + out.limit_length(maxf(ground[2] - 2.0, 1.0))))
 	var way := (_middle - at) * Vector3(1, 0, 1)
 	var facing := atan2(way.x, way.z) if way.length() > 0.5 else 0.0
 	# What the lessons in the yard are good for: more breath, a combo that fills sooner and a heavier bat.
@@ -205,8 +209,6 @@ func fight(how: Dictionary) -> bool:
 	_allies(how.get("helpers", []))
 	_barks = how.get("barks", []).duplicate()
 	_bark = 1.2
-	_good = 0
-	_heard = 0
 	_flow = 0
 	_more = 0.0
 	_shown = 0.0
@@ -214,7 +216,8 @@ func fight(how: Dictionary) -> bool:
 	if how.has("boss"): hud.say(how.boss, 4.0)
 	if how.has("drill"):
 		host.ai = false
-		hud.say(how.drill.jab)
+		if how.has("timed"): _shown = sandbox.story.counters.get("m1.training", 0.0)
+		_coach()
 	# In the drill and pier duel the opponent was directly behind the player’s head.
 	yaw = facing + PI + (0.58 if how.has("drill") or (how.has("lead") and rules.waves == [1]) else 0.0)
 	pitch = -0.14
@@ -348,10 +351,44 @@ func _floor() -> void:
 	body.add_child(shape)
 	_cut.add_child(body)
 	var reach: float = ground[2]
+	# The street ring has its own physics world. Include the same walls for
+	# ordinary footwork and for bodies carried by the force of a blow.
+	if sandbox.main.get("fences"):
+		sandbox.main.fences.boxes(_middle, reach + 1.0, func(at: Vector3, size: Vector3, yaw: float):
+			_solid(size, at, Host.EDGE)
+			_cut.get_child(-1).rotation.y = yaw)
 	for i in 20:
 		var turn := TAU * i / 20.0
 		_solid(Vector3(TAU * (reach + Host.THICK) / 20.0 + 0.4, 5, Host.THICK), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + Host.THICK * 0.5) + Vector3.UP * 1.5, Host.EDGE)
 		_cut.get_child(-1).rotation.y = turn
+	_columns()
+
+
+# What stands inside the ring, where a place has columns. Elsewhere nothing does (tests/find_stages.gd). A column is round, so whoever runs into one slides past it.
+func _columns() -> void:
+	_pillars.clear()
+	if not retry.get("pillars", false): return
+	var blocks: Dictionary = sandbox.main.town.footing.blocks
+	for id in blocks:
+		var b: Dictionary = blocks[id]
+		if ((b.at - _middle) * Vector3(1, 0, 1)).length() > float(ground[2]) + 1.0: continue
+		_pillars[id] = b
+		_solid(b.size, b.at, Host.SCENERY)
+		var body: Node3D = _cut.get_child(-1)
+		body.rotation.y = b.get("rotation", 0.0)
+		if b.size.y < 3.0 or absf(b.size.x - b.size.z) > 0.05: continue
+		var shape: CollisionShape3D = body.get_child(0)
+		shape.shape = CylinderShape3D.new()
+		shape.shape.radius = b.size.x * 0.5 - 0.02
+		shape.shape.height = b.size.y
+
+
+# A place beside the columns for somebody who would come on in one: a little nearer to the middle.
+func _beside(spot: Vector3) -> Vector3:
+	for i in 12:
+		if _pillars.values().all(func(b): return Ground.inside(b, spot, 0.45) <= 0.0): break
+		spot = _down(spot.move_toward(_middle, 0.3))
+	return spot
 
 
 func _role(of_wave: int, i: int) -> String:
@@ -379,7 +416,7 @@ func _next_wave() -> void:
 		if retry.has("challenged"): spot = retry.challenged
 		if wave: spot = _middle + (_middle + way * float(ground[2]) * 0.8 - _middle)
 		var from := (spot - _middle) * Vector3(1, 0, 1)
-		spot = _down(_middle + from.limit_length(float(ground[2]) - 0.8))
+		spot = _beside(_down(_middle + from.limit_length(float(ground[2]) - 0.8)))
 		var to := at - spot
 		host.enter(_role(wave, i), spot, atan2(to.x, to.z), 1, _who(wave, i))
 	_count()
@@ -393,7 +430,7 @@ func _allies(ids: Array) -> void:
 		who.show()
 		who.process_mode = PROCESS_MODE_INHERIT
 		var turn := TAU * (i + 0.5) / ids.size()
-		who.global_position = _down(_middle + Vector3(sin(turn), 0, cos(turn)) * (float(ground[2]) - 1.2))
+		who.global_position = _beside(_down(_middle + Vector3(sin(turn), 0, cos(turn)) * (float(ground[2]) - 1.2)))
 		if ids[i] == "chi": who.hold(Host.Prop.make("bat"), "right")
 		helpers.append({"who": who, "id": ids[i], "on": null, "rest": 3.0 + 2.5 * i})
 
@@ -463,7 +500,9 @@ func _show_reach() -> void:
 	hud.show_prompts(rows + _tips.slice(int(_shown / 3.0), int(_shown / 3.0) + 1))
 
 
-func _standing() -> String: return "" if retry.has("drill") else super()
+func _standing() -> String:
+	if retry.has("timed"): return "0:%02d" % ceili(DRILL_SECONDS - _shown)
+	return "" if retry.has("drill") else super()
 
 
 func _won() -> void:
@@ -520,24 +559,26 @@ func press(id: String) -> void:
 		_: super(id)
 
 
-# A lesson: nobody hits back. Each blow that lands calls for the next, and three rounds of them are enough.
-func _teach() -> void:
-	var order := ["jab", "cross", "hook"]
-	while _heard < host.history.size() and _good < 9:
-		_heard += 1
-		_good += 1
-		host.standing().map(func(g): g.wind = g.full)
-		if _good < 9: hud.say(retry.drill[order[_good % 3]])
-	if _good >= 9 and state == "fight": _next = minf(_next, host.now() + 0.8)
+# The pausable street clock counts play, including time spent finding the rhythm.
+func _coach() -> void:
+	# Praise gets a full turn before the mission stinger replaces the HUD.
+	hud.say(retry.drill[DRILL_CUES[int(_shown / CUE_SECONDS)]])
 
 
 func _physics_process(dt: float) -> void:
 	if not host: return
 	super(dt)
 	if state != "fight": return
+	var before := _shown
 	_shown += dt
 	_count_flow()
-	if retry.has("drill"): _teach()
+	if retry.has("timed"):
+		if _shown + 0.000001 >= DRILL_SECONDS:
+			sandbox.story.counters.erase("m1.training")
+			_won()
+			return
+		sandbox.story.counters["m1.training"] = _shown
+		if int(before / CUE_SECONDS) != int(_shown / CUE_SECONDS): _coach()
 	_assist(dt)
 	_bark -= dt
 	# The story's own line waits while others are still shouting: a full queue would drop it.
@@ -546,6 +587,30 @@ func _physics_process(dt: float) -> void:
 		_bark = 7.0
 
 
-# The arena asks its boxes. Here the walls of the town answer.
+# The arm normally keeps at least 48 cm behind its focus, even if that puts
+# the eye inside a column. Clip the final offset from the fighter as well
+# and look over their head when there is no room behind their shoulder.
+func _look(real: float) -> void:
+	super(real)
+	if not _pillars: return
+	var head: Vector3 = host.player.global_position + Vector3.UP * 1.38
+	var start := Vector2(head.x, head.z)
+	var end := Vector2(camera.position.x, camera.position.z)
+	var reach := 1.0
+	for b: Dictionary in _pillars.values():
+		if b.size.y < 3.0: continue
+		var cut := Geometry2D.segment_intersects_circle(start, end, Vector2(b.at.x, b.at.z), b.size.x * 0.5 + 0.1)
+		if cut >= 0.0: reach = minf(reach, cut)
+	camera.position = head.lerp(camera.position, reach)
+	var lift := 1.0 - smoothstep(0.45, 1.6, start.distance_to(end) * reach)
+	camera.position.y += lift
+	camera.rotate_object_local(Vector3.RIGHT, -0.55 * lift)
+
+
+# The arena asks its boxes. Here the walls of the town answer, and the fences round its schools and gardens.
 func _open(at: Vector3) -> bool:
-	return at.y > _middle.y - 0.6 and sandbox.main.town.footing.hit(_focus, at, 0.12) < 0
+	if at.y <= _middle.y - 0.6 or sandbox.main.town.footing.hit(_focus, at, 0.12) >= 0: return false
+	# Nor into a column or behind one.
+	for b: Dictionary in _pillars.values(): if b.at.y + b.size.y * 0.5 > 1.3 + _middle.y and Ground.crosses(b, _focus, at, 0.14): return false
+	var on_foot = sandbox.main.parts.get("shoulder")
+	return not (on_foot and on_foot.fences and on_foot.fences.between(_focus, at))

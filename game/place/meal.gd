@@ -17,9 +17,11 @@ const TAKES := {"low_eat": [0.955, 0.06], "sit_eat": [0.90, 0.36]}
 ## Below this something new is brought.
 const ENDS := 0.10
 const DRINKS := ["24110a", "6f4526", "7c3a10", "2e160b"]
-## Where trade.gd lays the two bowls on a low table of 0.62 by 0.46 m, 0.46 m high.
-const LAID := [Vector3(-0.1674, 0.46, 0.1104), Vector3(0.155, 0.46, -0.092)]
-const BEFORE := Vector3(0.02, 0.46, 0.40)	# where a bowl would be, in the space of the figure
+## The low tables here: metres wide, high and deep. On a low stool a man's knees stand up to 0.55 m high, and with the engine's own 0.62 by 0.46 by 0.46 m they went through the top.
+const TABLE := Vector3(0.80, 0.56, 0.56)
+## Where trade.gd lays the two bowls on it.
+const LAID := [Vector3(-0.27 * TABLE.x, TABLE.y, 0.24 * TABLE.z), Vector3(0.25 * TABLE.x, TABLE.y, -0.2 * TABLE.z)]
+const BEFORE := Vector3(0.02, TABLE.y, 0.40)	# where a bowl would be, in the space of the figure
 
 static var _meshes := {}
 var left := 1.0	# how much of it is there

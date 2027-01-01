@@ -2,6 +2,7 @@ extends "res://tests/test_sandbox_host.gd"
 ## Who moves whose mouth: scenes, people met on the way, guards who shout, fights. On the one-lane street of test_sandbox_host.gd.
 ##   sh tools/mac.sh test tests/test_speech.gd
 const Words := preload("res://place/people/words.gd")
+const Meal := preload("res://place/meal.gd")
 
 
 func run() -> void:
@@ -242,7 +243,7 @@ func strangers() -> void:
 ## Whoever eats lays down what they hold, rests, looks up and takes it again. The crowd's own round goes on meanwhile.
 func meals(faces) -> void:
 	var guest := {"id": -9, "who": 5, "at": Transform3D(Basis(), Vector3(-1.0, 0, -3)), "clip": "low_eat", "phase": 0.0}
-	var tables: Array[Transform3D] = [Transform3D(Basis(), Vector3(-1.0, 0, -3.47))]
+	var tables: Array[Transform3D] = [Transform3D(Basis(), Vector3(-0.83, 0, -3.58))]
 	faces._tables = tables
 	faces._eye = Vector3.INF
 	for i in 30:
@@ -270,13 +271,13 @@ func meals(faces) -> void:
 		if now > 0.3 and now < 0.7:
 			rests += 1
 			hand = maxf(hand, 0.3 - actor.palm().distance_to(thing.global_position))
-			check(absf(thing.global_position.y - 0.45) < 0.08 or rests > 1, "chopsticks lie on the table, %.2f m" % thing.global_position.y)
+			check(absf(thing.global_position.y - Meal.TABLE.y + 0.01) < 0.08 or rests > 1, "chopsticks lie on the table, %.2f m" % thing.global_position.y)
 	check(pauses in [1, 2] and rests > 200, "a meal has pauses: %d, %d pictures at rest" % [pauses, rests])
 	check(fastest < 4.0, "what they hold never jumps, %.1f m/s" % fastest)
 	check(hand < 0.25, "and the hand is somewhere else")
 	# The bowl grows emptier bite by bite, and is full again only when almost nothing was left and nobody looks.
 	var meal = faces.rows[-9].meal
-	check(not meal.held and tables[0].origin.distance_to(meal.thing.global_position) < 0.52 and is_equal_approx(meal.thing.global_position.y, 0.46), "the bowl stands on the table, %s" % meal.thing.global_position)
+	check(not meal.held and (tables[0] * Vector3(0, Meal.TABLE.y, 0)).distance_to(meal.thing.global_position) < 0.30 and is_equal_approx(meal.thing.global_position.y, Meal.TABLE.y), "the bowl stands on the table, %s" % meal.thing.global_position)
 	var eye := Camera3D.new()
 	root.add_child(eye)
 	eye.look_at_from_position(meal.thing.global_position + Vector3(0, 0.6, 1.0), meal.thing.global_position)

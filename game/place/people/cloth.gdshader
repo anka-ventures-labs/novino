@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Clothes, shoes and hands of one figure (tools/people/dress.py). Picture: R light and dark of the cloth beside its own middle (0.5), G where trim runs.
+// Clothes, shoes and hands of one figure (tools/people/dress.py). Picture: R light and dark of the cloth beside its own middle (0.5), G where trim runs, and on shoes where the bare foot is.
 // Relief: normal in R and G, gloss in B. UV2 is metres on the cloth. On the vertices: R open sky, G how far from an edge (1 = 8 cm), B the slot, A where
 // weight settles. CUSTOM0 is where the point lies at rest, and its W how it hangs (stock.gd, hang_of).
 #include "light.gdshaderinc"
@@ -127,6 +127,7 @@ void fragment() {
 	n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
 	NORMAL = normalize(TANGENT * n.x + BINORMAL * n.y + n0 * n.z);
 	float light = pic.r * 2.0;
+	if (slot == 2 && pic.g > 0.5) slot = 3;
 	bool bare = slot == 3;
 	float open_ = COLOR.r;
 	if (low_neck && (slot == 0 || slot == 3) && !FRONT_FACING && at.y > 1.24) {

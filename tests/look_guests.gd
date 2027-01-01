@@ -29,7 +29,8 @@ func run() -> void:
 	var fronts = main.parts.finish.fronts
 	for i in 300:
 		if fronts.named(): break
-		await process_frame
+		# Behind a locked screen nothing is drawn by itself, and the names wait for pictures.
+		await Capture.draw(self)
 	# The engine's own crowd in place of our guests, to compare.
 	if OS.get_cmdline_user_args().has("--coarse"): fronts.tell("anka_front_guests_kinds", 0)
 	var at := said("--near", "1182x340")

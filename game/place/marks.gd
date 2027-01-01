@@ -6,6 +6,7 @@ var taken: Array = []
 
 
 func show_marks(camera: Camera3D, next: Array) -> void:
+	var previous := marks.duplicate()
 	super(camera, next)
 	# Keep a bearing when the goal leaves the frame. Preserve the order of
 	# the two bridge options, even when only the second is in front.
@@ -26,6 +27,11 @@ func show_marks(camera: Camera3D, next: Array) -> void:
 					marks.append(row.merged({"p": Vector2(p.x, clampf(p.y, 24.0, frame.y - 24.0))}))
 					continue
 			var right := local.x >= 0
+			# Behind the camera, a small turn can change the sign on every
+			# frame. Keep the last bearing through a two-degree dead band.
+			if local.z > 0.0 and absf(local.x) < local.z * tan(deg_to_rad(2.0)) and marks.size() < previous.size():
+				var last: Dictionary = previous[marks.size()]
+				if last.at.distance_to(row.at) < 10 and last.key in ["←", "→"]: right = last.key == "→"
 			var edge := Vector2(frame.x if right else 0.0, frame.y * 0.5)
 			marks.append(row.merged({"p": edge, "key": "→" if right else "←"}, true))
 	for i in marks.size():

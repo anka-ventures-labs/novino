@@ -140,6 +140,15 @@ func jobs() -> void:
 		for i in (3 if id == "courier" else 5):
 			var label: String = host._resolve(host.spots.rows["life.goal"].label)
 			check(label.begins_with("[E] "), "the key stands before: " + label)
+			if id == "courier" or (id == "garage_helper" and i == 2):
+				host.spots.rows["life.goal"].does.call()
+				check(life.route and not life.route.ridden, "walking alone cannot complete the scooter job")
+				game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to + Vector3.RIGHT * 8))
+				game.ride.enter()
+				game.ride.driver.drive.speed = 3.0
+				life.tick(DT)
+				game.ride.driver.drive.stop()
+				game.walker.place(game.ride.leave())
 			if id == "courier" and i == 1:
 				life.tick(DT)
 				check(":" in life.ticket.text, "courier clock")
@@ -160,6 +169,7 @@ func jobs() -> void:
 		skip()
 		var tips := 37500 if id == "courier" else 0
 		check(story.trip.cash == before + story.life.jobs[id].pay_vnd + tips and story.counters["job." + id] == 1, id)
+	lent()
 	var purse: int = story.trip.cash
 	story.perform(("take cash %d" % purse).split(" "))
 	use("noodles")
@@ -168,6 +178,25 @@ func jobs() -> void:
 	use("noodles")
 	use("rest")
 	check(story.counters.noodles == 1 and story.counters.rest == 1 and story.trip.hour == 15.25, "rest")
+
+
+# Whoever rode the lent scooter off and comes back on foot for another shift is lent one again, and nobody who has one standing there.
+func lent() -> void:
+	var was: Vector3 = game.walker.body
+	var standing: Array = game.ride.fleet.standing
+	var there := func() -> Array: return standing.filter(func(row): return String(row.get("id", "")).begins_with("life.evo.") and row.at.origin.distance_to(game.walker.body) < 20)
+	game.walker.place(Vector3(400, 0, 400))
+	life.loan_bike()
+	check(there.call().size() == 1, "a scooter is lent")
+	life.loan_bike()
+	check(there.call().size() == 1, "and not a second beside it")
+	standing.erase(there.call()[0])
+	life.loan_bike()
+	check(there.call().size() == 1, "another one when the first was ridden off")
+	for row in there.call():
+		standing.erase(row)
+		game.town.footing.blocks.erase(row.id)
+	game.walker.place(was)
 
 
 func dates() -> void:
@@ -197,6 +226,46 @@ func dates() -> void:
 		skip()
 		check(not life.busy, "daily limit")
 	check(host.scenes._photo() == "linh", "photograph")
+	story.perform("hours 24".split(" "))
+	use("friend.my")
+	choice.answer(1)
+	choice.answer(1)
+	skip()
+	check(life.route.place == "haiau_scooter_cruise", "My chose the cruise")
+	var waiting: Vector3 = life.dates.meeting.at
+	use("goal")
+	check(life.busy and not life.route.ridden, "arriving on foot is not a scooter ride")
+	game.ride.set_down(Transform3D(Basis.IDENTITY, waiting + Vector3.RIGHT * 40))
+	game.ride.enter()
+	game.ride.driver.drive.speed = 2.0
+	life.dates.tick(DT)
+	check(not life.dates.riding() and life.dates.people.my.global_position.distance_to(waiting) < 0.1, "My waits where invited")
+	game.ride.set_down(Transform3D(Basis.IDENTITY, waiting + Vector3.RIGHT))
+	life.dates.tick(DT)
+	check(life.dates.riding(), "My joins near the invitation")
+	game.walker.place(game.ride.leave())
+	life.dates.tick(DT)
+	var kerb: Vector3 = life.dates.people.my.global_position
+	check(kerb.distance_to(waiting) < 4.0 and not life.dates.riding(), "My gets off at the kerb")
+	game.ride.set_down(Transform3D(Basis.IDENTITY, kerb + Vector3.RIGHT * 30))
+	game.ride.enter()
+	life.dates.tick(DT)
+	check(not life.dates.riding() and life.dates.people.my.global_position == kerb, "My stays behind on a distant remount")
+	game.ride.set_down(Transform3D(Basis.IDENTITY, kerb + Vector3.RIGHT))
+	life.dates.tick(DT)
+	check(life.dates.riding(), "return to collect My")
+	game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to))
+	game.ride.driver.drive.speed = 2.0
+	life.tick(DT)
+	game.parts.driving._pose_riders(DT)
+	check(life.dates.riding() and game.parts.driving.passenger.visible and not life.dates.people.has("my"), "My sits on the pillion instead of waiting at the mark")
+	game.ride.driver.drive.stop()
+	check(host.spots.use(host.position(), true), "end the cruise at the mark")
+	skip()
+	choice.answer(0)
+	skip()
+	check(not life.busy and story.counters["date.my"] == story.trip.day, "cruise conversation completes")
+	game.walker.place(game.ride.leave())
 
 
 func training() -> void:
@@ -215,6 +284,7 @@ func training() -> void:
 	check(before - story.trip.cash == story.moves.boxing_slip.cost_vnd, "fee")
 
 	check(not story.learned.has("boxing_12hook"), "first move reserved")
+	check(not story.counters.has("m1.training"), "paid practice cannot advance the timed introduction")
 	use("mat")
 	choice.answer(2)
 	choice.answer(0)

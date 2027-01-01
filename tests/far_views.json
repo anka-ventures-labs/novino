@@ -1,0 +1,26 @@
+{
+ "about": "Walls of towers and rows of houses from 60, 150 and 400 m, by day, in late sun and at night: what stands between their windows from afar. The spots lie on streets from which much of such a wall is seen.",
+ "views": [
+  {"id": "tower-60-day", "at": [-445.2, 1.65, -132.9], "look": [-425, 16, -75.1], "hour": 10.0, "fov": 62, "play": true},
+  {"id": "tower-150-day", "at": [-409.9, 1.65, 517.2], "look": [-462.7, 28, 376.7], "hour": 10.0, "fov": 62, "play": true},
+  {"id": "tower-150b-day", "at": [-783.1, 1.65, 282.7], "look": [-665.8, 28, 189.2], "hour": 10.0, "fov": 62, "play": true},
+  {"id": "row-60-day", "at": [852.1, 1.65, -436.6], "look": [857.4, 5, -376.9], "hour": 10.0, "fov": 62, "play": true},
+  {"id": "row-150-day", "at": [1212.4, 1.65, -150], "look": [1153.9, 5, -136.7], "hour": 10.0, "fov": 62, "play": true},
+  {"id": "tower-400-day", "at": [-864.5, 1.65, 798.4], "look": [-724, 40, 423.9], "hour": 10.0, "fov": 62, "play": true},
+  {"id": "bay-400-day", "at": [159.5, 1.65, -98], "look": [-230.4, 45, -8.9], "hour": 10.0, "fov": 62, "play": true},
+  {"id": "tower-60-late", "at": [-445.2, 1.65, -132.9], "look": [-425, 16, -75.1], "hour": 16.8, "fov": 62, "play": true},
+  {"id": "tower-150-late", "at": [-409.9, 1.65, 517.2], "look": [-462.7, 28, 376.7], "hour": 16.8, "fov": 62, "play": true},
+  {"id": "tower-150b-late", "at": [-783.1, 1.65, 282.7], "look": [-665.8, 28, 189.2], "hour": 16.8, "fov": 62, "play": true},
+  {"id": "row-60-late", "at": [852.1, 1.65, -436.6], "look": [857.4, 5, -376.9], "hour": 16.8, "fov": 62, "play": true},
+  {"id": "row-150-late", "at": [1212.4, 1.65, -150], "look": [1153.9, 5, -136.7], "hour": 16.8, "fov": 62, "play": true},
+  {"id": "tower-400-late", "at": [-864.5, 1.65, 798.4], "look": [-724, 40, 423.9], "hour": 16.8, "fov": 62, "play": true},
+  {"id": "bay-400-late", "at": [159.5, 1.65, -98], "look": [-230.4, 45, -8.9], "hour": 16.8, "fov": 62, "play": true},
+  {"id": "tower-60-night", "at": [-445.2, 1.65, -132.9], "look": [-425, 16, -75.1], "hour": 20.5, "fov": 62, "play": true},
+  {"id": "tower-150-night", "at": [-409.9, 1.65, 517.2], "look": [-462.7, 28, 376.7], "hour": 20.5, "fov": 62, "play": true},
+  {"id": "tower-150b-night", "at": [-783.1, 1.65, 282.7], "look": [-665.8, 28, 189.2], "hour": 20.5, "fov": 62, "play": true},
+  {"id": "row-60-night", "at": [852.1, 1.65, -436.6], "look": [857.4, 5, -376.9], "hour": 20.5, "fov": 62, "play": true},
+  {"id": "row-150-night", "at": [1212.4, 1.65, -150], "look": [1153.9, 5, -136.7], "hour": 20.5, "fov": 62, "play": true},
+  {"id": "tower-400-night", "at": [-864.5, 1.65, 798.4], "look": [-724, 40, 423.9], "hour": 20.5, "fov": 62, "play": true},
+  {"id": "bay-400-night", "at": [159.5, 1.65, -98], "look": [-230.4, 45, -8.9], "hour": 20.5, "fov": 62, "play": true}
+ ]
+}

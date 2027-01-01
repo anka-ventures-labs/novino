@@ -2585,7 +2585,7 @@
         "arrival": [
           {
             "who": "chu_tam",
-            "en": "Haha, you really drove a whole van right up to my alley mouth! Kill the headlights — my boys will help carry the speakers inside.",
+            "en": "Haha, you really drove that whole thing right up to my alley mouth! Kill the headlights — my boys will help carry the speakers inside.",
             "vi": "Haha cháu lái thẳng cả xe tới tận đầu ngõ nhà chú thật à! Tắt đèn đi — để chú phụ khiêng dàn loa vào xưởng."
           },
           {
@@ -2728,6 +2728,38 @@
           "who": "guest",
           "en": "Hahaha! Sorry, 'founder' — I think we'll keep our angel funding in our pockets today!",
           "vi": "Hahaha! Xin lỗi 'nhà sáng lập' nhé — chắc hôm nay tụi tôi cất lại tiền đầu tư vào túi thôi!"
+        }
+      ],
+      "slides": [
+        {
+          "title": {
+            "en": "WEB3 BEACH GALA (NAM'S REMIX)",
+            "vi": "GALA BIỂN HỒ (BẢN REMIX CỦA NAM)"
+          },
+          "line": {
+            "en": "Fixed by Nam, 12A1. Next slide: the real gala budget.",
+            "vi": "Nam 12A1 sửa hộ bài. Trang sau là bảng chi tiêu thật."
+          }
+        },
+        {
+          "title": {
+            "en": "GALA ROADMAP: PINK FOAM",
+            "vi": "LỘ TRÌNH GALA: BỌT HỒNG"
+          },
+          "line": {
+            "en": "Step 1: Spend 25M on pink foam. Step 2: Call it Web3.",
+            "vi": "Bước 1: Mua 25 triệu bọt hồng. Bước 2: Gọi là Gala VIP."
+          }
+        },
+        {
+          "title": {
+            "en": "Q&A · SPONSOR NAM'S BAND?",
+            "vi": "HỎI ĐÁP · TÀI TRỢ BAN NHẠC NAM?"
+          },
+          "line": {
+            "en": "No VIP passes needed. Same lagoon, way better music.",
+            "vi": "Không cần vé VIP. Vẫn Biển Hồ đó, nhạc hay gấp đôi."
+          }
         }
       ]
     },

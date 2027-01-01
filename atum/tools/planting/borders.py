@@ -229,7 +229,8 @@ def make(folder, book, recipes, details):
         for k, seed in enumerate(seeds):
             plant = create(seed)
             file = f"{name}_{k}.glb.bin"
-            save(folder / file, {"near": plant.near, "mid": plant.mid})
+            # Keep the shipped grove’s full precision and 32-bit indices, including the original crown.
+            save(folder / file, {"near": plant.near, "mid": plant.mid}, compact=False)
             top = max(float(m.arrays()[0][:, 1].max()) for m in plant.near.values() if m.count)
             if moving:
                 entry = dict(old["variants"][k])

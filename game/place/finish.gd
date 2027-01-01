@@ -44,12 +44,16 @@ func setup(to: Node) -> void:
 		# Walls and panes as two programs, where the engine has that. `-- --whole-walls` leaves them in one, to compare.
 		finish.fronts.set("apart", not OS.get_cmdline_user_args().has("--whole-walls"))
 		finish.fronts.set("fitted", not OS.get_cmdline_user_args().has("--cheap"))
+		# What people have on their balconies also past 62 m. `-- --bare-walls` leaves it out, to compare.
+		finish.fronts.set("lived", not (OS.get_cmdline_user_args().has("--cheap") or OS.get_cmdline_user_args().has("--bare-walls")))
 	fronts = finish.fronts
 	add_child(finish)
 	finish.cheap = OS.get_cmdline_user_args().has("--cheap")
 	finish.middle = OS.get_cmdline_user_args().has("--middle")
 	# Without white spots before every leaf on a wet road. An engine without that draws them as before.
 	finish.set("litter_last", not OS.get_cmdline_user_args().has("--litter-first"))
+	# A plant that gets another's number on the card loses what MetalFX had gathered of it. Keeping the numbers costs more in every picture than it mends (docs/PLACE_LIGHT.md), so it is only there to be tried.
+	finish.set("steady_plants", OS.get_cmdline_user_args().has("--plants-kept"))
 	if not finish.open("res://data/finish", "res://assets/finish"):
 		push_error("No data/finish. Run tools/dress.py")
 		return
@@ -144,8 +148,9 @@ func mow() -> void:
 	tufts = Tufts.new()
 	add_child(tufts)
 	tufts.setup(finish.lawn.material)
-	if finish.still: finish.still.bind(tufts.look)
-	turf.night([finish.lawn.material, tufts.look])
+	for look in tufts.looks:
+		if finish.still: finish.still.bind(look)
+	turf.night([finish.lawn.material] + tufts.looks)
 	turf.feet(finish.paving.materials())
 	turf.hedges(finish.grove)
 
@@ -167,6 +172,8 @@ func _without_courts(map: ImageTexture, town: Array) -> ImageTexture:
 			for x in range(box.position.x, box.end.x):
 				var p := (Vector2(town[0], town[1]) + (Vector2(x, y) + Vector2.ONE * 0.5) * metres - middle).rotated(row.turn).abs()
 				if p.x < half.x and p.y < half.y: image.set_pixel(x, y, bare)
+	# Nor under the stone between the columns of VinUni.
+	preload("colonnade.gd").bare(image, town)
 	return ImageTexture.create_from_image(image)
 
 

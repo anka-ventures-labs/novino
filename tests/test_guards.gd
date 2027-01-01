@@ -31,7 +31,9 @@ class Fixture extends "res://main.gd":
 		town.open("res://data/town")
 		var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
 		town.footing.furnish(solids.boxes, solids.rounds)
+		fences = Fences.new(town.footing)
 		traffic.setup(town.network())
+		fences.lanes(traffic.net)
 		traffic.ground = town.footing
 		walker.setup(town.footing)
 		sandbox = Host.new()
@@ -62,7 +64,7 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var only := args[args.find("--only") + 1] if args.has("--only") else ""
 	if only == "draw": await pictures()
-	var parts := ["grab", "parked", "stuck", "village", "lure", "sight", "escape", "sapphire", "haiau", "ngoctrai"]
+	var parts := ["grab", "parked", "stuck", "village", "lure", "sight", "scooters", "escape", "sapphire", "haiau", "ngoctrai"]
 	check(not only or only == "draw" or only in parts, "unknown test " + only)
 	for part in parts:
 		if only and only != part: continue
@@ -186,7 +188,7 @@ func village() -> void:
 
 
 func lure() -> void:
-	place(Vector3(-802.1, 0, 151))
+	place(guards._point("brighton_gate") + Vector3(4, 0, -1))
 	guards.tick(DT)
 	var row: Dictionary = guards.people.front()
 	var at: Vector3 = row.at
@@ -210,6 +212,11 @@ func lure() -> void:
 		check(feet.body_clear(pose.translated_local(Vector3(0, 0, off.z)), Vector2(1.1, 2.6)), "roadblock leaves room for the van")
 	guards.roadblock([], false)
 	check(not guards.cones and not guards.buggies, "dismantled")
+	guards.clear()
+	for i in Guards.LIMIT: guards._add("", at + Vector3.RIGHT * (40 + i))
+	guards.man("brighton_gate")
+	check(guards._count() == Guards.LIMIT, "an existing guard takes the bench at full strength")
+	check(not guards.lure(at) and guards.lure(at, "brighton_gate") and guards.lured("brighton_gate"), "one throw reaches the assigned guard beyond 32 m")
 
 
 func sight() -> void:
@@ -235,6 +242,28 @@ func sight() -> void:
 				print("Sight blocked between ", start, " and ", end)
 				return
 	check(false, "no house crossing found")
+
+
+func scooters() -> void:
+	var story = game.sandbox.story
+	var save: Dictionary = story.snapshot()
+	for stop in story.line.stops.slice(0, 5): story.line.done_stops[stop.id] = true
+	story.line.set_fact("begun.m5_banner_swap")
+	place(Vector3(1199.2, 0, 84.6))
+	heat.search.alert(2, 60.0, "uniform", 0)
+	for i in 120:
+		guards.tick(DT)
+		if guards.buggies: break
+	check(not guards.buggies.is_empty(), "Vincom dispatch")
+	if guards.buggies:
+		var patrol = guards.buggies[0]
+		check(patrol.rider and patrol.crew and patrol.car.sheet.id == "vinfast_evo200", "guard rides an Evo")
+		check(patrol.obstacle().half.x < Guards.Buggy.HALF.x, "scooter collision width")
+		for i in 600:
+			guards.tick(DT)
+			if not patrol.crew: break
+		check(not patrol.crew and not patrol.rider.visible, "off the scooter on arrival")
+	story.restore(save)
 
 
 func escape() -> void:

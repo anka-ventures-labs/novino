@@ -3,7 +3,8 @@ extends "res://tests/test_wheels.gd"
 ## chase and wins its fights. It proves that every step of story/missions.json can be reached and finished, and that every line Neon wrote for the
 ## missions is said. How it looks and how hard it is, only a person can say.
 ##
-##   NOVINO_LIMIT=80 sh tools/mac.sh test tests/play_missions.gd -- --from 0 --to 4 [--ending deal] [--decoy]
+##   NOVINO_LIMIT=80 sh tools/mac.sh test tests/play_missions.gd -- --from 0 --to 4 [--ending deal] [--decoy] [--release-six]
+## `--release-six` saves twice in every step as release six did, without what it did not know yet, and goes on from that save.
 class Quiet extends Fixture:
 	func light() -> void: pass
 	func fill(_eye: Vector3) -> void: pass
@@ -13,6 +14,8 @@ class Quiet extends Fixture:
 const BY_CAR := ["escape_scooter", "getaway_vf7", "race_tu", "chase_vf9"]
 const VANS := ["deliver_village", "escort_van"]
 const PATIENCE := 4000
+## What release seven writes down and a save of release six has not got.
+const NEW_FACTS := ["attended.", "m3.bag", "m4.walked", "m7.bus", "m10.tray", "m13.entered", "m13.crossed"]
 
 var host
 var said := {}
@@ -23,6 +26,10 @@ var given_up := {}
 var _busy := 0
 var _to := Vector3.INF
 var _there := 0
+var drilled := 0.0
+var drill_saved := false
+var orders := 0
+var restored := {}
 
 
 func run() -> void:
@@ -38,6 +45,8 @@ func run() -> void:
 	game = Quiet.new()
 	root.add_child(game)
 	host = game.sandbox
+	# turn() advances street physics explicitly, including the drill clock.
+	host.street.set_physics_process(false)
 	drive = game.parts.driving
 	ride = game.ride
 	wheels = host.wheels
@@ -58,24 +67,36 @@ func run() -> void:
 			waited = 0
 			_to = Vector3.INF
 		waited += 1
-		if waited > PATIENCE:
+		# The forced loss sends the driver back across town. Give the second
+		# attempt its own limit without repeating the release-six save points.
+		var retry_at := int(given_up.get("chase_vf9", 0)) if key.ends_with("/chase_vf9") else 0
+		if waited - retry_at > PATIENCE:
 			check(false, "%.1f m away, %s, stuck in %s: goal %s, spots %s, progress %s, heat %d, pending %s" % [host.missions.gap(host.missions.goal()), game.state(), key, host.missions.goal(), host.spots.rows.keys(), host.missions.progress(), host.heat.level(), host.story.pending])
 			break
+		if args.has("--release-six") and waited in [4, 70] and not host.blocked() and not host.street.state and not host.falling(): from_release_six(key)
 		turn(key.get_slice("/", 1), waited)
 		if waited % 40 == 0: await process_frame
+	if first <= 2 and last >= 2: check(orders == 5, "four drinks served after correcting one miss")
 	if last == 16 and not failures:
 		for i in PATIENCE:
 			if not host.story.pending: break
 			turn("", i)
 		check(not host.blocked() and host.story.line.has_fact("freeroam.forever"), "epilogue returns control")
+		if args.has("--save-free"):
+			var slot: String = args[args.find("--save-free") + 1].validate_filename()
+			check(game.Keep.new("user://test-through-" + slot).write("auto", game.snapshot()), "save for a free ride")
 		for row in host.story.scenes["m16_finale_" + ending] + host.story.scenes.epilogue_bus_east:
 			check(said.has(row.en), "missing finale or bus line: " + row.en)
 	var missing := []
 	for i in range(maxi(first, 1), last + 1):
-		for line in lines_of(host.missions.words.get("m%d" % i, {})):
+		var dialogue: Dictionary = host.missions.words.get("m%d" % i, {}).duplicate()
+		# The projector shows these six strings. Nobody speaks them (test_lobby_load).
+		if i == 10: dialogue.erase("slides")
+		for line in lines_of(dialogue):
 			if not said.has(line.en) and not skipped(line, i): missing.append("m%d %s: %s" % [i, line.who, line.en.left(60)])
 	for one in missing: print("  not said  ", one)
-	check(missing.is_empty(), "missing mission lines")
+	# Loading cuts off whoever is shouting at that moment, and nobody shouts twice.
+	check(missing.is_empty() or args.has("--release-six"), "missing mission lines")
 	print("PLAYED %d to %d in %.1f s, failures=%d, lines not said=%d" % [first, last, (Time.get_ticks_msec() - began) / 1000.0, failures, missing.size()])
 	quit(int(failures > 0))
 
@@ -105,6 +126,7 @@ func jump(n: int) -> void:
 		var stop: Dictionary = line.stops[i]
 		line.set_fact("begun." + stop.id)
 		line.done_stops[stop.id] = true
+		for step in stop.steps: line.done_steps[stop.id + "/" + step.id] = true
 		line.apply(stop.payout)
 	story.pending.clear()
 	story._begin(line.stops[n].id)
@@ -130,22 +152,42 @@ func turn(step: String, waited: int) -> void:
 	elif host.artifact.visible: host.artifact.close()
 	elif host.choice.visible and host.activities.busy:
 		var item = host.choice._now.ask
-		host.choice.answer(maxi(0, host.story.life.cafe_prices_vnd.keys().find(item.get("item", "")) if item is Dictionary else 0))
+		var right := maxi(0, host.story.life.cafe_prices_vnd.keys().find(item.get("item", "")) if item is Dictionary else 0)
+		if step == "barista_shift":
+			orders += 1
+			if orders == 1: right = (right + 1) % 4
+		host.choice.answer(right)
+	elif host.choice.visible and step == "distract_brick": host.choice.answer(int(OS.get_cmdline_user_args().has("--bottle")))
+	elif host.choice.visible and step == "grab_rig": host.choice.answer(int(OS.get_cmdline_user_args().has("--bus")))
 	elif host.choice.visible: host.choice.answer(["broadcast", "pier_clean", "deal"].find(ending))
 	elif host.street.state:
 		_busy += 1
 		# Long enough to hear everybody, and nobody can be beaten by a robot that stands still.
 		var fight = host.street
+		if step in ["patio_brawl", "defeat_duc", "brawl_vinuni"]: check(not ride.seated, "off the vehicle before " + step)
 		if fight.state == "fight": fight.host.player.wind = 100.0
+		if fight.retry.has("drill"):
+			drilled += 1.0 / 60
+			if is_equal_approx(drilled, 24.0):
+				check(host.hud._lines and host.hud._lines[0].line == fight.retry.drill.well_done, "praise is visible before the stinger")
+			if not drill_saved and drilled >= 15:
+				drill_saved = true
+				var snapshot: Dictionary = game.snapshot()
+				game.restore(snapshot)
+				check(is_equal_approx(host.story.counters["m1.training"], drilled - 1.0 / 60), "training time survives Continue")
+				drilled -= 1.0 / 60
+				return
 		fight._physics_process(1.0 / 60)
-		if not fight.state: return
+		if not fight.state:
+			if step == "spar_tam": check(is_equal_approx(drilled, 30.0), "thirty playable seconds")
+			return
 		var lesson = host.activities.lesson
 		if lesson:
 			lesson._physics_process(1.0 / 60)
 			if is_finite(lesson.contact) and lesson.contact > fight.host.now() and lesson.contact - fight.host.now() < 0.2: fight.press("dodge" if lesson.passed % 2 == 0 else "counter")
 			return
 		if fight.retry.has("drill"):
-			if _busy % 40 == 0: fight.host.history.append({})
+			if not drill_saved and not OS.get_cmdline_user_args().has("--idle") and _busy % 40 == 0: fight.host.history.append({})
 		elif not given_up.has(step_of(fight)):
 			# Every fight is given up once. The second try has to be where the marker leads.
 			given_up[step_of(fight)] = true
@@ -158,6 +200,28 @@ func turn(step: String, waited: int) -> void:
 	else: play(step, waited)
 
 
+func from_release_six(key: String) -> void:
+	hear()
+	var save: Dictionary = game.snapshot()
+	save.erase("fenced")
+	save.novino.erase("chase")
+	for fact: String in save.novino.story.line.facts.keys():
+		if NEW_FACTS.any(func(one): return fact.begins_with(one)): save.novino.story.line.facts.erase(fact)
+	game.restore(save)
+	check(not host.blocked() or host.scenes.playing() or host.story.pending, "input is free after a save of release six in " + key)
+	check(host.story.line.current_step_key() == key or host.story.pending, "%s goes on, not %s" % [key, host.story.line.current_step_key()])
+
+
+func resume_once(label: String) -> bool:
+	if restored.has(label): return false
+	hear()
+	restored[label] = true
+	var save: Dictionary = game.snapshot()
+	game.restore(save)
+	check(host.story.snapshot() == save.novino.story, "story restored during " + label)
+	return true
+
+
 func step_of(fight) -> String: return host.story.line.current_step_key() if not fight.retry.has("drill") else "drill"
 
 
@@ -166,6 +230,56 @@ func play(step: String, waited: int) -> void:
 	host.tick(0.1)
 	if host.blocked(): return
 	var story = host.story
+	if step in ["patio_brawl", "defeat_duc", "brawl_vinuni"] and host.spots.rows.has("m.again") and not restored.has("seated." + step):
+		restored["seated." + step] = true
+		ride.set_down(Transform3D(Basis(), host.missions.goal()))
+		ride.enter()
+		check(ride.seated and host.spots.use(host.position(), true), "seated retry " + step)
+		return
+	if step == "clear_bridge" and story.counters.get("m14.planned" if decoy else "m14.asked", 0):
+		if decoy and host.spots.rows.has("m.crackers"):
+			var spot: Vector3 = host.spots.rows["m.crackers"].at
+			check(spot.distance_to(wheels.point("ngoc_trai_lake_walk")) < 65 and host._goal_name(spot).contains("San Hô"), "decoy on San Hô by the bridge")
+		if resume_once(step): return
+	if step == "take_bands" and story.line.has_fact("m13.entered") and resume_once(step): return
+	if step == "wear_vest":
+		check(not story.acquired.has("technopark_badge"), "no pass before handoff")
+		if resume_once(step): return
+	if step == "swap_usb":
+		check(not host.spots.rows.has("m.guard") and host.carrying == "tray", "walk through with tray, no guard key")
+		if host.main.parts.lobby._there: check(host.main.parts.lobby.opened == story.counters.has("m10.lobby") or waited < 30, "the gate opens after passing security")
+		if not restored.has("sneak") and not ride.seated:
+			restored.sneak = true
+			var guard: Vector3 = host.missions.goal()
+			var from: Vector3 = game.walker.body
+			for cause in ["run", "heat", "empty"]:
+				game.walker.place(guard)
+				game.hands.run = cause == "run"
+				if cause == "heat": host.missions.stars(1)
+				if cause == "empty": host.player_holds("")
+				host.tick(0.1)
+				check(host.card.showing() == "lost" and not story.counters.has("m10.lobby"), "sneak refused for " + cause)
+				host.card.dismiss()
+				game.hands.run = false
+				host.heat.search.capture()
+				host.heat._sync("")
+				game.walker.place(from)
+				host.tick(0.1)
+		if story.counters.get("m10.lobby", 0) and resume_once(step): return
+	if step == "grab_rig" and story.counters.get("m7.speakers", 0) == 2 and resume_once(step): return
+	if step == "deliver_village" and waited >= 5:
+		check(host.guards.cones and host.guards.cones.get_child_count() >= 12, "delivery roadblocks")
+		if wheels.driving("m.van"):
+			check(wheels.loaded("m.van") and ride.folder == (Wheels.BUS if OS.get_cmdline_user_args().has("--bus") else Wheels.VAN), "driving chosen vehicle with speakers")
+			if resume_once(step): return
+	if step == "lose_bql" and waited == 6:
+		check(host.heat.level() == 2, "two stars at the mall")
+		check(host.hud.heat_text.text == host.loc.t("speaker.bql_guard"), "two-star scooter patrol has no buggy label")
+		if resume_once(step): return
+	if step == "scrap_ringers":
+		var beaten: bool = story.line.has_fact("fight.m3_brighton.won")
+		check(host.spots.rows.has("m.bag") == beaten, "bag offered only after victory")
+		if beaten and resume_once(step): return
 	for condition: String in story.current_step().get("done", []):
 		if condition.begins_with("artifact ") and story.acquired.has(condition.get_slice(" ", 1)) and not story.inspected.has(condition.get_slice(" ", 1)) and waited % 30 == 0:
 			host._read(true)
@@ -197,6 +311,9 @@ func play(step: String, waited: int) -> void:
 		if not wheels.driving(van): board(van, waited)
 		elif goal.is_finite() and waited >= _there: ride.set_down(Transform3D(Basis(), goal + Vector3(5, 0, 0)))
 		return
+	if step == "getaway_vf7" and ride.seated and ride.folder == Wheels.VF7 and waited > 3:
+		check(host.missions.people.chi.doing() == "chair", "Chi rides in the VF 7")
+		if resume_once(step): return
 	if step == "getaway_vf7" and not (ride.seated and ride.folder == Wheels.VF7):
 		if wheels._rows.has("m.getaway"): board("m.getaway", waited)
 		return
@@ -209,7 +326,22 @@ func play(step: String, waited: int) -> void:
 			rematch = true
 			wheels.lost.emit("m8", "beaten")
 		elif wheels.state().time > 90.0: wheels.won.emit("m8")
-	if step == "chase_vf9" and wheels.state().get("id") == "m11" and wheels.state().time > 60.0: wheels.cornered.emit("m11")
+	if step == "chase_vf9" and wheels.state().get("id") == "m11":
+		var now := wheels.state()
+		if not given_up.has(step) and now.time > 1:
+			given_up[step] = waited
+			ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+			wheels._finish("escaped")
+			host.missions.tick(DT)
+			check(wheels._rows.has("m.vf7") and wheels.vehicle("m.vf7").origin.is_finite(), "a VF 7 is available for the second chase")
+			return
+		if now.time > 55 and resume_once(step): return
+		if now.phase == "flee":
+			ride.driver.place(wheels.course.at(now.metres - 14), 0.0)
+			ride.driver.drive.speed = now.speed
+			ride.car.transform = ride.driver.stand(0.0)
+			return
+		check(now.metres >= now.lap and now.close >= 45, "lake crossed under moving pursuit")
 	if not goal.is_finite() or waited % 5 or waited < _there: return
 	if ride.seated and step in BY_CAR: ride.driver.place(goal, 0.0); ride.car.transform = ride.driver.stand(0.0)
 	else:

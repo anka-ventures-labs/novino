@@ -152,7 +152,8 @@ per visible driver, with up to two more chairs for a traffic car. See [people](.
 ### Suspension limits
 
 `Chassis.mount(sheet)` reads the wheel pivots. Four wheels put the pitch and roll centre at the lower
-axle height, to keep an arch from sweeping sideways about the road. The hub stays planted. Three
+axle height, to keep an arch from sweeping sideways about the road. The hub stays planted. Vertical
+motion from a hit shares the same travel as pitch and roll at the most compressed corner. Three
 quarters of the estimated working travel are linear. The last quarter approaches the limit smoothly.
 The oscillator keeps its own state, so straightening releases the springs. Road texture adds up to
 2.8 mm separately. `bump_travel` is the estimated vertical travel at an axle end in metres, 0.025 by

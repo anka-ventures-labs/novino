@@ -1,0 +1,1085 @@
+{
+"about": "The places of the story as the player comes to them, by day and in the evening. For tests/look_place.gd.",
+"views": [
+{
+"id": "cafe-east-day",
+"at": [
+788.0,
+1.85,
+259.6
+],
+"look": [
+770.0,
+1.9,
+261.5
+],
+"hour": 9.0,
+"fov": 60
+},
+{
+"id": "cafe-street-day",
+"at": [
+766.5,
+1.85,
+251.0
+],
+"look": [
+770.0,
+1.9,
+262.0
+],
+"hour": 15.0,
+"fov": 66
+},
+{
+"id": "cafe-along-day",
+"at": [
+752.0,
+1.85,
+259.8
+],
+"look": [
+769.0,
+1.9,
+261.5
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "cafe-talk-day",
+"at": [
+769.9,
+1.72,
+257.2
+],
+"look": [
+768.6,
+1.45,
+262.5
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "cafe-over-day",
+"at": [
+763.7,
+1.85,
+237.0
+],
+"look": [
+769.5,
+2.2,
+262.0
+],
+"hour": 15.0,
+"fov": 50
+},
+{
+"id": "vinschool_gate-come-day",
+"at": [
+-1083,
+1.85,
+97
+],
+"look": [
+-1076,
+2.1,
+90
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "vinschool_gate-talk-day",
+"at": [
+-1079.9,
+1.72,
+96.0
+],
+"look": [
+-1079.0,
+1.45,
+92.7
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "brighton_gate-come-day",
+"at": [
+-800,
+1.85,
+163
+],
+"look": [
+-808,
+2.1,
+158
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "brighton_gate-talk-day",
+"at": [
+-805.87,
+1.72,
+155.82
+],
+"look": [
+-805.85,
+1.45,
+152.4
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "haiau_scooter_cruise-come-day",
+"at": [
+790,
+1.85,
+257
+],
+"look": [
+779,
+2.1,
+261
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "haiau_scooter_cruise-talk-day",
+"at": [
+784.3,
+1.72,
+260.9
+],
+"look": [
+781.0,
+1.45,
+260.0
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "vincom_snacks-come-day",
+"at": [
+1203,
+1.85,
+98
+],
+"look": [
+1217,
+2.1,
+82
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "vincom_snacks-talk-day",
+"at": [
+1212.1,
+1.72,
+92.3
+],
+"look": [
+1213.0,
+1.45,
+89.0
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "vincom_bay-come-day",
+"at": [
+1142,
+1.85,
+52
+],
+"look": [
+1133,
+2.1,
+34
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "vincom_bay-talk-day",
+"at": [
+1137.7,
+1.72,
+50.12
+],
+"look": [
+1134.75,
+1.45,
+48.4
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "technopark_fountain-come-day",
+"at": [
+-661,
+1.85,
+600
+],
+"look": [
+-656,
+2.1,
+580
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "technopark_fountain-talk-day",
+"at": [
+-661.9,
+1.72,
+597.3
+],
+"look": [
+-661.0,
+1.45,
+594.0
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "lagoon_gate-come-day",
+"at": [
+829,
+1.85,
+192
+],
+"look": [
+817.8,
+2.1,
+209
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "lagoon_gate-talk-day",
+"at": [
+831.59,
+1.72,
+195.59
+],
+"look": [
+829.16,
+1.45,
+198.0
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "saobien_shop-come-day",
+"at": [
+712,
+1.85,
+-262
+],
+"look": [
+703,
+2.1,
+-247
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "saobien_shop-talk-day",
+"at": [
+708.26,
+1.72,
+-252.92
+],
+"look": [
+705.5,
+1.45,
+-250.9
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "saobien_smash_yard-come-day",
+"at": [
+806,
+1.85,
+-198
+],
+"look": [
+812,
+2.1,
+-210
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "saobien_smash_yard-talk-day",
+"at": [
+815.46,
+1.72,
+-199.54
+],
+"look": [
+813.05,
+1.45,
+-201.97
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "s1_coffee-come-day",
+"at": [
+-630,
+1.85,
+49
+],
+"look": [
+-618.5,
+2.1,
+55
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "s1_coffee-talk-day",
+"at": [
+-625.72,
+1.72,
+49.59
+],
+"look": [
+-623.4,
+1.45,
+52.1
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "old_village_shack-come-day",
+"at": [
+-1288,
+1.85,
+684
+],
+"look": [
+-1283,
+2.1,
+698
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "old_village_shack-talk-day",
+"at": [
+-1284.35,
+1.72,
+686.08
+],
+"look": [
+-1284.5,
+1.45,
+689.5
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "old_village_noodles-come-day",
+"at": [
+-1280,
+1.85,
+722
+],
+"look": [
+-1285,
+2.1,
+738
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "old_village_noodles-talk-day",
+"at": [
+-1282.88,
+1.72,
+725.1
+],
+"look": [
+-1282.5,
+1.45,
+728.5
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "old_village_bun_cha-come-day",
+"at": [
+-1291,
+1.85,
+742
+],
+"look": [
+-1296.5,
+2.1,
+733
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "old_village_bun_cha-talk-day",
+"at": [
+-1296.92,
+1.72,
+737.37
+],
+"look": [
+-1294.2,
+1.45,
+735.3
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "vinschool_bench-come-day",
+"at": [
+-1066,
+1.85,
+74
+],
+"look": [
+-1074,
+2.1,
+75
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "vinschool_bench-talk-day",
+"at": [
+-1068.55,
+1.72,
+76.72
+],
+"look": [
+-1071.5,
+1.45,
+75.0
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "ngoc_trai_villa-come-day",
+"at": [
+-4,
+1.85,
+-204
+],
+"look": [
+-16,
+2.1,
+-199
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "ngoc_trai_villa-talk-day",
+"at": [
+-6.39,
+1.72,
+-203.07
+],
+"look": [
+-9.6,
+1.45,
+-201.9
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "haiau_closing_shift-come-day",
+"at": [
+773,
+1.85,
+256
+],
+"look": [
+764,
+2.1,
+262
+],
+"hour": 15.0,
+"fov": 60
+},
+{
+"id": "haiau_closing_shift-talk-day",
+"at": [
+766.23,
+1.72,
+257.08
+],
+"look": [
+766.2,
+1.45,
+260.5
+],
+"hour": 15.0,
+"fov": 40
+},
+{
+"id": "cafe-street-night",
+"at": [
+766.5,
+1.85,
+251.0
+],
+"look": [
+770.0,
+1.9,
+262.0
+],
+"hour": 20.0,
+"fov": 66
+},
+{
+"id": "cafe-along-night",
+"at": [
+752.0,
+1.85,
+259.8
+],
+"look": [
+769.0,
+1.9,
+261.5
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "cafe-talk-night",
+"at": [
+769.9,
+1.72,
+257.2
+],
+"look": [
+768.6,
+1.45,
+262.5
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "vinschool_gate-come-night",
+"at": [
+-1083,
+1.85,
+97
+],
+"look": [
+-1076,
+2.1,
+90
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "vinschool_gate-talk-night",
+"at": [
+-1079.9,
+1.72,
+96.0
+],
+"look": [
+-1079.0,
+1.45,
+92.7
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "brighton_gate-come-night",
+"at": [
+-800,
+1.85,
+163
+],
+"look": [
+-808,
+2.1,
+158
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "brighton_gate-talk-night",
+"at": [
+-805.87,
+1.72,
+155.82
+],
+"look": [
+-805.85,
+1.45,
+152.4
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "haiau_scooter_cruise-come-night",
+"at": [
+790,
+1.85,
+257
+],
+"look": [
+779,
+2.1,
+261
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "haiau_scooter_cruise-talk-night",
+"at": [
+784.3,
+1.72,
+260.9
+],
+"look": [
+781.0,
+1.45,
+260.0
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "vincom_snacks-come-night",
+"at": [
+1203,
+1.85,
+98
+],
+"look": [
+1217,
+2.1,
+82
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "vincom_snacks-talk-night",
+"at": [
+1212.1,
+1.72,
+92.3
+],
+"look": [
+1213.0,
+1.45,
+89.0
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "vincom_bay-come-night",
+"at": [
+1142,
+1.85,
+52
+],
+"look": [
+1133,
+2.1,
+34
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "vincom_bay-talk-night",
+"at": [
+1137.7,
+1.72,
+50.12
+],
+"look": [
+1134.75,
+1.45,
+48.4
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "technopark_fountain-come-night",
+"at": [
+-661,
+1.85,
+600
+],
+"look": [
+-656,
+2.1,
+580
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "technopark_fountain-talk-night",
+"at": [
+-661.9,
+1.72,
+597.3
+],
+"look": [
+-661.0,
+1.45,
+594.0
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "lagoon_gate-come-night",
+"at": [
+829,
+1.85,
+192
+],
+"look": [
+817.8,
+2.1,
+209
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "lagoon_gate-talk-night",
+"at": [
+831.59,
+1.72,
+195.59
+],
+"look": [
+829.16,
+1.45,
+198.0
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "saobien_shop-come-night",
+"at": [
+712,
+1.85,
+-262
+],
+"look": [
+703,
+2.1,
+-247
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "saobien_shop-talk-night",
+"at": [
+708.26,
+1.72,
+-252.92
+],
+"look": [
+705.5,
+1.45,
+-250.9
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "saobien_smash_yard-come-night",
+"at": [
+806,
+1.85,
+-198
+],
+"look": [
+812,
+2.1,
+-210
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "saobien_smash_yard-talk-night",
+"at": [
+815.46,
+1.72,
+-199.54
+],
+"look": [
+813.05,
+1.45,
+-201.97
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "s1_coffee-come-night",
+"at": [
+-630,
+1.85,
+49
+],
+"look": [
+-618.5,
+2.1,
+55
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "s1_coffee-talk-night",
+"at": [
+-625.72,
+1.72,
+49.59
+],
+"look": [
+-623.4,
+1.45,
+52.1
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "old_village_shack-come-night",
+"at": [
+-1288,
+1.85,
+684
+],
+"look": [
+-1283,
+2.1,
+698
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "old_village_shack-talk-night",
+"at": [
+-1284.35,
+1.72,
+686.08
+],
+"look": [
+-1284.5,
+1.45,
+689.5
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "old_village_noodles-come-night",
+"at": [
+-1280,
+1.85,
+722
+],
+"look": [
+-1285,
+2.1,
+738
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "old_village_noodles-talk-night",
+"at": [
+-1282.88,
+1.72,
+725.1
+],
+"look": [
+-1282.5,
+1.45,
+728.5
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "old_village_bun_cha-come-night",
+"at": [
+-1291,
+1.85,
+742
+],
+"look": [
+-1296.5,
+2.1,
+733
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "old_village_bun_cha-talk-night",
+"at": [
+-1296.92,
+1.72,
+737.37
+],
+"look": [
+-1294.2,
+1.45,
+735.3
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "vinschool_bench-come-night",
+"at": [
+-1066,
+1.85,
+74
+],
+"look": [
+-1074,
+2.1,
+75
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "vinschool_bench-talk-night",
+"at": [
+-1068.55,
+1.72,
+76.72
+],
+"look": [
+-1071.5,
+1.45,
+75.0
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "ngoc_trai_villa-come-night",
+"at": [
+-4,
+1.85,
+-204
+],
+"look": [
+-16,
+2.1,
+-199
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "ngoc_trai_villa-talk-night",
+"at": [
+-6.39,
+1.72,
+-203.07
+],
+"look": [
+-9.6,
+1.45,
+-201.9
+],
+"hour": 20.0,
+"fov": 40
+},
+{
+"id": "haiau_closing_shift-come-night",
+"at": [
+773,
+1.85,
+256
+],
+"look": [
+764,
+2.1,
+262
+],
+"hour": 20.0,
+"fov": 60
+},
+{
+"id": "haiau_closing_shift-talk-night",
+"at": [
+766.23,
+1.72,
+257.08
+],
+"look": [
+766.2,
+1.45,
+260.5
+],
+"hour": 20.0,
+"fov": 40
+}
+]
+}

@@ -192,7 +192,7 @@ func campaign() -> void:
 	check(drive.rider.visible and drive.passenger.visible and drive.with_nam(), "astride and pillion")
 	game.hud.show_now(DT)
 	host.layout()
-	ride.set_down(Transform3D(Basis(), Vector3(-1076.5, 0, 92.7)))
+	ride.set_down(Transform3D(Basis(), host._frame("vinschool_gate").origin))
 	host.tick(DT)
 	host.present(DT)
 	host.cinema.skip()

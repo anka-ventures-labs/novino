@@ -168,6 +168,17 @@ func walking() -> void:
 	aim(goal, PI, 0.0)
 	await look("mission behind the player")
 	check(game.hud.marks.marks.size() == 1 and game.hud.marks.marks[0].key in ["←", "→"], where + ": no bearing behind the player")
+	var side: String = game.hud.marks.marks[0].key
+	for turn in [PI - 0.01, PI + 0.01]:
+		aim(goal, turn, 0.0)
+		host.layout()
+		check(game.hud.marks.marks[0].key == side, "steady arrow behind")
+	aim(goal, PI + 0.1, 0.0)
+	host.layout()
+	side = game.hud.marks.marks[0].key
+	aim(goal, PI - 0.1, 0.0)
+	host.layout()
+	check(game.hud.marks.marks[0].key != side, "arrow changes after a clear turn")
 	# A goal straight ahead stays ahead for whoever looks at the ground.
 	aim(goal, 0.0, -0.9)
 	await look("mission above the picture")

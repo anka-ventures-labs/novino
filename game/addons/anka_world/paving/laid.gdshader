@@ -141,7 +141,7 @@ void fragment() {
 	vec2 got = read(r, p, filled ? 0.0 : stones && age[r].y > 0.0 ? step(1.0 - worn[r].w, dice.y) : -1.0, slope);
 	float light = got.x;
 	// At one's feet a scan of two metres is soft. The same scan smaller gives the chips their edges back.
-	float close = worn[r].x > 0.0 && !lean ? smoothstep(0.006, 0.0022, seen) : 0.0;
+	float close = worn[r].x > 0.0 && !lean ? (1.0 - smoothstep(0.0022, 0.006, seen)) : 0.0;
 	if (close > 0.0) light += (texture(scans, vec3(turned(p, 0.6) / (lay[r].y * 0.31), lay[r].x)).b - 0.5) * 0.8 * close;
 	float t = clamp(0.5 + (light - 0.5) * lay[r].z, 0.0, 1.0);
 	float patch_ = anka_patch(at.xz, 7.0, 21u) * 0.6 + anka_patch(at.xz, 31.0, 22u) * 0.4;
@@ -158,7 +158,7 @@ void fragment() {
 	float rough = mix(look[r].x, look[r].y, t);
 	slope *= lay[r].w;
 	// Cracks are darker than any stone in the asphalt.
-	colour *= 1.0 - age[r].w * got.y * smoothstep(0.36, 0.16, light);
+	colour *= 1.0 - age[r].w * got.y * (1.0 - smoothstep(0.16, 0.36, light));
 	float broad = 0.5;
 	if (worn[r].x > 0.0 && !lean) {
 		broad = texture(scans, vec3(turned(at.xz, 0.41) / broad_scan.y, broad_scan.x)).b;
@@ -168,7 +168,7 @@ void fragment() {
 		// Younger, darker and closer than what lies around it, or older and pale. Its seam was sealed, or not.
 		colour *= mix(0.66, 1.16, fill.y);
 		slope *= 0.7;
-		float seam = smoothstep(0.045, 0.02, fill.x) * step(0.3, fract(fill.y * 7.0)) * min(1.0, 0.03 / max(seen, 1e-4));
+		float seam = (1.0 - smoothstep(0.02, 0.045, fill.x)) * step(0.3, fract(fill.y * 7.0)) * min(1.0, 0.03 / max(seen, 1e-4));
 		colour *= 1.0 - 0.55 * seam;
 		rough = mix(rough, 0.6, seam);
 	}
@@ -179,7 +179,7 @@ void fragment() {
 		float wide = joint[r].z * 0.5;
 		// A joint thinner than a pixel is averaged with the stone.
 		float gap = smoothstep(wide + seen * 0.7, wide - seen * 0.7, near_edge) * min(1.0, wide * 2.0 / max(seen, 1e-4));
-		float far = smoothstep(0.35, 0.05, seen / size.y);
+		float far = (1.0 - smoothstep(0.05, 0.35, seen / size.y));
 		colour *= mix(1.0, 1.0 + stone[r].w * (dice.x - 0.5) * 2.0, far);
 		colour *= mix(vec3(1.0), stone[r].rgb, gap);
 		rough = mix(rough + 0.12 * (dice.y - 0.5) * far, 0.95, gap);
@@ -189,7 +189,7 @@ void fragment() {
 			float groove = smoothstep(half_ + seen * 0.6, half_ - seen * 0.6, near_groove) * min(1.0, pressed[r].y / max(seen, 1e-4)) * (1.0 - gap);
 			colour *= 1.0 - pressed[r].z * groove;
 		}
-		float bevel = smoothstep(wide + 0.012, wide, near_edge) * smoothstep(0.02, 0.004, seen);
+		float bevel = smoothstep(wide + 0.012, wide, near_edge) * (1.0 - smoothstep(0.004, 0.02, seen));
 		vec2 fall = edge.x < edge.y ? vec2(in_.x < size.x * 0.5 ? -1.0 : 1.0, 0.0) : vec2(0.0, in_.y < size.y * 0.5 ? -1.0 : 1.0);
 		// Every stone lies a little askew.
 		vec2 askew = (dice.zw - 0.5) * 0.02 * far;
@@ -208,7 +208,7 @@ void fragment() {
 		colour *= 1.0 - worn[r].z * track - 0.07 * oil * (0.5 + patch_);
 		colour = mix(colour, colour * vec3(1.45, 1.36, 1.2), kerb * 0.55);
 		// What the rain washes together lies in the last hand before the stone.
-		colour = mix(colour, vec3(0.05, 0.043, 0.033), worn[r].y * smoothstep(0.42, 0.04, lie.g * 6.4 + 0.35 * (anka_patch(p, 0.9, 43u) - 0.5)) * (0.6 + 0.4 * light));
+		colour = mix(colour, vec3(0.05, 0.043, 0.033), worn[r].y * (1.0 - smoothstep(0.04, 0.42, lie.g * 6.4 + 0.35 * (anka_patch(p, 0.9, 43u) - 0.5))) * (0.6 + 0.4 * light));
 		rough -= 0.10 * track;
 	} else if (!upright) {
 		// Grime and moss where feet do not go: along walls.
@@ -241,10 +241,10 @@ void fragment() {
 	if (!(dot(slope, slope) < 100.0)) slope = vec2(0.0);
 	if (!(dot(NORMAL, NORMAL) > 0.01)) NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	float shine = 0.35;
-	float show = grain[r].x > 0.0 ? smoothstep(0.07, 0.012, seen) : smoothstep(0.03, 0.006, seen);
+	float show = grain[r].x > 0.0 ? (1.0 - smoothstep(0.012, 0.07, seen)) : (1.0 - smoothstep(0.006, 0.03, seen));
 	if (pools && wet > 0.0) {
 		// Along the kerb the street is lowest.
-		float low_ = look[r].w > 0.5 && !upright ? 0.55 * smoothstep(0.9, 0.05, lie.g * 6.4) : 0.0;
+		float low_ = look[r].w > 0.5 && !upright ? 0.55 * (1.0 - smoothstep(0.05, 0.9, lie.g * 6.4)) : 0.0;
 		vec2 water = anka_wet_water(at, up, light - low_ * 2.0);
 		anka_wet_look(water, colour, rough, shine);
 		slope *= 1.0 - water.y;

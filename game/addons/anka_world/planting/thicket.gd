@@ -16,7 +16,6 @@ extends "grove.gd"
 ## A row is ROW floats: number of the kind, x, y, z, turn, height and breadth in metres, and its tone in sRGB as 65536 r + 256 g + b with bytes, or -1.
 ## If whoever tells of them also has slopes(what, rows) -> PackedFloat32Array, with how the ground climbs to the east and to the south under each row, or nothing, then plants lie along it.
 
-const Simple := preload("../display/simple.gd")
 const Bits := preload("../display/bits.gd")
 const ROW := 8
 ## How much of a colour a plant takes, and how much lighter it gets.

@@ -11,6 +11,8 @@ extends RefCounted
 const Trade := preload("res://addons/anka_world/roadside/trade.gd")
 const Threads := preload("res://addons/anka_world/threads.gd")
 const Wares := preload("wares.gd")
+const Named := preload("named.gd")
+const Meal := preload("meal.gd")
 const DATA := "res://data/shopfronts"
 ## Squares of 0.4 m before a shop: so many along the wall and away from it. The first row begins 0.1 m from the wall.
 const ACROSS := 13
@@ -19,6 +21,12 @@ const SQUARE := 0.4
 const ROW := 6
 ## Everything that this rule sets, and that the dressing of the town set by the old names.
 const KINDS := ["table", "chair", "easel", "sunshade", "stand", "crates", "coffee_table", "stool", "cart", "low_table"]
+## What others sit round. It is moved together with all who do, or somebody would sit in the table.
+const TABLES := ["low_table", "coffee_table", "table"]
+## The engine's coffee table for low stools is 0.44 m high, lower than the knees of whoever sits there.
+const LARGER := {"coffee_table": 1.25}
+## What those do who sit.
+const SITS := ["sit", "sit_eat", "low", "low_eat", "low_talk"]
 ## What comes in the colours of plastic, one for all seats of a shop.
 const PLASTIC := ["chair", "stool", "low_table"]
 ## Own goods, which the engine does not make.
@@ -35,6 +43,9 @@ var groups: Array = []
 var _plants := {}
 var _things := {}
 var _taken := {}
+## Shops of the story by their old number, and the lights they throw (named.gd).
+var _worn := {}
+var _spill := []
 var _task := -1
 
 
@@ -95,6 +106,9 @@ func begin(finish, fronts, words: Array) -> void:
 	if idle: return
 	how = JSON.parse_string(FileAccess.get_file_as_string(DATA + ".json"))
 	how.sets = finish.how.things.company.kinds.merged(how.sets, true)
+	finish.how.things.low_table = {"style": {"wide": Meal.TABLE.x, "high": Meal.TABLE.y, "deep": Meal.TABLE.z}}
+	_worn = Named.wear(fronts, words)
+	_spill = finish._things.get("spill", [])
 	_task = WorkerThreadPool.add_task(_reckon.bind(fronts, words))
 
 
@@ -104,7 +118,7 @@ func fit(finish) -> void:
 	Threads.finish(_task)
 	_task = -1
 	for kind in KINDS + OWN: finish._things[kind] = _things.get(kind, [])
-	finish._things.tub = finish._things.get("tub", []) + _things.get("tub", [])
+	for kind in _things: if kind not in KINDS + OWN: finish._things[kind] = finish._things.get(kind, []) + _things[kind]
 	for kind in OWN: finish.near.add(Wares.make(kind), finish.poses(kind), true, finish._tints(kind, ["ffffff"]))
 
 
@@ -123,9 +137,12 @@ func _reckon(fronts, words: Array) -> void:
 		var one: Dictionary = how.sets[id]
 		ways[id] = BESIDE.map(func(u): return _under(u, one.get("wall", how.wall), Vector2(one.size[0], one.size[1])))
 	var dice := RandomNumberGenerator.new()
+	_story(fronts, words, dice)
 	var names := words.map(func(word): return how.names.get(word.say, {}).merged({"menu": how.menus.get(word.trade, -1), "sets": how.trades.get(word.trade, {}), "share": how.share.get(word.trade, how.share.other)}))
 	for at in range(1, room.size(), ROW):
 		var i := room[at]
+		# A front that a hall of its own has taken the place of (named.gd, _hollow).
+		if records[i * fronts.FIELDS + 16] == 0.0: continue
 		var said: Dictionary = names[row_of(records[i * 20 + 19], words.size())]
 		dice.seed = i * 7919 + 13
 		if dice.randf() > said.share: continue
@@ -137,6 +154,28 @@ func _reckon(fronts, words: Array) -> void:
 		var shop := place(fronts, i)
 		shop.origin.y = room[at + 1] / 1000.0
 		_put(shop * Transform3D(Basis.IDENTITY, Vector3(BESIDE[n], 0, one.get("wall", how.wall))), one, said, dice)
+
+
+# What stands at the places of the story, before anything else takes the ground, and the light of their shops on the paving.
+func _story(fronts, words: Array, dice: RandomNumberGenerator) -> void:
+	for row: Array in _spill:
+		var worn: Dictionary = _worn.get(roundi(row[8] * 10000.0), {})
+		if worn and worn.at.distance_to(Vector2(row[0], row[2])) < 3.0:
+			row[8] = worn.seed
+			row[9] = worn.kind
+			worn.thrown = true
+	for id: String in Named.said():
+		var place_: Dictionary = Named.said()[id]
+		dice.seed = id.hash()
+		for shop: Dictionary in place_.get("shops", []):
+			for worn: Dictionary in _worn.values():
+				if worn.at != Vector2(shop.at[0], shop.at[1]) or worn.has("thrown") or not shop.has("light"): continue
+				var foot := place(fronts, int(shop.strip))
+				_things.get_or_add("spill", []).append([foot.origin.x, place_.base, foot.origin.z, foot.basis.get_euler().y, 1.0, shop.light, 1.0, 3.2, worn.seed, worn.kind, worn.palette, 1])
+		for row: Dictionary in place_.get("sets", []):
+			var one: Dictionary = how.sets[row.set] if row.set is String else row.set
+			var said_ := {"menu": row.get("menu", -1), "busy": row.get("busy", how.busy), "there": row.get("there", how.there)}
+			_put(Named.frame(fronts, row, row.get("base", place_.get("base", 0.0))), one, said_, dice)
 
 
 # One of them by lot, among those that have room there. "nothing" always has.
@@ -180,11 +219,17 @@ func _put(foot: Transform3D, one: Dictionary, said: Dictionary, dice: RandomNumb
 	_taken.merge(ground)
 	var turn := foot.basis.get_euler().y
 	var plastic: String = Trade.TONES[dice.randi() % Trade.TONES.size()]
+	# Nothing stands in a line, but a table moves with all who sit round it.
+	var tables: Array = one.things.filter(func(row): return row[0] in TABLES).map(func(row): return [Vector2(row[1], row[2]), Vector2(dice.randfn(0.0, 0.04), dice.randfn(0.0, 0.04))])
+	var moved := func(row: Array, by: float) -> Vector3:
+		var at := Vector2(row[1], row[2])
+		for table: Array in tables: if table[0].distance_to(at) < 0.9 and tables.all(func(other): return other[0].distance_to(at) >= table[0].distance_to(at)): return Vector3(at.x + table[1].x, 0, at.y + table[1].y)
+		return Vector3(at.x + dice.randfn(0.0, by), 0, at.y + dice.randfn(0.0, by))
 	for row: Array in one.things:
 		var kind: String = row[0]
 		if kind == "easel" and said.menu < 0: continue
-		var p := foot * Vector3(row[1] + dice.randfn(0.0, 0.04), 0, row[2] + dice.randfn(0.0, 0.04))
-		var out := [p.x, p.y, p.z, turn + deg_to_rad(row[3] if row.size() > 3 else 0.0) + dice.randfn(0.0, 0.09), 1.0]
+		var p: Vector3 = foot * moved.call(row, 0.04)
+		var out := [p.x, p.y, p.z, turn + deg_to_rad(row[3] if row.size() > 3 else 0.0) + dice.randfn(0.0, 0.03 if kind in TABLES else 0.09), LARGER.get(kind, 1.0)]
 		if kind == "plant":
 			# In a tub, as the dressing has them.
 			out[4] = dice.randf_range(0.62, 0.85)
@@ -196,12 +241,12 @@ func _put(foot: Transform3D, one: Dictionary, said: Dictionary, dice: RandomNumb
 		elif how.tones.has(kind): out.append_array([1.0, 1.0, 1.0, how.tones[kind][dice.randi() % how.tones[kind].size()]])
 		_things.get_or_add(kind, []).append(out)
 	# Every other shop has guests, and the tables of the rest are free. Whoever sells is always there.
-	var busy: bool = dice.randf() < how.busy
+	var busy: bool = dice.randf() < said.get("busy", how.busy)
 	for row: Array in one.get("people", []):
-		var stays: bool = dice.randf() < how.there
+		var stays: bool = dice.randf() < said.get("there", how.there)
 		if row[0] != "serve" and not (busy and stays): continue
-		var p := foot * Vector3(row[1] + dice.randfn(0.0, 0.03), 0, row[2] + dice.randfn(0.0, 0.03))
-		people.append([row[0], p.x, p.y, p.z, turn + PI + deg_to_rad(row[3]) + dice.randfn(0.0, 0.12)])
+		var p: Vector3 = foot * moved.call(row, 0.03)
+		people.append([row[0], p.x, p.y, p.z, turn + PI + deg_to_rad(row[3]) + dice.randfn(0.0, 0.06 if row[0] in SITS else 0.12)])
 	var middle := foot * Vector3(0, 0, one.size[1] * 0.5)
 	groups.append([middle.x, middle.y, middle.z, turn, one.size[0], one.size[1]])
 

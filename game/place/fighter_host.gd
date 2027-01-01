@@ -35,6 +35,9 @@ const THICK := 6.0        # metres of the edge, outwards: physics pushes whoever
 
 # Gameplay estimates, all of them.
 const PLAYER_WIND := 100.0
+# Metres over the ground at which a wall is looked for beside whoever is down, and that their hips keep from it.
+const LOW := 0.4
+const LEAVES_FREE := 0.15
 const JOG := 3.0
 const SPRINT := 4.6
 const STALK := 1.9
@@ -90,7 +93,7 @@ var ai := true
 var wish := Vector3.ZERO
 ## How much harder than others the player hits with what they hold.
 var impact := 1.0
-var tally := {"blows": 0, "surrenders": 0, "deaths": 0, "falls": 0}
+var tally := {"blows": 0, "surrenders": 0, "deaths": 0, "falls": 0, "held": 0}
 var history: Array[Dictionary] = []
 
 var _clock := 0.0
@@ -165,6 +168,11 @@ class Fighter extends CharacterBody3D:
 	var _twist := 0.0
 	var _tries := 5.0         # seconds on the ground after which they no longer wait to lie still
 	var _since := 0.0
+	# Where the hips of whoever is down last were on this side of every wall of the ring.
+	var _within := Vector3.INF
+	# Began to get up since they were thrown, and fell again over it.
+	var _rose := false
+	var _again := false
 	## Feet and wrists, after every clip.
 	var footwork: Footwork
 
@@ -221,6 +229,9 @@ class Fighter extends CharacterBody3D:
 		state = DOWN
 		_since = 0.0
 		_tries = 5.0
+		_within = global_position + Vector3.UP * LOW
+		_rose = false
+		_again = false
 		host.tally.falls += 1
 		_twist = 0.0
 		if figure: figure.rotation.y = 0.0
@@ -245,6 +256,41 @@ class Fighter extends CharacterBody3D:
 		var to: Vector3 = Vector3(middle.x, 0, middle.y) if host.bounds.has_area() else host.player.global_position
 		body.fall(((to - body.ragdoll.bones.Hips.global_position) * FLAT).normalized() * 90.0 + Vector3.UP * 60.0)
 
+	# A hard throw carries the hips into a wall within one tick. Physics then pushes them out on whichever side is nearer, and nobody could come back from
+	# behind it. So the whole body goes back to where it met the wall, and loses what speed it had into it.
+	func _stay_within() -> void:
+		var limbs: Dictionary = body.ragdoll.bones
+		var hips: Vector3 = limbs.Hips.global_position
+		if not hips.is_finite(): return
+		# Level, at the height of somebody who lies: over a garden wall is behind it too.
+		var to := Vector3(hips.x, _within.y, hips.z)
+		var hit: Dictionary = host.ray(_within, to, EDGE)
+		if not hit:
+			_within = to
+			return
+		# On their feet again the clips have them, and body.gd looks for a place on this side itself.
+		if body.state != body.LIES: return
+		var out: Vector3 = (hit.normal * FLAT).normalized()
+		if out == Vector3.ZERO: return
+		var back: Vector3 = out * (out.dot(hit.position - to) + LEAVES_FREE)
+		for limb: PhysicalBone3D in limbs.values():
+			var at := limb.global_transform.orthonormalized()
+			at.origin += back
+			PhysicsServer3D.body_set_state(limb.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, at)
+			limb.linear_velocity -= out * minf(limb.linear_velocity.dot(out), 0.0)
+		host.tally.held += 1
+
+	# Whoever lies crooked can lose their balance at the end of every rise and begin again from the same crooked place, for good. So the second time the
+	# clip takes the body over as they rise, and it ends on two feet.
+	func _rises(dt: float) -> void:
+		if body.state == body.RISES:
+			_rose = true
+			if _again and body.ragdoll.is_puppet(): body._rest(dt)
+		elif body.state == body.LIES and _rose:
+			_rose = false
+			_again = true
+			body.ragdoll.simulator.influence = 1.0
+
 	func moved(speed: float) -> void: _pace = speed
 
 	func tick(dt: float) -> void:
@@ -254,6 +300,8 @@ class Fighter extends CharacterBody3D:
 		match state:
 			DOWN:
 				if body:
+					_stay_within()
+					_rises(dt)
 					body.go(Vector3.ZERO, dt)
 					if _since > _tries and body.state == body.LIES: _struggle()
 				elif _since > 1.6: up()

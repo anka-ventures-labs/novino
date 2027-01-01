@@ -15,15 +15,18 @@ const SPARE := 0.17        # radians to each side of the picture
 const TURN := 0.996        # the choice is made anew when the eye has turned by some five degrees
 const STEP := 1.5          # or gone so far
 ## Sunlight that the front across throws into the shade, shade.gd.
+## And panes at a low angle: Godot mirrors all of the sky there in whatever is metal, also where the engine has found a house in the way. Such panes were white. AO alone keeps that sky out.
 const BACK := {"cell": [["AO *= anka_field_wall(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;", "{
 			vec3 turned_ = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 			EMISSION += ALBEDO * AO * novino_back(v_world, turned_);
 			AO *= anka_field_wall(v_world, turned_).x;
-		}"]],
+		}"], ["METALLIC = 1.0;", "METALLIC = 1.0;
+		AO = clamp(mirror / max(tint.a, 1e-3), 0.0, 1.0);"]],
 	"shell": [["AO *= anka_field_wall(world, wall_out).x;", "{
 		if (!glass) EMISSION += ALBEDO * AO * novino_back(world, wall_out);
 		AO *= anka_field_wall(world, wall_out).x;
-	}"]]}
+	}"], ["metal = 1.0 - frame;", "metal = 1.0 - frame;
+					shade *= mix(clamp(mirror / max(tint.a, 1e-3), 0.0, 1.0), 1.0, frame);"]]}
 const BEHIND := 3.0        # metres behind a wall from where nothing of it is seen, balconies included
 
 ## The node whose camera looks. Before that is known all stretches count.
@@ -45,20 +48,27 @@ var _wide := 0.0
 
 
 func _tables(styles: Dictionary, scans: RefCounted) -> void:
-	var rule := "<= (shade ? anka_front_shade : anka_front_near)"
+	var rule := "distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) <= (shade ? anka_front_shade : anka_front_near)"
 	# What a plain front never shows is no part of its program: an engine without relief does not know the word, and nothing happens.
 	var word: Array = [["shader_type spatial;", "shader_type spatial;\n#define ANKA_PLAIN"]] if plain else []
 	# Rain pipes and caps of fans on walls without windows.
 	if get("fitted") == true: word.append(["render_mode", "#define ANKA_FITTED\nrender_mode"])
+	# Washing, pots, blinds, bars and air conditioners on far strips as well. The strip within reach of the cells is only seen in water and car mirrors, and does without.
+	var far: Array = word + ([["render_mode", "#define ANKA_LIVED\nrender_mode"]] if get("lived") == true and not plain else [])
 	# Plain wall and rooms behind glass each have a program of their own, where the engine knows how. So have far strips without an opening.
 	_solid.shader = Shops.shader("cell", BACK.cell + word + _only("ANKA_WALLS"))
 	if _parted():
 		get("_panes").shader = Shops.shader("cell", BACK.cell + word + _only("ANKA_PANES"))
-		get("_blind").shader = Shops.shader("shell", BACK.shell + word + _only("ANKA_BLIND"))
-	_shell.shader = Shops.shader("shell", BACK.shell + word)
-	if _shell.shader.code.contains(rule):
-		# The strip that the engine draws past the reach of the cells, here within it.
-		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]] + BACK.shell + word)
+		get("_blind").shader = Shops.shader("shell", BACK.shell + far + _only("ANKA_BLIND"))
+	# The same strip on opposite sides of the distance limit. Compiling the whole wall again just for mirrors used to cost seconds on Metal.
+	var both := [["void vertex() {", "uniform bool novino_flat = false;\nvoid vertex() {"], [rule, "(" + rule + ") != novino_flat"]]
+	if far != word:
+		both.append(["if (HAS_ROOMS && back != 3 && pixel < 2.6)", "if (!novino_flat && HAS_ROOMS && back != 3 && pixel < 2.6)"])
+		both.append(["if (!glass && !inside) color *=", "if (!novino_flat && !glass && !inside) color *="])
+	_shell.shader = Shops.shader("shell", BACK.shell + far + both)
+	if _shell.shader.code.contains("uniform bool novino_flat"):
+		_flat.shader = _shell.shader
+		_flat.set_shader_parameter("novino_flat", true)
 		_more.append(_flat)
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)

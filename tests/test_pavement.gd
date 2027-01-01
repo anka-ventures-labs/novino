@@ -28,6 +28,7 @@ func run() -> void:
 	for key in ["lamp_alley", "lamp_low"]:
 		for p in lamps[key]: solids.rounds.append([p[0], p[2], 0.09])
 	ground.furnish(solids.boxes, solids.rounds)
+	ground.add_walls(read("finish/grounds").walls)
 	# The same shop names, wall records and layout as Walls, without a renderer.
 	var before := Life.Shopfronts.new()
 	before.how = read("shopfronts")

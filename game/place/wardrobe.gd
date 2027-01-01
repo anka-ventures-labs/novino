@@ -35,11 +35,13 @@ const OUTFITS := {
 	"haiau_black": {"top": "191b20", "trim": "e5484d", "legs": "2a2d34", "shoes": "0f1012", "print": "zip", "long_legs": true, "long_sleeves": true},
 	"villa_white": {"top": "f5f1e8", "trim": "c9a24a", "legs": "c8bda6", "shoes": "6b4b33", "print": "placket", "long_legs": true},
 	"master_grey": {"top": "8d8f8a", "trim": "f2ead8", "legs": "23262b", "shoes": "1a1a1a", "print": "placket", "long_legs": true, "hair": "8d8c88"},
+	# The uniform under the vest that Trang lends for M10.
+	"courier": {"top": "11204a", "trim": "f4f6fa", "legs": "cdb287", "shoes": "f1f1ee", "print": "polo", "long_legs": true},
 	# What the crowd of the street wears, in the colours that strangers.gd gives them.
 	"street_tee": {"top": "2a2930", "trim": "fff4e4", "legs": "809297", "shoes": "d9c1a6", "print": "plain", "long_legs": true},
 	"street_shirt": {"top": "363329", "trim": "fff4e4", "legs": "718e9f", "shoes": "654c34", "print": "plain", "long_legs": true},
 	"street_knit": {"top": "c7beb4", "trim": "4a4039", "legs": "ac976e", "shoes": "c5bcb4", "print": "plain"},
-	"street_band": {"top": "67a87e", "trim": "dcd8cc", "legs": "8cafbe", "shoes": "a0959a", "print": "plain", "long_legs": true}}
+	"street_band": {"top": "67a87e", "trim": "dcd8cc", "legs": "8cafbe", "shoes": "b99b8a", "print": "plain", "long_legs": true}}
 const PRINTS := ["plain", "tie", "hood", "zip", "dots", "bands", "number", "placket", "polo"]
 const PLAYER := ["uniform", "sapphire", "haiau", "lagoon"]
 ## Everybody the cast names and what they come in. Whoever is missing wears the uniform.
@@ -61,10 +63,14 @@ const CUTS := {
 	"haiau_black": {"m": "m_jacket", "f": "f_jacket", "stuffs": [6, 3, 8]},
 	"villa_white": {"m": "m_blazer", "f": "f_blazer", "stuffs": [10, 10, 8]},
 	"master_grey": {"m": "m_master", "f": "f_summer", "stuffs": [12, 2, 8]},
+	"courier": {"m": "m_polo", "f": "f_polo", "stuffs": [5, 2, 12], "over": "m_courier"},
 	"street_tee": {"m": "m_tee", "f": "f_straps", "stuffs": [1, 3, 8]},
 	"street_shirt": {"m": "m_shirt", "f": "f_tank", "stuffs": [1, 3, 8]},
 	"street_knit": {"m": "m_knit", "f": "f_belt", "stuffs": [1, 12, 8]},
 	"street_band": {"m": "m_tee", "f": "f_band", "stuffs": [1, 3, 8]}}
+
+## What is worn over other clothes: the shape on top of them (tools/people/courier.py), its stuff and its colours. Only men's have one.
+const OVERS := {"m_courier": {"stuff": 7, "top": "f06a1e", "tie": "ff7d1c", "sole": "c9ced2", "leather": "24262b"}}
 
 ## People who come in numbers lend each other their heads, so that two of a kind who stand together are not twins. The named cast is never lent.
 const ALIKE := {"bql_guard": ["bql_guard", "varsity_jock"], "varsity_jock": ["varsity_jock", "haiau_rider", "vinuni_bro"], "haiau_rider": ["haiau_rider", "varsity_jock", "vinuni_bro"],
@@ -175,6 +181,8 @@ var stocked := true
 ## func(ShaderMaterial), called once for every material of the public cast: whoever owns a town binds its sky and walls here, as in
 ## `wardrobe.lit = main.parts.finish.finish.still.bind`. Without it people stand under an open sky everywhere.
 var lit := Callable()
+## func() -> Node3D: the visitor's badge that hangs at the lanyard of the courier's vest. The game's artifact reader draws it.
+var badge := Callable()
 var humans: RefCounted
 ## Null without packs.
 var studio: Studio
@@ -193,7 +201,12 @@ class Figure extends Node3D:
 	var face := ""
 	## The name of that head's files for stock.gd: the same, or that of a performer of the studio, who then has the build of `face`.
 	var shape := ""
+	## Whose line of people/build.gd their body follows: that of the head, or of the role if it has one of its own and only borrows a head.
+	var build := ""
 	var clothes: MeshInstance3D
+	## What is worn over them, or null, and the card that hangs on it.
+	var over: MeshInstance3D
+	var card: BoneAttachment3D
 	var locks: Array[MeshInstance3D] = []
 	## Blinks, and speaks what the figure `says`, or anything while its parent is `talking`.
 	var life: Life
@@ -313,7 +326,8 @@ func _files(id: String, outfit: String, nth: int, hair := "") -> Array:
 	var shape: String = studio.fitting(id, face, nth, heads) if studio else ""
 	if not shape: shape = face
 	var own := "%s_hair_%s" % [shape, hair]
-	return [[shape, shape + "_brow", own if hair and Stock.has(own) else shape + "_hair", garment], [Stock.portrait(shape), Stock.portrait(shape) + "_relief", garment, garment + "_relief"]]
+	var over: Array = [CUTS[outfit].over] if CUTS[outfit].has("over") and Stock.facts(face).sex == "m" else []
+	return [[shape, shape + "_brow", own if hair and Stock.has(own) else shape + "_hair", garment] + over, [Stock.portrait(shape), Stock.portrait(shape) + "_relief", garment, garment + "_relief"] + over + over.map(func(name): return name + "_relief")]
 
 
 ## Other clothes and hair on somebody who may be in the middle of something. Unknown words are left as they were.
@@ -382,11 +396,13 @@ func _stocked(id: String, nth: int) -> Figure:
 	out.source = "studio" if out.shape else "cast"
 	if not out.shape: out.shape = face
 	out.face = face
+	var build := id if not heads.has(id) and not Stock.plain(id) else face
+	out.build = build
 	var body := Node3D.new()
 	body.name = "Person"
 	out.add_child(body)
 	var facts := Stock.facts(out.shape)
-	out.skeleton = Stock.rig(facts.sex, face)
+	out.skeleton = Stock.rig(facts.sex, build)
 	body.add_child(out.skeleton)
 	var cloth := Stock.paint("cloth", {})
 	var skin := Stock.paint("skin" if out.source == "cast" else "studio_skin", {"picture": Stock.portrait(out.shape), "relief": Stock.portrait(out.shape) + "_relief"})
@@ -405,20 +421,20 @@ func _stocked(id: String, nth: int) -> Figure:
 		paint.set_shader_parameter("grey", facts.grey)
 		paint.set_shader_parameter("seed", float(hash(id) % 97) + nth)
 		if lit.is_valid(): lit.call(paint)
-	cloth.set_shader_parameter("stout", Stock.belly(facts.sex, face))
-	var head := Stock.hang(out.skeleton, out.shape, skin, face)
+	cloth.set_shader_parameter("stout", Stock.belly(facts.sex, build))
+	var head := Stock.hang(out.skeleton, out.shape, skin, build)
 	# Lashes and single hairs of the brow are only there for somebody near.
-	var brow := Stock.hang(out.skeleton, out.shape + "_brow", strands, face)
+	var brow := Stock.hang(out.skeleton, out.shape + "_brow", strands, build)
 	brow.visibility_range_end = 7.0
 	brow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	out.lift = Stock.lifted(facts.sex, face).y
-	out.legs = Stock.legs(facts.sex, face)
-	out.form = "" if Stock.plain(face) else facts.sex
+	out.lift = Stock.lifted(facts.sex, build).y
+	out.legs = Stock.legs(facts.sex, build)
+	out.form = "" if Stock.plain(build) else facts.sex
 	out.life = Life.new() if out.source == "cast" else StudioLife.new()
-	out.life.setup(out.skeleton, facts.eyes, Stock.lifted(facts.sex, face), [head, brow], hash(id) + nth, skin)
+	out.life.setup(out.skeleton, facts.eyes, Stock.lifted(facts.sex, build), [head, brow], hash(id) + nth, skin)
 	out.add_child(out.life)
 	out.swing = Swing.new()
-	out.swing.setup(out.skeleton, facts.sex, Stock.build(facts.sex, face), out.paints)
+	out.swing.setup(out.skeleton, facts.sex, Stock.build(facts.sex, build), out.paints)
 	out.add_child(out.swing)
 	return out
 
@@ -432,13 +448,14 @@ func _change(who: Figure) -> void:
 	var garment: String = cut[Stock.facts(who.face).sex]
 	if not who.clothes or who.clothes.get_meta("garment") != garment:
 		if who.clothes: who.clothes.free()
-		who.clothes = Stock.hang(who.skeleton, garment, who.paints[0], who.face)
+		who.clothes = Stock.hang(who.skeleton, garment, who.paints[0], who.build)
 		who.clothes.set_meta("garment", garment)
 		who.skeleton.move_child(who.clothes, 0)
 		Stock.put(who.paints[0], "picture", garment)
 		Stock.put(who.paints[0], "relief", garment + "_relief")
 		who.swing.wears(Stock.facts(garment).get("hang", {}))
 		who.paints[0].set_shader_parameter("low_neck", garment in ["f_tee", "f_band", "f_straps", "f_tank", "f_belt", "m_knit", "m_vest"])
+	_over(who, cut.get("over", "") if Stock.facts(who.face).sex == "m" else "")
 	who.paints[0].set_shader_parameter("tie", Color(cut.tie) if cut.has("tie") else colours(who.outfit).trim)
 	var badge: Array = Stock.facts(garment).get("badge", [0, 0])
 	who.paints[0].set_shader_parameter("badge", Vector2(badge[0], badge[1]))
@@ -449,7 +466,7 @@ func _change(who: Figure) -> void:
 		for old in who.locks: old.free()
 		# Strips that turn to the eye look the same near and far.
 		var own: Dictionary = Stock.facts(hair).get("shown", {})
-		who.locks.assign(([3] if own else [2, 3]).map(func(i): return Stock.hang(who.skeleton, hair, who.paints[i], who.face)))
+		who.locks.assign(([3] if own else [2, 3]).map(func(i): return Stock.hang(who.skeleton, hair, who.paints[i], who.build)))
 		who.locks[0].set_meta("hair", hair)
 		var falls := Stock.falls(hair)
 		who.swing.combs(falls[0], falls[1], falls[2], falls[4])
@@ -460,6 +477,30 @@ func _change(who: Figure) -> void:
 		who.locks[1].visibility_range_begin = SOFT_HAIR
 		# There are more strips than there were, so the coarser sets are taken a fifth nearer. A fight of sixteen costs no more that way.
 		for lock in who.locks: lock.lod_bias = 0.8
+
+
+func _over(who: Figure, shape: String) -> void:
+	if (who.over.get_meta("garment") if who.over else "") == shape: return
+	if who.over: who.over.free()
+	if who.card: who.card.free()
+	who.over = null
+	who.card = null
+	who.swing.covers(null)
+	if not shape: return
+	var paint := Stock.paint("cloth", {"picture": shape, "relief": shape + "_relief"})
+	for key: String in OVERS[shape]: paint.set_shader_parameter("stuff_top" if key == "stuff" else key, OVERS[shape][key] if key == "stuff" else Color(OVERS[shape][key]))
+	if lit.is_valid(): lit.call(paint)
+	who.over = Stock.hang(who.skeleton, shape, paint, who.build)
+	who.over.set_meta("garment", shape)
+	who.swing.covers(paint)
+	var thing: Node3D = badge.call() if badge.is_valid() else null
+	if not thing: return
+	var fact := Stock.facts(shape)
+	who.card = BoneAttachment3D.new()
+	who.card.bone_name = fact.badge_on
+	who.skeleton.add_child(who.card)
+	who.card.add_child(thing)
+	thing.position = Stock.on_bone(shape, who.build, fact.badge_on, Vector3(fact.badge_at[0], fact.badge_at[1], fact.badge_at[2]))
 
 
 func _public(id: String) -> Figure:

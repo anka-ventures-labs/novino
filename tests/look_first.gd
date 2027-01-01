@@ -22,6 +22,7 @@ const PLACES := [
 	{"id": "night street", "at": [780, 1.65, 246], "look": [820, 1.5, 252], "hour": 21.5, "fov": 58},
 	{"id": "canopy, unlit", "at": [1206, 1.65, 103], "look": [1219, 2.8, 82], "hour": 21.5, "fov": 62, "dark": true},
 	{"id": "canopy", "at": [1206, 1.65, 103], "look": [1219, 2.8, 82], "hour": 21.5, "fov": 62},
+	{"id": "fountain at night", "at": [-661.5, 2.1, 587.0], "look": [-657.5, 1.2, 588.0], "hour": 23.35, "fov": 60},
 	{"id": "plaza", "at": [-640, 1.65, 44], "look": [-596, 9, 14], "hour": 7.33, "fov": 60},
 	# What a player does first: on foot at S1, up to somebody, onto the scooter, into a fight.
 	{"id": "stranger", "do": "_stranger"},
@@ -41,6 +42,8 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var began := Time.get_ticks_msec()
 	main = load("res://main.tscn").instantiate()
+	# Not the game that somebody has saved on this machine: it would open with their car, place and hour.
+	main.saves = "user://test-nobody"
 	# As the game itself: main.gd asks whether it is the scene that runs.
 	main.tree_entered.connect(func(): current_scene = main)
 	root.add_child(main)
@@ -70,7 +73,15 @@ func run() -> void:
 	_says_of = []
 	_says("steps toward the company", steps)
 	if early: print("  prepared %d kinds, %d wait" % [early._known.size(), early._due.size()])
+	before = counts()
+	var cut := Time.get_ticks_msec()
+	# Take the live cut. A town stepped by hand normally jumps straight to the street.
+	main.set_physics_process(true)
 	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
+	main.set_physics_process(false)
+	while main.load_curtain and main.load_curtain.busy: await RenderingServer.frame_post_draw
+	var after := counts()
+	print("  cut %.2f s, surface %d, draw %d" % [(Time.get_ticks_msec() - cut) / 1000.0, after.surface - before.surface, after.draw - before.draw])
 	host.story.pending.clear()
 	host.hud.visible = false
 	var spray: Node3D = main.parts.ground.get("spray")
@@ -96,7 +107,12 @@ func run() -> void:
 				await picture()
 				if main.parts.landmarks.get("porch"): main.parts.landmarks.porch.visible = true
 		said_(place.id, before)
-		if early and args.has("--new"): for kind in early._known: if not kind in had: print("    new: %s, layout %x" % [named(kind[0]), kind[1]])
+		if early and args.has("--new"):
+			for kind in early._known:
+				if kind in had: continue
+				# Label3D has a list of drawing flags in place of a mesh layout.
+				if kind[1] is bool: print("    new: ", kind)
+				else: print("    new: %s, layout %x" % [named(kind[0]), kind[1]])
 	quit()
 
 

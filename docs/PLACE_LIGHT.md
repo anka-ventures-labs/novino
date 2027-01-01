@@ -39,6 +39,8 @@ The lamps under Vincom's round roof and in the canopies of the TechnoPark were b
 - Roofs follow the hour of the night show. Windows follow the share of shops that are open (`TRADING` in `finish.gd`), and neither gives anything by day.
 - **People and cars under the round roof have shadows.** One light hangs in the middle of the roof, between its ribs, and gives three quarters of the light (`MIDST`). It alone throws shadows. Two pools of the ring give the rest and fill them, so that a shadow is soft and not black. There were four before that light came: two of twice the strength keep the number of lights, and with it the cost, where it was. Until the evening of 1 January 2027 that one light thinned out early, and the kerb and the road before the roof had half the light of the old four. That was also why a car at the edge had hardly a shadow. Now it thins out late and reaches four times its height. In Godot a larger `spot_angle_attenuation` makes a light thin out *earlier*. The roof itself is on a layer of its own (`ROOF`) and left out of these shadows, for the trunk would have stood in the light. Its shadows end 45 m from the eye.
 - **The fronts of cars that face the road** get a weak light from low down before the roof (`facing`, row `mall street` in `porches.json`): what the lamps of the road and its pale paving throw back.
+- **Lights with the mark `night`** burn as long as the street lamps do and not only while the towers have their show, which ends at half past ten: what the street throws back (`facing`, two rows at Vincom) and the lamps under the water of a basin (`under()`). The water itself glows by the same mark (`landmarks.gd`, `glows`).
+- **`light_specular = 0` counts in panes too.** The engine's own `light()` of walls never asked it, so a light that stands for paving stood as a pale disc in the glass behind it. `DULL` in `shops.gd` puts the question in.
 - No other light has a shadow, so it may stand where no lamp could: six metres behind the glass, or five metres under the paving. All fade out between 75 and 105 m.
 - **Do not use `AreaLight3D` for this.** One light as large as the roof or the glass was the first way, and looked the same. Under the canopy eight of them took 10 to 20 ms, while the six narrow lights beside them took nothing that could be measured. They also shone on the dark that the engine draws at the foot of cars (`lighting/foot.gdshader`), which answers no other lamp, and drew a pale box round each parked car.
 
@@ -66,12 +68,12 @@ A bar of 18 mm is narrower than a point of the picture from some metres on. As s
 
 The first picture with a new kind of thing in it has to wait for a program on the graphics card. The first street at night needed 22 to 28 at once. **What they were:** the whole street once more. By day a picture has light that is thrown from the screen (`ssil_enabled`), which needs a first pass with the slopes of everything in it. In the dark `light_rig.gd` turns that light off, and the first pass becomes a plainer one that no material had a program for. Turning over that one switch in front of the same street compiled 22 programs. Turning over mirrors on the screen, shade in corners, sun or moon compiled none (`tests/look_first.gd -- --flip dry_street`).
 
-`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before two small cameras in a world of their own, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way. Nobody sees the triangles. Until 1 January 2027 that camera stood high over the town itself, and it and its sun went through everything that stands there once more: each picture of a fight took twice as long while the materials of its people had their turn. It starts after the third picture, so the first one comes as early as before. Up to eight kinds take their turn together as long as the title's pictures come quickly, and three in the game. "Quickly" is measured against the quickest picture of the turn before. A busy machine has slow pictures anyway, and used to get one kind at a time for it.
+`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before two small cameras in a world of their own, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way. Nobody sees the triangles. Until 1 January 2027 that camera stood high over the town itself, and it and its sun went through everything that stands there once more: each picture of a fight took twice as long while the materials of its people had their turn. At the first turn it takes everything already in the tree together. The camera and the player on the pier stay at the opening pose for the four passes. What comes later takes up to eight kinds per turn while the title runs quickly and three in play. "Quickly" is measured against the quickest picture of the turn before. A busy machine has slow pictures anyway, and used to get one kind at a time for it.
 
 - **Its small view must not use MetalFX.** A scaler made for it froze the title for 3.4 s. It gathers with `use_taa` in its place.
 - **Two cameras, because MetalFX takes two programs for each material.** What moves is drawn with its motion, as `use_taa` draws everything, and what stands still is drawn without, as in a picture that gathers nothing. So the second camera gathers nothing. With the first one alone the dry street after the title had eight or nine programs left to make, and for a long time nobody knew why.
 - **`LATER`** names what no title has in its picture but every street needs. A new shader that comes into the town only in the game belongs there.
-- **It cannot prepare a shader that is made anew each time.** The sparks of a fight were one, and are a file now (`spark.gdshader`). They and the trail behind a blow take their turn in the fourth and fifth picture of the title, for 45 ms each, among pictures that take longer than that anyway.
+- **It cannot prepare a shader that is made anew each time.** The sparks of a fight were one, and are a file now (`spark.gdshader`). They and the trail behind a blow take their turn with the first group. So do both forms of the first passer-by's hair. A large group repeats the same eight places inside the two cameras. Moving the rest farther to the right would put them out of sight.
 
 What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the code of that morning with `--cold`, "One camera" the same with `early.gd` as it was then, and "Now" has the second camera and the lights of a fight. The private cast gives the same column "Now", but for 342 / 185 in the title and 0 / 1 in the dry street.
 
@@ -90,7 +92,7 @@ What was compiled while a place came into the picture, `tests/look_first.gd -- -
 
 What was left in the dry street was the writing of the signs on the landmarks (`Label3D`). `early.gd` shows its camera one letter of each kind of writing now. Until the second camera there were seven or eight more, one each of walls, plants, goods, lawn, tufts, car park and distant cars. `--who dry_street` names whatever is left.
 
-Somebody who leaves the title before `early.gd` is done meets the rest in the street. `-- --hurry` leaves after six pictures: 86 and 93 programs are then made in the first street, for 47 before the second camera, because both forms of each material are. The pictures do not take longer for it, 70 and 73 ms at worst for 68, and 38 in the middle for 37. How long a first stranger and a first fight take is in `docs/PLAYABLE_ARENA.md`, "Ready before the fight".
+The first time the live game leaves the title, the existing curtain fades to black. After that picture has reached the screen, the street takes the place of the pier. `early.finish()` lets new surfaces and any unfinished passes draw together under the curtain, including the last pass of a group already on the card. It stops asking for more pictures after 1.5 seconds of real time. A draw already in progress and the synchronous fill itself can take longer. The game clock and input follow the existing load curtain. In a new game the opening film is begun behind it as well; before, the street stood there for a third of a second and went black again. There is no delay on reopening the menu, in headless tests or in a town stepped by hand. `look_first.gd` takes the live cut and reports it separately. See the measurements at the end of this file.
 
 ## Looking at it
 
@@ -118,6 +120,16 @@ sh tools/mac.sh draw OUT tests/look_spray.gd -- --middle --hour 16.5,20 --kinds 
 
 This is the engine's `fronts/spill.gdshader`, reaching a little more than twice as far. In the Old Village the open shops give the alley most of its light. A shop that is open by `TRADING` (see the next part) throws light, whatever the share of lit flats is.
 
+## Walls seen from afar: `game/place/walls.gd`, `fronts.lived` in the engine
+
+Within 62 m a window or balcony is built, with its pots, washing, blind, bars and air conditioner. Beyond that a strip of wall is one flat piece, and its shader drew the opening, the glass and the room behind, but nothing that people had put there. So every tower was a grid of even squares.
+
+- **The same things by the same dice.** With `fronts.lived` the far shader lays washing, pots, blinds, bars and air conditioners over each opening: where the near cell of that opening has them, as large, and as deep behind the edge, so nothing changes its place where one form goes over into the other. Each is laid as the share of a pixel that it covers. That is why nothing crawls: what is smaller than a pixel becomes a tone, and washing that can no longer be told apart becomes one strip.
+- **Glass and curtains.** One window's glass differs from the next (`anka_front_sorts`, 0.6), but only an eighth as much where nobody has washing, pots, blinds or bars: with the whole of it a tower of offices looked like a patchwork. Curtains throw back more daylight (`anka_front_curtains`, 0.26 in place of 0.16), and blinds are faded by their own years. All of it holds near by as well, or one would see where the near walls end.
+- **Stains** as long as a house is high and 2 to 7 m wide come in where the fine streaks near by are smaller than a pixel.
+- **Off** with `--cheap` and `--bare-walls`, and with an engine that does not know `lived`.
+- `tests/far_views.json` has seven walls 60, 150 and 400 m away by day, in late sun and at night for `look_place.gd`; `look_motion.gd -- --only walls,walls_past,walls_far,walls_row --row 12` rides towards them.
+
 ## Insides of shops: `game/place/shops.gd`
 
 The engine draws the room behind each pane in the shader of the pane. By day all those rooms were dark and brown, and at night whole stretches of 41 m were black. There were two causes. The lamps in shops followed the share of flats that are lit in the evening, and the pane used the brown tint of the flats above, which lets through four tenths of the light.
@@ -127,6 +139,8 @@ The engine draws the room behind each pane in the shader of the pane. By day all
 - The pane is clear glass. Rows of tubes run along the ceiling and the tiles of the floor mirror them, which shows how deep the room is.
 - Bookshops and clothes shops have plain white upper walls. Brick with pictures is left to places where people eat.
 - **Guests.** Cafés, restaurants, salons and clinics have two rows of people and furniture, 1.5 and 3.2 m behind the pane. The engine's are drawn from its coarse crowd at 160 points a metre: from the footway a head was thirty points high and a hand a mitten. `finish.gd` (`_guests`) gives it ours, `assets/cast/guests`: the public company of the street at 320 points a metre, who eat, drink, type and wait with things in their hands. `docs/PEOPLE.md` says how they are made. An engine without `fronts.guests()` and `--cheap` keep the coarse ones.
+- **Neighbours have other guests.** Each of the four trades has a second company (`KIND.near.2.bin`, `KIND.mid.2.bin`). Every shop has a number in its row, and its two lowest bits say which company sits in the front row and which in the one behind it, so two shops of a trade next to each other never show the same people, and four in a row are four different rooms. An engine that knows only one company passes over the other files.
+- **Whoever stands at the counter** on the back wall was part of the coarse picture of that wall. They are taken out of it, and twelve people of ours (`counter.bin`, three a trade) stand there, chosen by the same number. `counter.json` says where in which wall.
 - A kind of front counts as a shop if its `lit` is over 1.35. `finish.gd` raises it to 1.4 for every kind with "shop" or "storefront" in its name. Offices stay below.
 
 ## Paint and glass of cars in a shaded street: `_shaded()` in `ground.gd`
@@ -137,6 +151,14 @@ All cars mirror one shared picture of the street. It is taken without shadows, b
 
 The road at the foot of S1 had no lamp within 54 m, and the Old Village none within 500 m. That was the reason why the ground was black at night. `python3 tools/more_lamps.py PLAY/game` looks for lanes without light and sets a lamp every 24 m, clear of roads, houses, water, trees and other things: 385 low lamps in the estate and 1,225 lamps on concrete poles in the villages. `furniture.gd` adds them to the plan of the town. The poles are an estimate, not a survey. Run the tool again after a new town build.
 
+**Lamps for the story: `lamps` in `data/novino/story_places.json`.** Each row is a kind of `data/furniture.json`, x, z and the way its arm points in degrees (0 south, 90 east). `furniture.gd` adds them to the same set. Only the sixteen lamps nearest to the eye are real lights, and a new one takes the place of a farther one. Still, ground that no lamp reached before pays for each that reaches it now: about 0.3 ms on `--middle` for a lamp of 9 m whose light fills the picture, and nothing that can be measured on a street that has its lamps. What to know before setting one:
+
+- A lamp of 9 m (`lamp`) reaches 22 m, one of 6 m (`lamp_low`) about 14, a globe of 3.5 m (`lamp_park`) about 8. So only the 9 m kind lights a ring of 11 m from outside, and no lamp may stand in a ring (`tests/story_places.gd` checks it).
+- Lamps on two or three sides of a ring light a face from any side of the fight camera. One alone makes black shapes before a bright ground.
+- More lamps close the camera: `opened()` counts heads within 50 m, so what has no lamp gets darker when its neighbour gets one.
+
+The TechnoPark fountain has three, the forecourt of Vincom three, and the back lot of Vincom, the Sao Biển promenade and the edge of the old village one each. `tests/look_fight.gd` draws every night fight from its own camera, from four sides and close to a face, and the steps round it; `tests/night_views.json` has cameras for cost.
+
 The concrete of village lanes has poured fields of 3 m, cracks, stains and grain now (`concrete` in `data/finish.json`). `finish.gd` lays the ground rows and the front kinds and palettes of `data/finish.json` over the built town at the start, so such a change needs no new build.
 
 ## Lawns and plants: `game/place/turf.gd`, `tools/lawns.py`
@@ -144,11 +166,16 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **One map says where a lawn is.** The ground and the blades of grass used to ask two different ones. The engine's ground divided plots by a rule (so many metres from a kerb and a wall are paved) and by squares of two metres, while the blades stood where `data/ground/lawn.bin` has a lawn. Where the two disagreed, blades stood on white paving: on about 80,000 m² of the whole town, among them the island inside the hedge of the S1 plaza. `python3 tools/lawns.py PLAY/game` now makes `data/lawns.bin` out of `lawn.bin` and lets roads, paths, kerbs, water and houses cut into it. `turf.gd` gives that one map to both. Blades are still counted on 3,300 m² of paving, and about 22,000 m² along the edges of lawns have none. The tool also removes every lawn narrower than two metres and rounds the corners. It takes 20 seconds. Run it again after a new town build.
 - **Mown grass near and far.** Blades stand up to 9 m from the eye on `--middle`. Between 2.5 and 7 m the ground under them turns from the even, darker green that they need into a lawn of its own: two looks into the scan of the lawn at two heights make tufts that stand before each other, and clumps of 15 and 37 cm and soft worn places some metres wide follow until each is smaller than a point of the picture. Blades are lighter than the ground and lean differently in the sun. Their roots are hardly darker than their tips, for dark roots lay on the lawn like litter.
 - **Blades on the ground at one's feet: `game/place/sward.gdshaderinc`, `tools/sward.py`.** The scan of the lawn is soft within some ten metres. `python3 tools/sward.py` draws 1.28 m of lawn from above, blade by blade, and a second picture with clover, by our own dice and out of nobody's photograph (`data/sward.bin`, 0.8 MB). The ground takes its light and dark from them out to 15 m: tips stand before the shade between them, some blades are straw, clover grows in patches that run into the grass, and where a lawn is worn the soil looks through. The strip of lawn that runs out into the sand of the lagoon is drawn by `sand.gdshader` and uses the same. Not on `--cheap`.
-- **Tufts out to 21 m: `game/place/tufts.gd`, `tufts.gdshader`.** Beyond the blades a lawn was a drawn surface. Low tufts stand before each other there, 4 to 7 cm high and one in each square of 19 cm. From above they are left out, for seen so a tuft is a comb that lies on the lawn. The scan of the blades near by is nine tenths empty and nothing of it is left from ten metres, so these blades are reckoned in the shader, each as softly as a pixel is wide; far off a pixel holds a share of many. Tufts turn to the eye by and large, for seen from its end a tuft looked like a leaf on the lawn. Sixteen meshes are made at the start, and nothing after that; those without a lawn under them are left out. They stand by the same map as the blades. Not on `--cheap`.
+- **Tufts out to 60 m: `game/place/tufts.gd`, `tufts.gdshader`.** Beyond the blades a lawn was a drawn surface. Low tufts stand before each other there, 4 to 7 cm high and one in each square of 19 cm. From above they are left out, for seen so a tuft is a comb that lies on the lawn. The scan of the blades near by is nine tenths empty and nothing of it is left from ten metres, so these blades are reckoned in the shader, each as softly as a pixel is wide; far off a pixel holds a share of many. Tufts turn to the eye by and large, for seen from its end a tuft looked like a leaf on the lawn. The meshes of the rings (16, 36 and 64 tiles, without those that would be empty) are made at the start, and nothing after that; those without a lawn under them are left out. They stand by the same map as the blades. Not on `--cheap`.
+- **Lawns from 12 to 60 m (pass twelve).** Seen along itself a scan that lies flat is smeared sideways, whatever is done to its colour, so a far lawn was a soft green sheet. Two more rings of tufts stand there now: one in each square of 50 cm from 12 to 36 m, one in each of 105 cm from 25 to 60 m, a little higher and with broader blades (`RINGS`). At that angle few are enough, for each hides what is behind it. They come and go one by one over ten metres and more, and wear the colour of the ground under them, so no ring shows. What they cost are mostly the corners of tufts that lie over a street and are nothing: with tiles of up to 34 m nearly every tile held some lawn and was drawn, and a rainy street without a lawn paid 0.4 ms. So tiles are 10 to 15 m wide (`parts`).
+- **Rows that are only reckoned: `game/place/rows.gdshaderinc`.** Between those tufts the ground itself still has to look like grass. From 12 to 95 m its shader follows the line of sight through up to four rows of tufts, 27 cm apart, which lie still in the world and take their height from the scan. The first one that is high enough is seen: light at its tip, darker at its foot, darkest between two. Against the sun one sees their dark sides, with it the lit ones. Beyond 95 m nothing of it would be left in a point of the picture.
+- **Worn lawns: `game/place/thin.gdshaderinc`.** Photographs of the estate show lawns that are short, full of straw, and thin where people cut a corner or step over a kerb. `novino_thin()` says where, for the ground and for the tufts alike, in three sizes from some metres down to a hand's breadth. Few and low tufts stand there. It uses two patterns (`clump`, `crumb`) that the ground reckons for its tufts anyway. Two of its own cost 0.15 ms on a lawn.
+- **`--cheap` keeps the lawns and crowns it had** (`PLAIN` in `turf.gd`, and no `BUNCHES` or `TRADE`). Everything together had cost it 0.2 ms in every view.
 - **Lawns and leaves under lamps.** The lamps are warm, and all grass and leaves in their light were mustard or neon yellow. `lamplit` (lawns, blades, tufts) and `NIGHT` (leaves) take red away and give blue back while the lamps are up.
 - **No yellow bands.** The built town tints its lawns by up to 3 to 1 in red. `over.ground.rows.grass.drift` in `data/finish.json` takes that down to 1.32 without a new build.
 - **Crowns with sun in them.** Leaves let through 2.6 times as much sun as in the engine, and more light of the sky reaches the inside of a crown, which was black. By night both stay as they were near lamps. Where MetalFX Temporal gathers, each point of a distant leaf has its own threshold in every frame, so a crown gets fine holes and soft tips in place of flat clumps. Shadows keep the fixed threshold.
 - **Leaves near the eye** (`CLOSE` in `turf.gd`). From 14 m on, and fully from 5 m, a crown is no longer lit as one round thing. Leaflets of palms are lit by the plane in which each lies. All other leaves lean more than twice as strongly by their picture of slopes, and take a lighter or darker tone from it. They are glossier, but only where their upper side looks at the eye: a leaf seen from below was as white as the sky otherwise. A card seen along its edge looked like a ribbon and now goes.
+- **Trees from some 20 m on (pass twelve, `BUNCHES`, `BUNCHES_FAR`).** They were clumps of one neon green with a blue sheen. Photographs show darker and more olive crowns, almost black inside, with bunches of leaves that catch the light. Each bunch now keeps the light and dark of its own picture, measured against the mean of the whole spray (near form) or against a coarser copy of itself (pictures beyond 75 m), the inside of a crown gets less of the sky, and leaves far off mirror a quarter of what they did. All leaves lost a fifth of their colour (`DULL`). Gaps are open again: pictures of far trees had been made fatter than they are, so that they would not fall apart. Near, middle and far form get the same treatment, so no change can be seen where one takes the other's place.
 - **Bark** (`BARK`). Trunks were smooth and brown. Bark now turns grey in streaks and patches, and its cracks are darker than its ridges.
 - **Lawns from some ten metres on.** A tuft is less than a pixel there. The scan of the lawn, three and twelve times as large, lays cushions of grass over it that are lighter and darker and lean to the sun or away from it. Full from 24 m. Not on `--cheap`. A far lawn is still softer than in a photograph.
 - **Dust and spills on asphalt.** Photographs of these roads show a mid grey with pale clouds of dust that wheels have drawn out, dark spots where something dripped, and hardly a patch. The wide scan of the ground, bent by itself, draws the clouds, the two tracks of the tyres stay clearer of them, and one square of 2.3 m in five has a spill of 5 to 34 cm. When it is wet the dust goes. Not on `--cheap`.
@@ -159,6 +186,7 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **Tufts of more than one tone.** Blades near the eye and tufts farther out differ more from their neighbours, and one in twenty is straw. Tufts mirror less sky: those that leaned away from the eye were blue.
 - **The map is read only where a plot is divided into lawn and paving.** Read for every point of the ground, it cost up to 0.8 ms at S1.
 - **Dots.** Two models of a plant share their pixels by a fixed pattern while one takes the other's place. With MetalFX Temporal the pattern now changes in every frame (`novino_turn`), and MetalFX gathers it into a soft change. Where MetalFX Temporal is not used, the pattern stands still as before. Whoever rides past a tree uncovers a new strip in each frame where nothing is gathered yet, and saw the pattern itself there. So from 3 m/s on the thresholds of leaves and tufts draw together, down to 0.15 of their range at 9 m/s (`novino_calm`, `rides()`).
+- **Dots at the rims of crowns on a ride (pass twelve).** Two causes mended and one left, each shown by pictures in a row (`look_motion.gd -- --middle --only trees_eight --row 12`). (1) With MetalFX a picture is read finer than the points that are drawn, for it gathers several of them. At 8 m/s nothing is gathered, and rims fell into single light and dark points. From 3 to 9 m/s leaves are now read coarser and coarser (`HASTE`), but not near by, where a leaf is larger than a point and only became soft. (2) Where two forms of a tree share its points, the pattern of that was seen: their bar draws together with the speed as well (`TRADE`), and both forms ask the same one, so there is never a hole. (3) Godot takes what stood at the same number of a card's list a picture ago for the same plant. Whenever a tree came into a list, all behind it got another number, and MetalFX was told that they had jumped. `--mix` turns a whole list round on purpose: 119,000 points of that picture are wrong and it takes six pictures to mend. Atum World can keep the numbers now (`finish.steady_plants`, here `-- --plants-kept`), but it is off: in a real ride it changed 300 of a million points, and the gaps it leaves in the lists made the school's view about 0.2 ms dearer. Single light or dark points among the crowns, all twelve pictures of a ride together: 30,547 before, 23,447 now, not quite a quarter fewer. Two levels coarser would take away a third, but then crowns look made of large round leaves.
 
 - **Hedges** (`HEDGES` in `turf.gd`). A hedge is a box with a picture of leaves on it and twigs on top. Where no twig covered it, its edge was ruled, and its upper side mirrored the sky like glass. The whole hedge now waves by some centimetres from metre to metre, the box mirrors a fifth of the sky it did and is as dark as its sides, and where it is seen along its side, the dark between the leaves is a gap that one looks through.
 - **Blades of grass in shade** mirrored the sky more than the ground of the lawn does and lay on it grey and blue. They now mirror half as much.
@@ -177,9 +205,11 @@ On `full` a wet street has a real mirror (`mirror.gd`). `--middle` and `--cheap`
 
 The engine's own lamps shine half as strongly in the wet, for the street draws them itself. All of it follows the hour at which the lamps come on, so it is there at dusk too. `tests/wet_views.json` has the views.
 
+**Pools of far lamps.** The sixteen nearest lamps are real. All others are pools that the engine paints over the ground (`roadside/pool.gdshader`), added to whatever lies there, and it knows no rain. A wet road darkens to a fraction, the pools did not, so everything beyond the real lamps was nearly white: on `rain-night` the far lane had 2.3 times the light of the near one (0.67 and 0.29). `furniture.gd` takes them back to `WET_POOL` in the wet. Now both have the same (0.27 and 0.29), and the streaks of `novino_streaks()` can be seen on the far road too. It costs nothing: it is one number. The pool of a lamp near the eye has no strength, for the real light does its work there, but its sheet of 43 m was laid over the street all the same. `pool()` in `furniture.gd` leaves it out.
+
 **Spray: `game/place/spray.gd`, `spray.gdshader`.** Tyres throw up water from a wet road: mist that stays behind and drops in it. One bundle of 25 squares hangs behind each wheel of the eight nearest moving vehicles within 50 m, the player's as well, all in one draw. No particle is simulated. Each square asks the clock how old it is, and that says where it is, how large and how thin. It begins at 3.5 m/s, is full at 14 m/s, and grows with the wetness of the street. The light of the day, of the street lamps and of the headlamps falls on it, and it shines most with a lamp behind it. The squares of a wheel follow one another at nearly even distances: with ages thrown by dice they gathered in puffs, like smoke from an exhaust. In the first twenty pictures after the start one wheel without water is drawn, which nobody can see, so that the first rain has nothing left to compile. Not on `--cheap`.
 
-On `full` the mirror smears its picture with another pattern in every frame (`novino_turn`), as the leaves do. The pattern used to stand still and lay on the road as a weave of dots.
+On `full` the mirror smears its picture with another pattern in every frame (`novino_turn`), as the leaves do. The pattern used to stand still and lay on the road as a weave of dots. It still did so faintly at night under lamps: the numbers of the pattern turned from frame to frame, but its squares stayed where they were. They move on as well now, and what is left are short uneven strokes in the brightest stripe under a lamp.
 
 ## Lamps of the traffic: `game/place/beams.gd`, `beams.gdshader`
 
@@ -197,6 +227,7 @@ Large walls were paint. The engine's cells throw a shadow of their own only with
 - **White paint is not paper.** Sunlit white was as light as a picture goes, so an edge in it or the next house could not be seen. `over.walls.paint` in `data/finish.json` takes white paint down to nine tenths, walls, trims, fences and gate posts alike. Fronts are painted out of three tins that differed by three percent. Now the second has greyed and the third yellowed a little (`tins`). By eye.
 - **Plaster is not flat.** All walls take waves of some metres from the scan of plaster, and edges that stand out are worn and lighter. Kept weak: this is a new and well-kept district.
 - **Windows.** One in three stands open to the room, the others have veils, curtains left half open, a blind or a shut curtain, and storeys above each other never have the same. Panes mirror the houses that stand across the street, out of the map of heights, and not plain sky. At a very low angle a pane next to open sky is still white, as it is outside.
+- **Panes at a low angle (pass twelve).** They could be white although a house stood across the street. The engine finds that house and takes the sky out of the pane's own mirror, but a pane is a metal for Godot, and Godot lets every metal mirror all of the sky at a low angle. `walls.gd` now gives such a pane the same share as AO, which keeps the sky out at every angle. Where there is open sky across the street, a pane seen along itself is still as bright as that sky. Real glass is too.
 - **Without that engine** `carve()` finds no `carved()` and does nothing, and the town looks as it did, in the new paint. Not on `--cheap`. There `walls.gd` even leaves the lines for it out of the shaders, for a test that is never true still made them slower.
 
 ## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
@@ -215,7 +246,7 @@ It takes the place of the engine's `fronts/fronts.gd` object and extends it. The
 - The last cell before a corner is always kept, because its posts and rooms reach round the corner. Without this rule a window post at Technopark was missing.
 - Stretches that were left out are drawn as the engine's flat strip. Only car mirrors, paint and the water's mirror see that.
 - `-- --all-walls` gives the engine's way, to compare.
-- **Walls and panes have a program each** (`fronts.apart`, set in `finish.gd`; `-- --whole-walls` leaves them in one, to compare). Pass ten had put relief, curtains and mirrored houses into the one large program of the walls, and the street of villas took 2.5 to 4 ms a picture more. Turning them off won nothing back, because a graphics card keeps room in every pixel for the longest way through a program, also in a pixel of bare wall. Now bare wall runs a program without rooms. Far strips without an opening do the same. Whoever changes the text of the walls' shaders has to give it to `_solid`, `_panes`, `_shell`, `_blind` and `_flat`: `_tables()` in `walls.gd` does.
+- **Walls and panes have a program each** (`fronts.apart`, set in `finish.gd`; `-- --whole-walls` leaves them in one, to compare). Pass ten had put relief, curtains and mirrored houses into the one large program of the walls, and the street of villas took 2.5 to 4 ms a picture more. Turning them off won nothing back, because a graphics card keeps room in every pixel for the longest way through a program, also in a pixel of bare wall. Now bare wall runs a program without rooms. Far strips without an opening do the same. In `walls.gd`, `_shell` and `_flat` now share a shader. Only the second material has `novino_flat` set. It keeps the other side of the distance limit, casts no shadows and leaves out both the balcony details and the long stains as before. The other three programs stay separate.
 
 ## Water without a mirror: `air.gdshaderinc`, `skyline.gd`
 
@@ -251,7 +282,7 @@ The engine draws an open storey as an empty white box. `garage.gd` reads the sam
 
 Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the names in `data/finish.json`; `finish.gd` reads them there at the start, so a new name needs no new dressing of the town.
 
-- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town with our local engine, and with the pin alone once it has moved. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48. With `feat/novino-shopfronts` of the engine it is made on the card in strips of two names a frame. They hang after 46 pictures. Their letters take 72 MB more until play begins or goes on after the menu (`_resume()` in `sandbox.gd` calls `signs_done()`): giving them back makes one picture wait for the card, and there the view cuts anyway.
+- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town with our local engine, and with the pin alone once it has moved. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48. The engine makes it on the card in strips of two names a frame. With `feat/novino-walls` another thread has worked out beforehand where each letter goes and has cut it, which took up to 20 ms of a single picture before. They hang after 47 pictures. `tests/names_first.gd -- --again 9` says what the names cost; compare starts only from the second run of a version on, since the first compiles its graphics programs. Their letters take 72 MB more until play begins or goes on after the menu (`_resume()` in `sandbox.gd` calls `signs_done()`): giving them back makes one picture wait for the card, and there the view cuts anyway.
 - Accents are whole with the same change. Before, the grave, acute, hook or tilde over Â, Ê, Ô and Ư could be missing (CÔNG TRƯƠNG for CỔNG TRƯỜNG), and dots below were cut off.
 - With 90 names most shops wear another name than before, and the room behind it changes with it. What stands before them follows since 1 January 2027, see the next part.
 
@@ -260,6 +291,7 @@ Two of three boards had no words, because the kinds of shop front said so. `fini
 The town was dressed with an older list of 30 names, so a pharmacy could have café tables before it. `shopfronts.gd` now takes everything away that the dressing had set before shops and sets it again when the game starts. It reads the same number of each shop from which the shaders take its name (`row_of()`, 32-bit like `anka_row()`), so things and name cannot disagree. A new name or another order needs no new dressing.
 
 - **The rule is data.** `trades` in `data/shopfronts.json` says which groups stand before a trade and how often, `names` the same for a single name, `share` how many shops of a trade put anything out, `sets` what a group is and who sits there. Food and drink have tables, stools, parasols and carts. Others have a rack, crates, plants, tyres, flowers, a board without a word on it, or nothing. Every shop is treated alike, by lot with its own dice.
+- **Room at a low table.** A table for low stools is 0.80 by 0.56 m and 0.56 m high here (`TABLE` in `meal.gd`), for a man's knees stand up to 0.55 m high on a low stool and went through the engine's 0.46 m. The hands, the chopsticks and where they are laid down go by the same number (`HIGHER` in `gestures.gd`). Who eats sits 0.58 m from its middle and 0.17 m to one side, so four knees pass each other, and a third guest sits at a short end, 0.8 m from the middle. New sets keep to these distances. A table moves together with everybody at it (`_put()` in `shopfronts.gd`); before, each thing was shifted and turned by its own dice. Look at them with `tests/look_tables.gd -- --sets noodles,beer,PLACE.N`, from two sides, with the figures of the crowd and with the full ones.
 - **Room** was found beforehand: `data/shopfronts.bin` says for each shop which squares of 0.4 m before it are free of streets, lamps, trees, posts, stops, walkers' ways, parked vehicles and the stages of missions. After the town has been dressed anew: `sh tools/mac.sh test tests/find_shopfronts.gd > FILE; python3 tools/shopfronts.py FILE`. If the number of records does not fit, nothing stands before the shops and a warning says why.
 - **People** sit only where a seat stands. Not quite half of the groups have guests (`busy`), and `there` of their seats are taken; whoever sells is always there. `life.gd` asks `company()` for them and for the ground that parked scooters keep free. Tables have no collision, as before, so nobody bumps into what is gone.
 - **Own goods** are in `wares.gd`: a blank folding board, a clothes rail, buckets of flowers, boxes and tyres. Everything else is made by Atum World's `trade.gd`.
@@ -272,6 +304,88 @@ The town was dressed with an older list of 30 names, so a pharmacy could have ca
 | the picture after they hang | 79 to 123 | 34 to 44 |
 | pictures until they hang | 14 to 20 | 46 |
 | the 10th and the 18th picture | about 65 | about 70 |
+
+## Places of the story: `game/place/named.gd`, `data/novino/story_places.json`
+
+Names and trades are dealt out over ten thousand shops by one number each, and that number knew nothing of the story: My's café was a housewares shop with the sign ĐỒ GIA DỤNG. `story_places.json` now says what has to be where the story plays.
+
+- **`shops`** gives a strip of the fronts a name of `data/finish.json`. `named.gd` puts in the number that deals this name, before the first front is drawn. Sign, goods, room and light follow from it, at no cost. Among the numbers that deal a name it takes one with which the shop is open as long as any is. A strip is given by its number and by the middle of its foot. If the town is built anew and the two disagree, nothing changes there, a warning says so and `tests/story_places.gd` fails.
+- **The list of names did not grow.** The name of a café on it would hang a hundred times in the town, and every other shop would get a new name. The place's own name hangs beside as a board of its own (`made`: `sign`), word for word from `story/loc/ui_vi.json`. The test checks the words.
+- **`made`** also knows `awning`, `glow` (what windows throw on the paving, by real lamps through `porch.gd`: only at the café, for each lamp costs wherever it reaches and the engine paints a glow before every open shop anyway), `basin`, `pier` and `seat`. **`sets`** are groups of `data/shopfronts.json` or groups of their own, and take their ground before all other shops do. **`clear`** is ground where no car parks.
+- **Stages.** The camera of a talk stands at the z end of a stage. At eight places it looked away from what the place is called after, or stood inside a shop. Those rows of `stages.json` say `"by": "hand"` now, which `tests/find_stages.gd` respects. `friend` in a row says where somebody waits who is out at this hour, if the usual step aside would be on a road. After a change of stages `data/shopfronts.bin` has to be made anew (see the part before).
+- **Letters.** Anton, Be Vietnam Pro, Lobster, Oswald and Pacifico can be made as solid letters with all accents. Baloo 2, Bitter and partly Playfair Display cannot: outlines of accents cross, and Godot leaves letters out.
+- `tests/story_places.gd` checks names, words, ground, rings, stages, cameras and parked cars. `tests/story_places_views.json` has each changed place as one comes to it and as the camera of a talk sees it, by day and in the evening.
+
+| Place | What the story calls it | What one sees now |
+| --- | --- | --- |
+| `haiau_cafe`, `haiau_closing_shift` | Quán Cà Phê Hải Âu 2; Sân Trước Quán Hải Âu | **Changed.** Three bays with a café behind the panes, one long green board with the name, striped awnings, a lit sign across the pavement at each end, tables with guests and plants on both sides, a menu. The middle is free for the story. The fight is on the pavement before it and on the near lane: the patio is 4.5 m deep and a fight needs more |
+| `haiau_scooter_cruise` | Đoạn Phố Hải Âu 2 | **Changed.** The pavement east of the café, with its awnings and palms behind. The camera had stood in a shop |
+| `haiau_2` | Phố Hải Âu 2 | The street with its row of shops, and the café across it |
+| `haiau_start` | Vạch Xuất Phát Hải Âu 2 | Open road. Gates and a line come with the race; before it nothing shows a start. Left, see below |
+| `s1_coffee` | Quán Cà Phê Chân S1 | **Changed.** Café in three bays at the foot of S1 with its board, parasols and guests. It was a snack shop, a scooter repair and a noodle shop |
+| `sapphire_s1`, `sapphire_s1_plaza`, `sapphire_court` | Tòa S1.02 Sapphire; Sảnh S1; Sân Bóng Rổ S1 | The tower, its plaza, the court |
+| `masteri_waterfront` | Masteri Waterfront | Towers and water |
+| `vinschool_gate` | Cổng Vinschool | **Changed.** The name hangs on the fence. It hung only over another court |
+| `vinschool_yard` | Sân Trường Vinschool | The yard between its wings |
+| `vinschool_bench` | Ghế Đá Cánh Tây Vinschool | **Changed.** Two stone benches by the west wing, where there was none |
+| `brighton_gate` | Cổng Phụ Brighton | **Changed.** The name hangs on the fence. The red school behind it was there |
+| `vincom_plaza` | Sảnh Vincom Mega Mall | The mall, its plaza and the roof on a trunk. Its own name is nowhere |
+| `vincom_bay` | Bãi Hậu Cần Vincom | **Changed.** Crates and parcels by the wall of the mall and on the paving. There is still no dock |
+| `vincom_snacks` | Góc Ăn Vặt Vincom | **Changed.** Three carts with stools by the roof on a trunk, where there was only paving |
+| `technopark_lobby` | Sảnh Tòa TechnoPark | **Changed.** A hall behind the glass that one walks into, see "The lobby of the TechnoPark" below. It was the paving under the canopy, before painted shop shelves |
+| `technopark_blue_hour` | Sân Ngôi Sao TechnoPark | The terrace |
+| `technopark_fountain` | Đài Phun Nước TechnoPark | **Changed.** A round basin with a bowl from which water falls. It stands behind those who talk, 14 m from the middle of the ring, between the forecourt and the wall |
+| `vinuni_lawn` | Bãi Cỏ VinUni | The lawn before the university |
+| `vinuni_arches` | Mái Vòm VinUni | **Changed.** The gate, and beside it the two arcs of columns with a stone floor and lamps in the beam. Long's gym crew trains between the columns (`crew`, `fight`) |
+| `ocp23_bus_stop` | Bến Trả OCP 2-3 | The stop with its shelter |
+| `ngoc_trai_villa` | Biệt Thự Ngọc Trai | **Changed.** A street of villas with their fences. It was a bus stop before noodle shops; the anchor moved 95 m to the nearest villas |
+| `ngoc_trai_lake_walk`, `ngoc_trai_sunset`, `ngoc_trai_pool` | Đường Dạo Hồ; Bờ Hồ; Vườn Bể Bơi Ngọc Trai | Path, shore and pool |
+| `saobien_shop` | Tiệm In Sao Biển | **Changed.** The print shop with its board, a lit sign and shelves of paper. It was a lawn; the anchor moved 26 m across the street, and the fight is before the shop with a ring of 5.2 m instead of 11 m |
+| `saobien_promenade` | Phố Đi Bộ Sao Biển | The promenade |
+| `saobien_smash_yard` | Bãi Sau Sao Biển | **Changed.** Crates and parcels before a shutter and a parcel service. It is still the front of a row of shops and not its back |
+| `lagoon_gate` | Cổng Nam Biển Hồ | **Changed.** Two pillars over the road with the name on both sides, lit in the evening. Cars and the van drive under it |
+| `lagoon_beach`, `lagoon_pier`, `lagoon_dusk_pier`, `lagoon_palm_huts` | Bãi Cát; Cầu Cảng Tròn; Đầu Cầu Cảng; Chòi Lá Dừa Biển Hồ | Beach, pier and huts |
+| `old_village_edge` | Đầu Ngõ Làng Cũ | The mouth of the lane |
+| `old_village_shack` | Xưởng Chú Tám (Ngõ Cũ) | **Changed.** An open workshop with the board XƯỞNG CHÚ TÁM, tyres and crates, behind the mat. It was a Korean school and housewares, and the camera looked at a bare wall |
+| `old_village_noodles` | Quán Bún Ngõ Làng | **Changed.** Noodle shops with the board, and a stall with low tables in the yard. It was a nail bar |
+| `old_village_bun_cha` | Góc Bún Chả Làng Cũ | **Changed.** A bún chả shop with the board and a cart. It sold shoes |
+
+Left as it is: the start line of Hải Âu (a painted line would lie on the road all the time and the race brings its own gates), the name of the mall (no text of the game has it alone, and it is a real mark), a real loading dock (the mall has glass all round there) and the back of Sao Biển (its block has no yard).
+
+**Talks at the Brighton gate** were filmed through the fence: the stage stands 1.1 m inside it and its camera outside. The row has a `talk` of its own now, `[-808.5, 151.5, 4.15]`, in the yard. Fence, street and the board with the name lie behind the people. Stage and ring are where they were.
+
+**Rooms need the names.** Until all names of the shops are made, some fifty drawn pictures after the start, every room behind a pane has goods at random and no board has a word on it. In the game that falls into the first seconds after the start, but a tool that takes pictures has to draw until `fronts.named()` says yes, as `look_place.gd` and `look_scenes.gd` do.
+
+### The lobby of the TechnoPark: `game/place/lobby.gd`, `tools/lobby.py`
+
+M10 says that Phong walks past the guard into the lobby and up to a projector. Behind the glass of the west entrance there was only a painted picture of shop shelves. Now there is a hall, 22 m wide and 17 m deep, and one walks into it from the plaza at any hour and without a loading picture.
+
+- **What is in it.** A glass front with a sliding door that opens by itself. A floor of stone plates, a white ceiling of 4.9 m behind the glass and 6.4 m over the hall, with lines of light. A reception desk before a wall of wooden slats with the name of the tower. Four gates with glass flaps, and a glass fence on both sides of them, so that nobody gets past. Lifts, seats, plants, a stair of 17 steps, and a gallery with a low stage, a screen, chairs and the projector. The only words are ones that the game already had: the name of the tower, the title of the gala, and the sheet that the USB drive shows.
+- **Town data stays as it was generated.** The town has walls inside the building, 5 m apart and seen by nobody. They are records in memory. `named.gd` takes away those that stand in the hall, and the lowest storeys of those that go on above it, before the first front is drawn. `hollow` in `story_places.json` names them by number and says where they have to be. If the town is built anew and the numbers mean other walls, nothing is taken away and a warning says so.
+- **Light.** `tools/lobby.py` draws the room and bakes two lights for it with the baker of Atum World (`tools/roomlight`): that of the sky through the glass, and that of the lamps. `lit()` mixes them for the hour. The sun comes in as the real light with real shadows. The gloss of floor and stone mirrors a simple copy of the room and the plaza (`lobby.gdshaderinc`). Four lamps fall only on people.
+- **The moon** throws shadows only at the full level of detail, so at the others it shone through the walls and made white stone blue. The room is on a render layer of its own (`INDOORS`) that the moon does not light. The sun always has its shadows.
+- **The light fins of the tower** (`techno fins fold west` in `data/landmarks.json`) began at 5 m and hung into the hall. The first ten metres of that row now begin over the roof of the entrance. The file belongs to the Hanoi project and stays as it is; the other numbers stand under `instead` in `data/novino/porches.json`.
+- **Walls.** `data/novino/lobby.json` has floors, walls and furniture, and the same tool writes it. Feet, guards and the camera ask `footing` for them. They are in its list only while somebody is within 70 m, because everybody in town goes through that list with every step.
+- **A save in the hall.** The first picture can come before the first step. After the story is read, `main.restore` asks the lobby to put the steps and walls in place and set the doors and screen before placing the walker. The title and the hand load both call `fill`, which shows the completed room while the curtain still covers it. The test below writes its own two saves, continues on the gallery and loads the stair from across town.
+- **The story.** The gates stay shut until the guard has seen the badge (`m10.lobby`). Then the wide one opens for the player. Long and his investors are upstairs as long as `swap_usb` or `exit_plaza` lasts. Once the drive is in (`m10.deck_swapped`), the projector cycles through Nam's first slide, the invoice and his other two slides. The words come from `missions.m10.slides` in the activities file. The drawn save test checks their order and the return to the first slide.
+- **Far away** there is one sheet with a picture of the hall behind the glass, from 130 m on. The file is read 240 m before the door, in a thread, and put up one piece a picture. `tests/cost_lobby.gd` measures what the place costs with and without it. On a GTX 1650 at 1280×720 and the middle level, the graphics card needed this much more with it: nothing from 500 m and 200 m, 0.4 ms at 60 m (of 14), 0.1 ms at 15 m. In the hall and on the gallery it needed about 1 ms less, for the walls hide the town.
+- **The people in it** were the dear part: to move one costs a millisecond or more. Those further off move every second, fourth or eighth picture and not all in the same one. That brought the gallery with its 13 people from 15 ms a picture to 2.6, and the hall to 0.5.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --light draft --rays 48    # room and light, with numpy, Pillow and embreex
+PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --walls        # only walls and floors
+sh tools/mac.sh test tests/test_lobby.gd -- --play
+sh tools/mac.sh test tests/test_lobby_load.gd -- --play --prepare
+sh tools/mac.sh test tests/test_lobby_load.gd -- --play --test-fade
+sh tools/mac.sh draw OUT tests/test_lobby_load.gd -- --play --cheap
+sh tools/mac.sh draw OUT tests/look_places_story.gd -- --play --middle --views res://tests/story_rooms_views.json --hour 10,15,18.5,21
+```
+
+### The colonnade of VinUni: `game/place/colonnade.gd`
+
+The text of M9 puts the gym crew into the colonnade. It is the pair of arcs beside the gate, and the crew stands in the south-eastern one, between the columns. The arcs got a floor of stone plates in the lawn, and round lamps in the beam over every bay, half of which are real. During M9 there are rubber mats, a bench with a bar, weights, bags and bottles. What is heavy is known to feet and camera.
+
+The fight has a ring of 7.5 m across the columns and the lawn inside the arc. A ring with columns in it is new: a stage whose row in `missions.gd` has `pillars` gets round solid columns, nobody comes on in one, and the camera goes neither into a column nor behind one (`street.gd`).
 
 ## People at night: `game/place/faces.gd`
 
@@ -330,6 +444,57 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+Night fights (2 January 2027), `--middle`, window 2560 × 1440, cameras of `tests/night_views.json`, against `46f6d74`. Two programs in turns, `--tight`, 16 rounds, the same picture twice in each round. New less old in ms, in brackets half of the rounds. The limit was 0.3.
+
+| View | Old | First | Second |
+|---|---|---|---|
+| `fountain-night` | 19.2 | 0.95 (0.89 to 0.98) | 0.96 (0.89 to 1.02) |
+| `fountain-back` | 20.2 | 1.00 (0.73 to 1.23) | 1.27 (1.07 to 1.42) |
+| `fountain-back`, busier machine | 20.9 | 1.41 (1.11 to 1.70) | 1.55 (1.44 to 2.05) |
+| `forecourt-night` | 17.5 | 1.04 (0.89 to 1.28) | 0.94 (0.80 to 0.98) |
+| `forecourt-evening` | 21.6 | 1.10 (0.84 to 1.27) | 1.24 (1.03 to 2.38) |
+| `promenade-night` | 21.2 | 0.14 (-0.03 to 0.31) | 0.09 (-0.22 to 0.47) |
+| `village-edge-night` (busy machine) | 22.8 | 0.15 (-1.09 to 0.69) | 0.30 (-0.09 to 0.90) |
+| `bay-night` | 21.5 | 0.05 (-0.29 to 0.19) | -0.05 (-0.52 to 0.23) |
+| `rain-night` | 32.5 | -0.31 (-0.50 to 0.48) | -0.17 (-0.77 to 0.30) |
+
+So the fountain and the forecourt miss the limit by 0.6 to 1.2 ms. Each has three lamps where the ground had none, and with them they are still among the cheaper views of the town. Switched off one by one within one run (`--off story_lamps`), the three cost 0.9 at the fountain, about 0.3 each. Before the sheets of near pools were left out, the same pairs read 1.6 at the fountain and in the forecourt and 1.0 on the promenade. Tried without gain: real lights no farther than 60 m, no gloss of lamps on dry ground. A shorter reach (0.8) or a narrower cone (60°) saves 0.6 to 0.7 and takes the light off the faces, for the lamps stand 12 to 13 m from the middle of the ring.
+
+Chú Tám's shack in the evening, `b6c0bbf` (*story places*) against `6d14387`, same way: `old_village_shack-come-night` 0.32 (0.05 to 0.49) and 0.14 (0.13 to 0.31), `old_village_shack-talk-night` 0.87 (0.54 to 1.28) and 0.64 (0.37 to 0.96), of 17 ms. It is what one sees: a workshop full of goods under tubes in place of a room with plain shelves, a board, tyres and crates. Nothing there is done twice, so it stays.
+
+Walls seen from afar (2 January 2027), `--middle`, window 2560 × 1440, `--tight`, in one run by turns: `cost_place.gd --views res://tests/far_views.json --off "walls:old,walls:new,nothing_too"`, 24 rounds, `tower-150-day` 60. "Old" are the front shaders of Atum World `e5fad2e4`, "new" those of `feat/novino-walls`, both handed the same words. Calm values, new less old in ms; the control is the same picture against itself.
+
+| View | Old | New less old | Control |
+|---|---|---|---|
+| `tower-60-day` | 28.3 | 0.1 | 0.0 |
+| `tower-150-day` | 26.4 | 0.2 | 0.0 |
+| `tower-400-day` | 25.5 | 0.1 | 0.4 |
+| `tower-60-night` | 24.3 | 0.2 | 0.1 |
+| `row-60-late` | 30.2 | -0.4 | 0.0 |
+| `s1-row-day` | 30.8 | -0.3 | 0.0 |
+| `s1-row-night` | 24.8 | -0.4 | -0.1 |
+| `haiau-row-night` | 23.2 | -0.5 | 0.1 |
+
+`tower-150-night` could not be told in that run (the control was 1.8 ms off); an earlier one said 0.0 to 0.1. With the walls alone in the picture and four times the points the new shader takes 2.0 ms more at 60 m and 2.4 to 2.9 at 150 m, so where nothing hides the walls and they fill the picture it may come to 0.4 to 0.7 ms. Tried without gain: one field of noise for all stains, leaving early, no small tables, one light for all rooms, no rooms behind drawn blinds, fewer fine streaks.
+
+Pass twelve (1 January 2027), `--middle`, window 2560 × 1440, against pass eleven (`f18ce2e`). Two programs in turns as below, `--tight`, 16 rounds. Every round drew the same picture twice, so there are two rows of numbers for each view. New less old in ms, in brackets half of the rounds.
+
+| View | First | Second |
+|---|---|---|
+| `court-late` (lawns fill the picture) | 0.77 (0.49 to 1.35) | 0.64 (0.29 to 1.32) |
+| `lawn-near` | 0.35 (0.21 to 0.54) | 0.51 (0.38 to 0.74) |
+| `lawn-low` (the eye just above a lawn) | 0.15 (-0.21 to 0.87) | 0.33 (-0.13 to 1.05) |
+| `school` | 0.66 (0.40 to 0.81) | 0.07 (-0.41 to 0.27) |
+| `plaza-noon` | 0.38 (0.07 to 0.64) | 0.43 (0.12 to 0.53) |
+| `tower-street` | 0.25 (-0.07 to 0.54) | 0.11 (-0.13 to 0.30) |
+| `gate-row` | 0.27 (0.06 to 0.43) | 0.19 (-0.04 to 0.25) |
+| `scooter-road` | 0.21 (-0.03 to 0.35) | 0.08 (0.01 to 0.18) |
+| `tree-road` | 0.07 (-0.17 to 0.38) | 0.16 (-0.13 to 0.22) |
+| `park-night` | -0.03 (-0.47 to 0.08) | 0.02 (-0.32 to 0.38) |
+| `rain-day` | -0.12 (-1.00 to 0.12) | 0.00 (-0.60 to 0.44) |
+
+So a usual street takes 0.1 to 0.3 ms more and the greenest view about 0.7. The two new rings of tufts hold 3.9 MB on the graphics card. There are no new pictures. `--cheap`, 20 rounds on a loaded machine: `court-late` 0.07 and 0.08, `plaza-noon` -0.08 and 0.31, `tree-road` 0.04 and 0.13, each with half of the rounds between about -0.5 and 0.5. So at most 0.1 ms, which these runs cannot tell from nothing.
 
 Guests behind shop windows (1 January 2027), `--middle`, window 2560 × 1440, a street of cafés by day (`haiau-cafes-day` of `tests/shop_views.json`), `--tight`, 12 rounds in one run (`cost_place.gd --off nothing_too,coarse_guests,walls:old,walls:new`): with our guests 34.8 ms, with the engine's coarse ones 34.7 (control 34.7, half of the rounds -0.3 to 0.3). The programs of the walls from before `fronts.guests()` and after it, each written out whole: 35.6 and 35.4. Nothing that can be told from the noise.
 
@@ -504,3 +669,63 @@ The older table, from before the walls were chosen by what the eye sees: MacBook
 - **The two lighter levels are faster because they draw fewer lines.** On a dense screen they used to draw more than the full level (0.75 and 0.62 of the window against 0.5). `main.lines()` no longer allows that. They are a little softer than before for it.
 - **The S1 plaza** is slow on every level and was so before. It draws over 1,100 things. That is a matter of the buildings and trees there, not of the light.
 - A wet street on the full level also has the mirror. It was not timed.
+
+## The first start after the far walls, 2 January 2027
+
+The MacBook used Metal Forward+ on the M2 at `--middle`. The comparison starts at `fb087ac`, with Atum World `36a6cab4` on both sides. The public cast and the ordinary window were used throughout.
+
+[Godot's pipeline guide](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html) describes what Forward+ already does. It precompiles from meshes and surfaces, and draws with ubershaders while it specializes. The `Performance.PIPELINE_COMPILATIONS_*` monitors in `look_first.gd` distinguish a draw that needs a program from a specialization. Neither count measures seconds. The export baker prepares intermediate code. The driver still builds the pipelines here, and `tools/mac_app.sh` launches a project with `--path` without exporting a PCK.
+
+**Which wall costs time?** A temporary test took each actual material's program, used a fresh constant in its colour for each round and showed just its test triangle to the two small cameras with the main 3D picture off. The order reversed each round. Nothing was removed from a cache. The one-minute load was 8.22 at launch and reached 39 during this run. These are seconds for a new program by itself, including its four ways of drawing and two extra frames. They cannot be added to predict a start, where compilation overlaps.
+
+| Material | Round 1 | Round 2, reversed | Round 3 |
+|---|---:|---:|---:|
+| Far strip with rooms | 17.02 | 12.55 | 13.47 |
+| Same without `ANKA_LIVED` | 14.48 | 1.52 | 13.43 |
+| Strip without openings | 11.71 | 11.02 | 10.51 |
+| Near reflection strip | 1.59 | 15.87 | 1.48 |
+| Near wall | 10.49 | 10.78 | 9.68 |
+| Near panes | 11.53 | 11.47 | 11.05 |
+
+Whichever of the reflection strip and the strip without `ANKA_LIVED` came second took only 1.5 seconds. Their fragment programs match. The balcony details made those two different in the game. The near walls and panes already lacked the definition. The large saving available was the second program for reflections, even when drawing the balcony details themselves costs very little. In the two whole starts below the old reflection strip held pictures 19 and 23 for 2.38 and 2.20 seconds when it reached the hidden camera.
+
+**Pictures 5 to 9.** In a separate trace at load 19.81, preparation alone took 22 and 38 ms for the flash and trail, then 356 and 155 ms when the two cameras opened and the scan of 16,000 nodes began. The first passer-by stood up and changed clothes in those pictures, taking 1 to 7 ms each. At load 17.18 the first group took 239 ms together on the script side. Pictures 5 to 9 spent under 0.5 ms each in that script. The new hair programs which still came in then went into the first group too. Frames can still wait on the renderer and scheduling even when no new programs are counted.
+
+**Whole starts.** A temporary copy of `names_first.gd -- --play --middle --tight --pictures 55 --timing` also read the pipeline monitors after each draw and recorded the materials under the hidden cameras. Each fresh test build added a different constant below one millionth to the final strip colour, so Metal saw new strip programs. This simulates a wall update. A fresh installation would have many more misses. Each warm row repeated the build immediately. The bare control was the original game with `--bare-walls`, which removes the details on distant walls. It approximates the earlier release.
+
+Load is the one-minute value from `uptime` at launch. Draws are in milliseconds, counting from 1. The last column is seconds from when the first picture could be drawn through picture 47, when the signs hang. The table follows the order of the runs. The intermediate build shared the program and drew the first group together, but waited for the first process step to submit it. The final build submits it as soon as the pier is ready, before drawing.
+
+| Start | Load | First draw | Second | Third | 5–9 middle / max | 4–47 middle / max | Through 47 (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Before, cold | 10.21 | 26966 | 2219 | 159 | 105 / 181 | 77.6 / 2382.7 | 35.02 |
+| Before, warm | 16.73 | 3793 | 531 | 66 | 109 / 146 | 77.9 / 146.1 | 7.61 |
+| Intermediate, cold | 12.85 | 24343 | 3079 | 223 | 140 / 156 | 59.2 / 269.8 | 30.87 |
+| Intermediate, warm | 22.21 | 1637 | 759 | 65 | 62 / 94 | 44.8 / 94.4 | 4.93 |
+| Before, cold | 17.90 | 23354 | 2508 | 90 | 90 / 159 | 85.0 / 2203.8 | 32.27 |
+| Before, warm | 23.29 | 1670 | 709 | 118 | 112 / 133 | 81.7 / 133.2 | 5.70 |
+| Intermediate, cold | 16.31 | 17880 | 2116 | 84 | 84 / 99 | 47.5 / 98.7 | 22.44 |
+| Intermediate, warm | 20.51 | 1442 | 500 | 60 | 61 / 91 | 48.1 / 110.9 | 4.64 |
+| Final, cold | 15.53 | 20671 | 836 | 108 | 83 / 155 | 49.2 / 154.5 | 24.25 |
+| Final, warm | 20.07 | 1896 | 555 | 82 | 80 / 87 | 47.3 / 104.4 | 5.17 |
+| Bare control, cold | 13.16 | 21380 | 2208 | 198 | 110 / 196 | 75.0 / 195.6 | 27.50 |
+| Final, cold | 24.77 | 21186 | 567 | 119 | 82 / 87 | 43.8 / 95.2 | 24.14 |
+| Final, warm | 19.49 | 2359 | 542 | 96 | 78 / 95 | 63.3 / 141.8 | 6.00 |
+
+On the last cold row, load had fallen to 13.31 when the window became available. From process launch the first picture took 51.92 and 44.91 s cold before, 40.31 and 43.33 s with the final code. Warm, 25.69 and 20.24 s became 17.72 and 21.56 s. The first draw is still expensive and the shared machine varied too much to promise a particular speedup. The clearest change is how much work remains after that draw. Picture 2 went from 71 surfaces and 24 draws requiring new pipelines to 70 surfaces and zero such draws. These counts are from the tight loop, which draws before the next process step. Cold pictures 4 through 47 at or above 90 ms fell from 10 and 16 to 3 and 1. On warm starts pictures 5 through 9 no longer started the hidden cameras or made either light. Their longest went from 146 and 133 ms to 87 and 95 ms. The machine was never quiet during these pairs and even some later pictures were over 100 ms. The 25 ms target remains open.
+
+**Leaving the title.** `look_first.gd -- --middle --hurry` leaves after six pictures. It then jumps to the dry street for 90 pictures. The cut includes changing the scene and the fill as well as any fade and wait. The middle and longest are after the first two pictures of that jump. These runs used the original colours.
+
+| Build | Load | Cut, s | Surface / draw in cut | Surface / draw on dry street | First two, max ms | Then middle / max ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Before | 12.95 | 1.30 | 0 / 0 | 31 / 62 | 354 | 59 / 224 |
+| Intermediate | 12.08 | 1.98 | 0 / 3 | 0 / 0 | 62 | 45 / 83 |
+| Before | 15.18 | 0.93 | 0 / 0 | 27 / 91 | 96 | 47 / 93 |
+| Final | 15.24 | 1.82 | 7 / 0 | 0 / 0 | 82 | 31 / 75 |
+| Final, full route with the ordinary 90-picture title | 11.08 | 1.87 | 0 / 0 | 0 / 0 | 81 | 29 / 54 |
+| Final, full route with six pictures | 10.43 | 1.61 | 7 / 0 | 4 / 0 | 46 | 29 / 44 |
+| Before, six pictures with `--new` | 10.55 | 0.87 | 0 / 0 | 27 / 95 | 89 | 30 / 49 |
+| Final, six pictures with `--new` | 9.88 | 1.55 | 7 / 0 | 0 / 0 | 56 | 29 / 71 |
+
+Both full routes had zero new draw pipelines in all twelve places and activities, including the first stranger, scooter and fight. The four surface compilations on the short title route are the only surface compilations after the cut in those two runs. The 90-picture title had a 28 ms middle and 58 ms longest after the first two intervals.
+
+**Picture check.** `startup.gd -- --play --middle --timing` at loads 9.80 and 10.41 drew the same title over the pier and the same first street by the car park. The camera coordinates match. On visual inspection nothing moved or disappeared. The PNGs differ slightly, especially at edges and in foliage. Mean absolute channel differences were 0.033 and 0.073 in 255, maxima 23 and 22. These separate runs are for checking pictures. They reached the first draw at 16.62 and 22.27 s with no control over what Metal had cached.

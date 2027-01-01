@@ -41,6 +41,16 @@ func _yield_to_missions() -> void:
 
 
 func tick(dt: float) -> void:
+	if meeting.get("place") == "haiau_scooter_cruise":
+		var ride = host.main.ride
+		if ride.seated and ride.bike and ride.car.sheet.has("pillion"):
+			if not meeting.aboard and meeting.at.distance_to(host.position()) < 6.0 and host.main.town.footing.hit(meeting.at, host.position(), 0.1) < 0:
+				meeting.aboard = true
+			if meeting.aboard: meeting.last = ride.car.global_transform
+		elif meeting.aboard:
+			meeting.aboard = false
+			var beside: Vector3 = host.main.town.footing.standing(meeting.last * Vector3(1, 0, 0.4))
+			meeting.at = beside if beside.is_finite() else host.position()
 	for i in friends.size():
 		var friend: Dictionary = friends[i]
 		var id: String = friend.id
@@ -48,7 +58,9 @@ func tick(dt: float) -> void:
 		if not host.missions.people.has(id) and story.line.holds([friend.unlock]):
 			for shift in friend.schedule:
 				if story.trip.hour >= shift.from and story.trip.hour < shift.to: place = shift.place
-			if meeting.get("id") == id: place = meeting.place
+			if meeting.get("id") == id:
+				place = meeting.place
+				if riding(): place = ""
 		if people.has(id) and people[id].get_meta("place") != place: _remove(id)
 		if not place: continue
 		if not people.has(id):
@@ -56,7 +68,7 @@ func tick(dt: float) -> void:
 			add_child(actor)
 			actor.setup(host._wardrobe.dress(id), host.main.town.footing.floor_height_at)
 			actor.set_meta("place", place)
-			actor.global_position = meeting.at if meeting.get("id") == id else life._at(place, -2.0 if i % 2 else 2.0, 3.5)
+			actor.global_position = meeting.at if meeting.get("id") == id else _waits(place, i)
 			actor.rotation.y = host.scenes.frame(place).basis.get_euler().y + PI
 			people[id] = actor
 		var who = people[id]
@@ -64,6 +76,12 @@ func tick(dt: float) -> void:
 		who.step(dt)
 		if not life.busy:
 			host.spots.offer("life.friend." + id, who, 2.3, "hud.prompt.talk", life.start.bind(_visit.bind(friend)), {"who": friend.name})
+
+
+# Where a friend stands who is out at this hour: a step beside the place, or where data/novino/stages.json says, for some places have a road there.
+func _waits(place: String, i: int) -> Vector3:
+	var there: Array = host.scenes.stages[place].get("friend", [-2.0 if i % 2 else 2.0, 3.5])
+	return life._at(place, there[0], there[1])
 
 
 func shops() -> void:
@@ -152,6 +170,10 @@ func _visit(token: int, friend: Dictionary) -> void:
 		await _invite(token, friend, rows)
 
 
+func riding() -> bool:
+	return meeting.get("aboard", false) and host.main.ride.seated and host.main.ride.bike
+
+
 func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	var id: String = friend.id
 	var choices: Array = friend.date_spots.map(func(place): return {"text": "place." + place})
@@ -163,7 +185,12 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 	var place: String = friend.date_spots[pick]
 	var at: Vector3 = life._at(place)
 	meeting = {"id": id, "place": place, "at": at}
-	var arrival: int = await life.travel(at, "hud.prompt.sit_with", {"who": friend.name}, 160.0, INF, 0, place)
+	var cruise := place == "haiau_scooter_cruise"
+	if cruise:
+		meeting.at = people[id].global_position if people.has(id) else host.position()
+		meeting.aboard = false
+		life.loan_bike(meeting.at)
+	var arrival: int = await life.travel(at, "hud.prompt.sit_with", {"who": friend.name}, 160.0, INF, 0, place, cruise)
 	if token != life.run: return
 	meeting = {}
 	if arrival < 0:
@@ -188,6 +215,9 @@ func _invite(token: int, friend: Dictionary, rows: Dictionary) -> void:
 func _sit(rows: Array, place: String) -> void:
 	host.converse(rows, place)
 	if not host.scenes.playing(): return
+	var hour: float = {"s1_coffee": 15, "ngoc_trai_sunset": 17.6, "vinschool_bench": 16.5, "haiau_closing_shift": 21,
+		"haiau_scooter_cruise": 20, "lagoon_dusk_pier": 17.8, "technopark_blue_hour": 18.3, "vinuni_arches": 15, "lagoon_palm_huts": 17}.get(place, -1.0)
+	if hour >= 0: host.scene_begins(hour, false)
 	# talk() normally schedules a standing gesture for each speaker.
 	# Keep this conversation seated and lower the matching camera setups.
 	for shot in host.scenes._shots: shot.beats.clear()
