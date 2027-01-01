@@ -663,8 +663,8 @@ def comb(art, name, h, sex, said):
         if short:
             # The same words as the hair of the studio has (studio/groom.py), and that its colour is that of whoever wears it.
             lods, gain = lods
-            facts["shown"] = {"gain": [round(v, 3) for v in gain], "loose": 0.0, "dyed": 1.0}
-            edges = fibres.EDGES
+            facts["shown"] = {"gain": [round(v, 3) for v in gain[:3]], "last": round(gain[3], 3), "loose": 0.0, "dyed": 1.0}
+            edges = (*fibres.EDGES, fibres.LAST)
         hj, hw = hung(h, m["at"])
         file = f"{name}_hair{'_' + s if s else ''}"
         size = save(art / f"{file}.cast.bin", facts, m["at"], m["normal"], m["uv"], whole, hj, hw, h.names, m["color"], uv2=m["uv2"], tangent=m["tangent"], lods=list(zip(edges, lods)))

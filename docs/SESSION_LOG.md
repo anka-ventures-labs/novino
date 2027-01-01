@@ -1142,3 +1142,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Looked at** all eight pairs side by side from front and back (`--row`), and a walk in which people change in sight (`--walk`).
 - **Short hair far away** is closed (`studio_hair.gdshader`): a head six pixels high is covered by few and thin strips, and the brow shone through them as grey.
 - **Short hair near by** throws back about half of the sun now. It lies every way, so some of each lock always shone, and the young looked ash-grey.
+- **A fourth, coarser set for short hair** from about 15 m on. With three, seven hundred strips lay in many layers on a head of a hundred pixels, and twenty people at 40 m cost 0.3 ms more than before.
+- **`time_people.gd -- --street`** measures the eight figures of the crowd in their street clothes from 4 to 20 m, and `--small` at the size of `--cheap`. In the town itself a tenth of a millisecond cannot be told from what other programs do.

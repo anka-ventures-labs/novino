@@ -7,6 +7,7 @@ render_mode cull_disabled, alpha_to_coverage;
 #include "light.gdshaderinc"
 #include "swing.gdshaderinc"
 uniform vec3 gain = vec3(1.0);	// farther off fewer hairs are drawn: how much wider each is then
+uniform float last = 0.0;	// and in a fourth set, which only short hair has
 uniform float loose = 0.0;	// how far the ends move in the wind, for the lengths that hang
 // Of the public cast only the red of the vertices is used: how dark or light a hair is. Its colour is that of whoever wears it, and it greys hair by hair.
 uniform float dyed = 0.0;
@@ -48,6 +49,7 @@ void vertex() {
 		unlike *= 1.0 - 0.75 * many;
 		// tools/people/studio/groom.py says from which size of a pixel the coarser faces are taken.
 		wide *= mix(mix(mix(1.0, gain.x, smoothstep(0.00055, 0.00077, pixel)), gain.y, smoothstep(0.0016, 0.0023, pixel)), gain.z, smoothstep(0.0068, 0.0099, pixel));
+		if (last > 0.0) wide *= mix(1.0, last / gain.z, smoothstep(0.0121, 0.0176, pixel));
 		// No strip is thinner than a pixel. It lets the rest of the light through instead.
 		float least = pixel * 1.1 * smoothstep(0.007, 0.072, UV2.x);
 		cover = wide / max(max(wide, least), 1e-6);

@@ -16,6 +16,7 @@ from scipy.spatial import cKDTree
 
 # From which size of a pixel on the coarser sets are taken. studio_hair.gdshader has the same numbers
 EDGES = (0.0007, 0.0021, 0.009)
+LAST = 0.016	# and one more for these heads alone: a head that is a few pixels high needs no seven hundred strips
 STEPS = 12		# of a hair while it grows. Few of them are kept
 
 
@@ -196,7 +197,7 @@ class Fibres:
         return out
 
     def mesh(self):
-        """Points, faces and three coarser sets, as tools/people/studio/groom.py packs the hair of the studio, and how much wider hairs are in those."""
+        """Points, faces and four coarser sets, as tools/people/studio/groom.py packs the hair of the studio, and how much wider hairs are in those."""
         s = self.all()
         at, n = s["at"], len(s["at"])
         many = np.full(n, at.shape[1])
@@ -206,8 +207,8 @@ class Fibres:
         order = np.argsort(-size * np.random.default_rng(3).uniform(0.25, 1, n))
         rank = np.empty(n)
         rank[order] = np.arange(n) / n
-        shares = (0.40, 0.14, 0.05)
-        levels = [fine] + [fine & (err > bend) & (rank < share)[:, None] for share, bend in zip(shares, (0.0011, 0.0025, 0.007))]
+        shares = (0.40, 0.14, 0.05, 0.018)
+        levels = [fine] + [fine & (err > bend) & (rank < share)[:, None] for share, bend in zip(shares, (0.0011, 0.0025, 0.007, 0.012))]
         gain = [float(size.sum() / size[rank < share].sum()) for share in shares]
         used = np.repeat(fine.ravel(), 2)
         new = np.cumsum(used) - 1
