@@ -220,6 +220,13 @@ func campaign() -> void:
 	check(host.cinema.words == "One 5,000" and host.blocked(), "a talk with a price")
 	host.cinema.skip()
 	check(not host.blocked(), "after the talk")
+	# A hand save can have a side reward waiting before the objective.
+	var before: Dictionary = game.snapshot()
+	story.acquired = {"group_chat_leak": true, "gate_cam_slip": true}
+	game.act("artifacts")
+	check(host.artifact.showing() == "gate_cam_slip" and not story.inspected.has("group_chat_leak"), "J opens the item on the prompt")
+	host.artifact.close()
+	game.restore(before)
 
 
 func vehicles() -> void:

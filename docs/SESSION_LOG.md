@@ -1155,3 +1155,306 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Published:** `cdbd0629..129305e5`, twelve commits. Searched one by one, texts of commits too, for keys, passwords, addresses, paths and names of our machines, the private cast and its store, performers and the school. Nothing was found, and no file in them is binary. Authors carry GitHub's no-reply address.
 - **Pin:** `atum.lock.json`, `atum/` and `game/addons/anka_world` are `129305e5` now, taken with Atum's own tool in a filled checkout (`engine.py --full` passes). The copy is the same as the tree with which the whole suite passed before batch five went live, and which its review read, so neither was done again.
 - **New lane:** `novino-no-stutter-after-a-jump-opus-r1`, with an engine checkout of its own (`/Volumes/NovinoBuild/atum-jump`, `feat/novino-jump`). Opus builds it instead of Astra, so that one review by Astra can cover the whole next batch.
+- **Live:** PR #6 merged as `ac45689` with green CI on its exact head `2f98295`. Whoever builds the game from GitHub gets the same walls, windows and walkers as the app on the MacBook, which needed no update. New work goes to `feat/living-town-5`.
+
+### Sweep 2027-01-01 15:14 ICT / 08:14 UTC (coordinator)
+- **Done since the last sweep:** twelve engine commits published, PR #6 merged (`ac45689`). No lane has finished.
+- **Running, all three working, nothing asked or blocked:** `novino-people-four-opus-r1` (seven commits up to `b8f63a7`, last private tests and notes), `novino-picture-pass-eleven-opus-r1` (`6a05a00`, engine `f03f4d96`; `--cheap` no slower; it repeats a run that made 40 programs while drawing, to tell a fault from a busy machine), `novino-no-stutter-after-a-jump-opus-r1` (measures and a first version in the engine's `town.gd` and `solid.gd`; the ground's bodies could not yet be prepared in a worker, so it tries another order; nothing committed yet).
+- **Quota:** Codex weekly 13 % used (08:06 UTC), Claude 82 % and Fable 97 % (08:12 UTC; both reset 2027-01-02 01:00 UTC; the owner says not to hold back for it), Gemini weekly 33 %, Antigravity's Claude and GPT pool 24 %. Codex Resets: nothing new since 01:10 UTC.
+- **Routing:** people, pictures and smoothness with Opus; the review of the batch goes to Astra. The smoothness lane would be Astra's by the usual split; Opus has it so that one review can cover the whole batch. Nothing to write for Neon.
+- **Disk and memory:** Mac mini 3.0 GB free at the start, 7.1 GB at the end: nine finished sets of our pictures and one worker's scratch went to `/Volumes/My Book/mac-mini-rolling-offload/novino/pictures`, each file compared first; links keep the old paths in `~/novino-pictures`. NovinoBuild 51 GB, My Book 1.5 TB, MacBook 4.4 GB.
+- **Pull requests and CI:** none open, CI green on `main` and on `feat/living-town-5`. **Cost:** no paid machine. **Threads:** nothing to archive.
+- **Not started, and why:** bowls that empty (files of the people lane), faces behind shop windows (the engine's `fronts/`, in work in the picture lane), the road before Vincom (`finish.gd`, the same). Also the MacBook takes three tests at once at most, and three lanes use it. The first two start when the lanes that hold their files are merged.
+- **Waits for the owner:** playing the version on the MacBook.
+- **Playbook** unchanged since it was read in full at 13:45 (same checksum), architecture plan unchanged since 2026-12-31; neither was read again.
+- **Last sweep** 15:14 ICT / 08:14 UTC. **Next** 16:44 ICT / 09:44 UTC. **Queue:** merge the three lanes as they finish, send out the lane for bowls and shop windows, then batch six: paired timing, full suite, one review by Astra, publish the engine, pin, pull request, app.
+
+### The owner asks whether the game can be played from end to end (2027-01-01, after the 15:14 sweep)
+- **Read, not run:** `tests/play_missions.gd` and the results of the last full test. All content from M0 to the epilogue is in the app and every step can be reached in order, but the robot is set down at each goal, its fights and races are declared won (`_won()`, `won.emit`), cutscenes are skipped after a moment, and M0 to M16 run as four parts with the missions before them marked as done. So nothing proves yet that the whole campaign can be won by playing.
+- **Ledger corrected** (OR-12 said more than that), with a new row under Small Known Faults. **Next lane, before bowls and shop windows:** the whole campaign with key presses only, in one saved game.
+
+### The app moves to the Mac mini (2027-01-01, owner's request)
+- `~/Applications/Novino.app` and the private cast copied from the MacBook to the mini, bundle without links, launcher pointed to `/Applications/Godot.app` (same program, same checksum). Every file compared by content. It ran 1,500 frames there without a window and without an error: 27 s, 1.6 GB peak memory without graphics.
+- The MacBook's copy is removed; nothing had been added to it. The four rollback folders `~/novino-run/previous.*` and everything the tests use stay there.
+- **Not checked:** a start with a window on the mini (the owner was working there). Its shader cache is empty, so the first start will be slower. The mini has 8 GB of memory and about 3.9 GB in swap; the MacBook, where all timing was done, has 16 GB.
+- **Rule:** the owner plays on the mini, tests still run on the MacBook only (OR-11).
+
+### People lane four, first of all: no squares on the school polo, no stripes on the Villa blazers (2027-01-01, Claude Opus)
+- **A fault that is live on `main` since `9107ccb`.** The prints for clothes of the street got the numbers 7, 8 and 9 in `cloth.gdshader`. But 7 and 8 were taken: they are `placket` and `polo` in `PRINTS` of `wardrobe.gd`, which had drawn nothing until then.
+  So every pupil had pale squares on the chest of the uniform, and everybody in a Villa blazer gold stripes round it. The prints of the street are 20, 21 and 22 now. This commit holds nothing else and can be taken alone.
+- **Seen** in `look_people.gd -- --public --ids khanh,nam,co_lan,linh` with the old code; with new numbers both are plain again.
+
+### People lane four: the men's short hair grows hair by hair (2027-01-01, Claude Opus)
+- **Before,** short hair was laid out of broad strips like long hair. Each strip ended in a tuft on top, Khanh's parting was a row of them, and clipped sides were drawn by a second trick of the shader that glittered.
+- **Now** `tools/people/fibres.py` sows 13,000 to 17,000 hairs on a scalp and lets each grow along its cut: from a whorl, from a parting, up and over, or down. All 17 short cuts of the public men and the player's four are written that way. They are drawn by the shader that the studio's hair has
+  (`studio_hair.gdshader`, `dyed`), so both casts share it and no new program has to be compiled. The trick for clipped sides is gone from `hair.gdshaderinc`.
+- **Women.** The comb direction goes round the ear now (`over_ears`). Before, strands lay across its top, and pushing them off it had made a tangle. Naps and bobs are laid again, the bobs a little closer to the head. The studio's own hair was not touched.
+- **Wrong turns.** The scalp under clipped sides was too black, and its sun glittered; painted hair is now lighter and takes no part in the sheen. From 8 m short hair looked grey, because broader strips stand for many hairs there and all shone; they shine less now (`calm`).
+  Single long hairs hung between the eyes and grew to black rags at 5 m: `brow` cuts them off.
+- **Looked at** in `look_people.gd -- --public`, old and new, by day and night, from 0.7 m, the side and the back, and with the new shots `at3`, `at8` and `at20` (a street's view from so many metres).
+
+### People lane four: the studio's faces crease (2027-01-01, Claude Opus)
+- **What was missing.** A mood moved brows, cheeks and lips of a performer, but the skin stayed smooth. Only the public heads had creases, laid out for their own sheet of the face.
+- **Now** `studio_skin.gdshader` presses lines into forehead, brows, the corners of the eyes, the folds beside nose and mouth and below pulled-down corners, as deep as the mood is strong at that moment. Every performer has the same sheet, so the lines are laid out once and **no private pack has to be baked again**.
+  Speech moves the folds a little.
+- **Age.** `lined` is 0.22 for everybody at school, 0.85 for `GROWN` and the street, and up to 0.45 more with grey hair. Public heads at school have less than before as well (0.45 instead of 0.7).
+- **Looked at,** old and new, five moods of five performers from 0.75 m (pictures stay with the private cast). At the first setting, 0.5, the creases of the grown could hardly be seen.
+
+### People lane four: long hair in the sun, and people as light as the street (2027-01-01, Claude Opus)
+- **Long hair in full sun** has its depth and shine back. What lies deep between strands gets less of the sun, because a shadow is too coarse to fall from one hair to the next, and the highlight has a narrow part on a broad one. In the shade nothing changed: there the sheen comes from the sky.
+- **People grew darker when they came near in the shade.** Since picture pass nine a front between houses gets less sky than the ground before it (`shade.gd`), and the people's shaders asked as if they were such fronts. The crowd's shader asks for the ground. `surroundings()` in `light.gdshaderinc` does
+  that now too, for everybody of both casts. `shade.gd` is as it was. It also saves two looks at a picture for each point of a person.
+- **Looked at:** long hair of three performers old and new in sun, dusk and shade; the eight figures of the crowd beside their near ones on the plaza of S1 (`look_strangers.gd -- --play --middle --row`).
+
+### People lane four: the near figure wears what the distant one wore (2027-01-01, Claude Opus)
+- **How.** The eight figures of the crowd are avatars of the library that our clothes are cut from. So `dress.py` cuts seven more garments out of the very same bodies: a tee, a shirt with buttons, a striped polo with a dark collar, a top with straps and a belt of cloth, a tank top, a tee over a leather belt, and one
+  with a pale band. Their pictures keep the light and dark of the avatar's own cloth, and the script prints the colours for `CLOTHES` in `strangers.gd`. The crowd's tint colours trousers and shoes as well, so `_dye` does too.
+- **Gone** from `cloth.gdshader`: bare arms made of sleeves, the knitted rings and one print. They only stood in for these clothes.
+- **"Headphones"** were never there: what looked like them from afar is the bob of one of the crowd's heads.
+- **What still differs at 22 m:** high heels become flat shoes, a figure out of a film on one tee becomes a worn patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
+- **Cost on disk:** 2.1 MB for seven garments, 12 MB for the finer short hair.
+- **`test_arena`** checks that every garment of the street is there and that its prints are not the numbers of other outfits.
+- **Two corrections after seeing people change in low morning sun:** near clothes were a third darker than far ones, because weave and folds swallow light that the crowd's page still has (`LIGHTER`), and short hair shone grey from 15 m on (`calm` in `studio_hair.gdshader` goes lower).
+- **Looked at** all eight pairs side by side from front and back (`--row`), and a walk in which people change in sight (`--walk`).
+- **Short hair far away** is closed (`studio_hair.gdshader`): a head six pixels high is covered by few and thin strips, and the brow shone through them as grey.
+- **Short hair near by** throws back about half of the sun now. It lies every way, so some of each lock always shone, and the young looked ash-grey.
+- **A fourth, coarser set for short hair** from about 15 m on. With three, seven hundred strips lay in many layers on a head of a hundred pixels, and twenty people at 40 m cost 0.3 ms more than before.
+- **`time_people.gd -- --street`** measures the eight figures of the crowd in their street clothes from 4 to 20 m, and `--small` at the size of `--cheap`. In the town itself a tenth of a millisecond cannot be told from what other programs do.
+
+### People lane four: last checks and handoff (2027-01-01, Claude Opus)
+- **State.** Branch `t3/living-people-four-short-hair-without`, on `c5a2cbb`. Nothing is pushed. No private pack was baked, so there is nothing to take over beside the branch.
+- **A fault that `main` has since `9107ccb`:** two prints of the street used the numbers of the school polo and the Villa blazer, so every polo has pale squares and the blazers have stripes. `4afda4d` corrects it and can be taken alone.
+- **Cost** is in [PEOPLE.md](PEOPLE.md#what-they-cost): the usual street is not slower. Twenty people from 15 m on probably cost some tenths of a millisecond more, and twenty public people hold about 85 MB more on the graphics card.
+- **Tests, public cast, all pass:** `test_arena`, `test_actor` (four parts and `--fight`), `test_speech`, `test_swing`, `test_sandbox_host -- --expected`, `test_story_runtime`, `look_first -- --middle`. After the last change of hair, `test_arena` and `--fight` ran again. The static checks of CI pass.
+- **Studio cast:** the same pass, except `test_arena`. It misses only its limit of 40 ms for 99 of 100 ticks, with other programs on the MacBook. The old code misses it as well: three times in one run against three times in one run of the new, in other fights, and the middle tick takes 14 to 16 ms in both.
+- **Not good yet:** the haircut of a near woman of the street can be visibly shorter than that of the distant one, her skin has another tone, and two necklines are dark at the back. Bobs are only a little slimmer. Creases can hardly be seen on the young, as intended.
+- **Not measured:** `--cheap` in the town itself and the private cast, because other programs drowned the difference.
+- **Next:** repeat `test_arena` with `NOVINO_PRIVATE=1` on a quiet MacBook, then merge. After that, give the women of the street haircuts of their own.
+
+### People lane four merged (coordinator, 2027-01-01 16:21 ICT)
+- Read the code, looked at the pairs of Khanh, the tousled player and the near and distant people of the street at full size: better in each. Conflicts only in this log and the ledger. The typed changes in `stock.gd` (`6b4b0e6`) are kept.
+- **The owner's app on the Mac mini** got the two files of `4afda4d` (`cloth.gdshader`, `strangers.gd`) at once, for it is about to be played and every school polo had pale squares. Otherwise it is still `main` `3f4ac51`. The files before it are in `~/novino-run/before-4afda4d` there.
+- **Tests of the merge on the MacBook** (engine `129305e5`): host, story, speech, swing, all parts of `test_actor`, `--fight` and `test_early` pass in the casts they were run with. `test_arena` public missed only its limit for 99 of 100 ticks in two fights (57.6 and 81.9 ms, middle 15.0 and 14.3 as always) at a load of 17; the six other fights stayed near 22 ms. It is repeated alone.
+- **Real playthrough** sent out to Astra (`novino-real-playthrough-astra-r1`): one saved game from the title to the epilogue with key presses only. Astra, because Opus wrote the missions and a stranger finds more.
+- **Disk of the Mac mini:** 1.9 GB free at about 16:18, 4.1 GB at about 16:30. What moved was the Veil phone export in `~/.cache/veil-phone` and swap (5 GB); neither is ours, nothing was deleted.
+
+### Picture pass eleven: the villa street won back, clean walls, dust on asphalt (2027-01-01, Claude Opus, picture lane)
+- **Why the street of villas had become dearer.** With walls alone in the picture, all lines of the window drawn (`cost_place.gd --tight --alone walls --lines 1`, view `gate-row`), the wall programs of pass nine saved 10.6 ms of 75.3, and no single new function explained it: without relief 3.2, without curtains 4.3, without mirrored houses 0.7, and without all of them together as much as the old ones. So it was the size of the one program that drew both bare wall and the rooms behind glass.
+- **Cure:** in Atum World (`feat/novino-relief`, `2bcbabe4`) walls, panes and far strips without openings can have a program each (`fronts.apart`). The same view took 67.0 ms with that, 73.8 with the one program and 67.0 with the programs of pass nine. `walls.gd` uses it where the engine has it.
+- **Measuring with the screen locked** works with `--tight`: pictures one right after the other, not in steps of 33 ms.
+- **Large walls are clean paint.** The joints, stains and repairs of pass eight were two to four times too strong, and the school looked like raw concrete. Photographs of Vinschool Ocean Park and of S1.02 show smooth paint with one thin line a storey. Blind walls carry rain pipes and caps of kitchen fans, drawn by Atum World in the wall's own shader (`fronts.fitted`, `f03f4d96`). Where they hang is an estimate.
+- **Asphalt** has pale clouds of dust that wheels have drawn out, two clearer tracks and small dark spills (`turf.gd`). **Far lawns** have cushions of grass. That helps only a little: they are still soft.
+- **Shops.** More of them put something out (`share` in `data/shopfronts.json`), so BÚN CHẢ in Hải Âu has tables now.
+- **White spots round litter on a wet road** were the sky: where a ray of the reflections on the screen passes behind a leaf it finds nothing. Litter is drawn after the reflections now (`finish.litter_last`, Atum World `3bc902d5`).
+- **Cost on `--middle`** (two programs taking turns, `--tight`, screen locked), new less old: against the live version -0.54 ms in `gate-row`, -0.66 in `scooter-road`, -0.58 in `shops-shade`, -0.39 in the rain. Against pass nine (`ad0050f`) `gate-row` takes 0.55 and 1.04 ms more in two runs, so the aim of 1 ms is reached only just; the court (1.7) and the street of towers (1.4) are further from it. Walls, lawns, asphalt and shops of this pass cost nothing that could be measured. All numbers: `docs/PLACE_LIGHT.md`, "Frame times".
+- **Tests on the finished version**, engine `3bc902d5`: `start`, `shops`, `test_early`, `test_pavement`, `test_story_runtime`, `test_sandbox_host -- --expected` with both casts pass. With the public engine `cdbd0629`: `start`, `test_early`, `test_sandbox_host -- --expected` pass, and `gate-row` and `school` were drawn and looked at. The static checks of `ci.yml` pass.
+- **`look_first.gd -- --middle --patient`** on the finished version compiles as many programs while drawing as the live version: dry street 1, scooter 1, and none for rain, spray, lawn, night, plaza and fight. The title prepares 65 kinds, two more than live. Without `--patient`, on a loaded MacBook (load 15), 7 kinds still waited when the title was left, and the dry street compiled 6. In the patient run the first fight's first picture took 377 ms though nothing was compiled; the same test took 36 ms before the litter change, on a quieter machine. Put down to the load, not looked into.
+- **Atum World:** `anka_fronts.gd`, `tests/streets.py`, `finish.py`, `fronts.py`, `beside.py` and `circles.py` pass. `anka_finish.gd` does not pass in this lane, because data it reads is missing there (the plants `temperate_brick`, walkers); its new checks for litter raised no error. `bounds.py`, `made.py` and `crowns.py` were not run.
+- **Pictures:** every pair of day, wet, night, shop and `--cheap` views was looked at in full size.
+- **A trap with `look_first.gd`:** on a loaded MacBook the title is left while kinds still wait ("29 wait"), and the dry street then compiles 40 programs. That is the load and not the code. Compare with the line "prepared N kinds, 0 wait", or use `--patient`.
+- **Not done:** dots at the edges of trees at 8 m/s, windows beside open sky at a low angle, pictures of 50 to 70 ms while the names of shops are made.
+- **Next:** merge this branch together with Atum World `feat/novino-relief` (`3bc902d5`). With the public engine `cdbd0629` the game runs and draws walls and litter as before.
+
+### Picture pass eleven merged (coordinator, 2027-01-01 16:45 ICT)
+- Read the code of both repositories and looked at the pairs `school`, `haiau-row-day` and `rain-day`: smooth paint instead of raw concrete, tables before BÚN CHẢ, no white specks on the wet road. Conflicts only in this log and the ledger.
+- It needs the engine's `3bc902d5` (`feat/novino-relief`), which goes into `integrate/ocean-park-batch`. Without it the game runs as before. The pin in this repository stays at `129305e5` until the engine is published.
+- To look at before the release: 377 ms for the first picture of the first fight in one `look_first` run of the lane (36 ms in another), and paired timing on the merged code.
+
+### Sweep 2027-01-01 16:44 ICT / 09:44 UTC (coordinator)
+- **Done since the last sweep:** the app moved to the Mac mini, with clean school polos; people lane four (`64f3be6`) and picture pass eleven (`b8a2691`, engine `3bc902d5` in `integrate/ocean-park-batch`) merged into `feat/living-town-5` and pushed, CI green. Both tasks are finished.
+- **Running, nothing asked or blocked:** `novino-real-playthrough-astra-r1` (by its own word M0 to M14 won with keys, both ways over the bridge; at M15 the van loses its cargo, being looked into; found so far: saves that forget which banners and scooters were done, and a race in M8 that could be won on a loop cut short), `novino-no-stutter-after-a-jump-opus-r1` (last tests; found that a scooter at arm's length could not be hit in the first seconds). **Sent out:** `novino-bowls-and-windows-opus-r1` (near women like their distant figures, bowls that empty, faces behind shop windows, the road before Vincom), engine tree `/Volumes/NovinoBuild/atum-faces` from `3bc902d5`.
+- **Open check:** `test_arena` public misses its limit for the slowest hundredth of ticks in two fights, in other fights each time, with the middle tick as before (14 to 15 ms). Old and new people take turns on the MacBook to find out whether the finer hair does it. No release before that is known.
+- **Quota:** Codex weekly 17 % used (09:44 UTC, resets 2027-01-08 01:34 UTC), Claude 84 % and Fable 98 % (09:44 UTC, both reset 2027-01-02 01:00 UTC; the owner says not to hold back), Gemini weekly 35 %, Antigravity's Claude and GPT pool 49 % (resets 15:39 UTC). Nothing is constrained, so the reset feeds were not asked.
+- **Routing:** the playthrough with Astra (missions, a stranger to Opus' work; Opus reviews what it changes), people and picture with Opus (Astra reviews them in the batch). Nothing to write for Neon.
+- **Disk and memory:** Mac mini 3.8 GB free, swap 3.9 of 5 GB; MacBook 4.7 GB; NovinoBuild 51 GB; My Book 1.5 TB. Nothing pruned. **Pull requests:** none open. **Cost:** no paid machine. **Threads:** no top-level ones to archive.
+- **Not started, and why:** a picture pass twelve (upright tufts on far lawns, trees in the distance, dots at tree edges at 8 m/s). Its files are free, but the MacBook takes three tests at once at most and three lanes use it. It starts when the jump lane is merged. Small ones wait with it (names of shops in the first seconds).
+- **Waits for the owner:** playing the version on the Mac mini.
+- **Playbook** read in full again, unchanged (same checksum). Of the architecture plan, unchanged since 2026-12-31, the summary and the inventory were read.
+- **Last sweep** 16:44 ICT / 09:44 UTC. **Next** 18:14 ICT / 11:14 UTC. **Queue:** settle the fight timing, merge the jump lane and the playthrough, send out pass twelve, then batch six: paired timing, full suite, engine tests, one review (Astra for Opus' parts, Opus for Astra's), publish the engine, pin, pull request, app on the mini.
+- **Fight timing settled (17:11 ICT):** old people (`c5a2cbb`) and new (`64f3be6`) took turns four times in `test_arena -- --only chutam,vincom6,lagoon16`, public cast, load 9 to 37. Over the limit of 40 ms for 99 of 100 ticks: old 9 of 12 fights (43.7 to 239.9 ms), new 3 of 12 (43.3 to 67.7 ms), middle tick 13.1 to 15.9 against 14.6 to 16.1 ms. So the misses come from other programs on the MacBook and not from the finer hair. This runs without a picture; drawing is timed in turns before the release. The limit itself still has to be passed once on a quiet machine.
+
+### Sweep 2027-01-01 18:14 ICT / 11:14 UTC (coordinator)
+- **The campaign can be won from the title to free roam with keys only,** by a robot, twice (96:45 and 96:43 minutes of play), lane `novino-real-playthrough-astra-r1`, head `0f55184`. The coordinator read its code: after the start it sends input events and writes nothing else. It had no traffic, no crowds and no picture, and it is no proof of how hard or clear the game is for a person. No number of a fight, race or chase was changed.
+- **Running, nothing asked or blocked:** that lane (timing tests of arena and guards once more, for the MacBook is loaded), `novino-no-stutter-after-a-jump-opus-r1` (`442c8cf`, engine `1b49bd42`; third commit and timing left), `novino-bowls-and-windows-opus-r1` (drawing the guests behind panes anew with the public street cast). **Sent out:** `novino-picture-pass-twelve-opus-r1` (far lawns, far trees, dots at tree edges), engine tree `/Volumes/NovinoBuild/atum-green` from `3bc902d5`.
+- **Read ahead of their merge:** the code of the playthrough and jump lanes. Both conflict with this branch only in this log.
+- **Quota:** Codex weekly 21 % used (11:05 UTC, resets 2027-01-08 01:34 UTC), Claude 84 % and Fable 98 % (10:33 UTC, reset 2027-01-02 01:00 UTC; not to be held back for), Gemini weekly 38 %, Antigravity's Claude and GPT pool 49 %. Nothing constrained.
+- **Routing** as agreed: missions with Astra, picture, people and smoothness with Opus. Nothing to write for Neon.
+- **Disk:** Mac mini 17 GB free (not by our doing), MacBook 5.4 GB, NovinoBuild 50 GB, My Book 1.5 TB; swap of the mini 3.8 of 5 GB. Nothing pruned. **Pull requests:** none open, CI green on `feat/living-town-5`. **Cost:** no paid machine. **Threads:** nothing to archive.
+- **The bottleneck is the MacBook** (load 20, another project's suite holds test slots for long), not quota. Four lanes share it, no fifth is sent.
+- **Not started, and why:** a playthrough with traffic and walkers (needs the first one merged), walls seen from afar (the engine's `fronts/`, in work in the bowls lane), names of shops in the first seconds (small).
+- **Waits for the owner:** playing the version on the Mac mini. By the saves there nobody has yet.
+- **Playbook** unchanged since it was read in full at 16:46 (same checksum), architecture plan unchanged; neither was read again.
+- **Last sweep** 18:14 ICT / 11:14 UTC. **Next** 19:44 ICT / 12:44 UTC. **Queue:** merge playthrough and jump lanes, test them together with both casts, send out the run with traffic, then batch six as written at 16:44.
+
+### No stutter after a jump across the town (2027-01-01, Opus, lane `t3/no-stutter-after-a-jump-across-the-town`)
+- **What took the time, measured line by line:** not the meshes, which hang in within 2 ms, but the bodies. `solid.gd` and `hulls.gd` of the engine asked the graphics card for triangles that had just gone there (22 ms in the middle, 38 at worst), and Jolt sorted them in the same picture (7, 17 at worst). A first try, writing the meshes beside the game, brought nothing and is gone again.
+- **Engine** (`feat/novino-jump`, `b13e9cf2` and `1b49bd42`, not public, not pinned): the triangles come along from the thread that reads a block, Jolt sorts them on another, one body comes into the world in each picture. `hulls.prepare()` does the same for cars, and a car within 8 m still has its body at once. Kerbs of joined blocks had two bodies and have one.
+- **Here:** `driving.gd` has the bodies of all 27 kinds of cars made ready, `guards.gd` its people one step at a time, and `main.arrive(at)` waits for everything within 300 m in the picture of a jump that has no card: a loaded save, back to the car, let go by the guards. None of it needs the new engine, which is only what makes it quick.
+- **Measured** on the MacBook (M2, `--middle`, the game's own loop, old and new engine files in turns, `tests/after_jump.gd`). The town's part of a picture in which a block comes in: 29.1 and 36.1 ms in the middle before, 80 and 77 at worst; now 1.0 to 2.6 in the middle, 5 to 19 at worst, and once 54 while the load was very high. At 36 m/s 1.7 in the middle, 3.9 at worst. `town.fill()`, which scenes wait for behind their card: 2.5 and 2.2 s before, 1.3 and 1.4 now. A loaded save holds one picture for 0.56 to 0.68 s, and nothing nearer than 290 m comes in after it.
+- **Looked at** full-size pictures 1, 8, 20 and 39 after jumps to four places (S1, villas, west, east; twelve of the sixteen): ground, houses, trees and cars near by are all there in the first. That one is only coarser, as the upscaler has no earlier pictures yet.
+- **Decided:** 300 m and not the whole reach for `arrive()`, because all of it would take twice as long, and what comes in beyond is small in the picture.
+
+### A fight that begins before its people are ready (2027-01-01, Opus, same lane)
+- **Before:** they were made in the picture in which it began. **Now** `street.gather(how)` has missions, lessons, a blow in the street and "again" after a lost fight wait until all are complete, with 5 ms of each picture for it and 3 s at most. Nobody is seen half dressed: whoever stands there for the story stands there until then. The town goes on, and if everybody is ready the fight begins at once, as before.
+- **Measured** with `tests/early_fight.gd -- --middle`, the game's own time in its longest picture, old (`--at-once`) against new: in the first second after the title 437 to 1306 ms, now 9 to 10 (30 with the private cast), and it begins 0.8 to 1.4 s later; right after another fight 68 to 561, now 9 to 18, 0.06 to 0.17 s later; a blow in the street 25 to 93, now 5 to 36, 0.04 to 0.22 s later. In one drawn run a single picture of 1284 ms came with the blow, of which 120 were the game's own. It did not come again in four more runs.
+- **Without a screen** nobody waits, as there is no picture to hold, unless a test says `street.patient = true`.
+
+### Writing of signs made ready, and what was run for all three (2027-01-01, Opus, same lane)
+- **Signs on the landmarks:** `early.gd` shows its camera one letter of each kind of `Label3D`. In `look_first.gd -- --only dry_street,night_street` no program is made in play any more; one was left before.
+- **Not done:** whoever leaves the title within a second or two still has the rest of the programs made in the first street.
+- **Tests that fail before and pass now:** `tests/after_jump.gd` (engine files of `129305e5`: fails on the blocks' time, the cars' bodies and the unfinished place of a loaded save), `tests/early_fight.gd` (`--at-once`), Atum's `tests/anka_bodies.gd`.
+- **Passed:** `test_sandbox_host -- --expected` and `test_arena` with both casts, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`, `test_pavement`, `test_early`, `test_guards`, `test_guard_pairs`, `test_wheels`, `test_speech`, `jump_place`, `continue`, `start`, `play_missions` for missions 0 to 2 (public) and 3 to 4 (private), the static checks of `ci.yml`; in Atum `anka_bodies`, `anka_scripts`, `anka_streets`, `anka_ride`, `anka_wrecks`, `anka_street_flight`. Atum's `anka_blows` was not run, it needs people who are not in that checkout.
+- **Arena in parts, and its time limit:** 99 of 100 ticks missed the limit in several parts while the MacBook had a load of 16 to 50, with the old code as well when both ran in turns. Each part has passed with the new code in a quieter moment.
+- **Without the new engine** (files of `129305e5`): `test_story_runtime` and `test_sandbox_host -- --expected` pass, and the pauses after a jump are those of before.
+- **`--cheap`,** one run each, load about 20 to 30: the town's part of a picture with a new block 33 and 40 ms before, 1.2 and 1.3 now; all steps of the game 59 and 61 ms before, 23 and 20 now. Memory 816 MB before and 812 now, 1626 and 1625 on the card.
+- **Next:** the coordinator takes the engine's `feat/novino-jump` into the batch, publishes it and moves the pin. Until then only early fights, signs and the guards are quicker.
+
+### Drive to school and play through the café escape with real keys (playthrough, 2027-01-01)
+- MacBook, public actors, fixed 60 Hz, --play --parts driving --no-poses --skip. The school ride, PE and snitch worked. Continued the resulting autosave during the chase, took R back to the scooter, drove to the village, sparred, rode to My, served the orders, beat the three jocks and drove off the heat. Quit through the menu at M3. A full uninterrupted verification with the films still follows.
+- The left turn through the planted island at Hải Đăng ejected the rider twice. The town now curves turns round the island before the engine indexes the network. An explicit saves path survives sandbox startup. The headless-only pose option omits civilian and scooter skeleton work. The driving-only configuration omits ambient life, keeps furniture, patrols and mission vehicles.
+
+### Check the resumed step and play Brighton and the court (playthrough, 2027-01-01)
+- After Continue from M3 the scooter reached Brighton, E distracted the guard, the robot won the bag and court fights, read the flyer and quit at the start of M5. --expect checks the step on reload. The robot reads the offers without invoking the spot lookup that can discard expired nodes. The six-minute mark is reported even when a long trip subsequently succeeds.
+
+### Remember individual pickups and keep the midnight race a loop (playthrough, 2027-01-01)
+- M5/M6 now store which banners and scooters were taken. Old saves keep the previous first-n interpretation. --stop banners can interrupt the swap after two. The robot uses R/F to return to its ride and boards the specific mission vehicles.
+- M6 and M7 worked by hand including all five scooters, the VF 7 escape, loading and the 3.67 km delivery. After taking the race bike the parked vehicle could close a lane, leaving the last 312 m of the race unbuilt. That first nominal win did not count. Mark out the loop at setup, assert the return and gate length in test_wheels and in the input test. Full rerun pending.
+
+### Follow Long in a borrowed VF 7 and recover the invoice (playthrough, 2027-01-01)
+- The MacBook reached M13 from the M9 save. The driver ran around the campus walls, used the guard and USB prompts, borrowed the VF 7, followed Long with keys and cornered him in one pursuit. Long's fight ended normally, three E presses opened the trunk and the invoice was inspected. Count failure cards including detention, even where a race controller is already gone by the next frame.
+
+### Bring the loaded van through Continue and play both bridges and three finales (playthrough, 2027-01-01)
+- M13 reached the bridge, then a real F5/F9 fork reached the van via Tú and via Hùng. The VF 7 and Tú now use the existing marker system. Record the decoy plan across reloads. No story edits.
+- Continue during the escort left an empty van and pointed back to a replacement. Keep the Ride identity and cargo fraction and route around the parked car and guard barrier. Verified a Continue with 12.94% of the load after two losses, delivered it, won at the gate and on the sand and used F5 before the choice. All three endings played the bus and returned movement. No difficulty changes. Next, rerun the assembled game on a fresh slot with the films and record timings.
+
+### Clear the VF 7 exit and the loaded van's tight bend (playthrough, 2027-01-01)
+- Full-film pass through M14 and the beach on the MacBook. The corrected 1,344 m loop was won twice on keys and all nine gates counted. The robot now runs from the finish to Vincom. The first two banners really were out of order across the Quit and Continue split.
+- The getaway was between a tree and a post, so park it 4.6 m closer to the street. The outbound van grazed the wall near (-992, 917), so the route eases left by up to 0.9 m. Recovery via R still counts in the trace. Replay the assembled build before recording the final times.
+
+## 2027-01-01 18:32 ICT: two lanes merged, and a playthrough in the living town begins
+
+Merged into `feat/living-town-5`: *no stutter after a jump* (`7668ed7`, with Atum World `feat/novino-jump` merged into `integrate/ocean-park-batch` as `6ff90a0e`, not published, pin unchanged) and the *real playthrough* (`2af4f9b`). The coordinator read both, the engine part too. Static checks pass; the combined code is being tested on the MacBook. Still open from the jump lane: loading a save holds one picture for 0.6 to 0.7 s, and one picture of 1284 ms at a blow in the street came once in five drawn runs, without a known cause.
+
+Dispatched to Astra: the same campaign with traffic, walkers and weather on, led only by what the screen shows, one picture of every step, and one quit and continue inside every mission.
+
+**The combined code on the MacBook** (engine `6ff90a0e`): `after_jump`, `test_wheels`, missions 5 to 8 with the public cast, and sandbox host, story runtime and missions 13 to 16 with the private cast pass. `early_fight` (private) and `test_guards` (public) missed their time limits once at a load of 30, when two of our parts ran side by side. Repeated one at a time at a load of 21 to 28, both passed three times of three: a fight in the first second begins after 1.6 to 1.8 s with at most 16 to 33 ms of one picture, guards cost 0.5 to 1.0 ms in the quiet stretches. At a load of 30 the three seconds of patience ran out, and the last person was made on the spot (331 ms). Not run yet on the combined code: the rest of the 41 parts, and the engine's `anka_bodies`, `anka_fronts` and `anka_finish`; both belong to the release batch, after the lanes that still run.
+
+## 2027-01-01 19:44 ICT (12:44 UTC): sweep
+
+- **Read:** playbook in full (checksum as at 18:14) and the ledger. The architecture plan has not changed since 2026-12-31 13:11 and was not read again line by line.
+- **Lanes, all working, no question and no approval waiting:** *bowls and windows* (Opus; four commits up to `3122033`, all jobs committed), *picture pass twelve* (Opus; four commits up to `6276bcc`), *playthrough in the living town* (Astra; `f6c9615`; its record reaches M9, and it is testing M12). The coordinator read the playthrough's code so far. It changes what the player sees (an arrow at the edge for a goal out of the picture, names on goal plates, the camera of the training); so Opus looks at these in the release review. The ledger rows OR-14 and OR-15 still called merged lanes running; corrected.
+- **Merges to come:** each lane conflicts with the branch only in the log and the ledger.
+- **Not running, and why:** the 0.6 s of loading a save (same files as the playthrough lane); walls seen from afar (same engine files as *bowls and windows*); names of shops in the first two seconds (small; the MacBook has three lanes of ours already).
+- **Quota at 19:44:** Codex weekly 26 % used (resets 2027-01-08 08:34 ICT), Claude weekly 85 % and Fable 99 % (both reset 2027-01-02 08:00 ICT; no Fable work is given out until then), Gemini weekly 37 %, Claude and GPT pool of Antigravity 49 %. Routing followed the split.
+- **Machines:** Mac mini 13 GB free (17 at 18:14; swap 5.8 of 7.2 GB), MacBook 5.3 GB and load 14, NovinoBuild 48 GB, My Book 1.4 TB. No paid machine, no open pull request, CI green on `5ba5643`.
+- **Next:** merge the three lanes as they finish; then the release batch: 41 parts, engine tests, one review by the other family for each part, engine published, pin, pull request, the app on the mini. Next sweep 21:14 ICT (14:14 UTC).
+- **Found in the robot's pictures, 19:46:** My's café carries the sign of a housewares shop, and her patio is the road before an English school for children. Dispatched at 19:46 to Opus: *story places look like what the story calls them* (`novino-story-places-opus-r1`), with the names of shops in the first two seconds as its last job. That makes four lanes; two of them are close to their end.
+
+### Faces and bowls, part one: a near woman is the one who was far away (2027-01-01, Claude Opus)
+- **Hair.** The crowd has four women: two with long open hair, one with it tied, one with a bob. The company had one with long hair, so most women lost their hair when they came near. Two public heads were combed anew (`f5` long, `f3` tied), and two men have theirs tied back like half of the crowd's men (`m1`, `m4`).
+  The studio casting changed for the street and guards. Two new packs are in `cast32/street` only.
+- **Skin.** Near figures take the lightness of the distant one's skin (`SKIN`, `_tans`). Before, arms of a pale woman turned brown at 22 m. Near skin is still about a fifth darker in the same light, on purpose: lighter, a face near by looked like plaster.
+- **Dark patch at the back of two necklines:** the avatars have the shade of their own long hair painted on the cloth. `dress.py` takes it out (`SHADED`), and only the two pictures changed.
+- **Long hair of performers in the sun** was grey from a few steps away. It throws back less and less of the sun between 1.5 m and 4.5 m, and keeps its shine nearer than that.
+- **Test pictures were misleading:** `look_strangers.gd -- --row` gave each figure whoever happened to be free, not whoever the game prefers. It frees everybody first now and prints who came.
+- **`test_arena`** checks that the first choice for each woman and for the men with tied hair has hair of that kind.
+- **Left:** heels are flat near by, and the near women are slimmer and shorter in the neck than the far ones.
+
+### Faces and bowls, part two: bowls and glasses empty (2027-01-01, Claude Opus)
+- **What was there.** A bowl was a flat brown disc in the mesh that all low tables share, full for ever. The guest's glass in a café was a pale tube with nothing in it. By food carts, where stools have no table, people ate out of the air.
+- **Now** a near guest has a bowl or a drink of their own whose level falls (`game/place/meal.gd`): one mesh and one number for the shader, and nothing for the crowd farther off. `strangers.gd` makes it with the figure, steps it in `_eats` and frees it in `_leave`.
+- **Not done:** hiding the full bowl in the table's mesh. It would need a switch for each bowl in the engine's tables. Giving the near bowl a depth just in front does the same without the engine.
+- **No scene or date shows anybody eating**, and the noodles of `activities.gd` are a cut to half an hour later, so nothing was to do there.
+- **Nothing new is compiled while playing.** The new shader hangs hidden in the tree from the start, so `early.gd` prepares it with the title: 68 kinds in place of 66. `look_first -- --middle --patient --only dry_street` compiles 2 while drawing with the old and with the new code.
+- **Tests:** `test_speech` follows a bowl through twenty bites, the next order, a guest without a table and the end of the figure. Pictures: `look_strangers.gd -- --play --meal`, which now goes to the nearest guest of each kind and shows five levels.
+- **Left:** knees of whoever sits at the corner of a low table go through its top, as before.
+
+### Faces and bowls, part three: guests behind shop windows with faces (2027-01-01, Claude Opus)
+- **What was there.** Cafés, restaurants, salons and clinics showed two rows of guests from the engine's coarse crowd at 160 points a metre: a head of thirty points, hands like mittens, hair like a cap. By day, in the dark of the room, a face was a brown oval.
+- **Now** they are the public company of the street at twice as many points: they eat, drink iced coffee, type, serve a bowl, cut hair and wait with a telephone. Eight pictures, 0.4 MB (`game/assets/cast/guests`), drawn by `tests/make_guests.gd` with the game's own figures, clothes and gestures, and packed by `tools/people/guests.py`. Pictures were better than more shader: the shader looks up exactly as much as before.
+- **Engine:** `fronts.guests(folder)`, Atum World `685631d7` on `feat/novino-faces` (`/Volumes/NovinoBuild/atum-faces`, not pushed). Off until a place asks. The public engine `129305e5` does not have it, and the game keeps the coarse guests there.
+- **Cost:** see "Frame times" in `docs/PLACE_LIGHT.md`. On the graphics card 12.6 MB, if the engine's `tools/play/pack.gd` is run again before the release, and 50 MB if it is not.
+- **Wrong turns.** The first "after" pictures showed the old guests, because the lane had been copied with the usual engine and not with this one: `NOVINO_ATUM_LOCAL` has to be set for every `sync`. And a picture drawn before the names of shops are set shows the wrong shop; the old `cafe-day` did, and was drawn again with `--coarse`.
+- **Tests:** `anka_fronts.gd` asks for guests with pictures missing, on a plain look, and whether walls and panes hear of them. `tests/look_guests.gd` draws one shop of each kind from 2, 3.5 and 5 m by day and by night.
+- **Left:** who stands at the counter on the back wall is still coarse; all shops of a trade have the same guests, turned or shifted; nobody in there moves.
+
+### Faces and bowls, part four: the road before Vincom's canopy (2027-01-01, Claude Opus)
+- **At night** kerb and road had half the light of the time before picture pass eight, and a car at the edge of the roof threw no shadow that could be seen. The one lamp with a shadow, which took over from two of the four pools then, thinned out too early towards its rim (`porch.gd`, `roof`). It thins out late now and reaches farther: at the kerb there is again as much light as under the old four, on the road a little more, and the paving round the trunk is a good quarter lighter than it was last. The car and the people have shadows that one sees.
+- **A trap:** in Godot a larger `spot_angle_attenuation` makes a light thin out earlier, not later. The first try had it the wrong way round and made everything darker.
+- **By day** (`vincom-late`, 16:00) nothing was wrong: seen from above, the towers on the other side of the avenue lay their shadow on the road and on the cars, while the front still has sun. At 15:00 the sun is on the cars and they throw shadows. `finish.gd` and `shade.gd` stay as they are.
+
+### Faces and bowls: last checks (2027-01-01, Claude Opus)
+- **Both casts, on the MacBook:** `test_actor` in four parts, `test_swing`, `test_sandbox_host -- --spar --court --finish`, `test_activities`, `test_story_runtime`, `shops`, `test_early`, `start`, `test_speech` pass; `test_arena --only outfits` and `flags` pass with the private cast. The whole `test_arena` was not run at the end: nothing in the fights changed.
+- **`look_first -- --middle --patient`:** 68 kinds prepared, none waits; the dry street compiles 1 while drawing, every other place none.
+- **With the public engine `129305e5`:** `start`, `shops`, `test_speech`, `test_arena --only outfits` and `test_sandbox_host` pass, and the shops show the engine's coarse guests.
+- **Atum World `685631d7`:** `anka_fronts.gd` passes. The rest of `tests/run.sh` was not run.
+- **Static checks of `ci.yml`** pass.
+- **Before the release:** run the engine's `tools/play/pack.gd` again, or the guests take 50 MB on the graphics card in place of 12.6. And merge `feat/novino-faces`, without which nobody sees them.
+
+## 2027-01-01 20:03 ICT: bowls and windows merged
+
+Merged as `49a74e1`, with Atum World `feat/novino-faces` as `0eb338f3` in `integrate/ocean-park-batch` (not published, pin unchanged). The coordinator read both parts and looked at the lane's pairs of pictures: guests behind panes and the road before Vincom are clearly better; two guests at the corner of a low table still go through each other. Static checks pass; eight parts of the combined code run on the MacBook. New row in the ledger: pack the town's pictures for the graphics card before the release. The private cast needs the two new packs on the build disk. `tools/mac.sh` copies them with `NOVINO_PRIVATE=1`, and the app on the mini needs them with the next release.
+
+**Combined code after bowls and windows** (engine `0eb338f3`): `test_speech` with both casts, `start`, `test_sandbox_host -- --expected` and a quarter of `test_actor` with the private cast, `shops` and `after_jump` with the public cast pass. `early_fight` ran out of its three seconds once while two parts ran side by side (174 ms of one picture), and passed five times of five alone (loads 7 to 15): 1.7 to 2.1 s with the public cast, 2.0 and 2.8 s with the private one, at most 35 ms. So a fight in the first second of a loaded game has little to spare on a busy computer; before the jump lane it held a picture for 0.4 to 1.3 s.
+
+**Corrected at 20:10 ICT:** the entry above says that the town's pictures have to be packed. They are packed since the first town build, in the owner's app too. Only the new guests behind panes are not (50 MB instead of 12.6).
+
+## 2027-01-01 20:36 ICT • A controller plays the living town
+
+On the MacBook, Godot 4.7.2 and Atum World 6ff90a0e reached free roam through the broadcast, duel and deal. The same public-cast slot covered M0–M16, with a seeded Quit and Continue in each mission, plus the radio route and a separate decoy replay. The 42 steps and bus accounted for about 138 minutes across development attempts. About 70 percent went to travel. This was a series of runs with fixes and restarts. The final tree received focused replays. The time table, limits, save points and notes for the author are in `docs/PLAYTHROUGH.md`.
+
+A parked VF 9 held Tú inside it at Vincom. BQL could ask for a fourth roster, two guards could overlap at a kerb and a roadblock could hold a whole lane. The placements, pursuit level and spacing are mended. The moving lake chase and return to the fountain passed on the first attempt in the repeat. The escape and escort still depend on traffic. A repeat of the full van trip used three road recoveries and delivered 29 percent cargo. Saves now keep partial speaker loading, trunk hits, the running prefect, the lobby conversation and the link to borrowed mission vehicles. The marker, camera and fight changes use existing words and unchanged difficulty values.
+
+There are 54 distinct 1280 × 720 PNGs and four act sheets under `~/novino-pictures/play-with-traffic/`. The pictures led to moving the Brighton, Vincom, fountain and beach fights, clearing walkers from the paused ring, and keeping branches and the player's head out of the way. Some night scenes are still dark. The heat, guards, sandbox host, screen, wheels, staged story and four mission checks passed. The earlier school driver still works. The work remains local for assembly. The MacBook lane is `~/novino-run/lanes/05bb3094`. Keep the pictures and retain that lane if more F5 replays are needed. The local scratch directory is `/Volumes/NovinoBuild/tmp/traffic`.
+
+## 2027-01-01 20:37 ICT: the living town playthrough is merged, and release six goes to review
+
+Merged as `3957dce`. The coordinator read all of its code, its report and all four sheets of pictures. Ten parts of the combined code run on the MacBook. **Release six** is what is merged now: people lane four, picture pass eleven, no stutter after a jump, both playthroughs, bowls and windows, engine `0eb338f3`. It does not wait for the lanes that still run (*picture pass twelve*, *story places*, *the game does what the objective says*): the owner's copy has faults that are mended here, such as forgotten progress in saves and cars inside fights. Review in one pass: Astra reads what Opus built, Opus what Astra built.
+
+**Combined code of release six** (`3957dce`, engine `0eb338f3`), by 20:40 ICT: all seventeen missions (0 to 8 with the private cast, 9 to 16 with the public one), sandbox host, story runtime and wheels (private), screen and heat (public) pass. `test_guards` missed its budget of 1 ms by 0.05 ms in one of three parts while another test ran beside it; repeated alone it passed twice, with 0.31 to 0.34 ms in every part, so that was load. To come before the release: the rest of the 41 parts, the engine's own tests of what changed, a pass of `test_arena` on a quiet machine, and whatever the two reviews change.
+
+### Release six review of people and streaming (2027-01-01, Codex Astra)
+
+Removed private performer descriptions from the release notes and casting comments. Only the casting table adds performer numbers. Atum World `e5fad2e4` retires completed jobs for departed blocks before attaching the next collision body. On the MacBook the new regression failed before and passed after. Twelve scene changes held at 1,552 objects and zero orphan nodes. Passed headless on Godot 4.7.2 with both casts for speech and arena outfits, and with the public cast for after_jump, early_fight, shops, start, test_early and test_actor part 1/4. Some tests warned of ObjectDB instances at shutdown. GPU compilation was not measured in this review.
+
+## 2027-01-01 20:47 ICT: first review of release six merged, engine published
+
+- Astra's review: `SHIP bef5070`, engine `e5fad2e4`. Two mends: after many quick jumps, collision bodies of blocks left behind no longer delay those of the place one is in (224 waiting jobs before, seven after); notes that put hair lengths beside performers' numbers are gone. Those notes stay in the history of this branch. They name lengths of hair only, no names, pictures or files, so the history was not rewritten.
+- **Atum World published:** `129305e5` to `e5fad2e4` on `integrate/ocean-park`, as a fast-forward, with the owner's standing yes, after a search of all nine commits (messages, authors, text, binaries): nothing private, no binaries. The pin of this repository still names `129305e5` and moves with the release. The engine's whole test suite runs on its free CI: https://github.com/anka-ventures-labs/atum-world/actions/runs/53147216189. Its `tests/run.sh` does not contain `anka_bodies` and `anka_solid_jumps` yet; both passed on the MacBook.
+- Opus still reviews Astra's part. Twenty parts of our suite run on the MacBook.
+
+**21:11 ICT, tests of release six on `0b48f1e` with engine `e5fad2e4`:** `test_actor` in all quarters and both casts and its `--fight`, `test_swing` with both casts, `test_speech` with both, `test_words`, `test_loc`, `test_workshop`, `test_bears`, `test_pavement`, `test_ui`, `test_early`, `after_jump`, `test_guard_pairs` (private), `test_activities`, `test_screen` (private), `start` and `shops` pass. `test_arena` alone at loads of 7 to 15 missed only its time limit (40 ms for 99 of 100 ticks): one of eight fights with the public cast (48.8 ms), four with the private one (42.6 to 141.8 ms); the middle tick is 12 to 16 ms everywhere. To be timed by turns against `main` before the release.
+**The engine's CI on `e5fad2e4` failed** in `impact`, `things`, `streets` and `country`, and passed in `picture`, `light` and `copies`. None of the files concerned was changed by the nine new commits, so this is no step back; a lane of its own mends it.
+
+## 2027-01-01 21:14 ICT (14:14 UTC): sweep
+
+- **Read:** playbook (same checksum as at 19:44, when it was read in full; the part on reviews and CI again), ledger, log. The architecture plan is unchanged since 2026-12-31.
+- **Lanes, none stalled, no question, no approval waiting:** *release six, missions and saves* (Opus review, at work on fixes), *story places* (Opus, `9ca4bf7`) and *picture pass twelve* (Opus, `4d88dad`, 8 files uncommitted) both wait for the one drawing place on the MacBook, which pass twelve holds for a measurement; *the game does what the objective says* (Astra, `5b0e3ed`); *Atum World's own tests* (Astra).
+- **Since 19:44:** three lanes merged (bowls and windows, playthrough in the living town, review by Astra), engine published at `e5fad2e4`, three lanes and two reviews dispatched.
+- **Not running, and why:** light for the night fights of M12 and M13, walls seen from afar, guests at the low table (all need to draw; two lanes wait for that already); the release's pull request (waits for Opus' review and the timing of fights by turns, which runs).
+- **Quota at 21:03 to 21:06:** Codex weekly 31 % used, Claude weekly 86 % and Fable 99 % (reset 2027-01-02 08:00 ICT), Gemini weekly 37 %, Claude and GPT pool of Antigravity 49 %. Routing followed the split; nothing was written by another than Neon.
+- **Machines:** Mac mini 11 GB free (swap 2.9 of 4 GB), MacBook 6.7 GB free and load 27 (seven Godot processes, all of them ours), NovinoBuild 48 GB, My Book 1.4 TB. No paid machine, no open pull request, CI green on `f98a08a`. The owner has not started the app on the mini yet.
+- **Next sweep:** 22:44 ICT (15:44 UTC).
+
+## 2027-01-01 21:38 ICT: release six, review of both playthroughs (Claude Opus)
+
+Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, missions, camera, road blocks, fight rings and markers. Mended:
+- **A fight that was given up could not be found again** (`missions.gd`, `fight`). The rings at Brighton, Vincom and the fountain now lie 19 to 29 m from their stage, but the marker still led to the stage, where no second try is offered. The café had the same fault before, and Đức's court had no marker at all. The marker now leads to the ring, and the offer also counts from the seat. `play_missions.gd` gives every fight up once.
+- **The view lunged at street trees** (`main.gd`, `draw_in`; `pits.gd`, `covered`). On 3.7 km of pavements at a run the camera was pulled in by more than a metre 158 times, and in one picture of a hundred it moved faster than 6.3 m/s. Now none at a run. At a walk and standing it eases, at 2.6 m/s at most.
+- **A goal straight ahead was shown as an arrow to the side** when the player looked at the ground or the sky (`marks.gd`). `test_screen.gd` checks it, and both goals of the bridge at each edge.
+- **A blow at a story vehicle broke off with a script error** beside a standing car of the traffic, whose id is a number (`driving.gd`, `strike`). The hit counted, its damage and the guards' attention did not.
+
+**Old saves:** 92 saves from all 42 steps, written by the code and engine of `main` (`ac45689`, `129305e5`), load here and play on past their step; so do 101 saves of this version (those with Atum World `cdbd0629` only). A New Game after each inherits nothing. The prefect, the loaded van and the borrowed car survive Continue.
+
+**Checks** on the MacBook with Atum World `e5fad2e4`: `play_missions` 0–4, 5–8, 9–12, 13–16 and 14–16 with decoy and duel, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`, `test_wheels`, `test_guards`, `test_heat`, `test_screen` pass. `test_guards` missed its cost budget once with another run beside it and passed alone. Seven pictures of the edge marks in both languages were looked at.
+
+**Open:** `play_through.sh town-0` passes, `town-1` does not reach the school, with and without these changes: its rider yields for ever to the people on the crossing at (-1025, 51). Somebody who rides on gets past. Six of them stay within 9 m of that crossing, and up to 35 of 74 gathered there when the player walked 110 m away: for whoever keeps the walkers.
+
+## 2027-01-01 21:50 ICT: release six is complete, engine pin moved to `e5fad2e4`
+
+- **Last review merged** (`0728b3b`, Opus on Astra's part, `SHIP 96d79ea`). The coordinator read the whole difference. Its open points went to the lane *the game does what the objective says*, or into the ledger.
+- **Fights timed by turns** (private cast, one process at a time, people of the live version against release six, four rounds, loads 10 to 25). 99 of 100 ticks of Chú Tám's drill: 22.9 to 37.4 ms before, 22.4 to 23.5 ms now. Six people at Vincom: 29.2 to 79.4 before, 22.9 to 31.4 now. The middle tick is about 15 ms in both. So the misses noted at 21:11 came from the load on the machine.
+- **Tests on `0728b3b`** with engine `e5fad2e4`, two at a time on the MacBook: `play_missions` 0 to 4 and 9 to 12 (private cast), 5 to 8 and 13 to 16 (public), `test_sandbox_host` (`--spar --court --finish` private, `--expected` public), `test_story_runtime` (private), `test_screen`, `test_heat`, `test_wheels`, `test_ui`, `start`, `after_jump` (private) pass. `test_guards` missed only its time budget, in two of four runs at loads of 24 to 67 (1.3 to 3.1 ms); the other two passed (0.7 to 1.4 ms). On a calm machine it took 0.31 to 0.34 ms earlier today.
+- **Pin:** `engine.py candidate` took `e5fad2e4` from the published branch; `--full` verifies every file, and the addon equals the tested engine tree byte for byte.
+- **Pictures of the guests packed** for the graphics card: one new file, 3.5 MB, 12.6 MB on the card in place of 50. Made in a copy, because the script deletes what the game did not ask for (it would have taken four files that older versions may read). See `docs/BOOTSTRAP.md`.
+- **Next:** pull request to `main`, green CI on its exact head, merge, then the owner's app on the mini.

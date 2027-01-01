@@ -300,6 +300,12 @@ func step(dt: float, eye: Vector3) -> void:
 	fleet.show_at(dt, main.camera, {"daylight": main.rig.day, "rain": main.rain})
 	if crowd.people:
 		var here: Array = strollers.people.filter(func(one): return not _filmed(one.at.origin)) + _seated(dt, eye)
+		# Street fights pause the town. Keep passing walkers outside the ring
+		# in the picture instead of freezing them between the fighters.
+		if main.sandbox and main.sandbox.street.state:
+			var ring: Array = main.sandbox.street.ground
+			var centre := Vector2(ring[0], ring[1])
+			here = here.filter(func(one): return centre.distance_to(Vector2(one.at.origin.x, one.at.origin.z)) > ring[2])
 		# Whoever is near has a face of their own.
 		var faces = main.sandbox.strangers if main.sandbox else null
 		if faces:

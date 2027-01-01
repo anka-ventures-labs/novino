@@ -202,6 +202,12 @@ func lure() -> void:
 	check(guards.people.size() == 1 and not guards.nearby(at, 1), "resting")
 	guards.roadblock([at], true)
 	check(guards.cones.get_child_count() >= 12 and guards.buggies.size() == 1, "cones and parked car")
+	if guards.buggies:
+		var net = game.traffic.net
+		var lane: Dictionary = net.nearest(at)
+		var pose := Guards.Buggy.pose_at(net, lane.lane, lane.s)
+		var off: Vector3 = pose.affine_inverse() * guards.buggies[0].global_position
+		check(feet.body_clear(pose.translated_local(Vector3(0, 0, off.z)), Vector2(1.1, 2.6)), "roadblock leaves room for the van")
 	guards.roadblock([], false)
 	check(not guards.cones and not guards.buggies, "dismantled")
 
@@ -298,6 +304,11 @@ func chase(at: Vector3) -> void:
 			break
 		for row in guards.people:
 			if not feet.room(row.at, Guards.RADIUS) or not guards._space(row.at, row.id):
+				print("Guard ", row.id, " tick ", i, " room ", feet.room(row.at, Guards.RADIUS), " space ", guards._space(row.at, row.id))
+				for other in guards.people:
+					if row.id != other.id and row.at.distance_to(other.at) < 1.0: print("Neighbour ", other.id, " ", other.at, " gap ", row.at.distance_to(other.at))
+				for car in guards.buggies:
+					if row.at.distance_to(car.global_position) < 3.0: print("Buggy ", car.to_local(row.at))
 				check(false, "wall, water or overlap at " + str(row.at))
 				return
 	print("Peak ", peak, " mean ms ", cost / 3600000.0, " full ticks ", samples, " full mean ms ", full / maxf(1, samples * 1000))

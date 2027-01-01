@@ -270,6 +270,38 @@ void anka_handmade(inout vec3 color, inout vec2 tilt, vec2 along, float edge, fl
 	color *= 1.0 + 0.3 * min(anka_front_carved, 1.0) * anka_between(edge, 0.0, 0.03, pixel);
 }
 
+#ifdef ANKA_FITTED
+// What hangs on a wall without windows, see `Fronts.fitted`: a rain pipe on its collars, or the caps of kitchen fans, one a storey, with the run that each leaves. `p` in its cell of `size`,
+// `along` metres along the wall and up, `sun` the way to the sun along the wall, up and out of it. `reached`: how much of the sun and of the sky gets there.
+void anka_fitted(inout vec3 color, inout vec2 tilt, inout float rough, inout vec2 reached, vec2 p, vec2 size, vec2 along, vec3 sun, vec2 pixel) {
+	if (size.x < 1.7 || size.y < 2.3) return;
+	// It asks where along the wall the cell begins, so all storeys over each other say the same.
+	float column = floor((along.x - p.x) * 2.0 + 0.5), a = anka_dice(vec2(column, 61.0)), b = anka_dice(vec2(column, 67.0));
+	vec2 slide = sun.xy / max(sun.z, 0.12);
+	if (a < 0.46) {
+		float x = p.x - (b < 0.5 ? 0.32 : size.x - 0.32), y = abs(mod(p.y, size.y * 0.5) - size.y * 0.25);
+		float collar = anka_between(y, -0.025, 0.025, pixel.y), r = 0.055 + 0.014 * collar;
+		float pipe = anka_between(x, -r, r, pixel.x), shadow = anka_between(x + clamp(slide.x, -5.0, 5.0) * 0.1, -r, r, pixel.x);
+		reached.x *= 1.0 - shadow * (1.0 - pipe) * step(0.0, sun.z);
+		reached.y *= 1.0 - 0.4 * (1.0 - pipe) * exp(-max(abs(x) - r, 0.0) / 0.07) * min(1.0, 0.14 / max(pixel.x, 1e-4));
+		tilt.x = mix(tilt.x, clamp(x / r, -1.0, 1.0) * 1.7 * min(1.0, 0.05 / max(pixel.x, 1e-4)), pipe);
+		color *= mix(1.0, 1.04 - 0.3 * collar, pipe);
+		rough = mix(rough, 0.45, pipe);
+	} else if (a > 0.76 && size.y < 3.7) {
+		vec2 q = p - vec2(mix(0.6, size.x - 0.6, b), size.y - 0.46);
+		float wide = max(max(pixel.x, pixel.y), 0.004), round_ = length(q), cap = (1.0 - smoothstep(0.095 - wide * 0.5, 0.095 + wide * 0.5, round_)) * min(1.0, 0.19 / wide);
+		float shadow = (1.0 - smoothstep(0.08, 0.1 + wide, length(q + clamp(slide, vec2(-2.5), vec2(2.5)) * 0.07))) * min(1.0, 0.19 / wide);
+		// Steam and grease run down from it.
+		float run = exp(-abs(q.x + 0.02 * sin(q.y * 9.0)) / 0.05) * step(q.y, 0.0) * smoothstep(-1.5, -0.05, q.y) * min(1.0, 0.1 / wide);
+		color *= 1.0 - run * (1.0 - cap) * vec3(0.2, 0.22, 0.26);
+		reached.x *= 1.0 - shadow * (1.0 - cap) * step(0.0, sun.z);
+		// A hood over the upper half, dark slats under it.
+		color = mix(color, mix(vec3(0.5, 0.5, 0.48), vec3(0.03), (1.0 - smoothstep(-0.012, 0.012, q.y)) * (1.0 - smoothstep(0.07, 0.085, round_))), cap);
+		tilt = mix(tilt, q / 0.095 * step(0.0, q.y), cap);
+	}
+}
+#endif
+
 // The other side of the street in a pane: the sky alone is not what a shop window shows. x: metres to the houses across, 0 for none, y: how high they are.
 uniform vec2 anka_front_across = vec2(0.0);
 uniform vec3 anka_front_across_tone = vec3(0.4, 0.36, 0.3);
@@ -292,6 +324,11 @@ uniform int anka_front_eats = 0;
 // hangs from the ceiling, two in a picture: alpha 1 shines. x: how many kinds, 0 for none, y: the first picture of those over 2.4 m, z: the first of those that hang.
 uniform sampler2DArray anka_front_rooms : source_color, filter_linear_mipmap, repeat_disable;
 uniform ivec3 anka_front_rooms_at = ivec3(0);
+#ifndef ANKA_PLAIN
+// Finer pictures of the two rows with people in them, twice as many pixels a metre, that a place brings itself: fronts.gd, guests. How many kinds of room have them.
+uniform sampler2DArray anka_front_guests : source_color, filter_linear_mipmap, repeat_disable;
+uniform int anka_front_guests_kinds = 0;
+#endif
 // For each trade: which kind of room it is, below zero for shelves, and what is over its head: the picture over 2.4 m, and four times that of what hangs.
 uniform int anka_front_scene[16];
 uniform int anka_front_upper[16];
@@ -702,7 +739,12 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 				float u = anka_room_along(q.x, size.x, fract(turned * (hangs ? 1.0 : 5.0) + float(i) * 0.37), whole);
 				if (whole < 0.5) continue;
 				float v = hangs ? (float((upper >> 2) & 1) + down / 1.2) * 0.5 : 1.0 - q.y / 2.4;
-				vec4 one = textureLod(anka_front_rooms, vec3(u, v, float(hangs ? anka_front_rooms_at.z + (upper >> 3) : scene * 3 + 1 + i / 2)), max(level - 1.0, 0.0));
+				vec4 one;
+#ifndef ANKA_PLAIN
+				if (!hangs && scene < anka_front_guests_kinds) one = textureLod(anka_front_guests, vec3(u, v, float(scene * 2 + i / 2)), max(level, 0.0));
+				else
+#endif
+				one = textureLod(anka_front_rooms, vec3(u, v, float(hangs ? anka_front_rooms_at.z + (upper >> 3) : scene * 3 + 1 + i / 2)), max(level - 1.0, 0.0));
 				if (one.a < 0.42) continue;
 				vec3 there = anka_front_outside * anka_shop_day(size.xy, z) + lamp_ * anka_shop_fall(q, size) * 0.9;
 				if (hangs) return one.rgb * there * 0.9 + (on ? one.rgb * lamp_ * 2.4 * smoothstep(0.82, 0.95, one.a) : vec3(0.0));

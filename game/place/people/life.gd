@@ -206,7 +206,7 @@ func _draw() -> void:
 		if absf(_shown[i] - _drawn[i]) < 0.004 and not (_shown[i] < 0.004 and _drawn[i] != 0.0): continue
 		_drawn[i] = _shown[i] if _shown[i] >= 0.004 else 0.0
 		for face in _faces: face.set_blend_shape_value(i, _drawn[i])
-		moved = moved or not _names[i] in ["ff", "shut", "eh", "oh", "teeth"]
+		moved = moved or not _names[i] in ["ff", "shut", "oh", "lid", "lid_half", "wide"]
 	if moved and skin: _crease()
 
 
@@ -214,7 +214,8 @@ func _draw() -> void:
 func _crease() -> void:
 	var is_ := {}
 	for i in _names.size(): is_[_names[i]] = _drawn[i]
-	var both: float = maxf(is_.grin * 0.85, is_.sneer * 0.8)
+	# A wide vowel pulls the cheeks back a little too.
+	var both: float = maxf(maxf(is_.grin * 0.85, is_.sneer * 0.8), maxf(is_.eh, is_.teeth) * 0.35)
 	skin.set_shader_parameter("brows", Vector4(is_.inner, is_.outer_l, is_.outer_r, is_.frown).clampf(0.0, 1.0))
 	skin.set_shader_parameter("folds", Vector4(is_.squint + 0.25 * maxf(is_.smile_l, is_.smile_r), maxf(is_.smile_l * 0.9, both), maxf(is_.smile_r * 0.9, both), maxf(is_.sad, is_.press * 0.6)).clampf(0.0, 1.0))
 

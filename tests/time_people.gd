@@ -2,6 +2,7 @@ extends SceneTree
 ## What one person of the cast costs, in milliseconds a frame, near and far. A window is needed, because only then does the graphics card work.
 ##   sh tools/mac.sh draw OUT tests/time_people.gd -- [--plain]
 ##   NOVINO_PRIVATE=1 sh tools/mac.sh draw OUT tests/time_people.gd -- --private		the private cast, where there is one
+## --street measures the eight people of place/strangers.gd in their clothes instead, 4 to 20 m away. --small draws 1280 x 720 without samples, as --cheap does.
 ## --plain measures the older stand-ins instead, to compare. Each row draws the empty ground first, then the same people, and prints the difference over
 ## how many they are: how much longer a whole frame takes, and how much of that the processor needs to give the orders.
 ## The twenty are twenty different heads, so nothing is saved by equal ones.
@@ -10,6 +11,7 @@ const Wardrobe := preload("res://place/wardrobe.gd")
 ## metres to the middle of the group, how many, metres apart
 const ROWS := [["close-up, 1.5 m", 1.5, 1, 0.0], ["scene for three, 2.5 m", 2.5, 3, 0.7], ["fight, sixteen round 6 m", 6.0, 16, 1.5], ["crowd, 15 m", 15.0, 20, 1.6], ["crowd, 40 m", 40.0, 20, 2.4]]
 const FRAMES := 40
+const Strangers := preload("res://place/strangers.gd")
 
 
 func _initialize() -> void: run.call_deferred()
@@ -21,8 +23,9 @@ func run() -> void:
 	wardrobe.stocked = not plain
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var view := SubViewport.new()
-	view.size = Vector2i(1920, 1080)
-	view.msaa_3d = Viewport.MSAA_4X
+	var small := OS.get_cmdline_user_args().has("--small")
+	view.size = Vector2i(1280, 720) if small else Vector2i(1920, 1080)
+	view.msaa_3d = Viewport.MSAA_DISABLED if small else Viewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.own_world_3d = true
 	root.add_child(view)
@@ -43,13 +46,16 @@ func run() -> void:
 	camera.near = 0.05
 	world.add_child(camera)
 	var ids: Array = wardrobe.cast.keys()
+	var street := OS.get_cmdline_user_args().has("--street")
+	if street: ids = range(8).map(func(i): return Strangers.LIKE["summer_%d" % (i + 1)][0])
 	var people: Array[Node3D] = []
 	# The picture, its four samples and the shadow need room of their own, which is there only after a few frames.
 	for i in 8: await process_frame
 	var before := _held()
 	var began := Time.get_ticks_usec()
 	for id: String in ids:
-		var who: Node3D = wardrobe.dress(id)
+		var clothes: Array = Strangers.CLOTHES["summer_%d" % (people.size() % 8 + 1)]
+		var who: Node3D = wardrobe.dress(id, {"outfit": clothes[0]} if street else {})
 		world.add_child(who)
 		people.append(who)
 	print("twenty people dressed in %.0f ms, the longest wait is the first time a file is read" % ((Time.get_ticks_usec() - began) / 1000.0))
@@ -60,14 +66,14 @@ func run() -> void:
 	var full := _held()
 	print("all twenty hold %.0f MB on the graphics card: pictures %.0f, shapes %.0f. And %.0f MB of ordinary memory" % [full[0] - before[0], full[1] - before[1], full[2] - before[2], full[3] - before[3]])
 	print("%d of them are performers of the private studio" % people.filter(func(p): return p.source == "studio").size())
-	print("%s, 1920 x 1080, 4x MSAA, sun with shadow" % ("stand-ins" if plain else "cast"))
-	for row in ROWS:
+	print("%s, %s, sun with shadow" % ["stand-ins" if plain else "cast", "1280 x 720" if small else "1920 x 1080, 4x MSAA"])
+	for row in ROWS if not street else [["the street, 4 to 20 m", 4.0, 8, 0.0]]:
 		var wide := ceili(sqrt(float(row[2])))
 		camera.fov = 32.0 if row[2] < 4 else 55.0
 		camera.look_at_from_position(Vector3(0, 1.6 if row[2] < 4 else 2.2, row[1]), Vector3(0, 1.45 if row[2] < 4 else 1.0, 0))
 		for i in people.size():
 			people[i].visible = false
-			people[i].position = Vector3((i % wide - (wide - 1) / 2.0) * row[3], 0, -(i / wide - (wide - 1) / 2.0) * row[3])
+			people[i].position = Vector3((i % 2 - 0.5) * (1.2 + i * 0.5), 0, -i * 2.2) if street else Vector3((i % wide - (wide - 1) / 2.0) * row[3], 0, -(i / wide - (wide - 1) / 2.0) * row[3])
 		# In turns, so that somebody else's work on this Mac falls on both alike.
 		var without: Array[float] = []
 		var with: Array[float] = []

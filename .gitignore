@@ -44,3 +44,6 @@ node_modules/
 .novino-cast*
 /game/people/v32/installed.json
 /people/v32/installed.json
+
+# Programs laid beside ours to be timed against them, tests/cost_place.gd
+/tests/programs/

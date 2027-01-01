@@ -18,8 +18,8 @@ const SLOW := 0.06
 const MUCH := 1.6
 const MOST := 8
 const PLAYED := 3
-## What the title does not have in its picture, but every street has as soon as one is in it: the glass of near cells, both strips of front, and people who sit. [what wears it, layout of its corners]
-const LATER := [["_clear", 0x80000e047], ["_shell", 0x800000017], ["_flat", 0x800000017], ["seated", 0x82000001f]]
+## What the title does not have in its picture, but every street has as soon as one is in it: the glass of near cells, all strips of front, and people who sit. [what wears it, layout of its corners]
+const LATER := [["_clear", 0x80000e047], ["_panes", 0x80000e047], ["_shell", 0x800000017], ["_blind", 0x800000017], ["_flat", 0x800000017], ["seated", 0x82000001f]]
 ## Corners of the trail behind a blow: a place and a colour.
 const TRAIL := 0x800000009
 ## The first pictures are those that somebody waits for.
@@ -31,8 +31,8 @@ var on := true
 var _main: Node
 var _new: Array = []           # instance ids of whatever has come into the tree
 var _known := {}
-var _due: Array = []           # [material, mesh]
-var _shown: Array[MeshInstance3D] = []
+var _due: Array = []           # [material, mesh, shadow], or [a label]
+var _shown: Array[GeometryInstance3D] = []
 var _way := 0
 var _many := 1
 var _late := 0.0
@@ -94,10 +94,11 @@ func _process(dt: float) -> void:
 	_least = INF
 	for i in mini(_many, _due.size()):
 		var pair: Array = _due.pop_front()
-		var one := MeshInstance3D.new()
-		one.mesh = pair[1]
-		one.material_override = pair[0]
-		one.cast_shadow = pair[2]
+		var one: GeometryInstance3D = pair[0] if pair.size() == 1 else MeshInstance3D.new()
+		if one is MeshInstance3D:
+			one.mesh = pair[1]
+			one.material_override = pair[0]
+			one.cast_shadow = pair[2]
 		one.custom_aabb = AABB(-Vector3.ONE * 0.2, Vector3.ONE * 0.4)
 		one.position = Vector3(0.1 * i, 0, 0)
 		one.set_meta("early", true)
@@ -121,6 +122,9 @@ func _look() -> void:
 	for id in some:
 		var node := instance_from_id(id) as GeometryInstance3D
 		if node == null or not is_instance_valid(node) or node.is_queued_for_deletion() or node.has_meta("early"): continue
+		if node is Label3D:
+			_add_words(node)
+			continue
 		var mesh: Mesh = node.mesh if node is MeshInstance3D else node.multimesh.mesh if node is MultiMeshInstance3D and node.multimesh else null
 		if mesh == null: continue
 		for i in mesh.get_surface_count():
@@ -131,6 +135,23 @@ func _look() -> void:
 				_add(worn, mesh, i, node.cast_shadow)
 				worn = worn.next_pass
 			if node.material_overlay: _add(node.material_overlay, mesh, i, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+
+# Writing makes its material by itself, of these words. One letter of it takes a turn as it is.
+func _add_words(label: Label3D) -> void:
+	var kind := ["words", label.shaded, label.double_sided, label.no_depth_test, label.fixed_size, label.billboard, label.alpha_cut, label.alpha_antialiasing_mode, label.texture_filter, label.outline_size > 0]
+	if _known.has(kind): return
+	_known[kind] = label.cast_shadow
+	var one := Label3D.new()
+	for what in ["font", "font_size", "outline_size", "shaded", "double_sided", "no_depth_test", "fixed_size", "billboard", "alpha_cut", "alpha_scissor_threshold", "alpha_antialiasing_mode", "texture_filter", "cast_shadow"]: one.set(what, label.get(what))
+	one.text = "a"
+	one.pixel_size = 0.3 / maxf(label.font_size, 1.0)
+	_due.append([one])
+
+
+func _exit_tree() -> void:
+	for pair: Array in _due: if pair.size() == 1: pair[0].free()
+	_due.clear()
 
 
 func _add(look: Material, mesh: Mesh, i: int, shade: int) -> void:

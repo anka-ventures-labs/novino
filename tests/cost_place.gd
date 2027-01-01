@@ -12,6 +12,11 @@ extends SceneTree
 #   ... --settle 15                          first draws so many seconds untimed: programs and people are made ready in the first ones
 #   ... --turn /tmp/x --me old --other new   two programs at the same time, each in its own lane, which take the rounds in turns: a shared machine that gets warm or busy does it to both.
 #                                             Write "old" into /tmp/x before the start. Useless while the screen of that Mac is locked: pictures come in steps of 33 ms then
+#   ... --tight                              draws all pictures of a turn one right after the other, and asks for no screen: it works while the screen of that Mac is locked. What scripts take
+#                                             is not in it, for the town stands still meanwhile, so it is for what the graphics card does
+#   ... --alone walls                        everything but this group is left out, so that what it costs is not lost in the noise of the rest
+#   ... --off "walls:old,ground:old"         the same walls or ground with the programs in tests/programs/old, which are laid there by hand: cell.gdshader, shell.gdshader and front.gdshaderinc of
+#                                             another engine, or turf.gd. Two programs within one run, which is surer than two runs. What a place puts into the engine's text goes into them as well
 #   ... --rounds 6 --frames 12 --middle       A switch is one of those in switches() below, or a part of the name of groups that --list prints,
 #                                             or `shade:` before such a name, which keeps the things and takes away only their shadows
 
@@ -28,6 +33,7 @@ var _even := {}
 var _leafy := []
 var _fences := []
 var _was := {}
+var _programs := {}
 
 
 func _initialize() -> void: run.call_deferred()
@@ -78,7 +84,14 @@ func run() -> void:
 		print("cost %s, window %s drawn at %.2f" % [id, root.size, target.scaling_3d_scale])
 		if OS.get_cmdline_user_args().has("--list"): await listed()
 		if OS.get_cmdline_user_args().has("--script"): await scripts()
+		var others := func(): pass
+		if said("--alone") and not groups.keys().any(func(key): return key.contains(said("--alone"))):
+			push_error("Nothing is called " + said("--alone"))
+			quit(1)
+			return
+		if said("--alone"): others = without(groups.keys().filter(func(key): return not key.contains(said("--alone"))).reduce(func(sum, key): return sum + groups[key], []))
 		if said("--off"): await turns(said("--off").replace("_", " ").split(","))
+		others.call()
 	if said("--turn"): hand(said("--other") + " alone")
 	quit()
 
@@ -194,7 +207,7 @@ func scripts() -> void:
 func engine_shops() -> Callable:
 	var fronts = main.parts.finish.fronts
 	var back := []
-	for pair in [[fronts._solid, "cell"], [fronts._shell, "shell"]]: back.append(put(pair[0], "shader", load("res://addons/anka_world/fronts/%s.gdshader" % pair[1])))
+	for pair in [[fronts._solid, "cell"], [fronts._shell, "shell"]] + ([[fronts._panes, "cell"], [fronts._blind, "shell"]] if fronts.get("apart") else []): back.append(put(pair[0], "shader", load("res://addons/anka_world/fronts/%s.gdshader" % pair[1])))
 	return func(): for one in back: one.call()
 
 
@@ -202,7 +215,7 @@ func engine_shops() -> Callable:
 func even_walls() -> Callable:
 	var fronts = main.parts.finish.fronts
 	var back := []
-	for mat: ShaderMaterial in [fronts._solid, fronts._shell]:
+	for mat: ShaderMaterial in fronts.materials().filter(func(one): return one != fronts.get("_flat")):
 		if not _even.has(mat):
 			var code: String = mat.shader.code
 			var from := code.find("	float on = world.x")
@@ -305,6 +318,14 @@ func pass_seven() -> Callable:
 	return func(): for back in backs: back.call()
 
 
+# The engine's own crowd behind the panes of cafés and the like, in place of our guests with faces.
+func coarse_guests() -> Callable:
+	var fronts = main.parts.finish.fronts
+	var kinds: int = fronts._roomy.size()
+	fronts.tell("anka_front_guests_kinds", 0)
+	return func(): fronts.tell("anka_front_guests_kinds", kinds)
+
+
 # Fences as they were before picture pass eight: wall, rails and bars of a bay in one mesh at any distance.
 func old_fences() -> Callable:
 	var finish = main.parts.finish.finish
@@ -396,6 +417,7 @@ func switches() -> Dictionary:
 		"spray": func(): return gone(main.parts.ground.spray),
 		"tufts": func(): return gone(main.parts.finish.tufts),
 		"old fences": func(): return old_fences(),
+		"coarse guests": coarse_guests,
 		"roof shade": func(): return roof_shade(),
 		"roof shadows": func(): return roof_part("shadows"),
 		"facing": func(): return roof_part("facing"),
@@ -495,16 +517,70 @@ func walls_to(metres: float) -> Callable:
 		fronts._stale[0] = true
 
 
+# Each picture waits for the card to have done the one before the last, so their mean is what the card takes.
+func tight(frames: int) -> Dictionary:
+	step()
+	await process_frame
+	for i in 6: RenderingServer.force_draw(false)
+	var began := Time.get_ticks_usec()
+	var each := PackedFloat32Array()
+	for i in frames:
+		var b := Time.get_ticks_usec()
+		RenderingServer.force_draw(false)
+		each.append((Time.get_ticks_usec() - b) / 1000.0)
+	if OS.get_cmdline_user_args().has("--each"): print(each)
+	return {"median": (Time.get_ticks_usec() - began) / 1000.0 / frames}
+
+
+# Walls by the programs in tests/programs/NAME, with everything that shops.gd and walls.gd put into them.
+func walls_by(name: String) -> Callable:
+	var fronts = main.parts.finish.fronts
+	var folder := "res://tests/programs/%s/" % name
+	if not _programs.has("walls " + name):
+		var Shops: GDScript = preload("res://place/shops.gd")
+		var Walls: Dictionary = fronts.get_script().get_script_constant_map()
+		var made := []
+		for kind in ["cell", "shell"]:
+			var shared: String = Shops._change(FileAccess.get_file_as_string(folder + "front.gdshaderinc"), Shops.CHANGES)
+			var code: String = Shops._change(FileAccess.get_file_as_string(folder + kind + ".gdshader"), Shops.PANES[kind] + [["#include \"front.gdshaderinc\"", shared], ["#include \"../", "#include \"res://addons/anka_world/"]] + Walls.BACK[kind])
+			if code.is_empty(): push_error("The lines of shops.gd do not fit " + folder + kind)
+			made.append(Shader.new())
+			made[-1].code = code
+		_programs["walls " + name] = made
+	var backs := [put(fronts._solid, "shader", _programs["walls " + name][0]), put(fronts._shell, "shader", _programs["walls " + name][1])]
+	# Where walls and panes have two programs, both of them draw with the whole one. So do strips with and without openings.
+	if fronts.get("apart"): for i in 2: backs.append(put([fronts._panes, fronts._blind][i], "shader", _programs["walls " + name][i]))
+	return func(): for back in backs: back.call()
+
+
+# Roads, pavements and lawns as the turf.gd in that folder writes them.
+func ground_by(name: String) -> Callable:
+	var key := "ground " + name
+	if not _programs.has(key):
+		var code: String = FileAccess.get_file_as_string("res://addons/anka_world/paving/laid.gdshader")
+		for pair in load("res://tests/programs/%s/turf.gd" % name).GROUND:
+			if not code.contains(pair[0]): push_error("The lines of that turf.gd do not fit the ground.")
+			code = code.replace(pair[0], pair[1])
+		_programs[key] = Shader.new()
+		_programs[key].code = code.replace("#include \"../", "#include \"res://addons/anka_world/").replace("#include \"wear", "#include \"res://addons/anka_world/paving/wear")
+	var backs: Array = main.parts.finish.finish.paving.materials().map(func(mat): return put(mat, "shader", _programs[key]))
+	return func(): for back in backs: back.call()
+
+
 func off(name: String) -> Callable:
 	var backs := []
 	for one in name.split("+"):
 		var known := switches()
 		if known.has(one): backs.append(known[one].call())
+		elif one.begins_with("walls:"): backs.append(walls_by(one.get_slice(":", 1)))
+		elif one.begins_with("ground:"): backs.append(ground_by(one.get_slice(":", 1)))
 		else:
 			var word := one.trim_prefix("shade:")
 			var some := []
 			for key: String in groups: if key.contains(word): some.append_array(groups[key])
-			if some.is_empty(): push_error("Nothing is called " + one)
+			if some.is_empty():
+				push_error("Nothing is called " + one)
+				quit(1)
 			backs.append(unshaded(some) if one.begins_with("shade:") else without(some))
 	backs.reverse()
 	return func(): for back in backs: back.call()
@@ -536,6 +612,14 @@ func turns(names: PackedStringArray) -> void:
 		took[name] = []
 		script[name] = []
 		sent[name] = []
+	# A new program is made on the side, and a slower one stands in for it meanwhile.
+	if OS.get_cmdline_user_args().has("--tight"):
+		for name: String in list:
+			var back := off(name)
+			for i in 30:
+				await process_frame
+				RenderingServer.force_draw(false)
+			back.call()
 	for i in int(said("--rounds", "5")):
 		list.shuffle()
 		my_turn()
@@ -543,14 +627,14 @@ func turns(names: PackedStringArray) -> void:
 			var back := off(name)
 			var frames := int(said("--frames", "12"))
 			stepped = 0
-			var t: Dictionary = await Pace.measure(self, step, frames, 4)
+			var t: Dictionary = await Pace.measure(self, step, frames, 4) if not OS.get_cmdline_user_args().has("--tight") else await tight(frames)
 			took[name].append(t.median)
 			script[name].append(stepped / 1000.0 / (frames + 5))
 			sent[name].append(RenderingServer.viewport_get_measured_render_time_cpu(target.get_viewport_rid()))
 			drew[name] = counts()
 			back.call()
 		hand(said("--other"))
-	if said("--turn"): print("rounds ", took.nothing)
+	if said("--turn"): print("all ", JSON.stringify(took))
 	var usual := middle(took.nothing)
 	for name in ["nothing"] + Array(names):
 		var saves := []

@@ -13,6 +13,7 @@ const Arena := preload("res://place/arena.gd")
 const Host := preload("res://place/fighter_host.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Loc := preload("res://place/loc.gd")
+const Strangers := preload("res://place/strangers.gd")
 const Picture := preload("res://ui/picture.gd")
 
 
@@ -100,6 +101,16 @@ func flags() -> void:
 # --- clothes
 
 func outfits() -> void:
+	# Whoever takes somebody's place first has hair of the same kind: long and open, tied, or a bob. By the public cast, which everybody has.
+	var falls := func(like: String) -> Array: return Wardrobe.Stock.falls("%s_hair" % Strangers.LIKE[like][0])
+	for like in ["summer_1", "summer_3"]: check(not falls.call(like)[4] and falls.call(like)[1] > 0.15, "long hair stays long: %s %s" % [like, falls.call(like)])
+	for like in ["summer_2", "summer_5", "summer_8"]: check(falls.call(like)[4], "tied hair stays tied: " + like)
+	check(not falls.call("summer_4")[4] and falls.call("summer_4")[1] < 0.15, "a bob stays a bob")
+	# What the street wears is there for its sex, and its prints are none of those that outfits already mean something else by.
+	for like: String in Strangers.CLOTHES:
+		var row: Array = Strangers.CLOTHES[like]
+		var sex: String = "f" if like in ["summer_1", "summer_2", "summer_3", "summer_4"] else "m"
+		check(Wardrobe.Stock.has(Wardrobe.CUTS[row[0]][sex]) and (row.size() < 6 or row[5].get("print", 99) >= Wardrobe.PRINTS.size()), "clothes of the street: " + like)
 	for library in ["", "relative/folder", "/nowhere/at/all"]:
 		check(Wardrobe.new(library).humans == null, "no library at '%s'" % library)
 	# The two stand-ins, which are what is left when assets/cast is not there.
@@ -144,7 +155,7 @@ func outfits() -> void:
 		if who: who.free()
 		# The public cast: a head of their own, clothes, hair near and far, on the bones that fights and gestures move.
 		who = public.dress(id)
-		check(who.source == "cast" and who.face == id and who.clothes and who.locks.size() == 2, "of the public cast: " + id)
+		check(who.source == "cast" and who.face == id and who.clothes and who.locks.size() == (1 if Wardrobe.Stock.facts(who.locks[0].get_meta("hair")).has("shown") else 2), "of the public cast: " + id)
 		check(range(stand_in.get_bone_count()).all(func(i): return who.skeleton.find_bone(stand_in.get_bone_name(i)) >= 0), "every bone of the stand-in: " + id)
 		check(who.skeleton.scale.is_equal_approx(Vector3.ONE), "unscaled: " + id)
 		who.free()

@@ -48,7 +48,13 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	var rule := "<= (shade ? anka_front_shade : anka_front_near)"
 	# What a plain front never shows is no part of its program: an engine without relief does not know the word, and nothing happens.
 	var word: Array = [["shader_type spatial;", "shader_type spatial;\n#define ANKA_PLAIN"]] if plain else []
-	_solid.shader = Shops.shader("cell", BACK.cell + word)
+	# Rain pipes and caps of fans on walls without windows.
+	if get("fitted") == true: word.append(["render_mode", "#define ANKA_FITTED\nrender_mode"])
+	# Plain wall and rooms behind glass each have a program of their own, where the engine knows how. So have far strips without an opening.
+	_solid.shader = Shops.shader("cell", BACK.cell + word + _only("ANKA_WALLS"))
+	if _parted():
+		get("_panes").shader = Shops.shader("cell", BACK.cell + word + _only("ANKA_PANES"))
+		get("_blind").shader = Shops.shader("shell", BACK.shell + word + _only("ANKA_BLIND"))
 	_shell.shader = Shops.shader("shell", BACK.shell + word)
 	if _shell.shader.code.contains(rule):
 		# The strip that the engine draws past the reach of the cells, here within it.
@@ -57,6 +63,12 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)
 	before.begin(get_parent(), self, styles.signs.slice(0, _most()))
+
+
+func _parted() -> bool: return get("apart") == true
+
+
+func _only(part: String) -> Array: return [["render_mode", "#define %s\nrender_mode" % part]] if _parted() else []
 
 
 func materials() -> Array[ShaderMaterial]:
@@ -264,7 +276,9 @@ func _lay(nodes: Dictionary, rows: Dictionary, shade_: GeometryInstance3D.Shadow
 		var box := AABB(low, high - low)
 		if nodes.has(mesh): _fill(nodes[mesh], buffer, box)
 		else:
-			for i in _kinds[mesh].get_surface_count(): _kinds[mesh].surface_set_material(i, _clear if i else _solid)
+			# An engine that cannot part walls and panes has no such function, and two surfaces at the most.
+			if has_method("_wear"): call("_wear", _kinds[mesh])
+			else: for i in _kinds[mesh].get_surface_count(): _kinds[mesh].surface_set_material(i, _clear if i else _solid)
 			nodes[mesh] = _instances(_kinds[mesh], buffer, box, null)
 			nodes[mesh].cast_shadow = shade_
 			add_child(nodes[mesh])

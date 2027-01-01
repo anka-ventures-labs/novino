@@ -113,6 +113,13 @@ func follow(path, s: float, target: float, side := 0.0) -> void:
 
 
 func race() -> void:
+	# The player left the delivery van near the finish to take the Evo.
+	var parked: Array = game.traffic.parked.duplicate()
+	game.traffic.stand([{"pose": Transform3D(Basis(Vector3.UP, PI / 2), Vector3(1435, 0, 251.6)), "half": Vector2(0.9, 2.2)}], true)
+	wheels.race()
+	check(wheels.course.length > 1185 and wheels.course.at(0).distance_to(wheels.course.at(wheels.course.length)) < 1, "last two gates on a complete loop")
+	wheels.stop()
+	game.traffic.stand(parked)
 	wheels.race()
 	var path := wheels.course
 	print("Loop ", path.length, " first ", path.at(0), " Vincom ", path.at(1010))
@@ -190,6 +197,15 @@ func van() -> void:
 	check(wheels._cargo[id].position.distance_to(ride.car.position) < 0.1, "load follows the van")
 	wheels.escort()
 	var start: Transform3D = ride.driver.pose
+	follow(road("old_village_edge", "lagoon_gate"), 0, 5.0)
+	var before: Vector3 = ride.driver.pose.origin
+	wheels._impact({"closing": 8.0})
+	var remaining: float = wheels.state().load
+	check(remaining < 1.0 and remaining > 0.0, "damaged load")
+	var mid: Dictionary = game.snapshot()
+	game.restore(mid)
+	wheels.escort()
+	check(wheels.driving(id) and wheels.loaded(id) and wheels.state().load == remaining and ride.driver.pose.origin.distance_to(before) < 0.1, "same van, speakers and damage after Continue")
 	game.town.footing.blocks.test_wall = {"at": start * Vector3(0, 0.8, -6), "size": Vector3(5, 1.6, 1), "rotation": start.basis.get_euler().y}
 	for i in 3:
 		ride.set_down(start)
@@ -300,6 +316,10 @@ func scooters() -> void:
 	check(events.size() == 5 and events.back() == ["m6", 5, 5], "five unique marks")
 	var beside := wheels.vehicle(ids[5]) * Vector3(-1.55, 0, 0)
 	check(drive.borrow(beside) and ride.folder == Wheels.VF7, "getaway")
+	var borrowed: Dictionary = game.snapshot()
+	game.restore(borrowed)
+	var again: String = wheels.getaway()
+	check(wheels.driving(again) and not game.town.footing.blocks.has(again), "Continue cannot spawn a second getaway car")
 	wheels.stop()
 	ride.seated = false
 	var car := wheels.stand(Wheels.VF9, "technopark_fountain", 0.75)

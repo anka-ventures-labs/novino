@@ -6,6 +6,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 import hair
+from fibres import EDGES, needed, strips
 from hair import SHORT, Groom, Head, scatter, step, unit
 from pack import save
 from strands import Strands
@@ -48,34 +49,6 @@ class Scalp(Head):
         deep = np.clip(room - ((out[low] - near) * up).sum(1), 0, 0.03) * step(d[:, 0], 0.035, 0.025)
         out[low] += up * deep[:, None]
         return out.reshape(at.shape)
-
-
-def needed(at, many):
-    """For every step of every hair, how far the hair would be off if that step were left out, in metres. The ends are always needed."""
-    out = np.zeros(at.shape[:2])
-    out[:, 0] = out[np.arange(len(at)), many - 1] = 1
-    for h in range(len(at)):
-        todo = [(0, many[h] - 1, 1.0)]
-        while todo:
-            a, b, most = todo.pop()
-            if b - a < 2: continue
-            p, q = at[h, a:b + 1], at[h, b] - at[h, a]
-            t = np.clip((p - p[0]) @ q / max(q @ q, 1e-12), 0, 1)
-            d = np.linalg.norm(p - p[0] - t[:, None] * q, axis=1)
-            k = int(d[1:-1].argmax()) + 1
-            far = min(float(d[k]), most)
-            out[h, a + k] = far
-            todo += [(a, a + k, far), (a + k, b, far)]
-    return out
-
-
-def strips(keep):
-    """Faces between the steps that are kept, two points to a step, as numbers of steps times two."""
-    h, s = np.nonzero(keep)
-    on = h[1:] == h[:-1]
-    row = h * keep.shape[1] + s
-    a, b = row[:-1][on] * 2, row[1:][on] * 2
-    return np.stack([a, a + 1, b + 1, a, b + 1, b], 1).reshape(-1, 3)
 
 
 def area(s):
@@ -155,6 +128,6 @@ def hairs(id, sex, h, folder, placed, player, alone, app, dump):
         j, w = hair.hung(h, m["at"])
         loose = round(float(0.5 * step(h.eye[1] - m["at"][:, 1].min(), 0.10, 0.22)), 3)
         sizes.append(save(folder / f"{id}_hair{'_' + cut if cut else ''}.cast.bin", {"kind": "hair", "sex": sex, "shown": {"gain": [round(v, 3) for v in gain], "loose": loose}}, m["at"], m["normal"], m["uv"], faces[0], j, w, h.names, m["color"], uv2=m["uv2"], tangent=m["tangent"],
-                          lods=list(zip((0.0007, 0.0021, 0.009), faces[1:]))))
+                          lods=list(zip(EDGES, faces[1:]))))
         print(id, cut, "hair of", whose, len(m["at"]), "points", [len(f) for f in faces], "faces, wider by", [round(v, 2) for v in gain])
     return sizes

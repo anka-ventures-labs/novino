@@ -225,6 +225,9 @@ func step(dt: float) -> void:
 	if dt <= 0.0 or not player: return
 	_time += dt
 	_move(dt)
+	if DisplayServer.get_name() == "headless" and OS.get_cmdline_user_args().has("--no-poses"):
+		_gesture(dt)
+		return
 	_advance(dt)
 	_gesture(dt)
 	var poses := []

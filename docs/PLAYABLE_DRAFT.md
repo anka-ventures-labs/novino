@@ -34,6 +34,21 @@ Neither engine pin changed. The Hanoi importer keeps the original hashes
 of driving and life as host seeds so future place refreshes preserve the
 shared fleet, parking and vehicle changes.
 
+## The owner's copy is on the Mac mini (since 2027-01-01)
+
+The owner plays at the Mac mini: `~/Applications/Novino.app` there. Tests stay
+on the MacBook, which has no installed copy any more. The mini's bundle holds
+every file itself instead of links (471 MB). Its launcher starts
+`/Applications/Godot.app`, which is the same Godot 4.7.2 program, and the
+private cast is in `~/novino-run/private-studio` on the mini.
+
+To update it, with the game closed: install on the MacBook as below, copy from
+there with `rsync -aL nm-macbook:Applications/Novino.app/` into a new folder
+beside the old one, change the Godot path in `Contents/MacOS/Novino`, copy
+`novino-run/private-studio/` too, compare with `md5`, swap the folders, and
+remove the MacBook's copy. Saves are on the mini under
+`~/Library/Application Support/Godot/app_userdata/Novino/`; never touch them.
+
 ## Install on the MacBook
 
 From the Mac mini checkout with the prepared packs and the integrated addon,

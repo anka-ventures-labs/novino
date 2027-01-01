@@ -133,6 +133,7 @@ func act(id: String) -> bool:
 			if beside.is_finite():
 				main.walker.place(beside)
 				face(ride.car.rotation.y)
+				main.arrive(beside)
 		"view":
 			if wrecks: ride.next_view()
 			else: sit(SEATS[(SEATS.find(seat()) + 1) % SEATS.size()])
@@ -300,6 +301,8 @@ func _join() -> void:
 	hulls = load("res://addons/anka_world/streets/hulls.gd").new()
 	add_child(hulls)
 	hulls.reach = 32.0
+	# The first car of a kind that came near held its picture for 55 ms.
+	if hulls.has_method("prepare"): hulls.prepare(ride.models.map(func(spec): return spec.folder))
 	wrecks.feel(hulls)
 	_safe_car()
 	ride.fell.connect(main.sandbox.fell)
@@ -414,6 +417,15 @@ func donors(at: Vector3, reach := 0.0, buses := false) -> Array:
 	return near
 
 
+# The prompt and F have to agree when two cars are within arm's reach.
+func offered_vehicle(at: Vector3) -> String:
+	var own: bool = ride.near(at)
+	for row in donors(at):
+		if own and ride.away(at) <= row.gap: break
+		if not row.v.get("locked", false): return row.folder
+	return ride.folder if own else ""
+
+
 func borrow(at: Vector3) -> bool:
 	if not ride.has_method("take") or ride.seated: return false
 	if ride.folder and ride.away(at) > 40.0 and not ride._can_release(): _clear_own()
@@ -450,13 +462,14 @@ func _clear_own() -> void:
 
 
 ## An on-foot blow at the nearest reachable car. A stall can only count once.
-func strike(at: Vector3) -> bool:
+func strike(at: Vector3, target := "") -> bool:
 	if not wrecks or ride.seated: return false
 	var id = "own"
 	var story_vehicle := false
 	var folder: String = ride.folder
-	var nearest: float = ride.away(at) if ride.near(at) else INF
+	var nearest: float = ride.away(at) if not target and ride.near(at) else INF
 	for row in donors(at):
+		if target and not is_same(row.v.id, target): continue
 		if row.gap >= nearest: break
 		if row.v.get("fallen", false): continue
 		story_vehicle = row.v.get("story_vehicle", false)

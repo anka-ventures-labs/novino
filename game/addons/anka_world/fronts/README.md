@@ -77,6 +77,7 @@ fronts.weather(1.0, streaks)                         # streaks under sills and r
 for mat in fronts.materials(): still.bind(mat)       # environment/field.gd or still.gd: where the ground lies, how high the house is, how much sky it sees
 fronts.across(13.0, 9.0, Color("b9ae98"))            # panes mirror a street 13 m away, and goods stand behind shop windows
 fronts.goods("res://assets/goods/shops")             # what stands behind panes: shelves and shop fronts by trade. Before signs()
+fronts.guests("res://assets/guests")                 # people with faces in cafés, restaurants, salons and clinics, if the place has pictures of them. After goods()
 fronts.signs(["TO LET", {"say": "Bakery", "under": "since 1998", "trade": "bakery", "font": "lobster", "look": "letters"}], Fronts.Boards.fonts(FOLDER))   # boards.gd says what else an entry may hold
 fronts.signs_by_day(0.5)                             # lit lettering burns by day as well
 fronts.open_shops(0.85, 0.3)                         # the share of shutters that are up now, and of bills on blind walls
@@ -84,7 +85,8 @@ glow = Glow.new(); add_child(glow); glow.setup(fronts)   # fronts/glow.gd: lit w
 ```
 
 - **Trades**: `bakery`, `books`, `clothes`, `electronics`, `grocer`, `hardware`, `kitchen` and `pharmacy` have shelves, `cafe`, `restaurant`, `salon` and `clinic` whole rooms: a counter, and two rows of tables, chairs and guests at 1.5 and 3.2 m behind the pane, which shift against each other as one
-  goes by. Under ceilings of 2.9 m and more lamps, ducts or fans hang, and over 2.4 m come menus, more shelves or pictures (`UPPER` says which). All of it is flat pictures in the pane's own shader: no geometry and no passes. `plain` does without. A place that names none of them is drawn by lot among those with shelves and the café.
+  goes by. The guests come from a coarse crowd at 160 pixels a metre and have hardly a face from the footway: `guests(folder)` takes `KIND.near.bin` and `KIND.mid.bin` of any finer size in place
+  of both rows, no more pictures to look up than before, and 12.6 MB on the card for eight of 1536 by 768 once `tools/play/pack.gd` has run (50 without). Under ceilings of 2.9 m and more lamps, ducts or fans hang, and over 2.4 m come menus, more shelves or pictures (`UPPER` says which). All of it is flat pictures in the pane's own shader: no geometry and no passes. `plain` does without. A place that names none of them is drawn by lot among those with shelves and the café.
 - `glow.gd` puts a lamp without a shadow behind each lit pane near the ground within `near` metres (55) of the eye, as strong and in the colour of what the pane shows. It throws light on cars, people and hedges as well as on the pavement.
   A picture shows a window far darker than it is beside a road by night, or it would be a white hole. `strength` makes up for that: 6 in the first place that has it. A shop is a kind whose `room` is deeper than 7 m; `lit` above 1 leaves more of its rooms lit than of the homes around.
 - `fronts.written(picture, rows)` in place of `signs()` for a place that comes on the way: `python3 -m tools.fronts.boards styles.json FONT OUT.webp` has drawn the names beforehand, 70 KB for twelve.
@@ -113,6 +115,17 @@ engine's shadows as ever. The mirror of houses needs the materials bound to a ma
 
 Measured in *Novino* on a MacBook Air M2 by turning each off and on within one run, a window of 2560 by 1440 drawn at half its lines: relief 0.3 to 0.6 ms a picture where walls fill half of it, dressed windows and the mirror of houses
 next to nothing (0.2 ms at most, with a control of 0.3). With all lines both cost four times that.
+
+## Programs of their own for walls and panes, and fittings
+
+```gdscript
+fronts.apart = true      # both before setup()
+fronts.fitted = true
+```
+
+`apart` changes no picture. Panes and shutters become a surface of their own, blind strips a draw of their own, and plain wall runs a program without rooms. A card keeps room in each pixel for the longest way through a program, so this counts wherever walls fill much of the picture: 7 ms of 74 in a street of villas at all lines (MacBook Air M2, walls alone), about a quarter of that at half the lines, for five draws more and ten in the shadows. A place that puts shaders of its own into `_solid` or `_shell` has to do so for `_panes` and `_blind` too; `materials()` names all four.
+
+`fitted` draws rain pipes and the caps of kitchen fans on walls without windows, in cells from 1.7 m wide and storeys from 2.3 m high (caps up to 3.7 m, so not on schools and halls). Where they are is drawn by lot from the place of the column, so all storeys agree. They need `carved`. They are paint and light, without an outline against the sky.
 
 ## Walls that break
 

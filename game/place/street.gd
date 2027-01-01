@@ -15,6 +15,9 @@ const CLOSE := 70.0
 const NEAR := 25.0
 ## So many people wait at most.
 const MOST := 9
+## For a fight that is called before its people are ready: milliseconds of a picture after which no further step toward them begins, and seconds after which it begins all the same.
+const GATHERS := 5.0
+const PATIENCE := 3.0
 var sandbox
 var ground: Array
 var retry := {}
@@ -32,6 +35,13 @@ var _more := 0.0
 var _tips := []
 var _shown := 0.0
 var _heard := 0
+## Whether gather() waits for anybody. Without a screen no picture can be held, and a test that calls a fight finds it there at once.
+var patient := DisplayServer.get_name() != "headless"
+## Who is waited for now, in the words of Host.enter(), and for which call.
+var _called := []
+var _calls := 0
+## Milliseconds that gather() and the beginning of the fight after it took of the last picture that they had, for tests.
+var spent := 0.0
 
 
 func join(owner_) -> void:
@@ -58,17 +68,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		super(event)
 		return
 	if not event is InputEventMouseButton or not event.pressed or event.button_index != BINDINGS.strike: return
-	if sandbox.blocked() or sandbox.falling() or sandbox.main.state() != "foot": return
+	if _called or sandbox.blocked() or sandbox.falling() or sandbox.main.state() != "foot": return
 	if not sandbox.story.line.has_fact("sandbox.open") or sandbox.main.hud.dial.visible or sandbox.main.hud.guide.visible: return
 	if DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return
-	if _challenge():
-		press("strike")
-		get_viewport().set_input_as_handled()
+	var target := _before_me()
+	if not target: return
+	get_viewport().set_input_as_handled()
+	_dares(target)
 
 
-# The same fight as a mission, with the nearest visible guard or walker in
-# front of the player. The town is paused, so the original can wait offstage.
-func _challenge() -> bool:
+# Whoever is struck before the game has made them ready walks on until they are, and so does the player.
+func _dares(target: Dictionary) -> void:
+	if not await gather(_against(target)): return
+	if sandbox.blocked() or sandbox.falling() or sandbox.main.state() != "foot": return
+	var life = sandbox.main.parts.get("life")
+	if target not in (sandbox.guards.people if target.has("post") else life.strollers.people if life else []): return
+	if _challenge(target): press("strike")
+
+
+# The nearest visible guard or walker in front of the player.
+func _before_me() -> Dictionary:
 	var at: Vector3 = sandbox.position()
 	var front := Vector3.FORWARD.rotated(Vector3.UP, sandbox.main.yaw)
 	var life = sandbox.main.parts.get("life")
@@ -81,19 +100,18 @@ func _challenge() -> bool:
 		if sandbox.main.town.footing.hit(at + Vector3.UP, there + Vector3.UP, 0.02) >= 0: continue
 		target = row
 		reach = gap
-	if not target: return false
+	return target
+
+
+# The same fight as a mission, with one of them. The town is paused, so the original can wait offstage.
+func _challenge(target: Dictionary) -> bool:
+	var at: Vector3 = sandbox.position()
+	var life = sandbox.main.parts.get("life")
 	var guard := target.has("post")
 	var there: Vector3 = target.at if guard else target.body
-	var role: String = target.who if guard else "adult_resident"
-	var offence := "bql_guards.attack"
-	if not guard:
-		role = sandbox.role_of(target)
-		match role:
-			"adult_resident": offence = "adult_residents.strike"
-			"student": offence = "students.prefect_or_guard"
-			_: offence = "rivals.guard_or_boulevard"
-	var middle := at.lerp(there, 0.5)
-	var how := {"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": role, "challenged": there, "guard": guard, "lies": {"brick": [2.2, 1.6]}}
+	var how := _against(target)
+	var role: String = how.who
+	var offence: String = "bql_guards.attack" if guard else {"adult_resident": "adult_residents.strike", "student": "students.prefect_or_guard"}.get(role, "rivals.guard_or_boulevard")
 	# The last taunt counts three of them, and here is only one.
 	if not guard: how.barks = [sandbox.shout("combat_barks", {"student": "student_react", "adult_resident": "adult_resident_react"}.get(role, "rival_taunt"), role, 3)]
 	if not fight(how): return false
@@ -105,8 +123,47 @@ func _challenge() -> bool:
 	return true
 
 
+func _against(target: Dictionary) -> Dictionary:
+	var guard := target.has("post")
+	var there: Vector3 = target.at if guard else target.body
+	var middle: Vector3 = sandbox.position().lerp(there, 0.5)
+	return {"ground": [middle.x, middle.z, 6.0], "waves": [1], "who": target.who if guard else sandbox.role_of(target), "challenged": there, "guard": guard, "lies": {"brick": [2.2, 1.6]}}
+
+
+## To be awaited before fight(): makes everybody ready who stands up in its first wave, a few milliseconds in each picture, while the town goes on. It is done at once if they are, as nearly
+## always. Before, a fight in the first seconds of a game or right after another one made them on the spot, and one picture took up to two seconds. False if stop() came between.
+func gather(how: Dictionary) -> bool:
+	spent = 0.0
+	if not patient or not Host.ready_to_fight(): return true
+	_plays(how)
+	var rows: Array = [_me()] + _roster().slice(0, rules.waves[0])
+	var friends: Array = how.get("helpers", [])
+	_calls += 1
+	var call := _calls
+	_called = rows
+	var until := Time.get_ticks_msec() + int(PATIENCE * 1000.0)
+	while not _gathered(rows, friends) and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		if call != _calls or not is_inside_tree(): return false
+		var from := Time.get_ticks_usec()
+		while make_ready(rows) and Time.get_ticks_usec() - from < GATHERS * 1000.0: pass
+		if soon and soon.has_ready(rows): _befriends(friends)
+		spent = (Time.get_ticks_usec() - from) / 1000.0
+	_called = []
+	return true
+
+
+## Whether a fight is called and waits for its people.
+func gathers() -> bool: return not _called.is_empty()
+
+
+func _gathered(rows: Array, friends: Array) -> bool:
+	return soon != null and soon.has_ready(rows) and friends.all(func(id: String) -> bool: return _friends.has(id))
+
+
 ## `waves` are counts of `who`, or lists of ids for a mixed one. `lead` stands in the first wave with more wind and gets up `lead_rounds` times.
 func fight(how: Dictionary) -> bool:
+	var began := Time.get_ticks_usec()
 	clear()
 	var new := _opened()
 	if not new: return false
@@ -158,15 +215,19 @@ func fight(how: Dictionary) -> bool:
 	if how.has("drill"):
 		host.ai = false
 		hud.say(how.drill.jab)
-	yaw = facing + PI
+	# In the drill and pier duel the opponent was directly behind the player’s head.
+	yaw = facing + PI + (0.58 if how.has("drill") or (how.has("lead") and rules.waves == [1]) else 0.0)
 	pitch = -0.14
 	_focus = host.player.global_position + Vector3.UP * 1.4
 	_boom.reset()
 	# The town is drawn from there before the next _process(). Where the camera was left is anywhere, and the town let go of its sections here and hung them in again, for 50 ms in each of the next 18 pictures.
 	_look(0.0)
 	state = "fight"
+	# The regular walk layout stops while this camera is current. Clear its last plates now.
+	sandbox.layout()
 	camera.make_current()
 	_mouse(true)
+	spent += (Time.get_ticks_usec() - began) / 1000.0
 	return true
 
 
@@ -180,6 +241,7 @@ func _me() -> Array: return ["player", {"config": sandbox.senior()}]
 
 # One small step in a picture while nobody fights, from the title on. Strangers have their own, and no picture has both.
 func _readies() -> void:
+	if _called: return
 	if state:
 		super()
 		return
@@ -249,6 +311,8 @@ func clear() -> void:
 
 
 func stop() -> void:
+	_calls += 1
+	_called = []
 	clear()
 	_begins = Vector3.INF
 
@@ -434,12 +498,13 @@ func _end(won: bool) -> void:
 func press(id: String) -> void:
 	match id:
 		"again":
-			if state == "lost":
+			if state == "lost" and not _called:
+				if not await gather(retry) or state != "lost": return
 				card.dismiss()
 				hud.clear_prompts()
 				fight(retry)
 		"skip":
-			if state == "lost":
+			if state == "lost" and not _called:
 				card.dismiss()
 				hud.clear_prompts()
 				_end(false)

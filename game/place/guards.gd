@@ -5,6 +5,7 @@ signal barked(group: String, kind: String, who: String)
 
 const Actor := preload("actor.gd")
 const Foot := preload("res://addons/anka_world/lighting/foot.gd")
+const Wardrobe := preload("wardrobe.gd")
 const Buggy := preload("guard_buggy.gd")
 const RADIUS := 0.28
 const STEP := 0.2
@@ -32,6 +33,9 @@ var _serial := 0
 var _elapsed := 0.0
 var _seen := false
 var _model: PackedScene
+# Dressed before anybody needs them, and who still is to be.
+var _spare := {}
+var _due := ["bql_guard", "chu_hung"]
 
 
 func setup(sandbox) -> void:
@@ -47,7 +51,7 @@ func setup(sandbox) -> void:
 func _add(post: String, at: Vector3, who := "bql_guard") -> Dictionary:
 	var actor := Actor.new()
 	add_child(actor)
-	actor.setup(host._wardrobe.dress(who), feet.floor_height_at)
+	actor.setup(_dressed(who), feet.floor_height_at)
 	actor.global_position = at
 	actor.add_child(Foot.one(Foot.upright(0.18, 1.75)))
 	_serial += 1
@@ -69,6 +73,29 @@ func _add(post: String, at: Vector3, who := "bql_guard") -> Dictionary:
 		if lane: row.beat = at + net.way(lane.lane, lane.s) * 9.0
 	people.append(row)
 	return row
+
+
+# The first of a kind has everything to read, a guard 11 to 22 ms and the chief up to 143. Here it is one small step a picture, and the files are read beside the game.
+# Nobody needs the chief as long as nobody is after the player.
+func _prepares() -> void:
+	if _due.is_empty() or _due[0] == "chu_hung" and heat.level() == 0: return
+	var who: String = _due[0]
+	var wardrobe: Wardrobe = host._wardrobe
+	if not _spare.has(who):
+		if wardrobe.brings(who) == Wardrobe.ALL: _spare[who] = wardrobe.dress(who)
+	elif not Actor.learns(_spare[who].skeleton): _due.pop_front()
+
+
+func _dressed(who: String) -> Wardrobe.Figure:
+	_due.erase(who)
+	var out: Wardrobe.Figure = _spare.get(who)
+	_spare.erase(who)
+	return out if out else host._wardrobe.dress(who)
+
+
+func _exit_tree() -> void:
+	for one: Node in _spare.values(): one.free()
+	_spare.clear()
 
 
 func _drop(row: Dictionary) -> void:
@@ -120,7 +147,7 @@ func _posts(player: Vector3) -> void:
 		if at.distance_to(player) > 90 or _count() >= LIMIT: continue
 		if people.any(func(r): return r.post == id) or _away.any(func(r): return r.post == id): continue
 		at = feet.standing(at, RADIUS, STEP)
-		if at.is_finite() and _hidden(at) and _space(at): _add(id, at)
+		if at.is_finite() and at.distance_to(player) > 1.0 and _hidden(at) and _space(at): _add(id, at)
 
 
 func _visible(row: Dictionary, at: Vector3) -> bool:
@@ -197,8 +224,9 @@ func give_back(at: Vector3, beaten: bool) -> void:
 
 
 func _space(at: Vector3, except := 0) -> bool:
+	# Test horizontal clearance before a step changes height at a kerb.
 	for other in people:
-		if other.id != except and at.distance_squared_to(other.at) < 0.49: return false
+		if other.id != except and ((at - other.at) * FLAT).length_squared() < 0.49: return false
 	for car in buggies:
 		var local: Vector3 = car.to_local(at)
 		if absf(local.x) < Buggy.HALF.x + RADIUS and absf(local.z) < Buggy.HALF.y + RADIUS: return false
@@ -261,12 +289,19 @@ func roadblock(points: Array, on: bool) -> void:
 			at.y = feet.floor_height_at(at)
 			Buggy.cone(cones, at)
 		if parked or buggies.size() >= CARS: continue
-		for offset in [3.5, -3.5, 6.0, -6.0]:
-			var bay := pose.translated_local(Vector3(0, 0, offset))
-			if can_park(bay):
+		# Keep the cones across the lane, but leave a car-width way past
+		# the stationary buggy. At the lake a queue pinned both drivers.
+		for side in [2.3, -2.3]:
+			for offset in [3.5, -3.5, 6.0, -6.0]:
+				var through := pose.translated_local(Vector3(0, 0, offset))
+				var bay := pose.translated_local(Vector3(side, 0, offset))
+				if not feet.body_clear(through, Vector2(1.1, 2.6)) or not can_park(bay): continue
+				if host.main.traffic.touched(bay, Buggy.HALF): continue
+				if host.main.ride and host.main.ride.driver.pose.origin.distance_to(bay.origin) < 5: continue
 				_park(bay).block = true
 				parked = true
 				break
+			if parked: break
 
 
 func in_the_way() -> Array:
@@ -489,6 +524,7 @@ func _animate(row: Dictionary, dt: float) -> void:
 
 
 func tick(dt: float) -> Dictionary:
+	_prepares()
 	var player: Vector3 = host.position()
 	var stars: int = heat.level()
 	_quiet -= dt

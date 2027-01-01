@@ -150,7 +150,7 @@ func _on_foot() -> void:
 	main.fill(main.camera.global_position)
 
 
-# After a jump the town hangs in one section after the other, for 40 to 80 ms of a picture each. Nobody jumps before a fight or a stranger, so both wait here until that is over.
+# After a jump the town hangs in one section after the other. Nobody jumps before a fight or a stranger, so both wait here until that is over.
 func _settled() -> void:
 	var from := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - from < 40000:

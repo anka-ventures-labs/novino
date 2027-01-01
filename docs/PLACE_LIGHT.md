@@ -37,7 +37,7 @@ The lamps under Vincom's round roof and in the canopies of the TechnoPark were b
 
 - `data/novino/porches.json` says which rows of `data/landmarks.json` throw light and how strongly, and holds the two walls of glass at Vincom. `landmarks.json` itself comes from the Hanoi project and is held by `ocp1.lock.json`, so nothing of ours is written there.
 - Roofs follow the hour of the night show. Windows follow the share of shops that are open (`TRADING` in `finish.gd`), and neither gives anything by day.
-- **People and cars under the round roof have shadows.** One light hangs in the middle of the roof, between its ribs, and gives three quarters of the light (`MIDST`). It alone throws shadows. Two pools of the ring give the rest and fill them, so that a shadow is soft and not black. There were four before that light came: two of twice the strength keep the number of lights, and with it the cost, where it was. The roof itself is on a layer of its own (`ROOF`) and left out of these shadows, for the trunk would have stood in the light. Its shadows end 45 m from the eye.
+- **People and cars under the round roof have shadows.** One light hangs in the middle of the roof, between its ribs, and gives three quarters of the light (`MIDST`). It alone throws shadows. Two pools of the ring give the rest and fill them, so that a shadow is soft and not black. There were four before that light came: two of twice the strength keep the number of lights, and with it the cost, where it was. Until the evening of 1 January 2027 that one light thinned out early, and the kerb and the road before the roof had half the light of the old four. That was also why a car at the edge had hardly a shadow. Now it thins out late and reaches four times its height. In Godot a larger `spot_angle_attenuation` makes a light thin out *earlier*. The roof itself is on a layer of its own (`ROOF`) and left out of these shadows, for the trunk would have stood in the light. Its shadows end 45 m from the eye.
 - **The fronts of cars that face the road** get a weak light from low down before the roof (`facing`, row `mall street` in `porches.json`): what the lamps of the road and its pale paving throw back.
 - No other light has a shadow, so it may stand where no lamp could: six metres behind the glass, or five metres under the paving. All fade out between 75 and 105 m.
 - **Do not use `AreaLight3D` for this.** One light as large as the roof or the glass was the first way, and looked the same. Under the canopy eight of them took 10 to 20 ms, while the six narrow lights beside them took nothing that could be measured. They also shone on the dark that the engine draws at the foot of cars (`lighting/foot.gdshader`), which answers no other lamp, and drew a pale box round each parked car.
@@ -88,7 +88,7 @@ What was compiled while a place came into the picture, `tests/look_first.gd -- -
 | First scooter | 0 / 0 | 0 / 0 | 0 / 0 |
 | First fight | 6 / 2 | 6 / 2 | 0 / 0 |
 
-What is left in the dry street is the writing of the signs on the landmarks (`Label3D`, which `early.gd` does not look at). Until the second camera there were seven or eight more, one each of walls, plants, goods, lawn, tufts, car park and distant cars. `--who dry_street` names whatever is left.
+What was left in the dry street was the writing of the signs on the landmarks (`Label3D`). `early.gd` shows its camera one letter of each kind of writing now. Until the second camera there were seven or eight more, one each of walls, plants, goods, lawn, tufts, car park and distant cars. `--who dry_street` names whatever is left.
 
 Somebody who leaves the title before `early.gd` is done meets the rest in the street. `-- --hurry` leaves after six pictures: 86 and 93 programs are then made in the first street, for 47 before the second camera, because both forms of each material are. The pictures do not take longer for it, 70 and 73 ms at worst for 68, and 38 in the middle for 37. How long a first stranger and a first fight take is in `docs/PLAYABLE_ARENA.md`, "Ready before the fight".
 
@@ -126,6 +126,7 @@ The engine draws the room behind each pane in the shader of the pane. By day all
 - Shops keep hours: `TRADING` in `finish.gd` is the share that is open at each hour. `SHOP_LAMP` is how strong their lamps are by day against the light in the shade outside.
 - The pane is clear glass. Rows of tubes run along the ceiling and the tiles of the floor mirror them, which shows how deep the room is.
 - Bookshops and clothes shops have plain white upper walls. Brick with pictures is left to places where people eat.
+- **Guests.** Cafés, restaurants, salons and clinics have two rows of people and furniture, 1.5 and 3.2 m behind the pane. The engine's are drawn from its coarse crowd at 160 points a metre: from the footway a head was thirty points high and a hand a mitten. `finish.gd` (`_guests`) gives it ours, `assets/cast/guests`: the public company of the street at 320 points a metre, who eat, drink, type and wait with things in their hands. `docs/PEOPLE.md` says how they are made. An engine without `fronts.guests()` and `--cheap` keep the coarse ones.
 - A kind of front counts as a shop if its `lit` is over 1.35. `finish.gd` raises it to 1.4 for every kind with "shop" or "storefront" in its name. Offices stay below.
 
 ## Paint and glass of cars in a shaded street: `_shaded()` in `ground.gd`
@@ -149,8 +150,11 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **Crowns with sun in them.** Leaves let through 2.6 times as much sun as in the engine, and more light of the sky reaches the inside of a crown, which was black. By night both stay as they were near lamps. Where MetalFX Temporal gathers, each point of a distant leaf has its own threshold in every frame, so a crown gets fine holes and soft tips in place of flat clumps. Shadows keep the fixed threshold.
 - **Leaves near the eye** (`CLOSE` in `turf.gd`). From 14 m on, and fully from 5 m, a crown is no longer lit as one round thing. Leaflets of palms are lit by the plane in which each lies. All other leaves lean more than twice as strongly by their picture of slopes, and take a lighter or darker tone from it. They are glossier, but only where their upper side looks at the eye: a leaf seen from below was as white as the sky otherwise. A card seen along its edge looked like a ribbon and now goes.
 - **Bark** (`BARK`). Trunks were smooth and brown. Bark now turns grey in streaks and patches, and its cracks are darker than its ridges.
+- **Lawns from some ten metres on.** A tuft is less than a pixel there. The scan of the lawn, three and twelve times as large, lays cushions of grass over it that are lighter and darker and lean to the sun or away from it. Full from 24 m. Not on `--cheap`. A far lawn is still softer than in a photograph.
+- **Dust and spills on asphalt.** Photographs of these roads show a mid grey with pale clouds of dust that wheels have drawn out, dark spots where something dripped, and hardly a patch. The wide scan of the ground, bent by itself, draws the clouds, the two tracks of the tyres stay clearer of them, and one square of 2.3 m in five has a spill of 5 to 34 cm. When it is wet the dust goes. Not on `--cheap`.
 - **Roads at a low angle.** Asphalt was one dark grey from one's feet to the end of the street. At a low angle one sees the worn tips of its stones and not the tar between them, so it is up to half as bright again far ahead.
 - **Litter gets wet** (`SOAKED`). Fallen leaves, paper, benches and piers of fences kept their dry colours in the rain, and leaves were the brightest spots of a wet pavement at night. What looks up is now half as bright when all is wet, and shinier (`novino_wet` of the engine's `ware.gdshader`).
+- **No white spots before leaves on a wet road.** They were not on the leaves: where a ray of the reflections on the screen passes behind a leaf it finds nothing, and the road mirrored the bare sky there. Litter is now drawn after the reflections and out of the depth (`finish.litter_last` of Atum World; an engine without it draws the spots as before, and so does `-- --litter-first`).
 - **Straight rows on pavements.** The red band and the yellow guide strip wound like snakes beside straight kerbs, for the map that says how far the road is has squares of a metre. Within 60 m the ground now takes the mean of that map over seven places along the street. Not on `--cheap`.
 - **Tufts of more than one tone.** Blades near the eye and tufts farther out differ more from their neighbours, and one in twenty is straw. Tufts mirror less sky: those that leaned away from the eye were blue.
 - **The map is read only where a plot is divided into lawn and paving.** Read for every point of the ground, it cost up to 0.8 ms at S1.
@@ -197,7 +201,11 @@ Large walls were paint. The engine's cells throw a shadow of their own only with
 
 ## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
 
-Large walls and painted bands were one even colour. Three numbers in `over.walls` count now without a new build, because `finish.gd` lays them over the built town at the start: `weather` 1.1 (streaks under sills and roofs, dark feet), `mended` 0.45 (patches of repaired render on walls without windows, in a shade beside the old paint and not in raw cement) and `years` 0.25, which is added to the age of every paint. `shops.gd` adds fields of bleached and of damp paint, much larger than a window. They are of two sizes that never meet twice, and they lie in the town and not on the house, so no wall repeats its neighbour. All of this is an estimate by eye. The film of 2023 shows the white fronts cleaner, four years after they were built.
+Large walls and painted bands were one even colour. Three numbers in `over.walls` count now without a new build, because `finish.gd` lays them over the built town at the start: `weather` 1.1 (streaks under sills and roofs, dark feet), `mended` 0.12 (patches of repaired render on walls without windows, in a shade beside the old paint and not in raw cement) and `years` 0.12, which is added to the age of every paint. `shops.gd` adds fields of bleached and of damp paint, much larger than a window. They are of two sizes that never meet twice, and they lie in the town and not on the house, so no wall repeats its neighbour. All of this is an estimate by eye.
+
+**Clean paint is not concrete (pass eleven).** Until then these numbers were two to four times as high, and the school had a grid of joints 1.9 by 2.4 m: large walls looked like raw concrete. Photographs of the real school and of S1.02 show smooth clean paint with one thin line at each floor. So the fields differ from the paint by 7 percent and no longer by 28, and the walls of the school have one joint a storey (`n pillar` in `over.walls.kinds`).
+
+**What hangs on a blind wall.** Some columns of wall without windows have a rain pipe on its collars, others the cap of a kitchen fan in each storey, with the shadow that the sun gives them. The engine draws them in the wall's own shader (`fronts.fitted`), and no mesh is added. Not on `--cheap`, nor with an engine that does not know the word. Where they hang is drawn by lot: estimate.
 
 ## Walls near the eye: `game/place/walls.gd`
 
@@ -207,6 +215,7 @@ It takes the place of the engine's `fronts/fronts.gd` object and extends it. The
 - The last cell before a corner is always kept, because its posts and rooms reach round the corner. Without this rule a window post at Technopark was missing.
 - Stretches that were left out are drawn as the engine's flat strip. Only car mirrors, paint and the water's mirror see that.
 - `-- --all-walls` gives the engine's way, to compare.
+- **Walls and panes have a program each** (`fronts.apart`, set in `finish.gd`; `-- --whole-walls` leaves them in one, to compare). Pass ten had put relief, curtains and mirrored houses into the one large program of the walls, and the street of villas took 2.5 to 4 ms a picture more. Turning them off won nothing back, because a graphics card keeps room in every pixel for the longest way through a program, also in a pixel of bare wall. Now bare wall runs a program without rooms. Far strips without an opening do the same. Whoever changes the text of the walls' shaders has to give it to `_solid`, `_panes`, `_shell`, `_blind` and `_flat`: `_tables()` in `walls.gd` does.
 
 ## Water without a mirror: `air.gdshaderinc`, `skyline.gd`
 
@@ -299,6 +308,8 @@ The slow start, the number of names and the accents were changed in Atum World i
 `tests/cost_place.gd` leaves out one thing after another in a single run, in another order each round, and prints the median and the range of what each saves. A name of two words is written with an underscore. `nothing_too` changes nothing: what it seems to save is noise, and other numbers of that size say nothing. The line `calm` compares only the quietest quarter of the rounds, for other work on a shared machine only ever adds time. `engine_shops` and `engine_ground` draw the shops and the ground as the engine does, without `shops.gd` and `turf.gd`, and `even_walls` leaves out the fields of bleached and damp paint. `--lines 1` draws all lines of the window, so that the cost of a shader shows four times as strong against the same noise.
  `pass_seven` leaves out light under roofs, spray, tufts and the new near leaves together; `porch`, `spray`, `tufts` and `near_leaves` each by itself. `pass_ten` leaves out relief on walls, dressed windows and the blades on the ground together; `flat_walls`, `old_windows` and `old_lawn` each by itself. `--views` takes another list of cameras.
 
+`--tight` draws the pictures one right after the other without waiting for the screen. **Use it when the screen of the MacBook is locked**, where pictures otherwise come in steps of 33 ms. `--alone walls` leaves out everything but the groups of that name (`--list` names them; a name that nothing has is an error). `--off walls:NAME` and `ground:NAME` draw with other programs for walls or ground, out of `tests/programs/NAME` (not in the repository): the engine's `cell.gdshader`, `shell.gdshader` and `front.gdshaderinc` of another version, or another `turf.gd`. Compare two such names with each other and not with `nothing`.
+
 ```sh
 sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --middle --list
 sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --script --off "every_cell,ssr,lawn,walls,half_the_lines"
@@ -319,6 +330,35 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+Guests behind shop windows (1 January 2027), `--middle`, window 2560 × 1440, a street of cafés by day (`haiau-cafes-day` of `tests/shop_views.json`), `--tight`, 12 rounds in one run (`cost_place.gd --off nothing_too,coarse_guests,walls:old,walls:new`): with our guests 34.8 ms, with the engine's coarse ones 34.7 (control 34.7, half of the rounds -0.3 to 0.3). The programs of the walls from before `fronts.guests()` and after it, each written out whole: 35.6 and 35.4. Nothing that can be told from the noise.
+
+All of "Faces and bowls" together (hair, bowls, guests, the lamp of the canopy) against `b8a2691`, `--middle`, two programs by turns (`--turn`, `--tight`), new less old in ms, in brackets half of the rounds:
+
+| View | Rounds | Old | New less old | Control |
+|---|---|---|---|---|
+| `canopy-under`, night | 12 | 23.9 | -0.12 (-0.20 to 0.10) | -0.07 |
+| `haiau-row-day` | 12 | 26.1 | -0.01 (-0.20 to 0.07) | -0.19 |
+| `haiau-cafes-day` | 12 | 33.6 | 0.22 (0.10 to 0.54) | -0.18 |
+| `haiau-cafes-day`, again | 24 | 33.7 | 0.15 (-0.04 to 0.35) | 0.13 |
+
+Eight people of the street, 4 to 20 m away (`time_people.gd --street`): 1.96 and 1.54 ms before, 1.65 and 2.09 now, 95,000 faces in place of 88,000, and 9 MB less on the graphics card.
+
+Pass eleven (1 January 2027), `--middle`, window 2560 × 1440. Two programs beside each other on the MacBook, each drawing while the other waits (`cost_place.gd --turn`, 16 rounds), with `--tight`, because the screen was locked. New less old in ms, in brackets half of the rounds. "Live" is `f427b22`. "Goals 2 and 3" compares the finished walls, lawns, asphalt and shops with a build that has only the two programs for walls and panes.
+
+| View | Against live | Goals 2 and 3 alone |
+|---|---|---|
+| `gate-row` | -0.73 (-1.38 to -0.20) | 0.03 (-0.62 to 0.36) |
+| `tree-road` | -0.87 (-1.53 to -0.42) | -0.35 (-0.89 to -0.09) |
+| `plaza-noon` | -1.40 (-2.11 to -0.94) | -0.21 (-0.26 to -0.03) |
+| `school` | -0.87 (-1.67 to -0.11) | -0.28 (-0.57 to -0.18) |
+| `court-late` | -0.65 (-0.87 to -0.04) | -0.15 (-0.36 to -0.02) |
+| `tower-street` | -1.36 (-1.76 to -1.11) | -0.16 (-0.38 to 0.00) |
+| `shops-shade` | -1.30 (-9.25 to -0.55) | -0.18 (-0.61 to 0.05) |
+
+These two columns were taken before litter moved behind the reflections. The finished version against live: `gate-row` -0.54 (-0.73 to -0.29), `scooter-road` -0.66 (-0.90 to -0.29), `shops-shade` -0.58 (-0.74 to -0.52), in the rain (`rain-day`) -0.39 (-0.59 to -0.24). `--cheap` against live, before the litter change: `gate-row` -0.77, `court-late` 0.03, `tower-street` -0.43.
+
+**Against pass nine (`ad0050f`)** the finished version takes 0.55 ms (0.25 to 0.94) and 1.04 ms (0.42 to 1.49) more in `gate-row`, two runs of 32 rounds. So the aim of 1 ms is reached only just. Other views, one run with an earlier state of this pass: `tree-road` 0.64, `plaza-noon` 0.71, `school` 1.10, `tower-street` 1.43, `court-late` 1.69. That is what the relief, curtains and lawns of pass ten still cost there.
 
 After the pass over walls, windows and lawns (1 January 2027), window 2560 × 1440, cameras of `tests/day_views.json`, each part switched off in turn within one run of seven rounds. All lines of the window were drawn, four times those of `--middle`, so a quarter of each number is what `--middle` pays. Milliseconds, middle of the rounds and, in brackets, the quietest quarter:
 

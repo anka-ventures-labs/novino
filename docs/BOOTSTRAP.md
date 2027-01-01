@@ -27,7 +27,7 @@ The unmodified [Atum tool](../atum/tools/play/engine.py) expects every file
 in its v2 lock. The root launcher delegates to it and accepts one additional
 offline state, where **all** ignored assets are absent and every other file
 matches. A partial fill fails. Use `python3 engine.py --full` to require all
-files. Since 1 January 2027 the pin is `129305e5` on the public branch
+files. Since 1 January 2027 the pin is `e5fad2e4` on the public branch
 `integrate/ocean-park` of Atum World, no longer Hanoi's `b4833ce`. To move it,
 search each new engine commit for private content and push it to that branch
 (the owner allowed this for every later *Novino* engine change on 1 January 2027; only
@@ -195,6 +195,16 @@ and the requested `forward_plus middle 1920x1080` setting.
 | `ocp1-pictures-cd59edb843e4` | 63 | 88,198,777 | 84,913,504 |
 
 Godot packed 62 pictures in 195 seconds. The 63rd file is `packed.json`.
+
+Release six needs one file more, the guests behind shop windows
+(`c3162a2e0c33d38aae7b8692a691beb4.bin`, 3.5 MB). It was made on the MacBook
+on 1 January 2027 and lies in `game/data/pictures` of the build host's play
+tree and in the MacBook's `~/novino-run/base`, not in the archive above. To
+make it again, run `atum/tools/play/pack.gd` in a test lane whose
+`data/pictures` is a **copy** of the base's folder, never the link: the
+script deletes what the game did not ask for, and every lane reads that
+folder. Then copy only new files over. Without the file the game runs the
+same and holds 50 MB for these guests in place of 12.6.
 Both packs passed `store.py check` in the play tree. In a fresh directory
 with the verified assets and Git's tracked `game/data`, `store.py get`
 verified both archives and restored 2,203 files without overwriting.

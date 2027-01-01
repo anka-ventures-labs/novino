@@ -191,8 +191,10 @@ Until 1 January 2027 a first fight held one picture for 0.7 to 1.8 s. Three quar
 
 1. **`taught.gd` keeps what all fights share**: the scripts of `fighting/`, the books of blows, the baked clips of the two skeletons, and the two shaders of light. `Taught.expect()` starts one task beside the game that bakes them. The town calls it a second after the title is there, the arena when its panel opens. Nobody waits for it, unless a fight begins before it is done.
 2. **A host waits out of the way.** `arena.make_ready(rows)` takes one small step toward a fight with these people: it makes the host (`arena.soon`), then has each of them read, dressed, given a body, taught and looked through once (`fighter_host.makes()`, five steps or a few more). Each row is `[id, more]` in the words of `Host.enter()`. There is one step every 0.1 s, and never in the same picture as one of `strangers.gd`.
-3. **The fight takes that host.** `enter()` finds whoever it is asked for by role, number, clothes and hair (`_key`). Wind, rounds and what they hold are given on entry. Whoever does not wait yet is made on the spot, as before: a fight that begins too early works, only with a pause.
+3. **The fight takes that host.** `enter()` finds whoever it is asked for by role, number, clothes and hair (`_key`). Wind, rounds and what they hold are given on entry. Whoever does not wait yet is made on the spot: a fight that begins too early works, only with a pause. In the town nobody lets it come to that, see 5.
 4. **Later waves** are made during the fight in the same steps, and behind the card at its end the same people once more, for whoever wants it again.
+
+5. **A fight in the town waits for its people** (`await street.gather(how)` before `street.fight(how)`, since 1 January 2027). The town goes on meanwhile, with about 5 ms of a picture for the next steps (`GATHERS`), and whoever stands there for the story stands there until those who fight in their place are complete. After 3 s it begins in any case (`PATIENCE`). If everybody is ready, as nearly always, it begins in the same picture. Missions, lessons, a blow in the street and "again" after a lost fight all go this way. False means that `street.stop()` came between, and nobody may fight then. Without a screen it does not wait, unless a test says `street.patient = true`. `tests/early_fight.gd` begins a fight in the first second after the title, one right after another, and one with a blow in the street. With `-- --at-once` it is as before, and fails.
 
 **Who is made ready.** In the arena: whoever belongs to the button under the mouse or with the focus. In the town `street._expected()` asks twice a second: the player in the clothes that they wear, the first wave of the next fight of the story (`missions.next_fight()`), the teacher of a place within 70 m (`LESSONS`), up to two kinds of people within 25 m who could be struck, and later waves of the story's fight, nine people at most. Four more may wait on although nobody expects them any more. Friends who only help (M16) wait as actors.
 
@@ -214,6 +216,20 @@ Until 1 January 2027 a first fight held one picture for 0.7 to 1.8 s. Three quar
 Four people who wait take 2 MB, and 5 MB of the graphics card.
 
 **How to compare two versions of a fight.** The MacBook draws the same fight of the same version in 35 ms or in 50 to 60, from one run to the next. And after everything has stood still for a second it draws quickly for two to four seconds: with `--long --pause` the same code took 36 ms at first and 48 later. The old code always stood still before its fight, so its first 90 pictures looked 5 to 10 ms quicker than those of the new one. Compare the later half of `--long`, in the order old, new, new, old.
+
+## A jump across the town
+
+**Where the time went** (1 January 2027). Each block of the town that came in held its picture for 29 to 36 ms, 80 at worst. It was not the block itself, which hangs in within 2 ms. It was its body: `solid.gd` asked the graphics card for the triangles that had just gone there, and Jolt sorted them in the same picture. The first car of each kind and the first guard did the same, 50 to 60 and 11 to 22 ms.
+
+**Now:**
+
+1. The engine (`b13e9cf2` and after) brings the triangles along from the thread that reads the block, and sorts them on another. One body comes into the world in each picture. `hulls.prepare()` reads the bodies of all kinds of cars beside the game once the town stands; `driving.gd` asks for it.
+2. `guards.gd` makes the parts of its people one at a time, one step in a picture, and the chief only once somebody is looked for.
+3. **`main.arrive(at)`** is for a jump with no card in front of it: a loaded save, back to the car, let go by the guards. It waits in that one picture until everything within 300 m (`NEAR`) stands, with its bodies, and is over at once if it stands already. The rest comes in behind. Jumps with a card call `fill()` as before, which is through in half the time.
+
+All of it is asked for only if the engine has it. With an older one the game runs as before, pauses included.
+
+`tests/after_jump.gd -- --middle` jumps to two places with nothing in front, loads a save at a third and rides from there, `--fast` at 36 m/s, and says what part of each picture was the town's. `--pictures` saves what is seen of the 1st, 8th, 20th and 39th picture after jumps to four places. It fails with the engine as it was.
 
 ## What was run, and what was not
 

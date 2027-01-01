@@ -19,13 +19,15 @@ const HIGH := 0.035
 const WORN := 0.025
 const SEEN := 90.0
 var many := 0
+var _trees := {}
+var _grove
 
 
 func setup(finish: Node3D) -> void:
 	var grove: Node3D = finish.grove
-	var trees := {}
+	_grove = grove
 	for kind: Dictionary in grove._kinds.values():
-		for v in kind.variants.size(): if kind.variants[v].height >= grove.TREE: trees[kind.number * 256 + v] = true
+		for v in kind.variants.size(): if kind.variants[v].height >= grove.TREE: _trees[kind.number * 256 + v] = true
 	var town: Array = finish.book.maps.town
 	var lies := Image.new()
 	lies.load_webp_from_buffer(FileAccess.get_file_as_bytes(FINISH + "lies.bin"))
@@ -34,7 +36,7 @@ func setup(finish: Node3D) -> void:
 	var poses: Array[Transform3D] = []
 	for cell: Array in grove._cells.values():
 		for i in cell[0].size():
-			if not trees.has(cell[1][i]): continue
+			if not _trees.has(cell[1][i]): continue
 			var at: Vector3 = cell[0][i]
 			var uv := Vector2((at.x - town[0]) / town[2], (at.z - town[1]) / town[3])
 			if uv.x < 0.01 or uv.y < 0.01 or uv.x > 0.99 or uv.y > 0.99: continue
@@ -55,6 +57,31 @@ static func _paved(lies: Image, lawns: Image, uv: Vector2) -> bool:
 	if what != ROAD: return false
 	for side in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]: if roundi(lies.get_pixelv(spot + side).r * 255.0) == PAVEMENT: return true
 	return false
+
+
+# Walls and trunks already stop the camera arm. A low crown beside the
+# arm can still fill the lens. How much of it does, from 0 to 1. main.gd
+# draws in along that same clear line by as much, and takes its time over it.
+func covered(eye: Vector3) -> float:
+	if not _grove or _trees.is_empty(): return 0.0
+	var here := Vector2(eye.x, eye.z)
+	var size: float = _grove.profile.cell
+	var low := ((here - Vector2.ONE * 3.0) / size).floor()
+	var high := ((here + Vector2.ONE * 3.0) / size).floor()
+	var amount := 0.0
+	for x in range(int(low.x), int(high.x) + 1):
+		for z in range(int(low.y), int(high.y) + 1):
+			var cell: Array = _grove._cells.get(Vector2i(x, z), [])
+			if not cell: continue
+			for i in cell[0].size():
+				var at: Vector3 = cell[0][i]
+				var high_up := eye.y - at.y
+				if high_up < 1.35 or high_up > 6.5: continue
+				var gap := here.distance_squared_to(Vector2(at.x, at.z))
+				if gap > 9 or not _trees.has(cell[1][i]): continue
+				var level := smoothstep(1.35, 1.8, high_up) * (1.0 - smoothstep(5.8, 6.5, high_up))
+				amount = maxf(amount, level * (1.0 - smoothstep(1.7, 3.0, sqrt(gap))))
+	return amount
 
 
 # Four stones. What they stand on slopes a little, so they go down into it. Their edges are worn off at 45 degrees and catch light from above: as plain uprights these few centimetres were black

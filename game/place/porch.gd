@@ -24,8 +24,9 @@ func roof(at: Vector3, high: float, reach: float, lamps: int, tone: Color, stren
 	for i in 2:
 		var a := PI * i + TAU * 0.5 / lamps
 		_down(at + Vector3(cos(a) * reach * 0.7, high - 0.1, sin(a) * reach * 0.7), 56.0, 1.5, high * 1.7, tone, 16.8 * (1.0 - MIDST) * strength)
-	# Near the trunk it alone is brighter than the ring was, and at the rim darker: as much light in all.
-	var midst := _add(Transform3D(Basis(Vector3.RIGHT, -PI / 2), at + Vector3.UP * (high - 0.4)), 76.0, 2.5, high * 3.0, 0.5, tone, 4.6 * MIDST * strength, false, true)
+	# Near the trunk it alone is brighter than the ring was. It thins out late towards its rim (0.5; the larger that number, the earlier) and hardly with distance, because the lamps it stands for
+	# hang near the edge: otherwise kerb and road had half the light that they had from the ring, and a car there threw no shadow that one could see.
+	var midst := _add(Transform3D(Basis(Vector3.RIGHT, -PI / 2), at + Vector3.UP * (high - 0.4)), 76.0, 0.5, high * 4.0, 0.1, tone, 2.0 * MIDST * strength, false, true)
 	if midst:
 		midst.shadow_enabled = true
 		# No lamp hangs there, so nothing may mirror one.
