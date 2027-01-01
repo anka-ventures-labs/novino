@@ -53,6 +53,7 @@ func run() -> void:
 				var at := Named.frame(fronts, row)
 				var half: float = {"basin": row.get("reach", 0.0), "pier": row.get("wide", 0.0) * 0.5, "seat": 0.7}[row.make]
 				ground.append([id, at.origin, half, 0.25 if row.make == "seat" else half, at.basis, said[id].base])
+		for row: Array in said[id].get("lamps", []): ground.append([id, Vector3(row[1], 0, row[2]), 0.18, 0.18, Basis(), said[id].base])
 		for row: Dictionary in said[id].get("sets", []):
 			var one: Dictionary = marks.main.parts.finish.fronts.before.how.sets[row.set] if row.set is String else row.set
 			var at := Named.frame(fronts, row)

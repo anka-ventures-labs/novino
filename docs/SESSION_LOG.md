@@ -1497,3 +1497,12 @@ Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, mis
 - `story_places`: the new fountain stood in the ring that the playthrough lane had moved. It stands at -657.5, 588 now, behind those who talk. The same test complained about two passers-by who stand on the stage before Vincom: they are hidden while a talk is filmed (`life.gd`), so the test leaves them out.
 - `test_pavement`: a walker stopped at Chú Tám's shack, before the crates that *story places* had put there. One stack less, and the rest 30 cm to the side.
 After that `story_places`, `test_pavement`, `shops` and missions 0 to 2 and 10 to 12 pass. `play_missions -- --from 1 --to 1` alone says that one line of Chú Tám was not said, for it ends before that line. That is the test's range and no fault.
+
+## 2027-01-01 23:00 ICT: night fights one can see, wet roads that are not white (Claude Opus, night lane)
+
+- **Lamps where the story plays at night** (M12 fountain, M8 forecourt, and the steps of M7 at Vincom and the village edge and of M14 on the promenade): `lamps` in `data/novino/story_places.json`, read by `furniture.gd`. They join the town's own lamps, of which only the sixteen nearest are real lights, so more lamps are not more lights. Lamps burn under the water of the fountain till morning. What the street throws back at Vincom no longer goes out with the show of the towers at 22:30.
+- **The fight at Sao Biển needed nothing.** The dark pictures were taken before *story places* moved it to the print shop, where a lamp of 9 m stands 5 m from the middle of the ring.
+- **Left dark on purpose:** the gates of Vinschool and Brighton and the bench. No step of the campaign takes place there at night (M0, M1 and M3 are by day).
+- **White road in the rain:** the pools of far lamps were painted over the wet road as bright as over a dry one. Found by leaving out one light after another: without the pools the far lane fell from 0.51 to 0.05, and nothing else changed it by more than a tenth. See `PLACE_LIGHT.md`, "Rain on the ground".
+- **Pale discs in the mall's glass** came up with the light that stands for paving, for the engine's walls mirror every light whatever it says. Mended in `shops.gd`.
+- **Checked so far:** `tests/look_fight.gd` (new) before and after with the public cast, seven wet views before and after on `--middle`, one on full, `story_places.gd`. Cost, private cast and missions follow.

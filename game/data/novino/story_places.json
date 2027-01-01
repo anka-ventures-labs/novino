@@ -1,5 +1,5 @@
 {
- "about": "Places of the story that have to look like what the story calls them, for place/named.gd. `shops`: a strip of the fronts by its number, the middle of its foot `at` (so that a town built anew is noticed), the name of data/finish.json `signs` that it wears, which also gives its goods, its room and its light, another `kind` of front if it needs one, and `light`, the metres of pane that light the paving if the dressing knew of none. `which` takes another room of the same trade. `made`: boards, awnings and the rest. `sets`: what stands there, a group of data/shopfronts.json by name or a new one. A frame is that of a shop (`by`, its strip) or `at` and `turn` in degrees. In it x runs to the right as one looks at it and z towards whoever looks. `base` is the height of the ground. `clear`: x, z and metres where no car parks, for a fight or a camera is there.",
+ "about": "Places of the story that have to look like what the story calls them, for place/named.gd. `shops`: a strip of the fronts by its number, the middle of its foot `at` (so that a town built anew is noticed), the name of data/finish.json `signs` that it wears, which also gives its goods, its room and its light, another `kind` of front if it needs one, and `light`, the metres of pane that light the paving if the dressing knew of none. `which` takes another room of the same trade. `made`: boards, awnings and the rest. `sets`: what stands there, a group of data/shopfronts.json by name or a new one. A frame is that of a shop (`by`, its strip) or `at` and `turn` in degrees. In it x runs to the right as one looks at it and z towards whoever looks. `base` is the height of the ground. `lamps`: street lamps of data/furniture.json where the town set none and somebody has to be seen at night: kind, x, z and the way its arm points, 0 for south (+z) and 90 for east. `clear`: x, z and metres where no car parks, for a fight or a camera is there.",
  "names": "A board says what story/loc/ui_vi.json calls the place. Nothing here is a new text.",
  "places": {
   "haiau_cafe": {
@@ -91,13 +91,26 @@
     {"at": [1226.0, 91.0], "turn": -80, "busy": 1.0, "set": "snacks"}
    ]
   },
+  "vincom_plaza": {
+   "base": 0.125,
+   "lamps": [["lamp", 1227.5, 94.0, -35], ["lamp", 1232.4, 107.4, -103], ["lamp", 1228.6, 117.2, -146]]
+  },
   "vincom_bay": {
    "base": 0.125,
+   "lamps": [["lamp", 1139.5, 43.6, -32]],
    "sets": [
     {"by": 244325, "x": 0.6, "z": 0.3, "set": {"size": [3.4, 1.4], "things": [["crates", -1.3, 0.4], ["crates", -0.7, 0.42], ["boxes", 0.0, 0.45], ["boxes", 0.7, 0.4, 80], ["crates", 1.35, 0.4, 90], ["crates", -0.95, 1.0, 10], ["boxes", 0.45, 1.05, 30]]}},
     {"at": [1124.4, 45.2], "turn": 75, "set": {"size": [2.8, 1.6], "things": [["crates", -1.0, 0.4], ["crates", -0.4, 0.42, 5], ["boxes", 0.35, 0.45], ["boxes", 1.0, 0.5, 70], ["crates", -0.7, 1.05, 12], ["boxes", 0.5, 1.1, 30]]}},
     {"by": 244327, "x": 0.0, "z": 0.3, "set": {"size": [3.0, 1.2], "things": [["boxes", -1.0, 0.4], ["boxes", -0.3, 0.45, 70], ["crates", 0.5, 0.4], ["crates", 1.1, 0.42]]}}
    ]
+  },
+  "saobien_promenade": {
+   "base": 0.125,
+   "lamps": [["lamp_park", 864.6, -115.2, 0]]
+  },
+  "old_village_edge": {
+   "base": 0.125,
+   "lamps": [["lamp_alley", -1233.3, 727.6, -20]]
   },
   "vinschool_bench": {
    "base": 0.0,
@@ -108,6 +121,7 @@
   },
   "technopark_fountain": {
    "base": 0.125,
+   "lamps": [["lamp", -652.0, 574.0, -90], ["lamp", -668.5, 587.3, 166], ["lamp", -667.0, 562.8, 7]],
    "made": [
     {"make": "basin", "at": [-657.5, 588.0], "turn": 0, "base": 0.125, "reach": 2.5, "tone": "9d9a92"}
    ]

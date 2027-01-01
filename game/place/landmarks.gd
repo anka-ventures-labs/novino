@@ -61,8 +61,10 @@ func glow(row: Dictionary) -> StandardMaterial3D:
 func lit(sun: float) -> void:
 	for look in [ware, plaster]: look.set_shader_parameter("wet", main.wet.amount)
 	var share: float = main.parts.finish.show_now() if main.parts.has("finish") else 0.0
-	for mat in glows: mat.emission_energy_multiplier = maxf(share, mat.get_meta("day", 0.0)) * mat.get_meta("full")
-	porch.lit(share, main.parts.finish.trading() if main.parts.has("finish") else 0.0, smoothstep(0.06, -0.06, sun))
+	var dark := smoothstep(0.06, -0.06, sun)
+	# `night`: what burns as long as the street lamps do. The show of the towers ends at half past ten.
+	for mat in glows: mat.emission_energy_multiplier = maxf(maxf(share, mat.get_meta("day", 0.0)), mat.get_meta("night", 0.0) * dark) * mat.get_meta("full")
+	porch.lit(share, main.parts.finish.trading() if main.parts.has("finish") else 0.0, dark)
 
 
 static func tone(row: Dictionary, key := "tone", usual := "d9d8d2", rough := 0.6) -> Color:

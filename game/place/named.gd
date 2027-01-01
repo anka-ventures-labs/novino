@@ -63,6 +63,17 @@ static func wear(fronts, words: Array) -> Dictionary:
 	return changed
 
 
+## Lamps for places that the town leaves dark, as rows of data/ground/set.json by kind. furniture.gd adds them to those of the town, so they cost what any street lamp does: nothing for
+## being there, since only the sixteen nearest to the eye are real lights.
+static func lamps() -> Dictionary:
+	var out := {}
+	for id: String in said():
+		for row: Array in said()[id].get("lamps", []):
+			if not out.has(row[0]): out[row[0]] = []
+			out[row[0]].append([row[1], said()[id].base, row[2], deg_to_rad(row[3])])
+	return out
+
+
 ## Where something of a place stands.
 static func frame(fronts, row: Dictionary, height := 0.0) -> Transform3D:
 	var at: Transform3D
@@ -208,8 +219,10 @@ static func _basin(marks: Node3D, id: String, f: Transform3D, row: Dictionary, s
 	disc.radial_segments = 40
 	disc.rings = 0
 	water.mesh = disc
-	# Lamps under the water in the evening.
-	var mat := _lamp(marks, "2c5a60", 0.9)
+	# Lamps under the water from dusk till dawn. What they throw goes up: on the bowl, the falling water and whoever stands beside it. The rim keeps it from the paving.
+	var mat := _lamp(marks, "1d3a3e", 0.5)
+	mat.set_meta("night", 1.0)
+	marks.porch.under(f.origin + Vector3.UP * 0.45, 9.0, Color("cfeaf0"), row.get("throws", 2.0))
 	mat.roughness = 0.06
 	mat.metallic_specular = 0.6
 	water.material_override = mat

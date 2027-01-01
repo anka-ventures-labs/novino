@@ -17,6 +17,8 @@ const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_alley", "lamp_scroll"
 const STANDS := ["bench", "booth", "cabin", "gate", "shelter", "charger", "scooter_box", "lounger", "stakes"]
 ## Metres to which things throw a shadow.
 const SHADE := 70.0
+## What is left in the wet of the light that a far lamp throws on the road: the film darkens the stones by that much (turf.gd, `film`), and what it mirrors turf.gd draws itself.
+const WET_POOL := 0.12
 var book: Dictionary
 var ware := ShaderMaterial.new()
 var plates := ShaderMaterial.new()
@@ -43,6 +45,11 @@ func setup(main) -> void:
 	for kind: String in ["lamp_low", "lamp_alley"]:
 		plan.set[kind] = plan.set.get(kind, []) + more[kind]
 		for row in more[kind]: added.append([row[0], row[2], 0.09])
+	# And for places where the story needs to see somebody at night (named.gd).
+	var ours: Dictionary = preload("named.gd").lamps()
+	for kind: String in ours:
+		plan.set[kind] = plan.set.get(kind, []) + ours[kind]
+		for row in ours[kind]: added.append([row[0], row[2], 0.09])
 	main.town.footing.furnish([], added)
 	ware.shader = preload("ware.gdshader")
 	plates.shader = preload("res://addons/anka_world/roadside/plate.gdshader")
@@ -230,6 +237,8 @@ func lit(sun: float) -> void:
 	ware.set_shader_parameter("wet", _main.wet.amount)
 	plates.set_shader_parameter("glow", 0.04 * night)
 	lamps.night = night
+	# The engine paints the pools of far lamps over the ground and knows no rain: where a wet road darkens and mirrors, they were almost white (WET_POOL).
+	lamps._look.set_shader_parameter("night", night * float(book.night.pool) * lerpf(1.0, WET_POOL, smoothstep(0.0, 0.6, _main.wet.amount)))
 	# A wet street draws the lamps itself (turf.gd).
 	for light in lamps._lights: light.light_specular = lerpf(0.6, 0.3, _main.wet.amount)
 	_halo.set_shader_parameter("night", night * float(book.night.halo))
