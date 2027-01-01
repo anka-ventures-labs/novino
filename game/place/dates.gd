@@ -56,7 +56,7 @@ func tick(dt: float) -> void:
 			add_child(actor)
 			actor.setup(host._wardrobe.dress(id), host.main.town.footing.floor_height_at)
 			actor.set_meta("place", place)
-			actor.global_position = meeting.at if meeting.get("id") == id else life._at(place, -2.0 if i % 2 else 2.0, 3.5)
+			actor.global_position = meeting.at if meeting.get("id") == id else _waits(place, i)
 			actor.rotation.y = host.scenes.frame(place).basis.get_euler().y + PI
 			people[id] = actor
 		var who = people[id]
@@ -64,6 +64,12 @@ func tick(dt: float) -> void:
 		who.step(dt)
 		if not life.busy:
 			host.spots.offer("life.friend." + id, who, 2.3, "hud.prompt.talk", life.start.bind(_visit.bind(friend)), {"who": friend.name})
+
+
+# Where a friend stands who is out at this hour: a step beside the place, or where data/novino/stages.json says, for some places have a road there.
+func _waits(place: String, i: int) -> Vector3:
+	var there: Array = host.scenes.stages[place].get("friend", [-2.0 if i % 2 else 2.0, 3.5])
+	return life._at(place, there[0], there[1])
 
 
 func shops() -> void:

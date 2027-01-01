@@ -11,6 +11,7 @@ extends RefCounted
 const Trade := preload("res://addons/anka_world/roadside/trade.gd")
 const Threads := preload("res://addons/anka_world/threads.gd")
 const Wares := preload("wares.gd")
+const Named := preload("named.gd")
 const DATA := "res://data/shopfronts"
 ## Squares of 0.4 m before a shop: so many along the wall and away from it. The first row begins 0.1 m from the wall.
 const ACROSS := 13
@@ -35,6 +36,9 @@ var groups: Array = []
 var _plants := {}
 var _things := {}
 var _taken := {}
+## Shops of the story by their old number, and the lights they throw (named.gd).
+var _worn := {}
+var _spill := []
 var _task := -1
 
 
@@ -95,6 +99,8 @@ func begin(finish, fronts, words: Array) -> void:
 	if idle: return
 	how = JSON.parse_string(FileAccess.get_file_as_string(DATA + ".json"))
 	how.sets = finish.how.things.company.kinds.merged(how.sets, true)
+	_worn = Named.wear(fronts, words)
+	_spill = finish._things.get("spill", [])
 	_task = WorkerThreadPool.add_task(_reckon.bind(fronts, words))
 
 
@@ -104,7 +110,7 @@ func fit(finish) -> void:
 	Threads.finish(_task)
 	_task = -1
 	for kind in KINDS + OWN: finish._things[kind] = _things.get(kind, [])
-	finish._things.tub = finish._things.get("tub", []) + _things.get("tub", [])
+	for kind in _things: if kind not in KINDS + OWN: finish._things[kind] = finish._things.get(kind, []) + _things[kind]
 	for kind in OWN: finish.near.add(Wares.make(kind), finish.poses(kind), true, finish._tints(kind, ["ffffff"]))
 
 
@@ -123,6 +129,7 @@ func _reckon(fronts, words: Array) -> void:
 		var one: Dictionary = how.sets[id]
 		ways[id] = BESIDE.map(func(u): return _under(u, one.get("wall", how.wall), Vector2(one.size[0], one.size[1])))
 	var dice := RandomNumberGenerator.new()
+	_story(fronts, words, dice)
 	var names := words.map(func(word): return how.names.get(word.say, {}).merged({"menu": how.menus.get(word.trade, -1), "sets": how.trades.get(word.trade, {}), "share": how.share.get(word.trade, how.share.other)}))
 	for at in range(1, room.size(), ROW):
 		var i := room[at]
@@ -137,6 +144,28 @@ func _reckon(fronts, words: Array) -> void:
 		var shop := place(fronts, i)
 		shop.origin.y = room[at + 1] / 1000.0
 		_put(shop * Transform3D(Basis.IDENTITY, Vector3(BESIDE[n], 0, one.get("wall", how.wall))), one, said, dice)
+
+
+# What stands at the places of the story, before anything else takes the ground, and the light of their shops on the paving.
+func _story(fronts, words: Array, dice: RandomNumberGenerator) -> void:
+	for row: Array in _spill:
+		var worn: Dictionary = _worn.get(roundi(row[8] * 10000.0), {})
+		if worn and worn.at.distance_to(Vector2(row[0], row[2])) < 3.0:
+			row[8] = worn.seed
+			row[9] = worn.kind
+			worn.thrown = true
+	for id: String in Named.said():
+		var place_: Dictionary = Named.said()[id]
+		dice.seed = id.hash()
+		for shop: Dictionary in place_.get("shops", []):
+			for worn: Dictionary in _worn.values():
+				if worn.at != Vector2(shop.at[0], shop.at[1]) or worn.has("thrown") or not shop.has("light"): continue
+				var foot := place(fronts, int(shop.strip))
+				_things.get_or_add("spill", []).append([foot.origin.x, place_.base, foot.origin.z, foot.basis.get_euler().y, 1.0, shop.light, 1.0, 3.2, worn.seed, worn.kind, worn.palette, 1])
+		for row: Dictionary in place_.get("sets", []):
+			var one: Dictionary = how.sets[row.set] if row.set is String else row.set
+			var said_ := {"menu": row.get("menu", -1), "busy": row.get("busy", how.busy), "there": row.get("there", how.there)}
+			_put(Named.frame(fronts, row, row.get("base", place_.get("base", 0.0))), one, said_, dice)
 
 
 # One of them by lot, among those that have room there. "nothing" always has.
@@ -196,9 +225,9 @@ func _put(foot: Transform3D, one: Dictionary, said: Dictionary, dice: RandomNumb
 		elif how.tones.has(kind): out.append_array([1.0, 1.0, 1.0, how.tones[kind][dice.randi() % how.tones[kind].size()]])
 		_things.get_or_add(kind, []).append(out)
 	# Every other shop has guests, and the tables of the rest are free. Whoever sells is always there.
-	var busy: bool = dice.randf() < how.busy
+	var busy: bool = dice.randf() < said.get("busy", how.busy)
 	for row: Array in one.get("people", []):
-		var stays: bool = dice.randf() < how.there
+		var stays: bool = dice.randf() < said.get("there", how.there)
 		if row[0] != "serve" and not (busy and stays): continue
 		var p := foot * Vector3(row[1] + dice.randfn(0.0, 0.03), 0, row[2] + dice.randfn(0.0, 0.03))
 		people.append([row[0], p.x, p.y, p.z, turn + PI + deg_to_rad(row[3]) + dice.randfn(0.0, 0.12)])
