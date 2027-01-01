@@ -80,6 +80,7 @@ func setup(to: Node) -> void:
 	_beside()
 	finish.dress(main.town)
 	carve(1.0)
+	_guests()
 	turf.lay(finish.paving)
 	if finish._spill.shader: finish._spill.shader = preload("spill.gdshader")
 	_put_on(said.get("shows", {}))
@@ -119,6 +120,12 @@ func carve(much: float, windows := much) -> void:
 	if not fronts.has_method("carved") or finish.cheap: return
 	fronts.carved(much, "plaster")
 	fronts.homely(windows, windows)
+
+
+# Our own public company behind the panes of cafés, restaurants, salons and clinics, tools/people/guests.py. An engine without that leaves its coarse crowd there.
+func _guests() -> void:
+	if not fronts.has_method("guests") or finish.cheap: return
+	fronts.guests("res://assets/cast/guests")
 
 
 static func _over(rows: Dictionary, said: Dictionary) -> void:

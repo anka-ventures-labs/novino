@@ -42,10 +42,11 @@ void vertex() {
 	cover = 1.0;
 	// Short hairs lie every way, and each would glitter on its own.
 	unlike = (UV2.y - 0.5) * (dyed > 0.5 ? 0.5 : 1.0);
-	float many = 0.0;
+	float many = 0.0, far = 0.0;
 	if (PROJECTION_MATRIX[3][3] < 0.5) {
 		float pixel = 2.0 * length(eye) / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
 		many = smoothstep(0.0007, 0.003, pixel);
+		far = smoothstep(0.0018, 0.0055, pixel);
 		unlike *= 1.0 - 0.75 * many;
 		// tools/people/studio/groom.py says from which size of a pixel the coarser faces are taken.
 		wide *= mix(mix(mix(1.0, gain.x, smoothstep(0.00055, 0.00077, pixel)), gain.y, smoothstep(0.0016, 0.0023, pixel)), gain.z, smoothstep(0.0068, 0.0099, pixel));
@@ -57,7 +58,8 @@ void vertex() {
 	}
 	// A head a few pixels high is covered by hair, and no brow shines through it.
 	if (dyed > 0.5 && many > 0.5) cover = mix(cover, 1.0, 0.85 * smoothstep(0.006, 0.02, 2.0 * length(eye) / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]))));
-	calm = dyed > 0.5 ? mix(0.55, 0.25, many) : 1.0;
+	// The dark long hair of a performer was grey in the sun from a few steps away, for there the gaps count as well. Face to face it keeps all of its shine.
+	calm = dyed > 0.5 ? mix(0.55, 0.25, many) : mix(1.0, 0.3, far);
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(across / max(length(across), 0.0002) * 0.5 * UV.x * wide, 0.0)).xyz;
 	if (dyed > 0.5) {
 		float t = COLOR.r;

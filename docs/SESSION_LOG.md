@@ -1349,3 +1349,44 @@ Dispatched to Astra: the same campaign with traffic, walkers and weather on, led
 - **Machines:** Mac mini 13 GB free (17 at 18:14; swap 5.8 of 7.2 GB), MacBook 5.3 GB and load 14, NovinoBuild 48 GB, My Book 1.4 TB. No paid machine, no open pull request, CI green on `5ba5643`.
 - **Next:** merge the three lanes as they finish; then the release batch: 41 parts, engine tests, one review by the other family for each part, engine published, pin, pull request, the app on the mini. Next sweep 21:14 ICT (14:14 UTC).
 - **Found in the robot's pictures, 19:46:** My's café carries the sign of a housewares shop, and her patio is the road before an English school for children. Dispatched at 19:46 to Opus: *story places look like what the story calls them* (`novino-story-places-opus-r1`), with the names of shops in the first two seconds as its last job. That makes four lanes; two of them are close to their end.
+
+### Faces and bowls, part one: a near woman is the one who was far away (2027-01-01, Claude Opus)
+- **Hair.** The crowd has four women: two with long open hair, one with it tied, one with a bob. The company had one with long hair, so most women lost their hair when they came near. Two public heads were combed anew (`f5` long, `f3` tied), and two men have theirs tied back like half of the crowd's men (`m1`, `m4`).
+  `LIKE` and the casting of the studio follow the same plan. Nobody of the studio was given other hair: two performers with long hair were baked for it (p046, p023; the packs are in `cast32/street` only), and the guards got p018 in place of p031, who walks in the street now because that hair is tied.
+- **Skin.** Near figures take the lightness of the distant one's skin (`SKIN`, `_tans`). Before, arms of a pale woman turned brown at 22 m. Near skin is still about a fifth darker in the same light, on purpose: lighter, a face near by looked like plaster.
+- **Dark patch at the back of two necklines:** the avatars have the shade of their own long hair painted on the cloth. `dress.py` takes it out (`SHADED`), and only the two pictures changed.
+- **Long hair of performers in the sun** was grey from a few steps away. It throws back less and less of the sun between 1.5 m and 4.5 m, and keeps its shine nearer than that.
+- **Test pictures were misleading:** `look_strangers.gd -- --row` gave each figure whoever happened to be free, not whoever the game prefers. It frees everybody first now and prints who came.
+- **`test_arena`** checks that the first choice for each woman and for the men with tied hair has hair of that kind.
+- **Left:** heels are flat near by, and the near women are slimmer and shorter in the neck than the far ones.
+
+### Faces and bowls, part two: bowls and glasses empty (2027-01-01, Claude Opus)
+- **What was there.** A bowl was a flat brown disc in the mesh that all low tables share, full for ever. The guest's glass in a café was a pale tube with nothing in it. By food carts, where stools have no table, people ate out of the air.
+- **Now** a near guest has a bowl or a drink of their own whose level falls (`game/place/meal.gd`): one mesh and one number for the shader, and nothing for the crowd farther off. `strangers.gd` makes it with the figure, steps it in `_eats` and frees it in `_leave`.
+- **Not done:** hiding the full bowl in the table's mesh. It would need a switch for each bowl in the engine's tables. Giving the near bowl a depth just in front does the same without the engine.
+- **No scene or date shows anybody eating**, and the noodles of `activities.gd` are a cut to half an hour later, so nothing was to do there.
+- **Nothing new is compiled while playing.** The new shader hangs hidden in the tree from the start, so `early.gd` prepares it with the title: 68 kinds in place of 66. `look_first -- --middle --patient --only dry_street` compiles 2 while drawing with the old and with the new code.
+- **Tests:** `test_speech` follows a bowl through twenty bites, the next order, a guest without a table and the end of the figure. Pictures: `look_strangers.gd -- --play --meal`, which now goes to the nearest guest of each kind and shows five levels.
+- **Left:** knees of whoever sits at the corner of a low table go through its top, as before.
+
+### Faces and bowls, part three: guests behind shop windows with faces (2027-01-01, Claude Opus)
+- **What was there.** Cafés, restaurants, salons and clinics showed two rows of guests from the engine's coarse crowd at 160 points a metre: a head of thirty points, hands like mittens, hair like a cap. By day, in the dark of the room, a face was a brown oval.
+- **Now** they are the public company of the street at twice as many points: they eat, drink iced coffee, type, serve a bowl, cut hair and wait with a telephone. Eight pictures, 0.4 MB (`game/assets/cast/guests`), drawn by `tests/make_guests.gd` with the game's own figures, clothes and gestures, and packed by `tools/people/guests.py`. Pictures were better than more shader: the shader looks up exactly as much as before.
+- **Engine:** `fronts.guests(folder)`, Atum World `685631d7` on `feat/novino-faces` (`/Volumes/NovinoBuild/atum-faces`, not pushed). Off until a place asks. The public engine `129305e5` does not have it, and the game keeps the coarse guests there.
+- **Cost:** see "Frame times" in `docs/PLACE_LIGHT.md`. On the graphics card 12.6 MB, if the engine's `tools/play/pack.gd` is run again before the release, and 50 MB if it is not.
+- **Wrong turns.** The first "after" pictures showed the old guests, because the lane had been copied with the usual engine and not with this one: `NOVINO_ATUM_LOCAL` has to be set for every `sync`. And a picture drawn before the names of shops are set shows the wrong shop; the old `cafe-day` did, and was drawn again with `--coarse`.
+- **Tests:** `anka_fronts.gd` asks for guests with pictures missing, on a plain look, and whether walls and panes hear of them. `tests/look_guests.gd` draws one shop of each kind from 2, 3.5 and 5 m by day and by night.
+- **Left:** who stands at the counter on the back wall is still coarse; all shops of a trade have the same guests, turned or shifted; nobody in there moves.
+
+### Faces and bowls, part four: the road before Vincom's canopy (2027-01-01, Claude Opus)
+- **At night** kerb and road had half the light of the time before picture pass eight, and a car at the edge of the roof threw no shadow that could be seen. The one lamp with a shadow, which took over from two of the four pools then, thinned out too early towards its rim (`porch.gd`, `roof`). It thins out late now and reaches farther: at the kerb there is again as much light as under the old four, on the road a little more, and the paving round the trunk is a good quarter lighter than it was last. The car and the people have shadows that one sees.
+- **A trap:** in Godot a larger `spot_angle_attenuation` makes a light thin out earlier, not later. The first try had it the wrong way round and made everything darker.
+- **By day** (`vincom-late`, 16:00) nothing was wrong: seen from above, the towers on the other side of the avenue lay their shadow on the road and on the cars, while the front still has sun. At 15:00 the sun is on the cars and they throw shadows. `finish.gd` and `shade.gd` stay as they are.
+
+### Faces and bowls: last checks (2027-01-01, Claude Opus)
+- **Both casts, on the MacBook:** `test_actor` in four parts, `test_swing`, `test_sandbox_host -- --spar --court --finish`, `test_activities`, `test_story_runtime`, `shops`, `test_early`, `start`, `test_speech` pass; `test_arena --only outfits` and `flags` pass with the private cast. The whole `test_arena` was not run at the end: nothing in the fights changed.
+- **`look_first -- --middle --patient`:** 68 kinds prepared, none waits; the dry street compiles 1 while drawing, every other place none.
+- **With the public engine `129305e5`:** `start`, `shops`, `test_speech`, `test_arena --only outfits` and `test_sandbox_host` pass, and the shops show the engine's coarse guests.
+- **Atum World `685631d7`:** `anka_fronts.gd` passes. The rest of `tests/run.sh` was not run.
+- **Static checks of `ci.yml`** pass.
+- **Before the release:** run the engine's `tools/play/pack.gd` again, or the guests take 50 MB on the graphics card in place of 12.6. And merge `feat/novino-faces`, without which nobody sees them.

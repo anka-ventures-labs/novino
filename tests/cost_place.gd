@@ -318,6 +318,14 @@ func pass_seven() -> Callable:
 	return func(): for back in backs: back.call()
 
 
+# The engine's own crowd behind the panes of cafés and the like, in place of our guests with faces.
+func coarse_guests() -> Callable:
+	var fronts = main.parts.finish.fronts
+	var kinds: int = fronts._roomy.size()
+	fronts.tell("anka_front_guests_kinds", 0)
+	return func(): fronts.tell("anka_front_guests_kinds", kinds)
+
+
 # Fences as they were before picture pass eight: wall, rails and bars of a bay in one mesh at any distance.
 func old_fences() -> Callable:
 	var finish = main.parts.finish.finish
@@ -409,6 +417,7 @@ func switches() -> Dictionary:
 		"spray": func(): return gone(main.parts.ground.spray),
 		"tufts": func(): return gone(main.parts.finish.tufts),
 		"old fences": func(): return old_fences(),
+		"coarse guests": coarse_guests,
 		"roof shade": func(): return roof_shade(),
 		"roof shadows": func(): return roof_part("shadows"),
 		"facing": func(): return roof_part("facing"),

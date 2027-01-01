@@ -18,6 +18,7 @@ uniform vec3 bristle = vec3(0.02);
 uniform float silver = 0.0;
 uniform vec3 sheet = vec3(0.30, 0.30, 0.0);	// metres of the sheet, across and down
 uniform float seed = 0.0;
+uniform vec3 complexion = vec3(1.0);	// as in skin.gdshader
 uniform float tone = 1.0;
 uniform float sweat = 0.0;
 
@@ -102,7 +103,7 @@ void fragment() {
 	float fold = (1.0 - base.a) * mask;
 	vec3 smooth_normal = normalize(NORMAL);
 	vec2 slope = (r.rg * 2.0 - 1.0) * 0.3 * mask;	// drawn five times too steep, and shown half as steep again
-	vec3 c = mix(flesh, base.rgb, mask) * tone * (1.0 - 0.45 * fold);
+	vec3 c = mix(flesh, base.rgb, mask) * tone * complexion * (1.0 - 0.45 * fold);
 	vec2 metres = pictured ? UV * sheet.xy : UV * 0.30;
 	float shine = mix(0.35, r.b, mask);
 	// The brows of the sheet. Hair does not shine as skin does.

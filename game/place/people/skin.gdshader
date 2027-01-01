@@ -15,6 +15,7 @@ uniform float ruddy = 0.35;
 uniform float stubble = 0.0;
 uniform float lips = 0.0;	// how red
 uniform float seed = 0.0;
+uniform vec3 complexion = vec3(1.0);	// that of somebody in whose place they stand (strangers.gd)
 uniform float tone = 1.0;	// lighter or darker, for people who share a face
 uniform float sweat = 0.0;
 uniform float shaved = 0.0;	// how far the painted hair gives way to scalp
@@ -80,7 +81,7 @@ void fragment() {
 	vec3 smooth_normal = normalize(NORMAL);
 	NORMAL = normalize(TANGENT * n.x + BINORMAL * n.y + smooth_normal * n.z);
 	float skin = 1.0 - eye - locks;
-	vec3 c = base.rgb * tone;
+	vec3 c = base.rgb * tone * mix(vec3(1.0), complexion, skin);
 	// Red where blood runs near the surface: cheeks, nose, ears.
 	vec2 f = UV - vec2(0.5, 0.42);
 	vec2 k = vec2(abs(f.x) - 0.13, f.y + 0.02) / vec2(0.07, 0.06);

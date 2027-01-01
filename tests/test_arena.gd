@@ -101,6 +101,11 @@ func flags() -> void:
 # --- clothes
 
 func outfits() -> void:
+	# Whoever takes somebody's place first has hair of the same kind: long and open, tied, or a bob. By the public cast, which everybody has.
+	var falls := func(like: String) -> Array: return Wardrobe.Stock.falls("%s_hair" % Strangers.LIKE[like][0])
+	for like in ["summer_1", "summer_3"]: check(not falls.call(like)[4] and falls.call(like)[1] > 0.15, "long hair stays long: %s %s" % [like, falls.call(like)])
+	for like in ["summer_2", "summer_5", "summer_8"]: check(falls.call(like)[4], "tied hair stays tied: " + like)
+	check(not falls.call("summer_4")[4] and falls.call("summer_4")[1] < 0.15, "a bob stays a bob")
 	# What the street wears is there for its sex, and its prints are none of those that outfits already mean something else by.
 	for like: String in Strangers.CLOTHES:
 		var row: Array = Strangers.CLOTHES[like]

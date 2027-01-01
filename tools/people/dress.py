@@ -74,6 +74,8 @@ ERASE = {"Security_Male_01": [((0.5582, 0.4609), (0.027, 0.013)), ((0.1536, 0.52
          # A figure out of a film, letters at the hem, writing on an arm, and a dragon.
          "Male_Adult_09": [((0.512, 0.605), (0.055, 0.066)), ((0.580, 0.826), (0.036, 0.016)), ((0.108, 0.786), (0.020, 0.048))], "Female_Adult_03": [((0.291, 0.400), (0.034, 0.042))],
          "Pilot_Female_02": [((0.437, 0.586), (0.042, 0.044)), ((0.563, 0.586), (0.042, 0.044))]}
+# Two backs have the shade of the avatar's own long hair painted on the cloth. Whoever wears them here has hair of their own, which throws its own shade: (middle, half size).
+SHADED = {"Female_Adult_08": ((0.500, 0.362), (0.098, 0.122)), "Sports_Female_02": ((0.500, 0.262), (0.070, 0.058))}
 # A polo is buttoned only as far as the chest.
 SHUT = {("f_polo", "Pilot_Female_02"): [((0.509, 0.655), (0.016, 0.075))]}
 SNEAKERS, CANVAS = ("Male_Adult_10", "shoes"), ("Male_Adult_01", "shoes")
@@ -118,6 +120,14 @@ class Cloth:
         self.island = islands(self.part)
         pick = lambda p: np.asarray(Image.open(work / "tex" / f"{name}_body_{p}.webp").convert("RGB").resize((SRC, SRC), Image.LANCZOS)).astype(np.float32) / 255
         self.color, self.normal, self.gloss = pick("color"), pick("normal"), pick("specular").max(-1)
+        if name in SHADED:
+            (x, y), (w, h) = SHADED[name]
+            yy, xx = np.mgrid[:SRC, :SRC] / SRC
+            round_ = step(np.hypot((xx - x) / w, (yy - y) / h), 1.0, 0.85)
+            light = self.color.mean(-1)
+            usual = np.median(light[(np.abs(xx - x) < 1.6 * w) & (np.abs(yy - y) < 1.6 * h) & (round_ == 0) & (light > 0.3)])
+            # Not darker than the cloth beside it, and threads and folds stay.
+            self.color *= (1 + round_ * np.clip(usual / np.maximum(gaussian_filter(light, 5), 0.05) - 1, 0, 3))[..., None]
         for (x, y), (w, h) in [*ERASE.get(name, []), *erase]:
             y0, y1, x0, x1 = (int(v * SRC) for v in (y - 2 * h, y + 2 * h, x - 2 * w, x + 2 * w))
             yy, xx = np.mgrid[y0:y1, x0:x1] / SRC

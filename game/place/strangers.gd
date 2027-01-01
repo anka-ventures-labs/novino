@@ -17,6 +17,7 @@ const Actor := preload("res://place/actor.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Astride := preload("res://place/astride.gd")
 const Gestures := preload("res://place/gestures.gd")
+const Meal := preload("res://place/meal.gd")
 ## How many at once, and from which distance until which. Nobody changes in plain sight nearer than PLAIN. From KNOWN on it is settled who will be whom.
 const MOST := 8
 const NEAR := 22.0
@@ -41,11 +42,18 @@ const CLOTHES := {
 	"summer_3": ["street_knit", "8d8c84", "496176", 3, "7a6f72", {"trim": Color("6b3a28"), "sole": Color("cac9ca")}], "summer_4": ["street_band", "67a87e", "8cafbe", 3, "a0959a", {"trim": Color("dcd8cc"), "sole": Color("544644")}],
 	"summer_5": ["street_tee", "2a2930", "809297", 3, "d9c1a6", {"print": 20, "trim": Color("77767c"), "sole": Color("d1ccb2")}], "summer_6": ["street_knit", "c7beb4", "ac976e", 12, "c5c2be", {"trim": Color("4a4039"), "shirt": Color("4a4039"), "sole": Color("bebebe")}],
 	"summer_7": ["street_shirt", "363329", "718e9f", 3, "654c34", {"sole": Color("22160c")}], "summer_8": ["street_tee", "41607f", "78919f", 3, "c9c6c0", {"print": 21, "trim": Color("9fc4da"), "sole": Color("e0ded6")}]}
-## The company, and for each figure of the crowd who of it is most like them, by their hair: first those who may take their place in plain sight.
-const COMPANY := {"f": ["street_f1", "street_f2", "street_f4", "street_f6", "street_f7", "street_f3", "street_f5"], "m": ["street_m1", "street_m2", "street_m4", "street_m5", "street_m6", "street_m7", "street_m3"]}
+## The company, and for each figure of the crowd who of it is most like them, by their hair: three women have it long and open, two tied at the back and two short, and two
+## men have it tied, in about the shares of the crowd. Both casts keep to that (WOMEN in tools/people/hair.py, CASTING in people/studio.gd).
+const COMPANY := {"f": ["street_f1", "street_f2", "street_f4", "street_f5", "street_f3", "street_f6", "street_f7"], "m": ["street_m1", "street_m5", "street_m4", "street_m6", "street_m7", "street_m2", "street_m3"]}
 const LIKE := {
-	"summer_1": ["street_f1", "street_f7", "street_f3"], "summer_2": ["street_f2", "street_f3", "street_f7"], "summer_3": ["street_f7", "street_f1", "street_f6"], "summer_4": ["street_f4", "street_f6", "street_f1"],
-	"summer_5": ["street_m6", "street_m4", "street_m1"], "summer_6": ["street_m2", "street_m5", "street_m3"], "summer_7": ["street_m7", "street_m1", "street_m2"], "summer_8": ["street_m4", "street_m5", "street_m6"]}
+	"summer_1": ["street_f1", "street_f5", "street_f7"], "summer_2": ["street_f2", "street_f3", "street_f6"], "summer_3": ["street_f5", "street_f1", "street_f7"], "summer_4": ["street_f4", "street_f6", "street_f7"],
+	"summer_5": ["street_m1", "street_m4", "street_m2"], "summer_6": ["street_m6", "street_m5", "street_m7"], "summer_7": ["street_m5", "street_m6", "street_m7"], "summer_8": ["street_m4", "street_m1", "street_m2"]}
+## The skin of the crowd, between that of face and arms on its pages. Whoever takes their place is as light or dark as they, and halfway as yellow or red: some of the crowd are
+## as orange as no face may be near by. A performer of the studio goes four fifths of the way. Nobody of the crowd is grey, so neither is their double.
+const SKIN := {"summer_1": "c18e78", "summer_2": "c89780", "summer_3": "b47f60", "summer_4": "b78262", "summer_5": "cc9c86", "summer_6": "c38855", "summer_7": "c18654", "summer_8": "c4926e"}
+const GREY := 0.12
+## Pores and the shade between them swallow light too, a little less than cloth does.
+const PALER := 1.25
 ## How tall the people of the crowd are, in metres, and as what share of that they are drawn when nobody knows yet who will be whom.
 const TALL := 1.78
 ## The weave and the folds in cloth.gdshader swallow light that the page of the crowd still has: a third in the sun, a little more in the shade.
@@ -73,6 +81,7 @@ var _eye := Vector3.INF
 var _time := 0.0
 var _fleet = null
 var _people := []
+var _tables: Array[Transform3D] = []	# the low ones, with a bowl on them for whoever eats there
 
 
 class Member:
@@ -100,6 +109,12 @@ func setup(host) -> void:
 		gone = CHEAP.gone
 		plain = CHEAP.plain
 		riding = CHEAP.riding
+	# Never seen. early.gd prepares the graphics card for whatever hangs in the tree.
+	for clip: String in MEALS:
+		for one: Node3D in [Meal.make(clip), _thing(clip)]:
+			add_child(one)
+			one.hide()
+	if main.parts.has("finish"): _tables = main.parts.finish.finish.poses("low_table")
 	# Women and men in turns, so that whoever comes early finds one of either.
 	for i in 2 if cheap else COMPANY.f.size():
 		for sex: String in COMPANY:
@@ -204,6 +219,7 @@ func join(one: Dictionary) -> bool:
 	if actor.figure.swing: actor.figure.swing.still()
 	one.tall = member.tall
 	rows[one.id] = {"one": one, "actor": actor, "says": 0.0, "does": one.clip}
+	if MEALS.has(one.clip): rows[one.id].meal = Meal.new(one.clip, actor, _tables, one.id)
 	return true
 
 
@@ -211,6 +227,7 @@ func _leave(id) -> void:
 	var actor: Actor = rows[id].actor
 	if rows[id].says > 0.0: _resume(rows[id])
 	if rows[id].has("seat"): rows[id].seat.give_back()
+	if rows[id].has("meal"): rows[id].meal.clear()
 	rows.erase(id)
 	actor.talking = false
 	actor.look(null)
@@ -270,11 +287,18 @@ func _eats(row: Dictionary, dt: float) -> void:
 	# They come in the middle of a meal, for whoever is far away eats. Not all at one table stop at once.
 	var now: int = (hash(one.id) % int(how[0]) + int(row.get("round", 0))) % (int(how[0]) + int(how[1])) - int(how[0])
 	row.pause = (now + one.phase) / how[1] if now >= 0 else 0.0
+	row.meal.step(one.phase if now < 0 else 0.0, dt, main.camera)
 	if now < 0:
 		if actor.doing() == how[2] and row.says <= 0.0: actor.look(null)
 		actor.sits(DO[one.clip], one.phase)
 		actor.step(dt)
 		actor.lays(Transform3D.IDENTITY, 0.0)
+		return
+	# Who has the bowl in the hand only stops and looks about.
+	if row.meal.held:
+		if row.says <= 0.0: actor.look(_sees(row))
+		actor.sits(DO[one.clip], 0.0)
+		actor.step(dt)
 		return
 	actor.sits(how[2], row.pause)
 	if row.says <= 0.0: actor.look(_sees(row))
@@ -531,7 +555,7 @@ static func _thing(clip: String) -> Node3D:
 	var eats := clip == "low_eat"
 	out.set_meta("fingers", "pinch" if eats else "wide")
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.40, 0.24, 0.13) if eats else Color(0.62, 0.74, 0.78, 0.55)
+	paint.albedo_color = Color(0.40, 0.24, 0.13) if eats else Color(0.42, 0.50, 0.50, 0.24)
 	paint.roughness = 0.6 if eats else 0.1
 	if not eats: paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for x: float in [-0.004, 0.004] if eats else [0.0]:
@@ -542,6 +566,7 @@ static func _thing(clip: String) -> Node3D:
 		form.height = 0.23 if eats else 0.11
 		form.radial_segments = 6 if eats else 16
 		form.rings = 0
+		form.cap_top = eats
 		form.material = paint
 		one.mesh = form
 		if eats: one.transform = Transform3D(Basis(Vector3.RIGHT, 1.15) * Basis(Vector3.BACK, x * 6.0), Vector3(x, 0.045, 0.075))
@@ -560,3 +585,19 @@ func _dye(figure: Wardrobe.Figure, one: Dictionary) -> void:
 	var top: Color = dyed.call(clothes[1])
 	for row in [["top", top], ["trim", top.darkened(0.25)], ["shirt", top.lightened(0.5)], ["legs", dyed.call(clothes[2])], ["shoes", dyed.call(clothes[4])], ["print", 0], ["badge", Vector2.ZERO], ["stuff_top", 1], ["sole", Color(0.85, 0.85, 0.85)], ["leather", Color(0.05, 0.045, 0.042)], ["stuff_legs", clothes[3]]]: figure.paints[0].set_shader_parameter(row[0], row[1])
 	if clothes.size() > 5: for key: String in clothes[5]: figure.paints[0].set_shader_parameter(key, clothes[5][key])
+	_tans(figure, _person(one))
+
+
+func _tans(figure: Wardrobe.Figure, person: String) -> void:
+	if not figure.shape: return
+	var facts := Wardrobe.Stock.facts(figure.shape)
+	var own := Color8(facts.tone[0], facts.tone[1], facts.tone[2])
+	var goal := Color(SKIN[person]).srgb_to_linear()
+	var from := own.srgb_to_linear()
+	var light := goal.get_luminance() * PALER / from.get_luminance()
+	var way := 0.8 if figure.source == "studio" else 1.0
+	var much := Vector3.ONE
+	for i in 3: much[i] = pow(light * sqrt(goal[i] / from[i] / light), way)
+	figure.paints[1].set_shader_parameter("complexion", much)
+	figure.paints[0].set_shader_parameter("skin", Color(from.r * much.x, from.g * much.y, from.b * much.z).linear_to_srgb())
+	for paint in figure.paints: paint.set_shader_parameter("grey", minf(facts.grey, GREY))

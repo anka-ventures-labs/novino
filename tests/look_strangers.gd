@@ -7,7 +7,8 @@ extends "res://tests/look_motion.gd"
 ##             between crowd and figure where one can see it: two pictures before, that very one and three after it, as large as they can be made
 ##   --beat    a walker of the crowd and their figure from the side at eight moments of one step
 ##   --seats   whoever sits, eats, talks and sells near the view, first as the crowd draws them and then as figures, from two sides
-##   --meal    a guest who eats and one who drinks, from the last bite through a whole pause to the next, a picture a second
+##   --meal    a guest who eats and one who drinks: what is before them from full to almost nothing (NAME_less.jpg), and from the last bite through a whole pause
+##             to the next, a picture a second
 ##   --riders  the eye goes along beside people on scooters: as the crowd draws them, as figures, and from ahead. NAME_ride.jpg is one who comes past, seven pictures a second
 ##   --pace    times the same corner in turns with nobody, three and as many as there are now, and draws nothing
 ##   --stutter goes through the street and says how long the pictures take in which somebody gets a figure
@@ -117,7 +118,13 @@ func row(eye: Camera3D, faces) -> void:
 		for one in shown:
 			var twin: Dictionary = one.duplicate()
 			twin.at.origin += side * 0.75 * from
+			# Everybody is free, so each gets whoever is most like them.
+			for id in faces._kept.keys(): faces._lets_go(id)
+			while faces.waits().size() < 14:
+				faces._prepare()
+				await process_frame
 			while not faces.join(twin): await process_frame
+			if from > 0.0: print(twin.who + 1, " ", faces._kept[twin.id].id)
 			var actor: Node3D = faces.rows[twin.id].actor
 			for i in 8:
 				life.crowd.show_people(eye.global_position, [one])
@@ -290,8 +297,18 @@ func seats(eye: Camera3D, faces) -> void:
 func meal(eye: Camera3D, faces) -> void:
 	for clip in ["low_eat", "sit_eat"]:
 		var all: Array = main.parts.life._guests.filter(func(one): return one.clip == clip)
+		if all.is_empty():
+			# Nobody of this kind sits near this view. Then to the nearest one of the town.
+			var far: Array = main.parts.life._company.filter(func(row): return row[0] == clip)
+			if far.is_empty(): continue
+			var from := eye.global_position
+			far.sort_custom(func(a, b): return Vector3(a[1], a[2], a[3]).distance_to(from) < Vector3(b[1], b[2], b[3]).distance_to(from))
+			eye.global_position = Vector3(far[0][1], far[0][2] + 1.6, far[0][3] + 1.0)
+			main.walker.body = eye.global_position - Vector3.UP * 1.6
+			await goes(90)
+			all = main.parts.life._guests.filter(func(one): return one.clip == clip)
 		all.sort_custom(func(a, b): return a.at.origin.distance_to(eye.global_position) < b.at.origin.distance_to(eye.global_position))
-		print(clip, " ", all.size(), " near")
+		print(clip, " ", all.size(), " near, ", faces._tables.size() if "_tables" in faces else 0, " low tables")
 		if not all: continue
 		var one: Dictionary = all[int(said("--which", "0")) % all.size()]
 		eye.global_position = one.at.origin + one.at.basis.orthonormalized() * Vector3(1.15, 1.25, -1.75)
@@ -304,8 +321,29 @@ func meal(eye: Camera3D, faces) -> void:
 			print("no figure: ", faces.rows.keys(), " waits ", faces.waits().size())
 			continue
 		var how: Array = faces.MEALS[clip]
-		# The last bite before the pause.
 		var row: Dictionary = faces.rows[one.id]
+		# What is before them, full and ever less.
+		var was := eye.global_transform
+		var face: Transform3D = one.at.orthonormalized()
+		var high := 0.53 if clip == "low_eat" else 0.84
+		eye.global_position = face * Vector3(0.50, high + 0.50, -0.95)
+		eye.look_at(face * Vector3(0.03, high, -0.40))
+		var less: Array[Image] = []
+		for left: float in [1.0, 0.75, 0.5, 0.25, 0.1]:
+			if row.has("meal"):
+				row.meal.left = left
+				row.meal.shows = left
+				row.meal.step(row.meal._was, 0.0, null)
+				row.meal._look.set_shader_parameter("left", left)
+			row.round = -hash(one.id) % int(how[0])
+			one.phase = 0.9
+			row.phase = 0.9
+			await goes(4)
+			await Capture.draw(self)
+			less.append(shot().get_region(Rect2i(300, 50, 1000, 800)))
+		sheet(less, 3, "%s_%s_less.jpg" % [name_, clip], 0.8)
+		eye.global_transform = was
+		# The last bite before the pause.
 		row.round = int(how[0]) - 1 - hash(one.id) % int(how[0])
 		one.phase = 0.25
 		row.phase = 0.25
