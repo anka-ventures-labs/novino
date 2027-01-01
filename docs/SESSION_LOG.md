@@ -1966,3 +1966,7 @@ Open: the fight of M2 is on the pavement and not on the patio, which is 4.5 m de
 - **Merged** `4dd610d` (Astra) after reading it and looking at the title and the first street. No engine change was needed. After an update the second picture takes 0.6 to 0.8 s in place of 2.2 to 2.5, and the later pause of two seconds is gone; whoever leaves the title at once waits at most 1.5 s more behind the fade that is there already.
 - **Empty boards in `startup.gd`'s picture of the street are right:** it is taken after some 20 pictures, the names hang after 47.
 - All lanes of release seven are in. It now waits for its two reviews.
+
+## 2027-01-02 03:53:02 ICT · Shopfront clearance after the two school entrances and TechnoPark moved
+
+Regenerated the free squares on the combined release-seven town at 08add22 with the public assets and Atum World 36a6cab4 on the MacBook. The same 9,424 shops out of 10,040 have room. Three records changed, with no added or removed shop. The shops test matched all 90 signs and found no misplaced goods. The pavement check passed. The story-place test without the playable town failed at the new indoor stage. The lobby and its loading path are under review separately.
