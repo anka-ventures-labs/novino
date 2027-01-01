@@ -1739,7 +1739,7 @@ On the MacBook these passed: `test_story_runtime`, `test_screen`, `test_activiti
 
 Open, none of it stops anybody: feet and wheels go through school fences. Long waits for good in M11 while the player's car stands still in his way. After a failed chase the VF 7 is not set up again. My appears at the meeting mark wherever the player gets back on. A brick thrown for a guard who has strayed more than 32 m must be thrown again. No extra guard comes while eight are about. The guard on the scooter stands unposed until he first drives. Chi stays in the first VF 7 if the player changes cars. A shift at the café in M2 asks for missed orders again. After F9 on foot the body looks where it looked before.
 
-## 2027-01-02 01:13 ICT · The objectives review is merged, scooters are lighter, three new lanes
+## 2027-01-02 01:02 ICT · The objectives review is merged, scooters are lighter, three new lanes
 
 - **Merged:** `t3/review-of-the-objectives-work-a-real` (`9e73da3f`, VERDICT: SHIP) into `feat/living-town-6` as `b67718d`. Read whole by the coordinator, its pictures of vest, fences and the Brighton talk looked at with both casts. The whole headless suite runs on acer-aspire, two parts at a time.
 - **Lighter scooters (Astra on acer-aspire):** six near bike bodies have 472,124 triangles instead of 606,088 and 19 % fewer bytes; twelve of them draw in 4.05 instead of 4.69 ms on the GeForce. Before and after look the same in the four pairs that the coordinator looked at (spokes, stitching, lamps, dials). Merged on the engine branch `feat/novino-ci` (`9f158ec1`, local), where the six higher limits are gone again. Before it is published, somebody of the other family reads it together with the next batch.
