@@ -53,6 +53,9 @@ var leg := ""
 var rng := RandomNumberGenerator.new()
 var reacting := 0
 var punch := 0
+var circling := 0
+var swinging := 0
+var strike_from := Vector3.INF
 var path := []
 var target := Vector3.INF
 var last := Vector3.INF
@@ -68,6 +71,7 @@ var fighting_frames := 0
 var picture := ""
 var queue := []
 var fight_picture := false
+var following := ""
 var close_copy := false
 var cut := 0
 var began := false
@@ -126,6 +130,7 @@ func run() -> void:
 	view.add_child(game)
 	if args.has("--picture"):
 		picture = option("--at")
+		following = option("--after-fight")
 		fight_picture = args.has("--fight")
 		if args.has("--also"):
 			var album := Album.new(game.saves)
@@ -155,6 +160,19 @@ func run() -> void:
 	if host.menu.visible or not host.started:
 		fail("title")
 		return
+	if args.has("--rain") and replay:
+		tap(KEY_Y)
+		await wait(6)
+		var point: Vector2 = game.hud.dial._rain.get_global_rect().get_center()
+		mouse(point, true)
+		await wait(3)
+		mouse(point, false)
+		tap(KEY_Y)
+		await wait(6)
+		if game.rain < 0.4:
+			fail("rain control")
+			return
+		print("RAIN ", game.rain)
 	if args.has("--load"):
 		tap(KEY_F9)
 		await wait(3)
@@ -183,6 +201,7 @@ func run() -> void:
 			recorded = false
 			began = false
 			last_goal = Vector3.INF
+			goal = Vector3.INF
 			trail.clear()
 			last_mark = Vector3.INF
 			pace = 0.0
@@ -234,7 +253,7 @@ func run() -> void:
 			if args.has("--record") and step != "free":
 				if not recorded:
 					recorded = FileAccess.file_exists(archive + step.replace("/", "-")) or remember(step)
-				elif not close_copy and goal.is_finite() and host.position().distance_to(goal) < 22 and step.get_slice("/", 1) in ["meet_court", "brawl_crew", "brawl_vinuni", "brawl_fountain", "raid_saobien", "sand_brawl", "confront_khanh"]:
+				elif not close_copy and active > 4 and goal.is_finite() and host.position().distance_to(goal) < 22 and step.get_slice("/", 1) in ["meet_court", "brawl_crew", "brawl_vinuni", "brawl_fountain", "raid_saobien", "sand_brawl", "confront_khanh"]:
 					close_copy = remember(step + "-near")
 		if picture and step.ends_with("/" + picture):
 			var fighting: bool = host.street.state == "fight"
@@ -260,7 +279,14 @@ func run() -> void:
 							fail("picture load " + picture)
 							return
 						continue
-					if args.has("--then-fight") and not fight_picture:
+					if fight_picture and following:
+						picture = following
+						following = ""
+						fight_picture = false
+						fighting_frames = 0
+						await wait(1)
+						continue
+					if not fight_picture and (following or (args.has("--then-fight") and not args.has("--after-fight"))):
 						fight_picture = true
 						await wait(1)
 						continue
@@ -354,6 +380,9 @@ func stopping() -> bool:
 
 
 func report() -> void:
+	if host.street.state == "fight":
+		var fighters = host.street.host
+		print("RING ", host.street.wave, " ", fighters.now(), " player ", fighters.player.state, " rivals ", fighters.standing().map(func(who): return [who.role, who.state, who.global_position, who.body.state if who.body else -1]), " strikes ", fighters.history.size(), " cue ", host.hud.dodge.visible or host.hud.counter.visible)
 	print(frames, " ", step, " ", host.position(), " -> ", goal, " ", game.state(), " ", held, " ", host.street.state, " heat ", host.heat.level(), " film ", host.scenes.playing(), " menu ", host.menu.visible, " card ", host.card.visible, " ask ", host.choice.visible)
 
 
@@ -669,10 +698,14 @@ func drive(to: Vector3) -> void:
 			return
 		if van: road.build(points, 15, 2.6, 3.5)
 		else: road.build(points, 17, 1.75, 3.2)
+		if road.length < 0.1:
+			keys([KEY_SPACE])
+			road = null
+			return
 		print("ROAD ", road.length, " ", points.slice(0, 3), " end ", points[-1])
 	var s: float = road.line.get_closest_offset(at)
 	var speed: float = ride.driver.speed()
-	if step.get_slice("/", 1) not in ["ride_school", "deliver_village", "getaway_vf7", "race_tu", "escort_van"] and s > road.length - 14:
+	if (not screen or goal.is_finite()) and step.get_slice("/", 1) not in ["ride_school", "deliver_village", "getaway_vf7", "race_tu", "escort_van"] and s > road.length - 14:
 		parked = true
 		return
 	if ahead_from.distance_to(at) > 2:
@@ -785,8 +818,23 @@ func fight() -> void:
 		var d: Vector3 = (who.global_position - from) * FLAT
 		if d.length() < closest.length(): closest = d
 	if not closest.is_finite(): return
+	if screen:
+		# At the edge of reach, change angle rather than swinging forever.
+		if from.distance_to(strike_from) > 0.45:
+			strike_from = from
+			swinging = 0
+		if frames < circling:
+			keys(direction(closest.rotated(Vector3.UP, PI * 0.5), ring.yaw))
+			return
+		if swinging >= 8:
+			var hit: Dictionary = ring.host.ray(from + Vector3.UP, from + Vector3.UP + closest)
+			print("CIRCLE ", step, " from ", from, " gap ", closest.length(), " blocked ", hit.get("collider").get_path() if hit else "no")
+			swinging = 0
+			circling = frames + 19
+			return
 	if closest.length() > 2.0: keys(direction(closest, ring.yaw))
 	if closest.length() < 3.2 and frames >= punch:
+		swinging += 1
 		punch = frames + rng.randi_range(18, 25)
 		mouse(Vector2(640, 360), true)
 		mouse(Vector2(640, 360), false)
@@ -812,7 +860,11 @@ func from_hud() -> void:
 			if "hud.prompt.artifact" in prompts: tap(KEY_E)
 			elif prompts.any(func(k): return k is Dictionary and k.en.begins_with("[J]")): tap(KEY_J)
 		return
-	if id in ["escape_scooter", "lose_bql"] or (id == "getaway_vf7" and not goal.is_finite()):
+	if id in ["escape_scooter", "lose_bql"] or (id == "getaway_vf7" and ride.seated):
+		if id == "getaway_vf7" and goal.is_finite():
+			if host.position().distance_to(goal) > 4: leave()
+			else: keys([])
+			return
 		if not ride.seated: own()
 		else: flee()
 		return
@@ -946,22 +998,41 @@ func follow_car() -> void:
 
 # An escape has no destination. Follow the road ahead through the next junctions.
 func flee() -> void:
-	if not road or road.line.get_closest_offset(ride.driver.pose.origin) > road.length - 45:
+	if not road or road.line.get_closest_offset(ride.driver.pose.origin) > road.length - minf(35, road.length * 0.25):
 		var net = game.traffic.net
 		var at: Dictionary = net.nearest(ride.driver.pose.origin, -ride.driver.pose.basis.z, 100)
 		if not at:
 			fail("no road for escape")
 			return
 		var lane: int = at.lane
+		var points := PackedVector3Array([net.point(lane, at.s)])
 		var length := 0.0
+		var visited := {}
 		for i in 100:
-			var options: Array = Array(net.lanes[lane].next)
-			if not options: break
-			lane = options[0]
-			length += net.length(lane)
+			visited[lane] = true
+			for j in net.at[lane].size():
+				if i == 0 and net.along[lane][j] <= at.s: continue
+				length += points[-1].distance_to(net.at[lane][j])
+				points.append(net.at[lane][j])
 			if length > 600: break
-		destination = net.point(lane, net.length(lane) * 0.9)
-		road = null
+			var next := -1
+			var forward: Vector3 = net.way(lane, net.length(lane))
+			var best := -INF
+			for choice in net.lanes[lane].next:
+				if visited.has(choice): continue
+				var straight := forward.dot(net.way(choice, net.length(choice)))
+				if straight > best:
+					next = choice
+					best = straight
+			if next < 0: break
+			lane = next
+		if length < 5:
+			keys([KEY_SPACE])
+			return
+		destination = points[-1]
+		road = Route.new()
+		road.build(points, 17, 1.75, 3.2)
+		print("ESCAPE ", length, " ", destination)
 	drive(destination)
 
 

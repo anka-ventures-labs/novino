@@ -377,7 +377,7 @@ func _distract_brick() -> void:
 	var run := _run
 	var bench := point("brighton_gate")
 	if sandbox.guards.people.filter(func(row): return row.post == "brighton_gate").is_empty() and sandbox.guards.has_method("man"): sandbox.guards.man("brighton_gate")
-	thing("bag", "bag", at("brighton_gate", 1.4, 0.2))
+	thing("bag", "bag", at("brighton_gate", 1.4, 3.2))
 	_goal = bench
 	while run == _run:
 		var from: Vector3 = sandbox.position()
@@ -402,7 +402,7 @@ func _distract_brick() -> void:
 
 func _scrap_ringers() -> void:
 	var run := _run
-	var spot := at("brighton_gate", 1.4, 0.2)
+	var spot := at("brighton_gate", 1.4, 3.2)
 	thing("bag", "bag", spot)
 	_goal = spot
 	if not await press(run, "bag", spot, 2.4, "hud.prompt.take_bag"): return

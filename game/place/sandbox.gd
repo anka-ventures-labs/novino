@@ -252,7 +252,7 @@ func layout() -> void:
 	if choice.visible: hud.clear_prompts()
 	main.hud.hint.visible = not street.state and not choice.visible and not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
 	var marks := []
-	var goal: Vector3 = missions.goal() if started else Vector3.INF
+	var goal: Vector3 = missions.goal() if started and missions._key.get_slice("/", 1) == _mission else Vector3.INF
 	if not goal.is_finite() and _target: goal = _frame(_target).origin
 	if goal.is_finite() and not blocked():
 		var label := "%d m" % roundi(position().distance_to(goal))

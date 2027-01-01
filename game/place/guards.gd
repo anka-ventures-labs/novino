@@ -147,7 +147,7 @@ func _posts(player: Vector3) -> void:
 		if at.distance_to(player) > 90 or _count() >= LIMIT: continue
 		if people.any(func(r): return r.post == id) or _away.any(func(r): return r.post == id): continue
 		at = feet.standing(at, RADIUS, STEP)
-		if at.is_finite() and _hidden(at) and _space(at): _add(id, at)
+		if at.is_finite() and at.distance_to(player) > 1.0 and _hidden(at) and _space(at): _add(id, at)
 
 
 func _visible(row: Dictionary, at: Vector3) -> bool:
@@ -224,8 +224,9 @@ func give_back(at: Vector3, beaten: bool) -> void:
 
 
 func _space(at: Vector3, except := 0) -> bool:
+	# Test horizontal clearance before a step changes height at a kerb.
 	for other in people:
-		if other.id != except and at.distance_squared_to(other.at) < 0.49: return false
+		if other.id != except and ((at - other.at) * FLAT).length_squared() < 0.49: return false
 	for car in buggies:
 		var local: Vector3 = car.to_local(at)
 		if absf(local.x) < Buggy.HALF.x + RADIUS and absf(local.z) < Buggy.HALF.y + RADIUS: return false

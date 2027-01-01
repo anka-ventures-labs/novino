@@ -298,6 +298,11 @@ func chase(at: Vector3) -> void:
 			break
 		for row in guards.people:
 			if not feet.room(row.at, Guards.RADIUS) or not guards._space(row.at, row.id):
+				print("Guard ", row.id, " tick ", i, " room ", feet.room(row.at, Guards.RADIUS), " space ", guards._space(row.at, row.id))
+				for other in guards.people:
+					if row.id != other.id and row.at.distance_to(other.at) < 1.0: print("Neighbour ", other.id, " ", other.at, " gap ", row.at.distance_to(other.at))
+				for car in guards.buggies:
+					if row.at.distance_to(car.global_position) < 3.0: print("Buggy ", car.to_local(row.at))
 				check(false, "wall, water or overlap at " + str(row.at))
 				return
 	print("Peak ", peak, " mean ms ", cost / 3600000.0, " full ticks ", samples, " full mean ms ", full / maxf(1, samples * 1000))

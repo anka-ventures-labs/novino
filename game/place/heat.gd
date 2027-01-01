@@ -76,10 +76,14 @@ func active_posts(facts: Dictionary) -> Array:
 
 
 func level() -> int:
-	return search.level()
+	# With a fractional timer, ceil(3 * 119.9 / 119.9) can yield four.
+	# Neither the patrol roster nor the fines have a fourth level.
+	return mini(3, search.level())
 
 
 func _sync(outfit: String) -> void:
+	# A second offence can inherit that rounded level as the next peak.
+	if search._peak > 3: search._peak = 3
 	recognised = search._described.get(outfit, 0.0) > 0.0
 	if _story != null:
 		_story.heat = level()
@@ -182,6 +186,7 @@ func restore(data: Dictionary) -> void:
 		search._described = data.described.duplicate()
 		search._outfit = data.outfit
 		search._wanted = data.wanted
+	search._peak = mini(3, search._peak)
 	recognised = data.recognised
 	_wrecks = data.wrecks.duplicate()
 	_guards_down = int(data.guards_down)
@@ -204,7 +209,7 @@ class LocalSearch:
 		_rules = config
 
 	func level() -> int:
-		return ceili(_peak * _left / _duration) if _left > 0.0 else 0
+		return ceili(_peak * (_left / _duration)) if _left > 0.0 else 0
 
 	func alert(stars: int, seconds: float, outfit := "", chapter := 0) -> void:
 		if stars <= 0 or seconds <= 0:
