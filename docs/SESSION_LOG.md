@@ -1687,3 +1687,10 @@ The MacBook wheels fixture drove both loaded vehicles to the village. The bus st
 - **Quota:** Codex weekly 40 % used (read 22:46 ICT, reset 2027-01-08 08:34 ICT), Claude weekly 89 %, Fable 100 % (both reset 2027-01-02 08:00 ICT), Gemini weekly 42 %, Claude and GPT pool of Antigravity 3 % weekly. No new reset announced. Routing followed the split.
 - **Machines:** Mac mini 16 GB free, swap 3.1 of 4 GB. MacBook 5.8 GB free, load 12 to 20. Acer 233 GB free, 2.9 GB of memory available, shared. NovinoBuild 45 GB, My Book 1.4 TB. No paid machine. No open pull request, CI green on the pushed head.
 - **Next sweep:** 2027-01-02 01:44 ICT (2027-01-01 18:44 UTC).
+
+## 2027-01-02 00:31 ICT · The private cast on acer-aspire
+
+- **Owner:** *"yes on private cast"*. The folder of finished packs went straight from the Mac mini to the Acer over ssh, into `~/novino-run/private-studio`, which only the user of that machine can open. All 226 files have the same check sums on both machines.
+- `tools/play_cast.sh` now also looks in `~/novino-run/private-studio`, so that `NOVINO_PRIVATE=1` works from a checkout on the Acer, where there is no NovinoBuild disk. The order of the older places is unchanged, and the Mac mini still picks the same folder.
+- **Checked:** `NOVINO_PRIVATE=1 NOVINO_MAC=acer-aspire`, `tests/startup.gd` drawn with title and town: exit 0, no error, both pictures looked at, the performer of Phong in his uniform on both. Boot to the first drawn picture 46 s there, while other projects kept the machine busy.
+- No pack is tracked by git or uploaded anywhere. Lanes may now test the real performers on two machines instead of one.
