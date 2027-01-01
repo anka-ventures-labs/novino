@@ -814,7 +814,7 @@ func drive(to: Vector3) -> void:
 			var behind: Transform3D = ride.driver.pose.translated_local(Vector3(0, 0, 2.5))
 			if game.town.footing.body_clear(behind, ride._half) and game.traffic.touched(behind, ride._half).is_empty():
 				backed_at = at
-				reversing = frames + (155 if ride.bike else 82)
+				reversing = frames + (155 if ride.bike else 112 if van else 82)
 				passing = 0.0
 				wait_car = 0
 				slow = 0
@@ -835,6 +835,14 @@ func drive(to: Vector3) -> void:
 		return
 	var aim: Vector3 = road.at(s + maxf(2.8 if ride.bike else 4.2, speed * 0.48)) if s < road.length - 3 else to
 	var top: float = road.limit[int(s)]
+	if van:
+		# The right wall projects into the bend. The van's rear axle cuts
+		# the corner even though the centre of the lane is clear.
+		var corner := Vector3(-992, 0, 917)
+		var clearance := 1.0 - smoothstep(7, 24, at.distance_to(corner))
+		if clearance > 0.0:
+			aim -= road.pose(s).basis.x * (1.1 * clearance)
+			top = minf(top, 5.0)
 	if van or (screen and step.ends_with("/shake_lockdown")):
 		# Ease around a barricade, or the car we left at the village.
 		for block in game.town.footing.blocks.values():

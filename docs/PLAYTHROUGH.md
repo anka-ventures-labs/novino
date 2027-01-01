@@ -361,3 +361,60 @@ The notes for the author above describe the earlier build. The table below compa
 | Trang | Pose by the tower at blue hour, the arches in the afternoon or the huts at five. | Visit the selected mark and answer the photo question in the specified light. | Partial. Framing and posing are dialogue choices. |
 
 The date progression uses four regard stages per friend. Talking shows the current stage line. A gift consumes the item, with a larger increase for favourites. A good answer improves regard, and a second invitation that day gets the busy response. The class quiz topics, combat inputs and date branches above were checked against the authored rows and their handlers. The bilingual daily-life fixture samples each class, job and friend. It does not prove every answer, animation or possible trip.
+
+## Objective run in the living town
+
+On 1 January 2027 the public-cast slot `aim05` went from New Game to movement in free roam, by the radio and the broadcast. It used Godot 4.7.2 on the MacBook, Atum World `e5fad2e4` and Novino `83d7336` before the release-seven merge. All 17 planned quit and Continue pairs matched the saved progress. The driver saw 40 films and filmed exchanges without requesting a skip. It used the EC Van, beat Tú through nine gates, passed the guard without E and cornered Long after 3,436.49 m with 262.33 moving seconds in range, no impacts and an 11.09 m gap. The circuit threshold was 3,416.88 m.
+
+**This was not an uninterrupted run.** The Mac mini connection interrupted the session after the M10 progress report. When it returned, the logs showed that the campaign had continued to M15. The last process had stopped at frame 18,441 of town-16. Its own error was a blocked road. The test driver had steered the van into the projecting wall at (−992.04, 916.92) and exhausted the four road returns. The trace does not show the network failure causing that collision.
+
+I corrected the robot to reverse farther and allow extra clearance on that bend. The same automatic slot restored the van at the wall with 63% cargo. It reached the gate with 48%, made the planned pier save and completed town-17. No hand or development save supplied progress. The extra process, the robot change and the later release merge mean this cannot certify an uninterrupted campaign on the merged revision.
+
+The table counts 424,800 frames at 60 Hz, including both parts of the failed driving leg. Its first part contributes 18,390 frames from the first reported frame 51 through the stop. Four logged recovery calls in that part were on the road. The rest uses the controller’s step and partial-step counters. A retry is a failure or detention card. Loading, title selection and downtime are excluded. Times are rounded after summing the frames. They are play time, not elapsed test-machine time.
+
+| Step | Play min | Retries | Road R | Foot R |
+| --- | ---: | ---: | ---: | ---: |
+| M0 ride_school | 2.13 | 0 | 0 | 0 |
+| M0 read_probation | 0.80 | 0 | 0 | 0 |
+| M1 check_cam | 1.23 | 0 | 0 | 0 |
+| M1 pe_class | 0.84 | 0 | 0 | 0 |
+| M1 chase_snitch | 3.93 | 0 | 0 | 1 |
+| M1 spar_tam | 1.27 | 0 | 0 | 0 |
+| M2 meet_my | 9.74 | 0 | 2 | 1 |
+| M2 barista_shift | 1.08 | 0 | 0 | 0 |
+| M2 patio_brawl | 0.60 | 0 | 0 | 0 |
+| M2 escape_scooter | 0.61 | 0 | 0 | 1 |
+| M3 go_brighton | 5.18 | 0 | 0 | 0 |
+| M3 distract_brick | 0.08 | 0 | 0 | 0 |
+| M3 scrap_ringers | 0.71 | 0 | 0 | 0 |
+| M4 meet_court | 0.93 | 0 | 0 | 0 |
+| M4 defeat_duc | 0.86 | 0 | 0 | 0 |
+| M4 inspect_flyer | 0.73 | 0 | 0 | 0 |
+| M5 swap_four | 1.36 | 0 | 0 | 0 |
+| M5 lose_bql | 0.94 | 0 | 0 | 1 |
+| M6 meet_chi | 5.27 | 0 | 0 | 0 |
+| M6 smash_scooters | 0.13 | 0 | 0 | 0 |
+| M6 getaway_vf7 | 0.87 | 0 | 0 | 0 |
+| M7 grab_rig | 6.48 | 0 | 0 | 0 |
+| M7 deliver_village | 4.55 | 0 | 0 | 0 |
+| M8 race_tu | 8.50 | 0 | 0 | 0 |
+| M8 brawl_crew | 2.58 | 0 | 0 | 0 |
+| M9 brawl_vinuni | 4.99 | 0 | 0 | 0 |
+| M9 return_card | 2.79 | 0 | 0 | 0 |
+| M10 wear_vest | 0.20 | 0 | 0 | 0 |
+| M10 swap_usb | 2.04 | 0 | 0 | 0 |
+| M10 exit_plaza | 0.19 | 0 | 0 | 0 |
+| M11 chase_vf9 | 8.69 | 0 | 1 | 0 |
+| M11 shake_lockdown | 4.26 | 0 | 1 | 0 |
+| M12 brawl_fountain | 1.01 | 0 | 0 | 0 |
+| M12 wreck_vf9 | 0.19 | 0 | 0 | 0 |
+| M12 read_invoice | 1.05 | 0 | 0 | 0 |
+| M13 raid_saobien | 4.70 | 0 | 1 | 1 |
+| M13 take_bands | 2.04 | 0 | 0 | 1 |
+| M14 clear_bridge | 8.65 | 0 | 1 | 3 |
+| M15 escort_van | 11.45 | 0 | 4 | 1 |
+| M15 clear_gate | 0.67 | 0 | 0 | 0 |
+| M16 sand_brawl | 0.88 | 0 | 0 | 0 |
+| M16 confront_khanh | 0.94 | 0 | 0 | 0 |
+| Epilogue | 1.85 | 0 | 0 | 0 |
+| Total | 118.00 | 0 | 10 | 10 |

@@ -1557,3 +1557,7 @@ All mission fights now wait for dismount before gathering. The M2, M4 and M9 fix
 ### Record the interrupted aim05 campaign before continuing
 
 The Mac mini connection interrupted the coordinating session after its last M10 update. On reconnect, the local logs showed that aim05 on 83d7336 continued through town-15. All sixteen planned restores matched. The separate town-16 trace ended at frame 18441, at 22:42 ICT in M15 escort_van. The controller reported road blocked at (−992.04, 916.92) after four road returns, with 63 percent cargo last recorded. The trace does not support attributing that driving failure to the outage. Keep the automatic slot for recovery. No development save has been used for this run.
+
+### Clear the village wall on the resumed escort and log the full route
+
+The connection interrupted the session. The separate controller failure at the M15 village wall required one additional automatic restore. After adjusting the steering and reverse distance in the robot, the same slot reached free roam with the broadcast ending and 48 percent cargo at the gate. The 424,800 play frames include the failed leg. All 17 planned restores matched. The run used no development saves. PLAYTHROUGH.md gives the per-step timing and limitations.
