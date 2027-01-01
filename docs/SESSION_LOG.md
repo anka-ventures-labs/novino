@@ -925,3 +925,25 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Looked at with both casts:** riders by night and against a low sun, the row at 22 m, meals, hair from behind by day, dusk and night, hair of a walker and of a pillion rider.
 - **Left out:** creases for the faces of the studio cast. `creases()` in `skin.gdshader` is laid out for the sheet of the public heads. Each studio sheet would need its own places for the corners of eyes and mouth, the wings of the nose and the brows, best written by `tools/people/studio/fit.py` into a new bake.
 - **Still to be seen, most noticeable first:** tufts at the ends of short hair on top (Khanh's most), long studio hair a little paler and flatter in full sun than before, a few gaps at Linh's nape, broad bobs, and clothes that still differ at the change (collars of polos, straps, belts, bags, headphones).
+
+### Living people three merged into the batch (2027-01-01 07:41 ICT, coordinator)
+- **Merged** `78f13b6` into `feat/living-town-2` as `5daeaaa`. The code was read in full, and pairs of hair, riders, meals and the row at 22 m were looked at with both casts. Conflicts only in this log.
+- **Passed on the merged code:** `test_sandbox_host -- --spar --court --finish` with both casts, missions M0 to M4, `test_speech` and `test_story_runtime` with the private cast, missions M13 to M16, `test_swing` and `test_wheels` with the public one, and the static checks.
+- **No result yet:** `test_actor` was cut off at 280 s for both casts, because the whole cast at once takes longer on a busy MacBook. It runs again in quarters, as `docs/MOTION.md` says.
+
+### Coordination sweep (2027-01-01 07:44 ICT / 00:44 UTC)
+- **Workers:** three run, all Claude Opus, none has a question or waits for an approval.
+  - `novino-shopfronts-opus-r1`: game `f4bc1d2`, engine `fe5558b7` on `feat/novino-shopfronts`. It measures what its change costs.
+  - `novino-no-pause-opus-r1`: started 07:41 from `5daeaaa`. The pause at a first fight, at a first stranger, and programs compiled straight after the title.
+  - `novino-picture-pass-nine-opus-r1`: started in this sweep from `5daeaaa`. What is farthest from Veil by day, bars of gates, bright dots along trees.
+- **Merged since the last sweep:** picture pass eight (`e10151b`, pushed, CI green) and living people three (`5daeaaa`). Built, not live.
+- **Batch:** it goes to `main` as soon as shopfronts is in. The two new lanes are for the batch after it, and nothing waits for them.
+- **Disk:** MacBook 2.8 GB free, which allowed a third lane. Mac mini 5.0 GB, `/Volumes/NovinoBuild` 54 GB, My Book 1.5 TB. Nothing was deleted.
+- **Quota:** Codex weekly 100 % used (read 00:34 UTC), resets 2027-01-06 01:48 UTC. Claude weekly 77 % (read 00:36 UTC), resets 2027-01-02 01:00 UTC. Gemini weekly 27 % and Antigravity's Claude and GPT pool 24 % (both read 2026-12-31 19:28 UTC, so more than five hours old).
+- **Resets:** Codex Resets still lists one for 01:00 UTC (08:00 ICT). Another tracker (gradually.ai) says by 07:59 UTC (14:59 ICT). Not counted on.
+- **Routing:** Codex is exhausted by a fresh reading. Until a reset shows in the account, the review of the batch runs on the approved console route (`console-openai`). Writing had no work. Pictures and people are Opus's.
+- **Pull requests and CI:** none open, the last five runs are green. **Cost:** no paid machine. **Threads:** no finished top-level thread of ours to archive.
+- **Not started and why:** tufts of short hair and studio creases (`wardrobe.gd` and the hair would meet the no-pause lane, and a fourth lane on the MacBook would spoil the measurements of the other three); faces behind shop windows (the engine's pictures of rooms, which shopfronts has open); the double work for a rival's place (`arena.gd` is with no-pause, and no effect is known).
+- **Waits for the owner:** publishing the engine's commits (OR-02), clearing the older half of the shader cache (not urgent now), and playing the new version by hand.
+- **Read again:** the playbook in full (unchanged), the ledger, the recent log, and the outline of the architecture plan (unchanged since 2026-12-31 13:11).
+- **Next:** merge shopfronts, then full test with both casts, one review, one pull request, update the app. Next sweep 2027-01-01 09:14 ICT / 02:14 UTC.
