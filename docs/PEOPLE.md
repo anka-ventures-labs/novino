@@ -255,6 +255,12 @@ sh tools/mac.sh draw OUT tests/look_people.gd -- --public --ids linh --shots nea
 
 A new outfit needs a line in `OUTFITS` of `dress.py`, and one each in `OUTFITS` and `CUTS` of `wardrobe.gd`.
 
+### Guests behind shop windows
+
+`game/assets/cast/guests` has eight pictures of 4.8 by 2.4 m: for cafés, restaurants, salons and clinics a near row and a middle one. They show the **public** company of the street at furniture from Poly Haven, and they are the same whichever cast the game has: pictures of the studio's performers may not be in this repository. `tests/make_guests.gd` draws them with the figures, clothes and gestures of the game, and `tools/people/guests.py` halves and packs them; its head has the commands. Draw them again when the company's heads or clothes change. Together they are 0.4 MB in the repository. On the graphics card they take 12.6 MB once the engine's `tools/play/pack.gd` has run for the release, and 50 MB in a copy where it has not.
+
+`tests/look_guests.gd` looks at them from 2, 3.5 and 5 m before the pane, by day and by night, and with `--coarse` at the engine's own.
+
 ## The private studio cast
 
 The owner's studio has 110 finished performers. With their packs on the machine they play our people: their head, eyes, teeth, ears and neck, on our own skeleton and builds, in our
@@ -431,6 +437,8 @@ Three things pay for the finer hair: in the shadow of the sun hair no longer ask
 
 Now: [all twenty bodies](pictures/people/bodies.jpg), [all twenty faces by day and by night](pictures/people/faces.jpg), and [the moods](pictures/people/moods.jpg).
 
+[Guests behind shop windows](pictures/people/shop_guests.jpg), two metres before the pane at night: above the engine's, below ours.
+
 The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](pictures/people/face_2.jpg), whole figures [1](pictures/people/full_1.jpg) and
 [2](pictures/people/full_2.jpg). They show the old cast without builds, and with a squint that has since been put right.
 
@@ -439,7 +447,8 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
 - People of the street beyond the nearest eight, people behind shop windows and voices on the radio move no mouth.
 - At the change from the crowd's figure to the near one the cut of clothes stays, but not every detail: high heels become flat shoes, a figure on a tee becomes a patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
-- Guests at tables take from no bowl: chopsticks and glass move, but what is on the table stays as it is.
+- Only guests near by empty their bowl or glass. The tables of a café keep glasses that nobody drinks from, and knees of whoever sits at the corner of a low table go through its top.
+- Behind shop windows everybody sits still, all shops of a trade have the same guests, turned or shifted, and who stands at the counter in the back is still one of the engine's coarse crowd.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.
 - From less than about half a metre, the strips that hair is made of can be told apart. The men's short hair is made of single hairs and holds from nearer.

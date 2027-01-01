@@ -126,6 +126,7 @@ The engine draws the room behind each pane in the shader of the pane. By day all
 - Shops keep hours: `TRADING` in `finish.gd` is the share that is open at each hour. `SHOP_LAMP` is how strong their lamps are by day against the light in the shade outside.
 - The pane is clear glass. Rows of tubes run along the ceiling and the tiles of the floor mirror them, which shows how deep the room is.
 - Bookshops and clothes shops have plain white upper walls. Brick with pictures is left to places where people eat.
+- **Guests.** Cafés, restaurants, salons and clinics have two rows of people and furniture, 1.5 and 3.2 m behind the pane. The engine's are drawn from its coarse crowd at 160 points a metre: from the footway a head was thirty points high and a hand a mitten. `finish.gd` (`_guests`) gives it ours, `assets/cast/guests`: the public company of the street at 320 points a metre, who eat, drink, type and wait with things in their hands. `docs/PEOPLE.md` says how they are made. An engine without `fronts.guests()` and `--cheap` keep the coarse ones.
 - A kind of front counts as a shop if its `lit` is over 1.35. `finish.gd` raises it to 1.4 for every kind with "shop" or "storefront" in its name. Offices stay below.
 
 ## Paint and glass of cars in a shaded street: `_shaded()` in `ground.gd`
@@ -329,6 +330,8 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+Guests behind shop windows (1 January 2027), `--middle`, window 2560 × 1440, a street of cafés by day (`haiau-cafes-day` of `tests/shop_views.json`), `--tight`, 12 rounds in one run (`cost_place.gd --off nothing_too,coarse_guests,walls:old,walls:new`): with our guests 34.8 ms, with the engine's coarse ones 34.7 (control 34.7, half of the rounds -0.3 to 0.3). The programs of the walls from before `fronts.guests()` and after it, each written out whole: 35.6 and 35.4. Nothing that can be told from the noise.
 
 Pass eleven (1 January 2027), `--middle`, window 2560 × 1440. Two programs beside each other on the MacBook, each drawing while the other waits (`cost_place.gd --turn`, 16 rounds), with `--tight`, because the screen was locked. New less old in ms, in brackets half of the rounds. "Live" is `f427b22`. "Goals 2 and 3" compares the finished walls, lawns, asphalt and shops with a build that has only the two programs for walls and panes.
 
