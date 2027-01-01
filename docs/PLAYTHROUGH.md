@@ -10,7 +10,7 @@ The driver in [play_through.gd](../tests/play_through.gd) clicks New Game and St
 
 The game advances on its own at 60 fixed frames per second. Time below means **minutes of play** (frames divided by 3,600). It includes films, menus during play, activity prompts, slow motion and retries. It excludes booting, title selection and time outside the game. Scheduled jumps of the story clock, such as the change to midnight, cost no extra minutes.
 
-## What this exercises
+## What the earlier run exercises
 
 - The town uses the built road network, walls and furniture. A grid search finds a route on foot. The driver presses WASD and the handbrake, steering towards a point ahead on the lanes. R is the normal return to the vehicle or road. F gets in and out. E uses an offer. J opens an acquired document.
 - The fighter reads the shrinking counter and dodge indicators. It waits for the last half second of the wind-up, misses one cue in four on average and otherwise takes 15–18 frames to respond. The robot has its own seeded generator. It moves towards standing opponents and clicks to strike. It never checks their wind, damage or cooldowns.
@@ -119,7 +119,7 @@ The bands leg also presses F5 before the bridge. The extra decoy leg starts ther
 
 The main trace accounts for **about 137.9 minutes**, including traffic waits, the three lost chase attempts and controller failures. About 97.0 minutes, or 70%, were spent travelling, including chase and race driving, queued traffic and moving up to an interaction. Travel counts controller frames spent walking, driving or using auto-drive. It excludes fights, films and most time spent boarding. The earlier 96.75-minute column is the driving-only proof above. This comparison includes changes in navigation, interruptions and software. It cannot isolate the cost of traffic alone.
 
-The dagger marks five steps with additional process restarts. For interrupted attempts the trace goes through the last printed frame, with up to 20 seconds unlogged per manually stopped process. Travel for these fragments is estimated from the last road, film, fight and control events. A stopped pass can include repeated ground after an autosave and two diagnostic reproductions of the Vincom blockage. The figures are deliberately cumulative. Retries count game failure or detention cards only. R counts key presses, including four failed recovery sequences with repeated presses. It excludes automatic recovery by the car. There were 41 presses of R on the road and about 11 on-foot returns.
+The dagger marks five steps with additional process restarts. For interrupted attempts the trace goes through the last printed frame, with up to 20 seconds unlogged per manually stopped process. Travel for these fragments is estimated from the last road, film, fight and control events. This includes repeated ground after an autosave and two diagnostic reproductions of the Vincom blockage. The figures are deliberately cumulative. Retries count game failure or detention cards only. R counts key presses, including four failed recovery sequences with repeated presses. It excludes automatic recovery by the car. There were 41 presses of R on the road and about 11 on-foot returns.
 
 | Step | Earlier min | Town min | Travel min | R on road | R on foot | Retries |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -179,6 +179,22 @@ The steps over six minutes were as follows.
 
 From the branch points the decoy took 5.88 minutes to M15. The duel took 1.33 minutes and the deal 1.00 minute through free movement after the bus. The separate legs are outside the total.
 
+### Focused replays after fixes
+
+These separate checks use the game's F5 copies. They are outside the totals above. The earlier results include failed attempts, so use these repeats when judging how long a successful leg takes.
+
+| Step | Minutes | Result |
+| --- | ---: | --- |
+| M0 ride_school | 1.54 | The driver clicked the rain slider to 50 percent and reached the school with no R. The opening was already over. |
+| M5 lose_bql | 0.87 | The driver escaped without a road recovery. |
+| M6 getaway_vf7 | 0.89 | No recovery or fourth star occurred. |
+| M8 brawl_crew | 2.34 | The driver left the finishing line and defeated both waves at Vincom. |
+| M11 chase_vf9 | 4.85 | The moving pursuit passed on its first try. The leader was doing 6 to 16 m/s in the trace, with the player typically 12 to 16 m behind. Three R presses were on the approach. |
+| M11 shake_lockdown | 2.00 | The driver took over from G, used R once, drove round the obstacles and reached the fountain on foot. |
+| M15 escort_van | 11.05 | The complete trip took one try with three road recoveries. The van arrived with 29 percent cargo. |
+
+The revised M5 positions let the driver change three standees before the original 627-frame cut. After Continue, only the fourth needed changing. A second school replay inherited an alert, served one detention and finished the prefect chase after the save. The original driving-only school leg also reached M3.
+
 ### What the driver can see
 
 The new mode chooses its destination from the displayed objective, goal plates and prompt rows. It reads their underlying HUD values, including the world point of a visible edge arrow. There is no campaign route map or minimap in this build. The driver has precise steering, the road graph, collision geometry, nearby vehicles and opponents. It matches a district on the marker to the selection announced by T before using G. A pursuit follows successive positions of Long's marker. A race plans one section at a time to the current gate. An escape with no destination follows connected streets. It does not know how a person would interpret the picture or find a shortcut.
@@ -194,9 +210,11 @@ The following issues came from the controller, the displayed HUD and inspection 
 
 ### Notes for the author
 
-No player text changed. These are keys in `story/missions.json`, under the named mission's steps, in both languages.
+No player text changed. These are keys in `story/missions.json`, under the named mission's steps, in both languages. The UI already has words for the class, job, vehicle, document and bridge markers. No additional string was needed.
 
+- `m1_first_bell.spar_tam.text` says 30 seconds. The game counts nine training hits. The text can leave a player waiting after the time passes.
 - `m3_brighton.scrap_ringers.text` suggests winning the fight and taking the bag. E on the bag starts the fight.
+- `m5_banner_swap.lose_bql.text` names a scooter response. The two-star vehicle that the guards dispatch is a buggy.
 - `m7_bus_hijink.grab_rig.text` offers a VinBus or EC Van. The mission loads only the EC Van. `deliver_village.text` mentions roadblocks, although the scripted delivery tests the loaded van, location and heat.
 - `m10_intern.wear_vest.text` describes collecting a badge and tray. Opening the badge already in the journal completes it. `swap_usb.text` suggests slipping past the guard, but the player must talk to the guard.
 - `m11_lake_loop.shake_lockdown.text` does not name the TechnoPark fountain. The marker supplies the destination.
@@ -231,7 +249,7 @@ The prefect used to return to the gate after a load. The save now carries the ru
 
 The first escape driver recalculated a short loop repeatedly. It now follows connected lanes ahead and resets its stall timer when pulling out of a queue. A blocked slip road after R led to the driver looking for an accessible connecting lane within 12 m. The vehicle still has to steer to it. The first M0 sensor looked beyond the end of a curve. It now clamps the sample. During M6 the driver briefly used a zero-length route while a boarding marker changed. A repeat of the getaway took 3,186 frames with no R or script error.
 
-The M6 getaway exposed an intermittent fourth star. Atum's pursuit rounds the peak multiplied by time left and divided by duration up to the next integer. With three stars and 119.9 seconds left of 119.9 that expression can round above three. BQL indexed a non-existent fourth roster. Novino bounds both the level and any inherited peak to the three existing levels. The standalone version divides the timers first. The engine is unchanged. The guard test also found two guards 0.694 m apart after a kerb step. Spacing now uses horizontal clearance. The M11 patrol buggy at (108.12, −158.31) held the auto-driver at (102.43, −154.43). Cones stay across the road. A stopped roadblock car now needs a bay clear of traffic and space for a van to pass.
+The M6 getaway exposed an intermittent fourth star. Atum's pursuit rounds the peak multiplied by time left and divided by duration up to the next integer. With three stars and 119.9 seconds left of 119.9 that expression can round above three. BQL indexed a non-existent fourth roster. Novino bounds both the level and any inherited peak to the three existing levels. The standalone version divides the timers first. The engine is unchanged. The guard test also found two guards 0.694 m apart after a kerb step. Spacing now uses horizontal clearance. The M11 patrol buggy at (108.12, −158.31) held the auto-driver at (102.43, −154.43). Cones stay across the road. A roadblock car now needs a bay clear of traffic and space for a van to pass.
 
 The parked VF 9 at (1207.5, 84.2) occupied the Vincom ring. Tú ended up at (1207.38, 84.08), unable to move or be hit. Circling changed the angle but a vehicle still blocked the ray. The new centre at (1220.2, 104.6) has at least 14 m of measured clearance in the loaded town. The radius remains 11 m. The same autosave produced a win over both waves. At Brighton the bag stood in the fence and the fence crossed the ring. The bag now stands on the pavement side and the ring is in the yard. A guard cannot materialise within a metre of the player.
 
@@ -241,4 +259,20 @@ Use the same sync and environment as the earlier run, an unused slot and the sam
 
 The headless runner loads all eleven standard parts with no pose suppression. It calls the normal traffic, buses, parked vehicles, strollers, guards, weather, wetness and vehicle physics. The first school departure counted 82 ambient drivers, 221 standing vehicles and 73 walkers. The title's default weather is dry. Headless skips the lighting and frame-drawing pass, streaming visible town meshes, GPU weather effects, shop signs, visitor rendering, seated guests, rider rendering, close-up strangers and crowd drawing. Fight animation and the mission cast still run. Sound uses the dummy driver. The windowed picture run uses the ordinary scene in a 1280 × 720 viewport.
 
-For a picture, use `sh tools/mac.sh draw OUT tests/play_through.gd --fixed-fps 60 -- --play --slot SLOT --screen --picture m1_first_bell-pe_class --at pe_class --skip --then-fight`. Drop `--then-fight` for an objective alone or use `--fight` for only the bout. The headless controller copies only files the game wrote in response to F5. A draw-only reader can mount additional F5 files before clicking Continue with `--also` and a comma-separated list. F9 reads each in order. Put a fight last. A capture counts 180 visible frames, with keys released while holding a short objective. An automatic fight can replace a step before a separate walking view exists. A replay from a save can change ambient positions and can show the load notification. Pictures are outside Git.
+For a picture, use `sh tools/mac.sh draw OUT tests/play_through.gd --fixed-fps 60 -- --play --slot SLOT --screen --picture m1_first_bell-pe_class --at pe_class --skip --then-fight`. Drop `--then-fight` for an objective alone or use `--fight` for only the bout. The headless controller copies only files the game wrote in response to F5. A draw-only reader can mount additional F5 files before clicking Continue with `--also` and a comma-separated list. F9 reads each in order. The draw pass waits for control to return before loading another file after a fight. Add `--resume` with `--from-save` to continue that separate replay after Quit. A capture counts 180 visible frames, with keys released while holding a short objective. An automatic fight can replace a step before a separate walking view exists. A replay from a save can change ambient positions and can show the load notification. Pictures are outside Git.
+
+### Picture review
+
+The folder `~/novino-pictures/play-with-traffic/` contains 54 distinct 1280 × 720 PNG files, one for every step and a second for every fight, including PE, training and the pier duel. The four contact sheets are `act-1.jpg` through `act-4.jpg`. The first sheet includes M0. The act counts are 21, 10, 12 and 11. The M4 and M15 automatic bouts replace the walking objective almost immediately, so their objective and combat shots both show the fight.
+
+- The PE marker stayed over the fight after the camera changed. Entering combat now clears the walking plates. In the M1 drill and M16 duel, the player's head hid the opponent. Both now start at a side angle.
+- M3 put the bag against the bars, a rival across the fence, and the M4 return camera behind it. The new yard position leaves the camera clear of the fence and tree branches. In M5 a standee stood in front of a parked VF 9 on the road. The roadside standees are now on the paving.
+- The M8 forecourt fight now has room clear of cars. In M9 the walking crowd froze among the fighters. The picture now leaves those walkers outside the active ring. Traffic and crowd simulation are unchanged.
+- Low branches hid the car during M11 shake_lockdown and the player during M13 take_bands. The external camera now draws closer when the lens enters a tree crown. The correction fades out at driving speed. Both saves were drawn again and are clear. This uses the existing planting grid, so it estimates crown size and cannot guarantee clearance at every angle.
+- The M12 fight moved off the lamp post and the row of vehicles. The M16 fight previously started on a pedestrian crossing. The marker and people now lead to the sand by the palm huts, with the film's frame and the fight radius unchanged. The new fountain and beach positions passed both waves and the subsequent interaction in replays. The broadcast and the duel both returned control after the last camera changes.
+
+The reviewed frames showed no remaining HUD plates covering one another or vehicles embedded in walls. M8 brawl_crew, M12 brawl_fountain, wreck_vf9 and read_invoice, and M13 raid_saobien and take_bands are dark enough to lose detail in faces and dark clothes. A pole enters the left side of the M10 badge and lobby views. At the beach an ally or another attacker can briefly obscure part of a fighter. The M5 standee face looks blank from the approach. These observations are for the lighting, character and materials teams. Individual stills cannot establish continuous camera behaviour.
+
+### Verification
+
+The screen check inspected 1,320 layouts in English and Vietnamese. The heat, guard, sandbox host and full wheels tests passed. The staged story check passed. The existing mission exercise passed M0–4, M5–8, M9–12 and M13–16 with no failures or missing lines. This separate exercise uses fixtures and is not part of the controller timing. The MacBook's single drawing lock twice exceeded its ten-minute wait during this work. Later calls through the same lock returned the pictures. The runner and the tests kept their original limits. Some Godot processes reported leftover objects or textures at shutdown. Only the picture replays used a graphics window. The audit did not test continuous rendering over an entire playthrough, or how long a human takes to navigate.

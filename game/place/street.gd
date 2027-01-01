@@ -215,8 +215,8 @@ func fight(how: Dictionary) -> bool:
 	if how.has("drill"):
 		host.ai = false
 		hud.say(how.drill.jab)
-	# In a stationary drill the coach was directly behind the player's head.
-	yaw = facing + PI + (0.58 if how.has("drill") else 0.0)
+	# In the drill and pier duel the opponent was directly behind the player’s head.
+	yaw = facing + PI + (0.58 if how.has("drill") or (how.has("lead") and rules.waves == [1]) else 0.0)
 	pitch = -0.14
 	_focus = host.player.global_position + Vector3.UP * 1.4
 	_boom.reset()

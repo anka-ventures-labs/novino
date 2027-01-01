@@ -438,7 +438,8 @@ func completed(key: String, count: int) -> Array:
 func _swap_four() -> void:
 	var run := _run
 	var row: Array = says("m5/banner")
-	var spots := [at("vincom_plaza", -9, 1), at("vincom_plaza", 8, -4), at("vincom_plaza", 14, 7), at("vincom_plaza", -14, -8)]
+	# Keep the first two roadside posters on the paving, clear of the parked VF 9.
+	var spots := [at("vincom_plaza", -3, -3), at("vincom_plaza", 8, -4), at("vincom_plaza", 14, 7), at("vincom_plaza", -12, -6)]
 	var swapped := completed("m5.banners", 4)
 	var done := [swapped.size()]
 	for i in 4:
@@ -955,8 +956,11 @@ func _clear_gate() -> void:
 
 func _sand_brawl() -> void:
 	var run := _run
-	var spot := point("lagoon_beach")
-	for i in 4: person("clique%d" % i, at("lagoon_beach", -2.4 + 1.6 * i, -1.5), at("lagoon_beach", 0, 4), "villa_prefect")
+	# The beach landmark is the road crossing. Stand on the sand with
+	# the ring, leaving the landmark and the film's own frame alone.
+	var ground: Array = sandbox.ground("lagoon_beach")
+	var spot: Vector3 = sandbox.scenes._ground(Vector3(ground[0], 0, ground[1]))
+	for i in 4: person("clique%d" % i, spot + Vector3(-2.4 + 1.6 * i, 0, -1.5), spot + Vector3.BACK * 4, "villa_prefect")
 	_goal = spot
 	if not await near(run, spot, 12.0): return
 	on_foot()
@@ -964,7 +968,7 @@ func _sand_brawl() -> void:
 	for who in people.values(): who.hide()
 	var friends: Dictionary = says("m16/sand/allies")
 	var clique: Array = says("m16/sand/clique")
-	if not await fight(run, FIGHTS.sand_brawl.merged({"ground": sandbox.ground("lagoon_beach"),
+	if not await fight(run, FIGHTS.sand_brawl.merged({"ground": ground,
 		"barks": [clique[0], friends.tu, friends.chi, friends.chu_tam, clique[1], friends.nam]})): return
 	story.set_fact("fight.m16_sand.won")
 

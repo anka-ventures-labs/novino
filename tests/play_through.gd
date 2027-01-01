@@ -125,7 +125,7 @@ func run() -> void:
 	if replay:
 		if args.has("--picture"): view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		var source := archive + replay.validate_filename()
-		if DirAccess.copy_absolute(source, archive + "replay-" + replay.validate_filename() + ".auto") != OK:
+		if not args.has("--resume") and DirAccess.copy_absolute(source, archive + "replay-" + replay.validate_filename() + ".auto") != OK:
 			push_error("Missing " + source)
 			quit(1)
 			return
@@ -263,6 +263,18 @@ func run() -> void:
 					recorded = FileAccess.file_exists(archive + step.replace("/", "-")) or remember(step)
 				elif not close_copy and active > 4 and goal.is_finite() and host.position().distance_to(goal) < 22 and step.get_slice("/", 1) in ["meet_court", "brawl_crew", "brawl_vinuni", "brawl_fountain", "raid_saobien", "sand_brawl", "confront_khanh"]:
 					close_copy = remember(step + "-near")
+		# F9 is a normal gameplay key. Finish the current fight and its
+		# dialogue before asking to load the next entry in an album.
+		if queue and not picture and not host.blocked() and not host.street.gathers() and not host.falling():
+			picture = queue.pop_front()
+			fighting_frames = 0
+			keys([])
+			tap(KEY_F9)
+			await wait(3)
+			if not line.current_step_key().ends_with("/" + picture):
+				fail("picture load " + picture)
+				return
+			continue
 		if picture and step.ends_with("/" + picture):
 			var fighting: bool = host.street.state == "fight"
 			var visible: bool = not host.blocked() and host.hud.mission_step.is_visible_in_tree() and host.hud._step and host.hud._step.id == picture
@@ -280,12 +292,8 @@ func run() -> void:
 					print("PHOTO ", name, " ", fighting_frames if fight_picture else exposed, " ", host.street.state)
 					exposed = 0
 					if queue:
-						picture = queue.pop_front()
-						tap(KEY_F9)
-						await wait(3)
-						if not line.current_step_key().ends_with("/" + picture):
-							fail("picture load " + picture)
-							return
+						picture = ""
+						await wait(1)
 						continue
 					if fight_picture and following:
 						picture = following
