@@ -181,6 +181,7 @@ ALLOWED = {
     "dialogues_acts2_to_4.scenes.classes_and_jobs_intro.*": FIRST_DRAFT,
     "cutscenes.cutscenes.*.title": "The name of a scene for whoever makes it. The picture tells the player.",
     "cutscenes.cutscenes.*.story_goal": "What a scene is for, written for its makers.",
+    "activities.missions.m10.slides.*.*": "Nam's M10 gallery slides; lobby.gd connects them next.",
 }
 
 

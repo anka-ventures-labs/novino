@@ -1966,3 +1966,9 @@ Open: the fight of M2 is on the pavement and not on the patio, which is 4.5 m de
 - **Merged** `4dd610d` (Astra) after reading it and looking at the title and the first street. No engine change was needed. After an update the second picture takes 0.6 to 0.8 s in place of 2.2 to 2.5, and the later pause of two seconds is gone; whoever leaves the title at once waits at most 1.5 s more behind the fade that is there already.
 - **Empty boards in `startup.gd`'s picture of the street are right:** it is taken after some 20 pictures, the names hang after 47.
 - All lanes of release seven are in. It now waits for its two reviews.
+
+## 2027-01-02 03:52 ICT · Nam's M10 projector slides (Gemini Neon)
+
+- Added three bilingual EN/VI meme slides in Nam's voice under `missions.m10.slides` (`m10/slides`) in `story/activities.json` (and staged to `game/story/activities.json`): one opening title slide before the invoice and two follow-up slides teasing Long's event pitch within the 34/60-character screen limits, with no existing lines changed and `lobby.gd` untouched for coordinator wiring.
+- Extended `tests/check_story.py` to validate `m10.slides` (`title` and `line` pairs, 3 entries) and added a temporary `ALLOWED` note in `tests/check_texts.py` until `lobby.gd` connects the slides.
+- Checked: `python3 tools/stage_story.py`, `python3 tools/stage_story.py --check`, `python3 tests/check_story.py --staged`.
