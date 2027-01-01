@@ -251,9 +251,6 @@ func play(id: String) -> void:
 		drive(goal)
 		return
 	var now: Dictionary = host.wheels._s
-	if id == "brawl_crew" and ride.seated and host.position().distance_to(goal) > 45 and not parked:
-		drive(goal)
-		return
 	if id == "clear_bridge":
 		var decoy := args.has("--decoy")
 		var next := ""
@@ -472,7 +469,7 @@ func drive(to: Vector3) -> void:
 		if points.size() < 2:
 			fail("missing road")
 			return
-		if step.ends_with("/escort_van") and to.x > 0: road.build(points, 12, 1.6, 2.6)
+		if step.ends_with("/escort_van") and to.x > 0: road.build(points, 15, 2.6, 3.5)
 		else: road.build(points, 17, 1.75, 3.2)
 		print("ROAD ", road.length, " ", points.slice(0, 3), " end ", points[-1])
 	var s: float = road.line.get_closest_offset(at)
@@ -486,7 +483,8 @@ func drive(to: Vector3) -> void:
 	slow += 1
 	if slow > 110:
 		rescues += 1
-		if rescues > 2:
+		if rescues == 3: print("REPEATED ROAD RECOVERY ", step)
+		if rescues > 4:
 			fail("road blocked")
 			return
 		print("STUCK ", at, " near ", game.town.footing.furniture_near(Vector2(at.x, at.z), 3))

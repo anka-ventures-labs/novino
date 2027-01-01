@@ -1252,3 +1252,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### Bring the loaded van through Continue and play both bridges and three finales (playthrough, 2027-01-01)
 - M13 reached the bridge, then a real F5/F9 fork reached the van via Tú and via Hùng. The VF 7 and Tú now use the existing marker system. Record the decoy plan across reloads. No story edits.
 - Continue during the escort left an empty van and pointed back to a replacement. Keep the Ride identity and cargo fraction and route around the parked car and guard barrier. Verified a Continue with 12.94% of the load after two losses, delivered it, won at the gate and on the sand and used F5 before the choice. All three endings played the bus and returned movement. No difficulty changes. Next, rerun the assembled game on a fresh slot with the films and record timings.
+
+### Clear the VF 7 exit and the loaded van's tight bend (playthrough, 2027-01-01)
+- Full-film pass through M14 and the beach on the MacBook. The corrected 1,344 m loop was won twice on keys and all nine gates counted. The robot now runs from the finish to Vincom. The first two banners really were out of order across the Quit and Continue split.
+- The getaway was between a tree and a post, so park it 4.6 m closer to the street. The outbound van grazed the wall near (-992, 917), so the route eases left by up to 0.9 m. Recovery via R still counts in the trace. Replay the assembled build before recording the final times.

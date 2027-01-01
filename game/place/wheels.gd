@@ -89,8 +89,10 @@ func route(from_anchor, to_anchor) -> PackedVector3Array:
 	if village:
 		for i in points.size() - 1:
 			var left := 1.4 * (1.0 - smoothstep(30, 42, points[0].distance_to(points[i])))
-			if left == 0: break
-			points[i] -= points[i].direction_to(points[i+1]).cross(Vector3.UP) * left
+			# The wall on the right projects into the bend. Give a van
+			# room for its rear axle to cut the corner as well.
+			left += 0.9 * (1.0 - smoothstep(7, 24, points[i].distance_to(Vector3(-992, 0, 917))))
+			if left > 0: points[i] -= points[i].direction_to(points[i+1]).cross(Vector3.UP) * left
 	return points
 
 
@@ -541,7 +543,9 @@ func showcase() -> Array:
 
 
 func getaway() -> String:
-	return stand(VF7, point("haiau_2") + Vector3(9, 0, 0), PI / 2, {"id": "m.getaway"})
+	# On the street side of the trees. From the pavement the first turn
+	# out wedges the car between the trunk and the post.
+	return stand(VF7, point("haiau_2") + Vector3(9, 0, 4.6), PI / 2, {"id": "m.getaway"})
 
 
 func _struck(id: String) -> void:
