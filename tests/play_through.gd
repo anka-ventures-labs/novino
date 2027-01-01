@@ -83,6 +83,14 @@ func run() -> void:
 		if frames - start > 43200:
 			fail("timeout")
 			return
+		var failed: bool = host.card.showing() in ["lost", "busted"]
+		if failed and not lost:
+			tries += 1
+			print("RETRY ", step, " ", tries, " ", host.card.showing())
+			road = null
+			parked = false
+			path.clear()
+		lost = failed
 		if host.street.state:
 			fight()
 		elif host.blocked():
@@ -195,6 +203,15 @@ func play(id: String) -> void:
 	var now: Dictionary = host.wheels._s
 	if id == "brawl_crew" and ride.seated and host.position().distance_to(goal) > 45 and not parked:
 		drive(goal)
+		return
+	if id == "chase_vf9":
+		if now.get("id") == "m11": contest(now)
+		elif not ride.seated: board("m.vf7")
+		else: drive(goal)
+		return
+	if id == "shake_lockdown" and ride.seated:
+		if host.position().distance_to(goal) > 34 and not parked: drive(goal)
+		else: leave()
 		return
 	if id == "race_tu":
 		if ride.seated and not ride.bike and host.position().distance_to(goal) < 43: parked = true
@@ -397,13 +414,8 @@ func drive(to: Vector3) -> void:
 
 func contest(now: Dictionary) -> void:
 	if now.result:
-		if not lost:
-			lost = true
-			print("LOST ", step, " ", now)
-			tries += 1
 		keys([KEY_SPACE] if ride.seated else [])
 		return
-	lost = false
 	if now.countdown > 0:
 		keys([])
 		return
@@ -443,10 +455,7 @@ func fight() -> void:
 	var ring = host.street
 	keys([])
 	if ring.state == "lost":
-		if frames % 120 == 0:
-			tries += 1
-			print("RETRY ", step, " ", tries)
-			tap(KEY_ENTER)
+		if frames % 120 == 0: tap(KEY_ENTER)
 		return
 	if ring.state != "fight": return
 	var cue = host.hud.dodge if host.hud.dodge.visible else host.hud.counter

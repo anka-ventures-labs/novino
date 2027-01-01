@@ -1245,3 +1245,6 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### Remember individual pickups and keep the midnight race a loop (playthrough, 2027-01-01)
 - M5/M6 now store which banners and scooters were taken. Old saves keep the previous first-n interpretation. --stop banners can interrupt the swap after two. The robot uses R/F to return to its ride and boards the specific mission vehicles.
 - M6 and M7 worked by hand including all five scooters, the VF 7 escape, loading and the 3.67 km delivery. After taking the race bike the parked vehicle could close a lane, leaving the last 312 m of the race unbuilt. That first nominal win did not count. Mark out the loop at setup, assert the return and gate length in test_wheels and in the input test. Full rerun pending.
+
+### Follow Long in a borrowed VF 7 and recover the invoice (playthrough, 2027-01-01)
+- The MacBook reached M13 from the M9 save. The driver ran around the campus walls, used the guard and USB prompts, borrowed the VF 7, followed Long with keys and cornered him in one pursuit. Long's fight ended normally, three E presses opened the trunk and the invoice was inspected. Count failure cards including detention, even where a race controller is already gone by the next frame.
