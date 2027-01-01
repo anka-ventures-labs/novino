@@ -331,7 +331,10 @@ budget of whole cars, the footing stops people and wheels, and the traffic learn
   other. `clear` is for trees and lamps. Tell the walker's ground about the near ones as `blocks`.
 - Footways come from the map, split where they meet. Those that lead through a house or a pond are not walked. Where a map has no footways this
   does nothing.
+- Set `strollers.avoid_furniture = true` with a town's `Footing` after `furnish(boxes, rounds)`. Both companions need a clear start. They look 2.8 m ahead, prefer raised ground, fall into single file and turn back at an impassable row. A narrow edge can take them briefly below the kerb, where `on_the_road()` tells traffic. Keep `blocked` for moving obstacles.
 - Shares, numbers and densities are yours to count from a film.
+
+Each walker keeps the fixed shapes within 5 m until they have moved 1.5 m. Finish placing those shapes before filling the crowd. Steering is local and does not plan a route through a maze. Estimated shoulder room is 49 cm from the centre of the body, with 30 cm required at each step. Distant figures interpolate between checked steps, up to a pace update behind. On an M2, 95 walkers at four views took 0.53–0.80 ms per frame including this work, down from 0.98–1.09 ms after rejecting distant pairs earlier. `tests/anka_pavement.gd` checks a kerb, an aisle and a blocked exit.
 
 `tests/anka_street_life.gd` runs all three in the two invented quarters: nobody turns up in view, no two cars in one place, the same cars after a walk
 round the block, nobody in a wall or in water, and soles that do not slide. In Vinhomes Ocean Park (2,842 lanes) with 75 vehicles and 45 people a

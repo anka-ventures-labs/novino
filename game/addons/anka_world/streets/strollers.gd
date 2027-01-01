@@ -13,6 +13,10 @@ extends RefCounted
 const CELL := 32.0
 const FLUSH := 1
 const RAISED := 2
+# Estimated shoulder clearance, comfortable and minimum, and radians a second at a tight turn.
+const ROOM := 0.49
+const SHOULDER := 0.30
+const TURN := 3.4
 ## Metres from the eye, and seconds between two paces that are worked out there. In between they go on as they went, so that nobody jerks: `at` and `phase` are for drawing, `body` is where they were last put.
 const PACES := [[10.0, 0.0], [30.0, 0.06], [INF, 0.13]]
 
@@ -34,6 +38,8 @@ var pace := Vector2(0.95, 1.4)
 var travel := func(_who: int) -> float: return 1.3
 ## Whether a point is taken by something else, such as a parked car.
 var blocked := func(_at: Vector3) -> bool: return false
+## Opt in after Footing.furnish(). Turn round fixed obstacles, leaving room for shoulders.
+var avoid_furniture := false
 var unseen := func(_at: Vector3) -> bool: return true
 var people: Array[Dictionary] = []
 var lines: Array[Dictionary] = []
@@ -141,11 +147,16 @@ func _one(eye: Vector3, low: float, high: float, hidden: bool) -> bool:
 		if Vector2(there.x - eye.x, there.z - eye.z).length() < low: continue
 		var two := _random.randf() < pairs
 		var first := _person(spot, _random.randf_range(-0.2, 0.7))
+		if avoid_furniture and not _fits(first): continue
 		people.append(first)
 		if two and people.size() < count:
 			var second := _person(spot, first.side + 0.62)
 			second.merge({"sense": first.sense, "pace": first.pace, "clip": first.clip, "with": first.id}, true)
 			second.body = _down(_goal(second, second.s))
+			if avoid_furniture:
+				if not _fits(second): return true
+				second.yaw = first.yaw
+				second.at.basis = first.at.basis
 			second.at.origin = second.body
 			people.append(second)
 		return true
@@ -210,6 +221,7 @@ func _leave(eye: Vector3, at_once: bool) -> void:
 
 
 func step(dt: float, eye: Vector3, traffic = null) -> void:
+	if dt <= 0.0: return
 	_frame += 1
 	if ground.has_method("sort_blocks"): ground.sort_blocks()
 	_leave(eye, false)
@@ -227,6 +239,9 @@ func step(dt: float, eye: Vector3, traffic = null) -> void:
 			if away < row[0] * row[0]:
 				rests = row[1]
 				break
+		if avoid_furniture:
+			_stride(one, dt, rests * (0.75 + (one.id % 8) * 0.06))
+			continue
 		one.off *= exp(-3.5 * dt)
 		one.slip *= exp(-3.5 * dt)
 		var there: Vector3 = one.body + one.glide * one.late + one.off
@@ -248,6 +263,24 @@ func step(dt: float, eye: Vector3, traffic = null) -> void:
 		one.phase = round_
 
 
+# Between two decisions draw the step that was checked, never a prediction through a corner.
+func _stride(one: Dictionary, dt: float, interval: float) -> void:
+	var at: Transform3D = one.at
+	var fraction := 1.0 / maxf(1.0, ceilf((interval - one.late) / dt) + 1.0)
+	at.origin = at.origin.lerp(one.body, fraction)
+	var from := atan2(at.basis.z.x, at.basis.z.z)
+	var yaw := rotate_toward(from, lerp_angle(from, one.yaw, fraction), TURN * dt)
+	var phase: float = one.stepped if fraction >= 1.0 else fposmod(one.phase + fposmod(one.stepped - one.phase, 1.0) * fraction, 1.0)
+	if one.late >= interval:
+		one.phase = one.stepped
+		_walk(one, one.late)
+		walked += 1
+		one.stepped = one.phase
+		one.late = 0.0
+	one.at = Transform3D(Basis(Vector3.UP, yaw), at.origin)
+	one.phase = phase
+
+
 # Six times slower than the walking: who is in the way, and what traffic there is.
 func _think(one: Dictionary, traffic) -> void:
 	var d: Vector2 = way(one.line, one.s) * one.sense
@@ -262,10 +295,18 @@ func _think(one: Dictionary, traffic) -> void:
 			return
 	var goal: float = one.own
 	var here := Vector2(one.body.x, one.body.z)
+	var companion: int = one.get("with", -1)
+	one.follow = false
 	for other in people:
-		if other.id == one.id or other.id == one.get("with", -1) or other.get("with", -1) == one.id: continue
-		var off := Vector2(other.body.x, other.body.z) - here
+		var body: Vector3 = other.body
+		if absf(body.x - here.x) > 2.7 or absf(body.z - here.y) > 2.7: continue
+		if other.id == one.id or other.get("with", -1) == one.id: continue
+		var off := Vector2(body.x, body.z) - here
 		var ahead := off.dot(d)
+		if other.id == companion:
+			# Fall in behind a companion where there may not be room abreast.
+			one.follow = ahead > -0.25 and ahead < 0.75 and (one.has("passing") or other.has("passing"))
+			continue
 		if ahead < -0.2 or ahead > 2.6: continue
 		var across := off.dot(Vector2(-d.y, d.x))
 		if absf(across) > 0.62: continue
@@ -284,6 +325,66 @@ func _think(one: Dictionary, traffic) -> void:
 
 func _stands(p: Vector2) -> bool:
 	return ground.kind(p.x, p.y) in [FLUSH, RAISED] and ground.hit(Vector3(p.x, 0, p.y), Vector3(p.x, 0, p.y), 0.25) < 0
+
+
+func _fits(one: Dictionary) -> bool:
+	var p := Vector2(one.body.x, one.body.z)
+	return _stands(p) and _clear(p, ground.furniture_near(p, 0.4))
+
+
+static func _clear(p: Vector2, things: Array) -> bool:
+	for row in things:
+		var off: Vector2 = p - row[0]
+		var half: Vector2 = row[1]
+		if is_inf(row[2]):
+			if off.length() < half.x + SHOULDER: return false
+		elif (off.rotated(row[2]).abs() - half).max(Vector2.ZERO).length() < SHOULDER: return false
+	return true
+
+
+# Look a few steps along the path. Take the nearer shoulder of the obstacle unless that
+# would put us in the road. Keep the chosen side until the back edge is past us.
+func _around(one: Dictionary, here: Vector2, d: Vector2, to: Vector2) -> Vector2:
+	if not one.has("survey") or here.distance_squared_to(one.survey) > 2.25:
+		one.survey = here
+		one.things = ground.furniture_near(here, 5.0)
+	var across := Vector2(-d.y, d.x)
+	var best := 2.8
+	var aim := to
+	var passing := Vector2.INF
+	var pass_side := 0.0
+	for row in one.things:
+		var off: Vector2 = row[0] - here
+		var size: Vector2 = row[1]
+		if is_finite(row[2]):
+			var local := d.rotated(row[2]).abs()
+			size = Vector2(local.dot(size), Vector2(local.y, local.x).dot(size))
+		var ahead := d.dot(off) - size.x
+		if ahead > best or ahead + 2.0 * size.x < -0.35: continue
+		var side := across.dot(off)
+		var wide := size.y + ROOM
+		var aim_side := across.dot(to)
+		if absf(side) > wide and absf(side - aim_side) > wide and side * (side - aim_side) > 0: continue
+		var sign_ := -1.0 if side > 0 else 1.0
+		if one.get("passing") == row[0]: sign_ = one.pass_side
+		else:
+			var centre := here + d * maxf(0.0, ahead) + across * side
+			var near_ := centre + across * wide * sign_
+			var other := centre - across * wide * sign_
+			if not _stands(near_) or not _clear(near_, one.things) or ground.kind(near_.x, near_.y) == FLUSH and ground.kind(other.x, other.y) == RAISED:
+				if _stands(other) and _clear(other, one.things): sign_ = -sign_
+		passing = row[0]
+		pass_side = sign_
+		best = ahead
+		aim = d * maxf(0.35, ahead - 0.45) + across * (side + wide * sign_)
+	if passing.is_finite():
+		one.passing = passing
+		one.pass_side = pass_side
+	elif one.erase("passing"):
+		# Ease back at the ordinary rate for changing sides.
+		one.side = (here - point(one.line, one.s)).dot(across)
+		return d
+	return aim
 
 
 # Time enough to cross before the next one comes. Nobody waits longer than eight seconds: then one walks slowly, and they drive round.
@@ -319,6 +420,7 @@ func _turned(to: Dictionary, d: Vector2) -> float:
 
 func _walk(one: Dictionary, dt: float) -> void:
 	var want: float = 0.0 if one.blocked else one.pace
+	if one.get("follow", false): want *= 0.5
 	one.speed = move_toward(one.speed, want, dt * 1.8)
 	one.wait = one.wait + dt if one.blocked else maxf(0.0, one.wait - dt)
 	one.clip = "walk" if one.speed > 0.12 else "idle"
@@ -329,7 +431,7 @@ func _walk(one: Dictionary, dt: float) -> void:
 		return
 	var here := Vector2(one.body.x, one.body.z)
 	# They walk after a point that keeps less than a pace ahead, so corners are round.
-	while _goal(one, one.s).distance_to(here) < 0.75:
+	while _caught_up(one, here):
 		one.s += 0.15 * one.sense
 		if one.s > length(one.line) or one.s < 0.0:
 			var next: Dictionary = one.next if one.has("next") else _onward(one)
@@ -344,12 +446,29 @@ func _walk(one: Dictionary, dt: float) -> void:
 				one.s = 0.0 if next.sense > 0.0 else length(next.line)
 			break
 	var to := _goal(one, one.s) - here
+	if avoid_furniture: to = _around(one, here, way(one.line, one.s) * one.sense, to)
 	if to.length() < 0.02: return
-	one.yaw = lerp_angle(one.yaw, atan2(-to.x, -to.y), 1.0 - exp(-6.0 * dt))
+	var turn := lerp_angle(one.yaw, atan2(-to.x, -to.y), 1.0 - exp(-6.0 * dt))
+	one.yaw = rotate_toward(one.yaw, turn, dt * TURN) if avoid_furniture else turn
 	# Nobody walks sideways.
 	var go: Vector2 = Vector2(-sin(one.yaw), -cos(one.yaw)) * one.speed * dt * maxf(0.15, Vector2(-sin(one.yaw), -cos(one.yaw)).dot(to.normalized()))
+	# Even a late frame cannot jump a thin post between two clear positions.
+	if avoid_furniture: go = go.limit_length(SHOULDER)
 	var next_: Vector2 = here + go
-	if not _stands(next_):
+	if avoid_furniture and (not _clear(next_, one.things) or not _stands(next_)):
+		one.goal = 0.0
+		go = Vector2.ZERO
+		next_ = here
+		# An impassable row across the whole path is a dead end. Retrace our steps.
+		one.held = one.get("held", 0.0) + dt
+		if one.held > 0.75:
+			one.sense = -one.sense
+			one.side = -one.side
+			one.erase("next")
+			one.erase("passing")
+			one.held = -1.0
+	elif avoid_furniture: one.held = 0.0
+	elif not _stands(next_):
 		# Back onto the line itself, which was looked at beforehand.
 		one.goal = 0.0
 		next_ = here.move_toward(point(one.line, clampf(one.s, 0.0, length(one.line))), one.speed * dt)
@@ -357,6 +476,12 @@ func _walk(one: Dictionary, dt: float) -> void:
 	one.body = Vector3(next_.x, lerpf(one.body.y, y, 1.0 - exp(-14.0 * dt)), next_.y)
 	one.phase = fmod(one.phase + go.length() / maxf(travel.call(one.who), 0.3), 1.0)
 	one.at = Transform3D(Basis(Vector3.UP, one.yaw), one.body)
+
+
+func _caught_up(one: Dictionary, here: Vector2) -> bool:
+	# A detour can put the path several metres to one side. Count progress along it.
+	if avoid_furniture: return (point(one.line, one.s) - here).dot(way(one.line, one.s) * one.sense) < 0.75
+	return _goal(one, one.s).distance_to(here) < 0.75
 
 
 ## For the traffic: those who are on a crossing, or below the kerb where the map draws a path over a street and no crossing.

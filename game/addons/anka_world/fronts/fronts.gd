@@ -46,7 +46,7 @@ var together := false
 var breaks := false
 ## Only sections in here are there, in its own metres: where another town goes on, it has the same houses. Before setup().
 var own := Rect2(-1e9, -1e9, 2e9, 2e9)
-## Without cloths, pots, blinds and bars, for weak hardware. Before setup().
+## Without cloths, pots, blinds and bars, and without what `carved` and `homely` ask for, for weak hardware. Before setup().
 var plain := false
 var index := {}
 var shown := {}
@@ -61,6 +61,8 @@ var _clear := ShaderMaterial.new()
 var _shell := ShaderMaterial.new()
 var _deck := ShaderMaterial.new()
 var _task := -1
+## What tools/fronts/beside.py wrote for these records, before setup(): how far the neighbours of each strip stand out before it. A wall past `shade` gets their shadow then.
+var beside := PackedByteArray()
 var _trades := PackedStringArray()
 var _more: Array[ShaderMaterial] = []
 var _loading: Dictionary
@@ -131,6 +133,7 @@ func _begin(styles: Dictionary, idx_text: String, rec_bytes: PackedByteArray, ro
 		_records = PackedFloat32Array()
 		_walls = PackedFloat32Array()
 		return false
+	_beside()
 	index.sections = index.sections.filter(func(row): return own.has_point(_middle(row)))
 	_styles = styles
 	for i in index.kinds.size():
@@ -139,7 +142,7 @@ func _begin(styles: Dictionary, idx_text: String, rec_bytes: PackedByteArray, ro
 	_kinds.clear()
 	bits.add(func():
 		for pair in [[_solid, "cell"], [_clear, "clear"], [_shell, "shell"], [_deck, "deck"]]:
-			pair[0].shader = load(HERE + pair[1] + ".gdshader") if not breaks or pair[1] == "deck" else _holed(pair[1])
+			pair[0].shader = _worded(pair[1]) if pair[1] != "deck" and (breaks or plain) else load(HERE + pair[1] + ".gdshader")
 		_tables(styles, scans)
 		near = near)
 	bits.add(func():
@@ -150,6 +153,18 @@ func _begin(styles: Dictionary, idx_text: String, rec_bytes: PackedByteArray, ro
 		if defer_far: _pending_roofs = roofs
 		else: bits.add(func(): _far(roofs, bits)))
 	return true
+
+
+# The fourth number of a record's colour is free. It holds 11 bits, which is what the card keeps of it.
+func _beside() -> void:
+	if beside.is_empty(): return
+	if beside.size() < 12 or beside.slice(0, 4).get_string_from_ascii() != "ATBS" or beside.decode_u32(4) != _records.size() / FIELDS or beside.size() != 12 + beside.decode_u32(8) * 6:
+		push_warning("What stands beside the fronts was worked out for other records. Run tools/fronts/beside.py again")
+		return
+	var many := beside.decode_u32(8)
+	var at := beside.slice(12, 12 + many * 4).to_int32_array()
+	for i in many: _records[at[i] * FIELDS + 15] = beside.decode_u16(12 + many * 4 + i * 2)
+	beside = PackedByteArray()
 
 
 var _pending_roofs := PackedFloat32Array()
@@ -182,10 +197,11 @@ var _styles := {}
 var _holes := []
 
 
-# The same shader, which leaves out what `open` was told.
-static func _holed(name: String) -> Shader:
+# The same shader, which leaves out what `open` was told, or for a plain front all that `carved` and `homely` ask for: a test that is never true still makes a large program slower.
+func _worded(name: String) -> Shader:
+	var words := "shader_type spatial;" + ("\n#define ANKA_HOLES" if breaks else "") + ("\n#define ANKA_PLAIN" if plain else "")
 	var out := Shader.new()
-	out.code = FileAccess.get_file_as_string(HERE + name + ".gdshader").replace("shader_type spatial;", "shader_type spatial;\n#define ANKA_HOLES").replace("#include \"", "#include \"" + HERE).replace(HERE + "res://", "res://")
+	out.code = FileAccess.get_file_as_string(HERE + name + ".gdshader").replace("shader_type spatial;", words).replace("#include \"", "#include \"" + HERE).replace(HERE + "res://", "res://")
 	return out
 
 
@@ -303,6 +319,7 @@ static func _middle(row: Dictionary) -> Vector2:
 
 
 func _exit_tree() -> void:
+	Boards.forget()
 	if _task >= 0: Threads.finish(_task)
 	_task = -1
 
@@ -347,8 +364,11 @@ func open_shops(share: float, bills := 0.0) -> void:
 	tell("anka_front_bills", bills)
 
 
+var _boards: SubViewport
+
+
 ## Boards over the shops, in whatever language the place speaks: texts, or entries as boards.gd wants them, 96 at the most (Boards.MOST). `trade` in an entry names what is sold
-## there, one of the pictures given to goods(), and goes with its sign. Without it the room behind that sign is bare. `faces`: Boards.fonts(folder). `tones`: pairs of ground and ink that a place's signs wear. Drawn once, when the engine has drawn two frames.
+## there, one of the pictures given to goods(), and goes with its sign. Without it the room behind that sign is bare. `faces`: Boards.fonts(folder). `tones`: pairs of ground and ink that a place's signs wear. Drawn once, two in a frame, and they hang when all are done.
 func signs(words: Array, faces := {}, tones := []) -> void:
 	if words.is_empty(): return
 	if words.size() > Boards.MOST: push_warning("%d names for shops, and only the first %d are drawn" % [words.size(), Boards.MOST])
@@ -365,12 +385,20 @@ func signs(words: Array, faces := {}, tones := []) -> void:
 	if DisplayServer.get_name() == "headless": return
 	var boards := Boards.new()
 	add_child(boards)
+	if _boards: _boards.queue_free()
+	_boards = boards
 	if tones: boards.tones = tones
-	var picture: ImageTexture = await boards.draw(words, faces)
+	# Shaders look at it as soon as there are rows.
+	var early := boards.open(words.size())
+	if early: tell("anka_front_words", early)
+	var picture: Texture2D = await boards.draw(words, faces)
 	if not is_inside_tree(): return
-	tell("anka_front_words", picture)
+	if picture != early: tell("anka_front_words", picture)
 	tell("anka_front_word_rows", float(words.size()))
-	boards.queue_free()
+
+
+## The letters that the names were drawn with are still on the card, 70 MB for ninety names, because giving them back makes one picture wait. Call this where the view cuts to another.
+func signs_done() -> void: if _boards: _boards.let_go()
 
 
 ## Boards that were drawn beforehand (tools/fronts/boards.py), so many rows of them: for a place that comes while somebody drives, and has no frame to give for drawing its own.
@@ -453,6 +481,22 @@ func weather(much: float, streaks: Texture2D, mended := -1.0) -> void:
 	tell("anka_front_weather", much)
 	tell("anka_front_mended", much if mended < 0.0 else mended)
 	tell("anka_front_streaks", streaks)
+
+
+## Relief finer than any shadow in the picture, and all relief past `shade`, where cells throw none: thin shadows under ledges and sills and beside pillars, worn edges, plaster that is not quite
+## flat. `much` 1 is a wall of good work. `uneven`: the skin in the styles whose scan lends its waves to all others.
+func carved(much: float, uneven := "") -> void:
+	tell("anka_front_carved", much)
+	var at: int = _styles.get("skins", {}).keys().find(uneven)
+	var means = _solid.get_shader_parameter("anka_front_means")
+	tell("anka_front_uneven", Vector2(means[at].w, means[at].y) if at >= 0 and means != null else Vector2(-1.0, 1.0))
+
+
+## Windows at home as people have them: veils, blinds, curtains left half open, no two storeys alike. And how far panes mirror the houses that stand there and not a street that is the same
+## everywhere, which needs the materials bound to a map of heights (environment/still.gd).
+func homely(dressed: float, mirrors := 0.0) -> void:
+	tell("anka_front_dressed", dressed)
+	tell("anka_front_mirrors", mirrors)
 
 
 ## Light on level ground outside in display units, the way to the sun, the share of rooms with a lamp on, and how far the
@@ -851,9 +895,12 @@ func cells(row: Dictionary) -> Dictionary:
 			var y := one[7]
 			var high := one[17]
 			var seed_ := one[19]
+			# What stands over the strip stands over its last storey.
+			var said := one[15]
 			for storey in int(one[14]):
 				one[7] = y + storey * high
 				one[19] = fposmod(seed_ + storey * 0.61803, 1.0)
+				one[15] = said if storey == int(one[14]) - 1 else float(int(said) & 255)
 				if one[7] > upper: tops.append_array(one)
 				else: buffer.append_array(one)
 				at += FIELDS

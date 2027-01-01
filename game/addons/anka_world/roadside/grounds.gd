@@ -8,6 +8,7 @@ extends Node3D
 ##       grounds.furnish(footing)                              # nobody walks or drives through the edge
 ##
 ## The bays between the piers are laid by whoever lays things: bay() and pier() are what they look like, and bars() with pane_of_bars() the bars of a bay that stay whole far off.
+## The bars of gates do the same where build() is given the two materials for them: leaf_bars() and pane_of_leaf().
 
 const Kit := preload("kit.gd")
 const Spread := preload("spread.gd")
@@ -88,23 +89,25 @@ static func pane_of_bars(said := {}, long := 3.0) -> ArrayMesh:
 	var low: float = p.base + 0.06
 	# A little higher than the bars, for their ends are drawn as softly as a pixel is wide.
 	var high: float = p.high + 0.12
+	return _pane(long * 0.5, low, high, Kit.tone(p.bar, 0.5), Vector2(long / roundi(long / p.bars), BAR), [_rails_at(p)[0], _rails_at(p)[1], p.high, long * 0.5], [-1.0, 0.0, long, long])
+
+
+# `each`: from bar to bar, and how thick one is. `own`: the heights of two rails and of the bars' top, and half the pane, whose cells begin there. `more`: a third rail, below zero for none, how much higher
+# the bars and a rail on them stand at the free end, 0 for a level top without one, and how far from the middle there are bars, and rails.
+static func _pane(half: float, low: float, high: float, c: Color, each: Vector2, own: Array, more: Array) -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
-	data[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-long * 0.5, high, 0), Vector3(long * 0.5, high, 0), Vector3(long * 0.5, low, 0), Vector3(-long * 0.5, low, 0)])
+	data[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-half, high, 0), Vector3(half, high, 0), Vector3(half, low, 0), Vector3(-half, low, 0)])
 	data[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
-	data[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(-long * 0.5, high), Vector2(long * 0.5, high), Vector2(long * 0.5, low), Vector2(-long * 0.5, low)])
-	var tone := Kit.tone(p.bar, 0.5).srgb_to_linear()
+	data[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(-half, high), Vector2(half, high), Vector2(half, low), Vector2(-half, low)])
+	var tone := c.srgb_to_linear()
 	data[Mesh.ARRAY_COLOR] = PackedColorArray([tone, tone, tone, tone])
-	var each := PackedVector2Array()
-	var own := PackedFloat32Array()
-	for i in 4:
-		each.append(Vector2(long / roundi(long / p.bars), BAR))
-		own.append_array([_rails_at(p)[0], _rails_at(p)[1], p.high, long * 0.5])
-	data[Mesh.ARRAY_TEX_UV2] = each
-	data[Mesh.ARRAY_CUSTOM0] = own
+	data[Mesh.ARRAY_TEX_UV2] = PackedVector2Array([each, each, each, each])
+	data[Mesh.ARRAY_CUSTOM0] = PackedFloat32Array(own + own + own + own)
+	data[Mesh.ARRAY_CUSTOM1] = PackedFloat32Array(more + more + more + more)
 	data[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	return mesh
 
 
@@ -117,7 +120,8 @@ static func pier(said := {}) -> ArrayMesh:
 
 
 ## A gate with its piers, +Z towards the street, `row` as grounds.json has it. Leaves of bars stand open inwards, a sliding one leaves the share `open` free.
-static func gate(said: Dictionary, row: Dictionary) -> ArrayMesh:
+## Without `steel` the bars and rails of its leaves are left out: see leaf_bars().
+static func gate(said: Dictionary, row: Dictionary, steel := true) -> ArrayMesh:
 	var p := look(said)
 	var g: Dictionary = p.gate
 	var s := Shapes.new()
@@ -135,8 +139,9 @@ static func gate(said: Dictionary, row: Dictionary) -> ArrayMesh:
 			var leaf := _hinge(g, side, half)
 			var wide := _reach(half)
 			if g.has("crest"):
-				_crowned(s, g, leaf, side, wide)
+				_crowned(s, g, leaf, side, wide, steel)
 				continue
+			if not steel: continue
 			for y in [0.12, g.high * 0.45, g.high]: s.bar(leaf * Transform3D(Basis.IDENTITY, Vector3(-side * wide * 0.5, y, 0)), Vector3(wide, 0.05, 0.04), Kit.tone(g.tone, 0.5), 0.0)
 			var many := maxi(2, int(wide / 0.13))
 			for k in many + 1: s.bar(leaf * Transform3D(Basis.IDENTITY, Vector3(-side * wide * k / many, g.high * 0.54, 0)), Vector3(0.02, g.high * 0.94, 0.02), Kit.tone(g.tone, 0.5), 0.0)
@@ -249,11 +254,11 @@ static func _hinge(g: Dictionary, side: float, half: float) -> Transform3D:
 
 
 ## A pair of wrought iron leaves. The rail and the tips of the bars share a shallow arc.
-static func _crowned(s: Shapes, g: Dictionary, hinge: Transform3D, side: float, wide: float) -> void:
+static func _crowned(s: Shapes, g: Dictionary, hinge: Transform3D, side: float, wide: float, steel := true) -> void:
 	var c := Kit.tone(g.tone, 0.46)
 	var brass := Kit.tone(g.get("accent", g.tone), 0.27)
 	var at := func(u: float, y: float) -> Vector3: return hinge * Vector3(-side * wide * u, y, 0)
-	for y in [0.11, 0.28, g.high - 0.08]:
+	if steel: for y in [0.11, 0.28, g.high - 0.08]:
 		Kit._box(s, at.call(0.5, y), Vector3(wide, 0.034, 0.036), c, hinge.basis, 0)
 	var many := maxi(3, roundi(wide / g.get("bars", 0.13)))
 	var rail := PackedVector3Array()
@@ -261,10 +266,69 @@ static func _crowned(s: Shapes, g: Dictionary, hinge: Transform3D, side: float, 
 		var u := float(k) / many
 		var y: float = g.high + g.crest * u * (2.0 - u)
 		var thick := 0.039 if k == 0 or k == many else 0.019
-		Kit._box(s, at.call(u, (y + 0.09) * 0.5), Vector3(thick, y - 0.09, thick), c, hinge.basis, 0)
+		if steel or k == 0 or k == many: Kit._box(s, at.call(u, (y + 0.09) * 0.5), Vector3(thick, y - 0.09, thick), c, hinge.basis, 0)
 		rail.append(at.call(u, y))
-	s.tube(rail, PackedFloat32Array([0.024]), 5, c)
+	if steel: s.tube(rail, PackedFloat32Array([0.024]), 5, c)
 	Kit._box(s, at.call(0.91, g.high * 0.41), Vector3(wide * 0.17, 0.115, 0.046), brass, hinge.basis, 0.012)
+
+
+## Where the two leaves of a gate of bars stand, each by its middle and with its hinge to the left. None for a gate that slides or has no leaves.
+static func leaves(p: Dictionary, row: Dictionary) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	if p.gate.leaf == "none" or p.gate.leaf == "lattice" and row.wide >= 3.0: return out
+	var middle := Transform3D(Basis.IDENTITY, Vector3(_reach(row.wide * 0.5) * 0.5, 0, 0))
+	for side in [-1.0, 1.0]: out.append(_hinge(p.gate, side, row.wide * 0.5) * Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3.ZERO) * middle)
+	return out
+
+
+# How many fields the bars of a leaf divide it into, the heights of its rails, how thick a bar is, and how much higher its free end stands.
+static func _leaf(g: Dictionary, wide: float) -> Dictionary:
+	if g.has("crest"): return {"many": maxi(3, roundi(wide / g.get("bars", 0.13))), "rails": [0.11, 0.28, g.high - 0.08], "thick": 0.019, "crest": g.crest, "tone": Kit.tone(g.tone, 0.46), "low": 0.09, "high": g.high}
+	return {"many": maxi(2, int(wide / 0.13)), "rails": [0.12, g.high * 0.45, g.high], "thick": 0.02, "crest": 0.0, "tone": Kit.tone(g.tone, 0.5), "low": g.high * 0.07, "high": g.high * 1.01}
+
+
+## Bars and rails of one leaf of a gate `wide` metres across, for bars.gdshader, as bars() has those of a fence. What stays steel at any distance is in gate().
+static func leaf_bars(said: Dictionary, wide: float) -> ArrayMesh:
+	var g: Dictionary = look(said).gate
+	var reach := _reach(wide * 0.5)
+	var l := _leaf(g, reach)
+	var out := SurfaceTool.new()
+	out.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var add := func(s: Shapes, x: Variant, thick: float) -> void:
+		var data := Kit._done(s).surface_get_arrays(0)
+		var along := PackedVector2Array()
+		for at: Vector3 in data[Mesh.ARRAY_VERTEX]: along.append(Vector2(at.x if x == null else x, thick))
+		data[Mesh.ARRAY_TEX_UV2] = along
+		var part := ArrayMesh.new()
+		part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+		out.append_from(part, 0, Transform3D())
+	var rail := PackedVector3Array()
+	# A crowned leaf has thicker bars at both ends, which gate() draws.
+	var ends := 1 if l.crest > 0.0 else 0
+	for k in int(l.many) + 1:
+		var u: float = float(k) / l.many
+		var y: float = l.high + l.crest * u * (2.0 - u)
+		rail.append(Vector3((u - 0.5) * reach, y, 0))
+		if k < ends or k > l.many - ends: continue
+		var s := Shapes.new()
+		Kit._box(s, Vector3((u - 0.5) * reach, (y + l.low) * 0.5, 0), Vector3(l.thick, y - l.low, l.thick), l.tone, Basis.IDENTITY, 0.0)
+		add.call(s, (u - 0.5) * reach, l.thick)
+	var s := Shapes.new()
+	for y in l.rails: Kit._box(s, Vector3(0, y, 0), Vector3(reach, 0.036, 0.036), l.tone, Basis.IDENTITY, 0.0)
+	if l.crest > 0.0: s.tube(rail, PackedFloat32Array([0.024]), 5, l.tone)
+	add.call(s, null, 0.04)
+	return out.commit()
+
+
+## One pane for them, for bars_far.gdshader.
+static func pane_of_leaf(said: Dictionary, wide: float) -> ArrayMesh:
+	var g: Dictionary = look(said).gate
+	var reach := _reach(wide * 0.5)
+	var l := _leaf(g, reach)
+	var every: float = reach / l.many
+	# A bar stands in the middle of its cell, so the cells begin half of one before the first bar.
+	var half: float = (reach + every) * 0.5
+	return _pane(half, l.low, l.high + l.crest + 0.12, l.tone, Vector2(every, l.thick), [l.rails[0], l.rails[1], l.high, half], [l.rails[2], l.crest, half - (every if l.crest > 0.0 else 0.0), reach * 0.5])
 
 
 static func _slid(p: Dictionary, row: Dictionary) -> float: return row.wide * (0.5 - clampf(p.gate.open, 0.0, 1.0))
@@ -295,8 +359,8 @@ func open(folder: String) -> bool:
 	return true
 
 
-## `together`: words that no line may break between.
-func build(looks: Dictionary, ware: Material, paving: RefCounted, fonts := {}, seen := 420.0, together := []) -> void:
+## `together`: words that no line may break between. `bars`: materials with bars.gdshader and bars_far.gdshader, and the bars of gates stay whole far off as those of fences do.
+func build(looks: Dictionary, ware: Material, paving: RefCounted, fonts := {}, seen := 420.0, together := [], bars: Array = []) -> void:
 	_together = together
 	var stuff := {}
 	for row in book.flats:
@@ -311,17 +375,22 @@ func build(looks: Dictionary, ware: Material, paving: RefCounted, fonts := {}, s
 	# Many identical gates on small plots. Keep one mesh for each form
 	# and one draw per visible square, just like the fence bays.
 	var rows := {}
+	var hung := {}
 	for row in book.gates:
 		var p := look(looks.get(row.look, {}))
 		var pose := Transform3D(Basis(Vector3.UP, row.turn), Vector3(row.at[0], row.at[1], row.at[2]))
+		if bars: for leaf in leaves(p, row):
+			var form := [row.look, row.wide, row.get("repeat", false)]
+			if not hung.has(form): hung[form] = [] as Array[Transform3D]
+			hung[form].append(pose * leaf)
 		if row.get("repeat", false) and row.name == "" and not row.has("panel"):
 			var key := [row.look, row.main, row.wide, row.post]
 			if not rows.has(key):
 				var poses: Array[Transform3D] = []
-				rows[key] = [gate(p, row), poses]
+				rows[key] = [gate(p, row, bars.is_empty()), poses]
 			rows[key][1].append(pose)
 			continue
-		melt.call(int(row.plot), gate(looks.get(row.look, {}), row), pose)
+		melt.call(int(row.plot), gate(looks.get(row.look, {}), row, bars.is_empty()), pose)
 		if row.name == "" or not (row.has("panel") or p.gate.arch > 0.0): continue
 		if not inks.has(p.panel.ink):
 			inks[p.panel.ink] = StandardMaterial3D.new()
@@ -355,6 +424,10 @@ func build(looks: Dictionary, ware: Material, paving: RefCounted, fonts := {}, s
 		_write(row.name.to_upper(), fonts.get(p.panel.font), pose, Vector3(0, p.high - high * 0.5 + 0.1, p.thick * 0.5 + 0.055), Vector2(row.long * 0.92, high * 0.78), inks[p.panel.ink], seen * 0.5)
 	for pair in rows.values():
 		Spread.lay(self, pair[0], pair[1], ware, minf(seen, 225.0), true, [], "garden gates", 85.0)
+	for form in hung:
+		var reach := minf(seen, 225.0) if form[2] else seen
+		Spread.lay(self, leaf_bars(looks.get(form[0], {}), form[1]), hung[form], bars[0], reach, true, [], "gate bars", 85.0)
+		Spread.lay(self, pane_of_leaf(looks.get(form[0], {}), form[1]), hung[form], bars[1], reach, false, [], "gate bars far off")
 	for plot in stone: _add(stone[plot].commit(), ware, Transform3D(), true, seen, "gates")
 	_bytes = PackedByteArray()
 

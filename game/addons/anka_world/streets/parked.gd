@@ -102,8 +102,9 @@ func follow(eye: Vector3, at_once := false) -> bool:
 		spots -= _go_on(_half, spots)
 		if not _half.done: continue
 		_rows[_half.id] = _half.out
+		# After a jump the list is another one while a lane is half done, so it need not be the last.
+		_left.erase(_half.id)
 		_half = {}
-		_left.pop_back()
 	if _left: return false
 	_new = false
 	cars.clear()

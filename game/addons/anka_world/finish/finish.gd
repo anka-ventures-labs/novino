@@ -165,6 +165,7 @@ func land() -> Vector3:
 
 func dress(town: Node3D) -> void:
 	var rule: Dictionary = LIGHT if cheap else MIDDLE if middle else FULL
+	if how.walls.get("signs"): Fronts.Boards.prepare()
 	if rule.mirror:
 		mirror = Surroundings.new()
 		mirror.share(rule.mirror[0], rule.mirror[1], rule.mirror[2])
@@ -251,7 +252,7 @@ func _grounds(rule: Dictionary) -> void:
 	Spread.lay(self, Grounds.porch(_style("porch")), poses("porch"), ware, 420.0 * rule.small, true, [], "porches")
 	Spread.lay(self, Grounds.flagpole(_style("flagpole")), poses("flagpole"), ware, 420.0 * rule.small, true, [], "flags")
 	var known := paving.materials().size()
-	grounds.build(looks, ware, paving, Fronts.Boards.fonts(_assets.path_join("common/fonts")), 520.0 * rule.small, how.get("grounds", {}).get("together", []))
+	grounds.build(looks, ware, paving, Fronts.Boards.fonts(_assets.path_join("common/fonts")), 520.0 * rule.small, how.get("grounds", {}).get("together", []), bars)
 	for mat in paving.materials().slice(known): still.bind(mat)
 
 
@@ -388,7 +389,8 @@ func _write_menus(menus: Array, small: float) -> void:
 	_menus.shader = Goods
 	_menus.set_shader_parameter("count", float(menus.size()))
 	var which := PackedColorArray()
-	for at in poses("easel"): which.append(Color(posmod(hash(Vector2(at.origin.x, at.origin.z)), menus.size()), 0, 0))
+	# Which menu, where the sheet says so after the colour: a noodle shop does not sell coffee.
+	for row in _things.easel: which.append(Color(clampi(int(row[9]), 0, menus.size() - 1) if row.size() > 9 else posmod(hash(Vector2(row[0], row[2])), menus.size()), 0, 0))
 	Spread.lay(self, Trade.face(), poses("easel"), _menus, 45.0 * small, false, which, "menus")
 	var boards := Fronts.Boards.new()
 	add_child(boards)

@@ -10,6 +10,9 @@ varying flat ivec3 v_what;    // slot, palette, kind
 varying flat float v_seed;
 varying vec2 v_along;         // metres along the wall and up
 varying vec3 v_world;
+varying flat ivec2 v_near;     // the word of what stands beside this cell, and 1 where it throws no shadow of its own
+varying float v_sunny;
+varying vec3 v_hung;
 varying flat vec3 v_right;      // along the wall, in the world. In a fragment MODEL_MATRIX lacks the instance's turn
 
 void vertex() {
@@ -25,10 +28,13 @@ void vertex() {
 	vec3 along = normalize(MODEL_MATRIX[0].xyz);
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_along = vec2(dot(v_world - vec3(anka_front_zero.x, 0.0, anka_front_zero.y), along), v_world.y);
+	v_near = ivec2(int(COLOR.a + 0.5), 0);
 	if (last.z < 0.5) {
 		// Cells far from the eye are drawn by the shell.
 		vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
-		bool gone = distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > (IN_SHADOW_PASS ? min(anka_front_near, anka_front_shade) : anka_front_near);
+		float away = distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz);
+		v_near.y = int(away > anka_front_shade);
+		bool gone = away > (IN_SHADOW_PASS ? min(anka_front_near, anka_front_shade) : anka_front_near);
 		gone = gone || (option == 1 && anka_dice(vec2(v_seed * 771.0, 4.0)) > last.y);
 		if (option > 1) gone = gone || !anka_added(kind, option, v_seed);
 		if (gone) VERTEX = vec3(0.0);
@@ -42,13 +48,18 @@ void fragment() {
 	if (anka_hole(v_world)) discard;
 #endif
 	int slot = v_what.x, palette = v_what.y;
+	v_sunny = 1.0;
+	vec3 hung = vec3(0.0);
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	vec3 n = NORMAL;
 	float level = abs(dot(n, up));
 	vec3 own = v_world - vec3(anka_front_zero.x, 0.0, anka_front_zero.y);
 	vec2 m = level > 0.75 ? own.xz : vec2(dot(own, normalize(cross((INV_VIEW_MATRIX * vec4(up, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + vec3(1e-5))), v_world.y);
 	float pixel = max(length(dFdx(v_world)), length(dFdy(v_world)));
-	vec4 t0 = texelFetch(anka_front_kinds, ivec2(0, v_what.z), 0), t4 = texelFetch(anka_front_kinds, ivec2(4, v_what.z), 0), t6 = texelFetch(anka_front_kinds, ivec2(6, v_what.z), 0), t7 = texelFetch(anka_front_kinds, ivec2(7, v_what.z), 0);
+	vec3 wall_right = normalize(v_right), wall_out = cross(wall_right, vec3(0.0, 1.0, 0.0));
+	vec3 sun = vec3(dot(anka_front_sun, wall_right), anka_front_sun.y, dot(anka_front_sun, wall_out));
+	vec2 pixels = vec2(fwidth(v_cell.x), fwidth(v_cell.y));
+	vec4 t0 = texelFetch(anka_front_kinds, ivec2(0, v_what.z), 0), t4 = texelFetch(anka_front_kinds, ivec2(4, v_what.z), 0), t1 = texelFetch(anka_front_kinds, ivec2(1, v_what.z), 0), t6 = texelFetch(anka_front_kinds, ivec2(6, v_what.z), 0), t7 = texelFetch(anka_front_kinds, ivec2(7, v_what.z), 0);
 	// A shutter that is up shows the shop behind it, without a pane.
 	bool rolled = slot == 8 && t4.x > 1.5 && t4.x < 2.5 && t4.w > 7.0 && v_cell.z < -0.02 && anka_dice(vec2(v_seed * 431.0, 6.0)) < anka_front_open;
 	if (rolled && abs(dot(n, normalize((VIEW_MATRIX * vec4(v_right, 0.0)).xyz))) < 0.5 && level < 0.5) {
@@ -105,25 +116,37 @@ void fragment() {
 		vec3 d = vec3(-dot(VIEW, T), -dot(VIEW, up), dot(VIEW, n));
 		vec4 tint = texelFetch(anka_front_paint, ivec2(10, palette), 0);
 		vec4 t3 = texelFetch(anka_front_kinds, ivec2(3, v_what.z), 0);
-		vec4 t9 = texelFetch(anka_front_kinds, ivec2(9, v_what.z), 0);
+		vec4 t9 = texelFetch(anka_front_kinds, ivec2(9, v_what.z), 0), t2 = texelFetch(anka_front_kinds, ivec2(2, v_what.z), 0);
 		vec2 fold = t9.x > 0.0 ? anka_facet(v_along, t9.x, t9.yz) : vec2(0.0);
 		bool dark = v_cell.y < t0.z + t7.x && t7.x > 0.0;
 		float share = anka_front_lit * t6.z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r * anka_floor_in(v_along - v_cell.xy + v_size.xy * 0.5);
-		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w, pixel) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, texelFetch(anka_front_paint, ivec2(15, palette), 0).a);
+		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w, pixel) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, texelFetch(anka_front_paint, ivec2(15, palette), 0).a, vec2(min(t0.x, t0.y) + min(t2.x, t2.y), t0.w + t2.w), pixel, hung);
+		hung *= anka_through(tint) * 0.55 * float(!dark);
 		// A mirror as strong as the glass and its coating are, seen straight on. What passes comes back from the room.
 		float mirror;
-		vec3 street = anka_pane(d, vec2(v_along.x, v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0)), tint.a, v_seed, anka_front_afar > 0.0 ? anka_lamplight(v_world, CAMERA_POSITION_WORLD) : vec3(0.0), mirror);
+		// No two panes hang quite alike.
+		vec2 pane = floor(vec2((v_cell.x - t0.x) / max((v_size.x - t0.x - t0.y) / max(t3.x, 1.0), 0.3), dark ? 1.0 : 0.0)) + v_seed * 97.0;
+		vec2 hangs = (vec2(anka_dice(pane), anka_dice(pane + 3.0)) - 0.5) * 0.03;
+		float ground = anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0;
+		vec3 street = anka_pane_at(d, vec2(v_along.x, v_world.y - ground), tint.a, v_seed, anka_front_afar > 0.0 ? anka_lamplight(v_world, CAMERA_POSITION_WORLD) : vec3(0.0), v_world, wall_right, wall_out, ground, hangs, mirror);
 		ALBEDO = vec3(mirror);
 		METALLIC = 1.0;
 		EMISSION = street + (dark ? anka_front_outside * tint.rgb * 0.03 : room * anka_through(tint));
 		vec4 t10 = texelFetch(anka_front_kinds, ivec2(10, v_what.z), 0), t11 = texelFetch(anka_front_kinds, ivec2(11, v_what.z), 0);
 		EMISSION += anka_led(v_along, t10.zw, t11.w, pixel, palette);
-		// No two panes hang quite alike.
-		vec2 pane = floor(vec2((v_cell.x - t0.x) / max((v_size.x - t0.x - t0.y) / max(t3.x, 1.0), 0.3), dark ? 1.0 : 0.0)) + v_seed * 97.0;
-		NORMAL = normalize(n + T * (fold.x + (anka_dice(pane) - 0.5) * 0.02) + up * (fold.y + (anka_dice(pane + 3.0) - 0.5) * 0.02));
+		NORMAL = normalize(n + T * (fold.x + hangs.x) + up * (fold.y + hangs.y));
+		// Sunlight on a curtain ends where the reveal ends it.
+		if (anka_front_carved > 0.0) {
+			vec2 from = v_cell.xy + sun.xy / max(sun.z, 0.02) * (max(t1.x, 0.0) + max(t1.y, 0.0) + 0.15);
+			float soft = 0.04 + pixel;
+			hung *= step(0.0, sun.z) * smoothstep(-soft, soft, from.x - t0.x) * smoothstep(-soft, soft, v_size.x - t0.y - from.x) * smoothstep(-soft, soft, v_size.y - t0.w - from.y);
+		}
 		ROUGHNESS = 0.06;
 	} else {
 		AnkaPaint p = anka_paint(slot, palette, m, pixel);
+		float proud = texelFetch(anka_front_kinds, ivec2(11, v_what.z), 0).x, z = v_cell.z - proud;
+		vec2 reached = vec2(1.0);
+		bool carved = anka_front_carved > 0.0 && level < 0.3 && abs(dot((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz, wall_out)) > 0.7;
 		if (slot == 9) {
 			float slat = fract(v_cell.y / 0.09);
 			float seen = 1.0 - smoothstep(0.02, 0.06, pixel);
@@ -150,6 +173,14 @@ void fragment() {
 			vec4 t13 = texelFetch(anka_front_kinds, ivec2(13, v_what.z), 0);
 			if (level < 0.3 && v_cell.z > -0.02 && slot == int(t4.y + 0.5)) anka_worked(p.color, p.tilt, v_cell.xy, v_size.xy, vec4(t0.x, t0.z, v_size.x - t0.y, v_size.y - t0.w), t13.zw, texelFetch(anka_front_kinds, ivec2(14, v_what.z), 0).xy, pixel);
 			vec3 out_ = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
+			if (carved) {
+				vec4 hole = vec4(t0.x, t0.z, v_size.x - t0.y, v_size.y - t0.w);
+				if (abs(z) < 0.02) reached = anka_carved(v_cell.xy, v_size.xy, sun, v_what.z, v_near.x, hole, t4.x < 2.5 || t4.x > 3.5, v_near.y > 0, pixels);
+				// Corners of what stands out, and the upper edge of bands and sills.
+				float edge = proud > 0.0 && z > -0.02 ? min(v_cell.x, v_size.x - v_cell.x) : 1.0;
+				if (z > 0.02 && slot == 2) edge = min(edge, abs(v_cell.y - (v_cell.y > v_size.y * 0.5 ? v_size.y : t0.z)));
+				anka_handmade(p.color, p.tilt, v_along, edge, pixel);
+			}
 			if (level < 0.3 && v_cell.z > -0.02) p.rough += anka_front_age(p.color, v_cell.xy, v_size.xy, vec4(t0.x, t0.z, v_size.x - t0.y, v_size.y - t0.w), t4.x < 2.5 || t4.x > 3.5, v_along, v_world, out_, 0.5, age, pixel);
 			if (level < 0.3 && t4.x > 2.5 && anka_field_far_frame.z > 0.0) anka_bills(p.color, v_along, v_world.y - anka_field(v_world + out_ * 0.6).w, pixel);
 			p.color *= 1.0 - 0.22 * anka_front_wet;
@@ -166,9 +197,34 @@ void fragment() {
 		// Corners where a slab meets a wall stay darker than the open sky would have them.
 		float depth = max(-v_cell.z, 0.0);
 		AO = depth > 0.05 ? mix(1.0, 0.55, smoothstep(0.0, 1.5, depth)) : 1.0;
+		if (anka_front_carved > 0.0) {
+			if (z < -0.03 && z > -t1.x - 0.1 && v_near.y > 0) {
+				// Inside an opening whose cell throws no shadow.
+				vec2 from = v_cell.xy + sun.xy / max(sun.z, 0.02) * (max(t1.y, 0.0) - z);
+				float soft = 0.04 + pixel;
+				reached.x = step(0.0, sun.z) * smoothstep(-soft, soft, from.x - t0.x) * smoothstep(-soft, soft, v_size.x - t0.y - from.x) * smoothstep(-soft, soft, v_size.y - t0.w - from.y);
+			}
+			if (z < -0.03) reached.y = 0.8;
+			v_sunny = reached.x;
+			AO *= reached.y;
+		}
 		if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_wall(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;
 		if (anka_front_dusk > 0.0) AO *= anka_dusk(dot(n, up), v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0));
 		AO_LIGHT_AFFECT = 0.0;
 	}
+	v_hung = anka_front_carved > 0.0 ? hung : vec3(0.0);
 	EMISSION = clamp(mix(vec3(0.0), EMISSION, vec3(equal(EMISSION, EMISSION))), vec3(0.0), vec3(40.0));
 }
+
+// Lambert and GGX as the engine has them, with the sun kept out of what relief shades, and let into what hangs behind glass. A plain front has neither.
+#ifndef ANKA_PLAIN
+void light() {
+	float sunny = LIGHT_IS_DIRECTIONAL ? v_sunny : 1.0;
+	float lit = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * sunny;
+	DIFFUSE_LIGHT += LIGHT_COLOR * (lit + BACKLIGHT * clamp(-dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION) / PI;
+	vec3 half_ = normalize(LIGHT + VIEW);
+	float a = ROUGHNESS * ROUGHNESS, nh = clamp(dot(NORMAL, half_), 0.0, 1.0), k = nh * nh * (a * a - 1.0) + 1.0;
+	float g = 1.0 - clamp(dot(LIGHT, half_), 0.0, 1.0), f = 0.04 + 0.96 * g * g * g * g * g;
+	SPECULAR_LIGHT += LIGHT_COLOR * lit * (min(a * a / (PI * k * k), 40.0) * f * 0.25 + v_hung / PI);
+}
+#endif
