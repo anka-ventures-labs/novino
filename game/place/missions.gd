@@ -48,6 +48,7 @@ var _goal := Vector3.INF
 var _progress := []
 var _dt := 0.0
 var _parked := ""
+var parked_vf9 := Transform3D.IDENTITY
 
 
 func setup(host) -> void:
@@ -921,9 +922,19 @@ func _brawl_fountain() -> void:
 
 # Long's car stands where the chase ended. Whoever loads the game later finds it there too.
 func _star_car() -> String:
-	if sandbox.wheels: sandbox.wheels.arrive()
-	if _parked and sandbox.wheels._rows.has(_parked): return _parked
-	return stand("res://assets/cars/vinfast_vf9", at("technopark_fountain", 5.0, 3.0), sandbox.scenes.frame("technopark_fountain").basis.get_euler().y + PI / 2, {"id": "m.vf9", "locked": true})
+	if not sandbox.wheels: return ""
+	sandbox.wheels.arrive()
+	if not sandbox.wheels._rows.has(_parked):
+		# An older save does not know where Long parked. Use its old fallback.
+		var spot := parked_vf9.origin
+		var yaw := parked_vf9.basis.get_euler().y
+		if parked_vf9 == Transform3D.IDENTITY:
+			spot = at("technopark_fountain", 5.0, 3.0)
+			yaw = sandbox.scenes.frame("technopark_fountain").basis.get_euler().y + PI / 2
+		_parked = stand(sandbox.wheels.VF9, spot, yaw, {"id": "m.vf9", "locked": true})
+	# Store the body pose used by stand(), not the offset axle transform used by the marker.
+	if _parked: parked_vf9 = sandbox.wheels._rows[_parked].at
+	return _parked
 
 
 func _wreck_vf9() -> void:

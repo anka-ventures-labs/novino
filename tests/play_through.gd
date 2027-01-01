@@ -1121,7 +1121,9 @@ func from_hud() -> void:
 	if id == "shake_lockdown" and ride.seated:
 		# The road behind the blockade loops away from the fountain.
 		# Ask for the tower in the same district and run the last block.
-		if gap < 85 or rescues > 1: parked = true
+		# Leave the car only within walking distance. A road return can put
+		# us on the far shore, over a kilometre from the fountain.
+		if gap < 85 or (rescues > 1 and gap < 180): parked = true
 		if parked:
 			if ride.driver.driving_itself(): tap(KEY_G)
 			leave()

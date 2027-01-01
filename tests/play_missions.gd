@@ -77,6 +77,7 @@ func run() -> void:
 		turn(key.get_slice("/", 1), waited)
 		if waited % 40 == 0: await process_frame
 	if first <= 2 and last >= 2: check(orders == 5, "four drinks served after correcting one miss")
+	if first <= 12 and last >= 12: check(restored.has("wreck_vf9"), "restored after two hits on the VF 9")
 	if last == 16 and not failures:
 		for i in PATIENCE:
 			if not host.story.pending: break
@@ -205,6 +206,7 @@ func from_release_six(key: String) -> void:
 	var save: Dictionary = game.snapshot()
 	save.erase("fenced")
 	save.novino.erase("chase")
+	save.novino.erase("parked_vf9")
 	for fact: String in save.novino.story.line.facts.keys():
 		if NEW_FACTS.any(func(one): return fact.begins_with(one)): save.novino.story.line.facts.erase(fact)
 	game.restore(save)
@@ -267,6 +269,11 @@ func play(step: String, waited: int) -> void:
 				host.tick(0.1)
 		if story.counters.get("m10.lobby", 0) and resume_once(step): return
 	if step == "grab_rig" and story.counters.get("m7.speakers", 0) == 2 and resume_once(step): return
+	if step == "wreck_vf9" and story.counters.get("m12.trunk", 0) == 2 and host.spots.rows.has("m.trunk"):
+		if not restored.has(step):
+			restored.trunk_at = host.missions.goal()
+			if resume_once(step): return
+		check(host.missions.goal().distance_to(restored.trunk_at) < 0.1, "Long's VF 9 stays put for the last hit")
 	if step == "deliver_village" and waited >= 5:
 		check(host.guards.cones and host.guards.cones.get_child_count() >= 12, "delivery roadblocks")
 		if wheels.driving("m.van"):

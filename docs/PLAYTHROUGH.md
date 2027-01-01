@@ -447,3 +447,11 @@ Use a new test slot for this pair of commands. The mission fixture plays through
 
     sh tools/mac.sh test tests/play_missions.gd -- --from 13 --to 16 --save-free ridehome
     sh tools/mac.sh test tests/play_through.gd --fixed-fps 60 -- --play --parts driving --no-poses --slot ridehome --continue --free-ride
+
+## Release seven in the living town
+
+### Two lessons from the lake and the fountain
+
+The M11 escape controller used to abandon its car after two road returns even on the far shore. It did this 1.4 km from the fountain and took 9.54 minutes to get there. It now finishes on foot after two such returns only within 180 m. A separate replay from the start of the escape reached the fountain in 4.62 minutes, including two R presses. It met different traffic. The replay includes one takeover from G and one further stall, so it did not trigger the new distance test.
+
+The first two M12 trunk hits landed near (−666, 590). Continue kept both hits but the plate now pointed 11 m from the player at (−656, 597). Long’s VF 9 had been parked at the end of his drive. On load it was staged again at another mark. Saves of the fight and the trunk step now carry the parked body transform in the optional field `novino.parked_vf9`. The game checks the spot for obstructions as usual. Older saves retain the previous fallback when no transform exists. The mission fixture now loads after two hits and checks the last strike is offered at the same car position to within 10 cm.
