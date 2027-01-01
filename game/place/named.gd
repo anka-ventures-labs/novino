@@ -142,6 +142,8 @@ static func _sign(marks: Node3D, f: Transform3D, row: Dictionary, s: Shapes) -> 
 			mesh.font = fonts.get(row.get("font", "be-vietnam-pro"))
 			mesh.font_size = 64
 			mesh.pixel_size = line[1] / (64.0 * 0.7)
+			# Steps of a hundredth of a metre on a curve, not of three thousandths: a name had 7,000 triangles.
+			mesh.curve_step = 1.5
 			mesh.depth = 0.012 if row.get("box", false) else 0.03
 			mesh.material = ink
 			var text := MeshInstance3D.new()

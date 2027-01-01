@@ -35,8 +35,7 @@
     {"strip": 87399, "at": [-616.3, 51.3], "name": "CÀ PHÊ", "which": 2}
    ],
    "made": [
-    {"make": "sign", "by": 87380, "x": 0, "z": 0.18, "middle": 3.78, "wide": 4.0, "high": 0.78, "panel": "3b2a1f", "frame": "2a1e16", "ink": "f5dfb4", "font": "be-vietnam-pro", "lines": [["QUÁN CÀ PHÊ", 0.24, 0.17], ["CHÂN S1", 0.2, -0.2]], "bright": 1.5},
-    {"make": "glow", "by": 87380, "middle": 1.7, "wide": 12.0, "high": 2.6, "light": "ffd9a6", "throws": 2.6}
+    {"make": "sign", "by": 87380, "x": 0, "z": 0.18, "middle": 3.78, "wide": 4.0, "high": 0.78, "panel": "3b2a1f", "frame": "2a1e16", "ink": "f5dfb4", "font": "be-vietnam-pro", "lines": [["QUÁN CÀ PHÊ", 0.24, 0.17], ["CHÂN S1", 0.2, -0.2]], "bright": 1.5}
    ],
    "sets": [
     {"by": 87400, "x": 0.0, "z": 0.35, "busy": 1.0, "there": 1.0, "menu": 0, "set": {"size": [3.4, 2.0], "things": [["table", -0.8, 0.95], ["chair", -0.8, 0.3, 180], ["chair", -0.8, 1.6, 0], ["table", 0.9, 0.95], ["chair", 0.3, 0.95, -90], ["chair", 1.5, 0.95, 90], ["sunshade", 0.05, 0.98], ["plant", 1.6, 1.8]], "people": [["sit_eat", -0.8, 0.3, 0], ["sit", -0.8, 1.6, 180], ["sit", 1.5, 0.95, -90]]}},
@@ -51,8 +50,7 @@
     {"strip": 27958, "at": [-1280.8, 697.6], "name": "VÁ XE CHÚ BÌNH"}
    ],
    "made": [
-    {"make": "sign", "by": 27958, "x": 0, "z": 0.26, "middle": 4.28, "wide": 4.4, "high": 0.8, "panel": "1d4a7c", "frame": "59605f", "ink": "f6f1e2", "font": "oswald", "lines": [["XƯỞNG CHÚ TÁM", 0.42, 0.0]], "bright": 0.9},
-    {"make": "glow", "by": 27958, "middle": 1.8, "wide": 8.5, "high": 2.6, "light": "ffd2a0", "throws": 2.4}
+    {"make": "sign", "by": 27958, "x": 0, "z": 0.26, "middle": 4.28, "wide": 4.4, "high": 0.8, "panel": "1d4a7c", "frame": "59605f", "ink": "f6f1e2", "font": "oswald", "lines": [["XƯỞNG CHÚ TÁM", 0.42, 0.0]], "bright": 0.9}
    ],
    "sets": [
     {"by": 27945, "x": -1.3, "z": 0.15, "set": "repair"},
@@ -79,8 +77,7 @@
     {"strip": 28266, "at": [-1292.9, 741.6], "name": "BÚN CHẢ CÔ NGA", "which": 1}
    ],
    "made": [
-    {"make": "sign", "by": 28276, "x": 0, "z": 0.26, "middle": 3.06, "wide": 5.3, "high": 0.76, "panel": "1f5a3a", "frame": "59605f", "ink": "fff0c4", "font": "anton", "lines": [["GÓC BÚN CHẢ LÀNG CŨ", 0.33, 0.0]], "bright": 1.2},
-    {"make": "glow", "by": 28276, "middle": 1.6, "wide": 5.2, "high": 2.2, "light": "ffd9a6", "throws": 2.4}
+    {"make": "sign", "by": 28276, "x": 0, "z": 0.26, "middle": 3.06, "wide": 5.3, "high": 0.76, "panel": "1f5a3a", "frame": "59605f", "ink": "fff0c4", "font": "anton", "lines": [["GÓC BÚN CHẢ LÀNG CŨ", 0.33, 0.0]], "bright": 1.2}
    ],
    "sets": [
     {"by": 28276, "x": -1.5, "z": 0.15, "busy": 1.0, "there": 1.0, "set": {"size": [2.6, 1.2], "things": [["low_table", -0.5, 0.6], ["stool", -1.05, 0.6], ["stool", 0.05, 0.6], ["cart", 0.95, 0.55]], "people": [["low_eat", -1.05, 0.6, 90]]}}
@@ -130,8 +127,7 @@
    ],
    "made": [
     {"make": "sign", "by": 181880, "x": 0, "z": 0.17, "middle": 4.36, "wide": 4.5, "high": 0.62, "panel": "f2f4f4", "frame": "2b3034", "ink": "14508c", "font": "be-vietnam-pro", "lines": [["TIỆM IN SAO BIỂN", 0.3, -0.06]], "box": true, "bright": 1.0},
-    {"make": "sign", "by": 181880, "x": 2.55, "z": 0.6, "middle": 2.9, "wide": 1.0, "high": 0.62, "panel": "eef1f2", "frame": "2b3034", "ink": "14508c", "font": "be-vietnam-pro", "lines": [["TIỆM IN", 0.16, 0.11], ["SAO BIỂN", 0.13, -0.14]], "thick": 0.14, "about": 90, "box": true, "both": true, "bright": 1.1},
-    {"make": "glow", "by": 181880, "middle": 1.7, "wide": 5.0, "high": 2.8, "light": "eaf0ff", "throws": 2.2}
+    {"make": "sign", "by": 181880, "x": 2.55, "z": 0.6, "middle": 2.9, "wide": 1.0, "high": 0.62, "panel": "eef1f2", "frame": "2b3034", "ink": "14508c", "font": "be-vietnam-pro", "lines": [["TIỆM IN", 0.16, 0.11], ["SAO BIỂN", 0.13, -0.14]], "thick": 0.14, "about": 90, "box": true, "both": true, "bright": 1.1}
    ],
    "clear": [
     [706.1, -251.7, 8.0]
