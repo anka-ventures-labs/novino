@@ -1036,3 +1036,5 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Air.** Haze begins at 70 m and not at the eye. Pass nine had tried thicker haze from the eye on, which greyed the shaded street first.
 - **Wrong turns.** Dense tufts as smooth domes looked like the scales of a fish under lamps; their outline is torn now and their tones differ less far off. White paint at 0.85 made shaded rows grey, so it is 0.9.
 - **`tests/start.gd`** compared the haze with a number that depth haze does not have. It asks now whether haze begins behind the street. It belongs to no list of checks and was not run.
+- **Dots at the edges of trees at 8 m/s** are still there. The guess was that they come from crowns half way between their two models; letting a tree be through with that in a fifth of the way at speed changed nothing that one sees, so it was taken out again. They must come from the leaves' own soft edges.
+- **Pinned files.** `sand.gdshader` and `tests/start.gd` are Novino's own from now on (`ocp1.lock.json`, `tools/ocp1.py`).
