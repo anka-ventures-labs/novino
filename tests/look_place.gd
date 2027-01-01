@@ -49,6 +49,7 @@ func run() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	print("open after %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	target = Capture.attach(root)
+	target.use_occlusion_culling = root.use_occlusion_culling
 	var size := said("--size", "1600x900")
 	target.size = Vector2i(int(size.get_slice("x", 0)), int(size.get_slice("x", 1)))
 	# A picture has every line of its own. The window of a dense screen draws one in two and makes it larger, which is what --pace times.
@@ -91,10 +92,8 @@ func run() -> void:
 			if mirror == null or mirror.whole(): break
 			await Capture.draw(self)
 		# As played there are cars and people too. Those near the eye come as light copies and are made whole one after the other.
-		if OS.get_cmdline_user_args().has("--played"):
-			for i in 90:
-				main.seen_from(1 / 60.0, main.camera)
-				if i % 3 == 0: await Capture.draw(self)
+		if OS.get_cmdline_user_args().has("--played") or (pace and target.use_occlusion_culling):
+			await settle()
 			# On a busy machine the bodies of cars are read later than that.
 			for i in 900:
 				if main.parts.life.fleet.waits == 0: break
@@ -134,6 +133,17 @@ func run() -> void:
 		print("light %s sun %.1f day %.2f gain %.2f direct %s sky %s exposure %.2f fill %.2f x %s share %.2f" % [row[2], rad_to_deg(asin(rig.sun_direction.y)), rig.day, rig.gain, few(rig.sun_light()), few(rig.sky_light()), env.tonemap_exposure, env.ambient_light_energy, env.ambient_light_color, env.ambient_light_sky_contribution])
 		print("drew %s at %.1f s" % [row[2], (Time.get_ticks_msec() - began) / 1000.0])
 	quit()
+
+
+# Forced draws do not advance Godot's frame counter. A newly hidden object stays visible for nine counted frames.
+func settle() -> void:
+	RenderingServer.render_loop_enabled = target.use_occlusion_culling
+	for i in 90:
+		main.seen_from(1 / 60.0, main.camera)
+		if i % 3 == 0:
+			if RenderingServer.render_loop_enabled: await process_frame
+			else: await Capture.draw(self)
+	RenderingServer.render_loop_enabled = false
 
 
 static func few(v: Vector3) -> String: return "(%.3f %.3f %.3f)" % [v.x, v.y, v.z]
