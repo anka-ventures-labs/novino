@@ -156,7 +156,7 @@
   "brighton_gate": {
    "base": 0.125,
    "made": [
-    {"make": "sign", "at": [-808.07, 158.17], "turn": 58.0, "x": 0, "z": 0.0, "middle": 1.55, "wide": 3.8, "high": 0.62, "panel": "7c2f1e", "frame": "3b2a24", "ink": "f5f0e4", "font": "be-vietnam-pro", "lines": [["CỔNG PHỤ BRIGHTON", 0.23, 0.0]], "thick": 0.16, "both": true, "bright": 1.0}
+    {"make": "sign", "at": [-808.07, 158.17], "turn": 58.0, "x": 2.6, "z": 0.0, "middle": 1.55, "wide": 3.8, "high": 0.62, "panel": "7c2f1e", "frame": "3b2a24", "ink": "f5f0e4", "font": "be-vietnam-pro", "lines": [["CỔNG PHỤ BRIGHTON", 0.23, 0.0]], "thick": 0.16, "both": true, "bright": 1.0}
    ]
   }
  }
