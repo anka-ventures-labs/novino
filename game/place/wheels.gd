@@ -486,7 +486,7 @@ func van_state() -> Dictionary:
 	if saved_van: return saved_van
 	for id in _cargo:
 		var identity: String = _rows[id].get("identity", "")
-		if identity == ride._identity:
+		if identity and (identity == ride._identity or ride._returned.has(identity)):
 			return {"id": id, "identity": identity, "load": _s.get("load", 1.0)}
 	return {}
 
@@ -494,8 +494,11 @@ func van_state() -> Dictionary:
 func resume_van() -> String:
 	var van := saved_van
 	saved_van = {}
-	if not van or ride.folder not in [VAN, BUS] or ride._identity != van.identity: return ""
-	_rows[van.id] = {"id": van.id, "folder": ride.folder, "identity": van.identity}
+	if not van: return ""
+	# Ride saves the previous car as a returned vehicle, with its own axles.
+	var folder: String = ride.folder if ride._identity == van.identity else ride._returned.get(van.identity, {}).get("folder", "")
+	if folder not in [VAN, BUS]: return ""
+	_rows[van.id] = {"id": van.id, "folder": folder, "identity": van.identity}
 	self.load(van.id)
 	return van.id
 

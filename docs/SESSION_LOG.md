@@ -1545,3 +1545,7 @@ The baked path from (−1028.14, 52) to (−1022.49, 48.98) has no connected end
 ### Keep the rear bearing steady across small camera turns
 
 A two-degree band behind the camera retains each plate’s side until a clear turn. The bilingual screen test checks both the small and large turns, with two independent bridge markers, and passed 1,368 layouts.
+
+### Reconnect the speaker load to a van parked between loans
+
+Ride already saves the parked vehicle. Wheels now saves the cargo identity even after the player takes a second vehicle and reconnects it to the restored parked row. The MacBook van test borrowed a VF 7, reloaded, verified the parked van’s coordinates and took the same loaded van back.

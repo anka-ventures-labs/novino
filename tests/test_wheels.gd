@@ -256,6 +256,36 @@ func van() -> void:
 	wheels.stop()
 	check(not game.town.footing.blocks.has(fresh) and not ride.fleet.standing.any(func(row): return row.get("story_vehicle", false)), "clean village")
 	reload_van(path.pose(0).basis.get_euler().y)
+	parked_load()
+
+
+func parked_load() -> void:
+	ride.seated = false
+	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+	var id := wheels.stand(Wheels.VAN, "vincom_bay", 0.0, {"id": "m.van"})
+	var at := wheels.vehicle(id) * Vector3(-1.42, 0, 0)
+	game.walker.place(at)
+	drive.after_motion(DT)
+	check(wheels.load(id) and drive.borrow(at) and wheels.driving(id), "start with the rig")
+	ride.set_down(Transform3D(Basis(), wheels.point("sapphire_court")))
+	ride.seated = false
+	var old := wheels.vehicle(id)
+	var other := wheels.stand(Wheels.VF7, "vincom_plaza", 0.0)
+	at = wheels.vehicle(other) * Vector3(-1.6, 0, 0)
+	game.walker.place(at)
+	drive.after_motion(DT)
+	check(drive.borrow(at) and ride.folder == Wheels.VF7, "switch cars away from the bay")
+	var mid: Dictionary = game.snapshot()
+	game.restore(mid)
+	check(wheels.resume_van() == id and not wheels.driving(id) and wheels.loaded(id), "loaded van remains parked")
+	if wheels.loaded(id):
+		check(wheels.vehicle(id).origin.distance_to(old.origin) < 0.1, "van stays where parked")
+		ride.seated = false
+		at = old * Vector3(-1.42, 0, 0)
+		game.walker.place(at)
+		drive.after_motion(DT)
+		check(drive.borrow(at) and wheels.driving(id), "return and drive the same van")
+	wheels.stop()
 
 
 func vinbus() -> void:
