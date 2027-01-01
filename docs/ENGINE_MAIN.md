@@ -39,3 +39,24 @@ detail and 141 on plain walls, with 91 distinct strings in total. Those
 were 27 in shops and walls together, 54 in turf, five in the paving mirror,
 four in shade and one in furniture. Life does no shader text replacement at
 this revision. Both runs passed the shop test. No shader edits were needed.
+
+## Campaign and save compatibility
+
+- `journey/line.gd` already owns stop and step progress, conditions, facts
+  and lessons. Keep the game's presentation queue. It pauses progression
+  for talks, commits the payout as a stinger is dismissed and consumes the
+  next mission's begin token after the card. Moving the queue inside Line
+  would require migrating the top-level `pending` and `once` fields and
+  preserving those transitions. It would add an adapter for little gain.
+- In the `--release-six` mission fixture the nested Line record contains
+  only the seven fields that releases six and seven wrote. New queued
+  tokens and stop-entry state must be reconstructed without disturbing
+  the game's separate presentations.
+- `lab/walker.gd` can simulate a Line given callbacks for actions, time and
+  saves. The campaign fixture already drives the sandbox, choices, rides,
+  combat results, spoken lines and loads during a step. Providing those
+  callbacks and the separate queue would retain the existing driver.
+- `tools/story/check.py` expects a manifest of stops and constraints.
+  The game's checks bind the authored mission schema to map anchors,
+  combat inputs, both languages, staged files and the use of each line.
+  Translating to a second schema would leave those checks in place.

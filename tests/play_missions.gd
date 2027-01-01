@@ -205,6 +205,11 @@ func from_release_six(key: String) -> void:
 	var save: Dictionary = game.snapshot()
 	save.erase("fenced")
 	save.novino.erase("chase")
+	# Releases six and seven predate Line's own queue and stop-entry state.
+	# Keep the game's pending presentations and once tokens outside that line.
+	for field in save.novino.story.line.keys():
+		if field not in ["facts", "done_stops", "left_open", "revisit", "done_steps", "known_lessons", "lessons_enabled"]:
+			save.novino.story.line.erase(field)
 	for fact: String in save.novino.story.line.facts.keys():
 		if NEW_FACTS.any(func(one): return fact.begins_with(one)): save.novino.story.line.facts.erase(fact)
 	game.restore(save)

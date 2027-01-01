@@ -2081,3 +2081,7 @@ Still visible in some runs were the existing shutdown warnings about objects and
 ## 2027-01-02 05:02:07 ICT · Run Ocean Park on the joined Atum World foundation
 
 Local engine 577f2ebb joins main 5766681f with 36a6cab4 through merge 2feeb7e3. No Git conflicts. An uncapped restore failed the new four-star fixture before the engine fix and passed after. Removed the private Pursuit reads and standalone search. The first launch found a duplicate marks field and an empty fleet with live buses. The first screen run found a delivery label off screen until the marks constructor called its parent. See ENGINE_MAIN.md for the fixes and reproduction. Full and light pins, all 1,675 files against the engine, offline CI, story runtime, heat, shops in both detail levels, start and all 1,368 screen layouts passed. On Metal all 91 distinct shader search strings matched. The engine things run is repeating after a timing failure in the bow test. The game suite and matched final views follow the smaller adoptions.
+
+## 2027-01-02 05:03:59 ICT · Exercise the original Journey save fields in the release-six campaign
+
+The previous --release-six fixture omitted the old game fields but retained new, nested Line state. It now keeps only the seven fields in release seven’s engine snapshot, alongside the unchanged game queue. M0 through M4 passed this stricter fixture on the MacBook while the Acer was below the memory threshold. ENGINE_MAIN.md records why the game keeps its presentation queue, sandbox driver and story validator.
