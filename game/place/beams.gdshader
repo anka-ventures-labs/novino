@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
 // What the lamps of vehicles throw at night. A square lying on the road before each takes the light of its low beam, one that turns to the eye the glow round
-// each lamp. Colour and strength come with the instance, and in INSTANCE_CUSTOM.x whether it lies.
+// each lamp. Colour and strength come with the instance, and in INSTANCE_CUSTOM.x whether it lies: 1 before the car, 2 behind it.
 uniform float damp = 1.0;
 uniform sampler2D depth : hint_depth_texture, filter_nearest, repeat_disable;
 varying flat vec3 tone;
@@ -14,7 +14,10 @@ void vertex() {
 }
 
 void fragment() {
-	if (lies > 0.5) {
+	if (lies > 1.5) {
+		// What the tail lamps throw: brightest at the bumper, gone after three metres.
+		ALBEDO = tone * smoothstep(0.0, 0.16, UV.y) * exp(-UV.y * UV.y * 4.0) * smoothstep(1.0, 0.6, UV.y) * smoothstep(0.5, 0.1, abs(UV.x - 0.5));
+	} else if (lies > 0.5) {
 		// Two lamps, bright a few steps ahead, wider and weaker further on. UV.y 0 is at the bumper.
 		float far = UV.y * 17.0 + 0.6, side = abs(UV.x - 0.5) * 9.0;
 		float wide = 0.75 + far * 0.2;

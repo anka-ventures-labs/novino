@@ -8,10 +8,11 @@ extends Node3D
 
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Feet := preload("res://place/feet.gd")
+const Taught := preload("res://place/taught.gd")
 const Wrists := preload("res://place/wrists.gd")
 const Gestures := preload("res://place/gestures.gd")
 const BODY := "res://addons/anka_world/reacting/body.gd"
-const CLIPS := "res://assets/walkers/rocketbox/clips.res"
+const CLIPS := Taught.CLIPS
 const FLAT := Vector3(1, 0, 1)
 ## Metres a second from which on somebody walks, runs, and walks again.
 const STROLL := 0.12
@@ -81,9 +82,7 @@ func setup(who: Wardrobe.Figure, ground := Callable()) -> void:
 	feet = Feet.new(skeleton)
 	wrists = Wrists.new(skeleton)
 	if ResourceLoader.exists(CLIPS):
-		skeleton.motion_scale = skeleton.get_bone_global_rest(skeleton.find_bone("Hips")).origin.y
-		if not _clips: _clips = load(BODY).fitted(load(CLIPS), skeleton.name)
-		player.add_animation_library("", _clips if String(_clips.get_animation("Idle").track_get_path(0)).get_slice(":", 0) == skeleton.name else load(BODY).fitted(load(CLIPS), skeleton.name))
+		player.add_animation_library("", _walks(skeleton))
 		for clip in ["Walk", "Run"]: _gaits[clip] = Feet.gait(player.get_animation(clip), skeleton)
 	if player.has_animation("Idle"):
 		player.play("Idle")
@@ -99,6 +98,27 @@ func setup(who: Wardrobe.Figure, ground := Callable()) -> void:
 	# A person of the library gets new meshes with new clothes, the face among them.
 	if figure.person: figure.person.dressed.connect(_faces)
 	for i in 2: _shades.append(_shade())
+
+
+# The recorded clips, for a skeleton of this name.
+static func _walks(on: Skeleton3D) -> AnimationLibrary:
+	on.motion_scale = on.get_bone_global_rest(on.find_bone("Hips")).origin.y
+	if not _clips: _clips = load(BODY).fitted(Taught.clips(), on.name)
+	return _clips if String(_clips.get_animation("Idle").track_get_path(0)).get_slice(":", 0) == on.name else load(BODY).fitted(Taught.clips(), on.name)
+
+
+## One piece of what setup() is going to work out for this skeleton, for whoever has the time to do it in several pictures. False if nothing is left of it.
+static func learns(on: Skeleton3D) -> bool:
+	if not ResourceLoader.exists(CLIPS): return false
+	if not _clips:
+		_walks(on)
+		return true
+	for clip: String in ["Walk", "Run"]:
+		var film := _walks(on).get_animation(clip)
+		if Feet.knows(film, on): continue
+		Feet.gait(film, on)
+		return true
+	return false
 
 
 func _rest(bone: String) -> Transform3D: return skeleton.get_bone_global_rest(_bones[bone])

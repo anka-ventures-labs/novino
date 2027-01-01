@@ -29,8 +29,9 @@ func run() -> void:
 	var sun: Vector3 = scene.Rig.Atmosphere.sun_direction(scene.place.latitude.value, 9.5, scene.place.declination.value)
 	var low: Vector3 = rig.model.radiance(Vector3(-sun.x, 0.04, -sun.z).normalized(), sun)
 	want.call(low.z > low.x * 1.05 and low.z < low.x * 2.5, "the low sky is neither blue nor brown, %s" % low)
-	var sight: float = 3912.0 * scene.place.air.height.value / scene.place.air.depth.value
-	want.call(rig.environment.fog_enabled and absf(3.912 / rig.environment.fog_density / sight - 1.0) < 0.12, "one sees %.0f m, where the haze of place.json allows %.0f" % [3.912 / rig.environment.fog_density, sight])
+	# Haze begins behind the street and parts near from far: some of a house 500 m off has gone into it, and never all of one.
+	var air: Environment = rig.environment
+	want.call(air.fog_enabled and air.fog_mode == Environment.FOG_MODE_DEPTH and air.fog_depth_begin >= 50.0 and air.fog_depth_end > air.fog_depth_begin and air.fog_density > 0.2 and air.fog_density <= 1.0, "haze from %.0f to %.0f m, %.2f of it" % [air.fog_depth_begin, air.fog_depth_end, air.fog_density])
 	# Each square of the town is one mesh and what throws its shadows, and one more where it has sand, which has a relief of its own.
 	var most := 0
 	for node in scene.town.shown.values(): most = maxi(most, node.get_child_count())
@@ -66,7 +67,7 @@ func run() -> void:
 	want.call(ride.blink() == 2 and part.lamps == 1 and part.destination == 1 and not scene.hud.dial.visible and scene.hud.credit.text.contains("OpenStreetMap"), "keys do what they say")
 	scene.hud.press("hazard")
 	for i in 40: scene.advance(1.0 / 60)
-	want.call(scene.hud.hint.text.contains("Get out") and scene.hud.trip.text.contains(part.data.destinations[1].name), "the hints: " + scene.hud.hint.text)
+	want.call(scene.hud.hint.text.contains("Get Off / Out") and scene.hud.trip.text.contains(part.called(1)), "the hints: %s | %s" % [scene.hud.hint.text, scene.hud.trip.text])
 	scene.hud.press("leave")
 	for i in 120: scene.advance(1.0 / 60)
 	want.call(scene.state() == "foot", "somebody gets out")

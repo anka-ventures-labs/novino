@@ -130,10 +130,14 @@ func _lamp(at: Vector3) -> void:
 	_lamps.append(light)
 
 
+## How strong the lamps are by day against the light of the street. With 0.2 a car park was as bright inside as the street before it.
+var by_day := 0.07
+
+
 ## By day the lamps burn as well, and count for little.
 func lit(_sun: float) -> void:
 	for light in _lamps: light.visible = main.rig.day < 0.4
-	for look in _looks: look.set_shader_parameter("power", lerpf(0.42, 0.2, main.rig.day))
+	for look in _looks: look.set_shader_parameter("power", lerpf(0.42, by_day, main.rig.day))
 
 
 # One piece at a time: corner to corner, which sides show, and the part it is for garage.gdshader.

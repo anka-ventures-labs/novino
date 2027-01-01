@@ -43,7 +43,7 @@
      "from": "village lanes of concrete poured in fields of some 3 m, stained and cracked here and there: estimate"
     },
     "grass": {
-     "drift": {"tint": [1.32, 1.08, 1.0], "metres": 7},
+     "drift": {"tint": [1.55, 1.17, 0.98], "metres": 7},
      "from": "the town was dressed with a tint of 3 to 1, which drew broad yellow bands over a mown lawn: by eye"
     },
     "road": {
@@ -191,6 +191,7 @@
    },
    "weather": 1.1,
    "years": 0.25,
+   "paint": {"white": 0.9, "tins": {"2": [0.9, 0.905, 0.915], "3": [0.985, 0.955, 0.9]}, "from": "White paint outdoors gives back 60 to 70 of 100 parts of the light after some years, a colour card 85. `white`: what is left of white paint, `tins`: red, green and blue of the second and third tin that a kind of front is painted from. By eye, so that the next house can be told in full sun and nobody would call either dirty: estimate"},
    "years_from": "The film of 2023 shows the white fronts four years old. The game plays some years on, and each monsoon leaves more under sills, at feet and on blank walls. By eye: subtle from the road",
    "bills": 0.0,
    "from": "Newone - first blue VinFast VF 9 Plus 6 seats 02, 03, 04 (27 March 2023): white fronts four years old, faint grey under sills, no bills, no mended render then. One estate, painted alike: tins differ by 3 percent, estimate",

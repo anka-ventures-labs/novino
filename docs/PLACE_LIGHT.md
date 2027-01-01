@@ -14,6 +14,10 @@ This page explains how a picture of Ocean Park gets its light, where the numbers
 - **Moonlight**, only when there is no sun. It has shadows on the full level.
 - **A last curve** on the finished picture (`curve`, `low`, `high`), drawn into a small table that Godot applies to every pixel.
 
+### Near and far
+
+`air` in `look.json` says where haze begins and where it ends, and `veil` in each row how much of what stands there has gone into it. Haze used to grow from the eye on. Made thick enough to part near from far, it greyed every shaded street first. But the air of a street lies in the shade of its houses and is short, and throws next to no light at the eye. So haze now begins at 70 m and grows to 1,600 m. In the villa street the towers at its end stand in it and the street itself stays clear. At 200 m some seven hundredths of a house have gone into it, hardly less than before, at 500 m a quarter and at 1 km a half. There is most of it in a low sun and a little more under a closed sky, and toward the sun it is brighter (`glare`). `haze` only gives the haze its colour now. By eye: no measured visibility lies behind it, and `air.depth` in `data/place.json` still says 16 km, which the sky is reckoned with.
+
 ## The mirror: `game/place/mirror.gd`
 
 The town is drawn a second time from under the water, at half of the lines, and water reads that picture where a ripple throws the eye. It runs only on the full level, and only while water or a wet street is before the camera. The nearest water within 60 m has it. When it rains, the streets have it.
@@ -38,38 +42,55 @@ The lamps under Vincom's round roof and in the canopies of the TechnoPark were b
 - No other light has a shadow, so it may stand where no lamp could: six metres behind the glass, or five metres under the paving. All fade out between 75 and 105 m.
 - **Do not use `AreaLight3D` for this.** One light as large as the roof or the glass was the first way, and looked the same. Under the canopy eight of them took 10 to 20 ms, while the six narrow lights beside them took nothing that could be measured. They also shone on the dark that the engine draws at the foot of cars (`lighting/foot.gdshader`), which answers no other lamp, and drew a pale box round each parked car.
 
+## Shade between houses by day: `game/place/shade.gd`, `canyon.gdshader`
+
+The engine keeps a map of how much sky each spot of the town sees. Two rules in it made shaded streets flat: a house always gave back four tenths of the sky that it hides, and a front counted as open to the whole sky from 2.5 m over the pavement. So a narrow street was nearly as bright as an open square, and its walls were lit alike from the foot to the roof. By day three things are different now, and by night nothing (`novino_shade.x` follows `rig.day`).
+
+- **What houses hide gives back less.** `THROWS`, 0.2 in place of 0.4.
+- **A front sees the sky over the houses across only as it rises.** `canyon.gdshader` draws once, while the town is put together, how steeply these stand before a wall that looks east, west, south or north, and how much of that is lost with each metre of height. Two lookups for each point of a wall read it. Before a low house a front is as bright as it was, from a few metres up.
+- **Sunlight comes back from the front across,** warm, onto fronts that look away from the sun and onto the ground before them. `PAINT`, 0.16 of the sun, is an estimate: what paint gives back, times the part of such a wall that is not in the shade itself.
+
+It is text put into `environment/field.gdshaderinc`, so everything that asks for its share of the sky has it: ground, walls, people, cars, furniture, trunks and leaves. `tests/look_place.gd -- --set "shade.on=false/shade.on=true"` draws both from one camera, and `shade.throws`, `shade.paint` try other numbers.
+
+Since most of the light that streets throw back is reckoned there, the general `fill` in `data/look.json` is less than half of what it was by day. The contrast of AgX is 1.48 and not 1.35 while the sun stands above 20 degrees (1.42 at 8 degrees, 1.35 from sunset on). That is a choice by eye beside Veil's pictures, whose darkest twentieth lies at 18 to 20 of 255 where ours lay at 29 to 58.
+
+## What street trees stand in: `game/place/pits.gd`
+
+Trunks came straight out of the slabs. Each tree on a pavement or on the paved part of a plot, 12,051 of them, now stands in a square pit of 1.1 m with a low border of stone and earth in it, laid along the street. Which trees: `data/finish/lies.bin` and `data/lawns.bin` say what lies under each. That the streets have such pits, and how large they are, is an estimate. The edges of the stones are worn off at 45 degrees, for plain uprights were black lines under street lamps. They use the paving's own materials, so nothing new compiles, and throw no shadows. Seen to 90 m.
+
 ## Fences of thin bars: `roadside/grounds.gd`, `bars_far.gdshader` in Atum World
 
-A bar of 18 mm is narrower than a point of the picture from some metres on. As steel it broke into dashes that crawled when the eye moved. The engine now draws the bars of far bays as one pane for each bay, whose shader reckons how much of a point the bars cover. The change comes bar by bar where one is 0.7 points wide. `tests/look_motion.gd -- --middle --only school,school_ride --thin 0,0.7` draws the old and the new way from the same cameras, on foot and riding; `--hour 20.5` by night.
+A bar of 18 mm is narrower than a point of the picture from some metres on. As steel it broke into dashes that crawled when the eye moved. The engine now draws the bars of far bays as one pane for each bay, whose shader reckons how much of a point the bars cover. The change comes bar by bar where one is 0.7 points wide. `tests/look_motion.gd -- --middle --only school,school_ride --thin 0,0.7` draws the old and the new way from the same cameras, on foot and riding; `--hour 20.5` by night. The leaves of garden gates are hung the same way, each by its hinge: `--only gates,gates_ride`.
 
 ## Programs for the graphics card before they are needed: `game/place/early.gd`
 
 The first picture with a new kind of thing in it has to wait for a program on the graphics card. The first street at night needed 22 to 28 at once. **What they were:** the whole street once more. By day a picture has light that is thrown from the screen (`ssil_enabled`), which needs a first pass with the slopes of everything in it. In the dark `light_rig.gd` turns that light off, and the first pass becomes a plainer one that no material had a program for. Turning over that one switch in front of the same street compiled 22 programs. Turning over mirrors on the screen, shade in corners, sun or moon compiled none (`tests/look_first.gd -- --flip dry_street`).
 
-`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before a small camera of its own, 1400 m over the town, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way. Nobody sees the triangles: they are on a layer that no other camera draws. It starts after the third picture, so the first one comes as early as before. Up to eight kinds take their turn together as long as the title's pictures come quickly, and one in the game.
+`early.gd` is the last part in `main.PARTS`. While the title stands it takes each shader with each layout of corners that is in the town, puts it on one triangle without any size before two small cameras in a world of their own, and draws it with that light and without. Whatever comes into the town later, such as the figures of strangers, takes its turn in the same way. Nobody sees the triangles. Until 1 January 2027 that camera stood high over the town itself, and it and its sun went through everything that stands there once more: each picture of a fight took twice as long while the materials of its people had their turn. It starts after the third picture, so the first one comes as early as before. Up to eight kinds take their turn together as long as the title's pictures come quickly, and three in the game. "Quickly" is measured against the quickest picture of the turn before. A busy machine has slow pictures anyway, and used to get one kind at a time for it.
 
-- **Its small view must not use MetalFX.** A scaler made for it froze the title for 3.4 s. It gathers with `use_taa` in its place, which asks for the same programs.
+- **Its small view must not use MetalFX.** A scaler made for it froze the title for 3.4 s. It gathers with `use_taa` in its place.
+- **Two cameras, because MetalFX takes two programs for each material.** What moves is drawn with its motion, as `use_taa` draws everything, and what stands still is drawn without, as in a picture that gathers nothing. So the second camera gathers nothing. With the first one alone the dry street after the title had eight or nine programs left to make, and for a long time nobody knew why.
 - **`LATER`** names what no title has in its picture but every street needs. A new shader that comes into the town only in the game belongs there.
-- **It cannot prepare a shader that is made anew each time**, such as the sparks in `fighter_host.gd`.
+- **It cannot prepare a shader that is made anew each time.** The sparks of a fight were one, and are a file now (`spark.gdshader`). They and the trail behind a blow take their turn in the fourth and fifth picture of the title, for 45 ms each, among pictures that take longer than that anyway.
 
-What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the same code with `--cold`.
+What was compiled while a place came into the picture, `tests/look_first.gd -- --middle`, public cast, 1 January 2027. The first number is for new surfaces, the second for single things that had to wait. "Without" is the code of that morning with `--cold`, "One camera" the same with `early.gd` as it was then, and "Now" has the second camera and the lights of a fight. The private cast gives the same column "Now", but for 342 / 185 in the title and 0 / 1 in the dry street.
 
-| First time | Without | With |
-|---|---|---|
-| Title | 322 / 91 | 339 / 165 |
-| Dry street by day | 21 / 23 | 0 / 8, 4 / 9 |
-| Rain | 0 / 1 | 0 / 0 |
-| Lawn | 0 / 3 | 0 / 1 |
-| Street at night | 0 / 28 | 0 / 0 |
-| Canopy, lamps off | 0 / 9 | 0 / 2 |
-| Canopy with its lamps, plaza, spray | 0 / 0 | 0 / 0 |
-| First stranger | 0 / 3 | 0 / 0 |
-| First scooter | 0 / 0 | 0 / 0 |
-| First fight | 6 / 2 | 6 / 2 |
+| First time | Without | One camera | Now |
+|---|---|---|---|
+| Title | 322 / 91 | 339 / 165 | 345 / 186 |
+| Dry street by day | 21 / 23 | 0 / 8, 4 / 9 | 4 / 1 |
+| Rain | 0 / 1 | 0 / 0 | 0 / 0 |
+| Lawn | 0 / 3 | 0 / 1 | 0 / 0 |
+| Street at night | 0 / 28 | 0 / 0 | 0 / 0 |
+| Canopy, lamps off | 0 / 9 | 0 / 2 | 0 / 0 |
+| Canopy with its lamps, plaza, spray | 0 / 0 | 0 / 0 | 0 / 0 |
+| First stranger | 0 / 3 | 0 / 0 | 0 / 0 |
+| First scooter | 0 / 0 | 0 / 0 | 0 / 0 |
+| First fight | 6 / 2 | 6 / 2 | 0 / 0 |
 
-What is left in the dry street, the first place after the title, are single programs, one each of walls, plants, goods, lawn, tufts, car park, signs and distant cars (`--who dry_street`). What asks for them was not found. Its pictures took 70 and 80 ms at first and 71 and 69 at worst, and without `early.gd` 75 and 69.
+What is left in the dry street is the writing of the signs on the landmarks (`Label3D`, which `early.gd` does not look at). Until the second camera there were seven or eight more, one each of walls, plants, goods, lawn, tufts, car park and distant cars. `--who dry_street` names whatever is left.
 
-The first picture of the night street took 56 and 81 ms and the worst after it 82 and 76. A first stranger still holds one picture for 260 to 540 ms and a first fight one for 0.7 to 1.6 s, with and without `early.gd`: that is the making of their figures, not a program.
+Somebody who leaves the title before `early.gd` is done meets the rest in the street. `-- --hurry` leaves after six pictures: 86 and 93 programs are then made in the first street, for 47 before the second camera, because both forms of each material are. The pictures do not take longer for it, 70 and 73 ms at worst for 68, and 38 in the middle for 37. How long a first stranger and a first fight take is in `docs/PLAYABLE_ARENA.md`, "Ready before the fight".
 
 ## Looking at it
 
@@ -89,6 +110,7 @@ Without more words a picture has every line of its own and no traffic. `--played
 
 ```sh
 sh tools/mac.sh draw OUT tests/look_place.gd -- --middle --played --views res://tests/near_views.json --only canopy-under,court-night
+sh tools/mac.sh draw OUT tests/look_place.gd -- --middle --played --views res://tests/day_views.json      # ten ordinary views by day
 sh tools/mac.sh draw OUT tests/look_spray.gd -- --middle --hour 16.5,20 --kinds car,motorcycle --from behind,beside
 ```
 
@@ -120,13 +142,19 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 
 - **One map says where a lawn is.** The ground and the blades of grass used to ask two different ones. The engine's ground divided plots by a rule (so many metres from a kerb and a wall are paved) and by squares of two metres, while the blades stood where `data/ground/lawn.bin` has a lawn. Where the two disagreed, blades stood on white paving: on about 80,000 m² of the whole town, among them the island inside the hedge of the S1 plaza. `python3 tools/lawns.py PLAY/game` now makes `data/lawns.bin` out of `lawn.bin` and lets roads, paths, kerbs, water and houses cut into it. `turf.gd` gives that one map to both. Blades are still counted on 3,300 m² of paving, and about 22,000 m² along the edges of lawns have none. The tool also removes every lawn narrower than two metres and rounds the corners. It takes 20 seconds. Run it again after a new town build.
 - **Mown grass near and far.** Blades stand up to 9 m from the eye on `--middle`. Between 2.5 and 7 m the ground under them turns from the even, darker green that they need into a lawn of its own: two looks into the scan of the lawn at two heights make tufts that stand before each other, and clumps of 15 and 37 cm and soft worn places some metres wide follow until each is smaller than a point of the picture. Blades are lighter than the ground and lean differently in the sun. Their roots are hardly darker than their tips, for dark roots lay on the lawn like litter.
-- **Tufts out to 23 m: `game/place/tufts.gd`, `tufts.gdshader`.** Beyond the blades a lawn was a drawn surface. From 4 to 23 m low tufts now stand before each other, 4 to 7 cm high and one in each square of 24 cm. The scan of the blades near by is nine tenths empty and nothing of it is left from ten metres, so these blades are reckoned in the shader, each as softly as a pixel is wide; far off a pixel holds a share of many. Tufts turn to the eye by and large, for seen from its end a tuft looked like a leaf on the lawn. Sixteen meshes are made at the start, and nothing after that; those without a lawn under them are left out. They stand by the same map as the blades. Not on `--cheap`.
+- **Blades on the ground at one's feet: `game/place/sward.gdshaderinc`, `tools/sward.py`.** The scan of the lawn is soft within some ten metres. `python3 tools/sward.py` draws 1.28 m of lawn from above, blade by blade, and a second picture with clover, by our own dice and out of nobody's photograph (`data/sward.bin`, 0.8 MB). The ground takes its light and dark from them out to 15 m: tips stand before the shade between them, some blades are straw, clover grows in patches that run into the grass, and where a lawn is worn the soil looks through. The strip of lawn that runs out into the sand of the lagoon is drawn by `sand.gdshader` and uses the same. Not on `--cheap`.
+- **Tufts out to 21 m: `game/place/tufts.gd`, `tufts.gdshader`.** Beyond the blades a lawn was a drawn surface. Low tufts stand before each other there, 4 to 7 cm high and one in each square of 19 cm. From above they are left out, for seen so a tuft is a comb that lies on the lawn. The scan of the blades near by is nine tenths empty and nothing of it is left from ten metres, so these blades are reckoned in the shader, each as softly as a pixel is wide; far off a pixel holds a share of many. Tufts turn to the eye by and large, for seen from its end a tuft looked like a leaf on the lawn. Sixteen meshes are made at the start, and nothing after that; those without a lawn under them are left out. They stand by the same map as the blades. Not on `--cheap`.
 - **Lawns and leaves under lamps.** The lamps are warm, and all grass and leaves in their light were mustard or neon yellow. `lamplit` (lawns, blades, tufts) and `NIGHT` (leaves) take red away and give blue back while the lamps are up.
 - **No yellow bands.** The built town tints its lawns by up to 3 to 1 in red. `over.ground.rows.grass.drift` in `data/finish.json` takes that down to 1.32 without a new build.
 - **Crowns with sun in them.** Leaves let through 2.6 times as much sun as in the engine, and more light of the sky reaches the inside of a crown, which was black. By night both stay as they were near lamps. Where MetalFX Temporal gathers, each point of a distant leaf has its own threshold in every frame, so a crown gets fine holes and soft tips in place of flat clumps. Shadows keep the fixed threshold.
 - **Leaves near the eye** (`CLOSE` in `turf.gd`). From 14 m on, and fully from 5 m, a crown is no longer lit as one round thing. Leaflets of palms are lit by the plane in which each lies. All other leaves lean more than twice as strongly by their picture of slopes, and take a lighter or darker tone from it. They are glossier, but only where their upper side looks at the eye: a leaf seen from below was as white as the sky otherwise. A card seen along its edge looked like a ribbon and now goes.
+- **Bark** (`BARK`). Trunks were smooth and brown. Bark now turns grey in streaks and patches, and its cracks are darker than its ridges.
+- **Roads at a low angle.** Asphalt was one dark grey from one's feet to the end of the street. At a low angle one sees the worn tips of its stones and not the tar between them, so it is up to half as bright again far ahead.
+- **Litter gets wet** (`SOAKED`). Fallen leaves, paper, benches and piers of fences kept their dry colours in the rain, and leaves were the brightest spots of a wet pavement at night. What looks up is now half as bright when all is wet, and shinier (`novino_wet` of the engine's `ware.gdshader`).
+- **Straight rows on pavements.** The red band and the yellow guide strip wound like snakes beside straight kerbs, for the map that says how far the road is has squares of a metre. Within 60 m the ground now takes the mean of that map over seven places along the street. Not on `--cheap`.
+- **Tufts of more than one tone.** Blades near the eye and tufts farther out differ more from their neighbours, and one in twenty is straw. Tufts mirror less sky: those that leaned away from the eye were blue.
 - **The map is read only where a plot is divided into lawn and paving.** Read for every point of the ground, it cost up to 0.8 ms at S1.
-- **Dots.** Two models of a plant share their pixels by a fixed pattern while one takes the other's place. With MetalFX Temporal the pattern now changes in every frame (`novino_turn`), and MetalFX gathers it into a soft change. Where MetalFX Temporal is not used, the pattern stands still as before.
+- **Dots.** Two models of a plant share their pixels by a fixed pattern while one takes the other's place. With MetalFX Temporal the pattern now changes in every frame (`novino_turn`), and MetalFX gathers it into a soft change. Where MetalFX Temporal is not used, the pattern stands still as before. Whoever rides past a tree uncovers a new strip in each frame where nothing is gathered yet, and saw the pattern itself there. So from 3 m/s on the thresholds of leaves and tufts draw together, down to 0.15 of their range at 9 m/s (`novino_calm`, `rides()`).
 
 - **Hedges** (`HEDGES` in `turf.gd`). A hedge is a box with a picture of leaves on it and twigs on top. Where no twig covered it, its edge was ruled, and its upper side mirrored the sky like glass. The whole hedge now waves by some centimetres from metre to metre, the box mirrors a fifth of the sky it did and is as dark as its sides, and where it is seen along its side, the dark between the leaves is a gap that one looks through.
 - **Blades of grass in shade** mirrored the sky more than the ground of the lawn does and lay on it grey and blue. They now mirror half as much.
@@ -154,6 +182,18 @@ On `full` the mirror smears its picture with another pattern in every frame (`no
 The engine lights the lamps on a car but not what they throw, except for the player's. At night each moving vehicle within 130 m now has a glow round its lamps and the light of its low beams on the road, all in one draw. The twelve nearest that no house hides are told to the wet street, which draws them as white and red streaks. `skyline.gd` answers whether a house hides one: by the outline of the high houses, which is reckoned every ten metres, and by a walk through `data/finish/lies.bin` from the lamp to the eye in steps of 1.5 m, which also knows the low houses of the villages. Each vehicle is asked again every seventh frame, and only in the wet. Parked cars have no light.
 
 On `full` pictures of wet roads showed no streak under the lamps of cars. Why the mirror hardly shows them was not traced. `novino_cars()` now adds the streaks of the same twelve lamps there too. Street lamps stay with the mirror.
+
+Behind each tail lamp the road is red for three metres, stronger while the vehicle brakes. Without it the red streak in a wet road began where water mirrors the lamp, some metres nearer to the eye, and hung there by itself. The streak of a vehicle's lamp is also longer than that of a street lamp (rougher film, `novino_cars()` in `turf.gd`), and its strength bends toward a limit: a hard limit gave each streak the edge of an oval. `tests/look_spray.gd -- --middle --hour 20 --kinds car,motorcycle --from behind` shows both.
+
+## Relief on walls and windows that people live behind: `finish.gd`, `tools/relief.sh`
+
+Large walls were paint. The engine's cells throw a shadow of their own only within 28 m on `--middle`, so the pillars of the school, 60 cm deep, lay on its brown bays like stripes, and a house 40 m off had ledges without an underside. `finish.carve()` turns on what Atum World now has for that (branch `feat/novino-relief`): the shader works out the shadow of every ledge, sill, balcony and pillar from where the sun is, and the dark in the corner behind it. No shadow map and no geometry is added.
+
+- **The neighbour of a wall.** A strip of wall does not know that a pillar stands next to it. `sh tools/relief.sh PLAY/game ENGINE` works that out for the whole town and writes `data/beside.bin` (121 KB, 81,751 of 263,468 strips). **Run it again after every new build of the town.** With a file for another build the game warns and leaves walls without.
+- **White paint is not paper.** Sunlit white was as light as a picture goes, so an edge in it or the next house could not be seen. `over.walls.paint` in `data/finish.json` takes white paint down to nine tenths, walls, trims, fences and gate posts alike. Fronts are painted out of three tins that differed by three percent. Now the second has greyed and the third yellowed a little (`tins`). By eye.
+- **Plaster is not flat.** All walls take waves of some metres from the scan of plaster, and edges that stand out are worn and lighter. Kept weak: this is a new and well-kept district.
+- **Windows.** One in three stands open to the room, the others have veils, curtains left half open, a blind or a shut curtain, and storeys above each other never have the same. Panes mirror the houses that stand across the street, out of the map of heights, and not plain sky. At a very low angle a pane next to open sky is still white, as it is outside.
+- **Without that engine** `carve()` finds no `carved()` and does nothing, and the town looks as it did, in the new paint. Not on `--cheap`. There `walls.gd` even leaves the lines for it out of the shaders, for a test that is never true still made them slower.
 
 ## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
 
@@ -196,6 +236,7 @@ The engine draws an open storey as an empty white box. `garage.gd` reads the sam
 - `STOREYS` says how deep a storey is and whether it has parked vehicles. `life.gd` takes these cars and scooters into its own rows, so they get the same models, plates and dark ground as others in the street.
 - The light of the strip lamps on walls and floor is reckoned in the shader. Lamps of Godot's own light only the vehicles, only at night and only within 60 m.
 - The house stays solid. Nobody can walk in.
+- By day the strip lamps count for a third of what they did (`by_day`, 0.07 in place of 0.2): a car park was as bright inside as the street before it.
 
 ## Shop signs
 
@@ -256,7 +297,7 @@ The slow start, the number of names and the accents were changed in Atum World i
 ## What a frame costs
 
 `tests/cost_place.gd` leaves out one thing after another in a single run, in another order each round, and prints the median and the range of what each saves. A name of two words is written with an underscore. `nothing_too` changes nothing: what it seems to save is noise, and other numbers of that size say nothing. The line `calm` compares only the quietest quarter of the rounds, for other work on a shared machine only ever adds time. `engine_shops` and `engine_ground` draw the shops and the ground as the engine does, without `shops.gd` and `turf.gd`, and `even_walls` leaves out the fields of bleached and damp paint. `--lines 1` draws all lines of the window, so that the cost of a shader shows four times as strong against the same noise.
- `pass_seven` leaves out light under roofs, spray, tufts and the new near leaves together; `porch`, `spray`, `tufts` and `near_leaves` each by itself. `--views` takes another list of cameras.
+ `pass_seven` leaves out light under roofs, spray, tufts and the new near leaves together; `porch`, `spray`, `tufts` and `near_leaves` each by itself. `pass_ten` leaves out relief on walls, dressed windows and the blades on the ground together; `flat_walls`, `old_windows` and `old_lawn` each by itself. `--views` takes another list of cameras.
 
 ```sh
 sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --middle --list
@@ -278,6 +319,37 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+After the pass over walls, windows and lawns (1 January 2027), window 2560 × 1440, cameras of `tests/day_views.json`, each part switched off in turn within one run of seven rounds. All lines of the window were drawn, four times those of `--middle`, so a quarter of each number is what `--middle` pays. Milliseconds, middle of the rounds and, in brackets, the quietest quarter:
+
+| Place | All three | Relief on walls | Windows | Control |
+|---|---|---|---|---|
+| court | 5.0 (4.6) | 2.3 (2.9) | -0.7 (-1.4) | 1.0 (1.2) |
+| street of towers | 2.7 (2.9) | 1.1 (2.3) | 0.6 (0.5) | -0.3 (-0.4) |
+
+So on `--middle` all of it takes about 0.7 ms in the street of towers and 1.0 to 1.3 ms at the court, where lawn and walls fill the picture. After that run the far look of the lawn was left out where only the blades are seen. Haze, the darker tins of paint and the denser tufts are not in these numbers.
+
+`--cheap` draws none of it. At first the tests for it were still in the programs of the walls, and two pairs of runs, new less old, read 1.3 and 2.6 ms more at the court. Since then relief is left out of those programs altogether (`ANKA_PLAIN`, `walls.gd`). Two more pairs then read, new less old, -0.9 and -0.3 at the court, -1.4 and 1.2 at the school, -1.5 and -0.2 in the street of towers. Runs of one and the same program differ by 2 to 3 ms there.
+
+After the pass over daylight (1 January 2027), window 2560 × 1440, cameras of `tests/day_views.json`. First each part switched off in turn within one run of 14 rounds in the villa street on `--middle` (37.8 ms a picture), which is the surest number there is:
+
+| Part | It costs | Half of the rounds |
+|---|---|---|
+| bars of gates | 0.2 | -0.8 to 1.2 |
+| tree pits | 0.2 less | -1.4 to 1.3 |
+| shade between houses | 0.1 less | -1.5 to 1.1 |
+| control | 0.1 less | -0.5 to 0.6 |
+
+With all lines of the window, which is four times the points, shade read 1.0 and 1.6 (controls 0.5 less and 3.3), so a quarter of that at the most on `--middle`. What goes into the shaders for good (ground, bark, tufts, leaves, wet litter) cannot be switched off, so the whole pass was also timed as two programs in turns, new less old, middle of the runs:
+
+| Level | Pairs | Plaza | Shops in shade | Court | Villa street | Street of towers |
+|---|---|---|---|---|---|---|
+| `--middle` | 3 | -2.3 | -3.6 | 0.7 | 2.0 | |
+| `--middle`, all lines | 3 and 4 | | | | 1.9 | -0.2 |
+| `--cheap` | 2 | -1.1 | | -2.2 | 2.0 | |
+| full | 2 | -0.2 | | -1.4 | -0.2 | |
+
+Runs of one and the same program differ by 2 to 7 ms on that shared machine, so these pairs only say that nothing large was added. The villa street read slower in all three pairs on `--middle`, by 0.8, 8.6 and 2.0. Of its parts that can be switched off none explains it, and with all lines the pairs there read 1.9, -0.3 and -5.9. If anything costs there, it is not reckoned per point.
 
 After the pass over fences, shadows under the canopy and hedges (1 January 2027), window 2560 × 1440. One run draws every place with and without each change in turn (`cost_place.gd --views res://tests/near_views.json --off "nothing_too,old_fences,roof_shade,old_green"`), and "control" is the new against itself. Milliseconds, middle of the rounds.
 

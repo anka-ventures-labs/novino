@@ -91,7 +91,8 @@ func setup(place) -> void:
 	# Nor in the way through the gate of a school.
 	for g in JSON.parse_string(FileAccess.get_file_as_string("res://data/finish/grounds.json")).gates: parked.clear.append([Vector3(g.at[0], 0, g.at[-1]), g.wide * 0.5 + 2.5])
 	# Nor among tables, stalls and their guests: middle, turn, width along the wall and depth of each group.
-	for g in Shopfronts.company(main).groups:
+	var company := Shopfronts.company(main)
+	for g in company.groups:
 		for k in [-1.0, 0.0, 1.0]: parked.clear.append([Vector3(g[0], 0, g[2]) + Basis(Vector3.UP, g[3]) * Vector3(k * maxf(g[4] - g[5], 0.0) * 0.5, 0, 0), g[5] * 0.5])
 	var standing := kinds.filter(func(k): return k.as == "car" and not k.has("use"))
 	var bikes := kinds.filter(func(k): return k.as == "motorcycle")
@@ -104,12 +105,14 @@ func setup(place) -> void:
 	if main.parts.has("finish") and main.parts.finish.finish.how: _stands = main.parts.finish.finish._things.get("scooter", [])
 	if main.parts.has("garage"): _stands = _stands + main.parts.garage.scooters
 	# Who sits and sells before the shops, where a table or a cart stands for them: shopfronts.gd.
-	_company = Shopfronts.company(main).people
+	_company = company.people
 	# Twenty places in the rows, shared out as the traffic is.
 	for k in bikes: for n in roundi(20.0 * k.share / all): _scooters.append(k)
 	if bikes.is_empty(): _stands = []
 	_bus = kinds.filter(func(k): return k.as == "bus")[0]
-	for row in JSON.parse_string(FileAccess.get_file_as_string("res://data/ground/set.json")).get("buses", []): _depot.append(Transform3D(Basis(Vector3.UP, row[2]), Vector3(row[0], 0, row[1])))
+	var street: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ground/set.json"))
+	for row in street.get("buses", []): _depot.append(Transform3D(Basis(Vector3.UP, row[2]), Vector3(row[0], 0, row[1])))
+	pavement(main.town.footing, street.set, main.parts.finish.finish.book if main.parts.has("finish") else {}, company.groups)
 	strollers.count = int(data.walkers)
 	strollers.far = data.get("walkers_within", 100.0)
 	strollers.cast = maxi(1, crowd.people.size())
@@ -117,10 +120,32 @@ func setup(place) -> void:
 	strollers.travel = func(who): return crowd.travel("walk", who) if who < crowd.people.size() else 1.3
 	strollers.unseen = main.unseen
 	strollers.blocked = _taken
+	if "avoid_furniture" in strollers: strollers.set("avoid_furniture", true)
 	strollers.setup(JSON.parse_string(FileAccess.get_file_as_string("res://data/paths.json")), main.town.footing, int(data.seed))
 	buses.unseen = main.unseen
 	if not buses.setup(main.traffic, kinds.filter(func(k): return k.as == "bus")[0], JSON.parse_string(FileAccess.get_file_as_string("res://data/buses.json")).stops, int(data.bus.count), data.bus.stands, int(data.seed)):
 		push_error("The town is newer than data/buses.json. Run tools/buses.gd")
+
+
+# main.gd has already furnished the town from tools/furniture.py. Add only what came later.
+static func pavement(ground, street: Dictionary, book: Dictionary, groups: Array) -> void:
+	var rounds := []
+	var boxes := []
+	for kind in ["lamp_low", "lamp_park"]:
+		for p in street.get(kind, []): rounds.append([p[0], p[2], 0.09])
+	# tools/dress.py copies each kind from ground first, then appends the school and garden trees.
+	if book.has("plants_at"):
+		var planted: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ground/plants.json")).kinds
+		var plants: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/green.json")).plants
+		var rows := FileAccess.get_file_as_bytes("res://data/finish/plants.bin").to_float32_array()
+		for kind in book.plants_at:
+			var part: Array = book.plants_at[kind]
+			var tree: Dictionary = plants[kind]
+			if tree.height < 3.0: continue
+			for i in range(int(part[0] + planted.get(kind, [0, 0])[1]), int(part[0] + part[1])):
+				rounds.append([rows[i * 5], rows[i * 5 + 2], tree.get("bole", 0.18) * rows[i * 5 + 4]])
+		for g in groups: boxes.append([g[0], g[2], g[4] * 0.5, g[5] * 0.5, g[3]])
+	ground.furnish(boxes, rounds)
 
 
 # Cars on the paving before shops, and those that a photograph shows. Each spot always has the same car.

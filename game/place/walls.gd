@@ -14,6 +14,16 @@ const APART := 24.0        # metres of wall in one stretch
 const SPARE := 0.17        # radians to each side of the picture
 const TURN := 0.996        # the choice is made anew when the eye has turned by some five degrees
 const STEP := 1.5          # or gone so far
+## Sunlight that the front across throws into the shade, shade.gd.
+const BACK := {"cell": [["AO *= anka_field_wall(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;", "{
+			vec3 turned_ = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
+			EMISSION += ALBEDO * AO * novino_back(v_world, turned_);
+			AO *= anka_field_wall(v_world, turned_).x;
+		}"]],
+	"shell": [["AO *= anka_field_wall(world, wall_out).x;", "{
+		if (!glass) EMISSION += ALBEDO * AO * novino_back(world, wall_out);
+		AO *= anka_field_wall(world, wall_out).x;
+	}"]]}
 const BEHIND := 3.0        # metres behind a wall from where nothing of it is seen, balconies included
 
 ## The node whose camera looks. Before that is known all stretches count.
@@ -36,11 +46,13 @@ var _wide := 0.0
 
 func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	var rule := "<= (shade ? anka_front_shade : anka_front_near)"
-	_solid.shader = Shops.shader("cell")
-	_shell.shader = Shops.shader("shell")
+	# What a plain front never shows is no part of its program: an engine without relief does not know the word, and nothing happens.
+	var word: Array = [["shader_type spatial;", "shader_type spatial;\n#define ANKA_PLAIN"]] if plain else []
+	_solid.shader = Shops.shader("cell", BACK.cell + word)
+	_shell.shader = Shops.shader("shell", BACK.shell + word)
 	if _shell.shader.code.contains(rule):
 		# The strip that the engine draws past the reach of the cells, here within it.
-		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]])
+		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]] + BACK.shell + word)
 		_more.append(_flat)
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)
@@ -103,10 +115,13 @@ func cells(row: Dictionary) -> Dictionary:
 		part.high = part.high.max(Vector3(middle.x, one[7] + one[14] * one[17], middle.y) + half)
 		var y := one[7]
 		var seed_ := one[19]
+		var said := int(one[15])
 		var mesh := _worn[int(one[12])]
 		for storey in int(one[14]):
 			one[7] = y + storey * one[17]
 			one[19] = fposmod(seed_ + storey * 0.61803, 1.0)
+			# What stands over the strip stands over its last storey.
+			one[15] = said if storey == int(one[14]) - 1 else said & 255
 			var at := mesh + (HIGH if one[7] > upper else 0)
 			var rows: PackedFloat32Array = part.cells.get(at, PackedFloat32Array())
 			rows.append_array(one)

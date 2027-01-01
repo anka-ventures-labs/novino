@@ -84,6 +84,8 @@ func sand(finish: Node3D) -> void:
 	relief.bind(beach)
 	if relief.settling(): RenderingServer.frame_post_draw.connect(_settle)
 	finish.still.bind(beach)
+	# A lawn that runs out into the sand is the same lawn.
+	if not finish.cheap: _main.parts.finish.turf.feet([beach])
 	_main.town.together.marks.erase("sand")
 	_main.town.materials["sand"] = beach
 

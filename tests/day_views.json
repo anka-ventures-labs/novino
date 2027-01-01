@@ -1,0 +1,18 @@
+{
+ "about": "Ordinary views by day, as a player has them on foot, on a scooter and in scenes: picture pass nine, to be held beside Veil's pictures. `play` marks where frames are timed.",
+ "views": [
+  {"id": "plaza-noon", "at": [-640, 1.65, 44], "look": [-596, 5, 14], "hour": 12.0, "fov": 62, "play": true},
+  {"id": "plaza-grey", "at": [-640, 1.65, 44], "look": [-596, 5, 14], "hour": 10.0, "grey": 1.0, "fov": 62},
+  {"id": "tower-street", "at": [-600.8, 1.65, 5.8], "look": [-640, 3, 75], "hour": 15.5, "fov": 62},
+  {"id": "shops-shade", "at": [780, 1.65, 246], "look": [820, 2.2, 252], "hour": 10.0, "fov": 62, "play": true},
+  {"id": "court-late", "at": [-764, 1.65, 55], "look": [-745, 4, 30], "hour": 16.83, "fov": 62, "play": true},
+  {"id": "school", "at": [-1076, 1.65, 112], "look": [-1072, 5, 78], "hour": 11.33, "fov": 62},
+  {"id": "lake-noon", "at": [835, 1.65, 177], "look": [935, 3, 40], "hour": 12.0, "fov": 62},
+  {"id": "vincom-late", "at": [1190, 1.65, 104], "look": [1199, 7, 58], "hour": 16.0, "fov": 62},
+  {"id": "village-day", "at": [-1280, 1.65, 728], "look": [-1300, 2.4, 740], "hour": 10.5, "fov": 62},
+  {"id": "scooter-road", "at": [152, 1.9, 30], "look": [60, 2.5, 20], "hour": 9.0, "fov": 66},
+  {"id": "gate-row", "at": [154.2, 1.65, 35.6], "look": [124.5, 1.9, 31.3], "hour": 9.0, "fov": 50},
+  {"id": "tree-road", "at": [163, 1.7, 25.1], "look": [69.8, 8, 62.1], "hour": 9.0, "fov": 62},
+  {"id": "lawn-near", "at": [-764, 1.65, 55], "look": [-761.2, 0, 52.4], "hour": 10.0, "fov": 62}
+ ]
+}

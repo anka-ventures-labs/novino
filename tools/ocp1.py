@@ -23,7 +23,9 @@ SEEDS = {".gitignore", "engine.py", "CREDITS.md", "try.json", "tools/try.sh", "t
          "game/place/landmarks.gd", "game/place/sound.gd", "game/data/finish.json", "game/data/furniture.json",
          "game/main.gd", "game/main.tscn", "game/project.godot", "game/export_presets.cfg",
          # Asks since 2027-01-01 what stands before each shop as well.
-         "tests/shops.gd"}
+         "tests/shops.gd",
+         # Since 2027-01-01 the lawn that runs out into the sand has blades, and haze begins behind the street.
+         "game/place/sand.gdshader", "tests/start.gd"}
 RESERVED = {"tools/disk.sh", "tools/godot.sh", "tools/ocp1.py", "tools/stage_story.py",
             "tests/check_story.py"}
 PLACE = ("sources/", "research/", "tools/", "tests/", "game/data/", "game/assets/", "game/place/")

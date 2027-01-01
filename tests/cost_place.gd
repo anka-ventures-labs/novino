@@ -8,6 +8,10 @@ extends SceneTree
 #   ... --views res://tests/near_views.json  another list of cameras
 #   ... --off "pass_seven,nothing_too"       what picture pass seven costs: its light under roofs, spray, tufts and near leaves, in turns with the picture without them
 #   ... --off "old_fences,roof_shade,old_green,nothing_too"   the same for picture pass eight
+#   ... --off "pass_ten,nothing_too"         what picture pass ten costs: relief on walls, dressed windows, blades on the ground
+#   ... --settle 15                          first draws so many seconds untimed: programs and people are made ready in the first ones
+#   ... --turn /tmp/x --me old --other new   two programs at the same time, each in its own lane, which take the rounds in turns: a shared machine that gets warm or busy does it to both.
+#                                             Write "old" into /tmp/x before the start. Useless while the screen of that Mac is locked: pictures come in steps of 33 ms then
 #   ... --rounds 6 --frames 12 --middle       A switch is one of those in switches() below, or a part of the name of groups that --list prints,
 #                                             or `shade:` before such a name, which keeps the things and takes away only their shadows
 
@@ -55,6 +59,12 @@ func run() -> void:
 	target.add_child(main.camera)
 	main.camera.current = true
 	RenderingServer.viewport_set_measure_render_time(target.get_viewport_rid(), true)
+	if said("--settle"):
+		main.show_view(JSON.parse_string(FileAccess.get_file_as_string(said("--views", "res://tests/place_views.json"))).views.filter(func(v): return v.id == said("--view", "s1-plaza").get_slice(",", 0))[0])
+		var until := Time.get_ticks_msec() + int(float(said("--settle")) * 1000)
+		while Time.get_ticks_msec() < until:
+			step()
+			await Capture.draw(self)
 	var views: Array = JSON.parse_string(FileAccess.get_file_as_string(said("--views", "res://tests/place_views.json"))).views
 	for id in said("--view", "s1-plaza").split(","):
 		var view: Dictionary = views.filter(func(v): return v.id == id)[0]
@@ -69,7 +79,23 @@ func run() -> void:
 		if OS.get_cmdline_user_args().has("--list"): await listed()
 		if OS.get_cmdline_user_args().has("--script"): await scripts()
 		if said("--off"): await turns(said("--off").replace("_", " ").split(","))
+	if said("--turn"): hand(said("--other") + " alone")
 	quit()
+
+
+# Waits until the other program has had its round, and draws nothing meanwhile. Whoever is left alone goes on.
+func my_turn() -> void:
+	if not said("--turn"): return
+	for i in 6000:
+		if FileAccess.get_file_as_string(said("--turn")).begins_with(said("--me")): return
+		OS.delay_msec(20)
+	push_error("The other program never gave the turn back.")
+
+
+func hand(to: String) -> void:
+	if not said("--turn") or FileAccess.get_file_as_string(said("--turn")).ends_with("alone"): return
+	var file := FileAccess.open(said("--turn"), FileAccess.WRITE)
+	file.store_string(to)
 
 
 # The name of a group: the scripts over a thing, and its own name if somebody gave it one.
@@ -376,9 +402,44 @@ func switches() -> Dictionary:
 		"ring": func(): return roof_part("pools"),
 		"old green": func(): return old_green(),
 		"engine ground": func(): return engine_ground(),
+		"shade": func(): return no_shade(),
+		"pits": func(): return gone(main.parts.finish.pits),
+		"gates": func(): return no_gates(),
 		"faces": func(): return put(main.parts.faces, "on", false),
+		"flat walls": func(): return pass_ten(0.0, 1.0, 1.0),
+		"old windows": func(): return pass_ten(1.0, 0.0, 1.0),
+		"old lawn": func(): return pass_ten(1.0, 1.0, 0.0),
+		"pass ten": func(): return pass_ten(0.0, 0.0, 0.0),
 		"lod 4": func(): return put(target, "mesh_lod_threshold", 4.0),
 	}
+
+
+# Relief on walls, dressed windows and the blades on the ground at one's feet, each 1 or 0. What their lines cost while they do nothing stays.
+func pass_ten(walls: float, windows: float, lawn: float) -> Callable:
+	var finish: Node = main.parts.finish
+	finish.carve(walls, windows)
+	finish.turf.sward(lawn)
+	return func():
+		finish.carve(1.0)
+		finish.turf.sward(1.0)
+
+
+# The bars of the gates of gardens, near by and far off.
+func no_gates() -> Callable:
+	var finish = main.parts.finish.finish
+	var all: Array = finish.find_children("*", "MultiMeshInstance3D", true, false).filter(func(n): return n.material_override in finish.bars and n.get_parent() != finish)
+	for n in all: n.visible = false
+	return func(): for n in all: n.visible = true
+
+
+# The shade between houses, as the engine has it. Its lines stay in the shaders, and turn back at once.
+func no_shade() -> Callable:
+	var shade: Node = main.parts.finish.shade
+	shade.on = false
+	shade.lit()
+	return func():
+		shade.on = true
+		shade.lit()
 
 
 # Glow drawn larger with four samples in place of sixteen.
@@ -477,6 +538,7 @@ func turns(names: PackedStringArray) -> void:
 		sent[name] = []
 	for i in int(said("--rounds", "5")):
 		list.shuffle()
+		my_turn()
 		for name: String in list:
 			var back := off(name)
 			var frames := int(said("--frames", "12"))
@@ -487,6 +549,8 @@ func turns(names: PackedStringArray) -> void:
 			sent[name].append(RenderingServer.viewport_get_measured_render_time_cpu(target.get_viewport_rid()))
 			drew[name] = counts()
 			back.call()
+		hand(said("--other"))
+	if said("--turn"): print("rounds ", took.nothing)
 	var usual := middle(took.nothing)
 	for name in ["nothing"] + Array(names):
 		var saves := []

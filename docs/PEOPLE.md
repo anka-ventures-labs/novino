@@ -95,6 +95,12 @@ street behind it. [Here](pictures/people/mouths.jpg) it is by day and by night.
 
 ## People of the street
 
+Walkers now go around tree trunks, posts, bins and groups of tables, parasols and carts. A shoe can cross the low corner of a tree pit. People look a few steps ahead and prefer the pavement. A pair can fall into single file. Where there is only a strip of road they can step down briefly and traffic sees them. If the way is closed they turn back.
+
+The ordinary crowd and the nearest figures use the same path and step phase. In `game/place/life.gd`, `pavement()` adds the two remaining kinds of lamp, the shop groups set by `Shopfronts` and the extra trees planted by `tools/dress.py` to the solids already loaded by `main.gd`. The player and wheels use that same map. Each kind in the finish must still begin with the rows from the ground pack. If the planting order changes, run `tests/test_pavement.gd` to check coverage.
+
+Walkers need Atum World's `Strollers.avoid_furniture` for this behaviour. Older copies keep the previous walk. Run `sh tools/mac.sh test tests/test_pavement.gd` for three minutes on each of four streets, or append `-- --bench` for 95 people. The village has no mapped footway near the view, so the test alone adds paths along Ngách 339/43 and the fronts of nearby shops. For the close view of a walker passing a tree at S1 use `sh tools/mac.sh draw OUT tests/look_pavement.gd -- --play --middle`.
+
 The town draws its walkers and guests as a crowd: hundreds at once from eight figures, without a mouth, eyes that look or feet that stand. That is right for far away. `strangers.gd` puts somebody of
 the wardrobe in the place of up to eight of them who come nearer than 22 m, and gives them back to the crowd at 27 m. With `finish.cheap` it is one, from 13 m to 17 m.
 [Here](pictures/people/street_row.jpg) each of the eight stands beside the figure that takes their place, and [here](pictures/people/street_seats.jpg) are two tables drawn both ways.
@@ -102,7 +108,7 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
 - **The company.** Fourteen people (`COMPANY`), seven women and seven men, wait dressed and hidden: [ten](pictures/people/street_faces.jpg) who were made for the street (`street_f1` to `f5`, `street_m1` to
   `m5`), and four heads lent by a resident, a pupil, a VinUni student and the prefect (`ALIKE`). Each has a head, hair and build of their own, and each is in the street only once. So no two in one picture are the same
   person, and there are more of them than can be shown at once.
-- **Made ahead.** The company is read beside the game after the town has opened. In each picture at most one mesh, one picture, one garment or one figure is made (`_prepare`). When somebody comes near later, nothing is left to
+- **Made ahead.** The company is read beside the game after the town has opened. Meshes, textures and what `feet.gd` wants to know of the soles are made there as well (`stock.gd`): before, the soles alone had each garment read back from the graphics card, for 40 to 60 ms of one picture. In each picture at most one garment, one walk or one figure is made (`_prepare`). When somebody comes near later, nothing is left to
   make: the figure only puts on clothes that it has worn before. The company is complete after about 65 pictures.
 - **Who takes whose place.** `LIKE` names the three of the company whose hair is most like each figure of the crowd. The choice is made at 34 m (`KNOWN`), and from then on the crowd draws that person as tall
   as the figure will be. `CLOTHES` names the outfit, with the colours of shirt, legs and shoes measured from pictures of the crowd. A person who comes back is played by the same one again.

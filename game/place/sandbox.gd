@@ -847,4 +847,5 @@ func _finished(_skipped: bool) -> void:
 
 
 func _exit_tree() -> void:
+	Arena.Host.Taught.forget()
 	Wardrobe.forget()

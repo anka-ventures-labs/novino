@@ -10,6 +10,8 @@ const Walls := preload("walls.gd")
 const Garage := preload("garage.gd")
 const Turf := preload("turf.gd")
 const Tufts := preload("tufts.gd")
+const Shade := preload("shade.gd")
+const Pits := preload("pits.gd")
 ## Share of shops that are open, by the hour, and how strong their lamps are by day against the light in the shade outside.
 const TRADING := [[0, 0.0], [6, 0.1], [7, 0.6], [8.5, 0.9], [21, 0.9], [22, 0.5], [23, 0.1], [24, 0.0]]
 const SHOP_LAMP := 0.8
@@ -20,12 +22,19 @@ var show := ""
 var finish := Finish.new()
 var fronts: Node3D
 var turf := Turf.new()
+## How dark it is between houses by day.
+var shade := Shade.new()
+var _wet := -1.0
 ## Lawns beyond the blades at one's feet. Not on the cheap level, which has no blades either.
 var tufts: Tufts
+## What the trees of a street stand in.
+var pits := Pits.new()
+var _eye := Vector3.INF
 
 
 func setup(to: Node) -> void:
 	main = to
+	Shade.lines()
 	turf.setup()
 	# `-- --all-walls` sends every cell of the fronts to the card, as the engine does, to compare.
 	if not OS.get_cmdline_user_args().has("--all-walls"):
@@ -54,17 +63,57 @@ func setup(to: Node) -> void:
 	for name: String in finish.how.walls.palettes:
 		var paint: Dictionary = finish.how.walls.palettes[name]
 		if paint.has("age") or not paint.has("like"): paint.age = minf(paint.get("age", 0.15) + said.over.walls.years, 1.0)
+	_paint(finish.how.walls.palettes, said.over.walls.paint)
+	for look: Dictionary in finish.how.get("grounds", {}).get("looks", {}).values():
+		for part: Dictionary in [look, look.get("panel", {})]:
+			for key in ["tone", "cap"]: if part.get(key) is String: part[key] = _white(Color(part[key]), said.over.walls.paint.white)
 	# A board without a word on it looks unfinished, so each says what is sold there, in the words of data/finish.json.
 	for kind: Dictionary in finish.how.walls.kinds.values(): if kind.get("hood_slot", "") == "sign": kind.signs = 1.0
 	# A shop without a board is a shop too.
 	for name: String in finish.how.walls.kinds: if name.contains("shop") or name.contains("storefront"): finish.how.walls.kinds[name].lit = maxf(finish.how.walls.kinds[name].get("lit", 0.0), 1.4)
 	Garage.opened(finish.how.walls.kinds)
+	_beside()
 	finish.dress(main.town)
+	carve(1.0)
 	turf.lay(finish.paving)
 	if finish._spill.shader: finish._spill.shader = preload("spill.gdshader")
 	_put_on(said.get("shows", {}))
 	mow()
 	finish.sky(main.rig)
+	add_child(pits)
+	pits.setup(finish)
+	add_child(shade)
+	shade.setup(main, finish.still)
+
+
+# White paint outdoors gives back six to seven tenths of the light. At the nine tenths of a colour card every sunlit front was as light as the picture goes, and neither an edge nor the next
+# house could be told from it. And of the three tins that a front may be painted from, the second has greyed and the third yellowed by as much as one sees.
+func _paint(palettes: Dictionary, how: Dictionary) -> void:
+	for name: String in palettes:
+		var paint: Dictionary = palettes[name]
+		var tin: Array = how.tins.get(name.get_slice(" ", name.get_slice_count(" ") - 1), [1.0, 1.0, 1.0])
+		for slot in ["wall", "trim", "accent", "base"]:
+			if not paint.has(slot): continue
+			paint[slot] = [_white(Color(paint[slot][0]), how.white, tin), paint[slot][1]]
+
+
+static func _white(tone: Color, white: float, tin := [1.0, 1.0, 1.0]) -> String:
+	var c := tone.srgb_to_linear()
+	var much := lerpf(1.0, white, smoothstep(0.3, 0.6, c.get_luminance()))
+	return "#" + Color(c.r * much * tin[0], c.g * much * tin[1], c.b * much * tin[2]).linear_to_srgb().to_html(false)
+
+
+# How far the neighbours of each strip of wall stand out before it, tools/relief.sh. An engine without that leaves walls far off as they were.
+func _beside() -> void:
+	if not "beside" in fronts or finish.cheap: return
+	fronts.beside = FileAccess.get_file_as_bytes("res://data/beside.bin").decompress_dynamic(4 << 20, FileAccess.COMPRESSION_GZIP)
+
+
+## Thin shadows, worn edges and uneven plaster on walls, and windows that people have dressed as they like. 0 is the wall and the window as they were.
+func carve(much: float, windows := much) -> void:
+	if not fronts.has_method("carved") or finish.cheap: return
+	fronts.carved(much, "plaster")
+	fronts.homely(windows, windows)
 
 
 static func _over(rows: Dictionary, said: Dictionary) -> void:
@@ -85,6 +134,7 @@ func mow() -> void:
 	tufts.setup(finish.lawn.material)
 	if finish.still: finish.still.bind(tufts.look)
 	turf.night([finish.lawn.material, tufts.look])
+	turf.feet(finish.paving.materials())
 	turf.hedges(finish.grove)
 
 
@@ -139,16 +189,25 @@ func show_now() -> float: return Finish.between(finish.how.night.show, main.hour
 func trading() -> float: return Finish.between(TRADING, main.hour)
 
 
-func step(_dt: float, eye: Vector3) -> void:
+func step(dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
-	finish.weather(main.wet)
+	if dt > 0.0: turf.rides(eye.distance_to(_eye) / dt)
+	_eye = eye
+	_soak()
 	finish.follow(eye)
 	if tufts: tufts.update(eye)
 
 
+func _soak() -> void:
+	finish.weather(main.wet)
+	if _wet == main.wet.amount: return
+	_wet = main.wet.amount
+	finish.ware.set_shader_parameter("novino_wet", _wet)
+
+
 func fill(eye: Vector3) -> void:
 	if finish.how.is_empty(): return
-	finish.weather(main.wet)
+	_soak()
 	finish.fill(eye)
 	if tufts: tufts.update(eye)
 
@@ -157,6 +216,7 @@ func lit(sun: float) -> void:
 	if finish.how.is_empty(): return
 	finish.light(main.rig, main.hour)
 	turf.lit(sun)
+	shade.lit()
 	# Shops burn their lamps while they are open. By day the camera stands less open than at night, and so they look a good deal weaker than the street.
 	var outside: Vector3 = main.rig.sky_light() + main.rig.sun_light() * 0.15 * maxf(main.rig.sun_direction.y, 0.0)
 	fronts.tell("anka_front_trading", trading())
