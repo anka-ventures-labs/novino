@@ -1738,3 +1738,13 @@ Written 2027-01-02 00:59 ICT, for the code of `f8efc52`. After it only this entr
 On the MacBook these passed: `test_story_runtime`, `test_screen`, `test_activities`, `test_wheels`, `test_guards`, `test_fences`, `test_courier`, `test_sandbox_host` both ways, `test_actor`, `test_swing`, and `play_missions` for 0–4, 5–8, 9–13, 14–16, 3–7 with `--bottle --bus`, and 0–4 with `--release-six`. With the private cast: `play_missions` 0–4 and 9–13 and `test_courier`. `test_arena` failed once on two checks of time while other lanes used the machine (99 of 100 ticks within 136 and 73 ms instead of about 22) and passed for the same fights right after.
 
 Open, none of it stops anybody: feet and wheels go through school fences. Long waits for good in M11 while the player's car stands still in his way. After a failed chase the VF 7 is not set up again. My appears at the meeting mark wherever the player gets back on. A brick thrown for a guard who has strayed more than 32 m must be thrown again. No extra guard comes while eight are about. The guard on the scooter stands unposed until he first drives. Chi stays in the first VF 7 if the player changes cars. A shift at the café in M2 asks for missed orders again. After F9 on foot the body looks where it looked before.
+
+## 2027-01-02 01:57 ICT · M9 and M10 in the places that the text names (Claude Opus, places lane)
+
+The gym crew of M9 is to stand in the colonnade of VinUni and the lobby of M10 is to be a room. Before anything was changed, the two steps were drawn as they were, by `tests/look_story_step.gd`, which plays one step of the story, draws whoever waits, every shot of the talk and a fight by a robot. `tests/look_places_story.gd` draws places from a list of views.
+
+Decided:
+
+- **The lobby is a real room.** Generated town data stays as it is. The town has walls inside the building that nobody ever saw. They are records in memory, and `named.gd` empties or shortens those that stand in the hall before the first front is drawn (`hollow` in `story_places.json`). Every record keeps its number, for others count on them.
+- **`tools/lobby.py` draws the room** with the furniture and the light baker of Atum World (`tools/interior`, `tools/roomlight`), so nothing was bought or downloaded.
+- **The colonnade that the text means** is the pair of arcs beside the gate of VinUni, and not the lawn 350 m away where the mark of the step lies. The crew stands in the south-eastern arc, whose inner side has the sun in the afternoon.
