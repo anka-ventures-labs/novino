@@ -43,7 +43,7 @@ void vertex() {
 	float worn = 0.0, thin = 0.0;
 	if (there > 0.02) {
 		worn = anka_patch(root, 2.9, 83u) * 0.6 + anka_patch(root, 0.9, 81u) * 0.4;
-		thin = novino_thin(root, worn, 9.0);
+		thin = novino_thin(worn, anka_patch(root, 0.37, 82u), anka_patch(root, 0.15, 80u), 9.0);
 		// Few stand where it is worn, and low.
 		there *= mix(1.0, 0.6, thin) * step(thin * 0.6, k.w);
 	}

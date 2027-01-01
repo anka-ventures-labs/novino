@@ -117,12 +117,16 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 		// The scan is soft at one's feet, where each blade is seen: sward.gdshaderinc. Only one of the two is worked out where the other is not seen.
 		float feet = sward * smoothstep(15.0, 8.0, far);
 		vec3 blades = feet > 0.0 ? novino_sward(colour, p, way, seen, place) : vec3(0.0), tuft = vec3(1.0);
+		float clump = 0.5, crumb = 0.5;
+		if (feet < 1.0 || far > 4.0) {
+			clump = anka_patch(p, 0.37, 82u);
+			crumb = anka_patch(p, 0.15, 80u);
+		}
 		if (feet < 1.0) {
 			float tips = lean ? light : max(texture(scans, vec3((p + leans * 0.045) / 1.1, lay[r].x), -1.2).b, texture(scans, vec3((p + leans * 0.02) / 1.1 + 0.4, lay[r].x), -1.2).b * 0.8);
-			float clump = anka_patch(p, 0.37, 82u);
 			// The farther, the more of its light and dark the smaller copy of a scan has lost: it is given back.
 			tuft = vec3(clamp(1.0 + (tips - 0.5) * mix(2.4, 9.0, smoothstep(0.01, 0.08, seen)), 0.45, 1.7));
-			tuft *= 1.0 + 1.0 * (clump - 0.5) * smoothstep(1.0, 0.25, seen) + 0.9 * (anka_patch(p, 0.15, 80u) - 0.5) * smoothstep(0.35, 0.1, seen);
+			tuft *= 1.0 + 1.0 * (clump - 0.5) * smoothstep(1.0, 0.25, seen) + 0.9 * (crumb - 0.5) * smoothstep(0.35, 0.1, seen);
 			tuft *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, place));
 			// At a low angle one looks at the lit tips and no longer at the soil between them.
 			tuft *= mix(0.9, 1.25, 1.0 - way.y);
@@ -141,7 +145,7 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 		}
 		colour = mix(colour * mix(vec3(0.82), tuft, smoothstep(2.5, 7.0, far)), blades, feet);
 		if (!lean) {
-			float thin = novino_thin(p, place, rim), stands = smoothstep(9.0, 17.0, far) * smoothstep(95.0, 55.0, far);
+			float thin = novino_thin(place, clump, crumb, rim), stands = smoothstep(12.0, 20.0, far) * smoothstep(95.0, 55.0, far);
 			colour = novino_straw(colour, thin * smoothstep(4.0, 9.0, far), rim);
 			if (stands > 0.0) colour *= mix(1.0, novino_rows(scans, lay[r].x, p, way, mix(0.075, 0.045, thin), length(dFdx(p))), stands);
 		}
@@ -203,15 +207,13 @@ const FINE_FAR := [["	ALPHA_SCISSOR_THRESHOLD = 0.4;", """	bool gathers = novino
 ## MetalFX wants pictures finer than the points that are drawn, for it gathers several of them. Whoever rides leaves it no time, and the rims of crowns broke into single light and dark
 ## points. So the faster the eye goes, the coarser leaves are read, until a point holds what it can show by itself. Near
 ## trees, whose leaves are larger than a point, have no such dots and keep their leaves.
-const HASTE := "novino_turn > 0.0 ? mix(1.6 * smoothstep(0.0, 1.4, ANKA_SMALLER(map, UV)), -%s, novino_calm) : 0.0"
+const HASTE := "novino_turn > 0.0 && !IN_SHADOW_PASS ? mix(1.6 * smoothstep(0.0, 1.4, ANKA_SMALLER(map, UV)), -%s, novino_calm) : 0.0"
 ## A crown from some thirty metres on is not a cloud of one green. Bunches of leaves stand in the sun before gaps that are nearly black, its inside and its underside are dark, and its green is a dull
 ## one: photographs of the estate show all of that. A smaller copy of a picture has lost most of it, so a finer copy is read, which MetalFX makes smooth, and what is darker or lighter in it than the
 ## picture as a whole is laid on once more. The sky lies on single leaves and not on a whole bunch, which was blue from it.
 const DULL := "mix(vec3(dot(%s, vec3(0.3, 0.6, 0.1))), %s, 0.8)"
-const BUNCHES := [["varying float sky;", "varying float sky;\nvarying float usual;"],
-	["	sky = COLOR.b;", "	sky = COLOR.b;\n	usual = dot(textureLod(map, vec2(0.5), 12.0).rgb, vec3(0.3, 0.6, 0.1));"],
-	["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, " + HASTE % "0.7" + ");"],
-	["	vec3 colour = leaf.rgb * tint * mix(0.72, 1.1, open);", """	float afar = smoothstep(0.8, 2.8, smaller);
+const BUNCHES := [["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, " + HASTE % "0.7" + ");"],
+	["	vec3 colour = leaf.rgb * tint * mix(0.72, 1.1, open);", """	float afar = smoothstep(0.8, 2.8, smaller), usual = dot(textureLod(map, vec2(0.5), 12.0).rgb, vec3(0.3, 0.6, 0.1));
 	vec3 colour = leaf.rgb * tint * mix(mix(0.72, 0.42, afar), mix(1.1, 1.08, afar), open);
 	colour *= mix(1.0, clamp(dot(leaf.rgb, vec3(0.3, 0.6, 0.1)) / max(usual, 0.004), 0.35, 1.7), 0.85 * afar);
 	colour = """ + DULL % ["colour", "colour"] + ";"],
@@ -288,8 +290,13 @@ const SOAKED := [
 	["varying vec3 at;", "// How wet the town is, 0 to 1.\nuniform float novino_wet = 0.0;\nvarying vec3 at;"],
 	["	if (a < 0.02) {\n		ALBEDO = vec3(0.6);", "	colour *= 1.0 - novino_wet * mix(0.15, 0.55, up);\n	if (a < 0.02) {\n		ALBEDO = vec3(0.6);"],
 	["		ROUGHNESS = clamp(a + 0.15 * low, 0.2, 1.0);", "		ROUGHNESS = mix(clamp(a + 0.15 * low, 0.2, 1.0), 0.4, 0.7 * novino_wet * step(0.3, a));"]]
-## The rows of tufts in a far lawn (rows.gdshaderinc) are too dear for the cheap level.
-const PLAIN := [["			if (stands > 0.0) colour *= mix(1.0, novino_rows(scans, lay[r].x, p, way, mix(0.075, 0.045, thin), length(dFdx(p))), stands);\n", ""]]
+## The cheap level has no time for worn places and rows of tufts in far lawns, nor for bunches in far crowns (BUNCHES). It keeps the lawns and trees it had.
+const PLAIN := [["""		if (!lean) {
+			float thin = novino_thin(place, clump, crumb, rim), stands = smoothstep(12.0, 20.0, far) * smoothstep(95.0, 55.0, far);
+			colour = novino_straw(colour, thin * smoothstep(4.0, 9.0, far), rim);
+			if (stands > 0.0) colour *= mix(1.0, novino_rows(scans, lay[r].x, p, way, mix(0.075, 0.045, thin), length(dFdx(p))), stands);
+		}
+""", ""]]
 const LEAVES := ["res://addons/anka_world/planting/leaf.gdshader", "res://addons/anka_world/planting/far.gdshaderinc"]
 
 var _plants: ShaderInclude
@@ -311,11 +318,12 @@ var _trodden: Array[ShaderMaterial] = []
 func setup() -> void:
 	RenderingServer.frame_pre_draw.connect(_turn)
 	_change(Paving.SHADER, GROUND, "lawns stay flat and wet streets dull")
-	if OS.get_cmdline_user_args().has("--cheap"): _change(Paving.SHADER, PLAIN, "far lawns cost more")
+	var cheap := OS.get_cmdline_user_args().has("--cheap")
+	if cheap: _change(Paving.SHADER, PLAIN, "far lawns cost more")
 	_plants = load(PLANTS)
 	_change(_plants, DOTS, "plants change form in dots")
 	_sway = load(SWAY)
-	_change(_sway, TRADE, "trees change form in dots at speed")
+	if not cheap: _change(_sway, TRADE, "trees change form in dots at speed")
 	for path in LEAVES:
 		_leaves.append(load(path))
 		_change(_leaves[-1], TREES, "trees are of one green")
@@ -324,8 +332,9 @@ func setup() -> void:
 	_change(_leaves[1], FINE_FAR, "crowns are flat clumps")
 	_change(_leaves[0], SUNLIT, "no sun comes through leaves")
 	_change(_leaves[1], SUNLIT_FAR, "no sun comes through leaves")
-	_change(_leaves[0], BUNCHES, "crowns have no light and dark from afar")
-	_change(_leaves[1], BUNCHES_FAR, "crowns have no light and dark from afar")
+	if not cheap:
+		_change(_leaves[0], BUNCHES, "crowns have no light and dark from afar")
+		_change(_leaves[1], BUNCHES_FAR, "crowns have no light and dark from afar")
 	_change(_leaves[0], CLOSE, "leaves are cards from nearby")
 	_change(_leaves[0], HEDGES, "hedges are boxes")
 	for leaf in _leaves: _change(leaf, NIGHT, "leaves under a lamp are yellow")

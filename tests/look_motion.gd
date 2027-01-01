@@ -5,7 +5,7 @@ extends "res://tests/look_place.gd"
 # --thin draws each of them again for each width in pixels from which a fence's bars become a pane (roadside/bars.gdshaderinc). 0: always steel, as before.
 # --still 1,0.15 does the same for what is left at speed of the pattern by which leaves are cut out (turf.gd, rides()). 1: all of it, as before.
 # --row N draws N pictures in a row in place of three, and says in which of them plants were sorted anew.
-# --mix with --row 12 turns the list of every plant round before the sixth picture, as the worst that sorting can do. --plants-anew leaves out steady_plants.
+# --mix with --row 12 turns the list of every plant round before the sixth picture, as the worst that sorting can do. --plants-kept turns steady_plants on.
 # Whatever is in the last one of the row and not in the one at rest is a ghost or a smear.
 
 # From a view of place_views.json, near_views.json or day_views.json: how far to turn first, degrees to the left, metres a second straight on, and degrees a second to the left.

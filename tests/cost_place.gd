@@ -9,6 +9,7 @@ extends SceneTree
 #   ... --off "pass_seven,nothing_too"       what picture pass seven costs: its light under roofs, spray, tufts and near leaves, in turns with the picture without them
 #   ... --off "old_fences,roof_shade,old_green,nothing_too"   the same for picture pass eight
 #   ... --off "pass_ten,nothing_too"         what picture pass ten costs: relief on walls, dressed windows, blades on the ground
+#   ... --off "no_bunches,nothing_too"       what light and dark bunches in crowns cost (picture pass twelve), for the leaves to 75 m
 #   ... --settle 15                          first draws so many seconds untimed: programs and people are made ready in the first ones
 #   ... --turn /tmp/x --me old --other new   two programs at the same time, each in its own lane, which take the rounds in turns: a shared machine that gets warm or busy does it to both.
 #                                             Write "old" into /tmp/x before the start. Useless while the screen of that Mac is locked: pictures come in steps of 33 ms then
@@ -414,6 +415,7 @@ func switches() -> Dictionary:
 		"facing": func(): return roof_part("facing"),
 		"ring": func(): return roof_part("pools"),
 		"old green": func(): return old_green(),
+		"no bunches": func(): return leaves("no bunches", ["NIGHT", "HEDGES", "CLOSE", "BUNCHES"], ["CLOSE", "HEDGES", "NIGHT"]),
 		"engine ground": func(): return engine_ground(),
 		"shade": func(): return no_shade(),
 		"pits": func(): return gone(main.parts.finish.pits),
