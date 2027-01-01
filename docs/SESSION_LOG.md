@@ -1541,3 +1541,7 @@ Both session histories are retained. The mission fixture combines the review’s
 ### Classify the isolated Vinschool footpath as a crossing
 
 The baked path from (−1028.14, 52) to (−1022.49, 48.98) has no connected ends. Atum Strollers allows spawning on a path and reverses walkers at dead ends. Marking this particular road crossing correctly when loading the town keeps the geometry and excludes those spawns. Twelve 74-person fills observed a peak of ten walkers within 9 m on raw data and zero with the correction. The engine remains unchanged.
+
+### Keep the rear bearing steady across small camera turns
+
+A two-degree band behind the camera retains each plate’s side until a clear turn. The bilingual screen test checks both the small and large turns, with two independent bridge markers, and passed 1,368 layouts.
