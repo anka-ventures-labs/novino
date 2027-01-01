@@ -1478,3 +1478,7 @@ The garage check goes to the alley mouth. The beach shift goes to the sand, palm
 ### Capture the changed objectives during the single-slot town run
 
 The HUD driver verifies the lap before accepting the pursuit result. Extra hand saves preserve the bag, delivery, guard, lake and garden approaches for a separate picture pass. They do not supply input decisions or restart the campaign. The run log and step timings follow separately.
+
+### Check pedestrians as well as cars when the test driver passes
+
+The first new campaign stopped outside school after four recoveries at the same spot. The robot braked for pedestrians but chose a passing side using only vehicles. It now checks both. The four-recovery limit is unchanged. The bilingual action audit is in PLAYTHROUGH.md.

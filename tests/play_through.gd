@@ -948,7 +948,6 @@ func from_hud() -> void:
 	var first: String = prompts[0].trim_prefix("hud.prompt.") if prompts and prompts[0] is String else ""
 	if id == "clear_bridge" and first in ["ask_favor", "radio", "give_radio", "talk", "firecracker"] and gap < 3: use = first
 	if id == "swap_usb" and first == "plug_usb": use = first
-	if id == "swap_usb" and first == "talk": use = ""
 	if first in ["class", "job"] and first == use:
 		var subject = host.hud._prompts[0].vars["subject" if first == "class" else "job"]
 		if not marks[0].label.begins_with(host.loc.pick(subject)): use = ""
@@ -1164,6 +1163,9 @@ func watch_traffic(route, s: float) -> void:
 			var local: Vector3 = to_lane * walker.body
 			if local.z >= 0 or local.z < -28 or absf(local.x - passing) > ride._half.x + 0.85: continue
 			lane_speed = minf(lane_speed, sqrt(8.0 * maxf(0, -local.z - ride._half.y - 2.3)))
+			if -local.z < nearest:
+				nearest = -local.z
+				offset = local.x
 		for car in game.traffic.vehicles:
 			if car.away: continue
 			var pose: Transform3D = game.traffic.pose(car)
@@ -1190,6 +1192,12 @@ func watch_traffic(route, s: float) -> void:
 					var free := true
 					for m in range(2, 17, 2):
 						var point: Transform3D = route.pose(minf(s + m, route.length), shift)
+						for walker in game.parts.life.strollers.people:
+							var local: Vector3 = point.affine_inverse() * walker.body
+							if absf(local.x) < ride._half.x + 0.85 and absf(local.z) < ride._half.y + 0.65:
+								free = false
+								break
+						if not free: break
 						if not game.town.footing.body_clear(point, ride._half) or game.traffic.touched(point, ride._half):
 							free = false
 							break
@@ -1197,7 +1205,7 @@ func watch_traffic(route, s: float) -> void:
 					passing = shift
 					slow = 0
 					avoid_until = frames + 220
-					print("PASS ", step, " ", at)
+					print("PASS ", step, " ", at, " shift ", shift)
 					break
 		else:
 			if wait_car > 0: slow = 0

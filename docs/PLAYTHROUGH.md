@@ -276,3 +276,88 @@ The reviewed frames showed no remaining HUD plates covering one another or vehic
 ### Verification
 
 The screen check inspected 1,320 layouts in English and Vietnamese. The heat, guard, sandbox host and full wheels tests passed. The staged story check passed. The existing mission exercise passed M0–4, M5–8, M9–12 and M13–16 with no failures or missing lines. This separate exercise uses fixtures and is not part of the controller timing. The MacBook's single drawing lock twice exceeded its ten-minute wait during this work. Later calls through the same lock returned the pictures. The runner and the tests kept their original limits. Some Godot processes reported leftover objects or textures at shutdown. Only the picture replays used a graphics window. The audit did not test continuous rendering over an entire playthrough, or how long a human takes to navigate.
+
+## Objective audit after the living town review
+
+The notes for the author above describe the earlier build. The table below compares the English and Vietnamese instructions in `story/missions.json`, `story/activities.json`, `story/moves.json` and `story/regards.json` with the actions the game accepts. The second column summarises the shared instruction. Where language or scope differs, the last column explains the difference. A match describes the required action. It does not certify a building interior, facial animation or continuous human play.
+
+### Campaign
+
+| Step | What the two texts ask | What the player does | Agreement |
+| --- | --- | --- | --- |
+| M0 ride_school | Take Nam to Vinschool on the Evo200. | Ride into the 10 m gate circle with Nam on the pillion. | Yes. |
+| M0 read_probation | Inspect the stamped notice. | Open the notice after the gate scene. | Yes. |
+| M1 check_cam | Read Linh’s camera printout. | Open the gate slip. | Yes. |
+| M1 pe_class | Learn to dodge and counter at PE. | Attend this appointment and alternate six successful responses. | Yes. An earlier lesson no longer skips this one. |
+| M1 chase_snitch | Corner the prefect and shake the one-star guard on the way into the village. | Catch the runner, hear the confession and reach the shack with no stars. | Yes. |
+| M1 spar_tam | Box for 30 seconds on the mat. | Start with E. The fight strip counts down while Tám calls jab, cross and hook. | Yes. Hits cannot end it early and missing every punch is allowed. |
+| M2 meet_my | Meet My at her Hải Âu 2 café. | Speak to My at the bar. | Yes. |
+| M2 barista_shift | Serve four orders during the afternoon rush. | Choose drinks until four are correct. A wrong or late ticket returns to the queue. | Yes. A free shift cannot substitute for this one. |
+| M2 patio_brawl | Clear three jocks with fists or a broomstick. | Fight three opponents with a stick in reach. | Yes. |
+| M2 escape_scooter | Board a VinFast and evade one star. | Get aboard, then finish with zero heat. | Yes. The plate points to the current vehicle as one option. |
+| M3 go_brighton | Reach the side gate. | Enter the 15 m approach. | Yes. |
+| M3 distract_brick | Distract the bench guard with a stone or bottle. | Use E, choose the object and draw the guard off the bench. | Yes. The original E prompt names only the stone. |
+| M3 scrap_ringers | Beat four ringers and take Đức’s bag. | Approach the yard or bag, win, then return to the bag and press E. | Yes. The victory survives loading. |
+| M4 meet_court | Walk onto Sapphire court. | Enter the 10 m circle on foot. | Yes. |
+| M4 defeat_duc | Beat Đức and the varsity team. | Defeat the captain and three players in freeflow. | Yes. |
+| M4 inspect_flyer | Read the dropped VIP flyer. | Open the flyer after the surrender. | Yes. |
+| M5 swap_four | Replace four VIP standees at Vincom. | Use each distinct standee once. | Yes. |
+| M5 lose_bql | Outrun the two-star scooter response. | Evade a mounted Evo200 patrol and foot guards until heat clears. | Yes. Other two-star patrols keep their buggies. |
+| M6 meet_chi | Meet Chi behind the Hải Âu 2 shops. | Speak to Chi at her marker. | Yes. |
+| M6 smash_scooters | Bat five parked display scooters. | Take the bat and strike each marked scooter with E. | Yes. |
+| M6 getaway_vf7 | Borrow a VF 7 with Chi and lose two stars. | Take the parked VF 7. Chi sits beside the driver during the getaway. | Yes. Her lines mention two buggies. The normal two-star roster sends one at a time. |
+| M7 grab_rig | Load the speakers on a VinBus or EC Van at the bay. | Use E on three cabinets and choose the carrier with the last one. | Both work. The English E prompt and Tám’s arrival line still say van on the bus route. The Vietnamese prompt uses the generic xe. |
+| M7 deliver_village | Get through the roadblocks and park by the village. | Drive the loaded vehicle past three cone lines, lose heat and stop within 15 m. | Yes. Players may take another road. |
+| M8 race_tu | Beat Tú in a midnight scooter loop. | Line up on a scooter and beat Tú through all nine gates. | Yes. |
+| M8 brawl_crew | Beat Tú and five riders at Vincom. | Defeat two waves of three on the forecourt. | Yes. |
+| M9 brawl_vinuni | Clear the gym crew from the colonnade. | Beat five opponents in two waves on the VinUni lawn. | Partial. The campus fight and the arches use different stages. |
+| M9 return_card | Return the card to Trang by the arches. | Meet Trang and finish her exchange. | Yes. |
+| M10 wear_vest | Pick up the badge and tray. | Press E with Trang at the arches. The reader opens and the player carries four cups and the badge. | Yes. The orange vest uses the existing wardrobe. |
+| M10 swap_usb | Slip past security and plug in the USB. | Walk into the guard’s range with the pass, tray and no stars. After the automatic talk, use E at the projector. | The action matches. The lobby and mezzanine share an outdoor stage at the canopy. |
+| M10 exit_plaza | Get outside as the investors laugh. | Leave the canopy for the fountain while the reactions play. | Yes. |
+| M11 chase_vf9 | Keep pace with Long’s white VF 9 around the lake and force the turn. | Follow the car past the east shore to San Hô and earn 45 moving seconds within 25 m or three impacts. | Yes. Both paths require the circuit. The VF 9 uses the same warm white paint in flight and at rest. |
+| M11 shake_lockdown | Weave past three-star cone barriers. | Follow the marker to the fountain past the roadblocks. | Yes. The marker supplies the unnamed destination. |
+| M12 brawl_fountain | Beat Long and his entourage. | Fight through two waves at the fountain. | Yes. |
+| M12 wreck_vf9 | Bash the VF 9 until the trunk opens. | Land three strikes on the indicated vehicle. | Yes. |
+| M12 read_invoice | Inspect the signed 68 million đồng invoice. | Open the invoice after the surrender. | Yes. |
+| M13 raid_saobien | Beat the villa prefects at the printer. | Fight two groups of three at the shop. | Yes. |
+| M13 take_bands | Take the gold bands and escape through the pool gardens. | Use the crate, read the bundle and cross the two garden markers. Finish with no stars. | Yes. Cooling before the garden no longer skips it. |
+| M14 clear_bridge | Retrieve Hùng’s radio or stage Tú’s decoy in San Hô. | Ask Hùng, fetch the radio and return it, or ask Tú and set off paper poppers on Đường San Hô. | Yes. The distraction removes the gate post for the crossing. Only Hùng’s favour earns friendship. |
+| M15 escort_van | Drive the speaker van from the village to the lagoon gate under three stars. | Take the loaded EC Van through the cordon with cargo remaining. | Yes. Three stars start on departure and cool normally. |
+| M15 clear_gate | Defeat the last bouncers. | Fight the four guards at the entrance. | Yes. |
+| M16 sand_brawl | Fight the villa clique beside allies at the palm huts. | Fight two waves alongside Tú, Chi and Tám on the sand. | Yes. |
+| M16 confront_khanh | Choose broadcast, duel or deal at the round pier. | Approach Khánh and choose the outcome. Only the duel requires a win. | Yes. |
+
+### School and the mat
+
+| Lesson | What the two texts ask | What the player does | Agreement |
+| --- | --- | --- | --- |
+| PE | Slip red swings and counter gold cues. | Complete three of each. Misses prompt a retry. | Yes. |
+| Civic Ed | Debate six situations about responsibility and conduct. | Answer three randomly selected questions under the class clock. | Yes. Attendance rewards participation. |
+| Physics | Reason about braking, clearance, grip, load and momentum. | Answer three timed questions from the five situations. | Yes. |
+| English and Art | Choose English phrases and judge layout, colour and composition. | Answer three timed questions from five. | Yes. |
+| Boxing 1-2-hook | Jab, cross and hook in order. | Practise on the timed mat. Three consecutive light strikes produce the string. | Yes. Completing the string is optional in M1. |
+| Shoulder roll | Counter on gold. | Time Counter against the tutor’s jab. | Yes. |
+| Plum clinch knee | Grab, then Heavy. | Clinch and land a knee. | Yes. |
+| Low sweep | Use Heavy twice. | Chain two heavy attacks. | Yes. |
+| Horizontal elbow | Follow Light with Heavy. | Land the resulting elbow. | Yes. |
+| Pak Sao | Counter a late strike and chop. | Deflect the tutor’s jab into the chop. | Yes. |
+| Short elbows | Light, Light, Heavy up close. | Land the second elbow. | Yes. |
+| Stop-kick | Use Heavy while closing. | Sprint or attack from approach range. | Yes. |
+| Chain punches | Three Lights and Heavy. | Connect the fifth rapid punch. | Yes. |
+| One-inch punch | Finish at close range with a full meter. | Press Finish near the tutor. Practice supplies the meter. | Yes. |
+
+### Work and dates
+
+| Activity | What the two texts ask | What the player does | Agreement |
+| --- | --- | --- | --- |
+| Café | Match each request to a drink. | Choose from four drinks before time expires. | Yes. Outside M2, accuracy affects tips and the shift ends after four tickets. |
+| Courier | Take the scooter from S1 and deliver parcels to the named stops. | Ride on each leg and hand over three timed deliveries, mounted or on foot. | Yes. The eight possible stops are S1, Vinschool, VinUni, TechnoPark, Sao Biển, Ngọc Trai, the lagoon and Vincom. |
+| Beach attendant | Align loungers, catch a hat, move a scooter, take towels to the east huts and sweep at the pier. | Follow five markers on the sand, boardwalk and pier and use E at each. | Partial. The locations change but the hat, guests and cleaning actions are represented by prompts. |
+| Garage helper | Work on the Evo and pink Klara, test a scooter, wipe the mat and replace a mirror. | Visit five stops and ride a scooter to the alley mouth for the road test. | Partial. The repair and wiping actions use E. The test accepts any scooter. |
+| Linh | Meet for tea at S1, sunset by the lake or a chat on the west bench. | Invite her, meet at the chosen spot and answer her question. | Yes. The conversations use afternoon or sunset light. |
+| My | Meet after closing, ride together on Hải Âu 2 or eat by Vincom. | Meet at the shop or mall, or take My on the pillion for the cruise, then choose a reply. | Partial. The ride is playable. The song and food are conveyed in conversation. |
+| Chi | Visit the smash yard, the pier at dusk or the village food stall. | Meet her and choose a reply at the selected location. | Partial. The dialogue describes a bat swing but the date still uses a conversation. |
+| Trang | Pose by the tower at blue hour, the arches in the afternoon or the huts at five. | Visit the selected mark and answer the photo question in the specified light. | Partial. Framing and posing are dialogue choices. |
+
+The date progression uses four regard stages per friend. Talking shows the current stage line. A gift consumes the item, with a larger increase for favourites. A good answer improves regard, and a second invitation that day gets the busy response. The class quiz topics, combat inputs and date branches above were checked against the authored rows and their handlers. The bilingual daily-life fixture samples each class, job and friend. It does not prove every answer, animation or possible trip.
