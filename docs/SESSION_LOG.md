@@ -2070,3 +2070,10 @@ Still visible in some runs were the existing shutdown warnings about objects and
 
 - **The review by Opus of what Astra built: SHIP `f64b9d4`,** read and merged. It mended seven faults, among them a picture that stood still for 3.6 to 5 s after Continue or a load, a curtain that could stay shut, half a save when the window is closed during a load, and a fighter flung through the wall of the ring.
 - Both reviews changed `main.restore`'s surroundings. The joined state is therefore tested once more before the engine is published.
+
+## 2027-01-02 04:50 ICT: the engine of release seven is published and pinned (coordinator)
+
+- **Published:** `bed75eda..36a6cab4` went to `integrate/ocean-park` of Atum World as a fast-forward, after the search for private content. Lighter near bodies of six scooters, things on far walls, a second company of guests, shop names cut beforehand.
+- **Pinned** with `engine.py candidate`. The full check and a comparison of every file with the engine's checkout show no difference.
+- **The Atum World thread** has the new SHA and the lines of shader text that this game looks for.
+- The joined state (`a206cd7`) is being tested on both computers: 33 parts with the public cast on acer-aspire, 19 with the private cast on the MacBook.

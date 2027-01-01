@@ -443,11 +443,92 @@ vec4 anka_board(vec2 q, vec2 size, float seed) {
 	return texture(anka_front_words, vec2(uv.x, (float(anka_row(seed)) + uv.y) / anka_front_word_rows));
 }
 
+// A blind before a window or a balcony, faded by as many years as it hangs there.
+vec3 anka_blind(float a, float b) { return mix(a < 0.6 ? vec3(0.36, 0.27, 0.15) : vec3(0.16, 0.26, 0.22), vec3(0.40, 0.385, 0.35), 0.15 + 0.7 * b); }
+
 // Whether this cell has what people add: `option` 2 cloths, 3 pots, 4 a blind, 5 bars. An index into a vector is more than some drivers know.
 bool anka_added(int kind, int option, float seed) {
 	vec4 share = texelFetch(anka_front_kinds, ivec2(12, kind), 0);
 	return anka_dice(vec2(seed * 557.0, 9.0 + float(option))) <= (option == 2 ? share.x : (option == 3 ? share.y : (option == 4 ? share.z : share.w)));
 }
+
+// 1 for an opening where people put things of their own, 0 for the glass of an office.
+float anka_home(int kind) { return step(0.001, dot(texelFetch(anka_front_kinds, ivec2(12, kind), 0), vec4(1.0))); }
+
+// How much daylight a curtain behind glass throws back, as a share of what it gets outside: see Fronts.lived.
+uniform float anka_front_curtains = 0.16;
+// How much the glass of one window differs from the next.
+uniform float anka_front_sorts : hint_range(0.0, 1.0) = 0.0;
+
+// The coating of this window's glass: people replace single panes, and no delivery is quite like the one before.
+// Where nobody lives (see anka_home) it was all put in at once.
+float anka_sort(float share, float seed, int kind) { return share * (1.0 + anka_front_sorts * mix(0.12, 1.0, anka_home(kind)) * (1.5 * anka_dice(vec2(seed * 443.0, 8.0)) - 0.75)); }
+
+#ifdef ANKA_LIVED
+// Lays `tone` over what lies there, where it covers `share` of the pixel.
+void anka_lay(inout vec4 over, vec3 tone, float share) { over = mix(over, vec4(tone, 1.0), share); }
+
+// What people have put into an opening and before it, which the cells near by have as geometry: the unit of an air conditioner, pots, washing, a blind, bars. Drawn by the same dice and of the
+// same size (cells.gd), each on the plane where it stands, as coverage of a pixel: nothing in it is a point that could crawl. rgb: its colour times a, a: how much it hides.
+// `d` looks into the wall, `bars` is their colour, `front`: how much of it stands at the edge of a balcony, where the light is that of outside.
+vec4 anka_lived(vec2 p, vec3 d, vec2 size, int kind, float seed, vec4 t0, vec4 t1, float units, vec3 bars, vec2 pixel, out float front) {
+	vec4 over = vec4(0.0), share = texelFetch(anka_front_kinds, ivec2(12, kind), 0);
+	front = 0.0;
+	float l = t0.x, r = size.x - t0.y, top = size.y - t0.w - 0.02, most = max(pixel.x, pixel.y);
+	bool stands = t1.y > 0.6 || t1.x > 0.6;
+	float low = t1.y > 0.6 ? 0.02 : t0.z, edge = t1.y > 0.6 ? t1.y : 0.0;
+	vec2 lean = clamp(d.xy / d.z, vec2(-5.0), vec2(5.0));
+	if (units > 0.0 && anka_dice(vec2(seed * 771.0, 4.0)) <= units) {
+		bool laid = t1.x > 0.7 || t1.y > 0.7;
+		float foot = laid ? 0.08 + (t1.y > 0.7 ? 0.02 : t0.z) : max(t0.z - 0.85, 0.25);
+		vec2 q = p - lean * (t1.x > 0.7 ? 0.45 - t1.x : (laid ? 0.42 : 0.36)) - vec2(l + 0.52, foot + 0.28);
+		float fan = clamp((0.23 - length(q + vec2(0.08, 0.0))) / most + 0.5, 0.0, 1.0);
+		anka_lay(over, vec3(0.69) * (1.0 - 0.5 * fan), anka_between(q.x, -0.4, 0.4, pixel.x) * anka_between(q.y, -0.28, 0.28, pixel.y));
+	}
+	if (share.x + share.y + share.z + share.w <= 0.0) return over;
+	// What lies deeper than the wall ends where the opening does.
+	float whole = t1.y > 0.6 ? 1.0 : anka_between(p.x, l, r, pixel.x) * anka_between(p.y, t0.z, size.y - t0.w, pixel.y);
+	float mean = smoothstep(0.16, 0.5, pixel.x);
+	if (anka_added(kind, 3, seed)) {
+		vec2 q = p - lean * (stands ? edge - 0.24 : 0.13);
+		float many = stands ? 3.0 : 2.0, t = (q.x - l - 0.18) / max(r - l - 0.36, 0.3), i = clamp(floor((t - 0.08) / 0.285 + 0.5), 0.0, many);
+		float big = stands ? (i < 0.5 ? 1.0 : (i < 1.5 ? 0.75 : (i < 2.5 ? 1.15 : 0.85))) : 0.6;
+		q -= vec2(l + 0.18 + (0.08 + 0.285 * i) * max(r - l - 0.36, 0.3), low);
+		float piece = i * 3.0, a = anka_dice(vec2(seed * 389.0 + piece, 2.0));
+		anka_lay(over, mix(vec3(0.36, 0.15, 0.08), vec3(0.42, 0.41, 0.38), step(0.55, a)), whole * anka_between(q.x, -0.1 * big, 0.1 * big, pixel.x) * anka_between(q.y, 0.0, 0.2 * big, pixel.y));
+		// Leaves, as a tuft that is thin at its rim.
+		float tuft = 1.0 - length((q - vec2(0.0, 0.42 * big)) / (vec2(0.19, 0.27) * big + most * 0.25));
+		anka_lay(over, mix(vec3(0.045, 0.11, 0.03), vec3(0.13, 0.22, 0.05), a), whole * clamp(tuft * 2.2, 0.0, 0.85));
+	}
+	if (stands && anka_added(kind, 2, seed)) {
+		vec2 q = p - lean * (edge - 0.32) - vec2(l + 0.2, low + 1.87);
+		float wide = max(r - l - 0.4, 0.3), i = clamp(floor(q.x / wide * 7.0), 0.0, 6.0);
+		const float drops[7] = float[7](0.62, 0.86, 0.5, 0.95, 0.7, 0.42, 0.8);
+		const float halves[7] = float[7](0.2, 0.17, 0.24, 0.16, 0.22, 0.13, 0.19);
+		float piece = floor((l + 0.2 + (i + 0.5) / 7.0 * wide) / 0.31 + 0.5);
+		float a = anka_dice(vec2(seed * 389.0 + piece, 2.0)), b = anka_dice(vec2(seed * 389.0 + piece, 7.0)), own = q.x - (i + 0.5) / 7.0 * wide;
+		// From where no cloth can be told from the next, they are one strip of what they are together.
+		vec3 tone = mix(b > 0.6 ? vec3(0.62, 0.61, 0.58) : vec3(a, b, anka_dice(vec2(seed * 389.0 + piece, 12.0))) * 0.45 + 0.03, vec3(0.37, 0.36, 0.35), mean * 0.8);
+		float hangs = mix(anka_between(own, -halves[int(i)], halves[int(i)], pixel.x), min(2.62 / wide, 1.0) * anka_between(q.x, 0.0, wide, pixel.x), mean);
+		float cloth = whole * hangs * anka_between(q.y, -mix(drops[int(i)], 0.69, mean), 0.0, pixel.y);
+		anka_lay(over, tone, cloth);
+		front = max(front, cloth);
+	}
+	if (anka_added(kind, 4, seed)) {
+		vec2 q = p - lean * (stands ? edge - 0.1 : min(0.03 - t1.x, 0.02));
+		float a = anka_dice(vec2(seed * 389.0, 2.0)), blind = whole * anka_between(q.x, l + 0.04, r - 0.04, pixel.x) * anka_between(q.y, top - (stands ? 1.35 : 0.73), top, pixel.y);
+		anka_lay(over, anka_blind(a, anka_dice(vec2(seed * 389.0, 7.0))) * 0.88, blind);
+		front = max(front, blind);
+	}
+	if (anka_added(kind, 5, seed)) {
+		vec2 q = p - lean * (stands ? edge - 0.05 : 0.05);
+		float from = stands && t1.z > 0.5 ? low + t1.w + 0.04 : t0.z + 0.02, high = q.y - from, full = max(top - from, 0.3);
+		float steel = max(anka_stripe(q.x, 0.11, 0.022, pixel.x), max(anka_between(high, 0.35 * full - 0.015, 0.35 * full + 0.015, pixel.y), anka_between(high, 0.99 * full - 0.015, 0.99 * full + 0.015, pixel.y)));
+		anka_lay(over, bars, steel * anka_between(q.x, l + 0.02, r - 0.02, pixel.x) * anka_between(high, 0.0, full, pixel.y));
+	}
+	return over;
+}
+#endif
 
 // Where no shop writes anything, its field is painted like a wall.
 vec4 anka_unsigned(vec4 board, float seed, float share) {
@@ -658,7 +739,7 @@ vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share, float bare, v
 	// Through a curtain one sees where the lamp is, and nothing else.
 	vec2 off = p + d.xy / d.z * 0.5 * size.z - bulb.xy;
 	// The reveal and the lintel keep light from its upper end.
-	vec3 hung = cloth * (anka_front_outside * 0.16 * mix(1.0, mix(0.55, 1.1, smoothstep(0.0, 1.3, size.y - pane.y - q.y)), anka_front_dressed) + (on ? lamp * mix(0.42, 0.10 + 0.5 / (1.0 + 0.6 * dot(off, off)), anka_front_afar) : vec3(0.0)));
+	vec3 hung = cloth * (anka_front_outside * anka_front_curtains * mix(1.0, mix(0.55, 1.1, smoothstep(0.0, 1.3, size.y - pane.y - q.y)), anka_front_dressed) + (on ? lamp * mix(0.42, 0.10 + 0.5 / (1.0 + 0.6 * dot(off, off)), anka_front_afar) : vec3(0.0)));
 	if (on && anka_front_afar > 0.0) {
 		// The shade that it wears.
 		float reach = (bulb.z) / d.z;
@@ -669,8 +750,8 @@ vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share, float bare, v
 }
 
 // Shop floors are deep, bright and full of shelves.
-// `pixel`: metres that a pixel covers on the front, for the pictures of goods.
-vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves, float pixel) {
+// `pixel`: metres that a pixel covers on the front, for the pictures of goods. `beside`: a number that is the next one in the shop next door, so that not both have the same guests.
+vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves, float pixel, int beside) {
 	vec2 id = vec2(seed * 613.0, seed * 271.0 + 1.0);
 	d.z = max(d.z, 0.02);
 	float a = anka_dice(id), b = anka_dice(id + 3.3);
@@ -738,7 +819,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 				if (whole < 0.5) continue;
 				float v = hangs ? (float((upper >> 2) & 1) + down / 1.2) * 0.5 : 1.0 - q.y / 2.4;
 				vec4 one;
-				if (!hangs && scene < anka_front_guests_kinds) one = textureLod(anka_front_guests, vec3(u, v, float(scene * 2 + i / 2)), max(level, 0.0));
+				if (!hangs && scene < anka_front_guests_kinds) one = textureLod(anka_front_guests, vec3(u, v, float(scene * 2 + i / 2 + 2 * anka_front_guests_kinds * (((beside >> (i / 2)) & 1) % anka_front_guests_sets))), max(level, 0.0));
 				else one = textureLod(anka_front_rooms, vec3(u, v, float(hangs ? anka_front_rooms_at.z + (upper >> 3) : scene * 3 + 1 + i / 2)), max(level - 1.0, 0.0));
 				if (one.a < 0.42) continue;
 				vec3 there = anka_front_outside * anka_shop_day(size.xy, z) + lamp_ * anka_shop_fall(q, size) * 0.9;
@@ -749,6 +830,15 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 		if (scene >= 0 && t != ty && at.y < 2.4) {
 			float whole, u = t == tz ? anka_room_along(at.x, size.x, anka_dice(id + 61.0), whole) : 0.012, v = 1.0 - at.y / 2.4;
 			vec3 wall = textureLod(anka_front_rooms, vec3(u, v, float(scene * 3)), max((t == tz ? level : aside) - 1.0, t == tz ? 0.0 : 3.0)).rgb;
+			if (t == tz && anka_front_guests_counter >= 0 && scene < 4) {
+				vec4 counter = anka_front_counters[scene];
+				vec2 who = (vec2(u, v) - counter.xy) * vec2(6.0, 2.0);
+				if (counter.w > 0.5 && all(greaterThan(who, vec2(0.0))) && all(lessThan(who, vec2(1.0)))) {
+					float n = counter.z + mod(float(beside & 1023), counter.w);
+					vec4 one = textureLod(anka_front_guests, vec3((vec2(mod(n, 6.0), floor(n / 6.0)) + clamp(who, 0.01, 0.99)) / vec2(6.0, 2.0), float(anka_front_guests_counter)), clamp(level, 0.0, 4.0));
+					wall = mix(wall, one.rgb, smoothstep(0.3, 0.7, one.a));
+				}
+			}
 			return wall * light * (t == tz ? 0.95 : 0.8 * mix(0.6, 1.0, smoothstep(0.0, 0.5, size.z - at.z)));
 		}
 #endif

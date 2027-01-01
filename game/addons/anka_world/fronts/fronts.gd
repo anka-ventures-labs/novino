@@ -53,6 +53,9 @@ var plain := false
 var apart := false
 ## Rain pipes and the caps of kitchen fans on walls without windows, drawn and not built. They come with `carved`. Say so before setup().
 var fitted := false
+## Washing, pots, blinds, bars and air conditioners also past `near`, drawn on the strips by the same dice as the cells have them, glass that differs from window to window, curtains that are as
+## light by day as daylight makes them, and stains as long as a house is high. Say so before setup().
+var lived := false
 var index := {}
 var shown := {}
 var counted := {"tiles": 0, "far_triangles": 0, "near_triangles": 0, "near_nodes": 0}
@@ -153,12 +156,15 @@ func _begin(styles: Dictionary, idx_text: String, rec_bytes: PackedByteArray, ro
 	_kinds.clear()
 	bits.add(func():
 		for pair in [[_solid, "cell"], [_clear, "clear"], [_shell, "shell"], [_deck, "deck"]]:
-			pair[0].shader = _worded(pair[1]) if pair[1] != "deck" and (breaks or plain or fitted) else load(HERE + pair[1] + ".gdshader")
+			pair[0].shader = _worded(pair[1]) if pair[1] != "deck" and (breaks or plain or fitted or lived) else load(HERE + pair[1] + ".gdshader")
 		if apart:
 			_solid.shader = _worded("cell", "ANKA_WALLS")
 			_panes.shader = _worded("cell", "ANKA_PANES")
 			_blind.shader = _worded("shell", "ANKA_BLIND")
 		_tables(styles, scans)
+		if lived and not plain:
+			tell("anka_front_curtains", 0.26)
+			tell("anka_front_sorts", 0.6)
 		near = near)
 	bits.add(func():
 		var bare := {"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0} if plain else {}
@@ -214,7 +220,7 @@ var _holes := []
 
 # The same shader, which leaves out what `open` was told, or for a plain front all that `carved` and `homely` ask for: a test that is never true still makes a large program slower.
 func _worded(name: String, part := "") -> Shader:
-	var words := "shader_type spatial;" + ("\n#define ANKA_HOLES" if breaks else "") + ("\n#define ANKA_PLAIN" if plain else "") + ("\n#define ANKA_FITTED" if fitted else "") + ("\n#define " + part if part else "")
+	var words := "shader_type spatial;" + ("\n#define ANKA_HOLES" if breaks else "") + ("\n#define ANKA_PLAIN" if plain else "") + ("\n#define ANKA_FITTED" if fitted else "") + ("\n#define ANKA_LIVED" if lived and not plain else "") + ("\n#define " + part if part else "")
 	var out := Shader.new()
 	out.code = FileAccess.get_file_as_string(HERE + name + ".gdshader").replace("shader_type spatial;", words).replace("#include \"", "#include \"" + HERE).replace(HERE + "res://", "res://")
 	return out
@@ -502,11 +508,24 @@ func _rooms(folder: String) -> void:
 ## People with faces in the rooms of goods(), after it. Those are drawn with a coarse crowd at 160 pixels a metre, which is enough across a road and not from the footway. `folder` holds for
 ## every kind of room KIND.near.bin and KIND.mid.bin, WebP with nothing round what stands there, 4.8 by 2.4 m like those of recipes/goods/rooms.py but of any size, all alike: the rows 1.5 and
 ## 3.2 m behind the pane. They are looked up in place of the others, so they cost their memory and no time. Says whether it took them: not if one is missing, nor on a plain look.
+## KIND.near.2.bin and KIND.mid.2.bin for every kind are a second company, and shops next door to each other never have the same one in front. counter.bin and counter.json are who stands at the
+## back wall: twelve pictures of 0.8 by 1.2 m in two rows, and for each kind [left and upper edge as shares of the back wall, the first of its pictures, how many].
 func guests(folder: String) -> bool:
 	if plain or _roomy.is_empty(): return false
 	var paths := []
 	for kind in _roomy: paths.append_array([folder.path_join(kind + ".near.bin"), folder.path_join(kind + ".mid.bin")])
 	if not paths.all(FileAccess.file_exists): return false
+	var second := paths.map(func(path): return path.trim_suffix(".bin") + ".2.bin")
+	var sets := 2 if second.all(FileAccess.file_exists) else 1
+	if sets == 2: paths.append_array(second)
+	var counters := PackedVector4Array()
+	var who = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("counter.json"))) if FileAccess.file_exists(folder.path_join("counter.json")) and FileAccess.file_exists(folder.path_join("counter.bin")) else null
+	if who is Dictionary:
+		for kind in _roomy.slice(0, 4):
+			var at: Array = who.get(kind, [0, 0, 0, 0])
+			counters.append(Vector4(at[0], at[1], at[2], at[3]))
+		counters.resize(4)
+		paths.append(folder.path_join("counter.bin"))
 	var layers := Pictures.layers(paths, func(): return paths.map(func(path):
 		var image := Image.new()
 		if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
@@ -516,6 +535,9 @@ func guests(folder: String) -> bool:
 	if layers == null: return false
 	tell("anka_front_guests", layers)
 	tell("anka_front_guests_kinds", _roomy.size())
+	tell("anka_front_guests_sets", sets)
+	tell("anka_front_guests_counter", paths.size() - 1 if counters else -1)
+	if counters: tell("anka_front_counters", counters)
 	return true
 
 
