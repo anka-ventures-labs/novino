@@ -366,6 +366,7 @@ M10 says that Phong walks past the guard into the lobby and up to a projector. B
 - **The moon** throws shadows only at the full level of detail, so at the others it shone through the walls and made white stone blue. The room is on a render layer of its own (`INDOORS`) that the moon does not light. The sun always has its shadows.
 - **The light fins of the tower** (`techno fins fold west` in `data/landmarks.json`) began at 5 m and hung into the hall. The first ten metres of that row now begin over the roof of the entrance. The file belongs to the Hanoi project and stays as it is; the other numbers stand under `instead` in `data/novino/porches.json`.
 - **Walls.** `data/novino/lobby.json` has floors, walls and furniture, and the same tool writes it. Feet, guards and the camera ask `footing` for them. They are in its list only while somebody is within 70 m, because everybody in town goes through that list with every step.
+- **A save in the hall.** The first picture can come before the first step. After the story is read, `main.restore` asks the lobby to put the steps and walls in place and set the doors and screen before placing the walker. The title and the hand load both call `fill`, which shows the completed room while the curtain still covers it. The test below writes its own two saves, continues on the gallery and loads the stair from across town.
 - **The story.** The gates stay shut until the guard has seen the badge (`m10.lobby`). Then the wide one opens for the player. Long and his investors are upstairs as long as `swap_usb` or `exit_plaza` lasts, and the screen changes when the drive is in (`m10.deck_swapped`).
 - **Far away** there is one sheet with a picture of the hall behind the glass, from 130 m on. The file is read 240 m before the door, in a thread, and put up one piece a picture. `tests/cost_lobby.gd` measures what the place costs with and without it. On a GTX 1650 at 1280×720 and the middle level, the graphics card needed this much more with it: nothing from 500 m and 200 m, 0.4 ms at 60 m (of 14), 0.1 ms at 15 m. In the hall and on the gallery it needed about 1 ms less, for the walls hide the town.
 - **The people in it** were the dear part: to move one costs a millisecond or more. Those further off move every second, fourth or eighth picture and not all in the same one. That brought the gallery with its 13 people from 15 ms a picture to 2.6, and the hall to 0.5.
@@ -374,6 +375,9 @@ M10 says that Phong walks past the guard into the lobby and up to a projector. B
 PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --light draft --rays 48    # room and light, with numpy, Pillow and embreex
 PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --walls        # only walls and floors
 sh tools/mac.sh test tests/test_lobby.gd -- --play
+sh tools/mac.sh test tests/test_lobby_load.gd -- --play --prepare
+sh tools/mac.sh test tests/test_lobby_load.gd -- --play --test-fade
+sh tools/mac.sh draw OUT tests/test_lobby_load.gd -- --play --cheap
 sh tools/mac.sh draw OUT tests/look_places_story.gd -- --play --middle --views res://tests/story_rooms_views.json --hour 10,15,18.5,21
 ```
 

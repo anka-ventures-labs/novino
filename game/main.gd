@@ -565,6 +565,7 @@ func restore(from: Dictionary, spread := false) -> void:
 	# Cancel the old scene, fall and mission parking before installing the saved
 	# clock, walker and Ride returns. Their cleanup belongs to the outgoing game.
 	if sandbox: sandbox.restore(from.get("novino", {}))
+	if parts.has("lobby"): parts.lobby.restore(from.at)
 	kept = from
 	clock.hour = from.hour
 	clock.held = from.get("held", false)

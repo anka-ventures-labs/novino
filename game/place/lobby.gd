@@ -155,12 +155,23 @@ func _walled(now: bool) -> void:
 	if now and gate > 0.5: foot.blocks.erase("lobby lane 0")
 
 
+## Before placing a saved walker or looking over their shoulder. The curtain holds
+## physics still, so there may be no step before the first picture of the hall.
+func restore(at: Vector3) -> void:
+	var near := at.distance_to(_frame.origin) < WALLS
+	if near != _there: _walled(near)
+	if near: _doors(OPENS, at)
+
+
 ## Who walks, before every step of theirs: the walls, the doors, the gate.
 func think(dt: float, eye: Vector3) -> void:
 	var who: Vector3 = main.walker.body
 	var away := minf(who.distance_to(_frame.origin), eye.distance_to(_frame.origin))
 	if away < WALLS != _there: if away < WALLS or away > WALLS + 10.0: _walled(not _there)
-	if not _there: return
+	if _there: _doors(dt, who)
+
+
+func _doors(dt: float, who: Vector3) -> void:
 	var comes := [who]
 	var host = main.sandbox
 	_asks -= dt
@@ -224,6 +235,8 @@ func fill(eye: Vector3) -> void:
 		Threads.finish(_task)
 		_take(false)
 	while not _left.is_empty(): _build()
+	# The first frame under the fade must already show the finished room.
+	step(0.0, eye)
 
 
 func _exit_tree() -> void:

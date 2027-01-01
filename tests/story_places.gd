@@ -14,6 +14,8 @@ func _initialize() -> void: run.call_deferred()
 func run() -> void:
 	var main: Node3D = load("res://main.tscn").instantiate()
 	main.saves = "user://test-story-places"
+	# The playable town installs the floors behind the TechnoPark doors.
+	main.tree_entered.connect(func(): current_scene = main)
 	root.add_child(main)
 	await process_frame
 	var wrong := []

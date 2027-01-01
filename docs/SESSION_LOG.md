@@ -1970,3 +1970,11 @@ Open: the fight of M2 is on the pavement and not on the patio, which is 4.5 m de
 ## 2027-01-02 03:53:02 ICT · Shopfront clearance after the two school entrances and TechnoPark moved
 
 Regenerated the free squares on the combined release-seven town at 08add22 with the public assets and Atum World 36a6cab4 on the MacBook. The same 9,424 shops out of 10,040 have room. Three records changed, with no added or removed shop. The shops test matched all 90 signs and found no misplaced goods. The pavement check passed. The story-place test without the playable town failed at the new indoor stage. The lobby and its loading path are under review separately.
+
+## 2027-01-02 04:02:21 ICT · Put the saved hall back before the curtain opens
+
+The first drawn frame after Continue on the gallery or F9 from the far side of town showed the empty shell of TechnoPark. The room had been built but was hidden until play resumed. On the stair, the walker had already been placed on the ground floor at 0.14 m in place of the saved tread at 2.18 m. Reproduced on the MacBook with the public cast and Atum World 36a6cab4. Both errors were visible on Metal.
+
+Restore now puts the local walls and stairs in place and reads the gate and pitch from the restored story before placing anyone. Filling the room also shows it. The saved floor, gate, deck and USB prompt passed headless and on Metal. Checked the pictures of the gallery and stair during the opening fade. An intermediate test counted six physics ticks to cross town, which can all precede the next camera frame. It now waits for the camera and player to leave together. See PLACE_LIGHT.md for the two-save replay. The default story-places test now starts the playable town so that it checks the actual floor of the indoor stage. All 18 places passed.
+
+The lobby walk, sandbox with sparring and court, actor quarters, courier, fences, shops, pavement, screen, speech and offline checks passed. The M9–12 runs in both modes reached M11 and stopped in the chase at (−39.81, 210.67), with the player 14 m behind Long. Reported separately to the coordinator for the chase review. No engine or story changes.
