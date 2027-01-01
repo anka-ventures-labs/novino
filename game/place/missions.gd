@@ -315,13 +315,14 @@ func _chase_snitch() -> void:
 
 func _spar_tam() -> void:
 	var run := _run
-	var mat := at("old_village_shack", 0.0, -0.4)
-	thing("mat", "mat", at("old_village_shack", 0, 0))
+	var ground: Array = sandbox.ground("old_village_shack")
+	var mat: Vector3 = sandbox.scenes._ground(Vector3(ground[0], 0, ground[1]))
+	thing("mat", "mat", mat).scale = Vector3(1.55, 1, 1.55)
 	person("chu_tam", mat, at("old_village_shack", 0, 4), "", "arms_crossed")
 	_goal = mat
 	while run == _run:
 		if not await press(run, "spar", mat, 3.0, "hud.prompt.spar"): return
-		var how: Dictionary = FIGHTS.spar_tam.merged({"ground": sandbox.ground("old_village_shack"), "drill": says("m1/drill"), "title": story.line.current_stop().title})
+		var how: Dictionary = FIGHTS.spar_tam.merged({"ground": [mat.x, mat.z, 2.3], "drill": says("m1/drill"), "title": story.line.current_stop().title})
 		if not await sandbox.street.gather(how) or run != _run: return
 		people.chu_tam.hide()
 		var began: bool = sandbox.street.fight(how)

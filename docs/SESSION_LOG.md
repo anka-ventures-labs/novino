@@ -1410,3 +1410,7 @@ There are 54 distinct 1280 × 720 PNGs and four act sheets under `~/novino-pictu
 ## 2027-01-01 20:37 ICT: the living town playthrough is merged, and release six goes to review
 
 Merged as `3957dce`. The coordinator read all of its code, its report and all four sheets of pictures. Ten parts of the combined code run on the MacBook. **Release six** is what is merged now: people lane four, picture pass eleven, no stutter after a jump, both playthroughs, bowls and windows, engine `0eb338f3`. It does not wait for the lanes that still run (*picture pass twelve*, *story places*, *the game does what the objective says*): the owner's copy has faults that are mended here, such as forgotten progress in saves and cars inside fights. Review in one pass: Astra reads what Opus built, Opus what Astra built.
+
+### Time Chú Tám’s boxing drill on the village mat
+
+The drill uses thirty seconds of unpaused street physics. Its existing opponent counter shows time left. Each third has a coaching cue and the story snapshot retains elapsed time. The MacBook mission fixture completed M0–4 with all lines and a mid-drill restore.

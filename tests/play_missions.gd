@@ -22,6 +22,8 @@ var rematch := false
 var _busy := 0
 var _to := Vector3.INF
 var _there := 0
+var drilled := 0.0
+var drill_saved := false
 
 
 func run() -> void:
@@ -37,6 +39,8 @@ func run() -> void:
 	game = Quiet.new()
 	root.add_child(game)
 	host = game.sandbox
+	# turn() advances street physics explicitly, including the drill clock.
+	host.street.set_physics_process(false)
 	drive = game.parts.driving
 	ride = game.ride
 	wheels = host.wheels
@@ -136,15 +140,26 @@ func turn(step: String, waited: int) -> void:
 		# Long enough to hear everybody, and nobody can be beaten by a robot that stands still.
 		var fight = host.street
 		if fight.state == "fight": fight.host.player.wind = 100.0
+		if fight.retry.has("drill"):
+			drilled += 1.0 / 60
+			if not drill_saved and drilled >= 15:
+				drill_saved = true
+				var snapshot: Dictionary = game.snapshot()
+				game.restore(snapshot)
+				check(is_equal_approx(host.story.counters["m1.training"], drilled - 1.0 / 60), "training time survives Continue")
+				drilled -= 1.0 / 60
+				return
 		fight._physics_process(1.0 / 60)
-		if not fight.state: return
+		if not fight.state:
+			if step == "spar_tam": check(is_equal_approx(drilled, 30.0), "thirty playable seconds")
+			return
 		var lesson = host.activities.lesson
 		if lesson:
 			lesson._physics_process(1.0 / 60)
 			if is_finite(lesson.contact) and lesson.contact > fight.host.now() and lesson.contact - fight.host.now() < 0.2: fight.press("dodge" if lesson.passed % 2 == 0 else "counter")
 			return
 		if fight.retry.has("drill"):
-			if _busy % 40 == 0: fight.host.history.append({})
+			if not drill_saved and not OS.get_cmdline_user_args().has("--idle") and _busy % 40 == 0: fight.host.history.append({})
 		elif _busy > 30 + 60.0 * (1.5 + 7.0 * (fight.retry.get("barks", [0]).size() - 1)): fight._won()
 		if not fight.state: _busy = 0
 	elif host.story.pending: host.present(0.1)
