@@ -1038,3 +1038,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **`tests/start.gd`** compared the haze with a number that depth haze does not have. It asks now whether haze begins behind the street. It belongs to no list of checks and was not run.
 - **Dots at the edges of trees at 8 m/s** are still there. The guess was that they come from crowns half way between their two models; letting a tree be through with that in a fifth of the way at speed changed nothing that one sees, so it was taken out again. They must come from the leaves' own soft edges.
 - **Pinned files.** `sand.gdshader` and `tests/start.gd` are Novino's own from now on (`ocp1.lock.json`, `tools/ocp1.py`).
+- **Tufts far off** keep most of their difference in tone: taken down to two fifths, the lawn of the plaza was softer at 15 m than before this pass.
