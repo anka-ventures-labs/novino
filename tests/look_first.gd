@@ -22,6 +22,7 @@ const PLACES := [
 	{"id": "night street", "at": [780, 1.65, 246], "look": [820, 1.5, 252], "hour": 21.5, "fov": 58},
 	{"id": "canopy, unlit", "at": [1206, 1.65, 103], "look": [1219, 2.8, 82], "hour": 21.5, "fov": 62, "dark": true},
 	{"id": "canopy", "at": [1206, 1.65, 103], "look": [1219, 2.8, 82], "hour": 21.5, "fov": 62},
+	{"id": "fountain at night", "at": [-661.5, 2.1, 587.0], "look": [-657.5, 1.2, 588.0], "hour": 23.35, "fov": 60},
 	{"id": "plaza", "at": [-640, 1.65, 44], "look": [-596, 9, 14], "hour": 7.33, "fov": 60},
 	# What a player does first: on foot at S1, up to somebody, onto the scooter, into a fight.
 	{"id": "stranger", "do": "_stranger"},
@@ -41,6 +42,8 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var began := Time.get_ticks_msec()
 	main = load("res://main.tscn").instantiate()
+	# Not the game that somebody has saved on this machine: it would open with their car, place and hour.
+	main.saves = "user://test-nobody"
 	# As the game itself: main.gd asks whether it is the scene that runs.
 	main.tree_entered.connect(func(): current_scene = main)
 	root.add_child(main)

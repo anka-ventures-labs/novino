@@ -38,6 +38,8 @@ func run() -> void:
 	var sets := Array(said("--set").split("/"))
 	if OS.get_cmdline_user_args().has("--dressed"): load("res://place/shopfronts.gd").idle = true
 	main = load("res://main.tscn").instantiate()
+	# Not the game that somebody has saved on this machine: it would open with their car, place and hour.
+	main.saves = "user://test-nobody"
 	root.add_child(main)
 	await process_frame
 	main.set_process(false)

@@ -17,6 +17,8 @@ const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_alley", "lamp_scroll"
 const STANDS := ["bench", "booth", "cabin", "gate", "shelter", "charger", "scooter_box", "lounger", "stakes"]
 ## Metres to which things throw a shadow.
 const SHADE := 70.0
+## What is left in the wet of the light that a far lamp throws on the road: the film darkens the stones by that much (turf.gd, `film`), and what it mirrors turf.gd draws itself.
+const WET_POOL := 0.12
 var book: Dictionary
 var ware := ShaderMaterial.new()
 var plates := ShaderMaterial.new()
@@ -43,6 +45,11 @@ func setup(main) -> void:
 	for kind: String in ["lamp_low", "lamp_alley"]:
 		plan.set[kind] = plan.set.get(kind, []) + more[kind]
 		for row in more[kind]: added.append([row[0], row[2], 0.09])
+	# And for places where the story needs to see somebody at night (named.gd).
+	var ours: Dictionary = preload("named.gd").lamps()
+	for kind: String in ours:
+		plan.set[kind] = plan.set.get(kind, []) + ours[kind]
+		for row in ours[kind]: added.append([row[0], row[2], 0.09])
 	main.town.footing.furnish([], added)
 	ware.shader = preload("ware.gdshader")
 	plates.shader = preload("res://addons/anka_world/roadside/plate.gdshader")
@@ -84,6 +91,7 @@ func setup(main) -> void:
 		for row in plan.set.get(kind, []):
 			for arm in int(style.get("arms", 1)): lit_.append([pose(row) * Kit.lamp_at(style, arm), style.height])
 	lamps.setup(lit_, book.get("night", {}))
+	lamps._look.shader = pool()
 	halos(lit_, book.night)
 	if main.parts.has("finish") and "before" in main.parts.finish.fronts: main.parts.finish.fronts.before.plant(main.parts.finish.finish.grove)
 	if main.parts.has("ground") and main.parts.has("finish"): main.parts.ground.skyline.hang(heads, "res://data/finish/lies.bin", main.parts.finish.finish.book.maps.town)
@@ -176,6 +184,19 @@ func signal_lights() -> void:
 	spread(mesh, poses, look, 400.0, "signal lights", false, tones)
 
 
+## The engine's pool of a far lamp. Near the eye, where a real light does its work, a pool gives nothing, but its sheet of 43 m was laid over the street all the same, one for each lamp. Now it
+## is not drawn there.
+static func pool() -> Shader:
+	var shader: Shader = preload("res://addons/anka_world/roadside/pool.gdshader")
+	var line := "MODEL_MATRIX[3].xyz, eye)); }"
+	if not shader.code.contains(line):
+		push_warning("The engine's pools of light have another text now: those near the eye are drawn for nothing.")
+		return shader
+	var ours := Shader.new()
+	ours.code = shader.code.replace(line, "MODEL_MATRIX[3].xyz, eye)); if (share <= 0.0) VERTEX = vec3(0.0); }")
+	return ours
+
+
 ## A glow in the damp air round each lamp, one draw for each 250 m of town.
 func halos(rows: Array, how: Dictionary) -> void:
 	_halo.shader = preload("halo.gdshader")
@@ -230,6 +251,8 @@ func lit(sun: float) -> void:
 	ware.set_shader_parameter("wet", _main.wet.amount)
 	plates.set_shader_parameter("glow", 0.04 * night)
 	lamps.night = night
+	# The engine paints the pools of far lamps over the ground and knows no rain: where a wet road darkens and mirrors, they were almost white (WET_POOL).
+	lamps._look.set_shader_parameter("night", night * float(book.night.pool) * lerpf(1.0, WET_POOL, smoothstep(0.0, 0.6, _main.wet.amount)))
 	# A wet street draws the lamps itself (turf.gd).
 	for light in lamps._lights: light.light_specular = lerpf(0.6, 0.3, _main.wet.amount)
 	_halo.set_shader_parameter("night", night * float(book.night.halo))

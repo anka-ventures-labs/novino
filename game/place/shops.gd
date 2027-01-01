@@ -59,12 +59,14 @@ vec3 anka_shop_floor(vec3 at, vec3 d, vec3 size, vec3 light, vec3 lamp, float se
 	["max(level + 0.5, 0.0)", "max(level - 0.5, 0.0)"],
 	["max(level - 1.0, 0.0)", "max(level - 1.7, 0.0)"],
 ]
+# A light that stands for what paving throws back is no point that glass could mirror, and says so (light_specular). The engine's own light() of walls did not ask, and a pale disc stood in the panes.
+const DULL := ["40.0) * f * 0.25 +", "40.0) * f * 0.25 * step(0.001, SPECULAR_AMOUNT) +"]
 # What differs between a front near by and one far off. A room counts as a shop if its kind burns more light than any office: see finish.gd.
 const PANES := {
 	"cell": [["room * anka_through(tint)", "room * (t4.w > 7.0 ? anka_shop_glass(tint) : anka_through(tint))"],
-		["vec3 room = t4.w", "if (t6.z > 1.35) share = max(share, anka_front_trading);\n		vec3 room = t4.w"]],
+		["vec3 room = t4.w", "if (t6.z > 1.35) share = max(share, anka_front_trading);\n		vec3 room = t4.w"], DULL],
 	"shell": [["room * anka_through(tint)", "room * (t[4].w > 7.0 ? anka_shop_glass(tint) : anka_through(tint))"],
-		["vec3 room = t[4].w", "if (t[6].z > 1.35) share = max(share, anka_front_trading);\n					vec3 room = t[4].w"]]}
+		["vec3 room = t[4].w", "if (t[6].z > 1.35) share = max(share, anka_front_trading);\n					vec3 room = t[4].w"], DULL]}
 
 
 ## The engine's shader of that name with these changes. The engine's own, and a warning, where its text has changed so that one of them no longer fits.

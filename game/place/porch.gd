@@ -56,7 +56,16 @@ func window(at: Transform3D, size: Vector2, tone: Color, strength: float) -> voi
 ## What the lit street and its paving throw back at whatever stands before a roof: weak, from low down and nearly level, so that it lights fronts and hardly the ground.
 func facing(at: Vector3, toward: Vector3, reach: float, tone: Color, strength: float) -> void:
 	var light := _add(Transform3D(Basis.looking_at(toward - at), at), 42.0, 1.0, reach, 0.3, tone, strength)
-	if light: light.set_meta("facing", true)
+	# The lamps of the street burn till morning, whatever the roof does.
+	if light:
+		light.set_meta("facing", true)
+		light.set_meta("night", true)
+
+
+## Lamps under the water of a basin, `at` just over it.
+func under(at: Vector3, reach: float, tone: Color, strength: float) -> void:
+	var light := _add(Transform3D(Basis(Vector3.RIGHT, PI / 2), at), 80.0, 0.6, reach, 0.8, tone, strength)
+	if light: light.set_meta("night", true)
 
 
 func _down(at: Vector3, angle: float, soft: float, reach: float, tone: Color, strength: float) -> void:
@@ -90,5 +99,5 @@ func _add(at: Transform3D, angle: float, soft: float, reach: float, falls: float
 ## `lamps`: how far the lamps of the place are up. `trading`: the share of shops that are open. `dark`: 1 at night, 0 by day, when nobody sees what a window throws.
 func lit(lamps: float, trading: float, dark: float) -> void:
 	for light in _lamps:
-		light.light_energy = light.get_meta("full") * (trading * dark if light.get_meta("shop") else lamps * dark)
+		light.light_energy = light.get_meta("full") * dark * (1.0 if light.has_meta("night") else trading if light.get_meta("shop") else lamps)
 		light.visible = light.light_energy > 0.01
