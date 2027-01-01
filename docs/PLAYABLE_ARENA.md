@@ -167,6 +167,7 @@ Two things about Jolt that cost a fight:
 - Each tick begins with the pushes of the last one, times the ratio of their lengths. The hit stop ran at 0.02 of the time, so a body that met the floor in it was shot up at fifty times its push, up to 3 m. Bodies
   now rest while the clock stands (`_rest_bodies` in `fighter_host.gd`) and slow motion ends in steps of 1.5. Whoever changes `Engine.time_scale` while bodies fall has to do the same.
 - A body past the middle of a thin wall is pushed out on its far side. The edge of the ground is therefore 6 m thick, outwards (`THICK`). A hard throw still got into it, and a garden wall in a street fight is only 0.3 m thick. So `_stay_within()` in `fighter_host.gd` looks in each tick whether the hips of whoever is down have crossed a wall of the ring. If so, the whole body goes back to where it met the wall and loses its speed into it.
+- Whoever lies crooked can lose their balance at the end of every rise and begin again from the same place, for good: one in thirty after the hardest throws. The second time they get up, the recorded clip takes the body over (`_rises()`), and it ends on two feet.
 
 Whoever is propped against a kerb twitches and was never still enough to get up. After five seconds they try it all the same, and roll towards the middle if there is no room (`_struggle`).
 

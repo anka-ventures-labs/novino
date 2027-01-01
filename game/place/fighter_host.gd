@@ -170,6 +170,9 @@ class Fighter extends CharacterBody3D:
 	var _since := 0.0
 	# Where the hips of whoever is down last were on this side of every wall of the ring.
 	var _within := Vector3.INF
+	# Began to get up since they were thrown, and fell again over it.
+	var _rose := false
+	var _again := false
 	## Feet and wrists, after every clip.
 	var footwork: Footwork
 
@@ -227,6 +230,8 @@ class Fighter extends CharacterBody3D:
 		_since = 0.0
 		_tries = 5.0
 		_within = global_position + Vector3.UP * LOW
+		_rose = false
+		_again = false
 		host.tally.falls += 1
 		_twist = 0.0
 		if figure: figure.rotation.y = 0.0
@@ -275,6 +280,17 @@ class Fighter extends CharacterBody3D:
 			limb.linear_velocity -= out * minf(limb.linear_velocity.dot(out), 0.0)
 		host.tally.held += 1
 
+	# Whoever lies crooked can lose their balance at the end of every rise and begin again from the same crooked place, for good. So the second time the
+	# clip takes the body over as they rise, and it ends on two feet.
+	func _rises(dt: float) -> void:
+		if body.state == body.RISES:
+			_rose = true
+			if _again and body.ragdoll.is_puppet(): body._rest(dt)
+		elif body.state == body.LIES and _rose:
+			_rose = false
+			_again = true
+			body.ragdoll.simulator.influence = 1.0
+
 	func moved(speed: float) -> void: _pace = speed
 
 	func tick(dt: float) -> void:
@@ -285,6 +301,7 @@ class Fighter extends CharacterBody3D:
 			DOWN:
 				if body:
 					_stay_within()
+					_rises(dt)
 					body.go(Vector3.ZERO, dt)
 					if _since > _tries and body.state == body.LIES: _struggle()
 				elif _since > 1.6: up()
