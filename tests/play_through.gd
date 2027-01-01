@@ -21,10 +21,19 @@ var tries := 1
 var goal := Vector3.INF
 var parked := false
 var slow := 0
+var ahead_from := Vector3.INF
 var rescue := 0
 var road
 var rescues := 0
+var cargo := 1.0
 var lost := false
+var watched := 0
+var ending := ""
+var films := 0
+var watching := false
+var bus := false
+var finale := false
+var leg := ""
 var rng := RandomNumberGenerator.new()
 var reacting := 0
 var punch := 0
@@ -43,6 +52,7 @@ func option(name: String, otherwise := "") -> String:
 
 
 func run() -> void:
+	ending = option("--ending", "broadcast")
 	rng.seed = 814
 	view.size = Vector2i(1280, 720)
 	view.handle_input_locally = true
@@ -61,6 +71,9 @@ func run() -> void:
 	if host.menu.visible or not host.started:
 		fail("title")
 		return
+	if args.has("--load"):
+		tap(KEY_F9)
+		await wait(3)
 	var line = host.story.line
 	if args.has("--expect") and line.current_step_key().get_slice("/", 1) != option("--expect"):
 		fail("expected " + option("--expect") + ", got " + line.current_step_key())
@@ -68,8 +81,12 @@ func run() -> void:
 	while true:
 		var now: String = line.current_step_key() if line.current_stop() else "free"
 		if now != step:
+			if step.ends_with("/clear_bridge") and not line.has_fact("tu_decoy" if args.has("--decoy") else "hung_tea"):
+				fail("wrong bridge route")
+				return
 			if step: print("STEP ", step, " ", frames - start, " ", tries)
 			step = now
+			leg = ""
 			start = frames
 			tries = 1
 			road = null
@@ -80,15 +97,27 @@ func run() -> void:
 			print("BEGIN ", step, " ", host.position(), " ms ", Time.get_ticks_msec())
 		if (frames - start) % 1200 == 0: report()
 		if frames - start == 21600: print("LONG ", step)
-		if frames - start > 43200:
+		if frames - start > 64800 or tries > 4:
 			fail("timeout")
 			return
+		if host.scenes.playing() and not watching:
+			watching = true
+			films += 1
+			print("FILM ", films, " ", host._token, " ", frames)
+			if host._token == "scene:act4_end": finale = true
+			if host._token.begins_with("epilogue:"): bus = true
+		elif not host.scenes.playing(): watching = false
+		if watched < films and (not host.blocked() or host.street.state or host.choice.visible or host.artifact.visible):
+			print("CONTROL ", films, " ", frames)
+			watched = films
 		var failed: bool = host.card.showing() in ["lost", "busted"]
 		if failed and not lost:
 			tries += 1
 			print("RETRY ", step, " ", tries, " ", host.card.showing())
 			road = null
 			parked = false
+			rescues = 0
+			slow = 0
 			path.clear()
 		lost = failed
 		if host.street.state:
@@ -100,12 +129,33 @@ func run() -> void:
 			elif host.choice.visible and frames % 36 == 0:
 				var item = host.choice._now.ask
 				var i := maxi(0, host.story.life.cafe_prices_vnd.keys().find(item.get("item", "")) if item is Dictionary else 0)
+				if item is String and item == "finale.ask": i = ["broadcast", "pier_clean", "deal"].find(ending)
 				tap(KEY_1 + i)
+		elif step == "free":
+			keys([])
+			if not (line.has_fact("freeroam.forever") and line.has_fact("finale." + ending) and bus and finale):
+				fail("missing finale or epilogue")
+				return
+			var from: Vector3 = host.position()
+			for code in [KEY_W, KEY_A, KEY_S, KEY_D]:
+				keys([KEY_SHIFT, code])
+				await wait(30)
+				if host.position().distance_to(from) > 0.7: break
+			keys([])
+			if host.blocked() or host.position().distance_to(from) < 0.7:
+				fail("no control after the bus")
+				return
+			print("FREE ", ending, " ", frames - start, " frames, films ", films)
+			quit()
+			return
 		elif stopping():
 			keys([])
+			if args.has("--mark"):
+				tap(KEY_F5)
+				await wait(3)
 			tap(KEY_ESCAPE)
 			await wait(15)
-			print("SAVE ", step, " ", frames)
+			print("SAVE ", step, " ", frames, " partial ", frames - start, " tries ", tries)
 			await click(host.menu.buttons.quit)
 			fail("quit")
 			return
@@ -204,6 +254,37 @@ func play(id: String) -> void:
 	if id == "brawl_crew" and ride.seated and host.position().distance_to(goal) > 45 and not parked:
 		drive(goal)
 		return
+	if id == "clear_bridge":
+		var decoy := args.has("--decoy")
+		var next := ""
+		for name in (["m.tu", "m.crackers"] if decoy else ["m.hung", "m.radio"]):
+			if host.spots.rows.has(name):
+				var spot = host.spots.rows[name].at
+				goal = spot if spot is Vector3 else spot.global_position
+				next = name
+		if next != leg:
+			leg = next
+			parked = false
+			road = null
+		if not next:
+			keys([])
+			return
+	if id == "escort_van":
+		var van: String = now.get("vehicle", "")
+		if not van:
+			keys([])
+			return
+		if host.wheels.driving(van):
+			if now.load != cargo:
+				print("LOAD ", now.load, " at ", host.position(), " speed ", ride.driver.speed())
+				cargo = now.load
+			drive(Vector3(820.5, 0, 193))
+			return
+		if host.position().distance_to(goal) < 80: parked = true
+		if parked: board(van)
+		elif not ride.seated: own()
+		else: drive(Vector3(-1224, 0, 726))
+		return
 	if id == "chase_vf9":
 		if now.get("id") == "m11": contest(now)
 		elif not ride.seated: board("m.vf7")
@@ -242,10 +323,11 @@ func play(id: String) -> void:
 		elif host.position().distance_to(goal) < 13: keys([KEY_SPACE])
 		else: drive(Vector3(-1224, 0, 726))
 		return
+	if id == "take_bands" and goal.distance_to(host.position()) > 250: parked = false
 	if id == "lose_bql": goal = Vector3(772, 0, 233)
 	if id == "escape_scooter":
 		goal = Vector3(-802, 0, 159)
-	if id in ["meet_my", "escape_scooter", "go_brighton", "grab_rig", "lose_bql", "meet_chi"] or (id == "chase_snitch" and host.story.counters.get("m1.snitch", 0)):
+	if id in ["meet_my", "escape_scooter", "go_brighton", "grab_rig", "lose_bql", "meet_chi", "raid_saobien", "take_bands", "clear_bridge"] or (id == "chase_snitch" and host.story.counters.get("m1.snitch", 0)):
 		var gap: float = host.position().distance_to(goal)
 		if gap < 50: parked = true
 		if not parked and goal.is_finite():
@@ -304,6 +386,7 @@ func own() -> void:
 
 func offered(activity: String) -> bool:
 	for spot in host.spots.rows.values():
+		if leg and spot.id != leg: continue
 		if not spot.id.begins_with("m.") and spot.id != activity: continue
 		if spot.car == "only" and not ride.seated or spot.car == "no" and ride.seated: continue
 		var at: Vector3 = spot.at if spot.at is Vector3 else spot.at.global_position
@@ -384,17 +467,23 @@ func drive(to: Vector3) -> void:
 		destination = to
 		road = Route.new()
 		var points := Route.between(game.traffic.net, at, to)
+		if step.ends_with("/escort_van") and to.x > 0:
+			points = host.wheels.route("old_village_edge", "lagoon_gate")
 		if points.size() < 2:
 			fail("missing road")
 			return
-		road.build(points, 17, 1.75, 3.2)
+		if step.ends_with("/escort_van") and to.x > 0: road.build(points, 12, 1.6, 2.6)
+		else: road.build(points, 17, 1.75, 3.2)
 		print("ROAD ", road.length, " ", points.slice(0, 3), " end ", points[-1])
 	var s: float = road.line.get_closest_offset(at)
 	var speed: float = ride.driver.speed()
-	if step.get_slice("/", 1) not in ["ride_school", "deliver_village", "getaway_vf7", "race_tu"] and s > road.length - 14:
+	if step.get_slice("/", 1) not in ["ride_school", "deliver_village", "getaway_vf7", "race_tu", "escort_van"] and s > road.length - 14:
 		parked = true
 		return
-	slow = slow + 1 if absf(speed) < 1 else 0
+	if ahead_from.distance_to(at) > 2:
+		ahead_from = at
+		slow = 0
+	slow += 1
 	if slow > 110:
 		rescues += 1
 		if rescues > 2:
@@ -408,7 +497,23 @@ func drive(to: Vector3) -> void:
 		road = null
 		return
 	var aim: Vector3 = road.at(s + maxf(2.8 if ride.bike else 4.2, speed * 0.48)) if s < road.length - 3 else to
-	steer_towards(aim, road.limit[int(s)])
+	var top: float = road.limit[int(s)]
+	if step.ends_with("/escort_van") and to.x > 0:
+		# Ease around a barricade, or the car we left at the village.
+		for block in game.town.footing.blocks.values():
+			if at.distance_to(block.at) > 36: continue
+			var place: float = road.line.get_closest_offset(block.at)
+			var gap := place - s
+			if gap < -6 or gap > 32: continue
+			var side: Vector3 = road.pose(place).basis.x
+			var off: float = (block.at - road.at(place)).dot(side)
+			if absf(off) > 2.5: continue
+			top = minf(top, 4.2 + maxf(0, gap - 12) * 0.4)
+			var passing := 1.0 - smoothstep(4, 18, absf(gap - maxf(4.2, speed * 0.48)))
+			aim += side * (-1 if off > -0.2 else 1) * 3.1 * passing
+			if frames % 90 == 0: print("BARRIER ", block.at, " ", off, " ", gap)
+			break
+	steer_towards(aim, top)
 	if args.has("--verbose-drive") and frames % 180 == 0: print("drive ", at, " s ", s, " speed ", speed, " aim ", aim)
 
 

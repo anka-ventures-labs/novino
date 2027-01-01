@@ -1248,3 +1248,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 
 ### Follow Long in a borrowed VF 7 and recover the invoice (playthrough, 2027-01-01)
 - The MacBook reached M13 from the M9 save. The driver ran around the campus walls, used the guard and USB prompts, borrowed the VF 7, followed Long with keys and cornered him in one pursuit. Long's fight ended normally, three E presses opened the trunk and the invoice was inspected. Count failure cards including detention, even where a race controller is already gone by the next frame.
+
+### Bring the loaded van through Continue and play both bridges and three finales (playthrough, 2027-01-01)
+- M13 reached the bridge, then a real F5/F9 fork reached the van via Tú and via Hùng. The VF 7 and Tú now use the existing marker system. Record the decoy plan across reloads. No story edits.
+- Continue during the escort left an empty van and pointed back to a replacement. Keep the Ride identity and cargo fraction and route around the parked car and guard barrier. Verified a Continue with 12.94% of the load after two losses, delivered it, won at the gate and on the sand and used F5 before the choice. All three endings played the bus and returned movement. No difficulty changes. Next, rerun the assembled game on a fresh slot with the films and record timings.

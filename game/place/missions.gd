@@ -552,6 +552,8 @@ func _deliver_village() -> void:
 # The loaded van, where it was left. After a load of the game it stands at `place` again.
 func _van(place: String) -> String:
 	if not sandbox.wheels: return ""
+	var carried: String = sandbox.wheels.resume_van()
+	if carried: return carried
 	var id := stand("res://assets/cars/vinfast_ecvan", at(place, 0, -3), sandbox.scenes.frame(place).basis.get_euler().y + PI / 2, {"id": "m.van"})
 	if id: sandbox.wheels.load(id)
 	return id
@@ -698,10 +700,11 @@ func _exit_plaza() -> void:
 func _chase_vf9() -> void:
 	var run := _run
 	var spot := point("ngoc_trai_lake_walk")
-	stand("res://assets/cars/vinfast_vf7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
+	var car := stand("res://assets/cars/vinfast_vf7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
 	while run == _run:
 		_goal = spot
 		while gap(spot) > 45.0 or not seated():
+			_goal = sandbox.wheels.vehicle(car).origin if sandbox.wheels._rows.has(car) and not seated() else spot
 			_progress = [{"key": "help.ride"}] if not seated() else []
 			await ticked
 			if run != _run: return
@@ -853,8 +856,10 @@ func _tea(run: int) -> void:
 
 func _decoy(run: int) -> void:
 	var tu := person("tu", at("haiau_start", 0.6, 0), at("haiau_start", 0, 4))
-	if not await press(run, "tu", tu, 2.8, "hud.prompt.talk", {"who": "Tú"}): return
-	if not await talk(run, says("m14/decoy/plan"), "haiau_start"): return
+	if not story.counters.get("m14.planned", 0):
+		if not await press(run, "tu", tu, 2.8, "hud.prompt.talk", {"who": "Tú"}): return
+		if not await talk(run, says("m14/decoy/plan"), "haiau_start"): return
+		story.increment("m14.planned")
 	var spot := at("lagoon_gate", 0, 0)
 	thing("crackers", "firecrackers", spot)
 	_goal = spot
