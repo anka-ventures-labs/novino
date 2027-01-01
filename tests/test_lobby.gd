@@ -147,5 +147,28 @@ func run() -> void:
 		if foot.blocks.keys().any(func(id): return str(id).begins_with("landmark vinuni colonnade") and foot.inside(foot.blocks[id], p, 0.0) > 0.0): into += 1
 	check(into == 0, "the columns of VinUni hold")
 	check(foot.blocks.keys().filter(func(id): return str(id).begins_with("landmark vinuni colonnade")).size() == 44, "all 44 of them")
+	# Put the player's back against the columns and look away from each one.
+	var ring = host.street
+	ring.set_physics_process(false)
+	game.walker.place(here.origin)
+	check(ring.fight(host.missions.FIGHTS.brawl_vinuni.merged({"ground": host.ground("vinuni_arches")})), "the crew comes on")
+	var tried := 0
+	var clipped := 0
+	for b: Dictionary in ring._pillars.values():
+		if b.size.y < 3.0: continue
+		for k in 24:
+			var way := Vector3.BACK.rotated(Vector3.UP, TAU * k / 24.0)
+			var p: Vector3 = ring._down(b.at + way * 0.75)
+			if p.distance_to(ring._middle) > 6.9 or not foot.room(p, 0.16): continue
+			ring.host.player.global_position = p
+			ring._focus = p + Vector3.UP * 1.38
+			ring.yaw = atan2(-way.x, -way.z)
+			ring._boom.reset()
+			ring._look(0.0)
+			var eye: Vector3 = ring.camera.position
+			tried += 1
+			if Vector2(eye.x - b.at.x, eye.z - b.at.z).length() < 0.5 or eye.y < p.y + 1.8: clipped += 1
+	check(tried > 0 and not clipped, "the eye stays clear of the column and above the fighter in %d views" % tried)
+	ring.stop()
 	print("PASS" if not failures else "FAILED %d" % failures)
 	quit(1 if failures else 0)

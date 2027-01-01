@@ -587,6 +587,26 @@ func _physics_process(dt: float) -> void:
 		_bark = 7.0
 
 
+# The arm normally keeps at least 48 cm behind its focus, even if that puts
+# the eye inside a column. Clip the final offset from the fighter as well
+# and look over their head when there is no room behind their shoulder.
+func _look(real: float) -> void:
+	super(real)
+	if not _pillars: return
+	var head: Vector3 = host.player.global_position + Vector3.UP * 1.38
+	var start := Vector2(head.x, head.z)
+	var end := Vector2(camera.position.x, camera.position.z)
+	var reach := 1.0
+	for b: Dictionary in _pillars.values():
+		if b.size.y < 3.0: continue
+		var cut := Geometry2D.segment_intersects_circle(start, end, Vector2(b.at.x, b.at.z), b.size.x * 0.5 + 0.1)
+		if cut >= 0.0: reach = minf(reach, cut)
+	camera.position = head.lerp(camera.position, reach)
+	var lift := 1.0 - smoothstep(0.45, 1.6, start.distance_to(end) * reach)
+	camera.position.y += lift
+	camera.rotate_object_local(Vector3.RIGHT, -0.55 * lift)
+
+
 # The arena asks its boxes. Here the walls of the town answer, and the fences round its schools and gardens.
 func _open(at: Vector3) -> bool:
 	if at.y <= _middle.y - 0.6 or sandbox.main.town.footing.hit(_focus, at, 0.12) >= 0: return false

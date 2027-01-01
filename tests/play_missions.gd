@@ -67,7 +67,10 @@ func run() -> void:
 			waited = 0
 			_to = Vector3.INF
 		waited += 1
-		if waited > PATIENCE:
+		# The forced loss sends the driver back across town. Give the second
+		# attempt its own limit without repeating the release-six save points.
+		var retry_at := int(given_up.get("chase_vf9", 0)) if key.ends_with("/chase_vf9") else 0
+		if waited - retry_at > PATIENCE:
 			check(false, "%.1f m away, %s, stuck in %s: goal %s, spots %s, progress %s, heat %d, pending %s" % [host.missions.gap(host.missions.goal()), game.state(), key, host.missions.goal(), host.spots.rows.keys(), host.missions.progress(), host.heat.level(), host.story.pending])
 			break
 		if args.has("--release-six") and waited in [4, 70] and not host.blocked() and not host.street.state and not host.falling(): from_release_six(key)
@@ -323,7 +326,7 @@ func play(step: String, waited: int) -> void:
 	if step == "chase_vf9" and wheels.state().get("id") == "m11":
 		var now := wheels.state()
 		if not given_up.has(step) and now.time > 1:
-			given_up[step] = true
+			given_up[step] = waited
 			ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
 			wheels._finish("escaped")
 			host.missions.tick(DT)
