@@ -150,7 +150,7 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 			if (stands > 0.0) colour *= mix(1.0, novino_rows(scans, lay[r].x, p, way, mix(0.075, 0.045, thin), length(dFdx(p))), stands);
 		}
 		// Under a warm lamp a lawn turned to mustard. Eye and camera give way to such a light, and grass keeps its green there.
-		colour *= mix(vec3(1.0), vec3(0.62, 0.9, 1.5), lamplit);
+		colour = mix(vec3(dot(colour, vec3(0.3, 0.6, 0.1))), colour, 1.0 - 0.3 * lamplit) * mix(vec3(1.0), vec3(0.68, 0.9, 1.25), lamplit);
 	} else if (!upright && look[r].w > 0.5) {
 		// A street was one dark grey from one's feet to its end. At a low angle one sees the tips of the stones, which wheels and dust have made pale, and no longer the tar between them.
 		float low_eye = 1.0 - smoothstep(0.02, 0.34, normalize(CAMERA_POSITION_WORLD - at).y);
@@ -165,7 +165,7 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 			vec4 spill = anka_cell_hash(ivec2(floor(p / 2.3)), 91u);
 			if (spill.z < 0.2) {
 				float size_ = mix(0.05, 0.34, spill.w * spill.w), blot = distance(fract(p / 2.3) * 2.3, 0.45 + spill.xy * 1.4) + (anka_patch(p, 0.19, 92u) - 0.5) * size_ * 1.3;
-				colour *= 1.0 - mix(0.25, 0.5, spill.x) * (1.0 - smoothstep(size_ * 0.55, size_ + max(seen, 0.02), blot)) * min(1.0, size_ * 2.0 / max(seen, 1e-4));
+				colour *= 1.0 - mix(0.15, 0.36, spill.x) * (1.0 - smoothstep(size_ * 0.15, size_ * 1.1 + max(seen, 0.02), blot)) * min(1.0, size_ * 2.0 / max(seen, 1e-4));
 			}
 		}
 	}
@@ -190,10 +190,10 @@ const TREES := [["tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.14, 1.08, 1.02), dice
 ## The wax on a leaf mirrors the sky by day. At night a lamp beside the crown stood in it as white as the lamp itself.
 const WAX := [["SPECULAR = shine * open * open *", "SPECULAR = shine * (1.0 - 0.9 * min(anka_lamp_tone.r, 1.0)) * open * open *"]]
 ## A leaf lets through nearly as much of the sun as it throws back, and yellower. The engine's let through a third of that, and crowns were black inside.
-const SUNLIT := [["	BACKLIGHT = colour * through * mix(0.4, 1.5, open) * thin;", "	BACKLIGHT = colour * through * vec3(1.1, 1.0, 0.9) * mix(2.6, 1.0, min(anka_lamp_tone.r, 1.0)) * mix(0.6, 1.5, open) * thin;"],
+const SUNLIT := [["	BACKLIGHT = colour * through * mix(0.4, 1.5, open) * thin;", "	BACKLIGHT = colour * through * vec3(1.1, 1.0, 0.9) * mix(2.6, 0.7, min(anka_lamp_tone.r, 1.0)) * mix(0.6, 1.5, open) * thin;"],
 	["	EMISSION += anka_through_leaves(colour,", "	EMISSION += 2.2 * anka_through_leaves(colour,"],
 	["	AO = open * street;", "	AO = mix(0.2, 1.0, open) * street;"]]
-const SUNLIT_FAR := [["	BACKLIGHT = ALBEDO * passes;", "	BACKLIGHT = ALBEDO * passes * vec3(1.1, 1.0, 0.9) * mix(2.6, 1.0, min(anka_lamp_tone.r, 1.0));"],
+const SUNLIT_FAR := [["	BACKLIGHT = ALBEDO * passes;", "	BACKLIGHT = ALBEDO * passes * vec3(1.1, 1.0, 0.9) * mix(2.6, 0.7, min(anka_lamp_tone.r, 1.0));"],
 	["	EMISSION += anka_through_leaves(ALBEDO,", "	EMISSION += 2.2 * anka_through_leaves(ALBEDO,"]]
 ## Far from the eye a picture of leaves is a cloud of shares, and one bar for all of them made flat clumps of it. Where MetalFX gathers, each point and each frame has a bar of its
 ## own, and what it gathers is a crown with fine holes and soft tips. Whoever rides past uncovers a new strip of sky or leaves in each frame, where nothing is gathered yet, and saw the bars
@@ -211,7 +211,8 @@ const HASTE := "novino_turn > 0.0 && !IN_SHADOW_PASS ? mix(1.6 * smoothstep(0.0,
 ## A crown from some thirty metres on is not a cloud of one green. Bunches of leaves stand in the sun before gaps that are nearly black, its inside and its underside are dark, and its green is a dull
 ## one: photographs of the estate show all of that. A smaller copy of a picture has lost most of it, so a finer copy is read, which MetalFX makes smooth, and what is darker or lighter in it than the
 ## picture as a whole is laid on once more. The sky lies on single leaves and not on a whole bunch, which was blue from it.
-const DULL := "mix(vec3(dot(%s, vec3(0.3, 0.6, 0.1))), %s, 0.8)"
+## At night the eye and a camera see little colour. Leaves beside a lamp were the brightest green of the picture, so they keep half of theirs there.
+const DULL := "mix(vec3(dot(%s, vec3(0.3, 0.6, 0.1))), %s, 0.8 - 0.34 * min(anka_lamp_tone.r, 1.0))"
 const BUNCHES := [["	vec4 leaf = texture(map, UV);", "	vec4 leaf = texture(map, UV, " + HASTE % "0.7" + ");"],
 	["	vec3 colour = leaf.rgb * tint * mix(0.72, 1.1, open);", """	float afar = smoothstep(0.8, 2.8, smaller), usual = dot(textureLod(map, vec2(0.5), 12.0).rgb, vec3(0.3, 0.6, 0.1));
 	vec3 colour = leaf.rgb * tint * mix(mix(0.72, 0.42, afar), mix(1.1, 1.08, afar), open);
@@ -310,7 +311,7 @@ varying flat float box;"""],
 const NIGHT := [["	tint *= hue;", "	tint *= hue * mix(vec3(1.0), vec3(0.72, 0.86, 1.4), min(anka_lamp_tone.r, 1.0));"]]
 ## Blades of one lawn are not one green sheet: light at the tip, and each leans another way in the sun. With dark roots they lay on it as litter.
 const BLADES := [["uniform float spacing = 0.14;", "uniform float spacing = 0.14;\nuniform float lamplit = 0.0;"],
-	["	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));\n	BACKLIGHT = green", "	green *= mix(vec3(1.0), vec3(0.62, 0.9, 1.5), lamplit);\n	ALBEDO = green;\n	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));\n	BACKLIGHT = green"],
+	["	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));\n	BACKLIGHT = green", "	green = mix(vec3(dot(green, vec3(0.3, 0.6, 0.1))), green, 1.0 - 0.3 * lamplit) * mix(vec3(1.0), vec3(0.68, 0.9, 1.25), lamplit);\n	ALBEDO = green;\n	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));\n	BACKLIGHT = green"],
 	["vec3 green = colour * tips * got.rgb / max(mean, vec3(0.01));", "vec3 green = colour * tips * mix(vec3(1.0), got.rgb / max(mean, vec3(0.01)), 0.45) * mix(0.9, 1.4, sqrt(clamp(1.0 - fract(place.y * strip.y), 0.0, 1.0)));"],
 	["	NORMAL = normalize(vec3(blade.x * 0.5, 1.0, blade.z * 0.5));", "	NORMAL = normalize(vec3(blade.x * 0.3 + (k.x - 0.5) * 0.5, 1.0, blade.z * 0.3 + (k.y - 0.5) * 0.5));"],
 	["colour = mix(colour, colour * vec3(1.5, 1.2, 1.1), dry * dry * left);", "colour = mix(colour, colour * vec3(1.3, 1.2, 1.1), dry * dry * left);"],

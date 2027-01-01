@@ -2104,3 +2104,10 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **Tried and dropped:** a shift that changes from leaf to leaf (streaks at 40 to 60 degrees), and more shift than a quarter of the crown.
 - **Tools:** `tests/look_crowns.gd` is new. `tests/look_motion.gd` no longer opens the game that somebody has saved on the machine.
 - **Checked:** ten sides of four kinds of tree, rides at 8 and 14 m/s, `tree-road` and `plaza-noon`, with and without, on the MacBook.
+
+## 2027-01-02 05:45 ICT: picture pass thirteen, a walk through the town (Opus)
+
+- **The town at 08, 12, 16, 18.5 and 21 o'clock,** fifteen views in `tests/tour_views.json`, held against pictures of Veil.
+- **Mended first: neon green trees.** They stood in nearly every view at night, were the purest colour in it, and nothing in Veil's night shines that does not burn. Leaves keep half of their colour beside lamps, lawns seven tenths.
+- **Mended second: the villa street.** Each gate had two lengths of pale brass pipe, which are its lock plates: dark bronze now (`over.grounds.looks.garden` in `data/finish.json`, laid over the built town at the start). Dark stains on roads had a cut edge and are paler and softer.
+- **Seen and left:** white villas all alike, few people at noon, a smooth sky without afterglow at 18.5, lawns without single blades from some metres on.

@@ -73,6 +73,7 @@ func setup(to: Node) -> void:
 		var paint: Dictionary = finish.how.walls.palettes[name]
 		if paint.has("age") or not paint.has("like"): paint.age = minf(paint.get("age", 0.15) + said.over.walls.years, 1.0)
 	_paint(finish.how.walls.palettes, said.over.walls.paint)
+	if finish.how.has("grounds"): _over(finish.how.grounds.looks, said.over.grounds.looks)
 	for look: Dictionary in finish.how.get("grounds", {}).get("looks", {}).values():
 		for part: Dictionary in [look, look.get("panel", {})]:
 			for key in ["tone", "cap"]: if part.get(key) is String: part[key] = _white(Color(part[key]), said.over.walls.paint.white)

@@ -199,6 +199,8 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **Blades of grass in shade** mirrored the sky more than the ground of the lawn does and lay on it grey and blue. They now mirror half as much.
 - **More than one green.** Trees along a street differ from yellow and young to dark and old. The change flows over some metres, so that trees in a row differ and the bushes of one hedge do not. Leaves no longer mirror a street lamp beside them, which had made whole palm fronds white at night.
 
+**Green at night.** Leaves and lawns beside a lamp were the brightest and purest green of every night view, as if they shone themselves. Eye and camera see little colour in the dark. So with the lamps up, leaves keep about half of their colour (`DULL`) and let less light through (`SUNLIT`), and lawns keep seven tenths (`GROUND`, `BLADES`). By day nothing changes, for all of it goes with `anka_lamp_tone` and `lamplit`.
+
 **Crowns beyond 75 m** (`ROUND` in `turf.gd`, over `planting/far.gdshaderinc` of the engine). A far tree is one upright pane with one of two pictures of the plant, taken at right angles. Past the diagonal it jumped from one to the other, its light turned with the eye, and the sun's shade cut it along a straight line. Now each point knows how far the crown bulges towards the eye there. A very small copy of the picture says so, for that is full where the crown is thick and nearly empty at the trunk and the rim. Three things follow from it:
 
 - Going round a tree, bunches in the middle of the crown pass before those at the rim. Each bunch of about a metre moves as one piece, for a shift from leaf to leaf drew leaves out into streaks.
