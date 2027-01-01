@@ -18,7 +18,7 @@ varying vec4 room;
 varying float roof;
 varying float cover;
 varying float thin;
-varying float calm;	// how much of the sun short hair throws back: the farther off, the more the gaps between hairs count, which nothing here draws
+varying float calm;	// how much of the sun short hair throws back. It lies every way, so somewhere each lock shines, and young hair would look grey. Farther off the gaps between hairs count, which nothing here draws
 varying float unlike;	// how much hairs differ in what they throw back: far away single ones would flash
 
 void vertex() {
@@ -55,7 +55,7 @@ void vertex() {
 	}
 	// A head a few pixels high is covered by hair, and no brow shines through it.
 	if (dyed > 0.5 && many > 0.5) cover = mix(cover, 1.0, 0.85 * smoothstep(0.006, 0.02, 2.0 * length(eye) / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]))));
-	calm = dyed > 0.5 ? 1.0 - 0.75 * many : 1.0;
+	calm = dyed > 0.5 ? mix(0.55, 0.25, many) : 1.0;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(across / max(length(across), 0.0002) * 0.5 * UV.x * wide, 0.0)).xyz;
 	if (dyed > 0.5) {
 		float t = COLOR.r;

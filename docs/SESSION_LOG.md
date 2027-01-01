@@ -1141,3 +1141,4 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Two corrections after seeing people change in low morning sun:** near clothes were a third darker than far ones, because weave and folds swallow light that the crowd's page still has (`LIGHTER`), and short hair shone grey from 15 m on (`calm` in `studio_hair.gdshader` goes lower).
 - **Looked at** all eight pairs side by side from front and back (`--row`), and a walk in which people change in sight (`--walk`).
 - **Short hair far away** is closed (`studio_hair.gdshader`): a head six pixels high is covered by few and thin strips, and the brow shone through them as grey.
+- **Short hair near by** throws back about half of the sun now. It lies every way, so some of each lock always shone, and the young looked ash-grey.
