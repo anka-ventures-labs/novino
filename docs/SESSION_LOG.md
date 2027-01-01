@@ -1418,3 +1418,7 @@ The drill uses thirty seconds of unpaused street physics. Its existing opponent 
 ### Let Brighton’s ringers intercept the player before the bag pickup
 
 Approaching the yard or the bag starts the challenge. The victory fact survives loading and E secures the bag afterwards. The MacBook fixture restored between those actions and passed M0–4 with all lines, including the idle drill.
+
+### Dispatch a mounted BQL Evo200 for the Vincom banner chase
+
+Only the two-star banner response changes. The existing approach, observation and dismount use a scooter-sized obstacle and a helmeted guard. The full MacBook guard suite passed and M5 retained its two stars across restore. The fixture now records completed steps on jumps as Journey does on restore.

@@ -109,6 +109,7 @@ func jump(n: int) -> void:
 		var stop: Dictionary = line.stops[i]
 		line.set_fact("begun." + stop.id)
 		line.done_stops[stop.id] = true
+		for step in stop.steps: line.done_steps[stop.id + "/" + step.id] = true
 		line.apply(stop.payout)
 	story.pending.clear()
 	story._begin(line.stops[n].id)
@@ -181,6 +182,9 @@ func play(step: String, waited: int) -> void:
 	host.tick(0.1)
 	if host.blocked(): return
 	var story = host.story
+	if step == "lose_bql" and waited == 6:
+		check(host.heat.level() == 2, "two stars at the mall")
+		if resume_once(step): return
 	if step == "scrap_ringers":
 		var beaten: bool = story.line.has_fact("fight.m3_brighton.won")
 		check(host.spots.rows.has("m.bag") == beaten, "bag offered only after victory")

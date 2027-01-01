@@ -229,7 +229,7 @@ func _space(at: Vector3, except := 0) -> bool:
 		if other.id != except and ((at - other.at) * FLAT).length_squared() < 0.49: return false
 	for car in buggies:
 		var local: Vector3 = car.to_local(at)
-		if absf(local.x) < Buggy.HALF.x + RADIUS and absf(local.z) < Buggy.HALF.y + RADIUS: return false
+		if absf(local.x) < car.half.x + RADIUS and absf(local.z) < car.half.y + RADIUS: return false
 	return true
 
 
@@ -243,7 +243,7 @@ func _free_near(at: Vector3) -> Vector3:
 
 
 func can_park(pose: Transform3D, except = null) -> bool:
-	if not Buggy.allowed(heat, pose) or not feet.body_clear(pose, Buggy.HALF): return false
+	if not Buggy.allowed(heat, pose) or not feet.body_clear(pose, except.half if except else Buggy.HALF): return false
 	for car in buggies:
 		if car != except and pose.origin.distance_squared_to(car.global_position) < 14: return false
 	for row in people:
@@ -252,12 +252,12 @@ func can_park(pose: Transform3D, except = null) -> bool:
 	return true
 
 
-func _park(pose: Transform3D) -> Buggy:
+func _park(pose: Transform3D, scooter := false) -> Buggy:
 	var buggy := Buggy.new()
 	_serial += 1
 	buggy.name = "Buggy%d" % _serial
 	add_child(buggy)
-	buggy.setup(self, pose)
+	buggy.setup(self, pose, scooter)
 	buggies.append(buggy)
 	return buggy
 
@@ -349,7 +349,8 @@ func _send(stars: int) -> void:
 		var trip := Buggy.approach(self, _last, _dispatch)
 		_dispatch += 1
 		if trip:
-			var buggy := _park(trip.pose)
+			var scooter: bool = stars == 2 and host.story.line.current_stop().get("id") == "m5_banner_swap"
+			var buggy := _park(trip.pose, scooter)
 			buggy.route = trip.path
 			buggy.metres = trip.s
 			buggy.stop = trip.stop
@@ -379,6 +380,7 @@ func _traffic(dt: float, player: Vector3, stars: int) -> void:
 			var spot := _free_near(car.global_transform * Vector3(-1.42, 0, 0))
 			if spot.is_finite():
 				car.crew = false
+				if car.rider: car.rider.hide()
 				_add("", spot).respond = stars > 0
 
 
