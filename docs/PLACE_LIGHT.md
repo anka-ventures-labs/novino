@@ -14,6 +14,10 @@ This page explains how a picture of Ocean Park gets its light, where the numbers
 - **Moonlight**, only when there is no sun. It has shadows on the full level.
 - **A last curve** on the finished picture (`curve`, `low`, `high`), drawn into a small table that Godot applies to every pixel.
 
+### Near and far
+
+`air` in `look.json` says where haze begins and where it ends, and `veil` in each row how much of what stands there has gone into it. Haze used to grow from the eye on. Made thick enough to part near from far, it greyed every shaded street first. But the air of a street lies in the shade of its houses and is short, and throws next to no light at the eye. So haze now begins at 70 m and grows to 1,600 m. In the villa street the towers at its end stand in it and the street itself stays clear. At 200 m some seven hundredths of a house have gone into it, hardly less than before, at 500 m a quarter and at 1 km a half. There is most of it in a low sun and a little more under a closed sky, and toward the sun it is brighter (`glare`). `haze` only gives the haze its colour now. By eye: no measured visibility lies behind it, and `air.depth` in `data/place.json` still says 16 km, which the sky is reckoned with.
+
 ## The mirror: `game/place/mirror.gd`
 
 The town is drawn a second time from under the water, at half of the lines, and water reads that picture where a ripple throws the eye. It runs only on the full level, and only while water or a wet street is before the camera. The nearest water within 60 m has it. When it rains, the streets have it.
@@ -137,7 +141,8 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 
 - **One map says where a lawn is.** The ground and the blades of grass used to ask two different ones. The engine's ground divided plots by a rule (so many metres from a kerb and a wall are paved) and by squares of two metres, while the blades stood where `data/ground/lawn.bin` has a lawn. Where the two disagreed, blades stood on white paving: on about 80,000 m² of the whole town, among them the island inside the hedge of the S1 plaza. `python3 tools/lawns.py PLAY/game` now makes `data/lawns.bin` out of `lawn.bin` and lets roads, paths, kerbs, water and houses cut into it. `turf.gd` gives that one map to both. Blades are still counted on 3,300 m² of paving, and about 22,000 m² along the edges of lawns have none. The tool also removes every lawn narrower than two metres and rounds the corners. It takes 20 seconds. Run it again after a new town build.
 - **Mown grass near and far.** Blades stand up to 9 m from the eye on `--middle`. Between 2.5 and 7 m the ground under them turns from the even, darker green that they need into a lawn of its own: two looks into the scan of the lawn at two heights make tufts that stand before each other, and clumps of 15 and 37 cm and soft worn places some metres wide follow until each is smaller than a point of the picture. Blades are lighter than the ground and lean differently in the sun. Their roots are hardly darker than their tips, for dark roots lay on the lawn like litter.
-- **Tufts out to 23 m: `game/place/tufts.gd`, `tufts.gdshader`.** Beyond the blades a lawn was a drawn surface. From 4 to 23 m low tufts now stand before each other, 4 to 7 cm high and one in each square of 24 cm. The scan of the blades near by is nine tenths empty and nothing of it is left from ten metres, so these blades are reckoned in the shader, each as softly as a pixel is wide; far off a pixel holds a share of many. Tufts turn to the eye by and large, for seen from its end a tuft looked like a leaf on the lawn. Sixteen meshes are made at the start, and nothing after that; those without a lawn under them are left out. They stand by the same map as the blades. Not on `--cheap`.
+- **Blades on the ground at one's feet: `game/place/sward.gdshaderinc`, `tools/sward.py`.** The scan of the lawn is soft within some ten metres. `python3 tools/sward.py` draws 1.28 m of lawn from above, blade by blade, and a second picture with clover, by our own dice and out of nobody's photograph (`data/sward.bin`, 0.8 MB). The ground takes its light and dark from them out to 15 m: tips stand before the shade between them, some blades are straw, clover grows in patches that run into the grass, and where a lawn is worn the soil looks through. The strip of lawn that runs out into the sand of the lagoon is drawn by `sand.gdshader` and uses the same. Not on `--cheap`.
+- **Tufts out to 21 m: `game/place/tufts.gd`, `tufts.gdshader`.** Beyond the blades a lawn was a drawn surface. Low tufts stand before each other there, 4 to 7 cm high and one in each square of 19 cm. From above they are left out, for seen so a tuft is a comb that lies on the lawn. The scan of the blades near by is nine tenths empty and nothing of it is left from ten metres, so these blades are reckoned in the shader, each as softly as a pixel is wide; far off a pixel holds a share of many. Tufts turn to the eye by and large, for seen from its end a tuft looked like a leaf on the lawn. Sixteen meshes are made at the start, and nothing after that; those without a lawn under them are left out. They stand by the same map as the blades. Not on `--cheap`.
 - **Lawns and leaves under lamps.** The lamps are warm, and all grass and leaves in their light were mustard or neon yellow. `lamplit` (lawns, blades, tufts) and `NIGHT` (leaves) take red away and give blue back while the lamps are up.
 - **No yellow bands.** The built town tints its lawns by up to 3 to 1 in red. `over.ground.rows.grass.drift` in `data/finish.json` takes that down to 1.32 without a new build.
 - **Crowns with sun in them.** Leaves let through 2.6 times as much sun as in the engine, and more light of the sky reaches the inside of a crown, which was black. By night both stay as they were near lamps. Where MetalFX Temporal gathers, each point of a distant leaf has its own threshold in every frame, so a crown gets fine holes and soft tips in place of flat clumps. Shadows keep the fixed threshold.
@@ -178,6 +183,16 @@ The engine lights the lamps on a car but not what they throw, except for the pla
 On `full` pictures of wet roads showed no streak under the lamps of cars. Why the mirror hardly shows them was not traced. `novino_cars()` now adds the streaks of the same twelve lamps there too. Street lamps stay with the mirror.
 
 Behind each tail lamp the road is red for three metres, stronger while the vehicle brakes. Without it the red streak in a wet road began where water mirrors the lamp, some metres nearer to the eye, and hung there by itself. The streak of a vehicle's lamp is also longer than that of a street lamp (rougher film, `novino_cars()` in `turf.gd`), and its strength bends toward a limit: a hard limit gave each streak the edge of an oval. `tests/look_spray.gd -- --middle --hour 20 --kinds car,motorcycle --from behind` shows both.
+
+## Relief on walls and windows that people live behind: `finish.gd`, `tools/relief.sh`
+
+Large walls were paint. The engine's cells throw a shadow of their own only within 28 m on `--middle`, so the pillars of the school, 60 cm deep, lay on its brown bays like stripes, and a house 40 m off had ledges without an underside. `finish.carve()` turns on what Atum World now has for that (branch `feat/novino-relief`): the shader works out the shadow of every ledge, sill, balcony and pillar from where the sun is, and the dark in the corner behind it. No shadow map and no geometry is added.
+
+- **The neighbour of a wall.** A strip of wall does not know that a pillar stands next to it. `sh tools/relief.sh PLAY/game ENGINE` works that out for the whole town and writes `data/beside.bin` (121 KB, 81,751 of 263,468 strips). **Run it again after every new build of the town.** With a file for another build the game warns and leaves walls without.
+- **White paint is not paper.** Sunlit white was as light as a picture goes, so an edge in it or the next house could not be seen. `over.walls.paint` in `data/finish.json` takes white paint down to nine tenths, walls, trims, fences and gate posts alike. Fronts are painted out of three tins that differed by three percent. Now the second has greyed and the third yellowed a little (`tins`). By eye.
+- **Plaster is not flat.** All walls take waves of some metres from the scan of plaster, and edges that stand out are worn and lighter. Kept weak: this is a new and well-kept district.
+- **Windows.** One in three stands open to the room, the others have veils, curtains left half open, a blind or a shut curtain, and storeys above each other never have the same. Panes mirror the houses that stand across the street, out of the map of heights, and not plain sky. At a very low angle a pane next to open sky is still white, as it is outside.
+- **Without that engine** `carve()` finds no `carved()` and does nothing, and the town looks as it did, in the new paint. Not on `--cheap`.
 
 ## Years of rain on the walls: `over.walls` in `data/finish.json`, `shops.gd`
 
@@ -281,7 +296,7 @@ The slow start, the number of names and the accents were changed in Atum World i
 ## What a frame costs
 
 `tests/cost_place.gd` leaves out one thing after another in a single run, in another order each round, and prints the median and the range of what each saves. A name of two words is written with an underscore. `nothing_too` changes nothing: what it seems to save is noise, and other numbers of that size say nothing. The line `calm` compares only the quietest quarter of the rounds, for other work on a shared machine only ever adds time. `engine_shops` and `engine_ground` draw the shops and the ground as the engine does, without `shops.gd` and `turf.gd`, and `even_walls` leaves out the fields of bleached and damp paint. `--lines 1` draws all lines of the window, so that the cost of a shader shows four times as strong against the same noise.
- `pass_seven` leaves out light under roofs, spray, tufts and the new near leaves together; `porch`, `spray`, `tufts` and `near_leaves` each by itself. `--views` takes another list of cameras.
+ `pass_seven` leaves out light under roofs, spray, tufts and the new near leaves together; `porch`, `spray`, `tufts` and `near_leaves` each by itself. `pass_ten` leaves out relief on walls, dressed windows and the blades on the ground together; `flat_walls`, `old_windows` and `old_lawn` each by itself. `--views` takes another list of cameras.
 
 ```sh
 sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --middle --list
@@ -303,6 +318,15 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+After the pass over walls, windows and lawns (1 January 2027), window 2560 × 1440, cameras of `tests/day_views.json`, each part switched off in turn within one run of seven rounds. All lines of the window were drawn, four times those of `--middle`, so a quarter of each number is what `--middle` pays. Milliseconds, middle of the rounds and, in brackets, the quietest quarter:
+
+| Place | All three | Relief on walls | Windows | Control |
+|---|---|---|---|---|
+| court | 5.0 (4.6) | 2.3 (2.9) | -0.7 (-1.4) | 1.0 (1.2) |
+| street of towers | 2.7 (2.9) | 1.1 (2.3) | 0.6 (0.5) | -0.3 (-0.4) |
+
+So on `--middle` all of it takes about 0.7 ms in the street of towers and 1.0 to 1.3 ms at the court, where lawn and walls fill the picture. After that run the far look of the lawn was left out where only the blades are seen. Haze, the darker tins of paint and the denser tufts are not in these numbers.
 
 After the pass over daylight (1 January 2027), window 2560 × 1440, cameras of `tests/day_views.json`. First each part switched off in turn within one run of 14 rounds in the villa street on `--middle` (37.8 ms a picture), which is the surest number there is:
 

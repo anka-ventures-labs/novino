@@ -29,8 +29,9 @@ func run() -> void:
 	var sun: Vector3 = scene.Rig.Atmosphere.sun_direction(scene.place.latitude.value, 9.5, scene.place.declination.value)
 	var low: Vector3 = rig.model.radiance(Vector3(-sun.x, 0.04, -sun.z).normalized(), sun)
 	want.call(low.z > low.x * 1.05 and low.z < low.x * 2.5, "the low sky is neither blue nor brown, %s" % low)
-	var sight: float = 3912.0 * scene.place.air.height.value / scene.place.air.depth.value
-	want.call(rig.environment.fog_enabled and absf(3.912 / rig.environment.fog_density / sight - 1.0) < 0.12, "one sees %.0f m, where the haze of place.json allows %.0f" % [3.912 / rig.environment.fog_density, sight])
+	# Haze begins behind the street and parts near from far: some of a house 500 m off has gone into it, and never all of one.
+	var air: Environment = rig.environment
+	want.call(air.fog_enabled and air.fog_mode == Environment.FOG_MODE_DEPTH and air.fog_depth_begin >= 50.0 and air.fog_depth_end > air.fog_depth_begin and air.fog_density > 0.2 and air.fog_density <= 1.0, "haze from %.0f to %.0f m, %.2f of it" % [air.fog_depth_begin, air.fog_depth_end, air.fog_density])
 	# Each square of the town is one mesh and what throws its shadows, and one more where it has sand, which has a relief of its own.
 	var most := 0
 	for node in scene.town.shown.values(): most = maxi(most, node.get_child_count())

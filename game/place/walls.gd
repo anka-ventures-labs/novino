@@ -113,10 +113,13 @@ func cells(row: Dictionary) -> Dictionary:
 		part.high = part.high.max(Vector3(middle.x, one[7] + one[14] * one[17], middle.y) + half)
 		var y := one[7]
 		var seed_ := one[19]
+		var said := int(one[15])
 		var mesh := _worn[int(one[12])]
 		for storey in int(one[14]):
 			one[7] = y + storey * one[17]
 			one[19] = fposmod(seed_ + storey * 0.61803, 1.0)
+			# What stands over the strip stands over its last storey.
+			one[15] = said if storey == int(one[14]) - 1 else said & 255
 			var at := mesh + (HIGH if one[7] > upper else 0)
 			var rows: PackedFloat32Array = part.cells.get(at, PackedFloat32Array())
 			rows.append_array(one)

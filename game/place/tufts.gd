@@ -1,5 +1,5 @@
 extends Node3D
-## Tufts on lawns from 4 to 23 metres off, beyond the blades at one's feet: tufts.gdshader. Sixteen meshes, of which those behind the eye are not drawn. They move by nothing but
+## Tufts on lawns from 3 to 21 metres off, beyond the blades at one's feet: tufts.gdshader. Sixteen meshes, of which those behind the eye are not drawn. They move by nothing but
 ## the place of the eye, so nothing is built in play.
 
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
@@ -14,7 +14,7 @@ var _asked := Vector2.INF
 
 
 ## `like`: the material of the blades, planting/lawn.gd, whose maps and colours these take.
-func setup(like: ShaderMaterial, reach := 23.0, spacing := 0.24) -> void:
+func setup(like: ShaderMaterial, reach := 21.0, spacing := 0.19) -> void:
 	look.shader = preload("tufts.gdshader")
 	for key in ["lawn", "town", "ground", "low", "high", "tinge", "drifts", "drifts_town"]:
 		var value = like.get_shader_parameter(key)
@@ -24,7 +24,7 @@ func setup(like: ShaderMaterial, reach := 23.0, spacing := 0.24) -> void:
 	_green = like.get_shader_parameter("lawn").get_image()
 	for i in 2: _green.shrink_x2()
 	look.set_shader_parameter("spacing", spacing)
-	look.set_shader_parameter("span", Vector4(4.0, 9.0, reach * 0.62, reach))
+	look.set_shader_parameter("span", Vector4(3.0, 7.0, reach * 0.62, reach))
 	var n := ceili(reach / spacing)
 	var part := ceili(n * 2 / 4.0)
 	for tile in 16:
@@ -36,7 +36,7 @@ func setup(like: ShaderMaterial, reach := 23.0, spacing := 0.24) -> void:
 			for j in part:
 				var c := Vector2(tile % 4 * part + i - n, tile / 4 * part + j - n)
 				var off := c.length() * spacing
-				if off > reach or off < 3.0: continue
+				if off > reach or off < 2.0: continue
 				var first := at.size()
 				for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 					at.append(Vector3(corner.x - 0.5, 1.0 - corner.y, 0))

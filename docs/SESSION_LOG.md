@@ -1027,3 +1027,12 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Merged** `75735e6` into `feat/living-town-3`, and the engine's `d3b68164` into `/Volumes/NovinoBuild/atum-batch` (`f11e31f9`, not published). Its code was read, four pairs of pictures were looked at.
 - **Passed on the merged code on the MacBook:** `test_sandbox_host -- --spar --court --finish` with both casts, `play_missions` 0 to 4 and the brick with the private cast, `test_story_runtime`, `shops`, `test_wheels`, `test_early` with the public one, and the static checks.
 - **An older fault seen in its pictures:** walkers go through the trunks of street trees. It gets a lane of its own.
+
+### Picture pass ten: walls with relief, windows with people behind them, lawns at one's feet, air between near and far (2027-01-01, Claude Opus)
+- **Task:** the faults that pass nine left, most noticeable first. How each works stands in `docs/PLACE_LIGHT.md`: "Near and far", "Relief on walls and windows that people live behind", "Lawns and plants".
+- **Walls.** Ledges, sills, balconies and pillars now throw shadows at any distance, worked out in the shader from where the sun is. Before, cells threw them within 28 m only. White paint is a tenth darker than it was, so edges and the next house can be told apart in full sun. The engine does the work (Atum World `1b800a6c`, branch `feat/novino-relief`, in `/Volumes/NovinoBuild/atum-relief`, not pushed); `tools/relief.sh` tells each strip of wall what stands beside it (`data/beside.bin`). Run it again after every new build of the town.
+- **Windows.** Veils, curtains left half open, blinds, and panes that mirror the houses across the street.
+- **Lawns.** Blades, clover and worn soil at one's feet, out of pictures of our own (`tools/sward.py`, `data/sward.bin`), and denser, finer tufts from 3 to 21 m.
+- **Air.** Haze begins at 70 m and not at the eye. Pass nine had tried thicker haze from the eye on, which greyed the shaded street first.
+- **Wrong turns.** Dense tufts as smooth domes looked like the scales of a fish under lamps; their outline is torn now and their tones differ less far off. White paint at 0.85 made shaded rows grey, so it is 0.9.
+- **`tests/start.gd`** compared the haze with a number that depth haze does not have. It asks now whether haze begins behind the street. It belongs to no list of checks and was not run.

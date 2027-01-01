@@ -8,6 +8,7 @@ extends SceneTree
 #   ... --views res://tests/near_views.json  another list of cameras
 #   ... --off "pass_seven,nothing_too"       what picture pass seven costs: its light under roofs, spray, tufts and near leaves, in turns with the picture without them
 #   ... --off "old_fences,roof_shade,old_green,nothing_too"   the same for picture pass eight
+#   ... --off "pass_ten,nothing_too"         what picture pass ten costs: relief on walls, dressed windows, blades on the ground
 #   ... --rounds 6 --frames 12 --middle       A switch is one of those in switches() below, or a part of the name of groups that --list prints,
 #                                             or `shade:` before such a name, which keeps the things and takes away only their shadows
 
@@ -380,8 +381,22 @@ func switches() -> Dictionary:
 		"pits": func(): return gone(main.parts.finish.pits),
 		"gates": func(): return no_gates(),
 		"faces": func(): return put(main.parts.faces, "on", false),
+		"flat walls": func(): return pass_ten(0.0, 1.0, 1.0),
+		"old windows": func(): return pass_ten(1.0, 0.0, 1.0),
+		"old lawn": func(): return pass_ten(1.0, 1.0, 0.0),
+		"pass ten": func(): return pass_ten(0.0, 0.0, 0.0),
 		"lod 4": func(): return put(target, "mesh_lod_threshold", 4.0),
 	}
+
+
+# Relief on walls, dressed windows and the blades on the ground at one's feet, each 1 or 0. What their lines cost while they do nothing stays.
+func pass_ten(walls: float, windows: float, lawn: float) -> Callable:
+	var finish: Node = main.parts.finish
+	finish.carve(walls, windows)
+	finish.turf.sward(lawn)
+	return func():
+		finish.carve(1.0)
+		finish.turf.sward(1.0)
 
 
 # The bars of the gates of gardens, near by and far off.

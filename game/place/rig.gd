@@ -33,6 +33,11 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	add_child(moon)
 	moon.look_at_from_position(Vector3.ZERO, -(profile.moon_direction as Vector3))
 	environment.adjustment_enabled = true
+	# The air of a street is in the shade of its houses and short: what lies in it throws no light at the eye. Haze begins behind it, and houses a few streets on stand in it.
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_depth_begin = look.air.begin
+	environment.fog_depth_end = look.air.end
+	environment.fog_depth_curve = look.air.curve
 	_film = ImageTexture.create_from_image(_curve)
 	environment.adjustment_color_correction = _film
 
@@ -75,6 +80,8 @@ func update_light() -> void:
 	# All of the sky's own light, and besides it what the street throws back.
 	var back: Vector3 = (now.fill as Vector3) * Atmosphere.luminance(card) * 2.0 + now.night_fill
 	var most_back := maxf(maxf(back.x, maxf(back.y, back.z)), 1e-5)
+	environment.fog_density = clampf(float(now.veil) * lerpf(1.0, float(look.air.closed), cover), 0.0, 1.0)
+	environment.fog_sun_scatter = float(now.glare) * (1.0 - cover)
 	environment.ambient_light_energy = 1.0 + most_back
 	environment.ambient_light_sky_contribution = 1.0 / (1.0 + most_back)
 	environment.ambient_light_color = Color(back.x / most_back, back.y / most_back, back.z / most_back).linear_to_srgb()
