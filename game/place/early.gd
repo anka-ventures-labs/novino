@@ -133,7 +133,11 @@ func _add_kind(look: Material, layout: int, drawn: int, mesh: Mesh, shade: int) 
 
 # Two materials that differ only in numbers share a program.
 static func _program(look: Material) -> Variant:
-	if look is ShaderMaterial: return look.shader
+	# Fights and driving markers make fresh shaders. Remember the program without keeping each copy alive.
+	if look is ShaderMaterial:
+		var shader: Shader = look.shader
+		if not shader: return null
+		return shader.resource_path if shader.resource_path else shader.code
 	if look is BaseMaterial3D: return [look.transparency, look.cull_mode, look.shading_mode, look.depth_draw_mode, look.no_depth_test, look.blend_mode, look.billboard_mode, look.vertex_color_use_as_albedo,
 		look.emission_enabled, look.normal_enabled, look.ao_enabled, look.clearcoat_enabled, look.rim_enabled, look.backlight_enabled, look.detail_enabled, look.uv1_triplanar, look.specular_mode, look.diffuse_mode,
 		look.texture_filter, look.proximity_fade_enabled, look.distance_fade_mode, look.alpha_antialiasing_mode, look.orm_texture != null, look.heightmap_enabled, look.anisotropy_enabled, look.subsurf_scatter_enabled]

@@ -84,7 +84,7 @@ func run() -> void:
 
 # A shader without a file of its own by its first words.
 func named(program: Variant) -> String:
-	if program is Shader: return program.resource_path.get_file() if program.resource_path else program.code.left(400).replace("\n", " ").right(330)
+	if program is String: return program.get_file() if program.begins_with("res://") else program.left(400).replace("\n", " ").right(330)
 	return str(program)
 
 
