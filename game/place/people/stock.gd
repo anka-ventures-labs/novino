@@ -20,7 +20,7 @@ const HANGS := {"m_polo": [1.01, 1.0], "m_lagoon": [1.03, 1.2, 0.020], "m_blazer
 const SKIRTS := ["f_polo", "f_formal"]
 ## Metres of an open hem that swing.gd takes for one, and the hip and knee that a skirt hangs beside.
 const FREE := 0.20
-const THIGH := [0.923, 0.499]
+const THIGH: Array[float] = [0.923, 0.499]
 
 static var _facts := {}
 static var _meshes := {}
@@ -49,13 +49,14 @@ static func facts(name: String) -> Dictionary:
 
 
 static func rig(sex: String, who := "") -> Skeleton3D:
-	_rigs = _bones()
+	# expect() has published the table to the workers reading soles. Leave it read-only.
+	var bones := _bones()
 	var out := Skeleton3D.new()
 	out.name = "Skeleton3D"
 	var at := _places(sex, who)
-	for i in _rigs.names.size():
-		out.add_bone(_rigs.names[i])
-		var up := int(_rigs.parents[i])
+	for i in bones.names.size():
+		out.add_bone(bones.names[i])
+		var up := int(bones.parents[i])
 		if up >= 0: out.set_bone_parent(i, up)
 		out.set_bone_rest(i, Transform3D(Basis(), at[i] - (at[up] if up >= 0 else Vector3.ZERO)))
 	out.reset_bone_poses()
@@ -169,15 +170,19 @@ static func _opened(name: String) -> Array:
 	return [file, JSON.parse_string(file.get_buffer(head).get_string_from_utf8()), size]
 
 
-# Mesh arrays, facts, face shapes and detail levels. It touches nothing that is shared, so it may run beside the game.
+# Mesh arrays, facts, face shapes and detail levels. Several packs start together. Keep operands typed even for
+# private sums: first use of an untyped operator races in Godot 4.7.2 (anka_world/threads.gd).
 static func _read(name: String) -> Array:
 	if not has(name): return [null, {}]
 	var opened := _opened(name)
 	var file: FileAccess = opened[0]
 	if not file: return [null, {}]
 	var fact: Dictionary = opened[1]
-	var blob := file.get_buffer(file.get_length() - file.get_position()).decompress(opened[2], FileAccess.COMPRESSION_ZSTD if fact.get("packed") == "zstd" else FileAccess.COMPRESSION_DEFLATE)
-	if blob.size() != opened[2]:
+	var size: int = opened[2]
+	var kind: String = fact.kind
+	var packed: String = fact.get("packed", "")
+	var blob := file.get_buffer(file.get_length() - file.get_position()).decompress(size, FileAccess.COMPRESSION_ZSTD if packed == "zstd" else FileAccess.COMPRESSION_DEFLATE)
+	if blob.size() != size:
 		push_error("Broken shape of the cast: " + name)
 		return [null, {}]
 	var part := func(what: String) -> PackedByteArray: return blob.slice(int(fact.parts[what][0]), int(fact.parts[what][0]) + int(fact.parts[what][1]))
@@ -193,7 +198,7 @@ static func _read(name: String) -> Array:
 	arrays[Mesh.ARRAY_INDEX] = part.call("index").to_int32_array()
 	if fact.parts.has("uv2"): arrays[Mesh.ARRAY_TEX_UV2] = part.call("uv2").to_vector2_array()
 	var flags := 0
-	if fact.kind == "outfit":
+	if kind == "outfit":
 		# Skinning moves the points before the shader sees them, and a print has to stay where it was sewn.
 		var rest := PackedFloat32Array()
 		var row: Array = HANGS.get(name, [])
@@ -206,17 +211,17 @@ static func _read(name: String) -> Array:
 			rest.append_array([p.x, p.y, p.z, hangs[i]])
 		arrays[Mesh.ARRAY_CUSTOM0] = rest
 		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-	elif fact.kind == "hair" and not fact.has("shown"):
+	elif kind == "hair" and not fact.has("shown"):
 		# Hair that is tied hangs from the tie. Only there the strips sway so much, see tools/people/hair.py.
 		var sway: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		for i in sway.size(): if sway[i].b > 0.55: fact.tied = true
 		if fact.get("tied"): fact.tie = Array(range(sway.size())).reduce(func(top, i): return maxf(top, arrays[Mesh.ARRAY_VERTEX][i].y) if sway[i].b > 0.03 else top, 0.0)
-	if fact.kind == "hair" and "UpperChest" in fact.bones: fact.lies = _lies_of(fact, arrays)
+	if kind == "hair" and "UpperChest" in fact.bones: fact.lies = _lies_of(fact, arrays)
 	var coarse := {}
-	for k in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()
+	for k: int in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()
 	# What the face can do, see life.gd.
 	var acts := []
-	for k in fact.get("acts", []).size():
+	for k: int in fact.get("acts", []).size():
 		var act := []
 		act.resize(Mesh.ARRAY_MAX)
 		act[Mesh.ARRAY_VERTEX] = part.call("act%d" % k).to_vector3_array()
@@ -259,11 +264,11 @@ static func _drawn_in(arrays: Array, much: float) -> void:
 static func _slim_shoes(arrays: Array) -> void:
 	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var slots: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	var middle := [Vector3.ZERO, Vector3.ZERO]
-	var count := [0, 0]
-	var shafts := []
+	var middle: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var count: Array[int] = [0, 0]
+	var shafts: Array[int] = []
 	var lowest := INF
-	for i in at.size():
+	for i: int in at.size():
 		var slot := roundi(slots[i].b * 10.0)
 		if slot == 1: lowest = minf(lowest, at[i].y)
 		if slot in [2, 8] and at[i].y > 0.075:
@@ -271,7 +276,7 @@ static func _slim_shoes(arrays: Array) -> void:
 			middle[int(at[i].x > 0.0)] += at[i]
 			count[int(at[i].x > 0.0)] += 1
 	if lowest > 0.07: return
-	for i in shafts:
+	for i: int in shafts:
 		var side := int(at[i].x > 0.0)
 		var off: Vector3 = at[i] - middle[side] / count[side]
 		off.y = 0.0
@@ -317,11 +322,13 @@ static func _hang_of(name: String, fact: Dictionary, arrays: Array) -> PackedFlo
 	var slots: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var skirt: bool = name in SKIRTS
 	var row: Array = HANGS.get(name, [0.0, 0.0])
-	var arms: Array = fact.bones.map(func(bone): return "Arm" in bone or "Hand" in bone or "Shoulder" in bone)
+	var hem: float = row[0]
+	var pull: float = row[1]
+	var arms: Array = fact.bones.map(func(bone: String): return "Arm" in bone or "Hand" in bone or "Shoulder" in bone)
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var top := -INF
 	var strings := 0
-	for i in at.size():
+	for i: int in at.size():
 		var slot := roundi(slots[i].b * 10.0)
 		if slot == 4 and name != "m_blazer":
 			strings += 1
@@ -331,10 +338,10 @@ static func _hang_of(name: String, fact: Dictionary, arrays: Array) -> PackedFlo
 			if slot == 1 and uv[i].y > 0.03 and uv[i].y < 0.30: 
 				out[i] = 1.0 + clampf((THIGH[0] - at[i].y) / (THIGH[0] - THIGH[1]), 0.0, 0.95)
 				if at[i].x * normals[i].x + (at[i].z + 0.02) * normals[i].z < 0.0: out[i] *= -1.0
-		elif slot == 0 and at[i].y < row[0] and not arms[bones[i * 4]]: out[i] = minf((row[0] - at[i].y) / FREE * 0.4 * row[1], 0.99)
+		elif slot == 0 and at[i].y < hem and not arms[bones[i * 4]]: out[i] = minf((hem - at[i].y) / FREE * 0.4 * pull, 0.99)
 	# A tie hangs from the knot, and the short strings of a hood swing as far as they can.
 	if strings: for i in at.size(): if roundi(slots[i].b * 10.0) == 4 and name != "m_blazer": out[i] = 2.0 + clampf((top - at[i].y) / 0.45 * (2.2 if name == "m_hoodie" else 0.8) - 0.02, 0.0, 0.9)
-	fact.hang = {"skirt": skirt, "cords": strings > 0, "free": 0.055 if skirt else 0.05 if row[1] > 0.0 else 0.0}
+	fact.hang = {"skirt": skirt, "cords": strings > 0, "free": 0.055 if skirt else 0.05 if pull > 0.0 else 0.0}
 	return out
 
 
@@ -350,17 +357,22 @@ static func _lies_of(fact: Dictionary, arrays: Array) -> Array:
 	for high: float in [0.12, 0.03]:
 		var row := {}
 		var all := 0.0
-		for i in range(0, at.size(), 5):
+		for i: int in range(0, at.size(), 5):
 			if absf(at[i].y - low - high) > 0.02 or at[i].z > -0.06: continue
-			for k in many:
+			for k: int in many:
 				var share := shares[i * many + k]
 				if share <= 0.0: continue
 				var bone: String = fact.bones[bones[i * many + k]]
 				var sum: Array = row.get(bone, [0.0, Vector3.ZERO])
-				row[bone] = [sum[0] + share, sum[1] + at[i] * share]
+				var weight: float = sum[0]
+				var weighted: Vector3 = sum[1]
+				row[bone] = [weight + share, weighted + at[i] * share]
 				all += share
 		if not row: return []
-		for bone: String in row: row[bone] = [row[bone][0] / all, row[bone][1] / row[bone][0]]
+		for bone: String in row:
+			var weight: float = row[bone][0]
+			var weighted: Vector3 = row[bone][1]
+			row[bone] = [weight / all, weighted / weight]
 		out.append(row)
 	return out
 
