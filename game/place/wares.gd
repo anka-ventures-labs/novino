@@ -40,10 +40,10 @@ static func _rail(s: Kit.Shapes) -> void:
 		var wide := dice.randf_range(0.19, 0.23)
 		var tone := Kit.tone(CLOTH[dice.randi() % CLOTH.size()], 0.92)
 		# A shirt or a dress from the side of its hanger: neck, shoulder, sleeve, hem.
-		var half := [Vector2(0.05, 0.0), Vector2(wide, -0.09), Vector2(wide + 0.02, -0.3), Vector2(wide - 0.05, -0.31), Vector2(wide - 0.045, -long)]
+		var half := [Vector2(0.05, 0.0), Vector2(wide * 0.78, -0.055), Vector2(wide + 0.03, -0.27), Vector2(wide - 0.045, -0.31), Vector2(wide * 0.66, -0.19), Vector2(wide * 0.6, -0.42), Vector2(wide * dice.randf_range(0.66, 0.9), -long)]
 		var outline := PackedVector2Array(half)
 		for k in range(half.size() - 1, -1, -1): outline.append(Vector2(-half[k].x, half[k].y))
-		s.plate(Transform3D(Basis(Vector3.UP, dice.randf_range(-0.12, 0.12)), Vector3(x, 1.39, 0)), outline, dice.randf_range(0.02, 0.04), tone, 0.004)
+		s.plate(Transform3D(Basis(Vector3.UP, dice.randf_range(-0.38, 0.38)) * Basis(Vector3.FORWARD, dice.randf_range(-0.04, 0.04)), Vector3(x, 1.39, 0)), outline, dice.randf_range(0.014, 0.03), tone, 0.006)
 		s.tube(PackedVector3Array([Vector3(x, 1.38, 0), Vector3(x, 1.46, 0)]), PackedFloat32Array([0.004]), 3, steel)
 
 

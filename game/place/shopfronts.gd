@@ -195,8 +195,11 @@ func _put(foot: Transform3D, one: Dictionary, said: Dictionary, dice: RandomNumb
 		elif kind == "easel": out.append_array([1.0, 1.0, 1.0, "ffffff", said.menu])
 		elif how.tones.has(kind): out.append_array([1.0, 1.0, 1.0, how.tones[kind][dice.randi() % how.tones[kind].size()]])
 		_things.get_or_add(kind, []).append(out)
+	# Every other shop has guests, and the tables of the rest are free. Whoever sells is always there.
+	var busy: bool = dice.randf() < how.busy
 	for row: Array in one.get("people", []):
-		if dice.randf() > how.there: continue
+		var stays: bool = dice.randf() < how.there
+		if row[0] != "serve" and not (busy and stays): continue
 		var p := foot * Vector3(row[1] + dice.randfn(0.0, 0.03), 0, row[2] + dice.randfn(0.0, 0.03))
 		people.append([row[0], p.x, p.y, p.z, turn + PI + deg_to_rad(row[3]) + dice.randfn(0.0, 0.12)])
 	var middle := foot * Vector3(0, 0, one.size[1] * 0.5)

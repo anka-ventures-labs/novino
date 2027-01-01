@@ -1,9 +1,10 @@
 {
  "about": "What stands before the shops, for place/shopfronts.gd. `trades`: how often which set stands before a trade of data/finish.json `signs`, against `nothing`. `names`: the same for one name, where the trade alone does not say it. `sets`: what a set is, laid over those that data/finish/finish.json has under things.company.kinds (cafe, coffee, noodles, bread, greengrocer, talk). `size` is width along the wall and depth in metres, `wall` how far from the wall it begins. `things`: what, metres along the wall to the right of whoever leaves the shop, metres from where it begins, degrees. `people`: what they do, where, and which way they look: 0 to the street, 90 to their right as they leave, 180 to the wall. `share`: how many shops of a trade put out anything at all, if they have room. `menus`: which menu of finish.json stands on the folding board of a trade. Boards called `board` are blank on purpose.",
  "from": "Which shops put out what: usual on Hanoi's footways, by eye and estimate. How often: estimate, by the look of the rows.",
- "share": {"cafe": 0.65, "restaurant": 0.65, "bakery": 0.55, "other": 0.4},
+ "share": {"cafe": 0.7, "restaurant": 0.85, "bakery": 0.55, "other": 0.4},
  "wall": 0.9,
- "there": 0.72,
+ "busy": 0.45,
+ "there": 0.7,
  "plant": "shrub",
  "menus": {"cafe": 0, "restaurant": -1, "bakery": -1},
  "tones": {

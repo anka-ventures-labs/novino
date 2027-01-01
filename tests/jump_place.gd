@@ -1,7 +1,7 @@
 extends "res://tests/look_place.gd"
 # How evenly the pictures come after the eye has jumped across town, as after the title or a scene somewhere else. Mean and worst of each third of a second, in ms.
 #   sh tools/mac.sh draw OUT tests/jump_place.gd -- --middle [--most 0]        --most N: so many whole cars near the eye, to see what they cost. --ready: all finer forms of cars are read before.
-# --each: every picture after the first jump by itself, which finds one that takes long. --once: only that jump
+# --each: every picture after the first jump by itself, and of those above 1.4 times the usual where the time went: our own steps, the frame of the engine, the drawing. --once: only that jump
 # --again: the names of the shops are drawn once more after 60 pictures, when nothing else is going on any more
 
 const JUMPS := ["s1-plaza", "vincom-dusk", "lagoon-pier", "s1-plaza"]
@@ -46,6 +46,7 @@ func stage() -> void:
 
 func jumps(views: Dictionary, fleet) -> void:
 	var each := PackedFloat32Array()
+	var parts: Array[Dictionary] = []
 	var hung := -1
 	for id in JUMPS.slice(0, 1) if OS.get_cmdline_user_args().has("--once") else JUMPS:
 		var began := Time.get_ticks_usec()
@@ -58,10 +59,16 @@ func jumps(views: Dictionary, fleet) -> void:
 			var until := Time.get_ticks_usec() + int(SPAN * 1e6)
 			while Time.get_ticks_usec() < until:
 				var from := Time.get_ticks_usec()
+				var before := took.duplicate()
 				step()
-				think += Time.get_ticks_usec() - from
+				var stepped := Time.get_ticks_usec()
+				think += stepped - from
 				await process_frame
+				var framed := Time.get_ticks_usec()
 				RenderingServer.force_draw(false)
+				var part := {"frame": framed - stepped, "draw": Time.get_ticks_usec() - framed}
+				for key in took: part[key] = took[key] - before.get(key, 0)
+				parts.append(part)
 				times.append((Time.get_ticks_usec() - from) / 1000.0)
 				each.append(times[-1])
 				if each.size() == 60 and OS.get_cmdline_user_args().has("--again"): again()
@@ -73,7 +80,15 @@ func jumps(views: Dictionary, fleet) -> void:
 		if OS.get_cmdline_user_args().has("--each") and each:
 			print("each picture, ms: ", " ".join(Array(each).map(func(t): return "%.0f" % t)))
 			print("the names of the shops hung after picture %d" % hung)
+			var usual := Array(each)
+			usual.sort()
+			for i in each.size():
+				if each[i] < usual[usual.size() / 2] * 1.4: continue
+				var by: Array = parts[i].keys()
+				by.sort_custom(func(a, b): return parts[i][a] > parts[i][b])
+				print("picture %d, %.0f ms: %s" % [i + 1, each[i], ", ".join(by.slice(0, 4).map(func(key): return "%s %.1f" % [key, parts[i][key] / 1000.0]))])
 		each.clear()
+		parts.clear()
 		var most := took.keys()
 		most.sort_custom(func(a, b): return took[a] > took[b])
 		print("our steps, ms in all: ", most.slice(0, 6).map(func(key): return "%s %.0f" % [key, took[key] / 1000.0]))

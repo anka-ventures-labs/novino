@@ -210,6 +210,7 @@ func _resume() -> void:
 	if arena.state or street.state or scenes.playing(): return
 	_been = true
 	vista.leave()
+	if main.parts.has("finish"): main.parts.finish.fronts.signs_done()
 	main.camera.make_current()
 	_ui(false)
 	hud.visible = true
