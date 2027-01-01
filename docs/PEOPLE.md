@@ -95,6 +95,12 @@ street behind it. [Here](pictures/people/mouths.jpg) it is by day and by night.
 
 ## People of the street
 
+Walkers now go around tree trunks, posts, bins and groups of tables, parasols and carts. A shoe can cross the low corner of a tree pit. People look a few steps ahead and prefer the pavement. A pair can fall into single file. Where there is only a strip of road they can step down briefly and traffic sees them. If the way is closed they turn back.
+
+The ordinary crowd and the nearest figures use the same path and step phase. In `game/place/life.gd`, `pavement()` adds the two remaining kinds of lamp, the shop groups set by `Shopfronts` and the extra trees planted by `tools/dress.py` to the solids already loaded by `main.gd`. The player and wheels use that same map. Each kind in the finish must still begin with the rows from the ground pack. If the planting order changes, run `tests/test_pavement.gd` to check coverage.
+
+Walkers need Atum World's `Strollers.avoid_furniture` for this behaviour. Older copies keep the previous walk. Run `sh tools/mac.sh test tests/test_pavement.gd` for three minutes on each of four streets, or append `-- --bench` for 95 people. The village has no mapped footway near the view, so the test alone adds paths along Ngách 339/43 and the fronts of nearby shops. For the close view of a walker passing a tree at S1 use `sh tools/mac.sh draw OUT tests/look_pavement.gd -- --play --middle`.
+
 The town draws its walkers and guests as a crowd: hundreds at once from eight figures, without a mouth, eyes that look or feet that stand. That is right for far away. `strangers.gd` puts somebody of
 the wardrobe in the place of up to eight of them who come nearer than 22 m, and gives them back to the crowd at 27 m. With `finish.cheap` it is one, from 13 m to 17 m.
 [Here](pictures/people/street_row.jpg) each of the eight stands beside the figure that takes their place, and [here](pictures/people/street_seats.jpg) are two tables drawn both ways.
