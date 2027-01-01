@@ -17,6 +17,8 @@ extends Node3D
 const Underfoot := preload("../underfoot.gd")
 const Car := preload("../vehicles/car.gd")
 const Distant := preload("../vehicles/distant.gd")
+const Rehearsal := preload("../display/rehearsal.gd")
+const Bits := preload("../display/bits.gd")
 
 const SOLID := "parked beside the road "
 # How one is drawn, HULL more with the shadow of its hull.
@@ -29,6 +31,12 @@ var whole := 10
 ## How far off they are drawn at all, and from where on without their numbers.
 var reach := INF
 var plain := 90.0
+## How far off they throw a shadow. Less than INF, and the shadow has a tenth of the triangles: a sun with four steps draws every car in reach four times more, and forty of them were a million
+## triangles. Set it before they are drawn.
+var cast := INF
+## Hundreds that nobody ever moves may be `still` before beside() is called: they are walls of the ground then, for as long as it lasts, and cost those who walk and drive nothing. Otherwise each is one of its
+## `blocks`, which every step and every wheel goes through one by one.
+var still := false
 ## {"body": the middle of what it takes up, "half": of that, across and along, "at": the middle of its axles, "folder", "paint", "plate", "plate_size", "sheet"}
 var cars: Array = []
 var distant: Distant
@@ -44,6 +52,8 @@ const SQUARE := 16.0
 var _plates := {}
 # One of each model, so that nobody waits when the next one comes near.
 var _kept := []
+# Whole ones that nobody is near, by folder. They are painted anew for the next: putting one together takes a tenth of a second in a browser.
+var _spare := {}
 # The ground that knows them as blocks, and under which names.
 var _footing
 var _solid := []
@@ -76,19 +86,22 @@ func place(rows: Array, kinds: Array, plates := {}) -> void:
 	shown.clear()
 	_mid.clear()
 	_form.clear()
+	_spare.clear()
 	_kept.clear()
 	_plates = plates
+	var sheets := {}
 	for i in rows.size():
 		var row: Dictionary = rows[i]
 		var kind: Dictionary = kinds[row.model]
 		if Car.Folder.wrong(kind.folder) != "" or not FileAccess.file_exists(Car.Folder.files(kind.folder, "far.glb.bin")[0]):
 			push_error("No light copy of " + kind.folder)
 			continue
-		var sheet: Dictionary = Car.sheet_of(kind.folder)
+		if not sheets.has(kind.folder): sheets[kind.folder] = Car.sheet_of(kind.folder)
+		var sheet: Dictionary = sheets[kind.folder]
 		var ends := Car.ends(sheet)
 		cars.append({
 			"body": row.at, "half": Vector2(sheet.size[1], ends.x + ends.y) * 0.5, "at": row.at.translated_local(Vector3(0, 0, (ends.x - ends.y) * 0.5)), "folder": kind.folder, "paint": kind.paint, "sheet": sheet,
-			"stall": int(row.get("stall", i)),
+			"stall": int(row.get("stall", i)), "whole": FileAccess.file_exists(kind.folder.path_join("body.glb.bin")),
 		})
 		var last: Dictionary = cars[-1]
 		var wide: float = last.half.length()
@@ -106,21 +119,22 @@ static func _square(at: Vector3) -> Vector2i:
 
 
 ## The picture of those that `place` put there. `plates`, if they came later than the places.
-func draw(plates := _plates) -> void:
+func draw(plates := _plates, models := {}) -> void:
 	for child in get_children(): child.queue_free()
 	shown.clear()
 	_mid.clear()
-	_form = cars.map(func(_car): return -1)
+	_form = cars.map(func(_car): return [])
+	_spare.clear()
 	_drawn = [null]
 	distant = Distant.new()
 	add_child(distant)
 	var pictures: Array = plates.get("plates", [])
 	distant.plates(pictures)
 	for car in cars:
-		distant.add(car.folder)
+		distant.add(car.folder, false, models.get(car.folder, []))
 		car.plate = pictures[(car.stall * 7 + 3) % pictures.size()] if pictures else null
 		car.plate_size = plates.get("plate_size", Vector2(0.3, 0.15))
-	_kept = folders().map(Car.kept)
+	_kept = [] if whole == 0 else folders().filter(func(folder): return FileAccess.file_exists(folder.path_join("body.glb.bin"))).map(Car.kept)
 	# They stay where they are, so they need not be drawn while nobody looks this way.
 	if cars.is_empty(): return
 	var room := AABB(cars[0].body.origin, Vector3.ZERO)
@@ -128,26 +142,61 @@ func draw(plates := _plates) -> void:
 	for node in distant.get_children(): node.custom_aabb = room.grow(4.0)
 
 
+static func car_dir(shelf, car: String) -> String:
+	if shelf is Array:
+		for one in shelf:
+			var dir := String(one).path_join(car)
+			if FileAccess.file_exists(dir.path_join("sheet.json")) or FileAccess.file_exists(dir.path_join("far.glb.bin")):
+				return dir
+		return String(shelf[0]).path_join(car) if not shelf.is_empty() else car
+	return String(shelf).path_join(car)
+
+
 ## Cars at places of their own on the ground of `footing`, which knows them from then on as blocks: they stop whoever walks, whoever drives and whoever
-## looks for room to park. `shelf` is the folder that the cars lie in. One that is not there is left out. Traffic has to be told: give `bodies()` to ride.gd as `parked`, or to `traffic.stand()`.
-func beside(rows: Array, shelf: String, footing, plates := {}) -> void:
+## looks for room to park. `shelf` is the folder (or Array of folders) that the cars lie in. One that is not there is left out. Traffic has to be told: give `bodies()` to ride.gd as `parked`, or to `traffic.stand()`.
+func beside(rows: Array, shelf, footing, plates := {}) -> void:
+	var bits := Bits.new()
+	begin_beside(rows, shelf, footing, bits, plates)
+	bits.all()
+
+
+## The same a bit at a time: the light copies first, one model in each, then the places, then the picture, then the walls.
+func begin_beside(rows: Array, shelf, footing, bits: Bits, plates := {}) -> void:
+	# Read each folder once across frames and retain its mid and far meshes for draw().
+	var models := {}
+	for row in rows: models[car_dir(shelf, String(row.car))] = null
+	for folder in models: bits.add(func(): models[folder] = Distant.kept(folder))
 	var stand := []
 	var kinds := []
-	for i in rows.size():
+	var sheets := {}
+	bits.each(range(rows.size()), 12, func(some): _stand(some, rows, shelf, footing, stand, kinds, sheets))
+	bits.add(func(): place(stand, kinds, plates))
+	# `models` holds them until these cars do.
+	bits.add(func():
+		draw(_plates, models)
+		models.clear())
+	bits.add(func():
+		var solid := cars.map(func(car): return {"at": car.body.origin + Vector3.UP * car.sheet.size[2] * 0.5, "size": Vector3(car.half.x * 2.0, car.sheet.size[2], car.half.y * 2.0), "rotation": car.body.basis.get_euler().y})
+		if still:
+			bits.each(solid, 20, footing.add_boxes)
+			return
+		_footing = footing
+		for i in solid.size():
+			_solid.append(SOLID + "%d.%d" % [get_instance_id(), i])
+			footing.blocks[_solid[-1]] = solid[i])
+
+
+func _stand(some: Array, rows: Array, shelf, footing, stand: Array, kinds: Array, sheets: Dictionary) -> void:
+	for i in some:
 		var row: Dictionary = rows[i]
-		var folder: String = shelf.path_join(row.car)
+		var folder: String = car_dir(shelf, String(row.car))
 		if not FileAccess.file_exists(folder.path_join("sheet.json")): continue
-		var sheet: Dictionary = Car.sheet_of(folder)
+		if not sheets.has(folder): sheets[folder] = Car.sheet_of(folder)
+		var sheet: Dictionary = sheets[folder]
 		var size: Array = sheet.size
 		var flat := Transform3D(Basis(Vector3.UP, row.yaw), Vector3(row.at[0], 0.0, row.at[1]))
 		stand.append({"at": Underfoot.ride(footing, flat, Car.axles(sheet), size[1] * 0.84), "model": kinds.size(), "stall": i})
 		kinds.append({"folder": folder, "paint": row.get("paint", "#dfe1e2")})
-	setup(stand, kinds, plates)
-	_footing = footing
-	for i in cars.size():
-		var car: Dictionary = cars[i]
-		_solid.append(SOLID + "%d.%d" % [get_instance_id(), i])
-		footing.blocks[_solid[-1]] = {"at": car.body.origin + Vector3.UP * car.sheet.size[2] * 0.5, "size": Vector3(car.half.x * 2.0, car.sheet.size[2], car.half.y * 2.0), "rotation": car.body.basis.get_euler().y}
 
 
 ## What traffic.gd's stand() wants to know of them.
@@ -174,12 +223,14 @@ func sync(eye: Vector3) -> void:
 		else: _mid.erase(i)
 		if away > minf(by * 1.2, reach): continue
 		# One that is whole stays so a little longer, or it would flicker at the edge.
+		# A game may bring only the light copies of cars that nobody ever stands beside.
+		if not cars[i].whole: continue
 		if away < by * (1.2 if shown.has(i) else 1.0): close.append([away * (0.85 if shown.has(i) else 1.0), i])
 	close.sort()
 	close = close.slice(0, whole).map(func(row): return row[1])
 	for i in shown.keys():
 		if i in close: continue
-		shown[i].queue_free()
+		_rest(cars[i], shown[i])
 		shown.erase(i)
 	for i in close:
 		if shown.has(i): continue
@@ -196,29 +247,45 @@ func sync(eye: Vector3) -> void:
 		var form := WHOLE if shown.has(i) else NOWHERE if away > reach else FAR if away > plain else MID if _mid.has(i) else NEAR
 		# Past some steps nobody can tell the shadow of its hull from its own.
 		if form in [NEAR, MID] and away > 45.0: form += HULL
-		if form == _form[i]: continue
-		_form[i] = form
+		var shadow := away < cast
+		if [form, shadow] == _form[i]: continue
+		_form[i] = [form, shadow]
 		if form == NOWHERE: distant.let(i)
 		else:
 			distant.hold(cars[i].folder, i)
-			_put(cars[i], form)
+			_put(cars[i], form, shadow)
 			distant.done()
 	distant.finish()
 
 
-func _put(row: Dictionary, form: int) -> void:
+func _put(row: Dictionary, form: int, shadow: bool) -> void:
+	if shadow and cast < INF: distant.throw(row.folder, row.at, true)
+	shadow = shadow and cast == INF
 	# The shadow of a whole one is that of its copy, which has a tenth of the triangles or fewer.
 	if form == WHOLE:
-		distant.throw(row.folder, row.at)
+		if shadow: distant.throw(row.folder, row.at)
 		return
 	if form == FAR:
-		distant.put(row.folder, row.at, Color(row.paint), 0, Distant.PLAIN)
+		distant.put(row.folder, row.at, Color(row.paint), 0, Distant.PLAIN, shadow)
 		return
-	distant.put(row.folder, row.at, Color(row.paint), 0, {}, true, form >= HULL, form % HULL == MID)
+	distant.put(row.folder, row.at, Color(row.paint), 0, {}, shadow, form >= HULL, form % HULL == MID)
 	if row.plate == null: return
 	for plate in row.sheet.get("plates", []):
 		var there := Transform3D(Basis.from_euler(Vector3(plate.get("tilt", 0.0), PI if plate.get("front", false) else 0.0, 0)), Vector3(plate.center[0], plate.center[1], plate.center[2]))
 		distant.sign_(row.at * there.translated_local(Vector3(0, 0, 0.012)), row.plate_size, row.plate)
+
+
+## Behind a curtain, at the eye in the world: every light copy in each way it is drawn, and one whole car of each model that has one. Otherwise the first that comes near holds up the picture.
+func rehearse(eye: Vector3) -> void:
+	if distant == null or not is_inside_tree(): return
+	Rehearsal.of(distant, eye)
+	var had := {}
+	for row in cars:
+		if whole == 0 or not row.whole or had.has(row.folder): continue
+		had[row.folder] = true
+		var some := range(whole).map(func(_i): return _bring(row))
+		Rehearsal.of(some[0], eye, true)
+		for car in some: _rest(row, car)
 
 
 ## Whether a circle of `r` runs into one of them. Who is too near already may go away, but nobody comes nearer: `before` is where it was.
@@ -250,7 +317,24 @@ static func _room(box: Transform3D, half_of: Vector2, at: Vector3) -> float:
 	return off.max(Vector2.ZERO).length() + minf(maxf(off.x, off.y), 0.0)
 
 
+func _rest(row: Dictionary, car: Car) -> void:
+	var idle: Array = _spare.get_or_add(row.folder, [])
+	# Its number is another's.
+	if row.plate != null or idle.size() >= whole:
+		car.queue_free()
+		return
+	car.visible = false
+	idle.append(car)
+
+
 func _bring(row: Dictionary) -> Car:
+	if row.plate == null and _spare.get(row.folder):
+		var idle: Car = _spare[row.folder].pop_back()
+		idle.repaint(row.paint)
+		idle.transform = row.at
+		idle.put(0.0)
+		idle.visible = true
+		return idle
 	var car := Car.new()
 	add_child(car)
 	var how := {"pigment": row.paint, "throws": false, "probe": false}

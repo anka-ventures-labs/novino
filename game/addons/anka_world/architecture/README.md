@@ -99,10 +99,45 @@ A wall shader includes `wall.gdshaderinc` and passes `CUSTOM0`; a glass
 shader includes `pane.gdshaderinc`. Both are plain functions and bind
 nothing.
 
+### Paint and glass for a street
+
+```gdscript
+const Painted := preload("res://addons/anka_world/architecture/painted.gd")
+
+var painted := Painted.new()
+painted.setup(palettes, stucco, metres, mean, 0.8)      # the row's picture of palettes; a scanned plaster, its metres and mean colour; age 0..1
+Painted.dress(row, {"paint": painted.wall, "window": painted.glass})
+painted.light(sky_top, sky_low, daylight, lamps, street) # each frame, or when the hour changes
+```
+
+For the fronts of [tools/houses/row.py](../../tools/houses/README.md#fronts-that-a-camera-comes-close-to) built with `near=`. `painted.gdshader` takes the
+colour from the picture of palettes and draws what the wall is made of: smooth render, brick in courses, a scanned stucco, lapped boards with a shadow under each.
+Rain runs down from every ledge and dirt splashes up from the pavement, because the mesh says how far each point lies from both. `sash.gdshader` draws a
+room behind each window from four numbers: a back wall with shelves or furniture, curtains, a blind or slats by its seed, a lamp of its own warmth after
+dark, and before all of it a mirror of the sky above and the street below. Three pictures between them (palettes, the scan and its relief). One draw each.
+
+Give every vertex of a window the same colour payload (seed, lamp, kind). `sash.gdshader` reads it flat
+so the same blind stays behind the glass when the camera moves. UV and the reflected view still vary across
+the pane. This uses the same mesh, draws and textures. On a rendering device run
+`godot --path . --script tests/anka_sash_views.gd` to check a lit upper sash and a shop from opposite angles.
+
 `Frames.DEFAULTS`, `EntryLights.DEFAULTS` and `WindowLight.DEFAULTS` list every size a style may
 override. The node `Frames.build` returns carries `panes`, `members` and
 `triangles` as metadata, `EntryLights` has `fittings`, `lights` and
 `lit()`, and `WindowLight` has `lights`, `glass_area` and `lit()`, so a game can report what is loaded and burning.
+
+### Streets of small houses
+
+`homes.gd` draws what [tools/houses/homes.py](../../../tools/houses/README.md) makes of a laser survey.
+
+```gdscript
+var homes := preload("res://addons/anka_world/architecture/homes.gd").new()
+add_child(homes)
+homes.open("res://data/homes")                       # or begin(folder, bits), a few milliseconds in a frame
+homes.light(sky_top, sky_low, daylight, lamps)       # when the hour changes
+```
+
+Three materials for all of them: `painted.gdshader`, `sash.gdshader`, and `roofing.gdshader`, which draws shingles, clay tiles, gravel, felt and sheet metal by rule, without a picture, and lets each pattern go before it could flicker. `told.walls` are walls to run into.
 
 ## Checks
 
@@ -115,6 +150,7 @@ both kinds of window light with the form factor of a rectangle.
 ## Limits
 
 - Members are boxes: no gaskets, weep holes, beads or curved profiles.
+- `sash.gdshader` mirrors two colours, not the street: no house opposite, no car, no cloud is seen in a pane. The room behind is flat: it does not shift as one walks past.
 - Glass stays where the massing put it. The set-in depth is the member's
   projection, five centimetres by default, not a cut into the wall.
 - Sliders do not open and fittings are one type.

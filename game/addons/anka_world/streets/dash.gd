@@ -21,13 +21,25 @@ var rear := true
 var _behind: SubViewport
 var _tail: Camera3D
 var _looks := 0
+## Maximum milliseconds per frame spent building the street map mesh (0 = all at once in setup()).
+var step_budget_ms := 4.0 if OS.has_feature("web") else 0.0
 var _ride
 var _now := {}
 var _said := []
 var _dark := false
-# Every lane once, thinned out, with the box around it.
-var _lines: Array[PackedVector2Array] = []
-var _boxes: Array[Rect2] = []
+# All lanes, laid once in metres round `_middle`: the edge of the streets, and the streets. Drawn line by line they cost a slow frame every half metre.
+var _streets: Array[ArrayMesh] = []
+var _middle := Vector2.ZERO
+var _lay_net: RefCounted = null
+var _lay_lines: Array[PackedVector2Array] = []
+var _lay_pass := 2
+var _lay_idx := 0
+var _lay_widths: Array[float] = []
+var _lay_soft := 0.0
+var _lay_pts := PackedVector2Array()
+var _lay_cols := PackedColorArray()
+var _lay_ord := PackedInt32Array()
+var _lay_built: Array[ArrayMesh] = []
 
 
 func setup(ride) -> void:
@@ -36,13 +48,131 @@ func setup(ride) -> void:
 	# A car without a screen keeps it, and nothing is drawn.
 	(ride.car.screen if visible else ride).add_child(self)
 	if not visible: return
-	for id in ride.traffic.net.at.size():
-		var line := PackedVector2Array()
-		for p: Vector3 in ride.traffic.net.at[id]: line.append(Vector2(p.x, p.z))
-		var box := Rect2(line[0], Vector2.ZERO)
-		for p in line: box = box.expand(p)
-		_lines.append(line)
-		_boxes.append(box)
+	if ride.traffic.net.at.is_empty(): return
+	var metre := _scale()
+	_lay_net = ride.traffic.net
+	_lay_lines = []
+	_lay_widths = [6.5 / metre, 4.5 / metre]
+	_lay_soft = 1.0 / metre
+	# Pass -1 extracts & simplifies 2D polylines from the 3D lane network within the frame budget.
+	_lay_pass = -1
+	_lay_idx = 0
+	_lay_built = []
+	_lay_pts = PackedVector2Array()
+	_lay_cols = PackedColorArray()
+	_lay_ord = PackedInt32Array()
+	_streets = []
+	if step_budget_ms <= 0.0:
+		_step_lay(0)
+	else:
+		_step_lay(int(step_budget_ms * 1000.0))
+
+
+func _process(_dt: float) -> void:
+	if _lay_pass < 2:
+		_step_lay(int(step_budget_ms * 1000.0))
+
+
+# Pixels a metre.
+func _scale() -> float: return (_ride.car.screen.size.y - 58.0) * 0.68 / reach
+
+
+# Drop 2D collinear points introduced only by 3D elevation slopes (< 0.05 m chord error, ~0.12 px on screen).
+static func _simplify_2d(pts3: PackedVector3Array, eps := 0.05) -> PackedVector2Array:
+	var n := pts3.size()
+	var line := PackedVector2Array()
+	if n == 0: return line
+	var first := Vector2(pts3[0].x, pts3[0].z)
+	line.append(first)
+	if n == 1: return line
+	var last_kept := first
+	for i in range(1, n - 1):
+		var cur := Vector2(pts3[i].x, pts3[i].z)
+		if last_kept.distance_squared_to(cur) <= 0.0001: continue
+		var nxt := Vector2(pts3[i + 1].x, pts3[i + 1].z)
+		var seg := nxt - last_kept
+		var seg_len := seg.length()
+		if seg_len < 1e-6: continue
+		var dist := absf((cur.x - last_kept.x) * seg.y - (cur.y - last_kept.y) * seg.x) / seg_len
+		if dist > eps:
+			line.append(cur)
+			last_kept = cur
+	var end_pt := Vector2(pts3[n - 1].x, pts3[n - 1].z)
+	if last_kept.distance_squared_to(end_pt) > 0.0001: line.append(end_pt)
+	return line
+
+
+func _step_lay(budget_usec: int) -> void:
+	var began := Time.get_ticks_usec()
+	if _lay_pass == -1:
+		var net_at: Array[PackedVector3Array] = _lay_net.at
+		while _lay_idx < net_at.size():
+			var line := _simplify_2d(net_at[_lay_idx])
+			if line.size() > 1: _lay_lines.append(line)
+			_lay_idx += 1
+			if budget_usec > 0 and Time.get_ticks_usec() - began >= budget_usec: return
+		_lay_net = null
+		if _lay_lines.is_empty():
+			_lay_pass = 2
+			return
+		_middle = _lay_lines[0][0]
+		_lay_idx = 0
+		_lay_pass = 0
+		if budget_usec > 0 and Time.get_ticks_usec() - began >= budget_usec: return
+	while _lay_pass < 2:
+		var half := _lay_widths[_lay_pass]
+		var soft := _lay_soft
+		var across := [-half - soft * 0.5, -half + soft * 0.5, half - soft * 0.5, half + soft * 0.5]
+		while _lay_idx < _lay_lines.size():
+			_lay_one(_lay_lines[_lay_idx], across)
+			_lay_idx += 1
+			if budget_usec > 0 and Time.get_ticks_usec() - began >= budget_usec: return
+		var given := []
+		given.resize(Mesh.ARRAY_MAX)
+		given[Mesh.ARRAY_VERTEX] = _lay_pts
+		given[Mesh.ARRAY_COLOR] = _lay_cols
+		given[Mesh.ARRAY_INDEX] = _lay_ord
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, given)
+		_lay_built.append(mesh)
+		_lay_pts = PackedVector2Array()
+		_lay_cols = PackedColorArray()
+		_lay_ord = PackedInt32Array()
+		_lay_idx = 0
+		_lay_pass += 1
+	_streets = _lay_built
+	_lay_lines = []
+	_lay_built = []
+	_said = []
+	if _ride and visible and is_inside_tree():
+		queue_redraw()
+		_ride.car.screen.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+# Ribbons with round ends into the active batch arrays. The last `soft` metres fade, which keeps the edges smooth.
+func _lay_one(line: PackedVector2Array, across: Array) -> void:
+	var n := line.size()
+	for k in n:
+		var way := (line[mini(k + 1, n - 1)] - line[maxi(k - 1, 0)]).normalized()
+		var side := way.orthogonal()
+		if k > 0 and k < n - 1: side /= maxf(side.dot((line[k + 1] - line[k]).normalized().orthogonal()), 0.5)
+		if k:
+			var from := _lay_pts.size() - 4
+			for i in 3: _lay_ord.append_array([from + i, from + i + 1, from + i + 4, from + i + 1, from + i + 5, from + i + 4])
+		for i in 4:
+			_lay_pts.append(line[k] - _middle + side * across[i])
+			_lay_cols.append(Color(1, 1, 1, 0.0 if i in [0, 3] else 1.0))
+	for end: Vector2 in [line[0], line[-1]]:
+		var hub := _lay_pts.size()
+		_lay_pts.append(end - _middle)
+		_lay_cols.append(Color.WHITE)
+		for i in 12:
+			for ring in 2:
+				_lay_pts.append(end - _middle + Vector2.from_angle(TAU * i / 12.0) * across[2 + ring])
+				_lay_cols.append(Color(1, 1, 1, 1.0 - ring))
+			var a := hub + 1 + i * 2
+			var b := hub + 1 + (i + 1) % 12 * 2
+			_lay_ord.append_array([hub, a, b, a, a + 1, b, b, a + 1, b + 1])
 
 
 func gear() -> String:
@@ -131,19 +261,13 @@ func _draw() -> void:
 func _map(on: Rect2) -> void:
 	draw_rect(on, Color("313e40") if _dark else Color("dae5d8"))
 	var here := Vector2(_ride.car.position.x, _ride.car.position.z)
-	var size := on.size.y * 0.68 / reach
 	var middle := on.position + Vector2(on.size.x * 0.5, on.size.y * 0.72)
-	var turn := Transform2D(_ride.car.rotation.y, Vector2.ONE * size, 0.0, middle) * Transform2D(0.0, -here)
-	var seen := Rect2(here, Vector2.ZERO).grow(on.size.length() / size * 0.75)
-	var near := []
-	for i in _lines.size():
-		if _boxes[i].grow(1.0).intersects(seen): near.append(turn * _lines[i])
-	for look in [[13.0, Color("55656a") if _dark else Color("b9c4c0")], [9.0, Color("7d8c90") if _dark else Color.WHITE]]:
-		for line in near:
-			draw_polyline(line, look[1], look[0], true)
-			for end in [line[0], line[-1]]: draw_circle(end, look[0] * 0.5, look[1])
-	var goal: Vector3 = _ride.driver.goal if _ride.driver.driving_itself() else _now.get("to", Vector3.INF)
-	if goal.is_finite():
+	var turn := Transform2D(_ride.car.rotation.y, Vector2.ONE * _scale(), 0.0, middle) * Transform2D(0.0, -here)
+	var laid := turn * Transform2D(0.0, _middle)
+	var looks := [Color("55656a") if _dark else Color("b9c4c0"), Color("7d8c90") if _dark else Color.WHITE]
+	for i in _streets.size(): draw_mesh(_streets[i], null, laid, looks[i])
+	var goal: Vector3 = _ride.driver.goal
+	if _ride.driver.driving_itself() and goal.is_finite():
 		var there := (turn * Vector2(goal.x, goal.z)).clamp(on.position + Vector2.ONE * 16, on.end - Vector2.ONE * 16)
 		draw_circle(there, 11, Color.WHITE)
 		draw_circle(there, 7, Color("d8453b"))

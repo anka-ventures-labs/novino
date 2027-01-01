@@ -3,15 +3,32 @@
     python3 ground.py plan.json out.npz
 
 plan.json, all in the place's own metres, z to the south:
-  model   any file or address that rasterio opens, such as /vsicurl/https://.../model.vrt. Only the part you need is read
+  model   any file or address that rasterio opens, such as /vsicurl/https://.../model.vrt, or the name of a file beside the plan. Only the part you need is read
           Or a list of them, the best first. Each fills what those before it leave open, such as the hills behind a survey of the coast, and is bent to meet them over `ease` metres (60).
           One of a list may cover only a part of the grid, as the sheets of a large survey do.
-          All must have one datum. It says how far apart two of them are where both know the ground, and more than 5 m at the seam is refused
+          All must have one datum. It says how far apart two of them are where both know the ground, and more than 5 m at the seam is refused. `apart` allows more, for a seam that runs over a cliff
   frame   {"at": [lon, lat], "is": [x, z], "metres": [per degree east, per degree north]}, as in stones.py
   grid    {"at": [x, z], "step": 4, "size": [across, down]}   its first point lies at `at`
   sign    an address that hands out { "token": ... } for the models that want one, those with "sign": in front, as in aerial.py
   fit     false for what is no ground, such as how high plants stand: the models then lie side by side as they are, and nothing is bent or refused where they meet
+  moved   [{"line": [[lon, lat, height], ...], "half": 8, "cut": 0.75, "reach": 200}, ...]: earth that was taken away since the survey, such as for a road that was built anew above a landslide. Along the
+          line and `half` metres to either side the ground is no higher than told, and rises from there by `cut` metres in each at most, as a fresh slope does, until it meets the old hill. What lies lower stays.
+          Farther than `reach` nothing is touched. Lines outside the grid do no harm, so a whole coast can share one list
+  streets [{"line": [[lon, lat], ...], "half": 14, "ease": 16, "even": 25}, ...]: streets whose bed a grid of several metres loses beside a bank or a cutting. Within `half` metres of the line the ground is level
+          across and follows the line's own heights, evened along it over `even` metres. It meets the ground beside it over `ease` metres. Or {"lines": "traced.json", ...}, the file beside the plan with
+          the streets that tools/streets/traced.py reads: all of them, or with "only": ["key", ...] those of that key, so that a wide street can lie in a wide bed
+          A grid of `step` metres carries a cliff into every street that lies nearer to it than 1.4 steps, so a street on a shelf wants that much more than its own half width as `half`. Two of them may
+          then reach into each other: with "edge", the street's own half width, a point belongs to the one whose edge is nearest, and not to both
+  level   [{"ring": [[lon, lat], ...], "height": 47.7, "ease": 30}, ...]: ground that a place of its own needs flat, such as a yard with tables. It meets the old ground over `ease` metres outside the ring. Without a
+          height it is the mean of what lies in the ring, and is printed. A ring wants one step of the grid more than the place itself
+          Instead of a height, `"heights": "its.npz"` beside the plan has a better survey of that place, as this tool saves it, in the metres of the same frame. It must cover the ring
+  banks   ["bluff.json", ...]: plans of tools/streets/bank.py beside this one, whose `outline` that tool draws and this ground leaves open. Inside them the ground goes on as it is outside, level with the nearest
+          point there. Without it the first cells beside a cliff already lean down it, and hang over its edge as teeth. A street close below needs a bank as wide as its bed and one and a half steps of the
+          grid more, or one point of the grid is asked for both heights
   else    the height where no model knows any, such as 0 for plants. Without it, such a place is refused
+  under   metres: a hole no wider than this is what a survey leaves below a large roof, and is filled smoothly from the ground around it. In a town no second model knows better
+  even    metres, about a cell of a coarse model: evens out its steps and creases, which on a street are bumps that no street has. Of a survey fine enough to show the street itself, leave it out.
+          What is `level` is laid in afterwards and keeps its own shape
   water   the height of still water in the model's own datum, or leave it out
 
 Saves `height`, with `at` and `step` of its grid, in the model's datum and in metres whatever the model's unit, and with `water` also `shore`: how far each point lies from the water's edge, less than nothing on
@@ -72,11 +89,10 @@ def metres(unit):
     return FEET[name]
 
 
-def join(models, step, ease=60.0, whole=True):
+def join(models, step, ease=60.0, whole=True, apart=5.0):
     """One ground out of several with holes (NaN), the best first. A later one is lifted by what it is off at the seam, less and less over `ease` metres.
     Holes in all of them are refused, unless it need not be `whole`."""
-    out = np.array(models[0], "f8")
-    told = []
+    most, out, told = apart, np.array(models[0], "f8"), []
     for nth, more in enumerate(models[1:], 2):
         open_, both = np.isnan(out), np.isfinite(out) & np.isfinite(more)
         if not open_.any():
@@ -97,7 +113,7 @@ def join(models, step, ease=60.0, whole=True):
         far, near = ndimage.distance_transform_edt(~both, return_indices=True)
         seam = open_ & np.isfinite(more) & (far <= 1.5)
         worst = abs(apart[tuple(near)][seam]).max() if seam.any() else 0.0
-        if worst > 5:
+        if worst > most:
             raise ValueError(f"model {nth} is {worst:.1f} m off at the seam. Do both have the same datum?")
         t = np.clip(far * step / ease, 0, 1)
         out = np.where(open_, more + apart[tuple(near)] * (1 - t * t * (3 - 2 * t)), out)
@@ -164,6 +180,158 @@ def sample(model, frame, x, z, holes=False):
     return np.where(missing, np.nan, (ndimage.map_coordinates(mean, at, order=1, mode="nearest") * scale + offset) * unit)
 
 
+def under(height, step, wide):
+    """Holes up to `wide` metres across, filled from their rim as a skin would lie over them. Larger ones stay open."""
+    from scipy.sparse import lil_matrix
+    from scipy.sparse.linalg import spsolve
+    out = np.array(height, "f8")
+    if np.isnan(out).all(): return out
+    names, _ = ndimage.label(np.isnan(out), np.ones((3, 3)))
+    for nth, box in enumerate(ndimage.find_objects(names), 1):
+        (j0, j1), (i0, i1) = ((s.start, s.stop) for s in box)
+        if max(j1 - j0, i1 - i0) * step > wide: continue
+        around = np.s_[max(j0 - 1, 0):j1 + 1, max(i0 - 1, 0):i1 + 1]
+        part, hole = out[around], names[around] == nth
+        # Another hole may reach into the corner of the box: it is left to its own turn.
+        number = np.full(hole.shape, -1)
+        number[hole] = np.arange(hole.sum())
+        # Only the point itself and its four neighbours enter each row, even under a large roof.
+        matrix, given = lil_matrix((hole.sum(),) * 2), np.zeros(hole.sum())
+        for n, (j, i) in enumerate(np.argwhere(hole)):
+            for v, u in ((j - 1, i), (j + 1, i), (j, i - 1), (j, i + 1)):
+                if not (0 <= v < hole.shape[0] and 0 <= u < hole.shape[1]): continue
+                if hole[v, u]: matrix[n, n] += 1; matrix[n, number[v, u]] -= 1
+                elif np.isfinite(part[v, u]): matrix[n, n] += 1; given[n] += part[v, u]
+        part[hole] = spsolve(matrix.tocsr(), given)
+    return out
+
+
+def flat(height, x, z, frame, places):
+    """The ground with these places made level."""
+    import shapely
+    out = np.array(height, float)
+    (lon, lat), (x0, z0), (east, north) = frame["at"], frame["is"], frame["metres"]
+    gx, gz = np.meshgrid(x, z)
+    spots = shapely.points(gx, gz)
+    for one in places:
+        ring = shapely.Polygon([[x0 + (a - lon) * east, z0 - (b - lat) * north] for a, b in one["ring"]])
+        far = shapely.distance(ring, spots)
+        if not (far == 0).any(): raise ValueError("a level place lies between the points of the grid, or beside it")
+        if "heights" in one:
+            high = surveyed(one["heights"], gx, gz, far == 0)
+            print(f"another survey, {np.abs(out - high)[far == 0].mean():.2f} m off in the mean and {np.abs(out - high)[far == 0].max():.2f} at most")
+            # Outside the ring a gap in the other survey leaves the old ground alone.
+            high = np.where(np.isfinite(high), high, out)
+        else:
+            high = one.get("height", float(out[far == 0].mean()))
+            print(f"level at {high:.2f} m, where the ground was {out[far == 0].min():.2f} to {out[far == 0].max():.2f}")
+        ease = one.get("ease", 30.0)
+        t = np.clip(far / ease, 0, 1) if ease > 0 else (far > 0).astype(float)
+        out = out + (high - out) * (1 - t * t * (3 - 2 * t))
+    return out
+
+
+def bedded(height, x, z, frame, streets, banks=()):
+    """The ground with these streets lying in it as beds, level across. None reaches through a bank to the ground above or below it."""
+    import shapely
+    from scipy.interpolate import RegularGridInterpolator
+    out, step = np.array(height, float), x[1] - x[0]
+    (lon, lat), (x0, z0), (east, north) = frame["at"], frame["is"], frame["metres"]
+    read = RegularGridInterpolator((z, x), out, bounds_error=False, fill_value=None)
+    above, total = np.zeros_like(out), np.zeros_like(out)
+    bank = shapely.union_all([shapely.Polygon(ring).buffer(0) for ring in banks]) if len(banks) else None
+    # Of those with an `edge`: how far off the nearest one is, and what it asks for.
+    nearest, theirs, share = np.full_like(out, np.inf), np.zeros_like(out), np.zeros_like(out)
+    for one in streets:
+        line = shapely.LineString([[x0 + (a - lon) * east, z0 - (b - lat) * north] for a, b in one["line"]])
+        half, ease, even = one.get("half", 14.0), one.get("ease", 16.0), one.get("even", 25.0)
+        along = np.linspace(0, line.length, max(2, int(np.ceil(line.length / (step / 2))) + 1))
+        own = read(shapely.get_coordinates(shapely.line_interpolate_point(line, along))[:, ::-1])
+        # Past its ends the profile goes on as steep as it was: a mean that stopped there would bend it.
+        wide = min(len(own) - 1, int(np.ceil(4 * even / (along[1]))))
+        own = ndimage.gaussian_filter1d(np.pad(own, wide, mode="reflect", reflect_type="odd"), even / along[1])[wide:len(own) + wide]
+        i0, i1 = np.searchsorted(x, (line.bounds[0] - half - ease, line.bounds[2] + half + ease))
+        j0, j1 = np.searchsorted(z, (line.bounds[1] - half - ease, line.bounds[3] + half + ease))
+        if i0 >= i1 or j0 >= j1: continue
+        spots = shapely.points(*np.meshgrid(x[i0:i1], z[j0:j1]))
+        far = shapely.distance(line, spots)
+        t = np.clip((far - half) / max(ease, 1e-6), 0, 1)
+        t = 1 - t * t * (3 - 2 * t)
+        if bank is not None:
+            # In the bank nobody sees this ground, so the bed goes on whole as far as it is wide and then stops. On the other side of it the ground is that of somebody else.
+            some = np.nonzero(t > 0)
+            within = shapely.covers(bank, spots[some])
+            through = shapely.length(shapely.intersection(shapely.shortest_line(line, spots[some]), bank)) > step / 4
+            t[some] = np.where(within, far[some] <= half, np.where(through, 0, t[some]))
+        lift = t * (np.interp(shapely.line_locate_point(line, spots), along, own) - out[j0:j1, i0:i1])
+        if "edge" in one:
+            here = far - one["edge"] < nearest[j0:j1, i0:i1]
+            for all_, mine in ((nearest, far - one["edge"]), (theirs, lift), (share, t)): all_[j0:j1, i0:i1] = np.where(here, mine, all_[j0:j1, i0:i1])
+            continue
+        above[j0:j1, i0:i1] += lift
+        total[j0:j1, i0:i1] += t
+    above, total = above + theirs, total + share
+    # Where two streets meet, each has its say.
+    out += above / np.maximum(total, 1)
+    print(f"{len(streets)} streets bedded in, up to {np.abs(above / np.maximum(total, 1)).max():.2f} m")
+    return out
+
+
+def beside(height, x, z, outlines):
+    """The ground with what lies in these rings, in the grid's own metres, going on from outside them."""
+    import shapely
+    gx, gz = np.meshgrid(x, z)
+    within = np.zeros(gx.shape, bool)
+    for ring in outlines: within |= shapely.contains_xy(shapely.Polygon(ring), gx, gz)
+    if within.all(): raise ValueError("nothing of the grid lies outside the banks")
+    near = ndimage.distance_transform_edt(within, return_distances=False, return_indices=True)
+    out = np.where(within, np.asarray(height)[tuple(near)], height)
+    print(f"{within.sum()} points inside banks go on from their rim, up to {np.abs(out - height).max():.1f} m off")
+    return out
+
+
+def surveyed(file, gx, gz, wanted):
+    """The heights of a survey at these points. Beside it, its edge goes on."""
+    from scipy.interpolate import RegularGridInterpolator
+    with np.load(file, allow_pickle=False) as got: y, at, step = got["height"].astype(float), got["at"], float(got["step"])
+    x, z = (at[k] + np.arange(y.shape[1 - k]) * step for k in (0, 1))
+    if (wanted & ((gx < x[0]) | (gx > x[-1]) | (gz < z[0]) | (gz > z[-1]))).any(): raise ValueError(f"{file} does not cover its ring")
+    out = RegularGridInterpolator((z, x), y)(np.stack([np.clip(gz, z[0], z[-1]), np.clip(gx, x[0], x[-1])], -1))
+    if not np.isfinite(out[wanted]).all(): raise ValueError(f"{file} has holes in its ring")
+    return out
+
+
+def dug(height, x, z, frame, moved):
+    """The ground after earth was taken away along these lines."""
+    out = np.array(height, float)
+    (lon, lat), (x0, z0), (east, north) = frame["at"], frame["is"], frame["metres"]
+    for one in moved:
+        line = np.array([[x0 + (a - lon) * east, z0 - (b - lat) * north, y] for a, b, y in one["line"]])
+        half, reach = one.get("half", 8.0), one.get("reach", 200.0)
+        i0, i1 = np.searchsorted(x, (line[:, 0].min() - reach, line[:, 0].max() + reach))
+        j0, j1 = np.searchsorted(z, (line[:, 1].min() - reach, line[:, 1].max() + reach))
+        if i0 >= i1 or j0 >= j1: continue
+        gx, gz = np.meshgrid(x[i0:i1], z[j0:j1])
+        most, bed, off = (np.full(gx.shape, np.inf) for _ in range(3))
+        for a, b in zip(line, line[1:]):
+            d = b[:2] - a[:2]
+            t = np.clip(((gx - a[0]) * d[0] + (gz - a[1]) * d[1]) / max(d @ d, 1e-9), 0, 1)
+            far = np.hypot(gx - a[0] - t * d[0], gz - a[1] - t * d[1])
+            high = a[2] + t * (b[2] - a[2])
+            # The new ground itself is that of the nearest piece. The slope above it is the lowest that any piece asks for: a road may turn back above itself.
+            # A millionth of a metre is rounding, which must not say whose turn it is.
+            bed = np.where(far < off - 1e-6, high, np.where(far <= off + 1e-6, np.minimum(bed, high), bed))
+            most = np.minimum(most, high + one["cut"] * np.maximum(far - half, 0))
+            off = np.minimum(off, far)
+        most = np.where(off <= half + 1e-6, bed, most)
+        part = out[j0:j1, i0:i1]
+        gone = np.where(off <= reach, np.maximum(part - most, 0), 0)
+        if gone[off > reach - 2 * (x[1] - x[0])].max(initial=0) > 1: raise ValueError(f"a new slope of {one['cut']} does not meet the old hill within {reach:.0f} m")
+        out[j0:j1, i0:i1] = part - gone
+        if gone.max() > 0: print(f"up to {gone.max():.0f} m of earth taken away on {(gone > 0.5).sum() * (x[1] - x[0]) ** 2 / 1e4:.1f} hectares")
+    return out
+
+
 def ground(plan):
     grid, water = plan["grid"], plan.get("water")
     # The water's edge wants to be known better than a coarse grid says.
@@ -174,9 +342,10 @@ def ground(plan):
         key = patiently(lambda: json.load(urllib.request.urlopen(plan["sign"], timeout=60)), plan["sign"])["token"]
         models = ["/vsicurl/" + m[5:] + "?" + key if str(m).startswith("sign:") else m for m in models]
     with ThreadPoolExecutor(4) as pool:
-        read = list(pool.map(lambda m: patiently(lambda: sample(m, plan["frame"], *at, holes=len(models) > 1 or "else" in plan), m), models))
+        read = list(pool.map(lambda m: patiently(lambda: sample(m, plan["frame"], *at, holes=len(models) > 1 or "else" in plan or "under" in plan), m), models))
+    if "under" in plan: read[0] = under(read[0], grid["step"] / finer, plan["under"])
     if plan.get("fit", True):
-        fine, told = join(read, grid["step"] / finer, plan.get("ease", 60.0), whole="else" not in plan)
+        fine, told = join(read, grid["step"] / finer, plan.get("ease", 60.0), whole="else" not in plan, apart=plan.get("apart", 5.0))
     else:
         fine, told = read[0], []
         # Which model each point is from, -1 for none.
@@ -188,6 +357,12 @@ def ground(plan):
         fine = np.where(np.isnan(fine), float(plan["else"]), fine)
     if np.isnan(fine).any():
         raise ValueError(f"{np.isnan(fine).mean():.1%} of the grid has no data in the models")
+    if plan.get("even"): fine = ndimage.gaussian_filter(fine, plan["even"] / (grid["step"] / finer), mode="nearest")
+    if plan.get("moved"): fine = dug(fine, *at, plan["frame"], plan["moved"])
+    # Before the streets: a shelf in a bank is as wide as its bed says, and not as wide as the bank leaves it.
+    if plan.get("banks"): fine = beside(fine, *at, plan["banks"])
+    if plan.get("streets"): fine = bedded(fine, *at, plan["frame"], plan["streets"], plan.get("banks", ()))
+    if plan.get("level"): fine = flat(fine, *at, plan["frame"], plan["level"])
     for one in told:
         print("model {model} fills {filled:.1%}, at most {seam:.2f} m off at the seam".format(**one))
     out = {"height": fine[::finer, ::finer].astype("f4"), "at": np.array(grid["at"], "f8"), "step": np.float64(grid["step"])}
@@ -204,6 +379,14 @@ if __name__ == "__main__":
     a = ask.parse_args()
     with open(a.plan) as f:
         plan = json.load(f)
+    for one in plan.get("level", []):
+        if "heights" in one: one["heights"] = Path(a.plan).parent / one["heights"]
+    plan["streets"] = [dict(one, line=line) for one in plan.get("streets", []) for line in
+                       ([s["line"] for s in json.loads((Path(a.plan).parent / one["lines"]).read_text())["streets"] if s.get("key") in one.get("only", [s.get("key")])] if "lines" in one else [one["line"]])]
+    here = lambda m: str(Path(a.plan).parent / m) if (Path(a.plan).parent / m).is_file() else m
+    plan["model"] = [here(m) for m in plan["model"]] if isinstance(plan["model"], list) else here(plan["model"])
+    rings = [json.loads((Path(a.plan).parent / file).read_text())["outline"] for file in plan.get("banks", [])]
+    plan["banks"] = [ring for some in rings for ring in (some if isinstance(some[0][0], list) else [some])]
     try:
         got = ground(plan)
     except ValueError as wrong:

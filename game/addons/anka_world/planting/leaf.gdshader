@@ -4,6 +4,7 @@ render_mode cull_disabled, world_vertex_coords, diffuse_lambert;
 #include "sway.gdshaderinc"
 #include "../lamplight.gdshaderinc"
 #include "../environment/foliage.gdshaderinc"
+#include "../smaller.gdshaderinc"
 
 uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float cutoff = 0.42;
@@ -22,29 +23,37 @@ uniform float tilt = 0.7;
 uniform vec3 daylight = vec3(0.0);
 // Each plant brings its own tone in INSTANCE_CUSTOM.rgb, as thicket.gd reads it from a photograph.
 uniform bool toned = false;
+// What a place's photographs say of all its plants against the pictures they were grown with: grove.gd, "tone".
+uniform vec3 hue = vec3(1.0);
+// One long body, such as a hedge: its tone, and 1. It changes its form and moves by where a leaf is, not by where the plant is rooted.
+uniform vec4 whole = vec4(0.0);
 varying vec2 share;
-varying float open;
+varying float sky;
 varying vec3 tint;
 varying vec3 at;
 
 void vertex() {
-	vec3 root = MODEL_MATRIX[3].xyz;
+	vec3 root = whole.a > 0.0 ? VERTEX : MODEL_MATRIX[3].xyz;
 	share = anka_share(root);
-	open = COLOR.b;
+	sky = COLOR.b;
 	VERTEX = anka_bend(VERTEX, root, COLOR, length(MODEL_MATRIX[1].xyz) * 10.0, anka_cloud_clock);
 	at = VERTEX;
 	// No two plants are the same green.
 	vec4 dice = anka_plant_dice(root);
 	tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.14, 1.08, 1.02), dice.x) * mix(0.9, 1.08, dice.y);
 	if (toned) tint = mix(vec3(1.0), tint, 0.5) * INSTANCE_CUSTOM.rgb;
+	if (whole.a > 0.0) tint = whole.rgb;
+	tint *= hue;
 }
 
 void fragment() {
-	if (!anka_mine(share, FRAGCOORD.xy)) discard;
+	// Where a leaf covers a sliver of a pixel, what its corners bring is carried on far beyond them: one such pixel lights up the picture.
+	float open = clamp(sky, 0.0, 1.0);
 	vec4 leaf = texture(map, UV);
-	float smaller = max(textureQueryLod(map, UV).x, 0.0);
-	// The tone of a sheet is that of a crown as photographed, with some of its own shade in it already.
-	vec3 colour = leaf.rgb * tint * mix(1.2, 1.1, open);
+	float smaller = max(ANKA_SMALLER(map, UV), 0.0);
+	// Only after the pictures are read: a pixel given up earlier leaves its neighbours without the step from which the size of the copy is found.
+	if (!anka_mine(share, FRAGCOORD.xy)) discard;
+	vec3 colour = leaf.rgb * tint * mix(0.72, 1.1, open);
 	ALBEDO = colour;
 	// A smaller copy of a leafy picture is thinner than the leaves. This gives them their width back.
 	ALPHA = clamp(leaf.a * (1.0 + 0.22 * smaller), 0.0, 1.0);

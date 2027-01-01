@@ -6,18 +6,16 @@ render_mode diffuse_burley;
 #include "../origin.gdshaderinc"
 
 // Made by tools/landscape/colour.py. Alpha is how green the ground is.
+// A cross-section survey instead supplies linear colour and the green fraction at its vertices.
+uniform bool sampled_colours = false;
 uniform sampler2D photo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 // x and z of its corner, and one over its breadth and depth in metres.
 uniform vec4 photo_frame = vec4(0.0, 0.0, 0.001, 0.001);
-// Scans at their true sizes, in metres a tile: plants, soil, rock at arm's length, and rock as a whole cliff.
-uniform sampler2D plants : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D plants_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D soil : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D soil_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rock_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D cliff : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D cliff_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+// Scans at their true sizes, in metres a tile: plants, soil, rock at arm's length, rock as a whole cliff, and litter. They lie in two layered pictures, colours and reliefs: a browser
+// gives a surface sixteen pictures, some of which the renderer wants, and one of twelve was drawn there as plain grey.
+uniform sampler2DArray tones : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray reliefs : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+const float PLANTS = 0.0, SOIL = 1.0, ROCK = 2.0, CLIFF = 3.0, LITTER = 4.0;
 uniform vec4 sizes = vec4(2.5, 4.0, 2.7, 50.0);
 // Mean colours of the four, linear: grain is what differs from them.
 uniform vec3 plants_mean = vec3(0.1);
@@ -27,6 +25,16 @@ uniform vec3 cliff_mean = vec3(0.1);
 // The normal's upward part where rock begins to show, and where nothing else is left.
 uniform vec2 steep = vec2(0.80, 0.62);
 uniform float wet = 0.0;
+// What green ground reflects against what the photograph says, three numbers. A photograph from the air has the haze below the aeroplane in it and looks straight
+// down on lit crowns: from a road the same scrub is seen from its side, with its own shade in it, and is far darker. Photographs from the ground tell by how much.
+uniform vec3 green_tone = vec3(1.0);
+// The same for ground that is not green: the haze makes dry grass and dirt grey and blue.
+uniform vec3 dry_tone = vec3(1.0);
+// The most that open ground reflects there: dry sand gives back 0.42 of all light. A photograph has white lines, roofs and glare beside a road that are brighter, and
+// with the road taken out they would lie there as snow.
+uniform float brightest = 1.0;
+// The region's stone, linear, and how much of a cliff is that and not what the photograph has there.
+uniform vec4 stone_tone = vec4(0.17, 0.15, 0.125, 0.55);
 // Height of still water: what the waves reach is dark.
 uniform float water = -1000.0;
 
@@ -39,8 +47,6 @@ uniform sampler2D below : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 below_frame = vec4(0.0, 0.0, 0.001, 0.001);
 uniform float below_to = 0.0;
 // Needles and dead leaves that lie there, a scan `litter_size` metres wide, in the colour that `below` has: redwoods drop red ones and alders grey ones. 0 for none.
-uniform sampler2D litter : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D litter_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 litter_mean = vec3(0.1);
 uniform float litter_size = 0.0;
 
@@ -73,24 +79,24 @@ void vertex() {
 }
 
 // Laid on from three sides. Returns the colour, and adds the relief to `lean` as a slope in the world.
-vec3 laid(sampler2D colour, sampler2D relief, float size, vec3 share, float strength, inout vec3 lean) {
+vec3 laid(float scan, float size, vec3 share, float strength, inout vec3 lean) {
 	vec2 b = anka_tile(at.xz, size);
 	vec2 a = vec2(b.y, at.y / size), c = vec2(b.x, at.y / size);
 	vec3 sum = vec3(0.0);
 	// Along each side the picture's up is the world's up, and its relief leans the same way.
 	if (share.x > 0.01) {
-		sum += share.x * texture(colour, a * vec2(1.0, -1.0)).rgb;
-		vec2 n = texture(relief, a * vec2(1.0, -1.0)).xy * 2.0 - 1.0;
+		sum += share.x * texture(tones, vec3(a * vec2(1.0, -1.0), scan)).rgb;
+		vec2 n = texture(reliefs, vec3(a * vec2(1.0, -1.0), scan)).xy * 2.0 - 1.0;
 		lean += share.x * strength * vec3(0.0, n.y, n.x);
 	}
 	if (share.y > 0.01) {
-		sum += share.y * texture(colour, b).rgb;
-		vec2 n = texture(relief, b).xy * 2.0 - 1.0;
+		sum += share.y * texture(tones, vec3(b, scan)).rgb;
+		vec2 n = texture(reliefs, vec3(b, scan)).xy * 2.0 - 1.0;
 		lean += share.y * strength * vec3(n.x, 0.0, -n.y);
 	}
 	if (share.z > 0.01) {
-		sum += share.z * texture(colour, c * vec2(1.0, -1.0)).rgb;
-		vec2 n = texture(relief, c * vec2(1.0, -1.0)).xy * 2.0 - 1.0;
+		sum += share.z * texture(tones, vec3(c * vec2(1.0, -1.0), scan)).rgb;
+		vec2 n = texture(reliefs, vec3(c * vec2(1.0, -1.0), scan)).xy * 2.0 - 1.0;
 		lean += share.z * strength * vec3(n.x, n.y, 0.0);
 	}
 	return sum;
@@ -134,10 +140,10 @@ vec3 strewn(float strength, inout vec3 lean) {
 	float part = 7.0 * mix(mix(dice(first), dice(first + ivec2(1, 0)), f.x), mix(dice(first + ivec2(0, 1)), dice(first + ivec2(1, 1)), f.x), f.y);
 	vec2 uv = anka_tile(at.xz, litter_size), dx = dFdx(at.xz) / litter_size, dy = dFdy(at.xz) / litter_size;
 	vec2 a = uv + fract(floor(part) * vec2(0.754877, 0.569840)), b = uv + fract((floor(part) + 1.0) * vec2(0.754877, 0.569840));
-	vec3 one = textureGrad(litter, a, dx, dy).rgb, two = textureGrad(litter, b, dx, dy).rgb;
+	vec3 one = textureGrad(tones, vec3(a, LITTER), dx, dy).rgb, two = textureGrad(tones, vec3(b, LITTER), dx, dy).rgb;
 	// Whichever is brighter lies on top: leaves melt into nothing.
 	float over = smoothstep(0.3, 0.7, fract(part) + 0.6 * dot(two - one, vec3(1.0)));
-	vec2 n = mix(textureGrad(litter_relief, a, dx, dy).xy, textureGrad(litter_relief, b, dx, dy).xy, over) * 2.0 - 1.0;
+	vec2 n = mix(textureGrad(reliefs, vec3(a, LITTER), dx, dy).xy, textureGrad(reliefs, vec3(b, LITTER), dx, dy).xy, over) * 2.0 - 1.0;
 	lean += strength * vec3(n.x, 0.0, -n.y);
 	return mix(one, two, over);
 }
@@ -146,19 +152,21 @@ void fragment() {
 	if (gives > 0 && finer(at.xz, gives_cell)) discard;
 	vec3 up = normalize(out_);
 	float far = length(at - CAMERA_POSITION_WORLD);
-	vec4 seen = texture(photo, (at.xz - photo_frame.xy) * photo_frame.zw);
+	vec4 seen = sampled_colours ? COLOR : texture(photo, (at.xz - photo_frame.xy) * photo_frame.zw);
 	float hidden = 0.0;
 	if (below_to > 0.0 && far < below_to) {
 		vec4 under = texture(below, (at.xz - below_frame.xy) * below_frame.zw);
 		hidden = under.a * (1.0 - smoothstep(0.8 * below_to, below_to, far));
 		seen.rgb = mix(seen.rgb, under.rgb, hidden);
 	}
+	seen.rgb *= mix(dry_tone, green_tone, smoothstep(0.12, 0.5, seen.a));
+	seen.rgb *= min(1.0, brightest / max(dot(seen.rgb, vec3(0.3, 0.59, 0.11)), 1e-3));
 	vec3 share = pow(abs(up), vec3(6.0));
 	share /= share.x + share.y + share.z;
 	vec3 lean = vec3(0.0);
 	float bright = dot(seen.rgb, vec3(0.3, 0.59, 0.11));
 	// Rock breaks through where it is steep, bare ground earlier than green.
-	float grain = texture(cliff, anka_tile(at.xz, 23.0)).g / cliff_mean.g;
+	float grain = texture(tones, vec3(anka_tile(at.xz, 23.0), CLIFF)).g / cliff_mean.g;
 	float bare = smoothstep(steep.x, steep.y, up.y + 0.10 * (seen.a - 0.4) + 0.05 * (grain - 1.0));
 	bare = max(bare, (1.0 - smoothstep(0.05, 0.3, seen.a)) * smoothstep(0.93, 0.80, up.y));
 	float near = 1.0 - smoothstep(25.0, 90.0, far);
@@ -170,10 +178,10 @@ void fragment() {
 		float green = smoothstep(0.12, 0.5, seen.a);
 		// Two sizes of the same scan, so that no tile repeats before the eye.
 		float mid = 1.0 - smoothstep(120.0, 400.0, far);
-		if (green > 0.01) leaves = grain_of(laid(plants, plants_relief, sizes.x, flat_, 0.9 * near, high), plants_mean);
-		if (green < 0.99) dust = grain_of(laid(soil, soil_relief, sizes.y, flat_, 0.8 * near, low), soil_mean);
+		if (green > 0.01) leaves = grain_of(laid(PLANTS, sizes.x, flat_, 0.9 * near, high), plants_mean);
+		if (green < 0.99) dust = grain_of(laid(SOIL, sizes.y, flat_, 0.8 * near, low), soil_mean);
 		vec3 g = mix(dust, leaves, green);
-		vec3 wide = grain_of(texture(plants, anka_tile(at.xz, sizes.x * 7.3)).rgb, plants_mean);
+		vec3 wide = grain_of(texture(tones, vec3(anka_tile(at.xz, sizes.x * 7.3), PLANTS)).rgb, plants_mean);
 		detail = mix(vec3(1.0), g, 0.75 * near) * mix(vec3(1.0), wide, 0.3 * mid);
 		lean += (1.0 - bare) * mix(low, high, green);
 	}
@@ -193,7 +201,7 @@ void fragment() {
 	}
 	if (litter_size > 0.0 && hidden > 0.01 && bare < 0.99) {
 		// Thick below the crowns and thin at their edge, in patches. No tile repeats before the eye.
-		vec3 wide = texture(litter, anka_tile(at.xz, litter_size * 8.7)).rgb / litter_mean;
+		vec3 wide = texture(tones, vec3(anka_tile(at.xz, litter_size * 8.7), LITTER)).rgb / litter_mean;
 		float lies = smoothstep(0.45, 0.8, hidden + 0.3 * (wide.g - 1.0)) * (1.0 - bare);
 		vec3 fallen = vec3(0.0);
 		vec3 leaf = strewn(0.9 * near, fallen);
@@ -202,11 +210,11 @@ void fragment() {
 	}
 	if (bare > 0.01) {
 		vec3 lie = vec3(0.0);
-		vec3 whole = grain_of(laid(cliff, cliff_relief, sizes.w, share, 1.1, lie), cliff_mean);
+		vec3 whole = grain_of(laid(CLIFF, sizes.w, share, 1.1, lie), cliff_mean);
 		vec3 close = vec3(1.0);
-		if (near > 0.0) close = mix(vec3(1.0), grain_of(laid(rock, rock_relief, sizes.z, share, 0.8 * near, lie), rock_mean), 0.8 * near);
+		if (near > 0.0) close = mix(vec3(1.0), grain_of(laid(ROCK, sizes.z, share, 0.8 * near, lie), rock_mean), 0.8 * near);
 		// A cliff takes up few pixels of a picture from above, and its colour there is that of its edges. Half of it is the stone's own.
-		vec3 stone = mix(seen.rgb, vec3(0.17, 0.15, 0.125) * mix(1.0, bright / 0.12, 0.5), 0.55);
+		vec3 stone = mix(seen.rgb, stone_tone.rgb * mix(1.0, bright / 0.12, 0.5), stone_tone.a);
 		colour = mix(colour, stone * whole * close, bare);
 		lean += bare * lie;
 	}

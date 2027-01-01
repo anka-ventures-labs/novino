@@ -20,6 +20,7 @@ extends RefCounted
 ##
 ## `like` starts from one of the library's own looks: people.person({like = "man", top = "shirt"}).
 
+const Threads := preload("../threads.gd")
 const Part := preload("res://addons/anka_world/people/part.gd")
 const Person := preload("res://addons/anka_world/people/person.gd")
 const Actor := preload("res://addons/anka_world/people/actor.gd")
@@ -131,7 +132,7 @@ func prepare(look: Dictionary, grips: Array = []) -> void:
 	var thread := Thread.new()
 	thread.start(_prepare.bind(look.duplicate(true), grips, job), Thread.PRIORITY_LOW)
 	await job.done
-	thread.wait_to_finish()
+	Threads.join(thread)
 
 
 class Job extends RefCounted:

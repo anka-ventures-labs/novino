@@ -7,7 +7,7 @@ extends Node3D
 ##       grounds.build(looks, ware, paving, fonts)             # `looks`: styles of an edge by name, as in finish/packs. `paving`: paving/paving.gd, opened
 ##       grounds.furnish(footing)                              # nobody walks or drives through the edge
 ##
-## The bays between the piers are laid by whoever lays things: bay() and pier() are what they look like.
+## The bays between the piers are laid by whoever lays things: bay() and pier() are what they look like, and bars() with pane_of_bars() the bars of a bay that stay whole far off.
 
 const Kit := preload("kit.gd")
 const Spread := preload("spread.gd")
@@ -15,6 +15,8 @@ const Shapes := preload("../props/shapes.gd")
 ## A low wall with bars, or a whole one with `base` as high as `high`.
 const LOOK := {"high": 2.1, "base": 0.55, "thick": 0.2, "tone": "e9e7e2", "bars": 0.13, "bar": "4a4f55", "pier": 0.42, "pier_high": 2.3, "cap": "dedbd4",
 	"gate": {"leaf": "bars", "open": 0.68, "high": 1.9, "tone": "4a4f55", "pier_high": 3.0, "deep": 0.8, "arch": 0.0}, "panel": {"high": 3.2, "deep": 2.6, "tone": "f1f0ec", "ink": "b3161b", "font": "be-vietnam-pro"}}
+## How thick a bar is.
+const BAR := 0.018
 var book := {}
 var _bytes := PackedByteArray()
 var _together := []
@@ -26,19 +28,84 @@ static func look(said: Dictionary) -> Dictionary:
 	return out
 
 
-## One bay of `long` metres along X between two piers, the same seen from both sides.
-static func bay(said := {}, long := 3.0) -> ArrayMesh:
+## One bay of `long` metres along X between two piers, the same seen from both sides. Without `upper` only its wall: the bars are bars() then, and pane_of_bars() far off.
+static func bay(said := {}, long := 3.0, upper := true) -> ArrayMesh:
 	var p := look(said)
 	var s := Shapes.new()
 	if p.base > 0.0:
 		Kit._box(s, Vector3(0, p.base * 0.5 - 0.1, 0), Vector3(long, p.base + 0.2, p.thick), Kit.tone(p.tone, p.get("rough", 0.88)), Basis.IDENTITY, 0.0)
 		Kit._box(s, Vector3(0, p.base + 0.03, 0), Vector3(long, 0.06, p.thick + 0.06), Kit.tone(p.cap, p.get("cap_rough", 0.85)), Basis.IDENTITY, 0.0)
-	if p.high > p.base + 0.2:
-		var c := Kit.tone(p.bar, 0.5)
-		for y in [p.base + 0.18, p.high - 0.12]: Kit._box(s, Vector3(0, y, 0), Vector3(long, 0.04, 0.03), c, Basis.IDENTITY, 0.0)
-		var many := roundi(long / p.bars)
-		for k in many: Kit._box(s, Vector3(long * ((k + 0.5) / many - 0.5), (p.base + 0.06 + p.high) * 0.5, 0), Vector3(0.018, p.high - p.base - 0.06, 0.018), c, Basis.IDENTITY, 0.0)
+	if upper and barred(p):
+		_rails(s, p, long)
+		for x in _bars_at(p, long): _bar(s, p, x)
 	return Kit._done(s)
+
+
+## Whether an edge of that look has bars over its wall.
+static func barred(p: Dictionary) -> bool: return p.high > p.base + 0.2
+
+
+static func _rails(s: Shapes, p: Dictionary, long: float) -> void:
+	for y in _rails_at(p): Kit._box(s, Vector3(0, y, 0), Vector3(long, 0.04, 0.03), Kit.tone(p.bar, 0.5), Basis.IDENTITY, 0.0)
+
+
+static func _rails_at(p: Dictionary) -> Array: return [p.base + 0.18, p.high - 0.12]
+
+
+static func _bar(s: Shapes, p: Dictionary, x: float) -> void:
+	Kit._box(s, Vector3(x, (p.base + 0.06 + p.high) * 0.5, 0), Vector3(BAR, p.high - p.base - 0.06, BAR), Kit.tone(p.bar, 0.5), Basis.IDENTITY, 0.0)
+
+
+static func _bars_at(p: Dictionary, long: float) -> Array:
+	var many := roundi(long / p.bars)
+	return range(many).map(func(k): return long * ((k + 0.5) / many - 0.5))
+
+
+## The rails and bars of a bay alone, for bars.gdshader, which leaves out those that pane_of_bars() stands for. Null for a plain wall.
+static func bars(said := {}, long := 3.0) -> ArrayMesh:
+	var p := look(said)
+	if not barred(p): return null
+	var out := SurfaceTool.new()
+	out.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x in [null] + _bars_at(p, long):
+		var s := Shapes.new()
+		if x == null: _rails(s, p, long)
+		else: _bar(s, p, x)
+		var data := Kit._done(s).surface_get_arrays(0)
+		var along := PackedVector2Array()
+		for at: Vector3 in data[Mesh.ARRAY_VERTEX]: along.append(Vector2(at.x if x == null else x, 0.04 if x == null else BAR))
+		data[Mesh.ARRAY_TEX_UV2] = along
+		var part := ArrayMesh.new()
+		part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+		out.append_from(part, 0, Transform3D())
+	return out.commit()
+
+
+## One pane for the rails and bars of a bay, for bars_far.gdshader. Null for a plain wall.
+static func pane_of_bars(said := {}, long := 3.0) -> ArrayMesh:
+	var p := look(said)
+	if not barred(p): return null
+	var low: float = p.base + 0.06
+	# A little higher than the bars, for their ends are drawn as softly as a pixel is wide.
+	var high: float = p.high + 0.12
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-long * 0.5, high, 0), Vector3(long * 0.5, high, 0), Vector3(long * 0.5, low, 0), Vector3(-long * 0.5, low, 0)])
+	data[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	data[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(-long * 0.5, high), Vector2(long * 0.5, high), Vector2(long * 0.5, low), Vector2(-long * 0.5, low)])
+	var tone := Kit.tone(p.bar, 0.5).srgb_to_linear()
+	data[Mesh.ARRAY_COLOR] = PackedColorArray([tone, tone, tone, tone])
+	var each := PackedVector2Array()
+	var own := PackedFloat32Array()
+	for i in 4:
+		each.append(Vector2(long / roundi(long / p.bars), BAR))
+		own.append_array([_rails_at(p)[0], _rails_at(p)[1], p.high, long * 0.5])
+	data[Mesh.ARRAY_TEX_UV2] = each
+	data[Mesh.ARRAY_CUSTOM0] = own
+	data[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return mesh
 
 
 static func pier(said := {}) -> ArrayMesh:

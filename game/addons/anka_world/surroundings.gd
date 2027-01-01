@@ -6,6 +6,8 @@ extends ReflectionProbe
 
 const LAYER := 1 << 9
 const INSIDE := 1 << 1
+## A live mirror must never sample its own view.
+const MIRROR := 1 << 18
 ## Vehicles of others, besides `LAYER`: whoever looks back over his own car's tail sees them, and still no picture for paint has them in it.
 const OTHERS := 1 << 10
 ## What is too fine to be missed in paint, in place of layer 1: people, blades of grass, goods, litter, wires. Of nine million triangles round a street of Saigon they were a third. Cameras see all
@@ -67,7 +69,7 @@ func setup(extent: Vector3, middle: Vector3) -> void:
 	ambient_mode = AMBIENT_ENVIRONMENT
 	blend_distance = 0.2
 	update_mode = UPDATE_ONCE
-	cull_mask = (0xFFFFF | PAINT) & ~(LAYER | INSIDE | OTHERS | SMALL)
+	cull_mask = (0xFFFFF | PAINT) & ~(LAYER | INSIDE | MIRROR | OTHERS | SMALL)
 	reflection_mask = 0
 	if _there == null:
 		_there = VisibleOnScreenNotifier3D.new()

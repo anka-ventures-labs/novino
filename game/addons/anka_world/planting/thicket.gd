@@ -10,13 +10,20 @@ extends "grove.gd"
 ##   scrub.carry_over(by)                     # when the whole world moves under the eye, as onward/road.gd does. Whole tiles only: see fits()
 ##   scrub.forget(Rect2(...))                 # there is something else to tell about that ground
 ##
+## Trees that stand by themselves are lit like balls and want {"level": 0.15} in open(). What closes into a cover, as scrub does, keeps the 0.62 that stands there.
+##
+## A kind may have been grown in several shapes, `shapes` in tools/planting: each plant takes the one nearest to its own height and breadth.
 ## A row is ROW floats: number of the kind, x, y, z, turn, height and breadth in metres, and its tone in sRGB as 65536 r + 256 g + b with bytes, or -1.
 ## If whoever tells of them also has slopes(what, rows) -> PackedFloat32Array, with how the ground climbs to the east and to the south under each row, or nothing, then plants lie along it.
 
+const Simple := preload("../display/simple.gd")
+const Bits := preload("../display/bits.gd")
 const ROW := 8
+## How much of a colour a plant takes, and how much lighter it gets.
+const TAKES := [0.65, 1.2]
 # "shade": metres to which plants throw shade, more than `near` and `mid` at most, whichever form is drawn there. None beyond, and so no "far_shadows".
 # Without it, or with 0, each form throws its own as far as it is drawn.
-const SCRUB := {"near": 24.0, "mid": 80.0, "far": 420.0, "band": 6.0, "tile": 48.0, "step": 4.0, "breeze": 0.06, "tasks": 6}
+const SCRUB := {"near": 24.0, "mid": 80.0, "far": 420.0, "band": 6.0, "tile": 48.0, "step": 4.0, "breeze": 0.06, "tasks": 6, "level": 0.62}
 
 var kinds: Array = []
 var _from: Object
@@ -28,8 +35,19 @@ var _task := -1
 var _batch: Array = []
 var _made: Array = []
 var _gathered := Vector3.INF
+# Squares that are wanted, the nearest last, and where the eye was when they were listed.
+var _queue := []
+var _listed := Vector3.INF
+# Where the squares' own zero lies in the world: it moves with the world, so squares of any width go along over any distance.
+var _grid := Vector2.ZERO
+# With "spend" (milliseconds a frame) squares are grown here, piece by piece, and not on other threads: the square that is being grown, what is left of it and what there is.
+var _slow := {}
 var _pane: ArrayMesh
 var _shown := 0
+var _preparing := false
+var _gen := 0
+var _exited := false
+var failed := false
 
 
 func open(folder: String, more := {}) -> bool:
@@ -51,9 +69,16 @@ func clear() -> void:
 	_tiles = {}
 	_shapes = []
 	_gathered = Vector3.INF
+	_queue = []
+	_slow = {}
+	_grid = Vector2.ZERO
+	_listed = Vector3.INF
 	_pane = null
 	_look = null
 	_shown = 0
+	_preparing = false
+	_gen += 1
+	failed = false
 
 
 # Until nobody else works for it. What they made is dropped.
@@ -63,46 +88,43 @@ func _rest() -> void:
 	_drop_sort()
 
 
-## Whether the world can move by that much without anything being grown anew.
-func fits(by: Vector3) -> bool:
-	return is_zero_approx(fposmod(by.x + 0.5, profile.tile) - 0.5) and is_zero_approx(fposmod(by.z + 0.5, profile.tile) - 0.5)
+## Whether the world can move by that much without anything being grown anew: by any, since the squares' zero moves along.
+func fits(_by: Vector3) -> bool: return true
 
 
 ## Everything moves by that much, the function that tells what stands somewhere as well. `origin` as in origin.gdshaderinc.
 func carry_over(by: Vector3, origin := Vector2.ZERO) -> void:
 	_wait()
 	for mat in _materials: mat.set_shader_parameter("anka_origin", origin)
-	if not fits(by):
-		push_error("Plants cannot move by %s: their tiles are %.0f m wide" % [by, profile.tile])
-		return
-	var on := Vector2i(roundi(by.x / profile.tile), roundi(by.z / profile.tile))
-	var tiles := {}
+	_slow = {}
+	_grid += Vector2(by.x, by.z)
 	for key in _tiles:
 		var tile: Dictionary = _tiles[key]
 		tile.base += by
 		if tile.node: tile.node.position = tile.base
-		tiles[key + on] = tile
-	_tiles = tiles
 	for kind in _kinds.values():
 		for node in kind.forms + kind.shades:
 			node.position += by
 			# Laid anew as soon as they are sorted for the new place.
 			_lies.erase(node)
 	if _gathered.is_finite(): _gathered += by
+	_listed = Vector3.INF
 
 
 ## What stands there is asked for again.
 func forget(part: Rect2) -> void:
 	_wait()
+	_slow = {}
 	var size: float = profile.tile
 	for key in _tiles.keys():
-		if Rect2(Vector2(key) * size, Vector2.ONE * size).intersects(part): _let_go(key)
+		if Rect2(Vector2(key) * size + _grid, Vector2.ONE * size).intersects(part): _let_go(key)
 
 
 func _let_go(key: Vector2i) -> void:
 	if _tiles[key].node: _tiles[key].node.queue_free()
 	_shown -= _tiles[key].rows.size() / ROW
 	_tiles.erase(key)
+	_listed = Vector3.INF
 
 
 func _notification(what: int) -> void:
@@ -121,6 +143,8 @@ func take(from: Object, what: StringName, names: Array) -> void:
 ## Somebody else tells from now on, of the same kinds. What has been told already stays: see forget().
 func ask(from: Object) -> void:
 	_wait()
+	_slow = {}
+	_listed = Vector3.INF
 	_from = from
 
 
@@ -131,25 +155,82 @@ func afar() -> ShaderMaterial:
 
 
 func _begin() -> void:
-	_pane = _panes()
-	_look = _material(preload("far_air.gdshader"), profile.mid, profile.far)
-	var seen := picture(_folder.path_join("far.bin"))
-	_look.set_shader_parameter("map", seen)
-	_look.set_shader_parameter("faces", picture(_folder.path_join("far_n.bin")))
-	_look.set_shader_parameter("cells", Vector2(book.far.across * 3, book.far.down))
-	_look.set_shader_parameter("level", 0.62)
-	var image := seen.get_image()
+	if failed: return
+	var seen := _begin_head()
+	var state := {"image": null}
 	for kind in kinds:
-		_open_kind(kind)
-		var variants := []
-		var mean := Vector3.ZERO
-		for v in book.plants[kind].variants:
-			variants.append([int(v.far), float(v.side), float(v.height), 2.0 * float(v.reach)])
-			mean += _mean(image, int(v.far)) / book.plants[kind].variants.size()
-		_shapes.append({"variants": variants, "mean": mean})
-		for many in _kinds[kind].forms + _kinds[kind].shades:
-			many.multimesh.use_custom_data = true
-			many.multimesh.custom_aabb = AABB(-Vector3.ONE * profile.mid * 2.0, Vector3.ONE * profile.mid * 4.0)
+		if failed: return
+		_begin_kind(kind, seen, state)
+	if not failed: _begin_tail()
+
+
+## Frame-budgeted setup of materials and species meshes via Bits (1 species per step).
+func begin_bits(bits: Bits) -> void:
+	if _pane != null or _preparing or failed or _exited: return
+	_preparing = true
+	var gen := _gen
+	var state := {"seen": null, "image": null}
+	bits.add(func():
+		if not is_instance_valid(self) or _exited or _gen != gen: return
+		state.seen = _begin_head()
+		if failed: _preparing = false)
+	for kind in kinds:
+		var k: String = kind
+		bits.add(func():
+			if not is_instance_valid(self) or _exited or _gen != gen or failed: return
+			_begin_kind(k, state.seen, state)
+			if failed: _preparing = false)
+	bits.add(func():
+		if not is_instance_valid(self) or _exited or _gen != gen: return
+		if not failed: _begin_tail()
+		_preparing = false)
+
+
+func _begin_head() -> ImageTexture:
+	var seen := picture(_folder.path_join("far.bin"))
+	var faces := picture(_folder.path_join("far_n.bin"))
+	if seen == null or faces == null:
+		failed = true
+		return null
+	_pane = _panes()
+	_look = _material(_afar(), profile.mid, profile.far)
+	_look.set_shader_parameter("map", seen)
+	_look.set_shader_parameter("faces", faces)
+	_look.set_shader_parameter("cells", Vector2(book.far.across * 3, book.far.down))
+	_look.set_shader_parameter("level", profile.level)
+	return seen
+
+
+func _begin_kind(kind: String, seen: ImageTexture, state: Dictionary) -> void:
+	if failed or seen == null: return
+	if not book.get("plants", {}).has(kind):
+		push_error("No plant " + kind)
+		failed = true
+		return
+	if _open_kind(kind).is_empty():
+		failed = true
+		return
+	var variants := []
+	var mean := Vector3.ZERO
+	# Sheets that tools/planting grew before it told the mean colours have none.
+	for v in book.plants[kind].variants:
+		variants.append([int(v.far), float(v.side), float(v.height), 2.0 * float(v.reach)])
+		var one := Vector3.ZERO
+		if v.has("mean"): one = Vector3(v.mean[0], v.mean[1], v.mean[2]).max(Vector3.ONE * 0.004)
+		else:
+			if state.image == null:
+				state.image = seen.get_image()
+				if state.image.is_compressed(): state.image.decompress()
+			one = _mean(state.image, int(v.far))
+		mean += one / book.plants[kind].variants.size()
+	var takes: Array = book.plants[kind].get("takes", TAKES)
+	_shapes.append({"variants": variants, "mean": mean, "takes": Vector2(takes[0], takes[1])})
+	for many in _kinds[kind].forms + _kinds[kind].shades:
+		many.multimesh.use_custom_data = true
+		many.multimesh.custom_aabb = AABB(-Vector3.ONE * profile.mid * 2.0, Vector3.ONE * profile.mid * 4.0)
+
+
+func _begin_tail() -> void:
 	for mat in _materials: mat.set_shader_parameter("toned", true)
 
 
@@ -172,9 +253,12 @@ func _mean(image: Image, n: int) -> Vector3:
 
 ## Every drawn frame.
 func follow(eye: Vector3) -> void:
-	if _from == null: return
-	if _pane == null: _begin()
-	for mat in _materials: mat.set_shader_parameter("eye", eye)
+	if _from == null or _preparing or failed or _exited: return
+	if _pane == null:
+		_begin()
+		if failed: return
+	var seen := in_world(self, eye)
+	for mat in _materials: mat.set_shader_parameter("eye", seen)
 	if _task >= 0 and WorkerThreadPool.is_group_task_completed(_task): _show()
 	if _sorts >= 0 and WorkerThreadPool.is_task_completed(_sorts): _lay()
 	if _task < 0: _ask(eye)
@@ -192,17 +276,20 @@ func follow(eye: Vector3) -> void:
 
 ## All that is in sight, at once: for a first picture, behind a curtain.
 func fill(eye: Vector3) -> void:
-	if _from == null: return
+	# During a restore the loading curtain can ask before the first
+	# species arrives. Only begin_bits owns that unfinished setup.
+	if _from == null or _preparing or failed or _exited: return
 	_wait()
 	_gathered = Vector3.INF
 	follow(eye)
 	while _task >= 0:
 		_show()
 		_ask(eye)
+	while _slow or not _queue.is_empty(): _ask(eye, INF)
 	if _sorts >= 0: _lay()
 	_gathered = Vector3.INF
 	follow(eye)
-	_lay()
+	if _sorts >= 0: _lay()
 
 
 func _wait() -> void:
@@ -210,50 +297,108 @@ func _wait() -> void:
 	if _sorts >= 0: _lay()
 
 
+func _enter_tree() -> void:
+	_exited = false
+
+
 func _exit_tree() -> void:
+	_exited = true
+	_gen += 1
+	_preparing = false
 	_wait()
 	Threads.settle()
 
 
 func _away(key: Vector2i, eye: Vector3) -> float:
 	var size: float = profile.tile
-	var low := Vector2(key) * size
+	var low := Vector2(key) * size + _grid
 	var at := Vector2(eye.x, eye.z)
 	return at.distance_to(at.clamp(low, low + Vector2.ONE * size))
 
 
-func _ask(eye: Vector3) -> void:
+func _ask(eye: Vector3, spend := -1.0) -> void:
 	var size: float = profile.tile
-	for key in _tiles.keys():
-		if _away(key, eye) > profile.far + size * 2.0:
-			_let_go(key)
-	var n := ceili(profile.far / size)
-	var middle := Vector2i(floori(eye.x / size), floori(eye.z / size))
-	var wanted := []
-	for i in range(-n, n + 1):
-		for j in range(-n, n + 1):
-			var key := middle + Vector2i(i, j)
-			if not _tiles.has(key):
+	# What is wanted, and in which order, changes with the eye and not with every frame.
+	if eye.distance_to(_listed) > size * 0.25:
+		for key in _tiles.keys():
+			if _away(key, eye) > profile.far + size * 2.0: _let_go(key)
+		_listed = eye
+		var n := ceili(profile.far / size)
+		var middle := Vector2i(floori((eye.x - _grid.x) / size), floori((eye.z - _grid.y) / size))
+		var wanted := []
+		for i in range(-n, n + 1):
+			for j in range(-n, n + 1):
+				var key := middle + Vector2i(i, j)
+				if _tiles.has(key) or (_slow and _slow.key == key): continue
 				var away := _away(key, eye)
 				if away < profile.far: wanted.append([away, key])
-	if wanted.is_empty(): return
-	wanted.sort_custom(func(a, b): return a[0] < b[0])
+		wanted.sort_custom(func(a, b): return a[0] > b[0])
+		# The nearest last, where it is cheapest to take away.
+		_queue = wanted.map(func(row): return row[1])
+	if spend < 0.0: spend = profile.get("spend", 0.0)
+	if spend > 0.0:
+		_grow_some(spend)
+		return
+	if _queue.is_empty(): return
 	# Godot refuses to free whoever has a method running on another thread. So those get all that they need, and nothing of this node.
-	var batch := wanted.slice(0, profile.tasks).map(func(w): return w[1])
+	var batch := []
+	while batch.size() < int(profile.tasks) and not _queue.is_empty(): batch.append(_queue.pop_back())
 	var made := []
 	made.resize(batch.size())
 	var from := _from
 	var what := _what
 	var shapes := _shapes
 	var across: int = book.far.across
+	var grid := _grid
 	_batch = batch
 	_made = made
-	_task = WorkerThreadPool.add_group_task(func(k): made[k] = _grow(batch[k], size, from, what, shapes, across), batch.size())
+	_task = WorkerThreadPool.add_group_task(func(k): made[k] = _grow(Rect2(Vector2(batch[k]) * size + grid, Vector2.ONE * size), from, what, shapes, across), batch.size())
+
+
+# Metres to a side of the pieces in which a square is grown where no other thread does it.
+const PIECE := 48.0
+
+
+# Some milliseconds of growing, here: at least one piece of one square, the nearest square first, and each square shown as soon as it is whole.
+func _grow_some(spend: float) -> void:
+	var end := Time.get_ticks_usec() + (int(spend * 1000.0) if is_finite(spend) else 1 << 40)
+	while true:
+		if _slow.is_empty():
+			if _queue.is_empty(): return
+			var key: Vector2i = _queue.pop_back()
+			var size: float = profile.tile
+			var n := maxi(1, ceili(size / PIECE - 0.01))
+			var parts := []
+			for i in n:
+				for j in n: parts.append(Rect2(Vector2(key) * size + _grid + Vector2(i, j) * size / n, Vector2.ONE * size / n))
+			_slow = {"key": key, "parts": parts, "made": {}}
+		var part: Rect2 = _slow.parts.pop_back()
+		var more := _grow(part, _from, _what, _shapes, book.far.across)
+		_slow.made = more if _slow.made.is_empty() else _joined(_slow.made, more)
+		if _slow.parts.is_empty():
+			_show_one(_slow.key, _slow.made)
+			_slow = {}
+		if Time.get_ticks_usec() >= end: return
+
+
+static func _joined(a: Dictionary, b: Dictionary) -> Dictionary:
+	if b.rows.is_empty(): return a
+	if a.rows.is_empty(): return b
+	a.rows.append_array(b.rows)
+	a.far.append_array(b.far)
+	# Slopes are told for all or for none.
+	if a.climbs.size() and b.climbs.size(): a.climbs.append_array(b.climbs)
+	else: a.climbs = PackedFloat32Array()
+	a.box = a.box.merge(b.box)
+	return a
+
+
+static var _simple := Simple.needed()
 
 
 # Many threads at once run this and what it calls: see threads.gd about types.
-static func _grow(key: Vector2i, size: float, from: Object, what: StringName, shapes: Array, across: int) -> Dictionary:
-	var rows: PackedFloat32Array = from.call(what, Rect2(Vector2(key) * size, Vector2.ONE * size))
+static func _grow(square: Rect2, from: Object, what: StringName, shapes: Array, across: int) -> Dictionary:
+	var rows: PackedFloat32Array = from.call(what, square)
 	var climbs: PackedFloat32Array = from.call(&"slopes", what, rows) if from.has_method(&"slopes") else PackedFloat32Array()
 	if climbs.size() != rows.size() / ROW * 2: climbs = PackedFloat32Array()
 	var out := PackedFloat32Array()
@@ -263,14 +408,19 @@ static func _grow(key: Vector2i, size: float, from: Object, what: StringName, sh
 	var n := 0
 	for i in range(0, rows.size(), ROW):
 		var shape: Dictionary = shapes[int(rows[i])]
-		var variant: Array = shape.variants[_variant(rows[i + 1], rows[i + 3], shape.variants.size())]
+		var variant: Array = shape.variants[_variant(rows, i, shape.variants)]
 		_pose(out, n, rows, i, variant)
 		if climbs: _lean(out, n, climbs[i / ROW * 2], climbs[i / ROW * 2 + 1])
-		var tint := _tint(rows[i + 7], shape.mean)
+		var tint := _tint(rows[i + 7], shape.mean, shape.takes)
 		out[n + 12] = variant[0]
 		out[n + 13] = variant[1]
 		out[n + 14] = across
-		out[n + 15] = floorf(minf(tint.x * 128.0, 255.0)) * 65536.0 + floorf(minf(tint.y * 128.0, 255.0)) * 256.0 + floorf(minf(tint.z * 128.0, 255.0))
+		if _simple:
+			# Numbers of half the length there: whole up to 2048 and no further.
+			out[n + 14] = across + 64.0 * floorf(minf(tint.z * 16.0, 31.0))
+			out[n + 15] = floorf(minf(tint.x * 16.0, 31.0)) * 64.0 + floorf(minf(tint.y * 32.0, 63.0))
+		else:
+			out[n + 15] = floorf(minf(tint.x * 128.0, 255.0)) * 65536.0 + floorf(minf(tint.y * 128.0, 255.0)) * 256.0 + floorf(minf(tint.z * 128.0, 255.0))
 		var at := Vector3(rows[i + 1], rows[i + 2], rows[i + 3])
 		var tall: float = variant[2]
 		var reach: float = variant[3]
@@ -282,7 +432,24 @@ static func _grow(key: Vector2i, size: float, from: Object, what: StringName, sh
 	return {"rows": rows, "climbs": climbs, "far": out, "box": AABB(low, high - low) if n else AABB()}
 
 
-static func _variant(x: float, z: float, many: int) -> int: return posmod(hash(Vector2i(roundi(x * 10.0), roundi(z * 10.0))), many)
+# Of a kind that was grown in several shapes, the one that is stretched least to be as high and as broad as this plant: a slender crown pulled wide lies
+# in plates, with leaves as long as a hand is broad. Among those about as good it is a throw of dice, and so among all where every one has the same shape.
+static func _variant(rows: PackedFloat32Array, i: int, variants: Array) -> int:
+	var dice := hash(Vector2i(roundi(rows[i + 1] * 10.0), roundi(rows[i + 3] * 10.0)))
+	var many := variants.size()
+	if many < 2 or rows[i + 6] <= 0.0: return posmod(dice, many)
+	var fits := PackedFloat32Array()
+	var best := INF
+	for variant: Array in variants:
+		var up := log(rows[i + 5] / float(variant[2]))
+		var out := log(rows[i + 6] / float(variant[3]))
+		# How much it is pulled out of shape counts whole, how much larger it is made a third.
+		fits.append(absf(out - up) + absf(out + up) / 6.0)
+		best = minf(best, fits[-1])
+	var good := PackedInt32Array()
+	for v in many:
+		if fits[v] < best + 0.08: good.append(v)
+	return good[posmod(dice, good.size())]
 
 
 static func _pose(out: PackedFloat32Array, n: int, rows: PackedFloat32Array, i: int, variant: Array) -> void:
@@ -316,38 +483,40 @@ static func _lean(out: PackedFloat32Array, n: int, east: float, south: float) ->
 	out[n + 6] = east * out[n + 2] + south * out[n + 10]
 
 
-# A plant keeps some of its own green: a photograph has the ground between its leaves as well.
-static func _tint(tone: float, mean: Vector3) -> Vector3:
+# A plant keeps some of its own green: a photograph has the ground between its leaves as well. `takes` in the sheet says how much of a colour it takes and how much lighter than itself it may get, at most 1.9: for shrubs of many kinds and for blossom, whose colours somebody chose.
+static func _tint(tone: float, mean: Vector3, takes := Vector2(TAKES[0], TAKES[1])) -> Vector3:
 	if tone < 0.0: return Vector3.ONE
 	var all := int(tone)
 	var c := Color8(all >> 16, (all >> 8) & 255, all & 255).srgb_to_linear()
-	return Vector3.ONE.lerp(Vector3(c.r, c.g, c.b) / mean, 0.65).clamp(Vector3.ONE * 0.45, Vector3.ONE * 1.2)
+	return Vector3.ONE.lerp(Vector3(c.r, c.g, c.b) / mean, takes.x).clamp(Vector3.ONE * 0.45, Vector3.ONE * minf(takes.y, 1.9))
 
 
 func _show() -> void:
 	Threads.finish_group(_task)
 	_task = -1
-	for k in _batch.size():
-		var made: Dictionary = _made[k]
-		var tile := {"rows": made.rows, "climbs": made.climbs, "node": null, "base": Vector3.ZERO}
-		_tiles[_batch[k]] = tile
-		if made.far.is_empty(): continue
-		_shown += made.rows.size() / ROW
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.use_custom_data = true
-		many.custom_aabb = made.box
-		many.mesh = _pane
-		many.instance_count = made.far.size() / 16
-		many.buffer = made.far
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = many
-		node.material_override = _look
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if profile.get("far_shadows", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-		tile.node = node
-		# New ones near the eye have to show in the forms for near as well.
-		if _away(_batch[k], _gathered) < profile.mid: _gathered = Vector3.INF
+	for k in _batch.size(): _show_one(_batch[k], _made[k])
+
+
+func _show_one(key: Vector2i, made: Dictionary) -> void:
+	var tile := {"rows": made.rows, "climbs": made.climbs, "node": null, "base": Vector3.ZERO}
+	_tiles[key] = tile
+	if made.far.is_empty(): return
+	_shown += made.rows.size() / ROW
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.custom_aabb = made.box
+	many.mesh = _pane
+	many.instance_count = made.far.size() / 16
+	Simple.pour(many, made.far)
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.material_override = _look
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if profile.get("far_shadows", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	tile.node = node
+	# New ones near the eye have to show in the forms for near as well.
+	if _away(key, _gathered) < profile.mid: _gathered = Vector3.INF
 
 
 static func _gather(tiles: Array, eye: Vector3, ends: Vector4, shapes: Array) -> Dictionary:
@@ -361,16 +530,15 @@ static func _gather(tiles: Array, eye: Vector3, ends: Vector4, shapes: Array) ->
 			if d > ends.z: continue
 			var k := int(rows[i])
 			var shape: Dictionary = shapes[k]
-			var variants: Array = shape.variants
-			var v: int = _variant(rows[i + 1], rows[i + 3], variants.size())
+			var v := _variant(rows, i, shape.variants)
 			var row := PackedFloat32Array()
 			row.resize(16)
-			_pose(row, 0, rows, i, variants[v])
+			_pose(row, 0, rows, i, shape.variants[v])
 			if climbs: _lean(row, 0, climbs[i / ROW * 2], climbs[i / ROW * 2 + 1])
 			row[3] += base.x
 			row[7] += base.y
 			row[11] += base.z
-			var tint: Vector3 = _tint(rows[i + 7], shape.mean)
+			var tint := _tint(rows[i + 7], shape.mean, shape.takes)
 			row[12] = tint.x
 			row[13] = tint.y
 			row[14] = tint.z

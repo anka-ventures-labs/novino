@@ -2,6 +2,7 @@ extends Node3D
 # Short sounds: a step, a door, a wiper stroke. A fixed set of players takes
 # turns, so a burst of events never builds nodes or cuts a frame.
 const Bank := preload("bank.gd")
+const LATE_MS := 150
 
 var bank: Bank
 var listener := Vector3.ZERO
@@ -32,9 +33,21 @@ func play(name: String, level: float, at = null, bus := &"Master", vary := 0.04,
 	if at != null: level -= Bank.spread(listener.distance_to(at))
 	var volume := Bank.gain(level)
 	if volume < -58.0: return null
-	var player := _free(_placed if at != null else _near)
 	var clip := bank.take(name)
-	player.stream = clip.stream
+	if clip.stream == null:
+		if bank.is_deferred():
+			var asked := Time.get_ticks_msec()
+			bank.prefetch(name, int(clip.get("index", 0)), 0.0, func(s: AudioStreamWAV) -> void:
+				if not is_instance_valid(self) or muted or s == null: return
+				if Time.get_ticks_msec() - asked > LATE_MS: return
+				_start(s, volume, at, bus, vary, from))
+		return null
+	return _start(clip.stream, volume, at, bus, vary, from)
+
+
+func _start(stream: AudioStreamWAV, volume: float, at, bus: StringName, vary: float, from: float) -> Node:
+	var player := _free(_placed if at != null else _near)
+	player.stream = stream
 	player.volume_db = volume
 	player.pitch_scale = 1.0 + randf_range(-vary, vary)
 	player.bus = bus
@@ -63,3 +76,11 @@ func silence(value: bool) -> void:
 	muted = value
 	if muted:
 		for player in _near + _placed: player.stop()
+
+
+## Call before a cache sweep to unpin completed takes in the player pool.
+func release_idle() -> void:
+	for player in _near:
+		if not player.playing and not player.stream_paused: player.stream = null
+	for player in _placed:
+		if not player.playing and not player.stream_paused: player.stream = null

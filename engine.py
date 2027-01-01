@@ -17,14 +17,12 @@ def main(args):
         subprocess.run(["sh", ROOT / "tools/disk.sh", ROOT], check=True)
     if not args:
         pin = json.loads(engine.LOCK.read_bytes())
-        seed = json.loads((ROOT / "ocp1.lock.json").read_bytes())["engine"]
-        if engine.digest(engine.LOCK.read_bytes()) == seed["lock_sha256"]:
-            # Only the completely unfilled P0 checkout has a light verification mode.
-            tracked = {p: h for p, h in pin["files"].items() if not p.startswith("game/assets/")}
-            if engine.held(pin["trees"]) == tracked:
-                print(f"Atum World {pin['commit']}: {len(tracked)} verified, "
-                      f"{len(pin['files']) - len(tracked)} assets deferred (use fill, then --full)")
-                return
+        # A checkout as Git gives it, with none of the assets that Git leaves out. With some of them but not all it fails.
+        tracked = {p: h for p, h in pin["files"].items() if not p.startswith("game/assets/")}
+        if engine.held(pin["trees"]) == tracked:
+            print(f"Atum World {pin['commit']}: {len(tracked)} verified, "
+                  f"{len(pin['files']) - len(tracked)} assets deferred (use fill, then --full)")
+            return
     engine.main([] if args == ["--full"] else args)
 
 

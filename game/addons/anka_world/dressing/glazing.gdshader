@@ -5,6 +5,7 @@ render_mode cull_disabled, depth_draw_never, blend_premul_alpha, shadows_disable
 #include "wet.gdshaderinc"
 #include "bent.gdshaderinc"
 #include "broken.gdshaderinc"
+#include "automotive_glass.gdshaderinc"
 // Visible light passed, as printed on the pane.
 uniform float passes : hint_range(0, 1) = .7;
 // Ahead of ahead.x the panes pass ahead.y instead, where one finish covers clear front windows and dark rear ones.
@@ -40,7 +41,8 @@ void vertex() {
 
 void fragment() {
 	if (at.y < belt.x + belt.y * at.z || (lined && !FRONT_FACING) || is_gone(whole)) discard;
-	float split = cracks > 0 ? cracked(whole, normalize(stood)) : 0.;
+	float split = 0.;
+	if (cracks > 0) split = flat_pane ? laminate(whole) : cracked(whole, normalize(stood));
 	float passed = max(at.z < ahead.x ? ahead.y : passes, .001);
 	vec3 water = beads(at, wet);
 	vec3 n = normalize(NORMAL);
@@ -64,6 +66,7 @@ void fragment() {
 	ROUGHNESS = within ? .3 : mix(.035, .06, wet);
 	ALPHA = clamp(1. - through + .15 * water.z, 0., 1.);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// Unknown to that one, although it blends so all the same.
 	PREMUL_ALPHA_FACTOR = 1.;
 #endif
 	if (split > 0.) {

@@ -77,6 +77,16 @@ For a clump, measure the midrib and two opaque margins at each station along an 
 | `parts` | Of a `fan`: into how many parts the leaf falls beyond what is `joined`, each bending by its own weight, so that sky shows between them. From `old` on (0 to 1 by age) a leaf closes and wears `old_tone`. `slim` is how wide the blades are, `cup` how far the leaf folds, `roll` how far it turns on its stalk |
 
 A kind may bring `ID.leaf_n.bin` beside `ID.leaf.bin`, of the same size and layout, named `leaf_n` in its row of planting.json. Red and green say how far each spot leans to the right and to the top of the picture, 0.5 for not at all, and blue how much light comes through the leaves there, 1 for a single one. Near by and a street away the light then falls on single leaves. Without it a twig is lit as one plate.
+| `stem` | Radius along a palm's stem from foot (0) to head (1) |
+| `skirt` | `{"count": 34, "length": 1.9, "tone": [0.45, 0.36, 0.24]}`: the dead fans that hang round the stem below the crown of a palm that nobody trims, so many over so many metres. For `fan` only |
+| `fronds` | `feather` or `fan`, `angle` over the horizon of the youngest and the oldest, `droop` and `hang` by their own weight, `pairs` of leaflets and their size, `rows` that make a leaf full like a brush |
+
+| `takes` | `[share, most]`, [0.65, 1.2]: how much of the colour given for one plant it takes, and how many times lighter than itself it may get, at most 1.9. More for shrubs of many kinds and for blossom |
+| `lie` | How flat the twigs of a tree lie, 0.8. With 0.15 they look every way, and a crown seen from the street has no plates in it |
+| `shapes` | `[{}, {"reach": 3.9, "clear": 1.6, "boughs": 16}]`: one variant for each, with what differs. A slender one and a broad one serve street trees of any proportion: `thicket.gd` picks. `seeds` as many, or none |
+
+**One picture of leaves for all.** `"together": {"size": 2048}` beside `plants` puts the twigs of every kind into one `leaves.bin`, each in a square of its own, which `cell` in `planting.json` names. Thirteen kinds of street tree then take one
+picture of 2048 pixels instead of thirteen of 1024, a fifth of the memory. `mean` is the colour of each variant from afar, so that a game need not read it out of a packed picture.
 
 **A plant that somebody has modelled from life is better than any made here.** `{"form": "scanned", "model": "fern_02", "height": 0.7, "seeds": [0, 1, 2, 3]}` takes the glTF in that folder beside the leaves, as
 `tools/polyhaven.py get LEAVES fern_02 --size 1k` leaves it, with a picture of its leaves (`_diff`) and one of where they end (`_alpha`). `seeds` are the numbers of the models in the file. Near it is what came. Farther off
@@ -92,3 +102,7 @@ Otherwise take the numbers from a photograph with a person or a door beside the 
 make no palms with real leaflets and no pictures for afar. No picture of a leaf was drawn by hand here.
 
 **Limits.** From afar the crown of a palm shows a flat ring where the picture from above cuts through it. Boughs do not fork more than twice. No blossoms or roots. Twigs are flat pictures with one fold: from a hand's width they show it.
+**A sheet's green is that of a leaf.** On photographs that people take, sunlit leaves are up to twice as bright as they are. In the light of a game such a tree glows yellow. A single leaf reflects 0.05 to 0.10 of green light, half of that of red and blue
+(sRGB about 0.24, 0.29, 0.18 for an oak), and a whole crown seen from above some 0.045. `asphalt` in `tools/landscape/growth.py` measures the crowns of a place.
+
+**Limits.** Boughs do not fork more than twice. No blossoms or roots. Twigs are flat pictures with one fold: from a hand's width they show it.

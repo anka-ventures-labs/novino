@@ -136,7 +136,7 @@ def tree(sheet, seed):
             else:
                 turn = dice.uniform(0, 2 * np.pi)
                 way = ahead + 0.9 * (level * np.cos(turn) + np.cross(ahead, level) * np.sin(turn)) + [0, 0.1, 0]
-                face = dice.normal(0, 1, 3) + [0, 0.8, 0]
+                face = dice.normal(0, 1, 3) + [0, sheet.get("lie", 0.8), 0]
             spots.append((at, way, face, small))
 
     if tiers:
@@ -174,6 +174,8 @@ def tree(sheet, seed):
             way = unit([np.cos(turn), steep, np.sin(turn)])
             # As long as it takes to come out of the egg.
             long = next((s for s in np.arange(0.4, 2 * h, 0.1) if (y0 + way[1] * s - middle) ** 2 / half ** 2 + (way[0] ** 2 + way[2] ** 2) * s * s / reach ** 2 > 0.86), 1.0)
+            # One that sets out below the egg is out of it at once, and would be a tuft on the bare stem.
+            if long < size: continue
             line = curve(on(y0), way, long * dice.uniform(0.85, 1.05), sheet.get("bend", 0.25), 7, 0.35, dice)
             plant.bough(line, np.linspace(wide(y0) * 0.55, 0.012, 8), 6, 3)
             dress(line, 0.45, size * 0.5, False)
@@ -237,6 +239,20 @@ def palm(sheet, seed, *, bole=None):
         if f["kind"] == "feather": feather(plant, line, f, open_, up, out)
         elif "parts" in f: parted(plant, line, f, open_, out, t)
         else: fan(plant, line, f, open_, up, out)
+    if "skirt" in sheet:
+        # Old fans that nobody cut hang down round the stem, the lowest ones oldest.
+        skirt = sheet["skirt"]
+        if f["kind"] != "fan": raise SystemExit("Only a palm with fans wears a skirt")
+        for k in range(skirt["count"]):
+            t = (k + 0.5) / skirt["count"]
+            turn = k * GOLDEN + dice.normal(0, 0.2)
+            out = np.array([math.cos(turn), 0, math.sin(turn)])
+            y = trunk[-1, 1] - skirt["length"] * t
+            at = np.array([np.interp(y, trunk[:, 1], trunk[:, i]) for i in range(3)])
+            r = np.interp(y, trunk[:, 1], thick)
+            # The upper ones still stand off a little.
+            line = np.array([at + out * r, at + out * (r + np.interp(t, [0, 1], [0.55, 0.22]) * f["length"] * 0.5) - [0, 0.45 * f["length"], 0]])
+            fan(plant, line, {**f, "hang": 0.9, "tilt": 2.5, "cup": -0.2, "spread": 150, "blade_length": f["blade_length"] * skirt.get("size", 0.9)}, np.interp(t, [0, 1], [0.6, 0.85]), up, out, DEAD)
     for k in range(sheet.get("nuts", 0)):
         turn = k * GOLDEN
         at = head + np.array([math.cos(turn), 0, math.sin(turn)]) * (thick[-1] + 0.16) - up * (0.35 + 0.12 * (k % 3))
@@ -341,17 +357,22 @@ def panes(plant, line, f, open_, whole, far, faces, levels):
     plant.mid[LEAF].add(p, n, uv, col, t)
 
 
-def fan(plant, line, f, open_, up, out):
+# Where the picture of a palm has its fan, and where the dead one of the skirt: the middle and the radius.
+GREEN, DEAD = (0.25, 0.75, 0.246), (0.695, 0.75, 0.186)
+
+
+def fan(plant, line, f, open_, up, out, spot=GREEN):
     """A fan leaf on its stalk: a half-folded disc that hangs at the rim."""
+    mu, mv, mr = spot
     dice = plant.dice
     foot, ahead = line[-1], unit(line[-1] - line[-2])
     level = unit(np.cross([0, 1, 0], out))
     r = f.get("rib", 0.015)
-    for part, k in ((plant.near, 1), (plant.mid, 3)):
+    for part, k in ((plant.near, 1), (plant.mid, 3)) if spot == GREEN else ():
         m = part[LEAF]
         plant.stem(line[::k], np.linspace(r * 1.4, r * 0.7, len(line[::k])), m, 3, tone=open_)
         m.uv[-1] = np.column_stack([np.full(len(m.uv[-1]), 0.98), np.interp(m.uv[-1][:, 1], [0, f["length"]], [0.98, 0.52])])
-    plant.ribs.append((line, np.linspace(r * 1.4, r * 0.7, len(line)), f.get("rib_tone", [0.5, 0.52, 0.25])))
+    if spot == GREEN: plant.ribs.append((line, np.linspace(r * 1.4, r * 0.7, len(line)), f.get("rib_tone", [0.5, 0.52, 0.25])))
     # No two are held alike: each is rolled about its stalk.
     roll = dice.normal(0, f.get("roll", 0.35))
     level = level * math.cos(roll) + np.cross(ahead, level) * math.sin(roll)
@@ -361,7 +382,7 @@ def fan(plant, line, f, open_, up, out):
     ahead = unit(ahead - np.array([0, tilt * 0.4, 0]))
     size, phase = f["blade_length"] * dice.uniform(0.88, 1.08), dice.random()
     for part, rings, spokes in ((plant.near, 3, 14), (plant.mid, 1, 6)):
-        p, uv, n, col, t = [foot], [[0.25, 0.75]], [unit(face + ahead * 0.2)], [plant.data(foot, open_, 0.2, phase)[0]], []
+        p, uv, n, col, t = [foot], [[mu, mv]], [unit(face + ahead * 0.2)], [plant.data(foot, open_, 0.2, phase)[0]], []
         for i in range(1, rings + 1):
             s = i / rings
             for j in range(spokes + 1):
@@ -369,7 +390,7 @@ def fan(plant, line, f, open_, up, out):
                 q = foot + (ahead * math.cos(a) + level * math.sin(a)) * size * s
                 q = q + face * size * s * f.get("cup", 0.25) * abs(math.sin(a / 2)) - np.array([0, 1, 0]) * size * f.get("hang", 0.35) * s ** 3
                 p.append(q)
-                uv.append([0.25 + 0.246 * s * math.sin(a), 0.75 - 0.246 * s * math.cos(a)])
+                uv.append([mu + mr * s * math.sin(a), mv - mr * s * math.cos(a)])
                 n.append(unit(face + (ahead * math.cos(a) + level * math.sin(a)) * 0.4))
                 col.append(plant.data(q, open_ * (0.75 + 0.25 * s), 0.2 + 0.6 * s, phase)[0])
         w = spokes + 1
@@ -381,7 +402,7 @@ def fan(plant, line, f, open_, up, out):
         part[LEAF].add(p, n, uv, col, t)
     top = foot + ahead * size - np.array([0, size * f.get("hang", 0.35) * 0.6, 0])
     low = foot - ahead * size
-    plant.quads.append((np.array([top - level * size, top + level * size, low + level * size, low - level * size]), (0.004, 0.504, 0.496, 0.996), unit(face), open_))
+    plant.quads.append((np.array([top - level * size, top + level * size, low + level * size, low - level * size]), (mu - mr, mv - mr, mu + mr, mv + mr), unit(face), open_))
 
 
 def parted(plant, line, f, open_, out, age):
@@ -582,6 +603,12 @@ def leaves(sheet, folder, scans):
     else:
         page[512:, :512] = fan_picture(cut, f)
         if "parts" in f: page[:512, :512] = fan_picture(cut, f, seed=9, tone=f.get("old_tone"), torn=0.3)
+        if "skirt" in sheet:
+            size, dry = round(DEAD[2] / 0.246 * 512), np.array(sheet["skirt"]["tone"])
+            grey = lambda c: c[:, :, :3] @ [0.3, 0.6, 0.1]
+            dead = [np.dstack([np.clip(dry * (grey(c) / max((grey(c) * c[:, :, 3]).sum() / c[:, :, 3].sum(), 1e-3))[:, :, None], 0, 1), c[:, :, 3]]) for c in cut]
+            left, top = round(DEAD[0] * 1024) - size // 2, 768 - size // 2
+            page[top:top + size, left:left + size] = fan_picture(dead, {**f, "joined": 0.3}, size)
     # Shaft, nuts and ribs: plain, but shaded along their length.
     for u0, u1, tone in ((0.89, 0.965, sheet.get("shaft", {}).get("tone", [0.36, 0.45, 0.16])), (0.97, 1.0, f.get("rib_tone", [0.5, 0.52, 0.25]))):
         a, b = int(u0 * 1024), int(u1 * 1024)
@@ -666,17 +693,40 @@ def bark(sheet, folder, path):
     path.write_bytes(data.tobytes())
 
 
-def one(name, sheet, folder, out):
-    """The files of one kind, its row of the book, and its pictures from afar."""
+def mean(page):
+    """The colour of what is there, linear."""
+    rgb = page[page[..., 3] > 0.5][:, :3]
+    rgb = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    return np.round(rgb.mean(0) if len(rgb) else np.full(3, 0.05), 4).tolist()
+
+
+def smaller(page, size):
+    """The same picture at so many pixels, its colour carried past the edge again."""
+    a = cv2.resize(page[:, :, 3], (size, size), interpolation=cv2.INTER_AREA)
+    rgb = cv2.resize(page[:, :, :3] * page[:, :, 3:], (size, size), interpolation=cv2.INTER_AREA) / np.maximum(a, 1e-3)[:, :, None]
+    return draw.spread(np.dstack([np.clip(rgb, 0, 1), a]).astype(np.float32))
+
+
+def one(name, sheet, folder, out, cell=None):
+    """The files of one kind, its row of the book, and its pictures from afar. `cell`: its number in the picture that all share, how many lie beside each other and how many pixels each has."""
     if "model" in sheet: sheet = {**sheet, "model": str(next((folder / sheet["model"]).glob("*.gltf")))}
     row, pictures = {"variants": []}, []
     if sheet["form"] == "scan":
         page, relief, plants = adopt.one(sheet, folder, Plant)
-    else: (page, relief), plants = leaves(sheet, folder, {}), [(MAKE[sheet["form"]](sheet, seed), None, sheet) for seed in sheet.get("seeds", [1, 2])]
-    draw.write(out / f"{name}.leaf.bin", page)
+    else:
+        page, relief = leaves(sheet, folder, {})
+        shapes = sheet.get("shapes", [{}])
+        plants = [(MAKE[sheet["form"]]({**sheet, **shapes[k % len(shapes)]}, seed), None, sheet)
+                  for k, seed in enumerate(sheet.get("seeds", range(1, max(2, len(shapes)) + 1)))]
+    if cell:
+        at, share = np.array([cell[0] % cell[1], cell[0] // cell[1]]) / cell[1], 1 / cell[1]
+        row["cell"] = [*np.round(at, 6).tolist(), share]
+    else: draw.write(out / f"{name}.leaf.bin", page)
     # Beside the leaves of a scan: which way each spot is tilted, and how thin it is.
     if relief is not None: draw.write(out / f"{name}.leaf_n.bin", relief, 95)
     for k, (plant, tree, own) in enumerate(plants):
+        if cell:
+            for part in (plant.near[LEAF], plant.mid[LEAF]): part.uv = [np.clip(uv, 0, 1) * share + at for uv in part.uv]
         save(out / f"{name}_{k}.glb.bin", {"near": plant.near, "mid": plant.mid})
         # What stands there, not what the sheet asked for: twigs of a small bush reach well over it.
         plant.height = max(float(m.arrays()[0][:, 1].max()) for m in plant.near.values() if m.count)
@@ -686,13 +736,15 @@ def one(name, sheet, folder, out):
         if flat: pictures.append(adopt.afar(plant, tree, own, page, CELL) if tree else afar(plant, page, sheet.get("bark_tone", [0.42, 0.38, 0.32])))
         row["variants"].append({"mesh": f"{name}_{k}.glb.bin", "far": len(pictures) - 1 if flat else -1, "side": round(plant.side, 3), "height": round(plant.height, 2), "reach": round(plant.reach, 3),
                                 "triangles": [sum(m.triangles for m in part.values()) for part in (plant.near, plant.mid)]})
-    row.update(leaf=f"{name}.leaf.bin", **({} if relief is None else {"leaf_n": f"{name}.leaf_n.bin"}), bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"])
+        if flat: row["variants"][-1]["mean"] = mean(pictures[-1][0][0])
+    if sheet["form"] == "hedge": row["mean"] = mean(page[:512])
+    row.update(leaf="leaves.bin" if cell else f"{name}.leaf.bin", **({} if relief is None else {"leaf_n": f"{name}.leaf_n.bin"}), bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"], **{k: sheet[k] for k in ("twig", "takes") if k in sheet})
     if "bark_scan" in sheet:
         # Plants with the same bark share it.
         file = f"{sheet.get('bark') or name}.bark.bin"
         bark(sheet["bark_scan"], folder, out / file)
         row["bark_scan"] = [file, sheet["bark_scan"].get("metres", 1.0)]
-    return row, pictures
+    return row, pictures, smaller(page, cell[2]) if cell else None
 
 
 def main(sheets, folder, out, only=None):
@@ -703,15 +755,26 @@ def main(sheets, folder, out, only=None):
     # Each kind on a processor of its own. A scan of a tree takes up to 2 GB while it is read, so only two of those at a time.
     scan = lambda sheet: sheet.get("scan") or sheet.get("leaf", {}).get("scan", "")
     scans = any((folder / scan(sheets["plants"][n]) / f"{scan(sheets['plants'][n])}.gltf").exists() for n in names)
+    together, pages = sheets.get("together"), []
+    if together:
+        wide = math.ceil(math.sqrt(len(names)))
+        size = together.get("size", 2048) // wide
+    # Each kind on a processor of its own.
     with ProcessPoolExecutor(max(1, min(2 if scans else 4, len(names)))) as pool:
-        for name, (row, seen) in zip(names, pool.map(one, names, [sheets["plants"][n] for n in names], [folder] * len(names), [out] * len(names))):
+        for name, (row, seen, page) in zip(names, pool.map(one, names, [sheets["plants"][n] for n in names], [folder] * len(names), [out] * len(names), [(k, wide, size) if together else None for k in range(len(names))])):
+            pages.append(page)
             for v in row["variants"]: v["far"] = v["far"] + len(pictures) if v["far"] >= 0 else -1
             pictures += seen
             rows[name] = row
             print(name, [v["triangles"] for v in row["variants"]], flush=True)
-    across = 2
-    # Hedges alone have no picture from afar, but grove.gd wants a file.
-    down = max(math.ceil(len(pictures) / across), 1)
+    if together:
+        leaves_ = np.zeros((wide * size, wide * size, 4), np.float32)
+        for k, page in enumerate(pages): leaves_[k // wide * size:(k // wide + 1) * size, k % wide * size:(k % wide + 1) * size] = page
+        draw.write(out / "leaves.bin", leaves_)
+    # A picture four times as high as wide is more than some cards take.
+    across = max(2, math.ceil(math.sqrt(len(pictures) / 3)))
+    # Nothing but hedges have no picture, and an empty file is none either.
+    down = max(1, math.ceil(len(pictures) / across))
     whole = np.zeros((2, down * CELL, across * 3 * CELL, 4), np.float32)
     for k, views in enumerate(pictures):
         for i, pair in enumerate(views):

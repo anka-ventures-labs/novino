@@ -8,6 +8,7 @@ const Underfoot := preload("../underfoot.gd")
 const BLOCK := 8.0
 # Somebody's head, in metres above their feet. What begins higher up does not stop them.
 const HEAD := 2.0
+const DEEP := -1e6 # the foot of what goes all the way down and is no house: those have none, by which ruins.gd knows them
 # Metres between a road and the ground below it from which on somebody may be under it.
 const UNDER := 2.5
 # Whoever can pace off so many square metres of open country is not shut in: a hectare.
@@ -18,6 +19,9 @@ var gaps: Array = []
 ## Rooms behind walls that broke, on any bearing, by ruins.gd: {at: Transform3D, on the floor in the middle of its open side, X along the wall, Z out of it, half: metres to either side, deep, rise: Vector2, how much higher
 ## the ground outside lies at its left and right end}. Whoever gets through an opening stands on their floor, and rooms that touch are one.
 var rooms: Array = []
+## Places that bring their own ground where the town has a hole: {at: Rect2 in the town's metres, height: Callable that takes x and z and gives metres above the town's zero}. Their
+## walls go into `blocks`. All of it is as open as a yard, for feet and wheels.
+var places: Array = []
 var _rooms_in := {} # block -> those that reach into it
 ## Which stretches of a wall are open at the foot, by its number: pairs of metres from its first end. See ruins.gd.
 var breaches := {}
@@ -31,11 +35,17 @@ var _awake := {}
 # `blocks` by square, as they were when they were last sorted.
 var _sorted := {}
 var _sorted_from := []
+# Rows of walls that have been added, by their hash.
+var _told := {}
 var kerb := 0.0
 var cell := 0.1
 var size := 64.0
 var slope := {}
 var _heights := PackedFloat32Array()
+var _base_ground: RefCounted = null
+var _base_first := Vector2i.ZERO
+var _base_wide := 0
+var _over := {}
 var _rows := {}
 var _levels := PackedByteArray()
 var _open := {}
@@ -49,37 +59,102 @@ var _near := {}
 var _folder := ""
 # The middle of every lane, in metres.
 var _streets := {}
+var _net_ref: WeakRef = null
+
+
+## Supplies the already-parsed street network so _find_streets() never needs to re-read network.json from disk.
+func set_network(net: RefCounted) -> void:
+	_net_ref = weakref(net) if net != null else null
 
 
 ## `ground` are the heights of open country, landscape/heights.gd, on which its streets lie. Without them they are read again.
 func open(plan: Dictionary, folder: String, ground: RefCounted = null) -> void:
+	open_from_bytes(plan, folder, FileAccess.get_file_as_bytes(folder.path_join("levels.bin")), FileAccess.get_file_as_bytes(folder.path_join("walls.bin")), ground)
+
+
+## Open from already-fetched bytes (avoids MEMFS round-trips on web). Pass `sort_now = false` to sort walls incrementally via step_sort_walls().
+func open_from_bytes(plan: Dictionary, folder: String, levels_bytes: PackedByteArray, walls_bytes: PackedByteArray, ground: RefCounted = null, sort_now := true) -> void:
 	_folder = folder
 	kerb = plan.kerb
 	cell = plan.cell
 	size = plan.section
+	_base_ground = null
+	_over.clear()
+	_heights = PackedFloat32Array()
+	_rows.clear()
+	_open.clear()
+	_near.clear()
 	if plan.slope:
-		slope = plan.slope
+		slope = plan.slope.duplicate(false)
 		if slope.get("over") == "land": _lay_over(ground if ground else preload("../landscape/heights.gd").read(plan.land, folder).get("heights"))
-		else: _heights = PackedFloat32Array(slope.y)
+		else:
+			_heights = PackedFloat32Array(slope.y)
+			slope.erase("y")
 	for row in plan.sections: _rows[Vector2i(roundi(row.at[0] / size), roundi(row.at[1] / size))] = row
-	_levels = FileAccess.get_file_as_bytes(folder.path_join("levels.bin"))
-	_walls = FileAccess.get_file_as_bytes(folder.path_join("walls.bin")).to_float32_array()
+	_levels = levels_bytes
+	_walls = walls_bytes.to_float32_array()
+	_told.clear()
 	_feet.resize(_walls.size() / 5)
 	_feet.fill(-INF)
-	_sort_walls(0)
+	if sort_now: _sort_walls(0)
 
 
-# The ground, and what a bridge carries above it.
+## Sort walls into spatial blocks incrementally within `budget_usec` (returns next index, or >= count when finished).
+func step_sort_walls(from_idx: int, budget_usec: int) -> int:
+	var count := _walls.size() / 5
+	var began := Time.get_ticks_usec()
+	var i := from_idx
+	while i < count:
+		var a := wall(i)
+		for x in range(floori(minf(a[0].x, a[1].x) / BLOCK), floori(maxf(a[0].x, a[1].x) / BLOCK) + 1):
+			for z in range(floori(minf(a[0].y, a[1].y) / BLOCK), floori(maxf(a[0].y, a[1].y) / BLOCK) + 1):
+				var key := Vector2i(x, z)
+				if not _near.has(key): _near[key] = PackedInt32Array()
+				_near[key].append(i)
+		i += 1
+		if budget_usec > 0 and (i & 31) == 0 and Time.get_ticks_usec() - began >= budget_usec:
+			return i
+	return count
+
+
+# The ground, and what a bridge carries above it. Keeps a sparse dictionary of bridge overrides over `ground`
+# instead of duplicating the full 20-35 MB height grid.
 func _lay_over(ground: RefCounted) -> void:
-	var wide := int(slope.columns)
-	var first := Vector2i(roundi((slope.x - ground.x) / ground.cell), roundi((slope.z - ground.z) / ground.cell))
-	if first == Vector2i.ZERO and wide == ground.columns and int(slope.rows) == ground.rows: _heights = ground.y.duplicate()       # or its bridges would dam the valleys
-	else:
-		for j in int(slope.rows):
-			var at: int = (first.y + j) * ground.columns + first.x
-			_heights.append_array(ground.y.slice(at, at + wide))
-	for k in slope.points.size(): _heights[int(slope.points[k])] = slope.y[k]
+	_base_ground = ground
+	_base_wide = int(slope.columns)
+	_base_first = Vector2i(roundi((slope.x - ground.x) / ground.cell), roundi((slope.z - ground.z) / ground.cell))
+	_over.clear()
+	var pts: Array = slope.get("points", [])
+	var ys: Array = slope.get("y", [])
+	for k in pts.size(): _over[int(pts[k])] = float(ys[k])
 	for spent in ["points", "y"]: slope.erase(spent)
+
+
+func _sample(idx: int) -> float:
+	if _base_ground != null:
+		if _over.has(idx): return float(_over[idx])
+		if _base_first == Vector2i.ZERO and _base_wide == _base_ground.columns:
+			return _base_ground.y[idx]
+		var gx := _base_first.x + (idx % _base_wide)
+		var gz := _base_first.y + (idx / _base_wide)
+		return _base_ground.y[gz * _base_ground.columns + gx]
+	return _heights[idx]
+
+
+## Release heavy arrays immediately on stretch eviction (before queue_free completes).
+func release_memory() -> void:
+	_base_ground = null
+	_net_ref = null
+	_over.clear()
+	_heights = PackedFloat32Array()
+	_levels = PackedByteArray()
+	_open.clear()
+	_walls = PackedFloat32Array()
+	_told.clear()
+	_feet = PackedFloat32Array()
+	_near.clear()
+	_rows.clear()
+	_streets.clear()
 
 
 # Which walls stand in which block.
@@ -94,7 +169,11 @@ func _sort_walls(first: int) -> void:
 
 
 ## More walls, such as the railings of a bridge: rows of x, z, x, z, the height of the top and that of the foot, or without the last if it goes all the way down.
+## The same rows told twice count once: what comes and goes with the eye need not remember whether the ground knows it already.
 func add_walls(rows: Array) -> void:
+	var told := hash(rows)
+	if _told.has(told): return
+	_told[told] = true
 	var first := _walls.size() / 5
 	for row in rows:
 		_walls.append_array(PackedFloat32Array(row.slice(0, 5)))
@@ -185,6 +264,31 @@ func _stands(from: Vector3, to: Vector3, radius: float, without := []) -> bool:
 	return false
 
 
+## Trunks, posts and columns, hundreds of them: rows of x, z and how thick, then the height of the top and that of the foot if somebody can get over or under it. Each is a cross of two short
+## walls, so it stops feet and wheels as a house does. Only what stands within a few metres is ever asked: thousands cost no more than ten. They stay as long as this ground does. What comes
+## and goes belongs into `blocks`.
+func add_posts(rows: Array) -> void:
+	var out := []
+	for row in rows:
+		var r: float = row[2] * 0.5
+		var top: float = row[3] if row.size() > 3 else INF
+		var foot: float = row[4] if row.size() > 4 else DEEP
+		out.append([row[0] - r, row[1], row[0] + r, row[1], top, foot])
+		out.append([row[0], row[1] - r, row[0], row[1] + r, top, foot])
+	add_walls(out)
+
+
+## Things with four sides that stay where they are, such as parked cars and benches: rows of {"at": Vector3, its middle, "size": Vector3, "rotation": to the left}, as `blocks` have them.
+func add_boxes(rows: Array) -> void:
+	var out := []
+	for row in rows:
+		var turned := Basis(Vector3.UP, row.get("rotation", 0.0))
+		var ring := []
+		for k in [[-1, -1], [1, -1], [1, 1], [-1, 1]]: ring.append(row.at + turned * Vector3(row.size.x * 0.5 * k[0], 0, row.size.z * 0.5 * k[1]))
+		for i in 4: out.append([ring[i].x, ring[i].z, ring[(i + 1) % 4].x, ring[(i + 1) % 4].z, row.at.y + row.size.y * 0.5, row.at.y - row.size.y * 0.5])
+	add_walls(out)
+
+
 # What still stands of a wall that broke, or all of it.
 func _stretches(i: int) -> Array:
 	var w := wall(i)
@@ -258,8 +362,15 @@ func wall(i: int) -> Array:
 
 ## What lies there: one of the words above.
 func kind(x: float, z: float) -> int:
+	if places and _place(x, z): return FLUSH
 	if rooms and _room(x, z): return FLUSH
 	return _drawn(x, z)
+
+
+func _place(x: float, z: float) -> Dictionary:
+	for one in places:
+		if one.at.has_point(Vector2(x, z)): return one
+	return {}
 
 
 func _drawn(x: float, z: float) -> int:
@@ -292,6 +403,9 @@ func knows(x: float, z: float) -> bool:
 
 ## The ground without its kerbs, also where no one may stand.
 func base(x: float, z: float) -> float:
+	if places:
+		var one := _place(x, z)
+		if one: return one.height.call(x, z)
 	if slope.is_empty(): return 0.0
 	var w := int(slope.columns)
 	var u: float = (x - slope.x) / slope.cell
@@ -301,10 +415,10 @@ func base(x: float, z: float) -> float:
 	var j := clampi(floori(v), 0, int(slope.rows) - 2)
 	u = clampf(u - i, 0, 1)
 	v = clampf(v - j, 0, 1)
-	var a := _heights[j * w + i]
-	var b := _heights[j * w + i + 1]
-	var c := _heights[j * w + w + i]
-	var d := _heights[j * w + w + i + 1]
+	var a := _sample(j * w + i)
+	var b := _sample(j * w + i + 1)
+	var c := _sample(j * w + w + i)
+	var d := _sample(j * w + w + i + 1)
 	return a + (b - a) * u + (c - a) * v if u + v <= 1.0 else d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
 
 
@@ -398,6 +512,22 @@ func gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> b
 
 # Points along the lanes, without the drives and yards that belong to a house.
 func _find_streets() -> void:
+	var cached_net = _net_ref.get_ref() if _net_ref != null else null
+	if cached_net != null and "lanes" in cached_net and "at" in cached_net:
+		var drives := {}
+		for lid in cached_net.lanes.size():
+			var row: Dictionary = cached_net.lanes[lid]
+			if row.has("junction"): continue
+			var of: Dictionary = drives if row.kind in ["service", "track"] else _streets
+			var pts: PackedVector3Array = cached_net.at[lid]
+			var last := Vector2.INF
+			for v in pts:
+				var p := Vector2(v.x, v.z)
+				var paces := ceili(p.distance_to(last)) if last != Vector2.INF else 1
+				for k in paces: of[Vector2i((p.lerp(last, k / float(paces)) if k else p).round())] = true
+				last = p
+		if _streets.is_empty(): _streets = drives
+		return
 	var net = JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("network.json")))
 	if not net is Dictionary: return
 	var drives := {}
@@ -437,6 +567,42 @@ func hit(from: Vector3, to: Vector3, radius: float) -> int:
 					least = d
 					best = i
 	return best
+
+
+## What stops the eye, for camera/sight.gd: the walls as high as they are, but for their openings, and the cars round whoever walks.
+func sight(into, at: Vector3, far: float) -> void:
+	super(into, at, far)
+	for id in bodies:
+		var b: Dictionary = bodies[id]
+		if at.distance_to(b.at) < far + b.size.z: into.add(b.at + Vector3.UP * b.size.y * 0.5, b.size, b.rotation)
+	var here := Vector2(at.x, at.z)
+	var seen := {}
+	for x in range(floori((at.x - far) / BLOCK), floori((at.x + far) / BLOCK) + 1):
+		for z in range(floori((at.z - far) / BLOCK), floori((at.z + far) / BLOCK) + 1):
+			for i in _near.get(Vector2i(x, z), PackedInt32Array()):
+				if seen.has(i): continue
+				seen[i] = true
+				for w in _stretches(i):
+					if Geometry2D.get_closest_point_to_segment(here, w[0], w[1]).distance_to(here) > far: continue
+					for part in _past_gaps(w): into.add_wall(part[0], part[1], _feet[i], _walls[i * 5 + 4])
+
+
+# A wall in pieces, without the doors in it.
+func _past_gaps(w: Array) -> Array:
+	var long: float = w[0].distance_to(w[1])
+	if gaps.is_empty() or long < 0.01: return [w]
+	var out := []
+	var cuts := []
+	for g in gaps:
+		var p := Vector2(g.at.x, g.at.z)
+		var on := Geometry2D.get_closest_point_to_segment(p, w[0], w[1])
+		if on.distance_to(p) < g.width * 0.5: cuts.append(Vector2(w[0].distance_to(on) - g.width * 0.5, w[0].distance_to(on) + g.width * 0.5))
+	cuts.sort()
+	var from := 0.0
+	for c in cuts + [Vector2(long, long)]:
+		if c.x - from > 0.01: out.append([w[0].lerp(w[1], from / long), w[0].lerp(w[1], minf(c.x, long) / long)])
+		from = maxf(from, c.y)
+	return out
 
 
 func opens(from: Vector3, to: Vector3, radius: float, step: float, without := []) -> bool:
@@ -492,27 +658,39 @@ func _past_things(from: Vector3, change: Vector3, radius: float, step: float) ->
 ## Whether a body, half as wide and long as `half`, stands clear of houses, water, the edge of the map, `blocks` and furniture.
 func body_clear(pose: Transform3D, half: Vector2) -> bool:
 	var back := pose.affine_inverse()
+	var ox := pose.origin.x
+	var oy := pose.origin.y
+	var oz := pose.origin.z
 	# Whoever drives in the plane does not say how high.
-	var high := base(pose.origin.x, pose.origin.z)
+	var high := base(ox, oz)
+	var reach := half.length()
 	for x in [-1, 0, 1]:
 		for z in [-1, 0, 1]:
 			var p := pose * Vector3(x * half.x, 0, z * half.y)
 			var what := kind(p.x, p.z)
 			if what == NOTHING and beyond:
 				# A wheel that leaves the road finds ground, or it stays on the road.
-				if not absf(beyond.floor_at(p.x, p.z) - high) < 0.35 * half.length(): return false
+				if not absf(beyond.floor_at(p.x, p.z) - high) < 0.35 * reach: return false
 			elif what in [NOTHING, HOUSE, WET]: return false
-	var reach := half.length()
 	var seen := {}
-	for i in range(floori((pose.origin.x - reach) / BLOCK), floori((pose.origin.x + reach) / BLOCK) + 1):
-		for j in range(floori((pose.origin.z - reach) / BLOCK), floori((pose.origin.z + reach) / BLOCK) + 1):
-			for n in _near.get(Vector2i(i, j), PackedInt32Array()):
+	var has_breaches := not breaches.is_empty()
+	for i in range(floori((ox - reach) / BLOCK), floori((ox + reach) / BLOCK) + 1):
+		for j in range(floori((oz - reach) / BLOCK), floori((oz + reach) / BLOCK) + 1):
+			for n: int in _near.get(Vector2i(i, j), PackedInt32Array()):
 				if seen.has(n): continue
 				seen[n] = true
-				for w in _stretches(n):
-					var a := back * Vector3(w[0].x, pose.origin.y, w[0].y)
-					var b := back * Vector3(w[1].x, pose.origin.y, w[1].y)
+				# Under a railing overhead, or a branch, one drives through.
+				if _feet[n] > high + HEAD: continue
+				if not has_breaches or not breaches.has(n):
+					var k: int = n * 5
+					var a := back * Vector3(_walls[k], oy, _walls[k + 1])
+					var b := back * Vector3(_walls[k + 2], oy, _walls[k + 3])
 					if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
+				else:
+					for w in _stretches(n):
+						var a := back * Vector3(w[0].x, oy, w[0].y)
+						var b := back * Vector3(w[1].x, oy, w[1].y)
+						if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
 	var solid := blocks.values()
 	if _things:
 		for i in range(floori((pose.origin.x - reach) / BLOCK), floori((pose.origin.x + reach) / BLOCK) + 1):
@@ -520,8 +698,14 @@ func body_clear(pose: Transform3D, half: Vector2) -> bool:
 				solid.append_array(_there(Vector2i(i, j)).values())
 	for b in solid:
 		var size_: Vector3 = b.size
-		if Vector2(b.at.x - pose.origin.x, b.at.z - pose.origin.z).length() > reach + Vector2(size_.x, size_.z).length() * 0.5: continue
-		if Contact.overlap(pose, Transform3D(Basis(Vector3.UP, b.get("rotation", 0.0)), b.at), half, Vector2(size_.x, size_.z) * 0.5).depth > 0.0: return false
+		var bat: Vector3 = b.at
+		var dx := bat.x - ox
+		var dz := bat.z - oz
+		var bound := reach + (size_.x + size_.z) * 0.5
+		if absf(dx) > bound or absf(dz) > bound: continue
+		var rad := reach + sqrt(size_.x * size_.x + size_.z * size_.z) * 0.5
+		if dx * dx + dz * dz > rad * rad: continue
+		if Contact.overlap(pose, Transform3D(Basis(Vector3.UP, b.get("rotation", 0.0)), bat), half, Vector2(size_.x, size_.z) * 0.5).depth > 0.0: return false
 	return true
 
 

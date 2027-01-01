@@ -45,6 +45,7 @@ class Close:
 		actor.process_mode = Node.PROCESS_MODE_INHERIT if detailed else Node.PROCESS_MODE_DISABLED
 		if detailed: actor.snap()
 
+var _arrival := 0
 
 
 func _notification(what: int) -> void:
@@ -88,13 +89,19 @@ func _lift() -> void:
 
 ## On the ground of `footing`, which knows them from then on as blocks. Somebody whose folder is not there is left out, and so is who would stand on no ground.
 ## With a People library, rows naming a "like" get an animated close view. Use only for a handful of people.
-func set_down(rows: Array, shelf: String, footing, library = null) -> void:
+func set_down(rows: Array, shelf: String, footing, library = null, gently := false) -> void:
+	# Older callers use the fourth argument for incremental loading.
+	if library is bool:
+		gently = library
+		library = null
 	_batch += 1
 	if not _close.is_empty() and not loading: _book.forget()
 	loading = false
 	_close.clear()
 	_wanted.clear()
 	_book = library
+	_arrival += 1
+	var arrival := _arrival
 	_lift()
 	_footing = footing
 	if transform != Transform3D.IDENTITY: push_warning("Visitors stand in the footing's own frame. Move the parent of both, or they are drawn beside their blocks")
@@ -103,7 +110,13 @@ func set_down(rows: Array, shelf: String, footing, library = null) -> void:
 			one.hide()
 			one.queue_free()
 	people.clear()
+	_late.clear()
+	var since := Time.get_ticks_msec()
 	for i in rows.size():
+		if gently and i > 0 and Time.get_ticks_msec() - since >= 10:
+			await get_tree().process_frame
+			if arrival != _arrival or not is_inside_tree() or not is_instance_valid(footing): return
+			since = Time.get_ticks_msec()
 		var row: Dictionary = rows[i]
 		var folder: String = shelf.path_join(row.who)
 		var high: float = footing.floor_height_at(Vector3(row.at[0], row.get("y", 1e4), row.at[1]))
@@ -119,6 +132,7 @@ func set_down(rows: Array, shelf: String, footing, library = null) -> void:
 		one.transform = Transform3D(Basis(Vector3.UP, row.yaw), Vector3(row.at[0], high, row.at[1]))
 		one.visibility_range_end = FAR
 		people.append(one)
+		_late.append(0.0)
 		_solid.append("visitor %d.%d" % [get_instance_id(), i])
 		if here: _block(people.size() - 1)
 		if library and row.has("like") and library.offers(row.like):

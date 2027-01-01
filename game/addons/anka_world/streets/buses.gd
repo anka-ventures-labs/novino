@@ -62,6 +62,8 @@ func out_of_reach(kind: Dictionary) -> PackedInt32Array:
 
 
 func step(dt: float) -> void:
+	for i in range(all.size() - 1, -1, -1):
+		if all[i].v.get("claimed", false): all.remove_at(i)
 	for bus in all:
 		var v: Dictionary = bus.v
 		var on: Dictionary = stops[bus.next]

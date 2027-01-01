@@ -18,10 +18,18 @@ const DEFAULTS := {
 	# How far the eye moves before the plants around it are sorted again.
 	"step": 3.0,
 	"bodies": 900.0, "cell": 48.0, "block": 320.0, "breeze": 0.1,
+	# No more than so many variants of each kind, 0 for all. Each variant is drawn by itself, near, farther and as shade: where every draw counts, as in a
+	# browser, one of each is a third of them, and turn, size and tone still tell two plants apart.
+	"variants": 0,
+	# Its leaves against the pictures they were grown with, three numbers that multiply red, green and blue: the same kinds stand darker on a foggy coast
+	# than in a garden, and photographs of the place tell by how much. Wood keeps its own.
+	"tone": [1.0, 1.0, 1.0],
 	# Whether plants in the second form throw shade.
 	"mid_shadows": true,
 	# Metres to which plants throw the shade of their simple form, and past that of the panes. 0: as far as that form is drawn.
 	"shade": 0.0,
+	# Whether far plants stand in the fog of the scene's Environment. Else in lighting/air.gdshaderinc, for which their materials have to be bound.
+	"scene_fog": false,
 }
 const STRIDE := 5
 # Lower plants have leaves down to the ground, and no trunk to speak of.
@@ -53,6 +61,7 @@ func _init() -> void: add_child(foot)
 
 
 static func picture(path: String) -> ImageTexture:
+	if not FileAccess.file_exists(path): return null
 	return Pictures.one([path], func():
 		var image := Image.new()
 		var data := FileAccess.get_file_as_bytes(path)
@@ -74,6 +83,8 @@ func open(folder: String, more := {}) -> bool:
 		push_error("No plants of version 1 in " + folder)
 		return false
 	book = read
+	if int(profile.variants) > 0:
+		for kind: Dictionary in book.plants.values(): kind.variants = kind.variants.slice(0, int(profile.variants))
 	return true
 
 
@@ -105,8 +116,14 @@ func _material(shader: Shader, from: float, to: float) -> ShaderMaterial:
 	mat.set_shader_parameter("span", Vector2(from, to))
 	mat.set_shader_parameter("band", profile.band)
 	mat.set_shader_parameter("breeze", profile.breeze)
+	var tone: Array = profile.tone
+	mat.set_shader_parameter("hue", Vector3(tone[0], tone[1], tone[2]))
 	_materials.append(mat)
 	return mat
+
+
+# A place whose air is its Environment's fog says so, or its far plants stand clear and dark in the haze.
+func _afar() -> Shader: return preload("far_fogged.gdshader") if profile.scene_fog else preload("far_air.gdshader")
 
 
 ## Light that falls on level ground in display units, lighting/light_rig.gd: some of it comes through the leaves, so that a crown is green from below
@@ -129,6 +146,9 @@ func _open_kind(kind: String) -> Dictionary:
 	if _kinds.has(kind): return _kinds[kind]
 	var row: Dictionary = book.plants[kind]
 	var leaf := picture(_folder.path_join(row.leaf))
+	if leaf == null:
+		push_error("Unreadable leaf " + str(row.leaf))
+		return {}
 	var made := {"forms": [], "shades": [], "variants": row.variants, "trunks": [], "leaf": leaf, "number": _kinds.size()}
 	var ends := [[0.0, profile.near], [profile.near, profile.mid]]
 	var looks := []
@@ -152,6 +172,7 @@ func _open_kind(kind: String) -> Dictionary:
 		var state := GLTFState.new()
 		if doc.append_from_buffer(FileAccess.get_file_as_bytes(_folder.path_join(variant.mesh)), "", state) != OK:
 			push_error("Unreadable plant " + variant.mesh)
+			for node in made.forms + made.shades: node.free()
 			return {}
 		var scene := doc.generate_scene(state)
 		for i in 2:
@@ -217,7 +238,7 @@ func plant(kind: String, rows: PackedFloat32Array) -> void:
 
 func finish() -> void:
 	var panes := _panes()
-	var look := _material(preload("far.gdshader"), profile.mid, 1e7)
+	var look := _material(_afar(), profile.mid, 1e7)
 	look.set_shader_parameter("map", picture(_folder.path_join("far.bin")))
 	look.set_shader_parameter("faces", picture(_folder.path_join("far_n.bin")))
 	look.set_shader_parameter("cells", Vector2(book.far.across * 3, book.far.down))
@@ -277,6 +298,32 @@ func finish() -> void:
 	_bodies.clear()
 
 
+## Has the shaders of all forms made while nobody looks, behind a curtain: where no plant stands near at first, the first one that does would stop the picture for a tenth of a second or two. `at` is the eye. Three frames.
+func rehearse(at: Vector3) -> void:
+	if _kinds.is_empty() or not is_inside_tree(): return
+	var kind: Dictionary = _kinds.values()[0]
+	var stood: Array[Node] = []
+	for like: MultiMeshInstance3D in [kind.forms[0], kind.forms[1], kind.shades[0]]:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_custom_data = like.multimesh.use_custom_data
+		many.mesh = like.multimesh.mesh
+		many.instance_count = 1
+		# So small that it covers no pixel, and drawn all the same.
+		many.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 1e-4), at))
+		many.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0)
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		node.cast_shadow = like.cast_shadow
+		add_child(node)
+		stood.append(node)
+	# Not `frame_post_draw`: without a screen that never comes.
+	for i in 3:
+		if is_inside_tree(): await get_tree().process_frame
+	for node in stood:
+		if is_instance_valid(node): node.queue_free()
+
+
 static func _panes() -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
@@ -296,11 +343,19 @@ static func _panes() -> ArrayMesh:
 	return mesh
 
 
-## Call every drawn frame. Most calls only tell the shaders where the eye is.
+## The same place as the shaders count it, from the world's zero.
+static func in_world(node: Node, at: Vector3) -> Vector3:
+	while node is Node3D:
+		at = node.transform * at
+		node = node.get_parent()
+	return at
+
+
+## Call every drawn frame. Most calls only tell the shaders where the eye is. `eye` is in this node's own frame, as the plants are.
 func update(eye: Vector3) -> void:
 	if profile.is_empty(): return
 	foot.follow(eye)
-	for mat in _materials: mat.set_shader_parameter("eye", eye)
+	for mat in _materials: mat.set_shader_parameter("eye", in_world(self, eye))
 	if _sorts >= 0 and WorkerThreadPool.is_task_completed(_sorts): _lay()
 	# Begun before the room that it leaves is used up, since the eye goes on meanwhile.
 	var went := eye.distance_to(_sorted)

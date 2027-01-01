@@ -65,7 +65,7 @@ var pause := 5
 const LINGER := 1.0
 var _seen := {}
 var _rests := 0
-## Whole ones that are still to come: their bodies are being read, or their turn has not come. A picture waits until there are none, or it shows what a player sees for a moment only.
+## Above 0 as long as something is still to come: finer forms or bodies that are not read yet, and whole ones whose turn has not come. A picture waits until there are none, or it shows what a player sees for a moment only.
 var waits := 0
 ## Metres past which far ones are not drawn, and past which they have no number.
 var far_reach := 900.0
@@ -73,6 +73,8 @@ var sign_reach := 60.0
 ## Rows as for show_rows() that show_at() draws besides the traffic, such as cars at the kerb. Whoever stands without a driver, `awake` false, is written once and looked at again only when the
 ## eye has come near enough to change something. So give a new row for one that has moved.
 var standing := []
+# Stable slots removed from the ambient population by Ride.
+var claimed := {}
 ## After show_at() or show_rows(): whoever sits on two wheels, as people/crowd.gd wants them.
 var riders := []
 ## Folders of people, one of whom sits at the wheel of each car: see `people()`. Set it before `setup` or `dress`. Empty for dark glass.
@@ -115,8 +117,10 @@ var _sheets := {}
 var _ready := {}
 var _tasks := {}
 var _shelf := Shelf.new()
-# Folders whose richer light copy is not there yet: nothing, or the task that makes it.
-var _richer := {}
+# Folders whose richer light copy is not there yet, the task that makes them, and what it has made.
+var _richer := []
+var _task := -1
+var _made: Array[ArrayMesh] = []
 
 
 # Where the other thread puts what it has made.
@@ -263,7 +267,7 @@ func dress(models: Array, rows := []) -> void:
 	var signs := []
 	for model in models:
 		_sheets[model.folder] = Car.sheet_of(model.folder)
-		if distant and distant.add(model.folder, true) and Distant.richer(model.folder): _richer[model.folder] = null
+		if distant and distant.add(model.folder, true) and Distant.richer(model.folder) and model.folder not in _richer: _richer.append(model.folder)
 		for key in ["plates", "fronts"]:
 			for one in model.get(key, []):
 				if one not in signs: signs.append(one)
@@ -272,17 +276,36 @@ func dress(models: Array, rows := []) -> void:
 	if distant: distant.plates(signs)
 	for one in drivers: Car.Seated.know(one)
 	for model in models:
-		var sheet: Dictionary = _sheets[model.folder]
-		var size := _scale(model)
-		var ends := Car.ends(sheet) if sheet.has("size") else Vector2.ZERO
-		# The tread measurements apply to a scooter at its own dimensions.
-		var tread: Scooter
-		if sheet.has("rider") and size == Vector3.ONE:
-			tread = Scooter.new()
-			if not tread.fit(sheet): tread = null
-		_sorts.append({"sheet": sheet, "tread": tread, "size": size, "off": Vector3(0, 0, (ends.x - ends.y) * 0.5 * size.z), "far": distant != null and distant.models.has(model.folder), "rider": sheet.has("rider"), "day": sheet.get("lights", {}).get("day", true)})
+		_sort_model(model)
 	for row in rows:
 		if not _has_far(row.model): _car(row.id, row.model)
+
+
+# Returning an own model absent from the ambient fleet must not rebuild
+# the existing model array, change indices or release other live views.
+func standing_model(folder: String, traffic: Traffic) -> int:
+	if not _traffic:
+		_traffic = traffic
+		kerb = -1 if traffic.net.side == "left" else 1
+	for i in _models.size():
+		if _models[i].folder == folder and _sorts[i].size == Vector3.ONE: return i
+	var model := {"folder": folder}
+	_models.append(model)
+	_sheets[folder] = Car.sheet_of(folder)
+	_sort_model(model)
+	return _models.size() - 1
+
+
+func _sort_model(model: Dictionary) -> void:
+	var sheet: Dictionary = _sheets[model.folder]
+	var size := _scale(model)
+	var ends := Car.ends(sheet) if sheet.has("size") else Vector2.ZERO
+	# The tread measurements apply to a scooter at its own dimensions.
+	var tread: Scooter
+	if sheet.has("rider") and size == Vector3.ONE:
+		tread = Scooter.new()
+		if not tread.fit(sheet): tread = null
+	_sorts.append({"sheet": sheet, "tread": tread, "size": size, "off": Vector3(0, 0, (ends.x - ends.y) * 0.5 * size.z), "far": distant != null and distant.models.has(model.folder), "rider": sheet.has("rider"), "day": sheet.get("lights", {}).get("day", true)})
 
 
 # Whether that model is one of many in a single draw where it is far.
@@ -300,46 +323,65 @@ func prepare() -> void:
 		_tasks.clear()
 
 
-# One of the richer light copies after the other, on another thread: ten milliseconds each, at the start of a game. Until then the light one stands there. False if there are no more. `now` waits for it.
+# All richer light copies, read by another thread at the start of a game: ten milliseconds each. Until then the light ones stand there. False if there are none to come. `now` waits for them.
+# They come together: when one has been drawn, the card makes the next that is put on it wait for the end of that picture, 26 ms for each make in a street.
 func _bring_richer(now := false) -> bool:
-	for folder: String in _richer.keys():
-		if _richer[folder] == null:
-			var made: Array[ArrayMesh] = [null]
-			var path := Distant.richer(folder)
-			var sheet: Dictionary = Car.sheet_of(folder)
-			var slots: Array = distant.models[folder].slots
-			_richer[folder] = [Threads.loading(func() -> void: made[0] = Distant.whole(PackedStringArray([path]), sheet, slots)), made]
-			if not now: return true
-		if not now and not WorkerThreadPool.is_task_completed(_richer[folder][0]): return true
-		Threads.finish(_richer[folder][0])
-		distant.give(folder, _richer[folder][1][0])
-		_richer.erase(folder)
-		# Those that stand are looked at again.
-		for one in _stood.values():
-			if _models[one.row.model].folder == folder and one.form != CLOSE: one.form = AWAY
-		_due.fill(0.0)
-		return true
-	return false
+	if _richer.is_empty(): return false
+	if _task < 0:
+		var folders := _richer.duplicate()
+		var slots := folders.map(func(folder): return distant.models[folder].slots)
+		var made := _made
+		made.resize(folders.size())
+		_task = Threads.loading(func() -> void:
+			for i: int in folders.size(): made[i] = Distant.whole(PackedStringArray([Distant.richer(folders[i])]), Car.sheet_of(folders[i]), slots[i]))
+		if not now: return true
+	if not now and not WorkerThreadPool.is_task_completed(_task): return true
+	Threads.finish(_task)
+	for i in _richer.size(): distant.give(_richer[i], _made[i])
+	_task = -1
+	_drop_richer()
+	# Those that stand are looked at again.
+	for one in _stood.values(): if one.form != CLOSE: one.form = AWAY
+	_due.fill(0.0)
+	return true
+
+
+# Whichever of these folders has a vehicle closest to the eye, or the first if none has any.
+func _nearest(folders: Array, rows: Array, eye: Vector3) -> String:
+	var out: String = folders[0]
+	var least := INF
+	for row in rows + _stood.values().map(func(one): return one.row):
+		if row.get("away", false) or _models[row.model].folder not in folders: continue
+		var away: float = row.at.origin.distance_to(eye)
+		if away >= least: continue
+		least = away
+		out = _models[row.model].folder
+	return out
 
 
 func _drop_richer() -> void:
-	for folder in _richer:
-		if _richer[folder]: Threads.finish(_richer[folder][0])
+	if _task >= 0: Threads.finish(_task)
+	_task = -1
 	_richer.clear()
+	_made = []
 
 
-# True while there is something to read.
-func _read_on() -> bool:
+# True while there is something to read. The makes closest to the eye come first.
+func _read_on(rows := [], eye := Vector3.ZERO) -> bool:
 	if _bring_richer(): return true
 	for folder in _tasks.keys():
 		if not WorkerThreadPool.is_task_completed(_tasks[folder]): return true
 		Threads.finish(_tasks[folder])
 		_ready[folder] = _shelf.take(folder)
 		_tasks.erase(folder)
-	for model in _models:
-		var folder: String = model.folder
-		if _ready.has(folder) or not distant.models.has(folder) or not FileAccess.file_exists(Car.Folder.files(folder, "body.glb.bin")[0]): continue
+	var unread := {}
+	for model in _models: if not _ready.has(model.folder) and distant.models.has(model.folder): unread[model.folder] = true
+	while unread:
+		var folder := _nearest(unread.keys(), rows, eye)
+		unread.erase(folder)
 		_ready[folder] = null
+		# A folder may have light copies alone.
+		if not FileAccess.file_exists(Car.Folder.files(folder, "body.glb.bin")[0]): continue
 		# Putting together what was read took 3 to 18 ms in the frame that got it.
 		var shelf := _shelf
 		_tasks[folder] = Threads.loading(func():
@@ -391,17 +433,23 @@ func _scale(row: Dictionary) -> Vector3:
 	return Vector3(row.size[1] / own[1], row.size[2] / own[2], row.size[0] / own[0])
 
 
-func _car(id, model: int) -> Car:
-	if cars.has(id):
-		if _model_of[id] == model: return cars[id]
-		_drop(id)
+func livery(id, model: int) -> Dictionary:
 	var row: Dictionary = _models[model]
-	var with := {"throws": false, "kerb": kerb, "plate": row.get("plate"), "plate_size": row.get("plate_size"), "paint": _paint(id, row)}
+	var with := {"plate": row.get("plate"), "plate_size": row.get("plate_size"), "paint": _paint(id, row)}
 	if row.get("plates"):
 		var own = _plate(id, row.plates)
 		with.plate = own
 		if row.get("fronts"): with.merge({"front": row.fronts[row.plates.find(own)], "front_size": row.front_size})
 	if row.has("shows"): with.shows = row.shows
+	return with
+
+
+func _car(id, model: int, overrides := {}) -> Car:
+	if cars.has(id):
+		if _model_of[id] == model: return cars[id]
+		_drop(id)
+	var row: Dictionary = _models[model]
+	var with := {"throws": false, "kerb": kerb}.merged(livery(id, model)).merged(overrides, true)
 	if row.has("driver"): with.driver = row.driver
 	elif drivers: with.driver = drivers[hash([id, "who"]) % drivers.size()]
 	var car := Car.new()
@@ -426,16 +474,16 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	var light := []
 	var light_from := maxf(sign_reach * 2.0, near * 1.25)
 	for v in _traffic.vehicles:
-		if not v.kind.has("model"): continue
+		if not v.kind.has("model") or v.kind.model >= _models.size(): continue
 		# A whole one waits out of sight, for it takes long to make.
 		if v.away and _sorts[v.kind.model].far: continue
 		var at := Transform3D() if v.away else _traffic.pose(v)
-		if _sorts[v.kind.model].far:
+		if _sorts[v.kind.model].far and not v.loose.has("flying"):
 			var away := at.origin.distance_to(eye)
 			if away > light_from:
 				light.append([v, at, away])
 				continue
-		var row := {"id": v.id, "model": v.kind.model, "away": v.away, "at": at, "v": v.v, "turn": v.blink, "slowing": v.brake}
+		var row := {"id": v.id, "model": v.kind.model, "away": v.away, "at": at, "v": v.v, "turn": v.blink, "slowing": v.brake, "flying": v.loose.has("flying")}
 		if v.has("doors"): row.doors = v.doors
 		rows.append(row)
 	if distant: _stand(rows, camera.global_position, now)
@@ -503,9 +551,8 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 		else: _drop(id)
 	var whole := {}
 	if distant:
-		_read_on()
 		_rests = maxi(_rests - 1, 0)
-		waits = int(not _tasks.is_empty()) + int(not _richer.is_empty())
+		waits = int(_read_on(rows, eye))
 		whole = _chosen(rows, camera)
 		distant.begin()
 	_beat += dt
@@ -517,7 +564,7 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 		var sort: Dictionary = _sorts[row.model]
 		var far: bool = sort.far
 		var away: float = row.at.origin.distance_to(eye)
-		if row.get("away", false) or away > (far_reach if far else reach):
+		if row.get("away", false) or (away > (far_reach if far else reach) and not row.get("flying", false)):
 			if far: _free_car(id)
 			elif cars.has(id): cars[id].visible = false
 			_was.erase(id)
@@ -532,7 +579,7 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 		var parked: bool = sort.rider and row.get("empty", false)
 		var held: float = row.get("steer", LEFT) if parked else 0.0
 		if sort.rider: at.basis = at.basis * Basis(Vector3.BACK, lean)
-		if far and not whole.has(id):
+		if far and not whole.has(id) and not row.get("flying", false):
 			_free_car(id)
 			if sort.rider: at = _seat(row, at, away, lean, held)
 			_put_far(row, model, sheet, at, size, away, now)
@@ -547,7 +594,13 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 				continue
 			made = true
 			_rests = pause
-		var car := _car(id, row.model)
+		var car := _car(id, row.model, row.get("livery", {}))
+		if row.get("flying", false):
+			# FreeChassis owns the transform, suspension and wheel speed.
+			_was.erase(id)
+			car.visible = true
+			car.show_at(dt, camera, now.merged({"turn": 2, "slowing": true}, true))
+			continue
 		var speed: float = row.get("v", 0.0)
 		var drove: bool = _was.has(id) and at.origin.distance_to(_was[id].origin) < (absf(speed) + 15.0) * step + 0.3
 		if drove and step > 0.0:
@@ -791,15 +844,17 @@ func _leans(row: Dictionary, step: float, sheet: Dictionary) -> float:
 	return _rolling_lean(row.id, row.at.basis, step, row.get("v", 0.0))
 
 
+static func rolling_lean(lean: float, turned: float, step: float, speed: float) -> float:
+	if step <= 0.0 or absf(turned) >= 0.5: return lean
+	return lerpf(lean, clampf(atan(turned / step * speed / 9.81), -0.6, 0.6), 1.0 - exp(-6.0 * step))
+
+
 func _rolling_lean(id, facing: Basis, step: float, speed: float) -> float:
 	var yaw := facing.get_euler().y
 	var turned := angle_difference(_yaw.get(id, yaw), yaw)
 	_yaw[id] = yaw
-	var lean: float = _lean.get(id, 0.0)
-	if step > 0.0 and absf(turned) < 0.5:
-		lean = lerpf(lean, clampf(atan(turned / step * speed / 9.81), -0.6, 0.6), 1.0 - exp(-6.0 * step))
-		_lean[id] = lean
-	return lean
+	_lean[id] = rolling_lean(_lean.get(id, 0.0), turned, step, speed)
+	return _lean[id]
 
 
 # The same pose for both riders and the machine. Moving light copies
