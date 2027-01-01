@@ -2095,3 +2095,10 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **`test_arena` with the private cast** missed its limit for the time of a tick in two runs, each time in parts that ran while another lane drew or another program worked (99 of 100 ticks within 101 and 64 ms, then 207). Repeated with the load beside it: 22.2, 22.4 and 22.1 ms, once 43.5 as somebody else's Godot started, and 22.0 with the public cast. The middle was 14.6 to 15.2 ms every time. So the time comes from the busy machine.
 - Three parts print four resources still in use as they end. Known, without effect.
 - PR #8 is open (`8d977d9`, both CI runs green).
+
+## 2027-01-02 05:12 ICT: release seven is live (coordinator)
+
+- **Merged:** PR #8 as `8d5a894` after green CI on its exact head `d324561`. The next work is assembled on `feat/living-town-7`.
+- **App on the Mac mini** replaced at 05:08 ICT while the game was closed: 3,774 files, all equal to the MacBook's copy, only the path of Godot in the launcher differs. The MacBook's copy had started without a window and without an error and is removed again. Release six is kept in `/Volumes/NovinoBuild/app-before-r7`.
+- **Bases renewed** on the build disk, the MacBook and acer-aspire with the six lighter scooters. The tests of 04:45 to 05:02 had run with the heavier bodies, so `test_wheels` and `start` ran again with the new ones and the private cast: both pass.
+- **Nobody has opened this version in a window on the mini yet.** That first start is the owner's.
