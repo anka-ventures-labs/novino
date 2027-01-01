@@ -1330,3 +1330,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### Clear the VF 7 exit and the loaded van's tight bend (playthrough, 2027-01-01)
 - Full-film pass through M14 and the beach on the MacBook. The corrected 1,344 m loop was won twice on keys and all nine gates counted. The robot now runs from the finish to Vincom. The first two banners really were out of order across the Quit and Continue split.
 - The getaway was between a tree and a post, so park it 4.6 m closer to the street. The outbound van grazed the wall near (-992, 917), so the route eases left by up to 0.9 m. Recovery via R still counts in the trace. Replay the assembled build before recording the final times.
+
+## 2027-01-01 18:32 ICT: two lanes merged, and a playthrough in the living town begins
+
+Merged into `feat/living-town-5`: *no stutter after a jump* (`7668ed7`, with Atum World `feat/novino-jump` merged into `integrate/ocean-park-batch` as `6ff90a0e`, not published, pin unchanged) and the *real playthrough* (`2af4f9b`). The coordinator read both, the engine part too. Static checks pass; the combined code is being tested on the MacBook. Still open from the jump lane: loading a save holds one picture for 0.6 to 0.7 s, and one picture of 1284 ms at a blow in the street came once in five drawn runs, without a known cause.
+
+Dispatched to Astra: the same campaign with traffic, walkers and weather on, led only by what the screen shows, one picture of every step, and one quit and continue inside every mission.
