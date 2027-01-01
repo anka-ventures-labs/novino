@@ -6,9 +6,12 @@ const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const PLANTS := "res://addons/anka_world/vegetation/vegetation.gdshaderinc"
 ## Red: 128 at the edge of a lawn, more inside. Alpha: where no blade may stand. One dot is a metre, out of tools/lawns.py.
 const LAWNS := "res://data/lawns.bin"
+## Blades and clover from above, out of tools/sward.py. So many metres are one of its sides.
+const SWARD := "res://data/sward.bin"
 const GROUND := [
 	["uniform vec4 grain[ROWS];", """uniform vec4 grain[ROWS];
 uniform sampler2D lawns : filter_linear, repeat_disable;
+#include "res://place/sward.gdshaderinc"
 // How far the street lamps are up.
 uniform float lamplit = 0.0;
 // How far wet streets are drawn as below: 1, or 0 where place/mirror.gd does it. `street_lamps` is place/skyline.gd's picture of the lamps round the eye.
@@ -105,15 +108,21 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 		float far = length(way);
 		way /= far;
 		vec2 leans = way.xz / max(way.y, 0.05);
-		float tips = lean ? light : max(texture(scans, vec3((p + leans * 0.045) / 1.1, lay[r].x), -1.2).b, texture(scans, vec3((p + leans * 0.02) / 1.1 + 0.4, lay[r].x), -1.2).b * 0.8);
-		float clump = anka_patch(p, 0.37, 82u), place = anka_patch(p, 2.9, 83u) * 0.6 + anka_patch(p, 0.9, 81u) * 0.4;
-		// The farther, the more of its light and dark the smaller copy of a scan has lost: it is given back.
-		vec3 tuft = vec3(clamp(1.0 + (tips - 0.5) * mix(2.4, 9.0, smoothstep(0.01, 0.08, seen)), 0.45, 1.7));
-		tuft *= 1.0 + 1.0 * (clump - 0.5) * smoothstep(1.0, 0.25, seen) + 0.9 * (anka_patch(p, 0.15, 80u) - 0.5) * smoothstep(0.35, 0.1, seen);
-		tuft *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, place));
-		// At a low angle one looks at the lit tips and no longer at the soil between them.
-		tuft *= mix(0.9, 1.25, 1.0 - way.y);
-		colour *= mix(vec3(0.82), tuft, smoothstep(2.5, 7.0, far));
+		float place = anka_patch(p, 2.9, 83u) * 0.6 + anka_patch(p, 0.9, 81u) * 0.4;
+		// The scan is soft at one's feet, where each blade is seen: sward.gdshaderinc. Only one of the two is worked out where the other is not seen.
+		float feet = sward * smoothstep(15.0, 8.0, far);
+		vec3 blades = feet > 0.0 ? novino_sward(colour, p, way, seen, place) : vec3(0.0), tuft = vec3(1.0);
+		if (feet < 1.0) {
+			float tips = lean ? light : max(texture(scans, vec3((p + leans * 0.045) / 1.1, lay[r].x), -1.2).b, texture(scans, vec3((p + leans * 0.02) / 1.1 + 0.4, lay[r].x), -1.2).b * 0.8);
+			float clump = anka_patch(p, 0.37, 82u);
+			// The farther, the more of its light and dark the smaller copy of a scan has lost: it is given back.
+			tuft = vec3(clamp(1.0 + (tips - 0.5) * mix(2.4, 9.0, smoothstep(0.01, 0.08, seen)), 0.45, 1.7));
+			tuft *= 1.0 + 1.0 * (clump - 0.5) * smoothstep(1.0, 0.25, seen) + 0.9 * (anka_patch(p, 0.15, 80u) - 0.5) * smoothstep(0.35, 0.1, seen);
+			tuft *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, place));
+			// At a low angle one looks at the lit tips and no longer at the soil between them.
+			tuft *= mix(0.9, 1.25, 1.0 - way.y);
+		}
+		colour = mix(colour * mix(vec3(0.82), tuft, smoothstep(2.5, 7.0, far)), blades, feet);
 		// Under a warm lamp a lawn turned to mustard. Eye and camera give way to such a light, and grass keeps its green there.
 		colour *= mix(vec3(1.0), vec3(0.62, 0.9, 1.5), lamplit);
 	} else if (!upright && look[r].w > 0.5) {
@@ -231,6 +240,8 @@ var _things: Shader
 var _map: Image           # until the blades are cut
 var _count := 0
 var _green: Array[ShaderMaterial] = []
+var _sward: Array[ImageTexture] = []
+var _trodden: Array[ShaderMaterial] = []
 
 
 func setup() -> void:
@@ -276,6 +287,29 @@ func lay(paving: Paving) -> void:
 	var map := ImageTexture.create_from_image(image)
 	for mat in paving.materials(): mat.set_shader_parameter("lawns", map)
 	night(paving.materials())
+
+
+## The pictures of blades and clover, for every ground that a lawn lies on. Once, and not on the cheap level.
+func feet(materials: Array) -> void:
+	if _sward.is_empty():
+		var both := Image.new()
+		both.load_webp_from_buffer(FileAccess.get_file_as_bytes(SWARD))
+		var side := both.get_height()
+		for i in 2:
+			var one := both.get_region(Rect2i(i * side, 0, side, side))
+			one.convert(Image.FORMAT_R8)
+			one.generate_mipmaps()
+			_sward.append(ImageTexture.create_from_image(one))
+	for mat: ShaderMaterial in materials:
+		mat.set_shader_parameter("sward_blades", _sward[0])
+		mat.set_shader_parameter("sward_clover", _sward[1])
+		_trodden.append(mat)
+	sward(1.0)
+
+
+## How much of the blades at one's feet is drawn on the ground.
+func sward(much: float) -> void:
+	for mat in _trodden: mat.set_shader_parameter("sward", much)
 
 
 ## Hedges are plants whose body is drawn at any distance. Once everything is planted.
