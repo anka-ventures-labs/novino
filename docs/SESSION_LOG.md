@@ -1144,3 +1144,13 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Short hair near by** throws back about half of the sun now. It lies every way, so some of each lock always shone, and the young looked ash-grey.
 - **A fourth, coarser set for short hair** from about 15 m on. With three, seven hundred strips lay in many layers on a head of a hundred pixels, and twenty people at 40 m cost 0.3 ms more than before.
 - **`time_people.gd -- --street`** measures the eight figures of the crowd in their street clothes from 4 to 20 m, and `--small` at the size of `--cheap`. In the town itself a tenth of a millisecond cannot be told from what other programs do.
+
+### People lane four: last checks and handoff (2027-01-01, Claude Opus)
+- **State.** Branch `t3/living-people-four-short-hair-without`, on `c5a2cbb`. Nothing is pushed. No private pack was baked, so there is nothing to take over beside the branch.
+- **A fault that `main` has since `9107ccb`:** two prints of the street used the numbers of the school polo and the Villa blazer, so every polo has pale squares and the blazers have stripes. `4afda4d` corrects it and can be taken alone.
+- **Cost** is in [PEOPLE.md](PEOPLE.md#what-they-cost): the usual street is not slower. Twenty people from 15 m on probably cost some tenths of a millisecond more, and twenty public people hold about 85 MB more on the graphics card.
+- **Tests, public cast, all pass:** `test_arena`, `test_actor` (four parts and `--fight`), `test_speech`, `test_swing`, `test_sandbox_host -- --expected`, `test_story_runtime`, `look_first -- --middle`. After the last change of hair, `test_arena` and `--fight` ran again. The static checks of CI pass.
+- **Studio cast:** the same pass, except `test_arena`. It misses only its limit of 40 ms for 99 of 100 ticks, with other programs on the MacBook. The old code misses it as well: three times in one run against three times in one run of the new, in other fights, and the middle tick takes 14 to 16 ms in both.
+- **Not good yet:** the haircut of a near woman of the street can be visibly shorter than that of the distant one, her skin has another tone, and two necklines are dark at the back. Bobs are only a little slimmer. Creases can hardly be seen on the young, as intended.
+- **Not measured:** `--cheap` in the town itself and the private cast, because other programs drowned the difference.
+- **Next:** repeat `test_arena` with `NOVINO_PRIVATE=1` on a quiet MacBook, then merge. After that, give the women of the street haircuts of their own.

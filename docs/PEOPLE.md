@@ -223,7 +223,7 @@ A folder with `fbx`, `tex` and `tree.json` of `fetch.py` is enough to begin with
 
 **Short hair** (`fibres.py`) is not laid out of broad strips, because these ended in tufts on top. 13,000 to 17,000 hairs are sown on the scalp, closer at the hairline, and each grows along the direction of its cut: from a whorl, away from a parting,
 up and over, or down. A cut is a few lines at the end of the file that say how long hair is where, how far it stands off and how unlike each other hairs are. `python3 tools/people/fibres.py $work $art OUT khanh player:quiff` draws a cut from four sides in a few seconds, without the game.
-Each hair becomes a strip that `studio_hair.gdshader` turns to the eye, in the colour of the person (`dyed`). Three coarser sets hold fewer and broader hairs and take over where a pixel covers 0.7, 2.1 and 9 mm.
+Each hair becomes a strip that `studio_hair.gdshader` turns to the eye, in the colour of the person (`dyed`). Four coarser sets hold fewer and broader hairs and take over where a pixel covers 0.7, 2.1, 9 and 16 mm. The last one (`last`) has about 300 and is for heads a few pixels high.
 
 `brow` cuts off what would hang down between the eyes. Hair grows round the women's ears, and not across them (`over_ears` in `hair.py`).
 
@@ -402,6 +402,22 @@ middle half of them lies. So these differences are smaller than what the busy ma
 | Fight, sixteen people at 12 m, 8 to 13 ms | -0.38 ms (-1.99 to 1.03) | 0.03 ms (-0.43 to 0.63) |
 | S1 plaza, six figures, 84 ms | 0.34 ms (-0.98 to 1.61) | -0.90 ms (-2.21 to 0.95) |
 | Two tables in Hải Âu, seven figures, 84 to 88 ms | 0.19 ms (-1.29 to 1.90) | 0.71 ms (-1.48 to 2.29) |
+
+Short hair drawn hair by hair, creases and the clothes of the crowd against the code before them (`c5a2cbb`), public cast, the whole frame against the same frame without people. Old and new ran in turns, three of each, and the median is written.
+The first three rows are from a quiet hour before the fourth set of short hair, which is not drawn that near. The others are of the final code with other programs running, and are good to about 0.5 ms:
+
+| `tests/time_people.gd` | Old | New |
+|---|---|---|
+| Close-up, one person at 1.5 m | 3.1 ms | 2.4 ms |
+| Scene, three people at 2.5 m | 5.1 ms | 4.4 ms |
+| Fight, sixteen people at 6 m | 5.7 ms | 5.8 ms |
+| Crowd, twenty people at 15 m | 2.3 ms | 2.7 ms |
+| Crowd, twenty people at 40 m | 0.95 ms | 1.1 ms |
+| `--street`: eight of the street, 4 to 20 m (four turns) | 2.1 ms (2.0 to 2.6) | 1.1 ms (0.2 to 1.8) |
+| `--street --small`: the same at the size of `--cheap` (four turns) | 0.5 ms (0.2 to 1.3) | 0.1 ms (-0.1 to 2.8) |
+
+So the usual street is not slower. Twenty of the cast in one picture from 15 m on probably cost a few tenths of a millisecond more. All twenty hold about 580 MB on the graphics card instead of 494, because short hair now has 200 MB of shapes with everything else and not 112.
+The time of `--cheap` in the town itself and that of the private cast were drowned by other programs.
 
 Three things pay for the finer hair: in the shadow of the sun hair no longer asks for the light of the town, public hair takes its coarser sets a fifth nearer (`lod_bias` in `wardrobe.gd`), and the broader strips of the studio's long hair end at 4 m.
 
