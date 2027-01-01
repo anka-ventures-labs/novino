@@ -30,6 +30,8 @@ const Hud := preload("place/hud.gd")
 const PARTS := ["finish", "garage", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "faces", "sound", "early"]
 const WALK := 1.35
 const RUN := 3.4
+## Metres around a jump within which nothing may appear afterwards.
+const NEAR := 300.0
 # Saves of the first days, before interface/keep.gd.
 const OLD_SAVE := "user://hanoi-1.json"
 
@@ -292,6 +294,15 @@ func fill(eye: Vector3) -> void:
 		if part.has_method("fill"): part.fill(eye)
 
 
+## After a jump that no card and no cut hides. What stands near is there in the first picture of it, and the distance comes in while one looks.
+func arrive(at: Vector3) -> void:
+	if town.complete_near(at, NEAR): return
+	if town.has_method("fill_near"): town.fill_near(at, NEAR)
+	else: town.fill(at)
+	for part in parts.values():
+		if part.has_method("fill"): part.fill(at)
+
+
 func state() -> String:
 	return "car" if ride and ride.seated else "foot"
 
@@ -311,7 +322,9 @@ func act(id: String) -> void:
 		"save": hud.say(hud.loc.t("car.saved") if keep.write("hand", snapshot()) else hud.loc.saving(keep.trouble))
 		"load":
 			var from := keep.read("hand", {} if sandbox else snapshot())
-			if from: restore(from)
+			if from:
+				restore(from)
+				arrive(ride.car.position if ride and ride.seated else walker.body)
 			hud.say(hud.loc.saving(keep.trouble) if keep.trouble else hud.loc.t("car.loaded" if from else "car.nothing_saved"))
 
 

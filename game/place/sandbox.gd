@@ -300,7 +300,7 @@ func act(id: String) -> bool:
 	if id == "lang":
 		hud.toggle_language()
 		return true
-	if blocked() or falling(): return true
+	if blocked() or falling() or street.gathers(): return true
 	match id:
 		"menu", "arena":
 			title(true)
@@ -595,7 +595,9 @@ func bust() -> void:
 	if scenes.play({"id": "busted_" + result.kind}, {"fine": result.fine_vnd}):
 		_filmed()
 		_after = says
-	else: says.call()
+	else:
+		main.arrive(main.walker.body)
+		says.call()
 	_draw()
 
 
