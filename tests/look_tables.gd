@@ -29,8 +29,9 @@ func run() -> void:
 	var faces = main.sandbox.strangers
 	var before = main.parts.finish.fronts.before
 	var places: Dictionary = load("res://place/shopfronts.gd").Named.said()
-	while not main.parts.finish.fronts.named(): await process_frame
-	main.show_view({"id": "tables", "at": [before.groups[0][0], 1.6, before.groups[0][2]], "yaw": 0, "pitch": 0, "hour": 16.0})
+	# Behind a locked screen nothing is drawn by itself, and the names wait for pictures.
+	while not main.parts.finish.fronts.named(): await Capture.draw(self)
+	main.show_view({"id": "tables", "at": [before.groups[0][0], 1.6, before.groups[0][2]], "look": [before.groups[0][0], 1.0, before.groups[0][2] + 3.0], "hour": 16.0})
 	for id: String in said("--sets", SETS).split(","):
 		var one: Dictionary = {}
 		var place := ""

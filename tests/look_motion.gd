@@ -8,7 +8,7 @@ extends "res://tests/look_place.gd"
 # --mix with --row 12 turns the list of every plant round before the sixth picture, as the worst that sorting can do. --plants-kept turns steady_plants on.
 # Whatever is in the last one of the row and not in the one at rest is a ghost or a smear.
 
-# From a view of place_views.json, near_views.json or day_views.json: how far to turn first, degrees to the left, metres a second straight on, and degrees a second to the left.
+# From a view of place_views.json, near_views.json, day_views.json or far_views.json: how far to turn first, degrees to the left, metres a second straight on, and degrees a second to the left.
 const MOVES := {"ride": {"view": "vinschool-gate", "first": 34.0, "go": 12.0, "turn": 0.0}, "turn": {"view": "sapphire-court", "first": 25.0, "go": 0.0, "turn": -120.0},
 	"night": {"view": "village-alley", "first": 20.0, "go": 3.0, "turn": -90.0}, "plaza": {"view": "s1-plaza", "first": 20.0, "go": 4.0, "turn": -60.0},
 	"leaves": {"view": "leaf-lane-back", "first": 8.0, "go": 1.5, "turn": -20.0}, "lawn": {"view": "lawn-day", "first": 0.0, "go": 4.0, "turn": 0.0}, "lawn_night": {"view": "court-night", "first": 0.0, "go": 4.0, "turn": 0.0},
@@ -16,7 +16,10 @@ const MOVES := {"ride": {"view": "vinschool-gate", "first": 34.0, "go": 12.0, "t
 	"garden": {"view": "fence-garden", "first": 0.0, "go": 1.35, "turn": 0.0}, "garden_ride": {"view": "fence-garden", "first": 0.0, "go": 8.0, "turn": 0.0},
 	"school": {"view": "fence-school", "first": 0.0, "go": 1.35, "turn": 0.0}, "school_ride": {"view": "fence-school", "first": 0.0, "go": 8.0, "turn": 0.0},
 	# Past gates of gardens on the other side of the street, and under trees at the speed of a car.
-	"gates": {"view": "gate-row", "first": 0.0, "go": 1.35, "turn": 0.0}, "gates_ride": {"view": "gate-row", "first": 0.0, "go": 8.0, "turn": 0.0}, "trees_ride": {"view": "tree-road", "first": 0.0, "go": 14.0, "turn": 0.0}, "trees_eight": {"view": "tree-road", "first": 0.0, "go": 8.0, "turn": 0.0}}
+	"gates": {"view": "gate-row", "first": 0.0, "go": 1.35, "turn": 0.0}, "gates_ride": {"view": "gate-row", "first": 0.0, "go": 8.0, "turn": 0.0}, "trees_ride": {"view": "tree-road", "first": 0.0, "go": 14.0, "turn": 0.0}, "trees_eight": {"view": "tree-road", "first": 0.0, "go": 8.0, "turn": 0.0},
+	# Towards walls 60, 150 and 400 m away, and past them (far_views.json).
+	"walls": {"view": "tower-150-day", "first": 0.0, "go": 8.0, "turn": 0.0}, "walls_past": {"view": "tower-60-day", "first": 20.0, "go": 8.0, "turn": -10.0},
+	"walls_far": {"view": "tower-400-day", "first": 0.0, "go": 8.0, "turn": -6.0}, "walls_row": {"view": "row-150-late", "first": 0.0, "go": 8.0, "turn": 0.0}}
 const STEP := 1.0 / 30.0
 const MOVING := 14
 
@@ -24,7 +27,7 @@ const MOVING := 14
 func run() -> void:
 	var out := OS.get_environment("OUT")
 	var views := {}
-	for list in ["place", "near", "day"]: for view in JSON.parse_string(FileAccess.get_file_as_string("res://tests/%s_views.json" % list)).views: views[view.id] = view
+	for list in ["place", "near", "day", "far"]: for view in JSON.parse_string(FileAccess.get_file_as_string("res://tests/%s_views.json" % list)).views: views[view.id] = view
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

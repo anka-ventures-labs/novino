@@ -24,7 +24,7 @@ const KINDS := ["table", "chair", "easel", "sunshade", "stand", "crates", "coffe
 ## What others sit round. It is moved together with all who do, or somebody would sit in the table.
 const TABLES := ["low_table", "coffee_table", "table"]
 ## The engine's coffee table for low stools is 0.44 m high, lower than the knees of whoever sits there.
-const LARGER := {"coffee_table": 1.16}
+const LARGER := {"coffee_table": 1.25}
 ## What those do who sit.
 const SITS := ["sit", "sit_eat", "low", "low_eat", "low_talk"]
 ## What comes in the colours of plastic, one for all seats of a shop.
