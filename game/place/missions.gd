@@ -227,7 +227,9 @@ func fight(run: int, how: Dictionary) -> bool:
 		if run != _run: return false
 		if won: return true
 		for who in gone: who.show()
-		if not await press(run, "again", Vector3(how.ground[0], 0, how.ground[1]), how.ground[2] + 4.0, "hud.prompt.retry"): return false
+		# The ring can be thirty metres from the place that the marker led to before.
+		_goal = sandbox.scenes._ground(Vector3(how.ground[0], 0, how.ground[1]))
+		if not await press(run, "again", _goal, how.ground[2] + 4.0, "hud.prompt.retry", {}, {"car": "also"}): return false
 	return false
 
 

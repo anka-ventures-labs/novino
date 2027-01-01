@@ -13,11 +13,18 @@ func show_marks(camera: Camera3D, next: Array) -> void:
 		var seen := marks
 		marks = []
 		var frame := get_viewport_rect().size
+		var full := camera.get_viewport().get_visible_rect().size
 		for row in next:
 			if seen and seen[0].at == row.at:
 				marks.append(seen.pop_front())
 				continue
 			var local: Vector3 = camera.global_transform.affine_inverse() * row.at
+			# Straight ahead, but the player looks at the ground or the sky.
+			if local.z < -0.1:
+				var p := camera.unproject_position(row.at) * frame / full
+				if p.x >= 24.0 and p.x <= frame.x - 24.0:
+					marks.append(row.merged({"p": Vector2(p.x, clampf(p.y, 24.0, frame.y - 24.0))}))
+					continue
 			var right := local.x >= 0
 			var edge := Vector2(frame.x if right else 0.0, frame.y * 0.5)
 			marks.append(row.merged({"p": edge, "key": "→" if right else "←"}, true))
