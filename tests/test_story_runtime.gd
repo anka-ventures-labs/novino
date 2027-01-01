@@ -185,6 +185,8 @@ func walk(bridge: String, ending: String) -> void:
 	event("m3.bag")
 	reward(3)
 	visit("sapphire_court")
+	check(story.current_step().id == "meet_court", "must step onto court")
+	event("m4.walked")
 	finish("scene", "m4_duc_showdown")
 	event("boss.duc.beaten")
 	finish("scene", "act1_end")

@@ -140,6 +140,8 @@ func _stop(mission: Dictionary) -> Dictionary:
 			step.done.append("count m1.snitch 1")
 		elif step.id == "scrap_ringers":
 			step.done.append("fact m3.bag")
+		elif step.id == "meet_court":
+			step.done.append("fact m4.walked")
 		elif step.id == "deliver_village":
 			# Nam's speakers have to come along. Being there on foot is not a delivery.
 			step.done.append("fact m7.delivered")

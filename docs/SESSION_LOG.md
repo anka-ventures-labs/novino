@@ -1458,3 +1458,7 @@ M2 schedules the rush in the afternoon. A missed order returns to the queue unti
 ### Give the Brighton guard both authored distractions
 
 The existing choice panel uses the two object names verbatim from the objective. A stone or bottle must draw the actual bench guard. If the bench itself is occupied, the guard stands to the side. The guard suite and the M3–4 bottle replay passed after correcting the occupied-bench case.
+
+### Wait for the player to step onto Sapphire court
+
+The showdown requires arrival on foot. The story test now checks that proximity alone cannot begin it. The campaign robot already walks onto the court.

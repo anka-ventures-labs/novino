@@ -431,6 +431,13 @@ func _scrap_ringers() -> void:
 	story.set_fact("m3.bag")
 
 
+func _meet_court() -> void:
+	var run := _run
+	while seated() or gap(point("sapphire_court")) > 10:
+		if not await later(run): return
+	story.set_fact("m4.walked")
+
+
 func _defeat_duc() -> void:
 	var run := _run
 	if not await later(run): return
