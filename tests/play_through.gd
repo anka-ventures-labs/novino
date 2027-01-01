@@ -119,6 +119,8 @@ func run() -> void:
 		checkpoint = BREAKS[int(option("--break"))]
 		# Quit where the school and the new walk-in lobby can exercise restore.
 		if checkpoint == "chase_snitch": cut = 1
+		# Trang is now a short walk from the crew, all within the same arc.
+		if checkpoint == "return_card": cut = 180
 		if checkpoint == "swap_usb": cut = 0
 		if checkpoint in ["smash_scooters", "grab_rig", "wreck_vf9"]: cut = dice.randi_range(1, 2)
 		print("CUT ", checkpoint, " ", cut)
@@ -206,6 +208,9 @@ func run() -> void:
 	while true:
 		var now: String = line.current_step_key() if line.current_stop() else "free"
 		if now != step:
+			if checkpoint and step.ends_with("/" + checkpoint):
+				fail("passed the planned interruption at " + checkpoint)
+				return
 			if step.ends_with("/clear_bridge") and not line.has_fact("tu_decoy" if args.has("--decoy") else "hung_tea"):
 				fail("wrong bridge route")
 				return

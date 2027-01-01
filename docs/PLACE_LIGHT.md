@@ -386,7 +386,7 @@ sh tools/mac.sh draw OUT tests/look_places_story.gd -- --play --middle --views r
 
 The text of M9 puts the gym crew into the colonnade. It is the pair of arcs beside the gate, and the crew stands in the south-eastern one, between the columns. The arcs got a floor of stone plates in the lawn, and round lamps in the beam over every bay, half of which are real. During M9 there are rubber mats, a bench with a bar, weights, bags and bottles. What is heavy is known to feet and camera.
 
-The fight follows the paving along the arc, centred at radius 39 m. The playable ground measures 9.2 by 5.8 m, including the rounded ends. A ring with columns in it is new: a stage whose row in `missions.gd` has `pillars` gets round solid columns, nobody comes on in one, and the camera goes neither into a column nor behind one (`street.gd`).
+The slabs stand 0.137 m above the lawn. Nearby bays register that height with the town for walkers and for the mesh of the fight, including in headless play. A bay leaves the floor index when the player moves away. The fight follows the paving along the arc, centred at radius 39 m. The playable ground measures 9.2 by 5.8 m, including the rounded ends. A ring with columns in it is new: a stage whose row in `missions.gd` has `pillars` gets round solid columns, nobody comes on in one, and the camera goes neither into a column nor behind one (`street.gd`).
 
 ## People at night: `game/place/faces.gd`
 

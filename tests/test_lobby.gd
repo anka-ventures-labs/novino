@@ -151,8 +151,10 @@ func run() -> void:
 	var ring = host.street
 	ring.set_physics_process(false)
 	game.walker.place(here.origin)
+	game.parts.colonnade.think(DT, here.origin)
 	check(ring.fight(host.missions.FIGHTS.brawl_vinuni.merged({"ground": host.ground("vinuni_arches")})), "the crew comes on")
 	await physics_frame
+	check(absf(ring._middle.y - foot.kerb - game.parts.colonnade.PROUD) < 0.001, "the fight floor is level with the visible slabs")
 	check_ring(ring, false)
 	var tried := 0
 	var clipped := 0
@@ -173,6 +175,8 @@ func run() -> void:
 	check(tried > 0 and not clipped, "the eye stays clear of the column and above the fighter in %d views" % tried)
 	ring.stop()
 	game.walker.place(host.scenes.frame("haiau_cafe").origin)
+	game.parts.colonnade.think(DT, game.walker.body)
+	check(not foot.floors.any(func(f): return f in game.parts.colonnade._bays), "the slabs leave the floor index from afar")
 	check(ring.fight(host.missions.FIGHTS.patio_brawl.merged({"ground": host.ground("haiau_cafe")})), "the jocks come on")
 	await physics_frame
 	check_ring(ring, true)
