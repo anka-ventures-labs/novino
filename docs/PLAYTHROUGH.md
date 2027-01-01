@@ -312,11 +312,11 @@ The notes for the author above describe the earlier build. The table below compa
 | M7 deliver_village | Get through the roadblocks and park by the village. | Drive the loaded vehicle past three cone lines, lose heat and stop within 15 m. | Yes. Players may take another road. |
 | M8 race_tu | Beat Tú in a midnight scooter loop. | Line up on a scooter and beat Tú through all nine gates. | Yes. |
 | M8 brawl_crew | Beat Tú and five riders at Vincom. | Defeat two waves of three on the forecourt. | Yes. |
-| M9 brawl_vinuni | Clear the gym crew from the colonnade. | Beat five opponents in two waves on the VinUni lawn. | Partial. The campus fight and the arches use different stages. |
+| M9 brawl_vinuni | Clear the gym crew from the colonnade. | Beat five opponents in two waves between the columns beside the gate. | Yes, since 2027-01-02. Before, they stood on the lawn 350 m away. |
 | M9 return_card | Return the card to Trang by the arches. | Meet Trang and finish her exchange. | Yes. |
 | M10 wear_vest | Pick up the badge and tray. | Press E with Trang at the arches. The reader opens and the player carries four cups and the badge. | Yes. The orange vest uses the existing wardrobe. |
-| M10 swap_usb | Slip past security and plug in the USB. | Walk into the guard’s range with the pass, tray and no stars. After the automatic talk, use E at the projector. | The action matches. The lobby and mezzanine share an outdoor stage at the canopy. |
-| M10 exit_plaza | Get outside as the investors laugh. | Leave the canopy for the fountain while the reactions play. | Yes. |
+| M10 swap_usb | Slip past security and plug in the USB. | Walk through the doors into the guard’s range with the pass, tray and no stars. After the automatic talk the gate opens. Go up the stair and use E at the projector. | Yes, since 2027-01-02. The lobby is a room with a gallery. Before, both were one stage under the canopy outside. |
+| M10 exit_plaza | Get outside as the investors laugh. | Leave the building for the fountain while the reactions play. | Yes. |
 | M11 chase_vf9 | Keep pace with Long’s white VF 9 around the lake and force the turn. | Follow the car past the east shore to San Hô and earn 45 moving seconds within 25 m or three impacts. | Yes. Both paths require the circuit. The VF 9 uses the same warm white paint in flight and at rest. |
 | M11 shake_lockdown | Weave past three-star cone barriers. | Follow the marker to the fountain past the roadblocks. | Yes. The marker supplies the unnamed destination. |
 | M12 brawl_fountain | Beat Long and his entourage. | Fight through two waves at the fountain. | Yes. |

@@ -7,6 +7,7 @@ extends "res://place/arena.gd"
 
 signal over(won: bool)
 
+const Ground := preload("res://addons/anka_world/walking/ground.gd")
 const Actor := preload("res://place/actor.gd")
 const GRID := 1.0
 ## Who stands at the two places of lessons, and within how many metres a place or somebody in the street counts for make_ready().
@@ -18,6 +19,8 @@ const MOST := 9
 ## For a fight that is called before its people are ready: milliseconds of a picture after which no further step toward them begins, and seconds after which it begins all the same.
 const GATHERS := 5.0
 const PATIENCE := 3.0
+## The columns inside the ring, by their names in footing.blocks.
+var _pillars := {}
 var sandbox
 var ground: Array
 var retry := {}
@@ -184,7 +187,7 @@ func fight(how: Dictionary) -> bool:
 	var from: Vector3 = _begins if _begins.is_finite() else sandbox.position()
 	_begins = from
 	var out := (from - _middle) * Vector3(1, 0, 1)
-	var at := _down(_middle + out.limit_length(maxf(ground[2] - 2.0, 1.0)))
+	var at := _beside(_down(_middle + out.limit_length(maxf(ground[2] - 2.0, 1.0))))
 	var way := (_middle - at) * Vector3(1, 0, 1)
 	var facing := atan2(way.x, way.z) if way.length() > 0.5 else 0.0
 	# What the lessons in the yard are good for: more breath, a combo that fills sooner and a heavier bat.
@@ -358,6 +361,34 @@ func _floor() -> void:
 		var turn := TAU * i / 20.0
 		_solid(Vector3(TAU * (reach + Host.THICK) / 20.0 + 0.4, 5, Host.THICK), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + Host.THICK * 0.5) + Vector3.UP * 1.5, Host.EDGE)
 		_cut.get_child(-1).rotation.y = turn
+	_columns()
+
+
+# What stands inside the ring, where a place has columns. Elsewhere nothing does (tests/find_stages.gd). A column is round, so whoever runs into one slides past it.
+func _columns() -> void:
+	_pillars.clear()
+	if not retry.get("pillars", false): return
+	var blocks: Dictionary = sandbox.main.town.footing.blocks
+	for id in blocks:
+		var b: Dictionary = blocks[id]
+		if ((b.at - _middle) * Vector3(1, 0, 1)).length() > float(ground[2]) + 1.0: continue
+		_pillars[id] = b
+		_solid(b.size, b.at, Host.SCENERY)
+		var body: Node3D = _cut.get_child(-1)
+		body.rotation.y = b.get("rotation", 0.0)
+		if b.size.y < 3.0 or absf(b.size.x - b.size.z) > 0.05: continue
+		var shape: CollisionShape3D = body.get_child(0)
+		shape.shape = CylinderShape3D.new()
+		shape.shape.radius = b.size.x * 0.5 - 0.02
+		shape.shape.height = b.size.y
+
+
+# A place beside the columns for somebody who would come on in one: a little nearer to the middle.
+func _beside(spot: Vector3) -> Vector3:
+	for i in 12:
+		if _pillars.values().all(func(b): return Ground.inside(b, spot, 0.45) <= 0.0): break
+		spot = _down(spot.move_toward(_middle, 0.3))
+	return spot
 
 
 func _role(of_wave: int, i: int) -> String:
@@ -385,7 +416,7 @@ func _next_wave() -> void:
 		if retry.has("challenged"): spot = retry.challenged
 		if wave: spot = _middle + (_middle + way * float(ground[2]) * 0.8 - _middle)
 		var from := (spot - _middle) * Vector3(1, 0, 1)
-		spot = _down(_middle + from.limit_length(float(ground[2]) - 0.8))
+		spot = _beside(_down(_middle + from.limit_length(float(ground[2]) - 0.8)))
 		var to := at - spot
 		host.enter(_role(wave, i), spot, atan2(to.x, to.z), 1, _who(wave, i))
 	_count()
@@ -399,7 +430,7 @@ func _allies(ids: Array) -> void:
 		who.show()
 		who.process_mode = PROCESS_MODE_INHERIT
 		var turn := TAU * (i + 0.5) / ids.size()
-		who.global_position = _down(_middle + Vector3(sin(turn), 0, cos(turn)) * (float(ground[2]) - 1.2))
+		who.global_position = _beside(_down(_middle + Vector3(sin(turn), 0, cos(turn)) * (float(ground[2]) - 1.2)))
 		if ids[i] == "chi": who.hold(Host.Prop.make("bat"), "right")
 		helpers.append({"who": who, "id": ids[i], "on": null, "rest": 3.0 + 2.5 * i})
 
@@ -559,5 +590,7 @@ func _physics_process(dt: float) -> void:
 # The arena asks its boxes. Here the walls of the town answer, and the fences round its schools and gardens.
 func _open(at: Vector3) -> bool:
 	if at.y <= _middle.y - 0.6 or sandbox.main.town.footing.hit(_focus, at, 0.12) >= 0: return false
+	# Nor into a column or behind one.
+	for b: Dictionary in _pillars.values(): if b.at.y + b.size.y * 0.5 > 1.3 + _middle.y and Ground.crosses(b, _focus, at, 0.14): return false
 	var on_foot = sandbox.main.parts.get("shoulder")
 	return not (on_foot and on_foot.fences and on_foot.fences.between(_focus, at))
