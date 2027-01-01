@@ -78,7 +78,7 @@ func _process(_dt: float) -> void:
 
 func _at(place: String, x := 0.0, z := 0.0) -> Vector3:
 	var at: Vector3 = sandbox.scenes.frame(place) * Vector3(x, 0, z)
-	var ground: Vector3 = sandbox.main.town.footing.standing(at)
+	var ground: Vector3 = sandbox.main.stands_at(at)
 	return ground if ground.is_finite() else sandbox.scenes.frame(place).origin
 
 

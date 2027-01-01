@@ -226,8 +226,11 @@ func _resume() -> void:
 
 
 func _first_street() -> void:
-	await RenderingServer.frame_post_draw
+	# Without a screen nothing is ever drawn, and this would wait for good.
+	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	_back()
+	# The opening film begins in the dark as well, or the street would stand there for a moment and go black again.
+	if not story.pending.is_empty(): present(0.0)
 	await main.parts.early.finish()
 
 

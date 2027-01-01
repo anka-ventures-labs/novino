@@ -143,7 +143,7 @@ func person(id: String, spot: Vector3, faces: Vector3, role := "", gesture := ""
 	var who := Actor.new()
 	add_child(who)
 	who.setup(sandbox._wardrobe.dress(role if role else id, {}, people.size()), sandbox.main.town.footing.floor_height_at)
-	var free: Vector3 = sandbox.main.town.footing.standing(spot)
+	var free: Vector3 = sandbox.main.stands_at(spot)
 	who.global_position = free if free.is_finite() and free.distance_to(spot) < 3.0 else spot
 	var way := (faces - who.global_position) * FLAT
 	if way.length() > 0.01: who.global_basis = Basis.looking_at(way)
@@ -569,9 +569,11 @@ func _getaway_vf7() -> void:
 			car = sandbox.wheels.getaway()
 			continue
 		var pose: Transform3D = sandbox.wheels.vehicle(car)
+		# Only where the car has moved: looking in every tick took longer than the tick.
+		if _goal.distance_to(pose.origin) > 0.05:
+			var beside: Vector3 = sandbox.main.town.footing.standing(pose * Vector3(1.8, 0, 0.3))
+			if beside.is_finite(): chi.global_position = beside
 		_goal = pose.origin
-		var beside: Vector3 = sandbox.main.town.footing.standing(pose * Vector3(1.8, 0, 0.3))
-		if beside.is_finite(): chi.global_position = beside
 		await ticked
 	if run != _run: return
 	chi.set_meta("getaway", true)

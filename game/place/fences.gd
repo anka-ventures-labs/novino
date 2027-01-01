@@ -9,6 +9,8 @@ extends RefCounted
 ## The book already splits the walls at gates. Leave the openings as drawn.
 
 const BOOK := "res://data/finish/grounds.json"
+## Made by tests/find_yards.gd.
+const YARDS := "res://data/novino/yards.json"
 ## Squares of so many metres, and for each the numbers of what reaches into it.
 const BLOCK := 8.0
 ## Metres that a fence is thick with its piers, and how near the eye comes to it: RADIUS of camera/sight.gd.
@@ -37,6 +39,15 @@ func _init(footing, rows := []) -> void:
 	if not rows: rows = JSON.parse_string(FileAccess.get_file_as_string(BOOK)).walls
 	ground.add_walls(rows)
 	for row: Array in rows: _add(PackedFloat32Array([row[0], row[1], row[2], row[3], row[5] if row.size() > 5 else -60.0, row[4]]))
+
+
+## Who looks for a place to stand paces off a whole school yard to find its gate, which takes a second. Spots all over those yards that are known to have
+## a way out count as streets for it, and the next one is a few steps away.
+func yards() -> void:
+	if not ("_streets" in ground and FileAccess.file_exists(YARDS)) or ground._streets.is_empty():
+		push_warning("Looking for a place to stand in a school yard takes a second.")
+		return
+	for spot: Array in JSON.parse_string(FileAccess.get_file_as_string(YARDS)).spots: ground._streets[Vector2i(spot[0], spot[1])] = true
 
 
 # Lane drivers follow a line without asking about walls. Measure each lane

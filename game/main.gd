@@ -196,6 +196,7 @@ func _ready() -> void:
 	traffic.unseen = unseen
 	walker.setup(town.footing)
 	var start: Vector3 = town.footing.standing(vector(place.start.at))
+	if fences: fences.yards()
 	if not start.is_finite():
 		push_error("Nobody can stand anywhere near the start")
 		start = Vector3.ZERO
@@ -337,6 +338,12 @@ func fill(eye: Vector3) -> void:
 	town.fill(eye)
 	for part in parts.values():
 		if part.has_method("fill"): part.fill(eye)
+
+
+## Where one stands at a place that the story's data names. tests/test_fences.gd walks out of all of them to a street, so nobody has to look for the way
+## again while the game runs: that is 30 to 150 ms.
+func stands_at(at: Vector3, radius := 0.184, step := 0.2) -> Vector3:
+	return Vector3(at.x, town.footing.floor_height_at(at), at.z) if town.footing.room(at, radius) else town.footing.standing(at, radius, step)
 
 
 ## After a jump that no card and no cut hides. What stands near is there in the first picture of it, and the distance comes in while one looks.

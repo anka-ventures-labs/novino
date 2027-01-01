@@ -1,6 +1,6 @@
 extends SceneTree
 # A saved game is put in over several pictures behind the curtain. Nobody plays meanwhile, whoever quits in the middle keeps a whole game, and the curtain opens even if
-# something never comes. Without a screen:
+# something never comes. The first cut from the title goes behind the same curtain. Without a screen:
 #   sh tools/mac.sh test tests/test_load.gd -- --play --cheap --test-fade
 
 const Main := preload("res://main.gd")
@@ -38,7 +38,25 @@ func run() -> void:
 	game.saves = SAVES
 	root.add_child(game)
 	check(game.load_curtain != null, "the test has a curtain")
-	game.sandbox.start_new_game({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
+	# From the living title, with a second click and Escape while it fades.
+	for i in 3: await process_frame
+	var host = game.sandbox
+	check(host.menu.visible and host.vista.now == "title", "the title stands")
+	var senior := {"player_name": "Phong", "outfit": "uniform", "hair": "crop"}
+	host.menu.start_new_game.emit(senior)
+	check(game.load_curtain.busy and not host._been, "the street waits for the dark")
+	host.menu.start_new_game.emit(senior)
+	host.menu.continue_game.emit()
+	var escape := InputEventAction.new()
+	escape.action = "ui_cancel"
+	escape.pressed = true
+	root.push_input(escape)
+	game.act("menu")
+	check(not host.scenes.playing() and not host.menu.visible, "nothing begins before the cut")
+	await open()
+	check(host._been and host.vista.now == "" and not host.menu.visible and host.started, "the title is left")
+	check(host.scenes.playing() and root.get_camera_3d() == host.cinema.camera, "and the curtain opens on the opening film")
+	host.scenes.abort()
 	game.sandbox.story.pending.clear()
 	game.ride.seated = false
 	var home: Vector3 = game.walker.body

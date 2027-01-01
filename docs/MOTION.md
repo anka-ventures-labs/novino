@@ -42,6 +42,8 @@ The clip, then what a gesture does with back and hips, then the feet, the head, 
 
 `fences.gd` adds all 1003 stretches in `data/finish/grounds.json` to the same wall index as buildings. The book already leaves the gates open. The walker, pedestrians, guards and driver use their usual checks for walls. Traffic that follows a fixed lane needs the clearance of each turn too. We measure that once with the road network's parking checks. The shoulder camera and the separate physics world of a street fight also allow for the width of the piers.
 
+`footing.standing()` looks for a place from which one can walk to a street, and paces off closed ground to find out. With the fences up it paced off a whole school yard first, about a second for each question. `data/novino/yards.json` therefore holds 1657 spots in the three large yards that surely have a way out, and `fences.yards()` gives them to the search as if they were streets. `tests/find_yards.gd` makes the file. Make it again when a fence or a gate of a school moves; `test_fences` fails if it is out of date. Places that the story's data names use `main.stands_at()`, which does not search at all when there is room, because `test_fences` walks out of all of them.
+
 Vinschool uses the gate on plot 5. Brighton uses the gate on plot 9. At Brighton the bench is outside and the bag is inside. A player standing at the wrong side of the fence must walk through the opening before the fight starts. Old saves lack the `fenced` field. On the first restore we check that both the walker and the vehicle can reach a street and move a trapped one to open ground. The next save records the change.
 
     NOVINO_LIMIT=300 sh tools/mac.sh test tests/test_fences.gd -- --play --cheap
