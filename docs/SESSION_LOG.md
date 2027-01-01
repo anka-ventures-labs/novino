@@ -1132,3 +1132,8 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Full test** in 41 parts on `ee6fb1c` with engine `129305e5`, both casts: 40 passed, timing limits included. The one that failed was `tests/start.gd`, which compared the name of a destination with its untranslated form ("lake" for "Lake"); it asks the game for the name now and passes.
 - **After the review's change:** `test_sandbox_host -- --expected` and `test_arena -- --only ready,menu` with the private cast, the latter and `test_swing` with both.
 - **The public game on the published engine** (`cdbd0629`): `test_sandbox_host -- --expected` passes, and the villa street and a lawn were drawn and looked at. Walls and windows are the plainer ones there, and nothing is missing.
+
+### Batch five is live (2027-01-01 12:55 ICT, coordinator)
+- **PR #5** merged as `3f4ac51`; CI green on its exact head `8afb462`. `Novino.app` on the MacBook has that code, engine `129305e5` and the private cast. It was started with nobody at the screen: the title came up without an error in its log, and it closed 5 s after being asked as its menu does. The screen was locked, so the picture itself was not seen. Rollback copy: `~/novino-run/previous.iyPVTr`.
+- **Engine commits that are not public** lie in `~/.t3/novino-atum-batch-129305e5.bundle` on the Mac mini and in `~/novino-run` on the MacBook (needs `cdbd0629`).
+- **Next:** `novino-people-four-opus-r1` is running, `novino-picture-pass-eleven-opus-r1` starts from here. New work goes to `feat/living-town-4`.
