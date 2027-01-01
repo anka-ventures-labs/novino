@@ -1492,3 +1492,8 @@ Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, mis
 - **The Mac mini** has 4 GB free in place of 11 an hour ago. Nearly all of it is swap (6 of 7 GB used); no large file of ours is there.
 
 **21:55 ICT, two lanes started** from `9884db6`: *night fights one can see* (Opus; fountain, Sao Biển, workshop yard, the white road in the rain, the shack's cost) and *walls one believes from afar* (Opus; distant walls, guests at low tables and in shops of one trade, shop names without long pictures; engine branch `feat/novino-walls`). Still running: *the game does what the objective says* and *Atum World's own tests pass* (both Astra). Fourteen parts of the suite run on `9884db6`.
+
+**22:03 ICT, tests of the two merges on `9884db6`:** missions 0 to 16 (both casts by turns), `test_sandbox_host` (both modes), `shops`, `test_activities`, `start`, `test_early`, `after_jump` and `test_story_runtime` pass. Two did not, and both faults came from lanes that did not know each other:
+- `story_places`: the new fountain stood in the ring that the playthrough lane had moved. It stands at -657.5, 588 now, behind those who talk. The same test complained about two passers-by who stand on the stage before Vincom: they are hidden while a talk is filmed (`life.gd`), so the test leaves them out.
+- `test_pavement`: a walker stopped at Chú Tám's shack, before the crates that *story places* had put there. One stack less, and the rest 30 cm to the side.
+After that `story_places`, `test_pavement`, `shops` and missions 0 to 2 and 10 to 12 pass. `play_missions -- --from 1 --to 1` alone says that one line of Chú Tám was not said, for it ends before that line. That is the test's range and no fault.

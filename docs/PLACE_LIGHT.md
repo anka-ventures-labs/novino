@@ -308,7 +308,7 @@ Names and trades are dealt out over ten thousand shops by one number each, and t
 | `vincom_bay` | Bãi Hậu Cần Vincom | **Changed.** Crates and parcels by the wall of the mall and on the paving. There is still no dock |
 | `vincom_snacks` | Góc Ăn Vặt Vincom | **Changed.** Three carts with stools by the roof on a trunk, where there was only paving |
 | `technopark_lobby`, `technopark_blue_hour` | Sảnh Tòa TechnoPark; Sân Ngôi Sao TechnoPark | The tower with its name; the terrace |
-| `technopark_fountain` | Đài Phun Nước TechnoPark | **Changed.** A round basin with a bowl from which water falls. It stands 15 m north of the stage, outside the ring and the ways of the cars |
+| `technopark_fountain` | Đài Phun Nước TechnoPark | **Changed.** A round basin with a bowl from which water falls. It stands behind those who talk, 14 m from the middle of the ring, between the forecourt and the wall |
 | `vinuni_lawn`, `vinuni_arches` | Bãi Cỏ VinUni; Mái Vòm VinUni | Lawn and arches |
 | `ocp23_bus_stop` | Bến Trả OCP 2-3 | The stop with its shelter |
 | `ngoc_trai_villa` | Biệt Thự Ngọc Trai | **Changed.** A street of villas with their fences. It was a bus stop before noodle shops; the anchor moved 95 m to the nearest villas |

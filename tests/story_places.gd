@@ -75,6 +75,8 @@ func run() -> void:
 				if absf(local.x) < 1.6 and local.z > -0.9 and local.z < 3.6: bad["on the stage of " + place] = true
 		if bad: wrong.append("%s: something at %.1f, %.1f stands %s" % [one[0], one[1].x, one[1].z, " and ".join(bad.keys())])
 	# Who waits at a place, and the cameras, stand where there is room. Piers lie over water, of which room() knows nothing.
+	# Passers-by who stand and look give way to a talk: life.gd hides them while one is filmed.
+	var looking: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/people.json")).rows
 	for place: String in stages:
 		if stages[place].get("by", "") != "hand" or anchors[place].zone == "lagoon": continue
 		var row: Array = stages[place].stage
@@ -82,6 +84,7 @@ func run() -> void:
 		for p in [[0, 0], [-0.6, 0], [0.6, 0], [-0.9, 3.3], stages[place].get("friend", [0, 0])]:
 			var q: Vector3 = at * Vector3(p[0], 0, p[1])
 			q.y = foot.floor_height_at(q)
+			if looking.any(func(one): return Vector2(one.at[0] - q.x, one.at[1] - q.z).length() < 0.8): continue
 			if is_nan(q.y) or not foot.room(q, 0.25): wrong.append("%s has no room at %.1f, %.1f" % [place, p[0], p[1]])
 		var off := Vector2(row[0] - anchors[place].at[0], row[1] - anchors[place].at[1]).length()
 		if off > 15.0: wrong.append("%s: its mark is %.0f m from its stage" % [place, off])
