@@ -40,7 +40,7 @@ var arena := Arena.new()
 ## Neon's scenes, and any talk that is filmed like one.
 var scenes := Scenes.new()
 var cinema
-var spots := preload("spots.gd").new()
+var spots := preload("res://addons/anka_world/interface/spots.gd").new()
 var choice := preload("res://ui/choice.gd").new()
 var street := Street.new()
 var knocks := Knocks.new()

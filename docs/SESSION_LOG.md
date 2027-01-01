@@ -2089,3 +2089,7 @@ The previous --release-six fixture omitted the old game fields but retained new,
 ## 2027-01-02 05:12:11 ICT · Record the interface, camera, gesture, landscape and relationship differences
 
 Reviewed the requested second-round modules against release seven by source. The shared picker cannot show the four drinks plus Leave, a held card has different timing, and the face light covers one nearby subject. The comparison in ENGINE_MAIN.md records the affected scripts, behavior, benefits and checks for later visual work. No player-facing screen, gesture, camera, landscape or relationship data changed. The review used the existing screen tests and source contracts. These optional modules have not been tried in a running game.
+
+## 2027-01-02 05:16:56 ICT · Use Atum World for nearby interaction choices
+
+With the asset, front, gameplay and town checks passing, removed the duplicate picker. The bilingual activity fixture passed on the MacBook while Acer had 1,453 MB available. It checks offers, rides, cancellation on load and a mission taking a friend out of the street.

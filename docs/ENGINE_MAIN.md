@@ -92,3 +92,11 @@ and timed meetings. Here the chosen date overrides the shift, has no late
 penalty, can move to a scooter seat, and yields to a mission immediately.
 The actor, route and cancellation code would remain. No new relationship
 rules or save fields are needed.
+
+## Shared interactions
+
+The sandbox now creates `interface/spots.gd` directly. Its nearest choice
+uses the same horizontal distance, first-offer preference and seat rules.
+It also removes a dead callback along with a freed target. All offers here
+supply a real callback and nobody consumes the additional action key.
+The rows are rebuilt in play and never written to a slot.
