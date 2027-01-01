@@ -1462,3 +1462,7 @@ The existing choice panel uses the two object names verbatim from the objective.
 ### Wait for the player to step onto Sapphire court
 
 The showdown requires arrival on foot. The story test now checks that proximity alone cannot begin it. The campaign robot already walks onto the court.
+
+### Bring Chi along in the borrowed VF 7
+
+Chi waits at the passenger door and occupies the second seat from the VF 7 cabin data. The M3–6 replay checked the passenger before and after restoring the getaway and heard every line. All six story walks passed.

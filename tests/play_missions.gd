@@ -264,6 +264,9 @@ func play(step: String, waited: int) -> void:
 		if not wheels.driving(van): board(van, waited)
 		elif goal.is_finite() and waited >= _there: ride.set_down(Transform3D(Basis(), goal + Vector3(5, 0, 0)))
 		return
+	if step == "getaway_vf7" and ride.seated and ride.folder == Wheels.VF7 and waited > 3:
+		check(host.missions.people.chi.doing() == "chair", "Chi rides in the VF 7")
+		if resume_once(step): return
 	if step == "getaway_vf7" and not (ride.seated and ride.folder == Wheels.VF7):
 		if wheels._rows.has("m.getaway"): board("m.getaway", waited)
 		return

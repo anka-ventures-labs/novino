@@ -94,6 +94,14 @@ func tick(dt: float) -> void:
 	var eye: Vector3 = sandbox.position() + Vector3.UP * 1.55
 	for id in people:
 		var who: Actor = people[id]
+		if id == "chi" and step.get("id") == "getaway_vf7" and seated() and sandbox.main.ride.folder == sandbox.wheels.VF7:
+			# The car sheet has a front passenger seat opposite the driver.
+			var vehicle = sandbox.main.ride.car
+			var seat: Array = vehicle.sheet.cabin.seats[1]
+			who.global_transform = vehicle.global_transform.translated_local(Vector3(seat[0], 0.2, seat[2]))
+			who.sits("chair")
+			who.step(dt)
+			continue
 		who.look(eye if who.global_position.distance_to(eye) < 7.0 else null)
 		who.step(dt)
 	ticked.emit()
@@ -540,12 +548,16 @@ func _getaway_vf7() -> void:
 	stars(2, 60.0)
 	sandbox.player_holds("")
 	var car: String = sandbox.wheels.getaway()
+	var chi := person("chi", at("haiau_2", 3.2, 1.5), point("haiau_2"))
 	while run == _run and not (seated() and sandbox.main.ride.folder == sandbox.wheels.VF7):
 		if not car:
 			if not await rest(run, 1.0): return
 			car = sandbox.wheels.getaway()
 			continue
-		_goal = sandbox.wheels.vehicle(car).origin
+		var pose: Transform3D = sandbox.wheels.vehicle(car)
+		_goal = pose.origin
+		var beside: Vector3 = sandbox.main.town.footing.standing(pose * Vector3(1.8, 0, 0.3))
+		if beside.is_finite(): chi.global_position = beside
 		await ticked
 	if run != _run: return
 	_goal = Vector3.INF
