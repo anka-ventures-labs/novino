@@ -35,8 +35,6 @@ uniform vec2 badge = vec2(0.0);
 uniform float under = 0.0;
 // The neck of this cut is so wide that the inside of its back is seen beside the neck, where the body has no skin.
 uniform bool low_neck = false;
-// A tee with its sleeves cut off, for the people of the street (strangers.gd): beyond the armhole the cloth lies on the arm and is skin.
-uniform bool no_sleeves = false;
 // By stuff, in the order of tools/people/weave.py: one over metres a tile, roughness, fuzz, strength of relief.
 const vec4 STUFFS[13] = {vec4(31.25, 0.80, 0.22, 0.75), vec4(27.8, 0.82, 0.28, 0.8), vec4(27.8, 0.80, 0.25, 0.8), vec4(27.8, 0.86, 0.30, 0.9), vec4(25.0, 0.92, 0.75, 0.9), vec4(27.8, 0.86, 0.45, 0.8), vec4(31.25, 0.80, 0.12, 0.9),
 	vec4(13.3, 0.62, 0.10, 0.8), vec4(16.7, 0.50, 0.0, 0.8), vec4(25.0, 0.90, 0.55, 1.0), vec4(22.2, 0.88, 0.65, 0.9), vec4(20.0, 0.55, 0.0, 0.5), vec4(33.3, 0.84, 0.25, 0.9)};
@@ -45,9 +43,6 @@ const vec4 STUFFS[13] = {vec4(31.25, 0.80, 0.22, 0.75), vec4(27.8, 0.82, 0.28, 0
 uniform vec4 swing[9];
 varying flat float slot_;
 varying vec3 at;
-
-// How far beyond the armhole a point at rest lies, in metres. Its edge comes in over the shoulder.
-float beyond(vec3 p) { return min(abs(p.x) - mix(0.152, 0.126, smoothstep(1.31, 1.44, p.y)), p.y - 1.22); }
 
 vec3 hung(vec3 v, float how) {
 	bool inner = how < 0.0;
@@ -92,11 +87,6 @@ void vertex() {
 	slot_ = COLOR.b * 10.0;
 	at = CUSTOM0.xyz;
 	VERTEX += NORMAL * COLOR.a * stout;
-	if (no_sleeves) {
-		if (slot_ < 0.5) VERTEX -= NORMAL * mix(0.016, 0.006, smoothstep(0.0, 0.7, COLOR.g)) * smoothstep(0.0, 0.05, beyond(at));
-		// The turned hem goes inward with it and up the arm. So the arm, which began at that hem, begins a centimetre farther up, or a slit would show.
-		else if (slot_ > 2.5 && slot_ < 3.5 && at.y > 1.12) VERTEX -= TANGENT * sign(at.x) * 0.010 * smoothstep(-0.654, -0.664, dot(vec3(abs(at.x), at.yz), vec3(0.73, -0.65, 0.21)));
-	}
 	mane_ = under_mane(VERTEX, NORMAL);
 	if (CUSTOM0.w != 0.0) VERTEX = hung(VERTEX, CUSTOM0.w);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -139,7 +129,7 @@ void fragment() {
 	float light = pic.r * 2.0;
 	bool bare = slot == 3;
 	float open_ = COLOR.r;
-	if (low_neck && slot == 0 && !FRONT_FACING && at.y > 1.24) {
+	if (low_neck && (slot == 0 || slot == 3) && !FRONT_FACING && at.y > 1.24) {
 		slot = 3;
 		bare = true;
 		light = 0.9;
@@ -148,23 +138,8 @@ void fragment() {
 		n0 = -n0;
 		NORMAL = n0;
 	}
-	float hole = -1.0;
-	if (no_sleeves) {
-		if (slot == 0) hole = beyond(at);
-		if (hole > 0.0) {
-			slot = 3;
-			bare = true;
-			light = 0.95;
-			r.b = 0.3;
-			NORMAL = n0;
-			open_ = mix(open_, 1.0, 0.5) * mix(0.55, 1.0, smoothstep(0.0, 0.012, hole));
-		} else if (slot == 3 && at.y > 1.12) {
-			// Where the arm came out of the sleeve it was in the shade of it.
-			float was = smoothstep(0.37, 0.31, abs(at.x));
-			light = mix(light, 0.95, was);
-			open_ = mix(open_, 1.0, was);
-		}
-	}
+	// The skin over the breast meets that of the neck, which is less rosy.
+	float throat = low_neck && slot == 3 && FRONT_FACING ? smoothstep(1.27, 1.35, at.y) * smoothstep(0.15, 0.08, abs(at.x)) : 0.0;
 	vec3 trim_ = under > 0.0 ? mix(trim, top, smoothstep(under, under + 0.05, at.y) * smoothstep(0.10, 0.08, abs(at.x)) * smoothstep(-0.02, -0.04, at.z)) : trim;
 	int stuff = slot == 0 ? stuff_top : slot == 1 ? stuff_legs : slot == 2 ? stuff_shoes : slot == 3 ? 11 : slot == 4 ? 1 : slot == 5 ? 0 : slot >= 8 ? 9 : 8;
 	vec3 c = slot == 0 || slot == 9 ? top : slot == 1 ? legs : slot == 2 ? shoes : slot == 3 ? skin * tone : slot == 4 ? tie : slot == 5 ? shirt : slot == 6 ? leather : slot == 7 ? sole : sock;
@@ -200,23 +175,17 @@ void fragment() {
 			c = mix(c, mix(trim, top, step(0.5, pic.g)), max(ring, bar) * step(abs(at.x), 0.13));
 		}
 	}
-	if (print > 6 && slot == 0) {	// for people of the street
-		if (print == 7) {	// a knitted shirt with thin rings, round the arm on the sleeves
-			float along = abs(at.x) > 0.205 ? abs(at.x) * 0.72 - at.y * 0.69 : at.y;
-			float ring = (fract(along / 0.040) - 0.5) * 0.040;
-			c = mix(c, trim_, inside(ring, 0.0045, fwidth(along)));
+	if (print > 19 && slot == 0) {	// for people of the street
+		if (print == 20) {	// a worn pale patch that leans over, nothing that could be read
+			vec2 q = mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * vec2(at.x, at.y - 1.275);
+			float patch_ = inside(q.x, 0.030 + 0.55 * max(0.055 - abs(q.y), 0.0), wide.x) * inside(q.y, 0.075, wide.y);
+			c = mix(c, trim_, patch_ * step(0.0, at.z) * smoothstep(0.15, 0.75, noise(at.xy * 60.0) + 0.2) * 0.7);
 		}
-		if (print == 8) {	// small pale squares on their corners, on the chest
+		if (print == 21) {	// small pale squares on their corners, on the chest
 			vec2 q = vec2(at.x, at.y - 1.235) / 0.040;
 			vec2 of = abs(fract(q) - 0.5);
 			float gem = inside(of.x + of.y, 0.40, wide.x * 25.0) * step(0.12, abs(of.x + of.y - 0.24)) * step(abs(at.x), 0.10) * step(abs(at.y - 1.235), 0.14) * step(0.0, at.z);
 			c = mix(c, trim_, gem * 0.55);
-		}
-		if (print == 9) {	// a worn print with wings, nothing that could be read
-			vec2 q = vec2(abs(at.x), at.y - 1.27);
-			float disc = inside(length(q * vec2(1.0, 0.9)), 0.045, wide.x);
-			float wing = inside(q.y - 0.010 + q.x * 0.10, 0.026 * (1.0 - q.x / 0.115), wide.y) * step(q.x, 0.110) * smoothstep(0.25, 0.5, fract(q.x * 60.0 + q.y * 25.0) + 0.2);
-			c = mix(c, trim_, max(disc, wing) * step(0.0, at.z) * smoothstep(0.25, 0.7, noise(at.xy * 90.0) + 0.25) * 0.75);
 		}
 	}
 	if (badge.x > 0.0 && slot == 0 && at.z > 0.0) c = mix(c, trim, emblem((at.xy - badge) * 1000.0, (wide.x + wide.y) * 1000.0));
@@ -233,6 +202,7 @@ void fragment() {
 		float l = clamp(light, 0.0, 1.5);
 		c *= mix(vec3(l), pow(vec3(l), vec3(0.75, 1.05, 1.1)), 0.7);
 		c *= vec3(1.0) + vec3(0.05, -0.06, -0.07) * (broad - 0.5) * 1.2;
+		c *= mix(vec3(1.0), vec3(0.97, 0.87, 0.78), throat);
 		rough = mix(0.62, 0.44, smoothstep(0.05, 0.5, r.b));
 	} else {
 		c *= 1.0 + (w.a - 0.5) * 0.42;
@@ -243,7 +213,6 @@ void fragment() {
 			float seam = smoothstep(0.0022, 0.0, abs(edge - 0.018));
 			c *= 1.0 - 0.16 * seam * (0.6 + 0.4 * step(0.4, fract(UV2.x * 330.0 + UV2.y * 330.0)));
 			c *= 1.0 + 0.04 * smoothstep(0.018, 0.012, edge);
-			if (no_sleeves && slot == 0) c *= 1.0 - 0.22 * inside(hole + 0.007, 0.0012, max(wide.x, 0.0005));
 		}
 		if (slot == 2 || slot == 6 || slot == 7 || slot == 8) rough = mix(0.68, 0.36, smoothstep(0.05, 0.6, r.b));
 		if (!FRONT_FACING) c *= 0.72;
@@ -259,7 +228,7 @@ void fragment() {
 	misc = vec4(open_, 0.0, bare ? 0.0 : fuzz, (slot == 0 || slot == 5) && stuff_top < 2 ? 0.06 : 0.0);
 	wrap = bare ? clamp(FREE_PATH * 45.0, vec3(0.0), vec3(0.16)) : vec3(0.0);
 	// The skin that stands in for a missing neck is not in the shade of the shirt.
-	LIGHT_VERTEX = VERTEX + n0 * 0.008 + (bare && slot_ < 0.5 && hole <= 0.0 ? VIEW * 0.14 : vec3(0.0));
+	LIGHT_VERTEX = VERTEX + n0 * 0.008 + (bare && slot_ < 0.5 ? VIEW * 0.14 : vec3(0.0));
 	vec4 bounced;
 	vec3 town = surroundings((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, bounced);
 	IRRADIANCE = bounced;

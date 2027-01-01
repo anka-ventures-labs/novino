@@ -73,7 +73,8 @@ void fragment() {
 	vec4 base = texture(picture, UV);
 	vec3 r = vec3(texture(relief, UV).rg, texture(gloss, UV).r);
 	float eye = smoothstep(0.4, 0.6, COLOR.b);
-	float locks = base.a * (1.0 - eye) * (1.0 - COLOR.a) * (1.0 - shaved);
+	// Along the crown the sheets of the men have a seam without painted hair.
+	float locks = max(base.a, 0.9 * smoothstep(0.050, 0.025, UV.y)) * (1.0 - eye) * (1.0 - COLOR.a) * (1.0 - shaved);
 	vec3 n = vec3(r.rg * 2.0 - 1.0, 0.0);
 	n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
 	vec3 smooth_normal = normalize(NORMAL);
@@ -133,7 +134,7 @@ void fragment() {
 		c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.82, 0.76, 0.72), much * 0.36);
 		c = mix(c, mix(hair * 1.5, vec3(0.30), grey * 0.8), root * much * 0.75);
 	}
-	c = mix(c, mix(hair * 0.6, vec3(0.30, 0.29, 0.28), grey * 0.5), locks * 0.92);
+	c = mix(c, mix(hair * 0.85, vec3(0.30, 0.29, 0.28), grey * 0.9), locks * 0.92);
 	float wet = 0.0;
 	if (eye > 0.5) {
 		// Drawn, not pictured. One unit of the sheet is about 0.30 m on the ball; an iris is 11.3 mm across.
@@ -175,11 +176,13 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.35;
 	EMISSION = 3.0 * lens_light(ALBEDO, mix(0.3, 1.0, COLOR.r), smooth_normal, VIEW);
 	if (!FRONT_FACING) {
-		ALBEDO = vec3(0.004, 0.001, 0.001);
+		// The far side of the neck, which an open collar lets one see under its foot, is skin like the rest and no hole.
+		float foot = smoothstep(0.66, 0.70, UV.y) * (1.0 - COLOR.a);
+		ALBEDO = mix(vec3(0.004, 0.001, 0.001), ALBEDO * 0.75, foot);
 		SPECULAR = 0.0;
-		AO = 0.0;
-		IRRADIANCE = vec4(0.0);
-		EMISSION = vec3(0.0);
-		part = vec4(0.0);
+		AO *= foot;
+		IRRADIANCE *= foot;
+		EMISSION *= foot;
+		part = vec4(0.6 * foot, 0.0, 0.0, 0.0);
 	}
 }

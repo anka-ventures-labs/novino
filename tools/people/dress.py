@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy.interpolate import LinearNDInterpolator
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
@@ -51,14 +51,28 @@ PIECES = {
                            "shoes": {"skin": [36, 43], "shoes": [37, 38, 39, 41, 42, 44] + r(45, 84)}},
     "Pilot_Female_02": {"body": {"top": [2]}, "hands": {"skin": r(10, 23)}},
     "Sports_Female_01": {"legs": {"skin": [14, 15]}},
+    # What the crowd of the street wears (strangers.gd): the same avatars that addons/anka_world/people/crowd.gd draws from far away.
+    "Male_Adult_09": {"tee": {"top": [1, 2, 3, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21]}, "trousers": {"legs": [0, 4]}, "hands": {"skin": [18, 22]}, "shoes": {"shoes": [7, 10], "sole": r(23, 26)}},
+    "Female_Adult_03": {"straps": {"top": [1, 8, 9, 17, 20, 21, 23] + r(25, 33), "skin": [0, 10, 18, 19]}, "hands": {"skin": r(2, 7) + r(11, 16)}, "trousers": {"legs": [22, 24, 34, 36]},
+                        "shoes": {"skin": [35, 37], "shoes": [38, 39, 42, 43, 45], "sole": [40, 41, 44]}},
+    "Female_Adult_08": {"tee": {"top": r(0, 4)}, "hands": {"skin": [5, 6, 19, 20]}, "trousers": {"legs": [7, 8, 9, 12]}, "watch": {"sole": r(21, 24)}},
+    "Sports_Female_02": {"tank": {"top": [0, 1, 5] + r(6, 16) + r(18, 23) + r(26, 41), "skin": [2, 3]}, "hands": {"skin": [4, 17, 24, 25]}, "trousers": {"legs": [42, 43, 44, 45, 48, 49]},
+                         "shoes": {"shoes": [46, 50], "sole": [47, 51]}, "watch": {"leather": r(52, 55)}},
 }
+PIECES["Male_Adult_01"]["collar"] = {"shirt": [20, 21]}
+PIECES["Male_Adult_01"]["barefoot"] = {"skin": [35, 45]} | {k: v for k, v in PIECES["Male_Adult_01"]["shoes"].items() if k != "sock"}
 # Rocketbox's own cloth is drawn with its wear and prints. How much of that stays (light and dark of the whole piece, then of folds and seams), and
 # what is trim: "stripe" pale lines on a red jacket, "green" the piping of a jacket. "patch" makes flaps and straps of another cloth like the rest.
 # An outfit's own rule goes before that of the avatar.
 KEEP = {("m_guard", "shirt"): (0.55, 0.9, ""), ("Male_Adult_01", "polo"): (0, 0, "knit"), ("f_polo", "body"): (0, 0, "knit"), ("f_polo", "shoes"): (0.1, 0.35, ""), ("f_formal", "shoes"): (0.1, 0.35, ""), ("Business_Male_02", "trousers"): (0.25, 0.65, ""), ("Male_Adult_10", "jacket"): (0.15, 0.9, "stripe"), ("Female_Adult_12", "jacket"): (0.1, 0.55, "green"), ("Male_Adult_01", "shorts"): (0.5, 0.9, ""), ("Business_Male_07", "tie"): (0.35, 0.5, ""),
         ("Sports_Male_04", "vest"): (0.0, 0.8, "panel"), ("Female_Adult_12", "shorts"): (0.1, 0.5, ""), ("Female_Adult_14", "trousers"): (0.2, 0.5, ""), ("Female_Adult_01", "trousers"): (0.35, 0.8, ""), ("Female_Adult_17", "trousers"): (0.35, 0.8, "")}
+# The clothes of the street stand in for the same clothes far away, so their picture keeps how light the avatar's own is, and main() says which colour
+# goes with it. Beside that only what is trim: dark "rings" on a shirt, a pale "band" round the neck, the leather of a "belt".
+STREET = {"m_tee": "worn", "m_shirt": "", "m_knit": "rings", "f_straps": "", "f_tank": "", "f_belt": "belt", "f_band": "band"}
 # Badges in English, a maker's stitching and the pockets of a pilot: (middle, half size) on the picture as shares, smoothed over.
 ERASE = {"Security_Male_01": [((0.5582, 0.4609), (0.027, 0.013)), ((0.1536, 0.5218), (0.031, 0.031)), ((0.8582, 0.5218), (0.031, 0.031))], "Female_Adult_01": [((0.108, 0.657), (0.028, 0.018)), ((0.884, 0.652), (0.028, 0.018))],
+         # A figure out of a film, letters at the hem, writing on an arm, and a dragon.
+         "Male_Adult_09": [((0.512, 0.605), (0.055, 0.066)), ((0.580, 0.826), (0.036, 0.016)), ((0.108, 0.786), (0.020, 0.048))], "Female_Adult_03": [((0.291, 0.400), (0.034, 0.042))],
          "Pilot_Female_02": [((0.437, 0.586), (0.042, 0.044)), ((0.563, 0.586), (0.042, 0.044))]}
 # A polo is buttoned only as far as the chest.
 SHUT = {("f_polo", "Pilot_Female_02"): [((0.509, 0.655), (0.016, 0.075))]}
@@ -80,6 +94,13 @@ OUTFITS = {
     "f_hoodie": ("f", [("Female_Adult_12", "jacket"), ("Female_Adult_12", "shorts"), ("Female_Adult_12", "hands"), ("Female_Adult_12", "shoes")]),
     "f_jacket": ("f", [("Female_Adult_12", "jacket"), ("Female_Adult_14", "trousers"), ("Female_Adult_12", "hands"), ("Female_Adult_14", "shoes")]),
     "f_tee": ("f", [("Female_Adult_17", "tee"), ("Female_Adult_17", "hands"), ("Female_Adult_17", "trousers"), ("Female_Adult_17", "shoes")]),
+    "m_tee": ("m", [("Male_Adult_09", "tee"), ("Male_Adult_09", "hands"), ("Male_Adult_09", "trousers"), ("Male_Adult_09", "shoes")]),
+    "m_shirt": ("m", [("Male_Adult_11", "shirt"), ("Male_Adult_11", "hands"), ("Male_Adult_11", "trousers"), ("Male_Adult_11", "shoes")]),
+    "m_knit": ("m", [("Male_Adult_01", "polo"), ("Male_Adult_01", "collar"), ("Male_Adult_01", "hands"), ("Male_Adult_01", "shorts"), ("Male_Adult_01", "barefoot")]),
+    "f_straps": ("f", [("Female_Adult_03", "straps"), ("Female_Adult_03", "hands"), ("Female_Adult_03", "trousers"), ("Female_Adult_03", "shoes")]),
+    "f_tank": ("f", [("Sports_Female_02", "tank"), ("Sports_Female_02", "hands"), ("Sports_Female_02", "trousers"), ("Sports_Female_02", "shoes"), ("Sports_Female_02", "watch")]),
+    "f_belt": ("f", [("Female_Adult_08", "tee"), ("Female_Adult_08", "hands"), ("Female_Adult_08", "trousers"), ("Female_Adult_17", "shoes"), ("Female_Adult_08", "watch")]),
+    "f_band": ("f", [("Female_Adult_17", "tee"), ("Female_Adult_17", "hands"), ("Female_Adult_17", "trousers"), ("Female_Adult_17", "shoes")]),
     "f_blazer": ("f", [("Business_Female_01", "blazer"), ("Business_Female_01", "trousers"), ("Business_Female_01", "hands"), ("Business_Female_01", "shoes")]),
 }
 step = shape.step
@@ -155,6 +176,51 @@ def drawn(cloth, box, keep, skin):
     return np.stack([np.clip(ratio * 0.5, 0, 1), trim, np.zeros_like(trim)], -1), np.concatenate([n[..., :2], g[..., None]], -1)
 
 
+def marked(c, rule, slot):
+    """What is trim on a picture of the street."""
+    low, top = gaussian_filter(c.min(-1), 1.2), gaussian_filter(c.max(-1), 1.2)
+    if rule == "rings" and slot == "top": return step(top, 0.62, 0.50)
+    if rule == "band" and slot == "top": return step(low / np.maximum(top, 0.05), 0.72, 0.84)
+    if rule == "belt" and slot == "legs": return step(gaussian_filter(c[..., 0] - c[..., 2], 1.2), 0.03, 0.10)
+    return np.zeros(c.shape[:2], np.float32)
+
+
+def like_far(rects, cloths, rule):
+    """How light each picture of the street is, as light and not as it is written down, and which colour that is a share of: {slot: (box: tone)}, {slot: colour}."""
+    line = lambda c: np.where(c < 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    out, colours = {}, {}
+    for slot in dict.fromkeys(q[2] for q in rects):
+        mine = dict.fromkeys((name, *lo, *hi) for name, _, s, lo, hi in rects if s == slot)
+        seen, flat = {}, []
+        for name, x0, y0, x1, y1 in mine:
+            c = cloths[name].color[y0:y1, x0:x1]
+            seen[name, x0, y0, x1, y1] = line(c), marked(c, rule, slot)
+            # Only what lies on the piece counts. Round it is the skin of an arm or the next piece.
+            p = cloths[name].part
+            on = Image.new("1", (x1 - x0, y1 - y0))
+            uv = p["uv"][p["index"]] * SRC - [x0, y0]
+            for face in uv[((uv > 0) & (uv < [x1 - x0, y1 - y0])).all((1, 2))]: ImageDraw.Draw(on).polygon([tuple(q) for q in face], fill=1)
+            keep = np.asarray(on) & (seen[name, x0, y0, x1, y1][1] < 0.1)
+            flat.append(seen[name, x0, y0, x1, y1][0][keep])
+        flat = np.concatenate(flat)
+        light = flat @ [0.2126, 0.7152, 0.0722]
+        whole = np.percentile(light, 96) / 1.2        # the picture can say 1.25 and no more
+        usual = flat[np.abs(light - np.median(light)) < 0.25 * np.median(light)].mean(0)
+        colour = np.clip(usual * whole / (usual @ [0.2126, 0.7152, 0.0722]), 0, 1)
+        colours[slot] = "%02x%02x%02x" % tuple(np.round(255 * np.where(colour < 0.0031308, colour * 12.92, 1.055 * colour ** (1 / 2.4) - 0.055)).astype(int))
+        for box, (c, trim) in seen.items():
+            l = c @ [0.2126, 0.7152, 0.0722]
+            if trim.any():        # cloth goes on under the trim
+                free = (1 - np.clip(gaussian_filter(trim, 2.5) * 3, 0, 1)) + 1e-4
+                l = l * (1 - trim) + trim * gaussian_filter(l * free, 12) / gaussian_filter(free, 12)
+            broad = gaussian_filter(l, 40, mode="nearest")
+            # White threads where a dark tee is worn are seen as scratches from near.
+            if rule == "worn" and slot == "top": l = np.minimum(l, 1.25 * gaussian_filter(np.minimum(l, 1.3 * broad), 10, mode="nearest"))
+            # The relief draws the small folds once more, so the picture holds back with them.
+            out[slot, *box] = np.stack([np.clip(0.5 * broad / whole * (l / np.maximum(broad, 1e-4)) ** 0.8, 0, 1), trim, 0 * trim], -1)
+    return out, colours
+
+
 def cut(outfit, cloths, sex, pieces, bones, room=(BLANK, BLANK)):
     """The pieces as one mesh whose picture is laid out anew. `room` is what stays free in the first corner."""
     rects, meshes = [], []
@@ -186,12 +252,15 @@ def cut(outfit, cloths, sex, pieces, bones, room=(BLANK, BLANK)):
             x, high = x + w, max(high, h)
         return spots
 
+    far, colours = like_far([q for q in rects if q[2] not in ("skin", "shirt")], cloths, STREET[outfit]) if outfit in STREET else ({}, {})
+    if colours: print("  colours", colours)
     scale = next(s for s in np.arange(1.0, 0.3, -0.01) if lay(s))
     spots = lay(scale)
     tone, relief = np.zeros((ATLAS, ATLAS, 3), np.float32) + [0.5, 0, 0], np.zeros((ATLAS, ATLAS, 3), np.float32) + [0.5, 0.5, 0.2]
     for k, (name, what, slot, lo, hi) in enumerate(rects):
         x, y, w, h = spots[k]
         a, b = drawn(cloths[name], (*lo, *hi), KEEP.get((outfit, what), KEEP.get((name, what), (0.55, 0.9, ""))) if slot != "shirt" else (0.3, 0.6, "even"), slot == "skin")
+        a = far.get((slot, name, *lo, *hi), a)
         fit = lambda im: np.stack([np.asarray(Image.fromarray(im[..., c].astype(np.float32)).resize((w, h), Image.LANCZOS)) for c in range(3)], -1)
         tone[y:y + h, x:x + w], relief[y:y + h, x:x + w] = fit(a), fit(b)
         meshes[k]["uv"] = ((meshes[k]["uv"] * SRC - lo) * scale + [x, y]) / ATLAS
@@ -505,11 +574,12 @@ def main():
         if tie.any(): heavy[tie] = heavy[on][i].max(1)
         color = np.stack([sky, mesh["edge"] / 0.08, slot / 10, heavy], 1)
         facts = {"kind": "outfit", "sex": sex} | ({"badge": BADGE[name]} if name in BADGE else {})
-        size = save(art / f"{name}.cast.bin", facts, at, n, mesh["uv"], mesh["index"], mesh["bones"], mesh["weights"], bones, color, uv2=metres(mesh, len(slots)), lods=coarser(at, mesh["index"], (0.45, 0.18, 0.06), 1.8))
-        Image.fromarray((tone * 255).round().astype(np.uint8)).save(art / f"{name}.webp.bin", "WEBP", quality=91 if pupil else 82, method=6)
+        packed = save(art / f"{name}.cast.bin", facts, at, n, mesh["uv"], mesh["index"], mesh["bones"], mesh["weights"], bones, color, uv2=metres(mesh, len(slots)), lods=coarser(at, mesh["index"], (0.45, 0.18, 0.06), 1.8))
+        size = ATLAS // 2 if name in STREET else ATLAS        # the crowd's own page has 1024 for everything
+        Image.fromarray((tone * 255).round().astype(np.uint8)).resize((size, size), Image.LANCZOS).save(art / f"{name}.webp.bin", "WEBP", quality=91 if pupil else 82, method=6)
         # The weave comes from elsewhere, so folds and seams are content with half the size and a quarter of the memory.
         Image.fromarray((relief * 255).round().astype(np.uint8)).resize((ATLAS // 2, ATLAS // 2), Image.LANCZOS).save(art / f"{name}_relief.webp.bin", "WEBP", quality=88, method=6)
-        print(name, len(at), "points", len(mesh["index"]), "faces", size // 1024, "KB", [(art / f"{name}{e}.webp.bin").stat().st_size // 1024 for e in ("", "_relief")], flush=True)
+        print(name, len(at), "points", len(mesh["index"]), "faces", packed // 1024, "KB", [(art / f"{name}{e}.webp.bin").stat().st_size // 1024 for e in ("", "_relief")], flush=True)
 
 
 if __name__ == "__main__":

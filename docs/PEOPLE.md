@@ -27,7 +27,8 @@ and the jaw. Everybody has a build of their own, so their joints lie a little el
 | `game/place/people/swing.gd`, `swing.gdshaderinc` | Weights on springs that let hair and clothes hang, lag behind and come to rest. See "Hair and cloth that swing" |
 | `game/place/strangers.gd` | Gives up to eight people of the street who are near the eye a face, a mouth and feet that stand, whether they walk, stand, sell or sit at a table. See "People of the street" |
 | `game/place/people/skin.gdshader` | Skin, lips, pores and eyes |
-| `game/place/people/hair.gdshader`, `hair_far.gdshader` | Hair, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
+| `game/place/people/hair.gdshader`, `hair_far.gdshader` | The long hair and bobs of the public women, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
+| `game/place/people/studio_hair.gdshader` | Hair of which every hair is a strip: the short hair of the public men, and all hair of the studio's performers |
 | `game/place/people/cloth.gdshader` | Clothes, shoes and hands, with one of thirteen weaves for each part, prints, seams and hems |
 | `game/place/people/mane.gdshaderinc` | The dark under long hair, on the collar, the shirt and the nape |
 | `game/place/people/light.gdshaderinc` | How skin, hair, eyes and cloth take light |
@@ -55,6 +56,9 @@ Skin creases where a mood pushes it together: lines over a raised brow (each sid
 mouth, and one below corners that are pulled down. `creases()` in `skin.gdshader` draws them as slopes and a little shade, `_crease()` in `life.gd` sets how much from the shapes that show at
 that moment. There is no picture behind them, so they take no memory, and a face at rest skips them. Whoever has grey hair has deeper ones (`lined`). When a crease gets thinner than a pixel,
 it fades.
+
+The studio's faces crease in the same places (`creases()` in `studio_skin.gdshader`). All of them share one sheet of the face, so the lines are laid out for it once and no pack had to be made again. They follow the
+face's own relief where it has a line already. How deep they are is said by age: `lined` in `wardrobe.gd` is lowest for everybody who is at school, higher for `GROWN` and for grey hair. Speech moves the fold beside the mouth a little as well.
 
 In a cutscene a mood is one more beat of a shot in `game/data/novino/staging.json`: `[second, "mood", who, mood]`, with an optional strength from 0 to 1 at the end. All 28 shots have
 some. Every shot begins neutral, and a beat at second 0 is there from the first picture. If a shot has no `mood` beat at all, its speakers get a weak mood that is guessed from the
@@ -121,7 +125,11 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
   so whoever pauses keeps their figure up to 8 m farther out.
 - **On scooters.** Up to four of the eight may ride (`RIDING`), none with `finish.cheap`. The town's `fleet.gd` makes up a rider for each scooter and gives them no number, so `_number` does, and looks up the sheet of the scooter, which says
   where hips, hands and feet go. `astride.gd` seats them, with the helmet in the colour that the crowd's had. A scooter whose sheet names no hands, like the stand-in, keeps the rider of the crowd.
-- **Clothes at the change.** `CLOTHES` may end with what else `cloth.gdshader` is told: `no_sleeves` draws the tee with bare arms (the sleeve goes inside the arm and is painted as skin, and the arm begins a centimetre farther up, so no slit shows at the old hem), `print` 7 knits rings, 8 and 9 print a chest. Nothing on them can be read.
+- **Clothes at the change.** The crowd's eight figures are avatars of the same library that our clothes come from. So seven garments (`STREET` in `tools/people/dress.py`) are cut from the very bodies that the crowd shows far away: tee and jeans,
+  a shirt with buttons, a striped polo with dark collar, a top with thin straps and a belt of cloth, a tank top, a tee over a leather belt, a tee with a pale band. Their pictures keep how light the avatar's own cloth is in every place, bleached knees and dark folds too, and the
+  script prints the colour that goes with them for `CLOTHES`. The crowd's tint colours trousers and shoes as well, and `_dye` does the same. What could be read or belongs to a film (a figure on a tee, writing on an arm) is left out; `print` 20 and 21 draw a patch and squares instead. High heels became flat shoes, because feet are planted on flat soles.
+- **Light at the change.** A house front between other houses gets less of the sky than the street does (`place/shade.gd`), and near people were counted as such fronts, so whoever came near in the shade grew darker and the crowd did not. `surroundings()` in
+  `light.gdshaderinc` gives people the sky of the ground that they stand on, as the crowd's shader does.
 - **Who speaks.** `strangers.speaker(at)` gives whoever is near enough to be heard, for the `from` of `hud.bark`. They stop, turn to the player for 4.5 seconds, look at them and walk on. The owner of a
   vehicle that the player takes stands beside it now and shouts, and then walks home. Guests who stand and talk take turns, and whoever serves at a stall calls out now and then.
 - **Who is knocked over** keeps the clothes that they had in the crowd, and joins it again when they are up.
@@ -185,7 +193,7 @@ Heads, clothes, hands and shoes start from about thirty adults of the Microsoft 
 was first written for *Veil* and *Atum World*, which belong to the same owner. No asset of theirs is used.
 
 1. `tools/people/faces.py` mixes two heads into one and reshapes it by numbers for width, jaw, nose, lids and so on. It then paints one picture and one relief for it.
-2. `tools/people/hair.py` lays strips of strands on the skull, along a direction that each style describes, and adds clipped sides, lashes and brows.
+2. `tools/people/hair.py` lays broad strips of strands on the skull of the women, along a direction that each style describes, and adds lashes and brows to everybody. `tools/people/fibres.py` grows the men's short hair, hair by hair.
 3. `tools/people/dress.py` cuts garments out of several avatars, joins them into one mesh with one picture, removes badges and old colours, and marks which part is shirt, tie, belt or sole.
    `tools/people/sew.py` adds collars, cuffs and the skirt of the school uniform.
 4. `tools/people/weave.py` draws the thirteen weaves.
@@ -213,7 +221,13 @@ Two short ways save time. `faces.py $work $art bare linh` makes only the shapes 
 `hair.py $work $art comb linh khanh` makes only the hair again, on the heads that are packed already, and leaves the head as it is. It takes about five seconds for each and needs no `faces.py` before it. It stops when the head in `$work` is not the packed one.
 A folder with `fbx`, `tex` and `tree.json` of `fetch.py` is enough to begin with: `faces.py ... bare` puts into it what `hair.py` needs.
 
-Two rules keep the outline of hair clean. A strip that lies on the head all along is laid with `close=True`, and the shader then never shows its inside: beyond the horizon of the head the insides
+**Short hair** (`fibres.py`) is not laid out of broad strips, because these ended in tufts on top. 13,000 to 17,000 hairs are sown on the scalp, closer at the hairline, and each grows along the direction of its cut: from a whorl, away from a parting,
+up and over, or down. A cut is a few lines at the end of the file that say how long hair is where, how far it stands off and how unlike each other hairs are. `python3 tools/people/fibres.py $work $art OUT khanh player:quiff` draws a cut from four sides in a few seconds, without the game.
+Each hair becomes a strip that `studio_hair.gdshader` turns to the eye, in the colour of the person (`dyed`). Four coarser sets hold fewer and broader hairs and take over where a pixel covers 0.7, 2.1, 9 and 16 mm. The last one (`last`) has about 300 and is for heads a few pixels high.
+
+`brow` cuts off what would hang down between the eyes. Hair grows round the women's ears, and not across them (`over_ears` in `hair.py`).
+
+Two rules keep the outline of the women's hair clean. A strip that lies on the head all along is laid with `close=True`, and the shader then never shows its inside: beyond the horizon of the head the insides
 of strips were what made the outline of tied-back hair blocky. And a strip must not be as wide as it is long, or it looks like a scale. Any change in how many strips a style begins with moves all
 later ones, because they share one row of chance, so look at everybody who wears it.
 
@@ -346,7 +360,6 @@ twice the lines draws the finer levels twice as far away.
 
 - The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
 - The greying bob of p054, a resident of the crowd, shows broader stripes of grey than in the studio, for one strip there stands for five hairs.
-- Forehead and cheeks do not crease when a mood moves them. The public heads do that in `skin.gdshader`, whose lines are laid out for their own sheet.
 - The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. p034 has a small dark line under the nose, which `mend` could take out.
 - Hands are ours, in the colour of the performer and without their own veins and lines.
 
@@ -390,6 +403,22 @@ middle half of them lies. So these differences are smaller than what the busy ma
 | S1 plaza, six figures, 84 ms | 0.34 ms (-0.98 to 1.61) | -0.90 ms (-2.21 to 0.95) |
 | Two tables in Hải Âu, seven figures, 84 to 88 ms | 0.19 ms (-1.29 to 1.90) | 0.71 ms (-1.48 to 2.29) |
 
+Short hair drawn hair by hair, creases and the clothes of the crowd against the code before them (`c5a2cbb`), public cast, the whole frame against the same frame without people. Old and new ran in turns, three of each, and the median is written.
+The first three rows are from a quiet hour before the fourth set of short hair, which is not drawn that near. The others are of the final code with other programs running, and are good to about 0.5 ms:
+
+| `tests/time_people.gd` | Old | New |
+|---|---|---|
+| Close-up, one person at 1.5 m | 3.1 ms | 2.4 ms |
+| Scene, three people at 2.5 m | 5.1 ms | 4.4 ms |
+| Fight, sixteen people at 6 m | 5.7 ms | 5.8 ms |
+| Crowd, twenty people at 15 m | 2.3 ms | 2.7 ms |
+| Crowd, twenty people at 40 m | 0.95 ms | 1.1 ms |
+| `--street`: eight of the street, 4 to 20 m (four turns) | 2.1 ms (2.0 to 2.6) | 1.1 ms (0.2 to 1.8) |
+| `--street --small`: the same at the size of `--cheap` (four turns) | 0.5 ms (0.2 to 1.3) | 0.1 ms (-0.1 to 2.8) |
+
+So the usual street is not slower. Twenty of the cast in one picture from 15 m on probably cost a few tenths of a millisecond more. All twenty hold about 580 MB on the graphics card instead of 494, because short hair now has 200 MB of shapes with everything else and not 112.
+The time of `--cheap` in the town itself and that of the private cast were drowned by other programs.
+
 Three things pay for the finer hair: in the shadow of the sun hair no longer asks for the light of the town, public hair takes its coarser sets a fifth nearer (`lod_bias` in `wardrobe.gd`), and the broader strips of the studio's long hair end at 4 m.
 
 ## Pictures
@@ -403,12 +432,11 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
 - People of the street beyond the nearest eight, people behind shop windows and voices on the radio move no mouth.
-- Clothes still differ at the change: a tee of the crowd gets the collar of a polo on men, straps become a tank top, and belts, bags and headphones are gone.
+- At the change from the crowd's figure to the near one the cut of clothes stays, but not every detail: high heels become flat shoes, a figure on a tee becomes a patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
 - Guests at tables take from no bowl: chopsticks and glass move, but what is on the table stays as it is.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.
-- From less than about half a metre, the strips that hair is made of can be told apart. They are finer since 1 January 2027, but short hair on top still ends in tufts, most of all the parting of `khanh`. A few strands of
-  `co_lan` and `trang` lie across the top of the ear.
+- From less than about half a metre, the strips that hair is made of can be told apart. The men's short hair is made of single hairs and holds from nearer.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
 - In the middle of a running stride the skirt lies close to the back of the thighs.
 - While somebody with long hair falls, single strands can go through the collar for a moment.

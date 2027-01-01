@@ -1178,3 +1178,59 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - The MacBook's copy is removed; nothing had been added to it. The four rollback folders `~/novino-run/previous.*` and everything the tests use stay there.
 - **Not checked:** a start with a window on the mini (the owner was working there). Its shader cache is empty, so the first start will be slower. The mini has 8 GB of memory and about 3.9 GB in swap; the MacBook, where all timing was done, has 16 GB.
 - **Rule:** the owner plays on the mini, tests still run on the MacBook only (OR-11).
+
+### People lane four, first of all: no squares on the school polo, no stripes on the Villa blazers (2027-01-01, Claude Opus)
+- **A fault that is live on `main` since `9107ccb`.** The prints for clothes of the street got the numbers 7, 8 and 9 in `cloth.gdshader`. But 7 and 8 were taken: they are `placket` and `polo` in `PRINTS` of `wardrobe.gd`, which had drawn nothing until then.
+  So every pupil had pale squares on the chest of the uniform, and everybody in a Villa blazer gold stripes round it. The prints of the street are 20, 21 and 22 now. This commit holds nothing else and can be taken alone.
+- **Seen** in `look_people.gd -- --public --ids khanh,nam,co_lan,linh` with the old code; with new numbers both are plain again.
+
+### People lane four: the men's short hair grows hair by hair (2027-01-01, Claude Opus)
+- **Before,** short hair was laid out of broad strips like long hair. Each strip ended in a tuft on top, Khanh's parting was a row of them, and clipped sides were drawn by a second trick of the shader that glittered.
+- **Now** `tools/people/fibres.py` sows 13,000 to 17,000 hairs on a scalp and lets each grow along its cut: from a whorl, from a parting, up and over, or down. All 17 short cuts of the public men and the player's four are written that way. They are drawn by the shader that the studio's hair has
+  (`studio_hair.gdshader`, `dyed`), so both casts share it and no new program has to be compiled. The trick for clipped sides is gone from `hair.gdshaderinc`.
+- **Women.** The comb direction goes round the ear now (`over_ears`). Before, strands lay across its top, and pushing them off it had made a tangle. Naps and bobs are laid again, the bobs a little closer to the head. The studio's own hair was not touched.
+- **Wrong turns.** The scalp under clipped sides was too black, and its sun glittered; painted hair is now lighter and takes no part in the sheen. From 8 m short hair looked grey, because broader strips stand for many hairs there and all shone; they shine less now (`calm`).
+  Single long hairs hung between the eyes and grew to black rags at 5 m: `brow` cuts them off.
+- **Looked at** in `look_people.gd -- --public`, old and new, by day and night, from 0.7 m, the side and the back, and with the new shots `at3`, `at8` and `at20` (a street's view from so many metres).
+
+### People lane four: the studio's faces crease (2027-01-01, Claude Opus)
+- **What was missing.** A mood moved brows, cheeks and lips of a performer, but the skin stayed smooth. Only the public heads had creases, laid out for their own sheet of the face.
+- **Now** `studio_skin.gdshader` presses lines into forehead, brows, the corners of the eyes, the folds beside nose and mouth and below pulled-down corners, as deep as the mood is strong at that moment. Every performer has the same sheet, so the lines are laid out once and **no private pack has to be baked again**.
+  Speech moves the folds a little.
+- **Age.** `lined` is 0.22 for everybody at school, 0.85 for `GROWN` and the street, and up to 0.45 more with grey hair. Public heads at school have less than before as well (0.45 instead of 0.7).
+- **Looked at,** old and new, five moods of five performers from 0.75 m (pictures stay with the private cast). At the first setting, 0.5, the creases of the grown could hardly be seen.
+
+### People lane four: long hair in the sun, and people as light as the street (2027-01-01, Claude Opus)
+- **Long hair in full sun** has its depth and shine back. What lies deep between strands gets less of the sun, because a shadow is too coarse to fall from one hair to the next, and the highlight has a narrow part on a broad one. In the shade nothing changed: there the sheen comes from the sky.
+- **People grew darker when they came near in the shade.** Since picture pass nine a front between houses gets less sky than the ground before it (`shade.gd`), and the people's shaders asked as if they were such fronts. The crowd's shader asks for the ground. `surroundings()` in `light.gdshaderinc` does
+  that now too, for everybody of both casts. `shade.gd` is as it was. It also saves two looks at a picture for each point of a person.
+- **Looked at:** long hair of three performers old and new in sun, dusk and shade; the eight figures of the crowd beside their near ones on the plaza of S1 (`look_strangers.gd -- --play --middle --row`).
+
+### People lane four: the near figure wears what the distant one wore (2027-01-01, Claude Opus)
+- **How.** The eight figures of the crowd are avatars of the library that our clothes are cut from. So `dress.py` cuts seven more garments out of the very same bodies: a tee, a shirt with buttons, a striped polo with a dark collar, a top with straps and a belt of cloth, a tank top, a tee over a leather belt, and one
+  with a pale band. Their pictures keep the light and dark of the avatar's own cloth, and the script prints the colours for `CLOTHES` in `strangers.gd`. The crowd's tint colours trousers and shoes as well, so `_dye` does too.
+- **Gone** from `cloth.gdshader`: bare arms made of sleeves, the knitted rings and one print. They only stood in for these clothes.
+- **"Headphones"** were never there: what looked like them from afar is the bob of one of the crowd's heads.
+- **What still differs at 22 m:** high heels become flat shoes, a figure out of a film on one tee becomes a worn patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
+- **Cost on disk:** 2.1 MB for seven garments, 12 MB for the finer short hair.
+- **`test_arena`** checks that every garment of the street is there and that its prints are not the numbers of other outfits.
+- **Two corrections after seeing people change in low morning sun:** near clothes were a third darker than far ones, because weave and folds swallow light that the crowd's page still has (`LIGHTER`), and short hair shone grey from 15 m on (`calm` in `studio_hair.gdshader` goes lower).
+- **Looked at** all eight pairs side by side from front and back (`--row`), and a walk in which people change in sight (`--walk`).
+- **Short hair far away** is closed (`studio_hair.gdshader`): a head six pixels high is covered by few and thin strips, and the brow shone through them as grey.
+- **Short hair near by** throws back about half of the sun now. It lies every way, so some of each lock always shone, and the young looked ash-grey.
+- **A fourth, coarser set for short hair** from about 15 m on. With three, seven hundred strips lay in many layers on a head of a hundred pixels, and twenty people at 40 m cost 0.3 ms more than before.
+- **`time_people.gd -- --street`** measures the eight figures of the crowd in their street clothes from 4 to 20 m, and `--small` at the size of `--cheap`. In the town itself a tenth of a millisecond cannot be told from what other programs do.
+
+### People lane four: last checks and handoff (2027-01-01, Claude Opus)
+- **State.** Branch `t3/living-people-four-short-hair-without`, on `c5a2cbb`. Nothing is pushed. No private pack was baked, so there is nothing to take over beside the branch.
+- **A fault that `main` has since `9107ccb`:** two prints of the street used the numbers of the school polo and the Villa blazer, so every polo has pale squares and the blazers have stripes. `4afda4d` corrects it and can be taken alone.
+- **Cost** is in [PEOPLE.md](PEOPLE.md#what-they-cost): the usual street is not slower. Twenty people from 15 m on probably cost some tenths of a millisecond more, and twenty public people hold about 85 MB more on the graphics card.
+- **Tests, public cast, all pass:** `test_arena`, `test_actor` (four parts and `--fight`), `test_speech`, `test_swing`, `test_sandbox_host -- --expected`, `test_story_runtime`, `look_first -- --middle`. After the last change of hair, `test_arena` and `--fight` ran again. The static checks of CI pass.
+- **Studio cast:** the same pass, except `test_arena`. It misses only its limit of 40 ms for 99 of 100 ticks, with other programs on the MacBook. The old code misses it as well: three times in one run against three times in one run of the new, in other fights, and the middle tick takes 14 to 16 ms in both.
+- **Not good yet:** the haircut of a near woman of the street can be visibly shorter than that of the distant one, her skin has another tone, and two necklines are dark at the back. Bobs are only a little slimmer. Creases can hardly be seen on the young, as intended.
+- **Not measured:** `--cheap` in the town itself and the private cast, because other programs drowned the difference.
+- **Next:** repeat `test_arena` with `NOVINO_PRIVATE=1` on a quiet MacBook, then merge. After that, give the women of the street haircuts of their own.
+
+### People lane four merged (coordinator, 2027-01-01 16:30 ICT)
+- Read the code, looked at the pairs of Khanh, the tousled player and the near and distant people of the street at full size: better in each. Conflicts only in this log and the ledger. The typed changes in `stock.gd` (`6b4b0e6`) are kept.
+- **The owner's app on the Mac mini** got the two files of `4afda4d` (`cloth.gdshader`, `strangers.gd`) at once, for it is about to be played and every school polo had pale squares. Otherwise it is still `main` `3f4ac51`. The files before it are in `~/novino-run/before-4afda4d` there.

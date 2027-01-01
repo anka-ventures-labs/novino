@@ -46,13 +46,12 @@ float gauss(float b, float x) { return exp(-0.5 * x * x / (b * b)) / (sqrt(TAU) 
 const float LENS_LIGHT = 0.020;	// on cloth; skin gets three times as much, for faces are what is looked for
 vec3 lens_light(vec3 albedo, float open_, vec3 n, vec3 v) { return albedo * vec3(1.0, 0.90, 0.78) * (LENS_LIGHT * open_ * (0.25 + 0.75 * max(dot(n, v), 0.0))); }
 
-// What the town lets in here: its sky share, and light thrown back by walls.
+// What the town lets in here: its sky share, and light thrown back by walls. A person stands out in the street and is no front of a house, which sees only the
+// sky over the houses across: they get the share of the ground they stand on, as the distant crowd does, so nobody grows darker in the shade by coming near.
 vec3 surroundings(vec3 world_normal, out vec4 bounced) {
-	vec2 env = anka_field_surface(place, world_normal);
-	vec2 cover = anka_field_occlusion(env.x, env.y);
 	AnkaBounce near = anka_bounce_at(place, world_normal);
 	bounced = vec4(anka_bounce_light(near, world_normal), near.weight);
-	return vec3(mix(cover.x, 1.0, near.weight), cover.y, 0.0);
+	return vec3(mix(anka_field(place).x, 1.0, near.weight), 0.0, 0.0);
 }
 
 // The way hair looks at the sky. A hair mirrors a whole ring of it, of which the part toward the eye is seen, and each hair stands a little otherwise. So dark
@@ -97,7 +96,9 @@ void light() {
 		// Broad enough that two locks a few degrees apart do not shine all or nothing; what differs is one hair from the next.
 		float b = 0.15;
 		float tilt = 0.26 * misc.y;
-		float first = gauss(b, sl + sv + 0.07 + tilt) * 0.22 * half_phi * min(schlick(0.046, sqrt(clamp(0.5 + 0.5 * dot(VIEW, LIGHT), 0.0, 1.0))), 0.30);
+		float ring = sl + sv + 0.07 + tilt;
+		// The broad part is that of a whole lock, the narrow one the shine of smooth hair in the sun.
+		float first = mix(gauss(b, ring), gauss(0.065, ring), 0.45) * 0.22 * half_phi * min(schlick(0.046, sqrt(clamp(0.5 + 0.5 * dot(VIEW, LIGHT), 0.0, 1.0))), 0.30);
 		float f = schlick(0.046, cd * 0.5);
 		vec3 second = gauss(b * 2.0, sl + sv - 0.14 + tilt) * exp(17.0 * cos_phi - 16.78) * (1.0 - f) * (1.0 - f) * f * pow(pigment, vec3(0.8 / cd));
 		vec3 through = gauss(b * 0.5 + 0.06, sl + sv - 0.035) * exp(-3.65 * cos_phi - 3.98) * (1.0 - f) * (1.0 - f) * pow(pigment, vec3(0.5 / cd));
@@ -106,7 +107,8 @@ void light() {
 		through *= mix(0.06, 0.6, smoothstep(-0.75, 0.0, soft_nl) * smoothstep(0.65, 0.15, abs(dot(flat_n, VIEW))));
 		float sure = misc.x * clamp(1.0 + 0.9 * misc.y, 0.15, 2.0);
 		shine += part.y * sure * ((first + second) * body + through) * energy;
-		diffuse += part.y * clamp((soft_nl + 0.3) / 1.69, 0.0, 1.0) * mix(1.0, cl, 0.5) * energy / PI;
+		// A shadow is too coarse to fall from one hair to the next, so what lies deeper is told here that it does. In the shade the sky does the same. (Hair that is painted on skin is part skin and knows its depth.)
+		diffuse += part.y * (part.y < 0.995 ? 1.0 : mix(0.15, 1.0, misc.x)) * clamp((soft_nl + 0.3) / 1.69, 0.0, 1.0) * mix(1.0, cl, 0.5) * energy / PI;
 	}
 	float rest = part.z + part.w;
 	if (rest > 0.01) {

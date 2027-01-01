@@ -16,7 +16,8 @@ const WEAVES := 13
 ## How clothes hang, for swing.gd: from what height at rest they are free of the body, and how much of their weight goes with the swing. A third number is
 ## by how many metres the waist under them is drawn in, where the trousers were cut wider than the shirt.
 const HANGS := {"m_polo": [1.01, 1.0], "m_lagoon": [1.03, 1.2, 0.020], "m_blazer": [1.12, 1.0], "f_blazer": [1.12, 1.0], "m_vest": [1.05, 1.1], "f_tee": [1.06, 0.8], "f_summer": [1.06, 0.8],
-	"m_jacket": [1.02, 0.6], "f_jacket": [1.02, 0.6], "m_hoodie": [1.00, 0.5], "f_hoodie": [1.02, 0.5]}
+	"m_jacket": [1.02, 0.6], "f_jacket": [1.02, 0.6], "m_hoodie": [1.00, 0.5], "f_hoodie": [1.02, 0.5],
+	"m_tee": [1.01, 1.0], "m_shirt": [1.03, 1.2, 0.020], "m_knit": [1.01, 1.0], "f_straps": [0.98, 0.8], "f_tank": [1.04, 0.6], "f_belt": [1.05, 0.8], "f_band": [1.06, 0.8]}
 const SKIRTS := ["f_polo", "f_formal"]
 ## Metres of an open hem that swing.gd takes for one, and the hip and knee that a skirt hangs beside.
 const FREE := 0.20
