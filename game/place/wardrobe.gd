@@ -379,7 +379,9 @@ func _stocked(id: String, nth: int) -> Figure:
 	var cloth := Stock.paint("cloth", {})
 	var skin := Stock.paint("skin" if out.source == "cast" else "studio_skin", {"picture": Stock.portrait(out.shape), "relief": Stock.portrait(out.shape) + "_relief"})
 	var strands := Stock.paint("hair", {"strands": "strands"})
-	var cut := Stock.paint("hair_far", {"strands": "strands"}) if out.source == "cast" else Stock.paint("studio_hair", {})
+	# Long hair of the public cast is made of broad strips. Short hair, and all hair of a performer, is made of single ones that turn to the eye.
+	var single := out.source == "studio" or Stock.facts(out.shape + "_hair" if Stock.has(out.shape + "_hair") else "%s_hair_%s" % [out.shape, Picture.HAIRS[0]]).has("shown")
+	var cut := Stock.paint("studio_hair", {}) if single else Stock.paint("hair_far", {"strands": "strands"})
 	out.paints = [cloth, skin, strands, cut]
 	skin.set_shader_parameter("iris", Vector2(facts.iris[0], facts.iris[1]))
 	# Whoever has grey hair has had time for deeper creases as well.
@@ -432,7 +434,7 @@ func _change(who: Figure) -> void:
 	if not Stock.has(hair): hair = who.shape + "_hair"
 	if who.locks.is_empty() or who.locks[0].get_meta("hair") != hair:
 		for old in who.locks: old.free()
-		# The strips of a performer turn to the eye themselves and look the same near and far.
+		# Strips that turn to the eye look the same near and far.
 		var own: Dictionary = Stock.facts(hair).get("shown", {})
 		who.locks.assign(([3] if own else [2, 3]).map(func(i): return Stock.hang(who.skeleton, hair, who.paints[i], who.face)))
 		who.locks[0].set_meta("hair", hair)

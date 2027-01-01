@@ -88,6 +88,7 @@ def save(path, facts, at, normal, uv, index, bones, weights, names, color, uv2=N
     for k, (edge, i) in enumerate(lods): parts[f"lod{k}"] = turned(i)
     for k, (there, way) in enumerate((acts or {}).values()): parts |= {f"act{k}": fine(there, 2 ** -15).astype("<f4"), f"bent{k}": fine(way, 2 ** -7).astype("<f4")}
     if acts: facts = dict(facts, acts=list(acts), packed="zstd")
+    elif "shown" in facts: facts = dict(facts, packed="zstd")     # hundreds of thousands of numbers, read while the game runs
     facts = dict(facts, bones=[BODY.get(names[k], names[k]) for k in keep], edges=[round(e, 5) for e, _ in lods], points=len(at), faces=len(np.asarray(index).reshape(-1, 3)), parts={})
     blob, start = b"", 0
     for k, v in parts.items():
@@ -96,6 +97,6 @@ def save(path, facts, at, normal, uv, index, bones, weights, names, color, uv2=N
         blob += v
         start += len(v)
     head = json.dumps(facts, separators=(",", ":")).encode()
-    packed = zstd(blob) if acts else zlib.compress(blob, 9)
+    packed = zstd(blob) if "packed" in facts else zlib.compress(blob, 9)
     Path(path).write_bytes(struct.pack("<4sII", b"NVC1", len(head), len(blob)) + head + packed)
     return len(packed)

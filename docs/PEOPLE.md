@@ -27,7 +27,8 @@ and the jaw. Everybody has a build of their own, so their joints lie a little el
 | `game/place/people/swing.gd`, `swing.gdshaderinc` | Weights on springs that let hair and clothes hang, lag behind and come to rest. See "Hair and cloth that swing" |
 | `game/place/strangers.gd` | Gives up to eight people of the street who are near the eye a face, a mouth and feet that stand, whether they walk, stand, sell or sit at a table. See "People of the street" |
 | `game/place/people/skin.gdshader` | Skin, lips, pores and eyes |
-| `game/place/people/hair.gdshader`, `hair_far.gdshader` | Hair, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
+| `game/place/people/hair.gdshader`, `hair_far.gdshader` | The long hair and bobs of the public women, blended up to 4.5 m away and cut out beyond. Both share `hair.gdshaderinc` |
+| `game/place/people/studio_hair.gdshader` | Hair of which every hair is a strip: the short hair of the public men, and all hair of the studio's performers |
 | `game/place/people/cloth.gdshader` | Clothes, shoes and hands, with one of thirteen weaves for each part, prints, seams and hems |
 | `game/place/people/mane.gdshaderinc` | The dark under long hair, on the collar, the shirt and the nape |
 | `game/place/people/light.gdshaderinc` | How skin, hair, eyes and cloth take light |
@@ -185,7 +186,7 @@ Heads, clothes, hands and shoes start from about thirty adults of the Microsoft 
 was first written for *Veil* and *Atum World*, which belong to the same owner. No asset of theirs is used.
 
 1. `tools/people/faces.py` mixes two heads into one and reshapes it by numbers for width, jaw, nose, lids and so on. It then paints one picture and one relief for it.
-2. `tools/people/hair.py` lays strips of strands on the skull, along a direction that each style describes, and adds clipped sides, lashes and brows.
+2. `tools/people/hair.py` lays broad strips of strands on the skull of the women, along a direction that each style describes, and adds lashes and brows to everybody. `tools/people/fibres.py` grows the men's short hair, hair by hair.
 3. `tools/people/dress.py` cuts garments out of several avatars, joins them into one mesh with one picture, removes badges and old colours, and marks which part is shirt, tie, belt or sole.
    `tools/people/sew.py` adds collars, cuffs and the skirt of the school uniform.
 4. `tools/people/weave.py` draws the thirteen weaves.
@@ -213,7 +214,13 @@ Two short ways save time. `faces.py $work $art bare linh` makes only the shapes 
 `hair.py $work $art comb linh khanh` makes only the hair again, on the heads that are packed already, and leaves the head as it is. It takes about five seconds for each and needs no `faces.py` before it. It stops when the head in `$work` is not the packed one.
 A folder with `fbx`, `tex` and `tree.json` of `fetch.py` is enough to begin with: `faces.py ... bare` puts into it what `hair.py` needs.
 
-Two rules keep the outline of hair clean. A strip that lies on the head all along is laid with `close=True`, and the shader then never shows its inside: beyond the horizon of the head the insides
+**Short hair** (`fibres.py`) is not laid out of broad strips, because these ended in tufts on top. 13,000 to 17,000 hairs are sown on the scalp, closer at the hairline, and each grows along the direction of its cut: from a whorl, away from a parting,
+up and over, or down. A cut is a few lines at the end of the file that say how long hair is where, how far it stands off and how unlike each other hairs are. `python3 tools/people/fibres.py $work $art OUT khanh player:quiff` draws a cut from four sides in a few seconds, without the game.
+Each hair becomes a strip that `studio_hair.gdshader` turns to the eye, in the colour of the person (`dyed`). Three coarser sets hold fewer and broader hairs and take over where a pixel covers 0.7, 2.1 and 9 mm.
+
+`brow` cuts off what would hang down between the eyes. Hair grows round the women's ears, and not across them (`over_ears` in `hair.py`).
+
+Two rules keep the outline of the women's hair clean. A strip that lies on the head all along is laid with `close=True`, and the shader then never shows its inside: beyond the horizon of the head the insides
 of strips were what made the outline of tied-back hair blocky. And a strip must not be as wide as it is long, or it looks like a scale. Any change in how many strips a style begins with moves all
 later ones, because they share one row of chance, so look at everybody who wears it.
 
@@ -407,8 +414,7 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 - Guests at tables take from no bowl: chopsticks and glass move, but what is on the table stays as it is.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.
-- From less than about half a metre, the strips that hair is made of can be told apart. They are finer since 1 January 2027, but short hair on top still ends in tufts, most of all the parting of `khanh`. A few strands of
-  `co_lan` and `trang` lie across the top of the ear.
+- From less than about half a metre, the strips that hair is made of can be told apart. The men's short hair is made of single hairs and holds from nearer.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
 - In the middle of a running stride the skirt lies close to the back of the thighs.
 - While somebody with long hair falls, single strands can go through the collar for a moment.

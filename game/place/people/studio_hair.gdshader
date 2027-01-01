@@ -1,19 +1,24 @@
 shader_type spatial;
 render_mode cull_disabled, alpha_to_coverage;
 // The hair of a performer of the private studio, as the studio combed it: tools/people/studio/strands.py has bent every hair where it lies, and here each is
-// a strip that turns to the eye. How several hairs are painted on one strip follows the studio's hair25/population.gdshader, same owner; the light is ours.
+// a strip that turns to the eye. The short hair of the public cast is made the same way (tools/people/fibres.py) and drawn by the same program. How several hairs are painted on one strip follows the studio's hair25/population.gdshader, same owner; the light is ours.
 // UV: which side of the strip, and root to tip. UV2: how wide in millimetres, and a number by which hairs differ. On the vertices: RGB the square root of
 // the colour, A how much sky the hair above lets through. NORMAL is that of the whole head of hair, TANGENT goes along the hair.
 #include "light.gdshaderinc"
 #include "swing.gdshaderinc"
 uniform vec3 gain = vec3(1.0);	// farther off fewer hairs are drawn: how much wider each is then
 uniform float loose = 0.0;	// how far the ends move in the wind, for the lengths that hang
+// Of the public cast only the red of the vertices is used: how dark or light a hair is. Its colour is that of whoever wears it, and it greys hair by hair.
+uniform float dyed = 0.0;
+uniform vec3 hair : source_color = vec3(0.09, 0.075, 0.07);
+uniform float grey = 0.0;
 uniform float covered = 0.0;	// under a helmet, whose shell is the upper half of a ball of one metre in the space of `shell`
 uniform mat4 shell;
 varying vec4 room;
 varying float roof;
 varying float cover;
 varying float thin;
+varying float calm;	// how much of the sun short hair throws back: the farther off, the more the gaps between hairs count, which nothing here draws
 varying float unlike;	// how much hairs differ in what they throw back: far away single ones would flash
 
 void vertex() {
@@ -34,10 +39,13 @@ void vertex() {
 	float wide = UV2.x * 0.001 * (1.0 + 0.8 * loose * smoothstep(0.15, 0.40, UV.y) * smoothstep(4.0, 2.5, length(eye)));
 	thin = 1.0 - smoothstep(0.14, 0.38, UV2.x);
 	cover = 1.0;
-	unlike = UV2.y - 0.5;
+	// Short hairs lie every way, and each would glitter on its own.
+	unlike = (UV2.y - 0.5) * (dyed > 0.5 ? 0.5 : 1.0);
+	float many = 0.0;
 	if (PROJECTION_MATRIX[3][3] < 0.5) {
 		float pixel = 2.0 * length(eye) / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
-		unlike *= 1.0 - 0.75 * smoothstep(0.0007, 0.003, pixel);
+		many = smoothstep(0.0007, 0.003, pixel);
+		unlike *= 1.0 - 0.75 * many;
 		// tools/people/studio/groom.py says from which size of a pixel the coarser faces are taken.
 		wide *= mix(mix(mix(1.0, gain.x, smoothstep(0.00055, 0.00077, pixel)), gain.y, smoothstep(0.0016, 0.0023, pixel)), gain.z, smoothstep(0.0068, 0.0099, pixel));
 		// No strip is thinner than a pixel. It lets the rest of the light through instead.
@@ -45,7 +53,17 @@ void vertex() {
 		cover = wide / max(max(wide, least), 1e-6);
 		wide = max(wide, least);
 	}
+	calm = dyed > 0.5 ? 1.0 - 0.45 * many : 1.0;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(across / max(length(across), 0.0002) * 0.5 * UV.x * wide, 0.0)).xyz;
+	if (dyed > 0.5) {
+		float t = COLOR.r;
+		vec3 c = hair * (0.50 + t) * mix(vec3(1.0), vec3(1.30, 1.08, 0.94), UV2.y * UV.y * 0.7);
+		// Farther off a strip stands for many hairs, of which some are grey, or a grey head would be striped.
+		float white = mix(smoothstep(-0.05, 0.35, grey * 1.25 - fract(UV2.y * 3.7)), clamp(grey * 1.1, 0.0, 1.0), many);
+		white = max(white, smoothstep(0.45, 0.75, grey) * 0.82) * step(0.01, grey);
+		c = mix(c, vec3(0.30, 0.29, 0.275) * (0.70 + 0.6 * t), white * mix(0.55, 1.0, grey));
+		COLOR.rgb = sqrt(c);
+	}
 	// Not for the shadow of the sun, which is drawn several times and has no use for it.
 	roof = 1.0;
 	room = vec4(0.0);
@@ -73,11 +91,11 @@ void fragment() {
 	// By the strip and not by the streaks on it: those wind round it, and a sheen would show them as beads.
 	NORMAL = mirrors(flat_n, strand, VIEW, 0.30 * unlike);
 	part = vec4(0.0, 1.0, 0.0, 0.0);
-	misc = vec4(open_, streak + unlike, 0.0, 0.0);
+	misc = vec4(open_ * calm, streak + unlike, 0.0, 0.0);
 	wrap = vec3(0.0);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.012;
 	// In the shade dark hair is seen by the sky in it and by little else.
-	SPECULAR = mix(0.10, 0.66, open_) * (1.0 + 0.7 * unlike);
+	SPECULAR = mix(0.10, 0.66, open_) * mix(1.0, calm, 0.6) * (1.0 + 0.7 * unlike);
 	ROUGHNESS = 0.5;
 	IRRADIANCE = room;
 	AO = roof * mix(0.45, 1.4, open_);

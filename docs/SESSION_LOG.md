@@ -1107,3 +1107,12 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **A fault that is live on `main` since `9107ccb`.** The prints for clothes of the street got the numbers 7, 8 and 9 in `cloth.gdshader`. But 7 and 8 were taken: they are `placket` and `polo` in `PRINTS` of `wardrobe.gd`, which had drawn nothing until then.
   So every pupil had pale squares on the chest of the uniform, and everybody in a Villa blazer gold stripes round it. The prints of the street are 20, 21 and 22 now. This commit holds nothing else and can be taken alone.
 - **Seen** in `look_people.gd -- --public --ids khanh,nam,co_lan,linh` with the old code; with new numbers both are plain again.
+
+### People lane four: the men's short hair grows hair by hair (2027-01-01, Claude Opus)
+- **Before,** short hair was laid out of broad strips like long hair. Each strip ended in a tuft on top, Khanh's parting was a row of them, and clipped sides were drawn by a second trick of the shader that glittered.
+- **Now** `tools/people/fibres.py` sows 13,000 to 17,000 hairs on a scalp and lets each grow along its cut: from a whorl, from a parting, up and over, or down. All 17 short cuts of the public men and the player's four are written that way. They are drawn by the shader that the studio's hair has
+  (`studio_hair.gdshader`, `dyed`), so both casts share it and no new program has to be compiled. The trick for clipped sides is gone from `hair.gdshaderinc`.
+- **Women.** The comb direction goes round the ear now (`over_ears`). Before, strands lay across its top, and pushing them off it had made a tangle. Naps and bobs are laid again, the bobs a little closer to the head. The studio's own hair was not touched.
+- **Wrong turns.** The scalp under clipped sides was too black, and its sun glittered; painted hair is now lighter and takes no part in the sheen. From 8 m short hair looked grey, because broader strips stand for many hairs there and all shone; they shine less now (`calm`).
+  Single long hairs hung between the eyes and grew to black rags at 5 m: `brow` cuts them off.
+- **Looked at** in `look_people.gd -- --public`, old and new, by day and night, from 0.7 m, the side and the back, and with the new shots `at3`, `at8` and `at20` (a street's view from so many metres).

@@ -144,7 +144,7 @@ func outfits() -> void:
 		if who: who.free()
 		# The public cast: a head of their own, clothes, hair near and far, on the bones that fights and gestures move.
 		who = public.dress(id)
-		check(who.source == "cast" and who.face == id and who.clothes and who.locks.size() == 2, "of the public cast: " + id)
+		check(who.source == "cast" and who.face == id and who.clothes and who.locks.size() == (1 if Wardrobe.Stock.facts(who.locks[0].get_meta("hair")).has("shown") else 2), "of the public cast: " + id)
 		check(range(stand_in.get_bone_count()).all(func(i): return who.skeleton.find_bone(stand_in.get_bone_name(i)) >= 0), "every bone of the stand-in: " + id)
 		check(who.skeleton.scale.is_equal_approx(Vector3.ONE), "unscaled: " + id)
 		who.free()

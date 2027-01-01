@@ -1,6 +1,6 @@
 extends SceneTree
 ## Draws the cast one by one in the town's own light, without the town.
-##   sh tools/mac.sh draw OUT tests/look_people.gd -- [--ids player,linh] [--shots face,side,full] [--at day,night] [--moods smile,angry|all] [--talk 12] [--tag before] [--size 960x1080] [--walkers]
+##   sh tools/mac.sh draw OUT tests/look_people.gd -- [--ids player,linh] [--shots face,side,full,at8] [--at day,night] [--moods smile,angry|all] [--talk 12] [--tag before] [--size 960x1080] [--walkers]
 ## --line dialogues_act1/scenes/open_eighteen/8/vi [--step 0.1] [--seconds 6] draws somebody who says that line of the story, and prints what is said in each picture.
 ## The camera is that of a cutscene: 30 degrees across the face at 1.5 m, 34 degrees for the whole figure.
 
@@ -130,6 +130,8 @@ func run() -> void:
 					"hands": _aim(camera, Vector3(0.75, 1.0, 0.95), Vector3(0.24, 0.80, 0.05), 24.0)
 					# A number of degrees round the head, as the studio takes its portraits: 0 in front, 180 behind.
 					var turn when turn.is_valid_int(): _aim(camera, eye + Vector3(sin(deg_to_rad(float(turn))), 0.0, cos(deg_to_rad(float(turn)))) * 1.3, eye + Vector3(0, -0.05, 0), 16.5)
+					# at3, at8, at20: from so many metres, as in a street. Sixty degrees high, like the eye of the game.
+					var far when far.begins_with("at"): _aim(camera, Vector3(0.35, 0.12, 1.0).normalized() * float(far.substr(2)) + Vector3(0, 1.3, 0), Vector3(0, 1.2, 0), 60.0)
 				for mood: String in moods:
 					if who.life: who.life.pose(how[0], Vector2(how[1], how[2]), how[3], mood if mood else "neutral")
 					# The sky needs a few frames before it lights what it should.
