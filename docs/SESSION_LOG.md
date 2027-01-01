@@ -1662,3 +1662,10 @@ The activity fixture now declines an arrival on foot, checks a moving scooter wi
 ### Drive the loaded VinBus to the village and record release seven verification
 
 The MacBook wheels fixture drove both loaded vehicles to the village. The bus stopped 9.70 m from the target after a save and restore. The combined pursuit now starts on the same Evo as the standalone test. Story places, the four mission groups, both alternate fixtures, all wheels tests, guards, activities in both languages, six story walks and the jump test passed. The report records the interrupted main run, robot repairs, 17 reviewed pictures and remaining staging limits. The logs are in /Volumes/NovinoBuild/tmp/objective and the public pictures in ~/novino-pictures/objective. No push, PR, engine change or deployment was made.
+
+## 2027-01-01 23:28 ICT: the objective lane is merged
+
+- **Merged** `599aa32` as `691beb1`. Nothing but these two documents differs from the head that the lane tested, so its tests count for the merge: missions 0 to 16 in four groups without a missing line, story places, wheels, guards, activities, story runtime, jump. The coordinator read the whole change of the game and looked at its 17 pictures.
+- **Two faults seen in the pictures,** given to the review by Opus (*Review of the objectives work, a real courier vest, and the camera at the Brighton fence*): the courier of M10 wears the basketball kit `varsity_orange`, and the camera stands outside the Brighton fence while the player is inside.
+- **For Neon, later and small:** the prompt at the loading bay says "van" in English although the VinBus can be chosen now, and so does Tám's line at the arrival. Two answers in the game are words taken from the objectives (stone, bottle).
+- **Room:** the Mac mini had 1.0 GB left, for swap (6.5 of 7.7 GB) and other projects. Two worktrees of finished lanes are removed (merged and pushed, or a log line that is told above), 121 MB of the coordinator's scratch files moved to NovinoBuild. 1.3 GB now. New lanes write their files to NovinoBuild.
