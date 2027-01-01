@@ -24,6 +24,7 @@ var _to := Vector3.INF
 var _there := 0
 var drilled := 0.0
 var drill_saved := false
+var orders := 0
 var restored := {}
 
 
@@ -67,6 +68,7 @@ func run() -> void:
 			break
 		turn(key.get_slice("/", 1), waited)
 		if waited % 40 == 0: await process_frame
+	if first <= 2 and last >= 2: check(orders == 5, "four drinks served after correcting one miss")
 	if last == 16 and not failures:
 		for i in PATIENCE:
 			if not host.story.pending: break
@@ -135,7 +137,11 @@ func turn(step: String, waited: int) -> void:
 	elif host.artifact.visible: host.artifact.close()
 	elif host.choice.visible and host.activities.busy:
 		var item = host.choice._now.ask
-		host.choice.answer(maxi(0, host.story.life.cafe_prices_vnd.keys().find(item.get("item", "")) if item is Dictionary else 0))
+		var right := maxi(0, host.story.life.cafe_prices_vnd.keys().find(item.get("item", "")) if item is Dictionary else 0)
+		if step == "barista_shift":
+			orders += 1
+			if orders == 1: right = (right + 1) % 4
+		host.choice.answer(right)
 	elif host.choice.visible and step == "grab_rig": host.choice.answer(int(OS.get_cmdline_user_args().has("--bus")))
 	elif host.choice.visible: host.choice.answer(["broadcast", "pier_clean", "deal"].find(ending))
 	elif host.street.state:

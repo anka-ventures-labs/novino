@@ -132,6 +132,9 @@ func _stop(mission: Dictionary) -> Dictionary:
 		if step.id == "ride_school":
 			step.done.append("fact m0.rode")
 			step.then = ["scene open_eighteen_gate"]
+		elif step.id in ["pe_class", "barista_shift"]:
+			# A free shift or class before this scene is not this appointment.
+			step.done.append("fact attended." + step.id)
 		elif step.id == "chase_snitch":
 			# A shortcut to the shack must not skip the prefect's dialogue and pursuit.
 			step.done.append("count m1.snitch 1")
@@ -333,6 +336,8 @@ func complete_activity(kind: String, id: String, tips := 0) -> bool:
 	else:
 		return false
 	var key := kind + "." + id
+	var step := current_step()
+	if "fact " + key + ".1" in step.get("done", []): set_fact("attended." + step.id)
 	line.set_fact("%s.%d" % [key, increment(key)])
 	return true
 

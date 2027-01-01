@@ -156,6 +156,9 @@ func _work(token: int, id: String) -> void:
 	if required.get(kind) != id and not story.available(kind, id):
 		_notice("class.closed" if school else "work.closed", {"from": _time(config.from), "to": _time(config.to)})
 		return
+	if id == "barista" and story.current_step().get("id") == "barista_shift":
+		if story.trip.hour < 13.0 or story.trip.hour >= 18.0:
+			story.perform(PackedStringArray(["hours", str(fposmod(13.0 - story.trip.hour, 24.0))]))
 	await sandbox.converse(rows.intro, config.place)
 	if token != run: return
 	var tips := 0
@@ -254,7 +257,10 @@ func _barista(token: int, rows: Dictionary, config: Dictionary) -> int:
 	var tips := 0
 	var served := 0
 	var verdict := "work.start"
-	for order in orders.slice(0, int(config.orders)):
+	var rush: bool = story.current_step().get("id") == "barista_shift"
+	var tickets := orders.slice(0, int(config.orders))
+	while tickets:
+		var order: Dictionary = tickets.pop_front()
 		await sandbox.converse([order], config.place)
 		if token != run: return -1
 		var count := _pair("hud.goal.orders")
@@ -267,6 +273,8 @@ func _barista(token: int, rows: Dictionary, config: Dictionary) -> int:
 		if right:
 			tips += 5000 + 500 * ceili(left)
 			served += 1
+		elif rush:
+			tickets.append(order)
 		verdict = "work.too_late" if index < 0 else "work.poor" if not right else "work.perfect" if left > 6.0 else "work.good"
 		sandbox.sound("serve" if right else "wrong")
 		await sandbox.converse([(rows.right if right else rows.wrong).pick_random()], config.place)

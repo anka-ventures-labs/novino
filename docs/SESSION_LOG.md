@@ -1450,3 +1450,7 @@ F9 freezes control, fades to opaque, waits for the picture, restores and fills t
 ### Keep the introduction clock out of paid lessons
 
 The lesson audit found that paid practice shares the non-attacking partner flag. A separate flag now limits the clock and its saved seconds to M1. The daily life test checks that training a counter does not bank any time.
+
+### Make the afternoon café rush count four drinks served
+
+M2 schedules the rush in the afternoon. A missed order returns to the queue until all four are served. Free shifts keep the previous pay and tips. Earlier attendance cannot bypass either of the two introductory appointments. The bilingual activity test passed and the MacBook mission fixture served four orders after one wrong choice.
