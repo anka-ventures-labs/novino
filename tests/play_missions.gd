@@ -24,6 +24,7 @@ var _to := Vector3.INF
 var _there := 0
 var drilled := 0.0
 var drill_saved := false
+var restored := {}
 
 
 func run() -> void:
@@ -166,11 +167,24 @@ func turn(step: String, waited: int) -> void:
 	else: play(step, waited)
 
 
+func resume_once(label: String) -> bool:
+	if restored.has(label): return false
+	restored[label] = true
+	var save: Dictionary = game.snapshot()
+	game.restore(save)
+	check(host.story.snapshot() == save.novino.story, "story restored during " + label)
+	return true
+
+
 func play(step: String, waited: int) -> void:
 	_busy = 0
 	host.tick(0.1)
 	if host.blocked(): return
 	var story = host.story
+	if step == "scrap_ringers":
+		var beaten: bool = story.line.has_fact("fight.m3_brighton.won")
+		check(host.spots.rows.has("m.bag") == beaten, "bag offered only after victory")
+		if beaten and resume_once(step): return
 	for condition: String in story.current_step().get("done", []):
 		if condition.begins_with("artifact ") and story.acquired.has(condition.get_slice(" ", 1)) and not story.inspected.has(condition.get_slice(" ", 1)) and waited % 30 == 0:
 			host._read(true)

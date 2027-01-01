@@ -406,12 +406,23 @@ func _scrap_ringers() -> void:
 	var spot := at("brighton_gate", 1.4, 3.2)
 	thing("bag", "bag", spot)
 	_goal = spot
+	if not story.line.has_fact("fight.m3_brighton.won"):
+		var ground: Array = sandbox.ground("brighton_gate")
+		var yard := Vector3(ground[0], 0, ground[1])
+		var ringers := []
+		for i in 4:
+			ringers.append(person("ringer%d" % i, yard + Vector3(3, 0, i * 1.4 - 2), spot, "varsity_jock"))
+		while gap(spot) > 5.0 and gap(yard) > ground[2]:
+			if not await later(run): return
+		on_foot()
+		if not await talk(run, says("m3/ringers/before"), "brighton_gate"): return
+		for one in ringers: one.hide()
+		if not await fight(run, FIGHTS.scrap_ringers.merged({"ground": ground})): return
+		if not await talk(run, says("m3/ringers/after"), "brighton_gate"): return
+		story.set_fact("fight.m3_brighton.won")
 	if not await press(run, "bag", spot, 2.4, "hud.prompt.take_bag"): return
 	things.bag.hide()
-	if not await talk(run, says("m3/ringers/before"), "brighton_gate"): return
-	if not await fight(run, FIGHTS.scrap_ringers.merged({"ground": sandbox.ground("brighton_gate")})): return
-	if not await talk(run, says("m3/ringers/after"), "brighton_gate"): return
-	story.set_fact("fight.m3_brighton.won")
+	story.set_fact("m3.bag")
 
 
 func _defeat_duc() -> void:

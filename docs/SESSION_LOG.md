@@ -1414,3 +1414,7 @@ Merged as `3957dce`. The coordinator read all of its code, its report and all fo
 ### Time Chú Tám’s boxing drill on the village mat
 
 The drill uses thirty seconds of unpaused street physics. Its existing opponent counter shows time left. Each third has a coaching cue and the story snapshot retains elapsed time. The MacBook mission fixture completed M0–4 with all lines and a mid-drill restore.
+
+### Let Brighton’s ringers intercept the player before the bag pickup
+
+Approaching the yard or the bag starts the challenge. The victory fact survives loading and E secures the bag afterwards. The MacBook fixture restored between those actions and passed M0–4 with all lines, including the idle drill.
