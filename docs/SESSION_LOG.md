@@ -2085,3 +2085,7 @@ Local engine 577f2ebb joins main 5766681f with 36a6cab4 through merge 2feeb7e3. 
 ## 2027-01-02 05:03:59 ICT · Exercise the original Journey save fields in the release-six campaign
 
 The previous --release-six fixture omitted the old game fields but retained new, nested Line state. It now keeps only the seven fields in release seven’s engine snapshot, alongside the unchanged game queue. M0 through M4 passed this stricter fixture on the MacBook while the Acer was below the memory threshold. ENGINE_MAIN.md records why the game keeps its presentation queue, sandbox driver and story validator.
+
+## 2027-01-02 05:12:11 ICT · Record the interface, camera, gesture, landscape and relationship differences
+
+Reviewed the requested second-round modules against release seven by source. The shared picker cannot show the four drinks plus Leave, a held card has different timing, and the face light covers one nearby subject. The comparison in ENGINE_MAIN.md records the affected scripts, behavior, benefits and checks for later visual work. No player-facing screen, gesture, camera, landscape or relationship data changed. The review used the existing screen tests and source contracts. These optional modules have not been tried in a running game.
