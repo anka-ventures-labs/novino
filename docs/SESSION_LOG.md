@@ -982,3 +982,16 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Why it showed now and then:** the test threw its fourth brick while the rival was sometimes still getting up. `test_arena -- --only brick` now makes that case on purpose: 198 J and the fight over without the repair, passed five times with it (four public, one private).
 - **Review** by Codex: one P1, shaders kept after fights, repaired in `0ed9146`. Shaders made for a fight count as known by their text now, so the flash of a second fight is not prepared again. The lane without pauses gives all fights one shared shader.
 - **The published engine `cdbd0629`:** `look_first -- --middle` runs through with it, in the public cast. First fight 1.15 s, nothing else above 0.3 s after the title.
+
+### Sweep 2027-01-01 09:20 ICT / 02:20 UTC (coordinator)
+- **Live:** PR #4 merged at 09:21 ICT as `9ccab59`, CI green on `33fee56` and on `main`. New branch for the next batch: `feat/living-town-3`.
+- **App:** `Novino.app` on the MacBook updated from that code with engine `cbc3cd86` and the private cast. The contents before are in `~/novino-run/previous.vWMmwX`.
+- **Running, both healthy and committing:** `novino-no-pause-opus-r1` (`397b395`), `novino-picture-pass-nine-opus-r1` (`13b480f`). Done: `novino-living-town-2-review-astra-r1` (`0ed9146`).
+- **Quota:** Codex weekly 1 % used (02:01 UTC, resets 2027-01-08), Claude 78 % (02:06 UTC, resets 2027-01-02 01:00 UTC), Gemini 32 % and Antigravity's Claude and GPT pool 24 % (02:01 UTC).
+- **Routing:** people, pictures and fights with Opus, the review with Astra, no writing to do. As the playbook says.
+- **Disk:** Mac mini 8.7 GB free, `/Volumes/NovinoBuild` 53 GB, My Book 1.5 TB, MacBook about 3 GB. Nothing deleted.
+- **Pull requests and CI:** none open, none running. **Cost:** no paid machine. **Threads:** no finished top-level thread of ours to archive.
+- **Not started and why:** tufts of short hair and studio creases (`wardrobe.gd` is open in no pause); emptier rows of shops and the short waits while names are made (pictures and `early.gd` are open in both lanes). A third lane would also spoil the time measurements on the MacBook.
+- **Waits for the owner:** leave to publish later engine commits (OR-02), and playing the new version by hand.
+- **Read again:** the playbook in full (unchanged), the ledger, the recent log, the outline of the architecture plan (unchanged since 2026-12-31 13:11).
+- **Next:** merge both lanes, move `integrate/ocean-park` and the bundles forward, then the lane for short hair and creases. Next sweep 2027-01-01 10:44 ICT / 03:44 UTC.
