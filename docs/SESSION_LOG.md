@@ -1984,3 +1984,42 @@ The lobby walk, sandbox with sparring and court, actor quarters, courier, fences
 The ordinary camera keeps at least 48 cm behind the focus. At VinUni it went inside the column at all 76 tested positions with the player's back against the stone. At 0.75 m and 1.1 m from the column centre the player's body filled the picture and hid the attacker. The final eye position in a ring with columns now stops on the player's side of the shaft and rises over the shoulder when close. The probe found zero intrusions, with 3,720 adjusted spawn points clear. The two close pictures on Metal now show the opponent and the view at 2.5 m stayed the same. Added the camera sweep to test_lobby.
 
 Correction to the last entry on M11. Long was still moving at 16 m/s after 3,276 of 3,417 m on turn 4,000. Both attempts including the planned loss and the drive back shared one test limit. The second attempt now gets its own 4,000 turns, without resetting the turn count that schedules old saves. The M9–12 run completed the chase in 4,096 turns and all lines were spoken. No change to the car, pursuit or mission. The scooter and the car could not cross the lobby door. Loading in the open gate and then loading an earlier save correctly restored each side of the badge check.
+
+## 2027-01-02 03:54 ICT: both reviews of release seven have the whole state (coordinator)
+
+- **Opus** (running since 03:3x) reviews what Astra built and now also has the smooth start (`4dd610d`) and the joined tip `08add22`. **Astra** started on what Opus built: the lobby of M10, the colonnade of M9, night lamps, far walls and guests (with engine `36a6cab4`), near people, and how all of it works together. Each may mend P0 and P1 faults itself. Both run the full set of missions on the joined state, so the coordinator does not run it a third time.
+- **Neon** writes the slides that Nam's stick puts on the screen in M10. The design says "Nam's meme reel", the screen showed only the invoice.
+- CI is green on `08add22`. Nothing of release seven is in the installed app yet.
+
+## 2027-01-02 03:52 ICT · Nam's M10 projector slides (Gemini Neon)
+
+- Added three bilingual EN/VI meme slides in Nam's voice under `missions.m10.slides` (`m10/slides`) in `story/activities.json` (and staged to `game/story/activities.json`): one opening title slide before the invoice and two follow-up slides teasing Long's event pitch within the 34/60-character screen limits, with no existing lines changed and `lobby.gd` untouched for coordinator wiring.
+- Extended `tests/check_story.py` to validate `m10.slides` (`title` and `line` pairs, 3 entries) and added a temporary `ALLOWED` note in `tests/check_texts.py` until `lobby.gd` connects the slides.
+- Checked: `python3 tools/stage_story.py`, `python3 tools/stage_story.py --check`, `python3 tests/check_story.py --staged`.
+
+## 2027-01-02 04:07 ICT: Nam's slides are on the screen of M10 (coordinator)
+
+- **Merged** Neon's `8a179ea`: three slides in both languages (`missions.m10.slides`). After the swap the screen shows Nam's title for 4 s, the invoice for 7 s and the two other slides for 5.5 s each, and then starts again (`lobby.gd REEL`, `turns_to`). Before, only the invoice was there.
+- A headline breaks where Neon put a bracket or a dot, and a wide one becomes smaller. No word was changed.
+- Drawn on the MacBook in English and Vietnamese from behind the investors, all readable (`look_places_story.gd`, new views `lob_slide0`, `2`, `3` and `--in en`). `test_lobby` passes. The dot at the break of the third headline was taken out after those pictures.
+
+## 2027-01-02 04:17:27 ICT · Release seven review on the joined town and projector slides
+
+Merged 3ec8d28 into the review branch and kept both logs. The M10 dialogue collector picked up 14 strings of which six were slide titles and captions without a speaker. The campaign now checks the eight spoken lines. The drawn lobby test uses the USB, checks that the story advances to exit_plaza, follows the three slides and invoice in order, verifies the loop, then loads the earlier pitch on the stairs. The writer's words and UI are unchanged.
+
+Verified on the MacBook through tools/mac.sh with Godot 4.7.2, the public cast and Atum World 36a6cab4. The lobby, two saves and Continue (headless and Metal), courier, fences, shops, story places, speech, pavement, screen, actor quarters 1 to 4 and sandbox with sparring, court and finish passed. The offline CI checks passed on the light checkout. The engine stayed read-only. An exploratory camera probe overlapped two headless runs before the merge. The final checks ran at most two headless jobs at a time.
+
+The campaign fixture reached the end of every group with zero failures and zero missing spoken lines. These are simulated missions with scripted travel and fight results. Shared machine times are for reproduction only.
+
+| Missions | Save format | Seconds in fixture | MacBook load at start (1, 5, 15 min) |
+| --- | --- | ---: | --- |
+| M0–4 | Current | 22.0 | 8.20, 9.75, 11.46 |
+| M0–4 | Release six | 51.4 | 6.94, 9.33, 11.26 |
+| M5–8 | Current | 28.8 | 7.42, 8.98, 10.99 |
+| M5–8 | Release six | 49.9 | 6.65, 8.61, 10.78 |
+| M9–12 | Current | 45.0 | 7.56, 10.41, 11.98 |
+| M9–12 | Release six | 93.3 | 6.78, 9.75, 11.64 |
+| M13–16 | Current | 22.6 | 6.61, 8.36, 10.55 |
+| M13–16 | Release six | 38.3 | 7.06, 8.30, 10.47 |
+
+Still visible in some runs were the existing shutdown warnings about objects and four resources in use. A language switch while a slide is already showing leaves the current set in its original language until the screen is built again. During the first frames of the fade the HUD can still show the old distance and the people are added over subsequent frames. No changes to those details.

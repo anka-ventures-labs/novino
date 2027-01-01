@@ -40,6 +40,12 @@ func run() -> void:
 		await opening(lobby, "Continue")
 		for i in 5: await physics_frame
 		check(host.spots.near(game.walker.body).get("id") == "m.usb", "can plug the USB in")
+		game.act("use")
+		for i in 30:
+			await physics_frame
+			if lobby._slide == "reel": break
+		check(host.story.current_step().get("id") == "exit_plaza" and lobby._slide == "reel", "the USB starts the reel")
+		if DisplayServer.get_name() != "headless": reel(lobby)
 		game.walker.place(game.town.footing.standing(game.vector(game.place.start.at)))
 		# Both the eye (drawn frames) and the walker (physics) have to leave.
 		for i in 30:
@@ -52,6 +58,21 @@ func run() -> void:
 		check(game.walker.body.distance_to(Vector3(stair.x, game.town.footing.floor_height_at(stair), stair.z)) < 0.01, "restored tread")
 	print("LOBBY LOAD failures=", failures)
 	quit(int(failures > 0))
+
+
+func reel(lobby) -> void:
+	check(lobby._pages.size() == 4, "three slides and one invoice")
+	if lobby._pages.size() != 4: return
+	var slides: Array = host.missions.says("m10/slides")
+	lobby.turns_to(0)
+	for i in 4:
+		var page: Node3D = lobby._pages[i]
+		check(lobby._page == i and page.visible and lobby._pages.filter(func(p): return p.visible).size() == 1, "one visible page %d" % i)
+		var index: int = [0, -1, 1, 2][i]
+		if index < 0: check(page.get_child_count() == 1 and not page.get_child(0) is Label3D, "invoice")
+		else: check(page.get_child(1).text == host.loc.pick(slides[index].line), "slide %d" % index)
+		lobby.step(lobby._stays, game.camera.position)
+	check(lobby._page == 0, "the reel repeats")
 
 
 func opening(lobby, how: String) -> void:

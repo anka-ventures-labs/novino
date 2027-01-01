@@ -89,7 +89,10 @@ func run() -> void:
 			check(said.has(row.en), "missing finale or bus line: " + row.en)
 	var missing := []
 	for i in range(maxi(first, 1), last + 1):
-		for line in lines_of(host.missions.words.get("m%d" % i, {})):
+		var dialogue: Dictionary = host.missions.words.get("m%d" % i, {}).duplicate()
+		# The projector shows these six strings. Nobody speaks them (test_lobby_load).
+		if i == 10: dialogue.erase("slides")
+		for line in lines_of(dialogue):
 			if not said.has(line.en) and not skipped(line, i): missing.append("m%d %s: %s" % [i, line.who, line.en.left(60)])
 	for one in missing: print("  not said  ", one)
 	# Loading cuts off whoever is shouting at that moment, and nobody shouts twice.

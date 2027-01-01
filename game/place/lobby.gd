@@ -50,6 +50,8 @@ const GUESTS := [["street_m1", 1], ["street_f4", 2], ["street_m7", 4], ["street_
 const LONG := [-2.4, -15.95]
 ## The steps of the story in which the pitch upstairs goes on.
 const PITCH := ["swap_usb", "exit_plaza"]
+# What Nam's stick shows, one after the other and round again: a slide of the story's, or the invoice (-1). And for how many seconds.
+const REEL := [[0, 4.0], [-1, 7.0], [1, 5.5], [2, 5.5]]
 
 var main
 var data := {}
@@ -79,6 +81,9 @@ var _flaps: Array[Node3D] = []
 var _lamps: Array[Light3D] = []
 var _screen: Node3D
 var _slide := ""
+var _pages: Array[Node3D] = []
+var _page := 0
+var _stays := 0.0
 var _pitch := false
 var _away := INF
 var _light := {}
@@ -224,6 +229,9 @@ func step(dt: float, eye: Vector3) -> void:
 	if not near: return
 	for i in 2: _leaves[i].position.x = (0.5 - i) * -2.0 * (data.door * 0.25 + door * data.door * 0.47)
 	for i in 2: _flaps[i].rotation.y = (0.5 - i) * 2.0 * gate * deg_to_rad(86.0)
+	if _pages:
+		_stays -= dt
+		if _stays <= 0.0: turns_to(_page + 1)
 	_company(dt, p)
 
 
@@ -475,12 +483,13 @@ func _screens() -> void:
 	_shows(_slide)
 
 
-# "deck": the title of the pitch. "reel": what Nam's stick holds, the invoice that Long signed. Or nothing.
+# "deck": the title of the pitch. "reel": what Nam's stick holds, their own slides and the invoice that Long signed. Or nothing.
 func _shows(what: String) -> void:
 	_slide = what
 	if not _screen: return
 	for id: String in people: if id == "long" or id.begins_with("guest"): _takes_it(people[id], id)
 	for old in _screen.get_children(): old.queue_free()
+	_pages.clear()
 	var page := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(4.94, 2.56)
@@ -493,17 +502,8 @@ func _shows(what: String) -> void:
 	_screen.add_child(page)
 	_said = {"page": look, "tone": look.albedo_color}
 	if what == "deck":
-		var text := Label3D.new()
 		# Both names are the story's (missions.json, M10).
-		text.text = "Gala Biển Hồ" if main.sandbox.loc.language == "vi" else "Web3 Beach Gala"
-		text.font_size = 128
-		text.pixel_size = 0.46 / 128.0
-		text.modulate = Color("f7e3a6")
-		text.outline_size = 0
-		text.shaded = false
-		text.double_sided = false
-		_screen.add_child(text)
-		text.position = Vector3(0, 0.1, 0.01)
+		_screen.add_child(_writes("Gala Biển Hồ" if main.sandbox.loc.language == "vi" else "Web3 Beach Gala", 0.46, Color("f7e3a6"), 0.1))
 		for row in [[-0.62, 2.2, "e9b949"], [-0.72, 1.3, "6fc3d6"]]:
 			var line := MeshInstance3D.new()
 			var bar := QuadMesh.new()
@@ -516,11 +516,48 @@ func _shows(what: String) -> void:
 			_screen.add_child(line)
 			line.position = Vector3(0, row[0], 0.008)
 	elif what:
+		for row in REEL:
+			var one := Node3D.new()
+			_screen.add_child(one)
+			_pages.append(one)
+			if row[0] < 0: continue
+			var says: Dictionary = main.sandbox.missions.says("m10/slides")[row[0]]
+			one.add_child(_writes(main.sandbox.loc.pick(says.title).replace(" (", "\n(").replace(" · ", "\n"), 0.38, Color("ff7ac2"), 0.55))
+			one.add_child(_writes(main.sandbox.loc.pick(says.line), 0.27, Color("f4f1ea"), -0.3, true))
 		var sheet := Things.make("sheet", {"artifact": "signed_invoice", "reader": main.sandbox.artifact, "wide": 4.6})
-		_screen.add_child(sheet)
+		for i in REEL.size(): if REEL[i][0] < 0: _pages[i].add_child(sheet)
 		sheet.position = Vector3(0, 0, 0.012)
 		for node: MeshInstance3D in sheet.find_children("*", "MeshInstance3D", true, false):
 			if node.material_override is StandardMaterial3D: node.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		turns_to(0)
+
+
+## The next of the slides on Nam's stick.
+func turns_to(page: int) -> void:
+	_page = page % _pages.size()
+	_stays = REEL[_page][1]
+	for i in _pages.size(): _pages[i].visible = i == _page
+
+
+# Words on the screen in letters for lines `high` metres apart. What is too wide becomes smaller, or goes on below if it `flows`.
+func _writes(line: String, high: float, tone: Color, up: float, flows := false) -> Label3D:
+	var text := Label3D.new()
+	text.text = line
+	text.font = Boards.fonts("res://assets/finish/common/fonts").get("be-vietnam-pro")
+	text.font_size = 96
+	text.pixel_size = high / 96.0
+	if flows:
+		text.width = 4.5 / text.pixel_size
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		var wide := text.font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_CENTER, -1, text.font_size).x * text.pixel_size
+		text.pixel_size *= minf(1.0, 4.5 / wide)
+	text.modulate = tone
+	text.outline_size = 0
+	text.shaded = false
+	text.double_sided = false
+	text.position = Vector3(0, up, 0.01)
+	return text
 
 
 # --- the hour

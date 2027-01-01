@@ -593,6 +593,10 @@ def check_activities(doc, cast, anchors, life, regards, ui):
     spoken_list(m["m10"]["vest"], "m10.vest", exact=1)
     spoken_list(m["m10"]["lobby"], "m10.lobby", exact=4)
     spoken_list(m["m10"]["reel"], "m10.reel", exact=3)
+    slides = rows(m["m10"]["slides"], "m10.slides")
+    require(len(slides) == 3, f"m10.slides: expected 3 slides, got {len(slides)}")
+    for i, slide in enumerate(slides):
+        fields(slide, "title line", f"m10.slides[{i}]")
     spoken_list(m["m11"]["chase"]["long"], "m11.chase.long", exact=3)
     spoken_list(m["m11"]["chase"]["chu_hung"], "m11.chase.chu_hung", exact=2)
     spoken_list(m["m11"]["chase"]["nam"], "m11.chase.nam", exact=3)
