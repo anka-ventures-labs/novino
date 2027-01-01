@@ -1814,3 +1814,49 @@ Open, none of it stops anybody: feet and wheels go through school fences. Long w
 - **One engine line again.** Walls (`22132e19`, taken over as one commit) now stand on the lighter scooters in `feat/novino-ci`: `36a6cab4`, local, not published, not pinned. Every shader line that this game changes as text is still found in it, also the two of the night lane, which the walls lane had not seen. The game runs with the pinned `bed75eda` too; the new things then stay off.
 - **Accepted and left open:** the first start after an update compiles larger wall programs and stutters longer behind the title than before; 25 ms a picture at the start is not proven. Both stand in the ledger.
 - **Not done yet:** packing the nine new pictures of guests, which waits for the pin.
+
+## 2027-01-02 01:02 ICT: near women keep the heels and the build of their distant figure (Claude Opus, lane "heels")
+
+### Heels stay heels
+
+Written 2027-01-02 01:28 ICT. In the street a distant figure of the crowd becomes a near person at about 21 m. One of the four women of the crowd wears brown ankle boots with a heel of six centimetres, and near by she stood in the flat grey shoes of another woman. Her near clothes (`f_belt`) now have the boots of her own avatar, `Female_Adult_08`. The other three wear flat shoes in the crowd too. There are no heeled sandals or pumps in it.
+
+- **No number for the heel.** All female avatars share one skeleton, so this boot is drawn round a foot that is stretched already, and `feet.gd` reads the height from the drawn shoe. The agreed field `heel` was not needed and does not exist.
+- **One small change in `feet.gd`.** The tip of the heel is 15 mm long and the grid under a shoe has a place every 16 mm, so going up a stair the heel dipped 16.5 mm into the next one (10 are allowed). `_thin_heel()` adds the rim of such a tip to the grid. It returns nothing for every flat shoe, so nobody else's feet move. Only the boots and the pumps of `f_blazer` have such a tip; `test_actor.gd` checks all garments for that.
+- **The gait stays the ordinary one.** Rocketbox has no clip of somebody in heels, and the crowd walks like that in them too.
+- **The low shoes of the fourth woman** were lilac and closed near by, and beige tweed with a strap over a bare instep far away. Skin and shoe lie on one piece of the picture there. Its green now says where skin is, and the shader paints skin.
+- **A hole beside the neck** of the grey tee showed the sky. `sew.shoulders` closes it with skin.
+- **Waiting on a scooter,** short riders held the left foot 5 cm over the road. It now stands on its ball (`astride.gd`).
+
+Checked: `test_actor.gd` with the heels as one more person, in every row: nothing sinks, floats or slides. Driving, heel and ball lie on the footboard and do not go through it.
+
+### Near bodies are as broad and as tall as the distant ones
+
+Written 2027-01-02 02:06 ICT. The crowd's figure and the near person are cut from the same avatar, so they look like one person if the near body keeps the shares that the crowd is drawn with. A script outside the repository cut both bodies, in their clothes, at shoulders, bust, waist, hips, thigh and calf, for each of the three who may take a figure's place.
+
+- **Before:** the women differed by 11 % on average and by 30 % at most, and were 1.2 % taller. Two who came first were 2 to 4 % slimmer, two others a quarter broader. The men differed by 8 %, 12 % at most, and were 2.3 % shorter, which one sees as well. So the men were mended too.
+- **Now:** 2 % on average for both, 7 % at most (a calf), and the same height.
+- **How:** the fourteen lines of the street in `build.gd` keep chest, waist, hips and thighs within 2.5 % of each other. `Build.drawn()` works out from such a line how broad, tall and deep the crowd has to draw that person, and `strangers.gd` sets that from 34 m on, before the change. People still differ from each other, from slim and small to broad and tall. `street_f6`, `f7`, `m6` and `m7` borrowed the bodies of a resident, a pupil, a student and the prefect; they have their own now. The named cast, the player and the pupils keep theirs exactly.
+- **Checked from now on:** `test_arena.gd` (part `outfits`) fails if a line of the street breaks that rule.
+- **Necks:** beside the neck one looked into the purple strap top, the tank top and the green tee, and saw hair or cloth there. That was so before, with both casts. `sew.shoulders` closes them with skin, as in the grey tee. Each of the three is 5 to 9 KB larger.
+- **Waiting on a scooter:** the sole of a short rider's foot went 12 mm into the road with the first version. `astride.gd` now reads from the real sole how far the foot has to point down. It rests 4 mm over the road, and both feet lie exactly on the board when riding.
+- **New script:** `tests/look_near.gd` draws the pairs, the walk from 30 m to 2 m, necks, feet, sitting and riding without the town.
+
+### What the near bodies were checked with, and what stays open
+
+Written 2027-01-02 02:50 ICT, for the code of `1875e69`. After it only documents and one picture changed.
+
+On the MacBook these passed with the public cast: `test_actor` 1/4 to 4/4 with the heels, `test_swing`, `test_screen`, `test_sandbox_host --spar --court --finish`, `test_courier`, `test_speech`, `test_pavement`. With the private cast: `test_actor` 1/4 to 4/4, `test_sandbox_host` and `test_arena -- --only outfits`; `test_swing` before the last change of three necklines. `tools/ocp1.py check` and `check_story.py --staged` are fine.
+
+`test_arena` passes as a whole too, once the machine was quiet (load 4). Before, with other programs at a load of 14 to 24, only its checks of time failed (99 of 100 ticks within 41 to 307 ms, 40 are allowed), and the code before this lane failed the same checks there, twice in turns with the new code. `test_actor -- --fight` passes.
+
+One run of `test_pavement` failed because the checkout had been copied over without `NOVINO_ATUM_LOCAL`, so with another engine tree. Everything that ran on that copy was repeated.
+
+Seen in the town with both casts: the change on a walk at S1. With the public cast also a row of all eight pairs, riders and guests at tables. In the row some near women stand lower than their pair: the script puts them 75 cm to the side, beyond the kerb.
+
+Open: a figure on a tee becomes a patch, tattoos and bracelets go, torn knees are fainter, and the haircut is the nearest that one of the company has. A calf can differ by 7 %. Whoever wears heels walks the ordinary walk.
+
+## 2027-01-02 02:50 ICT: shoes and builds of near people merged, far walls tested (coordinator)
+
+- **Merged** `6a0a8ac` after reading the change and looking at the pairs, the walk, the stairs and the kerb. Heels stand on heel and ball. Atum World's foundation thread hears of `_thin_heel()` in `feet.gd` and of `Build.drawn()` with the release.
+- **Far walls with the joined engine (`36a6cab4`) on acer-aspire:** `shops`, `start`, `story_places`, `test_early`, `test_speech`, `test_pavement`, missions 0 to 3, 7 and 8, 12 to 14 end with code 0 and no error. Four views drawn on the MacBook (forecourt and rain by night, towers by day and night) have the new lamps, the dark wet road and the far washing together.

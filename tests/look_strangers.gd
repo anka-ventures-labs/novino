@@ -124,7 +124,9 @@ func row(eye: Camera3D, faces) -> void:
 				faces._prepare()
 				await process_frame
 			while not faces.join(twin): await process_frame
-			if from > 0.0: print(twin.who + 1, " ", faces._kept[twin.id].id)
+			if from > 0.0: print(twin.who + 1, " ", faces._kept[twin.id].id, " ", twin.tall)
+			# As step() draws them from KNOWN on.
+			one.at.basis = one.at.basis.orthonormalized().scaled_local(twin.tall)
 			var actor: Node3D = faces.rows[twin.id].actor
 			for i in 8:
 				life.crowd.show_people(eye.global_position, [one])
@@ -160,7 +162,7 @@ func beat(eye: Camera3D, faces) -> void:
 			var actor: Node3D = faces.rows[950 + who].actor
 			actor.global_transform.origin += side * 1.3 / 60.0
 			actor.step(1 / 60.0)
-			one.at.basis = one.at.basis.scaled(Vector3.ONE * twin.tall)
+			one.at.basis = one.at.basis.scaled_local(twin.tall)
 			life.crowd.show_people(eye.global_position, [one])
 			eye.global_position = at + side * 0.5 + side.cross(Vector3.UP) * -3.2 + Vector3.UP * 1.0
 			eye.look_at(at + side * 0.5 + Vector3.UP * 0.85)

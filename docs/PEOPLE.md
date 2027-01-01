@@ -110,13 +110,13 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
 [Here](pictures/people/street_row.jpg) each of the eight stands beside the figure that takes their place, and [here](pictures/people/street_seats.jpg) are two tables drawn both ways.
 
 - **The company.** Fourteen people (`COMPANY`), seven women and seven men, wait dressed and hidden: [ten](pictures/people/street_faces.jpg) who were made for the street (`street_f1` to `f5`, `street_m1` to
-  `m5`), and four heads lent by a resident, a pupil, a VinUni student and the prefect (`ALIKE`). Each has a head, hair and build of their own, and each is in the street only once. So no two in one picture are the same
+  `m5`), and four heads lent by a resident, a pupil, a VinUni student and the prefect (`ALIKE`). Their bodies are not lent: `street_f6`, `f7`, `m6` and `m7` have lines of their own in `build.gd`. Each has a head, hair and build of their own, and each is in the street only once. So no two in one picture are the same
   person, and there are more of them than can be shown at once.
 - **Made ahead.** The company is read beside the game after the town has opened. Meshes, textures and what `feet.gd` wants to know of the soles are made there as well (`stock.gd`): before, the soles alone had each garment read back from the graphics card, for 40 to 60 ms of one picture. In each picture at most one garment, one walk or one figure is made (`_prepare`). When somebody comes near later, nothing is left to
   make: the figure only puts on clothes that it has worn before. The company is complete after about 65 pictures.
 - **Who takes whose place.** `LIKE` names the three of the company whose hair is most like each figure of the crowd. Half of the crowd's women have long open hair, a quarter have it tied and a quarter wear a bob, and half of its men have it tied back.
   The public company has about the same shares. When three women with the same hair are near at once, the third may get other hair.
-  The choice is made at 34 m (`KNOWN`), and from then on the crowd draws that person as tall as the figure will be. `CLOTHES` names the outfit, with the colours of shirt, legs and shoes measured from pictures of the crowd. A person who comes back is played by the same one again.
+  The choice is made at 34 m (`KNOWN`), and from then on the crowd draws that person as broad, as tall and as deep as the figure will be (`Stock.drawn`, see [Builds](#builds)). `CLOTHES` names the outfit, with the colours of shirt, legs and shoes measured from pictures of the crowd. A person who comes back is played by the same one again.
 - **Skin at the change.** `SKIN` holds the skin of each figure of the crowd, measured on face and arms of its page. `_tans` makes face and hands of whoever takes their place as light as that, and halfway as yellow, because some of the crowd are more orange than a face may be near by. A performer of the studio goes four fifths of the
   way. Nobody of the crowd is grey, so the two old people of the company have only a little grey there (`GREY`).
 - **The change** happens farther away than 13 m (`PLAIN`), or outside the picture, or right after a cut of the camera. The figure begins with the leg on which the crowd's walk was (`actor.goes_on`). Whoever would have to change
@@ -133,7 +133,7 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
   where hips, hands and feet go. `astride.gd` seats them, with the helmet in the colour that the crowd's had. A scooter whose sheet names no hands, like the stand-in, keeps the rider of the crowd.
 - **Clothes at the change.** The crowd's eight figures are avatars of the same library that our clothes come from. So seven garments (`STREET` in `tools/people/dress.py`) are cut from the very bodies that the crowd shows far away: tee and jeans,
   a shirt with buttons, a striped polo with dark collar, a top with thin straps and a belt of cloth, a tank top, a tee over a leather belt, a tee with a pale band. Their pictures keep how light the avatar's own cloth is in every place, bleached knees and dark folds too, and the
-  script prints the colour that goes with them for `CLOTHES`. The crowd's tint colours trousers and shoes as well, and `_dye` does the same. What could be read or belongs to a film (a figure on a tee, writing on an arm) is left out; `print` 20 and 21 draw a patch and squares instead. High heels became flat shoes, because feet are planted on flat soles. Two backs had the shade of the avatar's own long hair painted on the cloth, which stood there as a dark patch under anybody's shorter hair; `SHADED` in `dress.py` takes it out.
+  script prints the colour that goes with them for `CLOTHES`. The crowd's tint colours trousers and shoes as well, and `_dye` does the same. What could be read or belongs to a film (a figure on a tee, writing on an arm) is left out; `print` 20 and 21 draw a patch and squares instead. One of the four women wears ankle boots with a heel of six centimetres, and she wears the same boots near by: the crowd has no other heels. [Here](pictures/people/street_heels.jpg) they stand, walk and climb. All female avatars share one skeleton, so a shoe with a heel is drawn round a foot that is stretched already, and `feet.gd` reads where such a shoe stands. No number for the heel is needed. The gait is the ordinary one, as in the crowd: the library has no clip of somebody in heels. The low shoes of another woman have the bare instep painted on the same piece as the shoe. For such a piece the green of the picture says where skin is, and `cloth.gdshader` paints it as skin. Two backs had the shade of the avatar's own long hair painted on the cloth, which stood there as a dark patch under anybody's shorter hair; `SHADED` in `dress.py` takes it out. The avatar's neck ends inside a wide neckline, and beside ours one looked past it into the shirt. `sew.shoulders` closes that with skin for the four garments named in `BARE`.
 - **Light at the change.** A house front between other houses gets less of the sky than the street does (`place/shade.gd`), and near people were counted as such fronts, so whoever came near in the shade grew darker and the crowd did not. `surroundings()` in
   `light.gdshaderinc` gives people the sky of the ground that they stand on, as the crowd's shader does.
 - **Who speaks.** `strangers.speaker(at)` gives whoever is near enough to be heard, for the `from` of `hud.bark`. They stop, turn to the player for 4.5 seconds, look at them and walk on. The owner of a
@@ -142,6 +142,8 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
 
 Everybody beyond these eight is still drawn by the crowd and has a closed mouth, and so are people behind shop windows. `tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
 `--meal` shows a whole pause, `--riders` and `--ride` people on scooters beside the eye and past it, `--walk` goes up to people and past them and shows every change in six pictures, `--beat` lays the steps of both over each other, and `--pace` and `--stutter` time it. `tests/test_speech.gd` checks the rest.
+
+`tests/look_near.gd` needs no town and little memory: `--only pairs` puts the crowd's figure beside each of the three who may take its place, `come` follows one from 30 m to 2 m through the real change, always at the same size, `neck` shows collars and hair from near, and `feet`, `sit` and `ride` show the heels on the ground, a kerb, a stair, a stool and a scooter. `--who all` adds the men, `--evening` a low sun and a lamp.
 
 ## Hair and cloth that swing
 
@@ -167,14 +169,23 @@ sh tools/mac.sh draw OUT tests/look_swing.gd --fixed-fps 60 -- --ids linh --only
 
 ## Builds
 
-[This sheet](pictures/people/bodies.jpg) shows the twenty of the cast; the ten of the street have lines of their own. Each line of `BUILDS` in `build.gd` holds shares of the body that the clothes were cut for: lengths of legs, back and arms,
+[This sheet](pictures/people/bodies.jpg) shows the twenty of the cast; the fourteen of the street have lines of their own. Each line of `BUILDS` in `build.gd` holds shares of the body that the clothes were cut for: lengths of legs, back and arms,
 breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are. `belly` is in metres. To change somebody, change their numbers. Nothing has to be built again.
 
 - No bone is scaled. Joints move, and the skin of clothes, neck and hair is bound to them through a stretch. Hands, shoes and head keep their size, so grips and soles still fit.
 - The bodies of the avatars are those of men and women of about thirty. Pupils are therefore narrower in shoulders and chest, with thinner arms and necks and no belly.
 - The player keeps the plain lengths of legs, back and arms, because the camera, the scooter and the fights were set for them. Only breadth and depth differ.
 - All builds of one sex share the fight clips of its plain body. `motion_scale` sets their hips as high as their legs are long, and `footwork.gd` aims a blow at the height of whoever takes it, see [MOTION.md](MOTION.md#fighters). Teaching the clips anew would take 355 ms and 10 MB a build.
-- After a change, run `test_actor.gd` with and without `-- --fight`. `-- --rig nam` (or several ids) walks, climbs and sits with these people only. Without it all twenty are
+- **The street.** The near clothes of the street are cut from the crowd's own bodies, so a near body looks like the far one if its shares are those that the crowd is drawn with. `Build.drawn()` works that scale out from the line: breadth is the mean of chest, waist and hips, height goes to the top of the skull, depth is `deep`. So chest, waist, hips and thighs of a line of the street have to lie within 2.5 % of each other, or the change is seen; `test_arena.gd` checks it. People still differ: from slim and small to broad and tall. Measured with a cut through both bodies at shoulders, bust, waist, hips, thigh and calf, in the clothes, for each of the three who may take a figure's place:
+
+  | Near body against the far one | Mean difference before | Most before | Mean now | Most now |
+  |---|---|---|---|---|
+  | Women, breadth and depth | 11 % | 30 % (`f6`; `f5` 26 %) | 2 % | 7 % (calf) |
+  | Men, without the one of the crowd whose tee and trousers are another man's | 8 % | 12 % | 2 % | 7 % (calf) |
+  | Height, women and men | 1.2 and 2.3 % | 1.3 and 2.3 % | 0 | 0 |
+
+  Two of the women who came first were 2 to 4 % slimmer than their far figure. Others who could come were a quarter broader, and the men were up to an eighth slimmer, which was seen as well.
+- After a change, run `test_actor.gd` with and without `-- --fight`. `-- --rig nam` (or several ids) walks, climbs and sits with these people only. `-- --rig street_f5:street_knit` names an outfit too: that one wears the heels of the street. Without it all twenty and the heels are
   measured; `-- --part 1/4` to `4/4` split that into parts of less than a minute.
 
 ## The uniform of the school
@@ -435,6 +446,8 @@ The first three rows are from a quiet hour before the fourth set of short hair, 
 | `--street`: eight of the street, 4 to 20 m (four turns) | 2.1 ms (2.0 to 2.6) | 1.1 ms (0.2 to 1.8) |
 | `--street --small`: the same at the size of `--cheap` (four turns) | 0.5 ms (0.2 to 1.3) | 0.1 ms (-0.1 to 2.8) |
 
+The boots, the closed necks and the matching bodies of 2027-01-02 cost nothing that can be told from noise: with old and new code in turns, ten each, eight of the street took 2.0 and 2.4 ms more than an empty picture (the middle turn 2.4 ms both times), with turns from -0.8 to 3.9 ms, for 95 and 97 thousand faces in 37 calls each.
+
 So the usual street is not slower. Twenty of the cast in one picture from 15 m on probably cost a few tenths of a millisecond more. All twenty hold about 580 MB on the graphics card instead of 494, because short hair now has 200 MB of shapes with everything else and not 112.
 The time of `--cheap` in the town itself and that of the private cast were drowned by other programs.
 
@@ -453,7 +466,7 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
 - People of the street beyond the nearest eight, people behind shop windows and voices on the radio move no mouth.
-- At the change from the crowd's figure to the near one the cut of clothes stays, but not every detail: high heels become flat shoes, a figure on a tee becomes a patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
+- At the change from the crowd's figure to the near one build, height, shoes and the cut of clothes stay, but not every detail: a figure on a tee becomes a patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
 - Only guests near by empty their bowl or glass. The tables of a café keep glasses that nobody drinks from, and knees of whoever sits at the corner of a low table go through its top.
 - Behind shop windows everybody sits still, all shops of a trade have the same guests, turned or shifted, and who stands at the counter in the back is still one of the engine's coarse crowd.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
