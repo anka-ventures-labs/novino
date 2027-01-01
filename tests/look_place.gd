@@ -138,19 +138,20 @@ static func few(v: Vector3) -> String: return "(%.3f %.3f %.3f)" % [v.x, v.y, v.
 
 # Gives back what the last trial changed, and takes up the next.
 func try_on(what: String) -> void:
-	for key: String in held: put(key, held[key])
+	for key: String in held: if held[key] != null: put(key, held[key])
 	held = {}
 	tried = {}
 	for pair in what.split(",", false):
 		var key := pair.get_slice("=", 0)
-		held[key] = main.rig.look.by_sun.duplicate(true) if key.begins_with("look.") else main.rig.profile[key.trim_prefix("profile.")] if key.begins_with("profile.") else part_of(key).get(key.get_slice(".", 1)) if key.contains(".") else main.rig.environment.get(key)
+		held[key] = null if key.begins_with("global.") else main.rig.look.by_sun.duplicate(true) if key.begins_with("look.") else main.rig.profile[key.trim_prefix("profile.")] if key.begins_with("profile.") else part_of(key).get(key.get_slice(".", 1)) if key.contains(".") else main.rig.environment.get(key)
 		var text := pair.get_slice("=", 1)
 		var parts := Array(text.split(":")).map(func(t): return float(t))
 		tried[key] = parts if key.begins_with("look.") and parts.size() == 3 else Vector2(parts[0], parts[1]) if parts.size() == 2 else str_to_var(text)
 
 
 func put(key: String, value: Variant) -> void:
-	if key.begins_with("look."):
+	if key.begins_with("global."): RenderingServer.global_shader_parameter_set(key.trim_prefix("global."), value)
+	elif key.begins_with("look."):
 		if value is Array and value[0] is Dictionary: main.rig.look.by_sun = value
 		else: for hour in main.rig.look.by_sun: hour[key.trim_prefix("look.")] = value
 	elif key.begins_with("profile."): main.rig.profile[key.trim_prefix("profile.")] = value
@@ -159,7 +160,7 @@ func put(key: String, value: Variant) -> void:
 
 
 func part_of(key: String) -> Object:
-	return main.rig.moon if key.begins_with("moon.") else target if key.begins_with("view.") else main.parts.ground.mirror
+	return main.rig.moon if key.begins_with("moon.") else main.parts.finish.shade if key.begins_with("shade.") else main.parts.garage if key.begins_with("garage.") else target if key.begins_with("view.") else main.parts.ground.mirror
 
 
 func again() -> void:

@@ -997,3 +997,33 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Next:** merge both lanes, move `integrate/ocean-park` and the bundles forward, then the lane for short hair and creases. Next sweep 2027-01-01 10:44 ICT / 03:44 UTC.
 - **The app started twice.** At 09:22 ICT, beside two runs of the lanes, the MacBook's load rose above 200, logins failed for some minutes and the game took minutes to close. At 09:33, with one other run, the load stayed at 11 to 14, the game used one to two cores and up to 2.2 GB, and closed 2 s after being asked. So the first time was the crowd on that machine, as far as one repeat can show. Do not start the app beside two runs.
 - **System Settings on the MacBook** was closed at the owner's word. Its view of the storage had been counting for 17 hours and took about one and a half cores.
+
+### Picture pass nine: daylight, and the last things that broke up in motion (2027-01-01, Claude Opus)
+- **Ten ordinary views by day beside Veil's pictures** (`tests/day_views.json`, drawn with `--middle --played`). What was farthest from Veil, most noticeable first:
+  1. Shade had no darks and no shape. The darkest twentieth of a picture lay at 29 to 58 of 255 and lies at 18 to 20 in Veil's. Walls were lit alike from the foot to the roof, and a narrow street was nearly as bright as an open square.
+  2. Trunks stood smooth and brown straight on the slabs, in every street.
+  3. The ground fills a third to a half of each picture, and was even: asphalt one grey from near to far, coloured rows of a pavement that wound beside a straight kerb.
+  4. Lawns were one green, soft near by and streaky farther out.
+  5. Car parks were as bright inside as the street before them.
+  6. Near and far hardly differ.
+- **Mended: 1, 2, 3 and 5, and 4 in part.** How each works stands in `docs/PLACE_LIGHT.md`: "Shade between houses by day", "What street trees stand in", "Lawns and plants", "Inside the car parks".
+- **Left: 6.** Air 1.5 and 2.5 times as thick was tried at the court, the school and in the street of towers. It greyed the shaded street and added next to no depth.
+- **Gates** keep their bars in motion. The engine hangs them the way it hangs fences (Atum World `d3b68164`, branch `feat/novino-daylight`, in the worktree `/Volumes/NovinoBuild/atum-daylight`, not pushed).
+- **Bright dots at the edges of trees** came from the fixed pattern by which two models of a tree share their pixels. From 3 m/s on it narrows.
+- **Tail lamps on a wet road.** The road behind them is red, and the streak is longer and has no hard edge, so it begins at the vehicle.
+- **Litter, benches and piers get wet with the pavement** (`SOAKED` in `turf.gd`). Dry leaves were its brightest spots at night.
+- **Borders of tree pits** were black lines under street lamps, for their upright sides face no lamp. Their edges are now worn off at 45 degrees. Leaning the normals of the uprights instead smeared the stone over them.
+- **Wrong turn of measuring.** `tools/mac.sh` copies with `--delete` and links the data again just before a run. A second run of the same checkout pulls the data from under one that is loading. Copy once, then `NOVINO_SYNCED=1` for all that follow.
+- **Frame times.** Nothing that can be told from the noise: gates 0.2 ms, pits and shade nothing, control 0.1, within one run on `--middle`. Old and new as two programs differ by less than runs of one of them do. The tables and their limits are in `docs/PLACE_LIGHT.md`.
+- **Compiling while drawing:** with everything prepared on the title, old and new compile the same, nine in the first dry street and two at the unlit canopy. 61 kinds are prepared as before.
+- **Passed on the final code, on the MacBook:** `test_sandbox_host -- --spar --court --finish` with both casts, `test_story_runtime`, `test_wheels`, `test_pier` with the public one. Of the engine `anka_gardens`. Here the static checks of `ci.yml`.
+- **Looked at:** the ten day views old and new, dusk, night and rain, gates and tree edges in motion, tail lamps from behind, four day views on `--cheap` and on full, two with the private cast.
+- **Not checked:** the first start with an empty shader cache, gates by night in motion, and a cost below about 1 ms for what is always in the shaders.
+- **Still to be seen, most noticeable first:** (1) large plain walls of towers and villas have little relief, and sunlit white fronts run together. (2) Lawns near the eye are a soft green sheet between the tufts. (3) Near and far differ little. (4) Hard dark panes in shaded upper windows or pale ones, by what they mirror. (5) Walkers pass through trunks of street trees. (6) A few dots at the edges of trees at about 8 m/s.
+- **Left behind:** worktree `/Volumes/NovinoBuild/novino-p9-old` at `5daeaaa` for timing, and its lane `028df0dd` on the MacBook. Both may go.
+- **Next:** the coordinator moves the engine tree forward to `d3b68164` together with this branch. Without it the gates stay as they were, and everything else works.
+
+### Picture pass nine merged (2027-01-01 10:25 ICT, coordinator)
+- **Merged** `75735e6` into `feat/living-town-3`, and the engine's `d3b68164` into `/Volumes/NovinoBuild/atum-batch` (`f11e31f9`, not published). Its code was read, four pairs of pictures were looked at.
+- **Passed on the merged code on the MacBook:** `test_sandbox_host -- --spar --court --finish` with both casts, `play_missions` 0 to 4 and the brick with the private cast, `test_story_runtime`, `shops`, `test_wheels`, `test_early` with the public one, and the static checks.
+- **An older fault seen in its pictures:** walkers go through the trunks of street trees. It gets a lane of its own.

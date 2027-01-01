@@ -14,6 +14,16 @@ const APART := 24.0        # metres of wall in one stretch
 const SPARE := 0.17        # radians to each side of the picture
 const TURN := 0.996        # the choice is made anew when the eye has turned by some five degrees
 const STEP := 1.5          # or gone so far
+## Sunlight that the front across throws into the shade, shade.gd.
+const BACK := {"cell": [["AO *= anka_field_wall(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;", "{
+			vec3 turned_ = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
+			EMISSION += ALBEDO * AO * novino_back(v_world, turned_);
+			AO *= anka_field_wall(v_world, turned_).x;
+		}"]],
+	"shell": [["AO *= anka_field_wall(world, wall_out).x;", "{
+		if (!glass) EMISSION += ALBEDO * AO * novino_back(world, wall_out);
+		AO *= anka_field_wall(world, wall_out).x;
+	}"]]}
 const BEHIND := 3.0        # metres behind a wall from where nothing of it is seen, balconies included
 
 ## The node whose camera looks. Before that is known all stretches count.
@@ -36,11 +46,11 @@ var _wide := 0.0
 
 func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	var rule := "<= (shade ? anka_front_shade : anka_front_near)"
-	_solid.shader = Shops.shader("cell")
-	_shell.shader = Shops.shader("shell")
+	_solid.shader = Shops.shader("cell", BACK.cell)
+	_shell.shader = Shops.shader("shell", BACK.shell)
 	if _shell.shader.code.contains(rule):
 		# The strip that the engine draws past the reach of the cells, here within it.
-		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]])
+		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]] + BACK.shell)
 		_more.append(_flat)
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)
