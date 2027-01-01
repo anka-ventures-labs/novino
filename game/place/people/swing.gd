@@ -20,6 +20,8 @@ var air := 1.0
 
 var rig: Skeleton3D
 var cloth: ShaderMaterial
+## What is worn over it and hangs as it does, or null.
+var over: ShaderMaterial
 var locks: Array[ShaderMaterial] = []
 var under: Array[ShaderMaterial] = []	# what long hair lies on, see mane.gdshaderinc
 var _sex := ""
@@ -78,6 +80,14 @@ func wears(hang: Dictionary) -> void:
 	_skirt = hang.get("skirt", false)
 	_cords = hang.get("cords", false)
 	_hem = hang.get("free", 0.0)
+	_cut = true
+
+
+## Something over the clothes, or nothing. Long hair lies on it as well.
+func covers(paint: ShaderMaterial) -> void:
+	if over: under.erase(over)
+	over = paint
+	if over: under.append(over)
 	_cut = true
 
 
@@ -143,7 +153,7 @@ func _sleep() -> void:
 func _tell() -> void:
 	if _hangs or not _awake: for paint in locks: paint.set_shader_parameter("swing", _in_hair.duplicate())
 	if _covers or not _awake: for paint in under: paint.set_shader_parameter("mane", _in_hair.duplicate())
-	if _hem or _cords or not _awake: cloth.set_shader_parameter("swing", _in_cloth.duplicate())
+	if _hem or _cords or not _awake: for paint: ShaderMaterial in [cloth, over]: if paint: paint.set_shader_parameter("swing", _in_cloth.duplicate())
 
 
 # One step of a weight on a spring, that cannot run away however long the step is. `loss` is lost against the body, not against the air.

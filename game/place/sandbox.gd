@@ -101,6 +101,7 @@ func setup(place) -> void:
 	main = place
 	# People stand in the same shade of walls as the ground they stand on, and those who are met first are read while the town opens.
 	if main.parts.has("finish"): _wardrobe.lit = main.parts.finish.finish.still.bind
+	_wardrobe.badge = func(): return Scenes.Things.make("badge", {"artifact": "technopark_badge", "reader": artifact})
 	Wardrobe.Picture.own_hair = _wardrobe.studio != null and _wardrobe.studio.who("player") != ""
 	# The rest are read one a second beside the game, so that nobody's entrance ever waits for a file.
 	var first := ["player", "nam", "linh", "bql_guard"]
@@ -661,7 +662,7 @@ func fell(at: Vector3, kick: Vector3) -> void:
 	var spot: Vector3 = main.town.footing.standing(at)
 	if spot.is_finite(): main.walker.place(spot)
 	if falling() or not ResourceLoader.exists(CLIPS): return
-	var row := Knocks.fallen(self, _wardrobe.dress("player", arena.senior), main.walker.body)
+	var row := Knocks.fallen(self, _wardrobe.dress("player", senior()), main.walker.body)
 	_fallen = row.who
 	_body = row.body
 	_down = 0.0
@@ -795,7 +796,7 @@ func _filmed() -> void:
 func _where(event) -> Transform3D:
 	var place = event.get("place", Missions.TALKS.get(event.get("id", ""), "")) if event is Dictionary else event
 	if place is Transform3D: return place
-	return scenes.frame(place) if place else Transform3D(Basis(Vector3.UP, main.yaw), position())
+	return scenes.talks_at(place) if place else Transform3D(Basis(Vector3.UP, main.yaw), position())
 
 
 ## Films any rows of dialogue and comes back when they are said or skipped.
@@ -847,7 +848,7 @@ func player_holds(kind: String) -> void:
 	if main.parts.has("shoulder"): main.parts.shoulder.carries = kind
 
 
-func senior() -> Dictionary: return arena.senior.merged({"outfit": story.outfit, "hair": story.hair}, true)
+func senior() -> Dictionary: return arena.senior.merged({"outfit": story.wears(), "hair": story.hair}, true)
 
 
 func knows_style(id: String) -> bool:

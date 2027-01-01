@@ -20,6 +20,8 @@ extends RefCounted
 
 const Wrists := preload("res://place/wrists.gd")
 const EASE_IN := 0.14
+## The middle of a tray that is carried, from between the feet.
+const TRAY := Vector3(0, 1.10, 0.375)
 const EASE_OUT := 0.38
 const LE := Vector3(0.45, -1.0, -0.35)
 const RE := Vector3(-0.45, -1.0, -0.35)
@@ -158,8 +160,9 @@ static func table() -> Dictionary:
 	var bats := {"R": v.call(-0.150, 1.330, 0.215), "L": v.call(-0.125, 1.235, 0.245), "Rp": v.call(0.45, 0.10, 0.9), "Lp": v.call(-0.55, -0.20, -0.8), "Rt": v.call(-0.22, 0.92, -0.30), "Lt": v.call(-0.22, 0.92, -0.30), "Re": v.call(-1, -0.75, -0.2), "Le": v.call(0.45, -1, 0.2), "Rh": "grip", "Lh": "grip", "twist": -0.22, "turn": 0.18, "hip": v.call(0, -0.05, 0), "lf": v.call(0.19, -1, 0.10), "rf": v.call(-0.19, -1, -0.10)}
 	t.raise_bat = {"hold": [0.5, 2.5], "lasts": 3.0, "keys": [[0.0, {}], [0.5, bats], [1.5, bats.merged({"hip": v.call(0, -0.065, 0), "twist": -0.25}, true)], [2.5, bats], [3.1, {}]]}
 	var brings := {"R": v.call(-0.15, 1.16, 0.33), "Rp": v.call(0.92, 0.30, 0.15), "Rh": "wide", "nod": 0.10}
-	var tray := {"R": v.call(-0.12, 1.12, 0.38), "L": v.call(0.12, 1.12, 0.38), "Rp": Vector3.UP, "Lp": Vector3.UP, "Ra": Vector3.BACK, "La": Vector3.BACK, "Rh": "flat", "Lh": "flat"}
-	t.tray = {"to": "root", "walk": true, "hold": [0.35, 0.35], "keys": [[0.0, {}], [0.35, tray], [0.75, {}]]}
+	# The fingers look inwards as the forearms do. Straight ahead is more than a wrist has to the side, and then they hang down from the tray.
+	var tray := {"R": TRAY + v.call(-0.125, 0.0, -0.03), "L": TRAY + v.call(0.125, 0.0, -0.03), "Rp": Vector3.UP, "Lp": Vector3.UP, "Ra": v.call(0.70, -0.32, 1.0), "La": v.call(-0.70, -0.32, 1.0), "Rh": "flat", "Lh": "flat"}
+	t.tray = {"to": "root", "walk": true, "carries": true, "hold": [0.35, 0.35], "keys": [[0.0, {}], [0.35, tray], [0.75, {}]]}
 	t.serve = {"to": "root", "keys": [[0.0, {}], [0.45, brings], [0.95, {"R": v.call(-0.10, 1.02, 0.50), "Rp": v.call(0.95, 0.15, 0.10), "Rh": "wide", "L": v.call(0.07, 1.00, 0.46), "Lp": v.call(-0.5, 0.85, 0.0), "Lh": "flat", "nod": 0.22, "lean": 0.20}],
 		[1.35, {"R": v.call(-0.10, 1.00, 0.51), "Rp": v.call(0.95, 0.15, 0.10), "Rh": "wide", "L": v.call(0.08, 1.00, 0.45), "Lp": v.call(-0.5, 0.85, 0.0), "Lh": "flat", "nod": 0.26, "lean": 0.22}], [2.0, {}]]}
 	# A bar at 2.2 m. The hands stay where they are, and the body goes up to them.

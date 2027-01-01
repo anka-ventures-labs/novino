@@ -12,6 +12,7 @@ const Actor := preload("res://place/actor.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Prop := preload("res://place/prop.gd")
 const Shoulder := preload("res://addons/anka_world/camera/shoulder.gd")
+const Fences := preload("res://place/fences.gd")
 const ONLY := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 const ON := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
@@ -25,6 +26,8 @@ var filmed := false
 var carries := ""
 var _carried := ""
 var view := Shoulder.new()
+## The ground as the camera knows it, with the fences round schools and gardens. Null looks through them, as before, for a test that compares.
+var fences: Fences
 var _wardrobe: Wardrobe
 var _worn := []
 var _ghost := false
@@ -35,6 +38,7 @@ var _fresh := true
 func setup(place) -> void:
 	main = place
 	visible = false
+	if main.get("town"): fences = Fences.new(main.town.footing)
 
 
 ## Whether the player is on their own feet in the town, and nothing else shows them.
@@ -50,7 +54,7 @@ func sees() -> bool: return here() and not first
 ## Clothes and hair that the story names, also in the middle of a walk.
 func dress() -> void:
 	var story = main.sandbox.story
-	var outfit: String = "varsity_orange" if carries == "tray" else story.outfit
+	var outfit: String = story.wears()
 	var wants := [outfit, story.hair]
 	if who and wants == _worn: return
 	if not who:
@@ -77,7 +81,7 @@ func walk(dt: float) -> void:
 		who.reset()
 		view.reset()
 	if carries != _carried or (carries == "tray" and who.doing() != "tray"):
-		if carries == "tray": who.serve(preload("things.gd").delivery(main.sandbox.artifact))
+		if carries == "tray": who.serve(preload("things.gd").make("tray"))
 		else:
 			if _carried == "tray": who.rest()
 			who.hold(Prop.make(carries) if carries else null)
@@ -95,7 +99,7 @@ func walk(dt: float) -> void:
 func eye(dt: float) -> Transform3D:
 	if _fresh: view.reset()
 	_fresh = false
-	return view.eye(main.walker, main.yaw, main.pitch, dt)
+	return view.eye(fences.seen(main.walker) if fences else main.walker, main.yaw, main.pitch, dt)
 
 
 func _process(_dt: float) -> void:

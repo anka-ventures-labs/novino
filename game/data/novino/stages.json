@@ -7,7 +7,7 @@
   "vinschool_gate": {"stage": [-1079.0, 92.7, 0.0], "fight": [-1076.5, 92.7, 11.0]},
   "vinschool_yard": {"stage": [-1062.0, 78.0, 0.0], "fight": [-1062.0, 78.0, 11.0]},
   "vinschool_bench": {"stage": [-1071.5, 75.0, 1.309], "fight": [-1068.0, 75.0, 11.0], "by": "hand"},
-  "brighton_gate": {"stage": [-805.85, 152.4, 0.2618], "fight": [-824.1, 148.0, 11.0], "by": "hand"},
+  "brighton_gate": {"stage": [-805.85, 152.4, 0.2618], "talk": [-808.5, 151.5, 4.15], "fight": [-824.1, 148.0, 11.0], "by": "hand"},
   "haiau_2": {"stage": [772.36, 232.4, 2.8798], "fight": [785.31, 212.46, 8.0]},
   "haiau_cafe": {"stage": [769, 260.5, 3.1416], "fight": [768.5, 255.3, 5.2], "friend": [2.6, 0.9], "by": "hand"},
   "haiau_closing_shift": {"stage": [766.2, 260.5, 3.4], "fight": [767.0, 255.8, 5.0], "by": "hand"},

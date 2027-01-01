@@ -5,7 +5,7 @@ Heads, clothes, hands and shoes come from the Microsoft Rocketbox Avatar Library
 
 Nobody here is a scan or a portrait of a real person of Hanoi. Each head is mixed from two of the library's adult heads and then reshaped by hand-set numbers.
 `tools/people/faces.py` (`FILES` and `PEOPLE`) names the two sources of every head, and `tools/people/dress.py` (`OUTFITS`) names the avatars that every outfit
-is cut from. The shapes of the face, for expressions and speech, come from the same library's `Business_Male_04_facial` and `Female_Adult_11_facial` (`tools/people/moods.py`). English badges, a maker's stitching, a figure on a tee and pictures on two arms were removed.
+is cut from. The courier's vest (`m_courier`) was made by `tools/people/courier.py` from numbers, over the shape of our own polo. The shapes of the face, for expressions and speech, come from the same library's `Business_Male_04_facial` and `Female_Adult_11_facial` (`tools/people/moods.py`). English badges, a maker's stitching, a figure on a tee and pictures on two arms were removed.
 
 Hair, eyebrows, eyelashes, the ties, the collars, cuffs, skirt and shorts of the school uniform with its emblem, the strand picture (`strands.webp.bin`) and the thirteen weaves (`weave.webp.bin`) were made by the programs in
 `tools/people` from nothing but numbers. The method for heads, hair and light was first written for *Veil* and *Atum World*, which belong to the same owner as

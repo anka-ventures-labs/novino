@@ -188,6 +188,10 @@ func _begin(id: String) -> void:
 
 
 
+## What the player has on: their own clothes, and in M10 the borrowed vest over the uniform, from Trang's hands until the plaza is left.
+func wears() -> String: return "courier" if line.has_fact("m10.tray") and not line.is_step_done("m10_intern", "exit_plaza") else outfit
+
+
 func current_step() -> Dictionary:
 	if not ready or not pending.is_empty():
 		return {}

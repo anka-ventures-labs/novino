@@ -1710,3 +1710,31 @@ The MacBook wheels fixture drove both loaded vehicles to the village. The bus st
 - **Plan:** `docs/plans/one-person.md` on `integrate/second-round` of Atum World. Our feet, wrists, words, faces and gestures become the shared ones for all games. The engine's half is being built; ours waits for a later pin.
 - **Agreed:** tell that thread before any large change of `actor.gd`, `feet.gd`, `wrists.gd`, `gestures.gd` or `people/words.gd`. It knows of our two small open changes (a tray carried while walking, hands at a higher low table) and gets the commits when they are merged. The height of heels will be a value from the wardrobe, not new logic in `feet.gd`.
 - **Answer of that thread:** it takes our half from `main` after release seven, so **send it that commit**. The shared `gestures.gd` gets the height of the table from its caller. For heels (the brief of that lane needs this): `feet.gd` reads the sole from the drawn shoe, so a shoe with a heel may stand right already and only the tilt of the resting foot be missing; try that first. If a number is needed it is called `heel`, a field in metres on the feet object, set once for a body, and 0 changes no bone.
+
+## 2027-01-02 00:03 ICT: review of the objectives work (Claude Opus, review lane)
+
+### The camera on foot stays on the player's side of a fence
+
+At the Brighton fence the camera stood outside while the player stood in the yard, so bars ran across the picture (M3 `scrap_ringers`, walking off in M4). The cause was general: the ground of the town knows no fence and no garden wall at all. `place/fences.gd` now reads the 1003 pieces of `data/finish/grounds.json` and answers the camera's question about them, on foot and in street fights. Feet and wheels still go through them, which is noted as open. `tests/test_fences.gd` walks past and turns at the fences of the whole town: without the change the eye was on the other side at 740 of 740 places, with it at none, without a jump along a fence. It costs about 0.06 ms of a picture on the MacBook under load. Hedges, poles, gates and posts were left out on purpose.
+
+The talk of M3 was filmed through the same fence. `stages.json` can now name a `talk` beside the `stage`, and `brighton_gate` has one in the yard. The stage, the bag and the ring of the fight did not move.
+
+### M10 has a real courier's vest, and the tray stays in both hands
+
+Written 2027-01-02 00:32 ICT. Phong wore the orange basketball kit where Neon writes "borrowed orange lanyard + polo vest". He now keeps his navy polo and khaki trousers and wears a zipped orange vest with two reflective strips and three pockets over them, with an orange lanyard and the visitor's badge on the chest. `tools/people/courier.py` makes the garment from our own polo, without any download, name or mark. `story.wears()` puts it on with the fact `m10.tray` and takes it off when `exit_plaza` is done, in the town, on the scooter, in films and in fights. Decided: whoever wears another outfit has the uniform under the vest for that time, and what they chose comes back by itself. Recognition and heat still go by `story.outfit`.
+
+Mended with it: the tray tipped over into one hand as soon as the player walked, and a new tray with a new badge page was built in every picture. The gesture now goes on in a walk. Hands lie flat under a level tray, and the four cups are Americanos, where three of them looked like milk drinks. `tests/test_courier.gd` checks every outfit and hair, the tray through four seconds of walking, turning and running, a loaded save, and that it all comes off. It passed with both casts. Pictures by day and night from all sides: `~/novino-pictures/objective-review`.
+
+### A lent scooter that was ridden off is lent again, and saves of release six go on
+
+Written 2027-01-02 00:32 ICT. Jobs and dates lend a scooter under a fixed name. Who had ridden it off, or left it lying, and came back on foot got no second one and could not do the job. `activities.loan_bike()` now lends another. `test_activities.gd` checks that, and that nobody gets two.
+
+`play_missions.gd --release-six` saves twice in every step without the facts and the chase that release six did not write, loads that and plays on. Every step from M0 to M15 went on to its end. In this mode the test does not count spoken lines, since loading cuts off whoever is shouting.
+
+### What the review was checked with, and what stays open
+
+Written 2027-01-02 00:59 ICT, for the code of `f8efc52`. After it only this entry and `tests/look_fences.gd` changed: that script drew the old and the new stage of the talk alike when the old one came first.
+
+On the MacBook these passed: `test_story_runtime`, `test_screen`, `test_activities`, `test_wheels`, `test_guards`, `test_fences`, `test_courier`, `test_sandbox_host` both ways, `test_actor`, `test_swing`, and `play_missions` for 0–4, 5–8, 9–13, 14–16, 3–7 with `--bottle --bus`, and 0–4 with `--release-six`. With the private cast: `play_missions` 0–4 and 9–13 and `test_courier`. `test_arena` failed once on two checks of time while other lanes used the machine (99 of 100 ticks within 136 and 73 ms instead of about 22) and passed for the same fights right after.
+
+Open, none of it stops anybody: feet and wheels go through school fences. Long waits for good in M11 while the player's car stands still in his way. After a failed chase the VF 7 is not set up again. My appears at the meeting mark wherever the player gets back on. A brick thrown for a guard who has strayed more than 32 m must be thrown again. No extra guard comes while eight are about. The guard on the scooter stands unposed until he first drives. Chi stays in the first VF 7 if the player changes cars. A shift at the café in M2 asks for missed orders again. After F9 on foot the body looks where it looked before.

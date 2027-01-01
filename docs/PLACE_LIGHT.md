@@ -325,7 +325,7 @@ Names and trades are dealt out over ten thousand shops by one number each, and t
 
 Left as it is: the start line of Hải Âu (a painted line would lie on the road all the time and the race brings its own gates), the name of the mall (no text of the game has it alone, and it is a real mark), a real loading dock (the mall has glass all round there) and the back of Sao Biển (its block has no yard).
 
-**Talks at the Brighton gate are filmed through the fence.** The stage `[-805.85, 152.4, 0.2618]` stands 1.1 m inside it, its camera outside, and the bag of M3 lies on the line of the fence. With the turn 4.15 instead of 0.2618 the camera stands in the yard, and fence, street and the board with the name lie behind the people. That was tried with pictures but not put in, for the ring on the same line of `stages.json` was being moved in another branch.
+**Talks at the Brighton gate** were filmed through the fence: the stage stands 1.1 m inside it and its camera outside. The row has a `talk` of its own now, `[-808.5, 151.5, 4.15]`, in the yard. Fence, street and the board with the name lie behind the people. Stage and ring are where they were.
 
 **Rooms need the names.** Until all names of the shops are made, some fifty drawn pictures after the start, every room behind a pane has goods at random and no board has a word on it. In the game that falls into the first seconds after the start, but a tool that takes pictures has to draw until `fronts.named()` says yes, as `look_place.gd` and `look_scenes.gd` do.
 

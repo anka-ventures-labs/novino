@@ -91,6 +91,13 @@ static func lifted(sex: String, who: String) -> Vector3:
 	return _places(sex, who)[i] - _point(_bones().at[sex][i])
 
 
+## A point of that shape as the bone sees it that carries it, on a body of this build: for a thing that hangs there on a BoneAttachment3D.
+static func on_bone(name: String, who: String, bone: String, point: Vector3) -> Vector3:
+	var skin := _skin(name, who)
+	for i in skin.get_bind_count(): if skin.get_bind_name(i) == bone: return skin.get_bind_pose(i) * point
+	return Vector3.ZERO
+
+
 static func legs(sex: String, who: String) -> float: return _places(sex, who)[0].y / float(_bones().at[sex][0][1])
 static func plain(who: String) -> bool: return not Build.BUILDS.has(who)
 
@@ -210,6 +217,14 @@ static func _read(name: String) -> Array:
 		for i in hangs.size():
 			var p: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
 			rest.append_array([p.x, p.y, p.z, hangs[i]])
+		arrays[Mesh.ARRAY_CUSTOM0] = rest
+		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	elif kind == "over":
+		# It hangs just as the shirt does that it is worn over, or that would swing through it.
+		var row: Array = HANGS[fact.over]
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var rest := PackedFloat32Array()
+		for p: Vector3 in at: rest.append_array([p.x, p.y, p.z, clampf((row[0] - p.y) / FREE * 0.4 * row[1], 0.0, 0.99)])
 		arrays[Mesh.ARRAY_CUSTOM0] = rest
 		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	elif kind == "hair" and not fact.has("shown"):

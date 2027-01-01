@@ -93,6 +93,12 @@ func frame(place: String) -> Transform3D:
 	return _framed(row)
 
 
+## Where a talk of that place is filmed: its "talk", or else its stage. Things and posts of a mission are counted from the stage and stay where they are.
+func talks_at(place: String) -> Transform3D:
+	var row: Array = stages.get(place, {}).get("talk", [])
+	return _framed(row) if row else frame(place)
+
+
 func _framed(row: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, row[2]), _ground(Vector3(row[0], 0, row[1])))
 
@@ -231,7 +237,6 @@ func talk(rows: Array, where: Transform3D, stands := {}, vars := {}) -> bool:
 	var said := {"cast": {}, "shots": []}
 	for tag in left: said.cast[tag] = {"role": _role(tag)}
 	var delivery: bool = sandbox.carrying == "tray" and left.has("bql_guard")
-	if delivery: said.cast.player.outfit = "varsity_orange"
 	var middle := Vector3.ZERO
 	for tag in left: middle += left[tag] / left.size()
 	var turn := rad_to_deg(where.basis.get_euler().y)
@@ -342,7 +347,7 @@ func _cut(i: int) -> void:
 		cinema.cast[tag].visible = true
 		cinema.cast[tag].hold(null, "right")
 		cinema.cast[tag].hold(null, "left")
-		if tag == "player" and now.extra.get("tray", false): cinema.cast[tag].serve(Things.delivery(sandbox.artifact))
+		if tag == "player" and now.extra.get("tray", false): cinema.cast[tag].serve(Things.make("tray"))
 		cinema.cast[tag].talking = false
 		cinema.cast[tag].mood("neutral")
 		if cinema.cast[tag].figure.life: cinema.cast[tag].figure.life.at_once = true

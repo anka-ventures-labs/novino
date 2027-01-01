@@ -1,0 +1,103 @@
+extends RefCounted
+## The ground as the camera behind the player knows it: the town's footing, and with it the school fences and garden walls of data/finish/grounds.json.
+## The footing has never heard of those, so the eye stood in the next yard and looked at the player through the bars. docs/MOTION.md.
+##
+##   var fences := Fences.new(town.footing)
+##   view.eye(fences.seen(walker), yaw, pitch, dt)      camera/shoulder.gd, which now keeps to the player's side of a fence as of a house wall
+##   fences.between(from, to)                           whether one stands in that line, for the camera of a fight
+##
+## Poles, hedges and railings stay out: an eye that minded them would never be still. Feet and wheels are not asked here either.
+
+const BOOK := "res://data/finish/grounds.json"
+## Squares of so many metres, and for each the numbers of what reaches into it.
+const BLOCK := 8.0
+## Metres that a fence is thick with its piers, and how near the eye comes to it: RADIUS of camera/sight.gd.
+const THICK := 0.3
+const RADIUS := 0.15
+
+## What camera/shoulder.gd asks somebody on foot, with this ground in place of theirs.
+class Seen extends RefCounted:
+	var ground
+	var body: Vector3
+	var rise: float
+	var lift: float
+	var stride
+	var eye_height: float
+
+var ground
+var floors: Array:
+	get: return ground.floors
+var _rows: Array[PackedFloat32Array] = []		# two ends, foot and top
+var _near := {}
+var _seen := Seen.new()
+
+
+func _init(footing, rows := []) -> void:
+	ground = footing
+	for row: Array in rows if rows else JSON.parse_string(FileAccess.get_file_as_string(BOOK)).walls: _add(PackedFloat32Array([row[0], row[1], row[2], row[3], row[5] if row.size() > 5 else -60.0, row[4]]))
+
+
+func _add(row: PackedFloat32Array) -> void:
+	var a := Vector2(row[0], row[1])
+	var b := Vector2(row[2], row[3])
+	var done := {}
+	# Twice a square, so that a slanted one misses none by more than the spare metre that _around() adds.
+	var steps := maxi(1, ceili(a.distance_to(b) / BLOCK * 2.0))
+	for i in steps + 1:
+		var p := a.lerp(b, float(i) / steps) / BLOCK
+		var key := Vector2i(floori(p.x), floori(p.y))
+		if done.has(key): continue
+		done[key] = true
+		var here: PackedInt32Array = _near.get(key, PackedInt32Array())
+		here.append(_rows.size())
+		_near[key] = here
+	_rows.append(row)
+
+
+func _around(low: Vector2, high: Vector2) -> Dictionary:
+	var out := {}
+	for x in range(floori((low.x - 2.0) / BLOCK), floori((high.x + 2.0) / BLOCK) + 1):
+		for z in range(floori((low.y - 2.0) / BLOCK), floori((high.y + 2.0) / BLOCK) + 1):
+			for i: int in _near.get(Vector2i(x, z), PackedInt32Array()): out[i] = true
+	return out
+
+
+func seen(walker) -> Seen:
+	# Only this stays the same from one picture to the next, and camera/sight.gd keeps what it has found by it.
+	_seen.ground = self
+	_seen.body = walker.body
+	_seen.rise = walker.rise
+	_seen.lift = walker.lift
+	_seen.stride = walker.stride
+	_seen.eye_height = walker.eye_height
+	return _seen
+
+
+func height(of: Array, p: Vector3) -> float: return ground.height(of, p)
+func over(floor_: Dictionary, p: Vector3) -> bool: return ground.over(floor_, p)
+func base(x: float, z: float) -> float: return ground.base(x, z)
+
+
+func sight(into, at: Vector3, far: float) -> void:
+	ground.sight(into, at, far)
+	var here := Vector2(at.x, at.z)
+	for i: int in _around(here - Vector2(far, far), here + Vector2(far, far)):
+		var row := _rows[i]
+		var a := Vector2(row[0], row[1])
+		var b := Vector2(row[2], row[3])
+		if Geometry2D.get_closest_point_to_segment(here, a, b).distance_to(here) > far: continue
+		into.add(Vector3((a.x + b.x) * 0.5, (row[4] + row[5]) * 0.5, (a.y + b.y) * 0.5), Vector3(a.distance_to(b) + THICK, row[5] - row[4], THICK), -(b - a).angle())
+
+
+func between(from: Vector3, to: Vector3) -> bool:
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	# As much further as the eye keeps from it.
+	var past := b + (b - a).normalized() * (THICK * 0.5 + RADIUS)
+	for i: int in _around(a.min(past), a.max(past)):
+		var row := _rows[i]
+		var hit = Geometry2D.segment_intersects_segment(a, past, Vector2(row[0], row[1]), Vector2(row[2], row[3]))
+		if hit == null: continue
+		var y := lerpf(from.y, to.y, minf(a.distance_to(hit) / maxf(a.distance_to(b), 0.001), 1.0))
+		if y > row[4] - RADIUS and y < row[5] + RADIUS: return true
+	return false
