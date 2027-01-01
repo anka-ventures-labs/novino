@@ -322,7 +322,7 @@ func _spar_tam() -> void:
 	_goal = mat
 	while run == _run:
 		if not await press(run, "spar", mat, 3.0, "hud.prompt.spar"): return
-		var how: Dictionary = FIGHTS.spar_tam.merged({"ground": [mat.x, mat.z, 2.3], "drill": says("m1/drill"), "title": story.line.current_stop().title})
+		var how: Dictionary = FIGHTS.spar_tam.merged({"ground": [mat.x, mat.z, 2.3], "timed": true, "drill": says("m1/drill"), "title": story.line.current_stop().title})
 		if not await sandbox.street.gather(how) or run != _run: return
 		people.chu_tam.hide()
 		var began: bool = sandbox.street.fight(how)

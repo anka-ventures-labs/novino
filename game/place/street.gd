@@ -211,7 +211,7 @@ func fight(how: Dictionary) -> bool:
 	if how.has("boss"): hud.say(how.boss, 4.0)
 	if how.has("drill"):
 		host.ai = false
-		_shown = sandbox.story.counters.get("m1.training", 0.0)
+		if how.has("timed"): _shown = sandbox.story.counters.get("m1.training", 0.0)
 		_coach()
 	# In the drill and pier duel the opponent was directly behind the player’s head.
 	yaw = facing + PI + (0.58 if how.has("drill") or (how.has("lead") and rules.waves == [1]) else 0.0)
@@ -462,8 +462,8 @@ func _show_reach() -> void:
 
 
 func _standing() -> String:
-	if retry.has("drill"): return "0:%02d" % ceili(DRILL_SECONDS - _shown)
-	return super()
+	if retry.has("timed"): return "0:%02d" % ceili(DRILL_SECONDS - _shown)
+	return "" if retry.has("drill") else super()
 
 
 func _won() -> void:
@@ -533,7 +533,7 @@ func _physics_process(dt: float) -> void:
 	var before := _shown
 	_shown += dt
 	_count_flow()
-	if retry.has("drill"):
+	if retry.has("timed"):
 		if _shown + 0.000001 >= DRILL_SECONDS:
 			sandbox.story.counters.erase("m1.training")
 			_won()

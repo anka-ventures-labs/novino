@@ -1446,3 +1446,7 @@ The location and camera share a hand-placed stage beside lane 1579. The marker t
 ### Close the existing cinema curtain before restoring a hand save
 
 F9 freezes control, fades to opaque, waits for the picture, restores and fills the nearby town, then fades back. The load is still synchronous and its cost is measured separately. The MacBook jump test exercised the fade headlessly and checked the loaded location and bodies. The sandbox host passed.
+
+### Keep the introduction clock out of paid lessons
+
+The lesson audit found that paid practice shares the non-attacking partner flag. A separate flag now limits the clock and its saved seconds to M1. The daily life test checks that training a counter does not bank any time.

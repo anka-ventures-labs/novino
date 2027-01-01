@@ -215,6 +215,7 @@ func training() -> void:
 	check(before - story.trip.cash == story.moves.boxing_slip.cost_vnd, "fee")
 
 	check(not story.learned.has("boxing_12hook"), "first move reserved")
+	check(not story.counters.has("m1.training"), "paid practice cannot advance the timed introduction")
 	use("mat")
 	choice.answer(2)
 	choice.answer(0)
