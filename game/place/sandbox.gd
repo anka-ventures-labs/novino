@@ -282,6 +282,7 @@ func layout() -> void:
 	var goal: Vector3 = missions.goal() if started and missions._key.get_slice("/", 1) == _mission else Vector3.INF
 	if not goal.is_finite() and _target: goal = _frame(_target).origin
 	if goal.is_finite() and not blocked():
+		if _mission in ["swap_usb", "exit_plaza"]: goal = missions.lobby_marker(goal)
 		var label := "%d m" % roundi(position().distance_to(goal))
 		var name_on_map := _goal_name(goal)
 		if name_on_map: label = name_on_map + "  ·  " + label

@@ -117,6 +117,9 @@ func run() -> void:
 		dice.seed = 20270101 + int(option("--break"))
 		cut = dice.randi_range(240, 1000)
 		checkpoint = BREAKS[int(option("--break"))]
+		# Quit where the school and the new walk-in lobby can exercise restore.
+		if checkpoint == "chase_snitch": cut = 1
+		if checkpoint == "swap_usb": cut = 0
 		if checkpoint in ["smash_scooters", "grab_rig", "wreck_vf9"]: cut = dice.randi_range(1, 2)
 		print("CUT ", checkpoint, " ", cut)
 	view.size = Vector2i(1280, 720)
@@ -156,7 +159,15 @@ func run() -> void:
 		if before.is_empty() or progress_of(before) != progress_of(game.snapshot()):
 			fail("restored progress differs from Quit")
 			return
-		print("RESTORED ", host.story.line.current_step_key(), " ", hash(progress_of(before)))
+		print("RESTORED ", host.story.line.current_step_key(), " ", hash(progress_of(before)), " at ", host.position())
+		if args.has("--after"):
+			var mark: String = BREAKS[int(option("--after"))]
+			if mark == "chase_snitch" and host.position().distance_to(host.missions.point("vinschool_yard")) > 12:
+				fail("Continue outside the PE yard")
+				return
+			if mark == "swap_usb" and not game.parts.lobby.within(host.position()):
+				fail("Continue outside the lobby")
+				return
 	if args.has("--continue") or replay or args.has("--resume"):
 		await click(host.menu.buttons.continue)
 	else:
@@ -458,6 +469,7 @@ func remember(name: String) -> bool:
 
 func stopping() -> bool:
 	if checkpoint and step.ends_with("/" + checkpoint) and active > 0 and not host.falling() and not host.street.gathers():
+		if checkpoint == "swap_usb": return game.parts.lobby.within(host.position()) and host.story.counters.has("m10.lobby")
 		var count: String = {"smash_scooters": "m6.smashed", "grab_rig": "m7.speakers", "wreck_vf9": "m12.trunk"}.get(checkpoint, "")
 		if count: return host.story.counters.get(count, 0) == cut
 		return active >= cut
@@ -713,11 +725,12 @@ func walk(to: Vector3) -> void:
 	travel += 1
 	var at: Vector3 = game.walker.body * FLAT
 	to *= FLAT
+	var indoors: bool = step.get_slice("/", 1) in ["swap_usb", "exit_plaza"] and game.parts.lobby.within(game.walker.body)
 	if at.distance_to(last) > 0.5:
 		last = at
 		still = 0
 	still += 1
-	if target.distance_to(to) > 5 or still == 55 or (not path.is_empty() and at.distance_to(path.back()) > 8):
+	if target.distance_to(to) > (0.3 if indoors else 5.0) or still == 55 or (not path.is_empty() and at.distance_to(path.back()) > 8):
 		path.clear()
 		target = to
 	if still > 480:
@@ -727,7 +740,8 @@ func walk(to: Vector3) -> void:
 		path = plan(at, to, 0.55 if at.distance_to(to) < 35 else (1.25 if still > 50 else 2.25))
 	while path and at.distance_to(path.back()) < 0.38: path.pop_back()
 	var delta: Vector3 = (to if not path else path.back()) - at
-	if still > 24 and delta.length() > 0.1:
+	var turn_after := 48 if indoors else 24
+	if still > turn_after and delta.length() > 0.1:
 		# The grid can fit along a kerb at an angle that the eight WASD
 		# directions cannot match. Try the closest unobstructed key chord.
 		var best := -INF
@@ -738,12 +752,12 @@ func walk(to: Vector3) -> void:
 			if score > best and clear(game.walker.body, game.walker.body + way * 0.32):
 				aim = way
 				best = score
-		if still == 25:
+		if still == turn_after + 1:
 			print("FOOT TURN ", at, " toward ", delta, " via ", aim, " room ", game.town.footing.room(game.walker.body))
 		if aim.length_squared() > 0:
 			keys(direction(aim, game.yaw))
 			return
-	keys(direction(delta, game.yaw) if path or delta.length() > 0.5 else [])
+	keys(direction(delta, game.yaw) if path or delta.length() > (0.12 if indoors else 0.5) else [])
 
 
 func clear(a: Vector3, b: Vector3) -> bool:
