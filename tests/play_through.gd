@@ -1,6 +1,6 @@
 extends SceneTree
 ## See docs/PLAYTHROUGH.md. No rendering on the test machine. The town still
-## thinks on every physics tick, including traffic, people, guards and wheels.
+## thinks on every physics tick, including the patrols, collisions and wheels.
 class Quiet extends "res://main.gd":
 	func light() -> void: pass
 	func fill(_eye: Vector3) -> void: pass
@@ -60,6 +60,9 @@ func run() -> void:
 		fail("title")
 		return
 	var line = host.story.line
+	if args.has("--expect") and line.current_step_key().get_slice("/", 1) != option("--expect"):
+		fail("expected " + option("--expect") + ", got " + line.current_step_key())
+		return
 	while true:
 		var now: String = line.current_step_key() if line.current_stop() else "free"
 		if now != step:
@@ -195,13 +198,21 @@ func play(id: String) -> void:
 		keys([KEY_SPACE])
 		if absf(ride.driver.speed()) < 0.5 and frames % 12 == 0: tap(KEY_F)
 		return
-	var near: Dictionary = host.spots.near(host.position())
-	if near and (near.id.begins_with("m.") or near.id == activity):
+	if offered(activity):
 		keys([])
 		if frames % 12 == 0: tap(KEY_E)
 		return
 	if goal.is_finite(): walk(goal)
 	else: keys([])
+
+
+func offered(activity: String) -> bool:
+	for spot in host.spots.rows.values():
+		if not spot.id.begins_with("m.") and spot.id != activity: continue
+		if spot.car == "only" and not ride.seated or spot.car == "no" and ride.seated: continue
+		var at: Vector3 = spot.at if spot.at is Vector3 else spot.at.global_position
+		if ((host.position() - at) * FLAT).length() <= spot.radius: return true
+	return false
 
 
 func walk(to: Vector3) -> void:
