@@ -17,9 +17,10 @@ void vertex() {
 	if (COLOR.b > 0.0001) VERTEX = swung(VERTEX, smoothstep(0.0, 0.08, COLOR.b) * (0.88 + 0.24 * UV2.x), TANGENT);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	close = dot(cross(NORMAL, TANGENT), BINORMAL) < 0.0 || UV2.y < 0.0 ? 1.0 : 0.0;
-	vec4 bounced;
-	roof = surroundings(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz), bounced).x;
-	room = bounced;
+	// Not for the shadow of the sun, which is drawn several times and has no use for it.
+	roof = 1.0;
+	room = vec4(0.0);
+	if (PROJECTION_MATRIX[3][3] < 0.5) roof = surroundings(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz), room).x;
 }
 
 void fragment() {
@@ -59,7 +60,7 @@ void fragment() {
 #endif
 	// Clipped ends show no long side to the light, so they stay darker than locks and do not shine.
 	float clipped = UV2.y < 0.0 ? 1.0 : 0.0;
-	float tone = (0.55 + 0.9 * s.r + 0.35 * (UV2.x - 0.5)) * (1.0 - 0.45 * clipped);
+	float tone = (0.55 + 0.9 * s.r + 0.20 * (UV2.x - 0.5)) * (1.0 - 0.45 * clipped);
 	vec3 c = mix(hair, tips, smoothstep(0.25, 0.9, COLOR.g + (s.r - 0.5) * 0.4)) * tone * mix(vec3(1.0), vec3(1.40, 1.10, 0.92), UV2.x * COLOR.g * 0.7);
 	// Grey comes hair by hair.
 	float g = grey * COLOR.a;
@@ -73,16 +74,16 @@ void fragment() {
 	c = mix(c, vec3(0.30, 0.29, 0.275) * (0.75 + 0.5 * s.r), white * mix(0.55, 1.0, g) * step(0.01, g));
 	ALBEDO = c;
 	// It says where the hair bulges, whichever side of a strip is seen. Turned round, as the engine does it, it would take its light from the ground.
-	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
-	flat_n = NORMAL;
+	flat_n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	strand = normalize(TANGENT);
+	NORMAL = mirrors(flat_n, strand, VIEW, (0.55 * (s.r - 0.5) + 0.16 * (UV2.x - 0.5)) * (1.0 - clipped));
 	part = vec4(0.0, 1.0, 0.0, 0.0);
 	float open_ = COLOR.r * mix(0.45, 1.0, s.g);
 	misc = vec4(open_ * (1.0 - 0.75 * clipped), (s.r - 0.5) * 2.0, 0.0, 0.0);
 	wrap = vec3(0.0);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.012;
 	// In the shade dark hair is seen by the sky in it and by little else.
-	SPECULAR = mix(0.08, 0.50, open_ * (1.0 - 0.6 * clipped));
+	SPECULAR = mix(0.08, 0.62, open_ * (1.0 - 0.6 * clipped)) * mix(clamp(1.0 + 1.6 * (s.r - 0.5), 0.35, 1.5), 1.0, clipped);
 	ROUGHNESS = 0.5;
 	IRRADIANCE = room;
 	// Light passes from hair to hair, and grey ones swallow little of it.

@@ -5,7 +5,8 @@ extends Node3D
 ##   rider.dress(wardrobe.dress("player", {...}))
 ##   rider.step(dt, {"how": "astride", "at": car.global_transform, "car": car, "pillion": false, "speed": 3.0, "helmet": Color.YELLOW})
 ##
-## A sheet says where the hips, ankles and grips are, in metres with -Z ahead.
+## A sheet says where the hips, ankles and grips are, in metres with -Z ahead. A light copy in the street has no `car`, only its `sheet`: it has no springs
+## and its bar stands straight. strangers.gd lends somebody who walks elsewhere: `borrow(actor)`, and `give_back()` when they get off.
 
 const Actor := preload("res://place/actor.gd")
 const Wrists := preload("res://place/wrists.gd")
@@ -14,6 +15,7 @@ const HALF_TURN := Basis(Vector3.UP, PI)
 
 var who: Actor
 var _helmet: Node3D
+var _hat: Variant = null	# its colour
 var _worn := []
 var _foot := 0.0
 
@@ -21,11 +23,27 @@ var _foot := 0.0
 func dress(figure) -> void:
 	if who: who.queue_free()
 	_helmet = null
+	_hat = null
 	_worn = []
 	who = Actor.new()
 	add_child(who)
 	who.setup(figure)
 	for shade in who._shades: shade.visible = false
+
+
+## An actor who belongs to somebody else, for a ride that began before anybody looked. `stands`: with a foot on the road.
+func borrow(actor: Actor, stands: bool) -> void:
+	who = actor
+	_foot = float(stands)
+	for shade in who._shades: shade.visible = false
+
+
+func give_back() -> void:
+	if not who: return
+	_cover(null)
+	if who.figure.swing: who.figure.swing.air = 1.0
+	who.figure.transform = Transform3D(HALF_TURN, Vector3.ZERO)
+	who = null
 
 
 ## The player in the clothes and hair that the story names, changed only when they change.
@@ -45,13 +63,13 @@ func step(dt: float, now: Dictionary) -> void:
 	_cover(now.get("helmet"))
 	var car = now.get("car")
 	var pillion: bool = now.get("pillion", false)
-	var seat: Dictionary = car.sheet.get("pillion" if pillion else "rider", {})
+	var seat: Dictionary = (car.sheet if car else now.sheet).get("pillion" if pillion else "rider", {})
 	if not seat: return
 	var at: Transform3D = now.at
 	var road := at
-	at *= car.springs.body()
+	if car: at *= car.springs.body()
 	var bars := Transform3D.IDENTITY
-	var fork: Dictionary = car._fork()
+	var fork: Dictionary = car._fork() if car else {}
 	if fork and not pillion: bars = car.about(_point(fork.pivot), _point(fork.axis), car.bar_angle(fork))
 	var speed := absf(now.get("speed", 9.0))
 	# Slow enough, and the left foot goes down to the road.
@@ -126,7 +144,8 @@ func _tell_hair(what: String, value) -> void:
 
 
 func _cover(color) -> void:
-	if (color != null) == (_helmet != null): return
+	if color == _hat: return
+	_hat = color
 	if _helmet: _helmet.get_parent().queue_free()
 	_helmet = null
 	_tell_hair("covered", float(color != null))

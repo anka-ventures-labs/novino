@@ -276,9 +276,9 @@ func step(dt: float, eye: Vector3) -> void:
 		# Whoever is near has a face of their own.
 		var faces = main.sandbox.strangers if main.sandbox else null
 		if faces:
-			faces.step(dt, eye, here)
+			faces.step(dt, eye, here, fleet)
 			here = here.filter(func(one): return not faces.has(one))
-		crowd.show_people(eye, here + fleet.riders)
+		crowd.show_people(eye, here + (fleet.riders.filter(func(one): return not faces.has(one)) if faces else fleet.riders))
 
 
 ## Passers-by and parked things leave this much room for a scene. Without a place all of them are back.

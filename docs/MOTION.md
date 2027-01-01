@@ -7,7 +7,8 @@ Feet that stay where they are put, wrists that a person could have, gestures tha
 | `actor.gd` | One person of the cast. The contract is in `HOST_CONTRACTS.md`. |
 | `feet.gd` | Legs. Holds the foot that carries, places the next one, keeps every shoe over the ground, bends the knees for it. |
 | `wrists.gd` | Arms, hands and fingers. Reaches for a place with the palm, shapes the fingers, and limits every wrist last of all. |
-| `gestures.gd` | The 41 gestures as keyed poses, measured on the body and not on a bone, so both figures use the same table. |
+| `gestures.gd` | The gestures as keyed poses, measured on the body and not on a bone, so both figures use the same table. |
+| `astride.gd` | Somebody on a scooter: hips on the saddle, both palms on the grips, feet on the board, the left one on the road below 0.7 m/s. For the player, Nam, riders in missions and, borrowed from their company, people of the street. |
 | `footwork.gd` | The same feet and wrists for the fighters of `fighter_host.gd`, as the last modifier of the skeleton. |
 | `shoulder.gd` | The player on foot in the town: the dressed body and the camera over the shoulder. `main.parts.shoulder`. |
 
@@ -48,6 +49,12 @@ The baked clips had two faults that `tests/test_actor.gd -- --fight` shows on ev
 - Seven clips with bat or broom bent a wrist beyond what a wrist can do: `bat_check`, `bat_heavy`, `bat_swing_l`, `bat_swing_r`, `stick_knock`, `stick_sweep`, `stick_thrust`. The worst was `bat_swing_r` with 167 degrees. After `regrip()` and `limit()` the worst of all is 66 to the palm, 29 to the side and 41 about its length.
 
 The clips themselves are still as they were. Whoever writes them anew will find the same limits in the test. From 2.8 m/s on a fighter runs with the recorded run and not with the shuffle.
+
+## Meals
+
+`stool_eat` and `chair_eat` last one round of the crowd's own clip. `stool_pause` and `chair_pause` last three, and begin and end in the same pose as those, so `strangers.gd` can put them between two rounds and nothing has to be blended:
+two blended arms would go through the table. `lies` in the gesture says from when to when the chopsticks or the glass lie on the table, and where. `actor.lays(place, share)` leaves the thing there and lets the fingers go. A hand on its way from the
+table to the knee goes over from one frame of reference to the other with the keys `Lk` and `Rk`. `MEALS` in `strangers.gd` says how many rounds they eat and pause.
 
 ## Measuring and looking
 

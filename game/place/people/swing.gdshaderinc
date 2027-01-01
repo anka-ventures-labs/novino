@@ -12,6 +12,8 @@ vec3 swung(vec3 v, float much, inout vec3 along) {
 	// Nowhere nearer to the chest or the neck than it was combed.
 	vec2 now = vec2(dot(vec4(v, 1.0), swing[3]), dot(vec4(v, 1.0), swing[4]));
 	float far = max(length(now), 0.001), least = min(length(was), 1.06);
+	// A head that is thrown back would carry what hangs behind it into the collar. There it stays outside.
+	least = max(least, 0.60 * smoothstep(0.26, 0.42, w) * smoothstep(0.35, 0.0, now.y));
 	now *= max(least / far - 1.0, 0.0);
 	return v + swing[3].xyz / dot(swing[3].xyz, swing[3].xyz) * now.x + swing[4].xyz / dot(swing[4].xyz, swing[4].xyz) * now.y;
 }

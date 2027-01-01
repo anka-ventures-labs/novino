@@ -144,6 +144,18 @@ func hold(thing: Node3D, hand := "right") -> void:
 	at.set_meta("fingers", thing.get_meta("fingers", "grip"))
 
 
+## What a hand held lies at `place`, in the space of the figure, and the fingers let go of it: by a share, so that it does not jump. After step().
+func lays(place: Transform3D, share: float, hand := "right") -> void:
+	if not held.has(hand) or not is_instance_valid(held[hand]): return
+	var thing: Node3D = held[hand].get_child(0).get_child(0)
+	held[hand].set_meta("lies", share > 0.5)
+	thing.top_level = share > 0.0
+	thing.transform = Transform3D.IDENTITY
+	if share <= 0.0: return
+	var palm_ := skeleton.global_transform * skeleton.get_bone_global_pose(wrists.hands[hand].hand) * wrists.grip(hand)
+	thing.global_transform = palm_.orthonormalized().interpolate_with(figure.global_transform.orthonormalized() * place, smoothstep(0.0, 1.0, share))
+
+
 ## Somewhere else at once, without a walk there: a cut, a car, a chair.
 func reset() -> void:
 	_last = Vector3.INF
@@ -402,6 +414,8 @@ func _arms(dt: float, poses: Array) -> void:
 			var there := _frame(one.one.get("to", "chest"), pose[s], side)
 			var turned: Basis = there[1]
 			var at: Vector3 = there[0]
+			# A hand between the table and the knee.
+			if pose.get(s + "k", 0.0) > 0.0: at = at.lerp(_frame("knees", pose[s], side)[0], pose[s + "k"])
 			var looks: Vector3 = pose[s + "p"]
 			var ahead: Vector3 = pose.get(s + "a", Vector3.ZERO)
 			if pose.has(s + "t"): ahead = Wrists.fingers_of(side, looks, pose[s + "t"])
@@ -413,7 +427,7 @@ func _arms(dt: float, poses: Array) -> void:
 			wrists.place(side, at, turned * pose[s + "e"], turned * looks, turned * ahead, pose[s + "b"], share)
 			wrists.shape(side, pose[s + "h"], share) if pose.has(s + "h") else null
 	for side in ["left", "right"]:
-		var on := held.has(side) and is_instance_valid(held[side])
+		var on: bool = held.has(side) and is_instance_valid(held[side]) and not held[side].get_meta("lies", false)
 		_reach[side] = move_toward(_reach.get(side, 0.0), 1.0 if on else 0.0, dt * 6.0)
 		if on: wrists.shape(side, Wrists.SHAPES[held[side].get_meta("fingers", "grip")], _reach[side])
 

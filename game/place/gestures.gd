@@ -23,7 +23,7 @@ const EASE_IN := 0.14
 const EASE_OUT := 0.38
 const LE := Vector3(0.45, -1.0, -0.35)
 const RE := Vector3(-0.45, -1.0, -0.35)
-const ZERO := {"hip": Vector3.ZERO, "lean": 0.0, "twist": 0.0, "side": 0.0, "nod": 0.0, "turn": 0.0, "tilt": 0.0, "sh": 0.0}
+const ZERO := {"hip": Vector3.ZERO, "lean": 0.0, "twist": 0.0, "side": 0.0, "nod": 0.0, "turn": 0.0, "tilt": 0.0, "sh": 0.0, "Lk": 0.0, "Rk": 0.0}
 ## The body that they were written for: the middle between the shoulders, the head, the hips and the length of an arm to the wrist.
 const WROTE := {"chest": Vector3(0, 1.428, -0.025), "head": Vector3(0, 1.587, 0.008), "hips": 0.895, "arm": 0.557}
 
@@ -124,7 +124,7 @@ static func table() -> Dictionary:
 	var rests := {"R": v.call(-0.125, 0.575, 0.030), "L": v.call(0.125, 0.575, 0.030), "Rp": v.call(0.25, -1, 0.0), "Lp": v.call(-0.25, -1, 0.0), "Re": v.call(-1, -0.5, -0.4), "Le": v.call(1, -0.5, -0.4), "Rh": "relaxed", "Lh": "relaxed"}
 	var stool := {"lean": 0.24, "lf": v.call(0.15, -1, 0.34), "rf": v.call(-0.15, -1, 0.34)}
 	var chair := {"lean": 0.07, "lf": v.call(0.12, -1, 0.42), "rf": v.call(-0.12, -1, 0.42)}
-	var round_ := func(seconds: float, shares: Array) -> Array: return [[0.0, {}]] + shares.map(func(row): return [1.0 + row[0] * seconds, row[1]]) + [[1.8 + seconds, {}]]
+	var round_ := func(seconds: float, shares: Array) -> Array: return [[0.0, {}]] + shares.map(func(row): return [1.0 + row[0] * seconds, row[1]]) + [[1.8 + seconds * float(shares[-1][0]), {}]]
 	t.stool = {"to": "knees", "seat": 0.225, "hold": [1.0, 7.0], "keys": round_.call(6.0, [[0.0, stool.merged(rests)], [0.4, stool.merged(rests).merged({"nod": 0.05, "lean": 0.21}, true)], [1.0, stool.merged(rests)]])}
 	t.chair = {"to": "knees", "seat": 0.405, "hold": [1.0, 7.0], "keys": round_.call(6.0, [[0.0, chair.merged(rests)], [0.4, chair.merged(rests).merged({"nod": 0.05, "lean": 0.05}, true)], [1.0, chair.merged(rests)]])}
 	# One hand at the bowl, and the other goes to the mouth and back.
@@ -134,6 +134,18 @@ static func table() -> Dictionary:
 	# A glass on the table of a café, and a sip from it.
 	var glass: Dictionary = chair.merged({"L": v.call(0.13, 0.800, 0.36), "Lp": v.call(-0.15, -1, 0.05), "Le": v.call(1, -0.7, -0.2), "Lh": "relaxed", "R": v.call(-0.12, 0.835, 0.38), "Rp": v.call(1, 0.0, 0.15), "Rt": v.call(0.0, 1, 0.0), "Re": v.call(-0.8, -1, -0.1), "Rh": "wide", "nod": 0.12, "lean": 0.13}, true)
 	t.chair_eat = {"to": "table", "seat": 0.405, "hold": [1.0, 5.9], "keys": eats.call(4.9, glass, glass.merged({"R": v.call(-0.055, 1.185, 0.275), "Rp": v.call(0.80, 0.15, -0.55), "Rt": v.call(0.35, 0.80, -0.45), "nod": -0.04, "lean": 0.09}, true))}
+	# Nobody eats without a pause. What the hand held is laid down (`lies`: from when to when, and where in the space of the figure), the hands rest on the
+	# knees, and then it is taken up again. Both last three rounds of the meal and begin and end as those do, so strangers.gd can put them between two rounds.
+	var idle: Dictionary = rests.merged({"Lk": 1.0, "Rk": 1.0})
+	var pause := func(seconds: float, takes: Dictionary, lays: Dictionary, sits: Dictionary, left: Dictionary) -> Array:
+		var leans: Dictionary = sits.merged({"lean": sits.lean - 0.07}, true)
+		return round_.call(1.0, [[0.0, takes], [0.9, lays], [1.2, lays], [2.3, sits.merged(left, true)], [3.4, sits], [6.2, leans], [9.0, leans], [seconds - 3.0, sits], [seconds - 1.7, lays], [seconds - 1.4, lays], [seconds - 0.5, takes], [seconds, takes]])
+	var lays: Dictionary = bowl.merged({"R": v.call(-0.175, 0.500, 0.34), "Rp": v.call(0.25, -1, 0.10), "Ra": v.call(0.10, -0.15, 1.0), "nod": 0.22}, true)
+	t.stool_pause = {"to": "table", "seat": 0.225, "hold": [1.0, 14.8], "keys": pause.call(13.8, bowl, lays, stool.merged(idle).merged({"lean": 0.20, "L": v.call(0.150, 0.580, -0.060), "R": v.call(-0.140, 0.580, -0.040)}, true), {"L": bowl.L, "Lp": bowl.Lp, "Le": bowl.Le, "Lh": "wide", "Lk": 0.0}),
+		"lies": [1.05, 12.25, Transform3D(Basis(Vector3.UP, 0.12) * Basis(Vector3.RIGHT, PI / 2 - 1.15), v.call(-0.185, 0.467, 0.30)) * Transform3D(Basis.IDENTITY, v.call(0, -0.045, -0.075))]}
+	var puts: Dictionary = glass.merged({"R": v.call(-0.12, 0.797, 0.38)}, true)
+	t.chair_pause = {"to": "table", "seat": 0.405, "hold": [1.0, 15.7], "keys": pause.call(14.7, glass, puts, chair.merged(idle).merged({"L": glass.L, "Lp": glass.Lp, "Le": glass.Le, "Lk": 0.0}, true), {}),
+		"lies": [1.05, 13.15, Transform3D(Basis.IDENTITY, v.call(-0.12, 0.796, 0.38))]}
 	var says := func(turn: float, much: Dictionary) -> Dictionary: return stool.merged(rests).merged({"turn": turn}).merged(much, true)
 	t.stool_talk = {"to": "knees", "seat": 0.225, "hold": [1.0, 6.2], "keys": round_.call(5.2, [[0.0, says.call(0.28, {})], [0.25, says.call(0.45, {"R": v.call(-0.21, 0.80, 0.13), "Rp": v.call(0.6, 0.75, 0.0), "Rh": "open", "nod": -0.04})],
 		[0.45, says.call(0.35, {"R": v.call(-0.16, 0.73, 0.17), "Rp": v.call(0.55, 0.80, 0.0), "Rh": "open", "nod": 0.05})], [0.7, says.call(-0.17, {})], [1.0, says.call(0.28, {})]])}
