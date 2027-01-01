@@ -15,15 +15,18 @@ const SPARE := 0.17        # radians to each side of the picture
 const TURN := 0.996        # the choice is made anew when the eye has turned by some five degrees
 const STEP := 1.5          # or gone so far
 ## Sunlight that the front across throws into the shade, shade.gd.
+## And panes at a low angle: Godot mirrors all of the sky there in whatever is metal, also where the engine has found a house in the way. Such panes were white. AO alone keeps that sky out.
 const BACK := {"cell": [["AO *= anka_field_wall(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;", "{
 			vec3 turned_ = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 			EMISSION += ALBEDO * AO * novino_back(v_world, turned_);
 			AO *= anka_field_wall(v_world, turned_).x;
-		}"]],
+		}"], ["METALLIC = 1.0;", "METALLIC = 1.0;
+		AO = clamp(mirror / max(tint.a, 1e-3), 0.0, 1.0);"]],
 	"shell": [["AO *= anka_field_wall(world, wall_out).x;", "{
 		if (!glass) EMISSION += ALBEDO * AO * novino_back(world, wall_out);
 		AO *= anka_field_wall(world, wall_out).x;
-	}"]]}
+	}"], ["metal = 1.0 - frame;", "metal = 1.0 - frame;
+					shade *= mix(clamp(mirror / max(tint.a, 1e-3), 0.0, 1.0), 1.0, frame);"]]}
 const BEHIND := 3.0        # metres behind a wall from where nothing of it is seen, balconies included
 
 ## The node whose camera looks. Before that is known all stretches count.
