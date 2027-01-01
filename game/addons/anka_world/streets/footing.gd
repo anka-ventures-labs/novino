@@ -190,6 +190,22 @@ func furnish(boxes: Array, rounds := []) -> void:
 	_awake.clear()
 
 
+## Fixed obstacles near a footpath. Rows of centre in XZ, half sizes and yaw (INF for a circle).
+## The caller can keep these until it has moved by the spare distance it asked for.
+func furniture_near(p: Vector2, metres: float) -> Array:
+	var found := {}
+	for x in range(floori((p.x - metres) / BLOCK), floori((p.x + metres) / BLOCK) + 1):
+		for z in range(floori((p.y - metres) / BLOCK), floori((p.y + metres) / BLOCK) + 1):
+			for i in _things.get(Vector2i(x, z), []):
+				var k: int = i * 5
+				var at := Vector2(_stood[k], _stood[k + 1])
+				var half := Vector2(_stood[k + 2], _stood[k + 3]) * 0.5
+				if at.distance_to(p) > metres + half.length() or found.has(i): continue
+				if is_inf(_stood[k + 4]): half = Vector2.ONE * (_stood[k + 2] / 1.77)
+				found[i] = [at, half, _stood[k + 4]]
+	return found.values()
+
+
 func _put(at_x: float, at_z: float, wide: float, deep: float, turn: float) -> void:
 	var reach := Vector2(wide, deep).length() * 0.5
 	var i := _stood.size() / 5

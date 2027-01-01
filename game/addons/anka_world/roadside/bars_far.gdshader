@@ -5,12 +5,14 @@ render_mode cull_disabled, depth_draw_never;
 // others: it breaks into dashes, and they crawl when the eye moves. Here each pixel gets the share of it that square bars cover, seen from where the eye is: their front and the side
 // that turns to it, each in its own light.
 // UV: metres from the middle of the bay and up. UV2: from bar to bar, and their thickness. CUSTOM0: heights of the lower and the upper rail and of the bars' top, and half the bay.
+// CUSTOM1: a third rail, below zero for none. How much higher the bars stand at the free end of a gate's leaf, with a rail on them, 0 for a level top without. How far from the middle there are bars, and rails.
 const float RAIL_HIGH = 0.04, RAIL_DEEP = 0.03;
 // Light that is thrown from the screen takes some of the sky from thin steel. A clear pane has none of it: how strong it is, 0 to 1, so that both look the same.
 uniform float thrown = 0.0;
 varying vec3 at;
 varying flat float dice;
 varying flat vec4 rails;
+varying flat vec4 leaf;
 varying flat vec3 from;
 varying flat mat4 model;
 // How much of what is seen here looks along the fence, up or down, and across it, and which way each of them looks.
@@ -22,6 +24,7 @@ void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	dice = anka_bar_dice(MODEL_MATRIX);
 	rails = CUSTOM0;
+	leaf = CUSTOM1;
 	model = MODEL_MATRIX;
 	from = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	// While all bars of the bay are near, there is no pane.
@@ -52,17 +55,19 @@ void fragment() {
 	// Bars. Seen from the side, the one before hides what lies behind it, but never its front.
 	float x = UV.x + rails.w;
 	float own = (floor(x / every) + 0.5) * every - rails.w;
+	float u = clamp(UV.x / max(leaf.w * 2.0, 0.01) + 0.5, 0.0, 1.0), top = rails.z + leaf.y * u * (2.0 - u);
 	float bars = 0.0, front = 0.0;
-	if (anka_bar_far(model, own, thick, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE)) {
-		float ends = clamp((rails.z - UV.y) / wide.y + 0.5, 0.0, 1.0);
+	if (abs(UV.x) < leaf.z && anka_bar_far(model, own, thick, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE)) {
+		float ends = clamp((top - UV.y) / wide.y + 0.5, 0.0, 1.0);
 		front = covered(x + lean.x * half_, wide.x, every, half_) * ends;
 		bars = max(covered(x, wide.x, every, half_ * (1.0 + abs(lean.x))) * ends, front);
 	}
 	// Rails.
 	float rail = 0.0, face = 0.0;
-	if (anka_bar_far(model, UV.x, RAIL_HIGH, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE)) {
-		vec2 heights = rails.xy;
-		for (int i = 0; i < 2; i++) {
+	if (abs(UV.x) < leaf.w && anka_bar_far(model, UV.x, RAIL_HIGH, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE)) {
+		vec4 heights = vec4(rails.xy, leaf.x, leaf.y > 0.0 ? top : -1.0);
+		for (int i = 0; i < 4; i++) {
+			if (heights[i] < 0.0) continue;
 			rail += band(UV.y, wide.y, heights[i], (RAIL_HIGH + RAIL_DEEP * abs(lean.y)) * 0.5);
 			face += band(UV.y + lean.y * RAIL_DEEP * 0.5, wide.y, heights[i], RAIL_HIGH * 0.5);
 		}

@@ -27,9 +27,11 @@ The unmodified [Atum tool](../atum/tools/play/engine.py) expects every file
 in its v2 lock. The root launcher delegates to it and accepts one additional
 offline state, where **all** ignored assets are absent and every other file
 matches. A partial fill fails. Use `python3 engine.py --full` to require all
-files. Since 1 January 2027 the pin is `cdbd0629` on the public branch
+files. Since 1 January 2027 the pin is `129305e5` on the public branch
 `integrate/ocean-park` of Atum World, no longer Hanoi's `b4833ce`. To move it,
-push the engine commit to that branch (the owner decides what becomes public),
+search each new engine commit for private content and push it to that branch
+(the owner allowed this for every later *Novino* engine change on 1 January 2027; only
+this branch, only forward, never `main`),
 then run in a filled checkout on the build volume
 `python3 engine.py candidate CLONE SHA integrate/ocean-park`.
 

@@ -181,6 +181,95 @@ void anka_worked(inout vec3 color, inout vec2 tilt, vec2 p, vec2 size, vec4 hole
 	}
 }
 
+// How much is made of relief that is finer than a shadow in the picture, and of any relief past `anka_front_shade`, where cells throw none: thin shadows under ledges and sills and beside
+// pillars, darker corners, pale worn edges, and plaster that no trowel leaves quite flat. 0 for places that were judged without. See fronts.gd, carved().
+#ifdef ANKA_PLAIN
+const float anka_front_carved = 0.0;
+#else
+uniform float anka_front_carved : hint_range(0.0, 2.0) = 0.0;
+#endif
+// Which scan lends its unevenness to all walls, smooth ones too, -1 for none, and its mean green.
+#ifdef ANKA_PLAIN
+const vec2 anka_front_uneven = vec2(-1.0, 1.0);
+#else
+uniform vec2 anka_front_uneven = vec2(-1.0, 1.0);
+#endif
+const float ANKA_OVER[8] = float[8](0.0, 0.08, 0.15, 0.25, 0.4, 0.6, 0.8, 1.1);
+
+// Share of a pixel at `x` that lies between `a` and `b`, metres. A thin shadow fades with distance in place of flickering.
+float anka_between(float x, float a, float b, float pixel) {
+	float half_ = max(pixel, 0.004) * 0.5;
+	return clamp((min(x + half_, b) - max(x - half_, a)) / (2.0 * half_), 0.0, 1.0);
+}
+
+// Something `stands` out of the wall `off` metres away, on the side of the sun if `reach` is above zero: metres of shadow for each that it stands out. x: that shadow, y: the dark in the corner.
+void anka_beside(inout vec2 dark, float off, float stands, float reach, float pixel) {
+	if (stands <= 0.0) return;
+	dark.x = max(dark.x, anka_between(off, 0.0, stands * max(reach, 0.0), pixel));
+	float deep = stands * 0.9 + 0.03;
+	dark.y = max(dark.y, step(-0.5 * pixel, off) * exp(-max(off, 0.0) / deep) * min(1.0, 2.0 * deep / max(pixel, 1e-4)) * 0.5);
+}
+
+// How much of the sun and of the sky reaches a point of the wall itself, past what its own cell and the ones beside and over it put before it. `p` in its cell of `size`, `sun` the way to the
+// sun along the wall, up and out of it, `beside` the word of tools/fronts/beside.py, `all`: also what throws a real shadow near by.
+vec2 anka_carved(vec2 p, vec2 size, vec3 sun, int kind, int beside, vec4 hole, bool open, bool all, vec2 pixel) {
+	vec4 t1 = texelFetch(anka_front_kinds, ivec2(1, kind), 0), t5 = texelFetch(anka_front_kinds, ivec2(5, kind), 0), t6 = texelFetch(anka_front_kinds, ivec2(6, kind), 0), t8 = texelFetch(anka_front_kinds, ivec2(8, kind), 0);
+	vec4 pil = texelFetch(anka_front_kinds, ivec2(15, kind), 0), course = texelFetch(anka_front_kinds, ivec2(16, kind), 0), cor = texelFetch(anka_front_kinds, ivec2(17, kind), 0), rib = texelFetch(anka_front_kinds, ivec2(19, kind), 0);
+	float lean = 1.0 / max(sun.z, 0.05), fall = clamp(sun.y * lean, 0.0, 6.0), slide = clamp(sun.x * lean, -6.0, 6.0);
+	// The sun to the left throws shadows to the right.
+	float right = -slide, left = slide;
+	vec2 dark = vec2(0.0);
+	bool before = p.x > hole.x && p.x < hole.z;
+	// What hangs over the head of the cell: the one above, a strip of another kind, or the next storey of this one.
+	float over = ANKA_OVER[(beside >> 8) & 7];
+	if (over <= 0.0) over = t5.x > 0.0 ? t5.y : 0.0;
+	if (all || over < 0.13) anka_beside(dark, size.y - p.y, over, fall, pixel.y);
+	if (all && t1.y > 0.0 && before) anka_beside(dark, size.y - t6.w - p.y, t1.y, fall, pixel.y);
+	if (t8.x > 0.0 && (all || t8.y < 0.13)) anka_beside(dark, size.y - t8.x - p.y, t8.y, fall, pixel.y);
+	if (all && cor.x > 0.0) anka_beside(dark, size.y - cor.x - p.y, cor.y * 0.6, fall, pixel.y);
+	if (course.y > 0.0 && (all || course.z < 0.13)) anka_beside(dark, (course.x < 0.0 ? course.x + size.y : course.x) - p.y, course.z, fall, pixel.y);
+	if (open) {
+		// A sill and the frame of stone round a window.
+		if (hole.y > 0.3 && t1.y <= 0.0 && p.x > hole.x - 0.05 && p.x < hole.z + 0.05) anka_beside(dark, hole.y - 0.06 - p.y, 0.06, fall, pixel.y);
+		if (t8.z > 0.0 && p.y > hole.y - 0.05 && p.y < hole.w + t8.z * 1.3) {
+			anka_beside(dark, p.x - hole.z - t8.z, 0.05, right, pixel.x);
+			anka_beside(dark, hole.x - t8.z - p.x, 0.05, left, pixel.x);
+		}
+		// A window without one is a hole with edges: the dark behind them is seen from afar as a thin line.
+	}
+	if (pil.x > 0.0) {
+		anka_beside(dark, p.x - pil.x * 0.5, pil.y, right, pixel.x);
+		anka_beside(dark, size.x - pil.x * 0.5 - p.x, pil.y, left, pixel.x);
+	}
+	if (rib.x > 0.0) {
+		float wide = max(rib.z, rib.y) * 0.5;
+		anka_beside(dark, p.x - size.x * 0.5 - wide, pil.y, right, pixel.x);
+		anka_beside(dark, size.x * 0.5 - wide - p.x, pil.y, left, pixel.x);
+	}
+	if (t6.x > 0.0 && (all || t6.y < 0.13)) {
+		anka_beside(dark, p.x - t6.x * 0.5, t6.y, right, pixel.x);
+		anka_beside(dark, size.x - t6.x * 0.5 - p.x, t6.y, left, pixel.x);
+	}
+	if (all) {
+		anka_beside(dark, p.x, float(beside & 15) * 0.06, right, pixel.x);
+		anka_beside(dark, size.x - p.x, float((beside >> 4) & 15) * 0.06, left, pixel.x);
+	}
+	return vec2(1.0 - dark.x * min(anka_front_carved, 1.0), 1.0 - dark.y * anka_front_carved);
+}
+
+// Plaster as a hand leaves it: waves of a metre or two that only a low sun shows, and a little paler or darker with them. Corners and the upper edges of ledges are worn and catch the light.
+// `edge`: metres to the nearest of those.
+void anka_handmade(inout vec3 color, inout vec2 tilt, vec2 along, float edge, float pixel) {
+	if (anka_front_uneven.x >= 0.0) {
+		vec2 wave = texture(anka_front_relief, vec3(along / 9.3 + 0.17, anka_front_uneven.x)).rg * 2.0 - 1.0;
+		float tone = texture(anka_front_skin, vec3(along.yx / vec2(13.7, 15.1) + 0.31, anka_front_uneven.x)).g;
+		if (anka_front_true) tone = pow(tone, 2.2);
+		tilt += wave * 0.5 * anka_front_carved;
+		color *= 1.0 + clamp(tone / max(anka_front_uneven.y, 0.01) - 1.0, -0.5, 0.5) * 0.11 * anka_front_carved;
+	}
+	color *= 1.0 + 0.3 * min(anka_front_carved, 1.0) * anka_between(edge, 0.0, 0.03, pixel);
+}
+
 // The other side of the street in a pane: the sky alone is not what a shop window shows. x: metres to the houses across, 0 for none, y: how high they are.
 uniform vec2 anka_front_across = vec2(0.0);
 uniform vec3 anka_front_across_tone = vec3(0.4, 0.36, 0.3);
@@ -229,6 +318,41 @@ float anka_shop_fall(vec3 at, vec3 size) {
 }
 
 
+// How far a pane mirrors the houses that really stand there, read from the map of heights in environment/field.gdshaderinc, and not a street that is the same everywhere. 0 to 1.
+#ifdef ANKA_PLAIN
+const float anka_front_mirrors = 0.0;
+#else
+uniform float anka_front_mirrors : hint_range(0.0, 1.0) = 0.0;
+#endif
+
+// What stands where a pane at `world` looks, `way` being where its mirror image comes from. rgb: its light, a: how much of the sky it hides.
+vec4 anka_skyline(vec3 world, vec3 way, float ground) {
+	const float FAR[10] = float[10](10.0, 16.0, 25.0, 39.0, 60.0, 92.0, 140.0, 205.0, 300.0, 430.0);
+	float flat_ = max(length(way.xz), 0.05), slope = way.y / flat_;
+	vec2 to = way.xz / flat_;
+	for (int i = 0; i < 10; i++) {
+		vec3 at = world + vec3(to.x, slope, to.y) * FAR[i];
+		float up = at.y - ground;
+		// Nothing in a town of homes is higher.
+		if (up > 160.0 || up < -2.0) break;
+		// The wide map alone: the finer one near the eye ends before the houses across begin.
+		vec2 uv = (at.xz - anka_field_far_frame.xy) * anka_field_far_frame.z + 0.5;
+		if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) break;
+		float high = textureLod(anka_field_far, uv, 0.0).z;
+		float soft = 0.4 + 0.035 * FAR[i], there = high < 2.5 ? 0.0 : smoothstep(up - soft, up + soft, high);
+		if (there <= 0.02) continue;
+		// Its front looks this way. One that faces the sun is as light as the sky, one in the shade is not.
+		vec2 wall = vec2(at.x * to.y - at.z * to.x, up);
+		float house = anka_dice(floor(vec2(wall.x / 9.0, FAR[i])));
+		vec3 tone = anka_front_across_tone * mix(0.65, 1.15, house);
+		vec2 u = vec2(fract(wall.x / 2.9 + house), fract(wall.y / 3.3));
+		float hole = smoothstep(0.18, 0.3, u.x) * smoothstep(0.82, 0.7, u.x) * smoothstep(0.24, 0.34, u.y) * smoothstep(0.84, 0.74, u.y);
+		tone = mix(tone, vec3(0.07, 0.08, 0.09), hole * 0.7 * smoothstep(0.1, 0.6, slope + 0.5));
+		return vec4(anka_front_outside * tone * (0.34 + 0.9 * max(-dot(to, anka_front_sun.xz), 0.0)), there);
+	}
+	return vec4(0.0);
+}
+
 // What a pane mirrors of the street, and how much of the sky it hides. `d` looks into the wall, `m` metres along the wall and over the ground.
 vec4 anka_across(vec3 d, vec2 m, float seed, vec3 lamps) {
 	if (anka_front_across.x <= 0.0) return vec4(0.0);
@@ -247,6 +371,22 @@ vec4 anka_across(vec3 d, vec2 m, float seed, vec3 lamps) {
 	float crown = smoothstep(0.47, 0.6, anka_soft(at * vec2(0.17, 0.26) + 31.0) * 0.75 + anka_soft(at * 1.3) * 0.25) * smoothstep(2.0, 3.6, at.y);
 	tone = mix(tone, vec3(0.05, 0.08, 0.025), crown);
 	return vec4(outside * 0.55 * tone, max(smoothstep(high + 0.25, high - 0.25, at.y), crown * smoothstep(9.5, 7.0, at.y)));
+}
+
+// The same with the houses that stand there. `right` and `out_`: along the wall and out of it, in the world. `lean`: how the pane hangs, which moves what it shows by twice as much.
+vec3 anka_pane_at(vec3 d, vec2 m, float share, float seed, vec3 lamps, vec3 world, vec3 right, vec3 out_, float ground, vec2 lean, out float mirror) {
+	bool real = anka_front_mirrors > 0.0 && anka_field_far_frame.z > 0.0 && m.y > 3.0;
+	// The street that is the same everywhere takes more than all the houses. It is worked out only where some of it is left.
+	vec4 street = real && anka_front_mirrors > 0.99 ? vec4(0.0) : anka_across(d, m, seed, lamps);
+	if (real) {
+		vec3 way = right * (d.x + 2.0 * lean.x * d.z) + vec3(0.0, d.y + 2.0 * lean.y * d.z, 0.0) + out_ * d.z;
+		street = mix(street, anka_skyline(world, way, ground), anka_front_mirrors);
+	}
+	float grazing = pow(1.0 - clamp(d.z, 0.0, 1.0), 5.0);
+	mirror = share * (1.0 - street.a);
+	// The sky in a mirror is a small picture, in which the glare round the sun runs over much of it. A whole front was as pale as its walls then.
+	if (anka_front_mirrors > 0.0) mirror *= 1.0 - 0.62 * anka_front_mirrors * pow(max(dot(vec3(dot(anka_front_sun, right), anka_front_sun.y, dot(anka_front_sun, out_)), d), 0.0), 3.0);
+	return street.rgb * street.a * mix(share, 1.0, grazing);
 }
 
 // Glass over what lies behind it: how strongly it mirrors what stands across, and what is left of the sky in it. Changes `mirror` to that.
@@ -382,9 +522,52 @@ float anka_room_along(float x, float wide, float dice, out float whole) {
 	return fract(dice * 3.0) < 0.5 != (mod(part, 2.0) > 0.5) ? 1.0 - u : u;
 }
 
+// How much more than one drawn curtain is made of a window at home: veils, blinds, two halves that hang as they were left, in the colours that people buy. 0 for places that were judged without.
+#ifdef ANKA_PLAIN
+const float anka_front_dressed = 0.0;
+#else
+uniform float anka_front_dressed : hint_range(0.0, 1.0) = 0.0;
+#endif
+const vec3 CLOTHS[8] = vec3[8](vec3(0.52, 0.505, 0.47), vec3(0.46, 0.41, 0.33), vec3(0.36, 0.30, 0.22), vec3(0.30, 0.30, 0.30), vec3(0.17, 0.16, 0.16), vec3(0.24, 0.30, 0.36), vec3(0.34, 0.37, 0.28), vec3(0.42, 0.22, 0.15));
+
+// What hangs in a window of `size` at `q`, a hand behind the glass. rgb: its cloth, a: how much of the room it hides. Storeys above each other have seeds a golden cut apart, and so never the same.
+vec4 anka_hung(vec2 q, vec2 size, float seed, vec4 dice, bool bare, float pixel) {
+	float sort = fract(seed + 0.37), x = clamp(q.x / size.x, 0.0, 1.0), from_top = size.y - q.y;
+	if (bare) sort = 0.0;
+	vec3 cloth = CLOTHS[int(dice.x * 7.999)];
+	// Folds stand closer where a curtain is pushed together, and none is as wide as the next.
+	float warp = q.x + 0.11 * sin(q.x * 4.3 + seed * 31.0) + 0.05 * sin(q.x * 11.7 + seed * 57.0), calm = smoothstep(0.03, 0.09, pixel);
+	vec4 out_ = vec4(cloth, 0.0);
+	float veil = 0.0;
+	if (sort < 0.30) return bare ? vec4(0.0) : vec4(cloth * 0.75, max(step(x, 0.05 + 0.07 * dice.y), step(1.0 - 0.1 * dice.z, x)));
+	if (sort < 0.43 || sort > 0.55 && sort < 0.65) {
+		// A veil over all of it: the room shows through where it is single.
+		float wave = 0.5 + 0.5 * sin(warp * 47.0);
+		veil = mix(0.32, 0.68, dice.y) * mix(0.8 + 0.3 * wave, 0.95, calm);
+		out_ = vec4(vec3(0.50, 0.495, 0.475) * mix(0.86 + 0.2 * wave, 0.96, calm), veil);
+	}
+	if (sort >= 0.43 && sort < 0.78) {
+		// Two halves, left as they were this morning.
+		float a = sort < 0.55 ? mix(0.08, 0.5, dice.y) : mix(0.06, 0.24, dice.y), b = sort < 0.55 ? mix(0.5, 0.1, dice.z) : mix(0.2, 0.05, dice.w);
+		float half_ = x < 0.5 ? a : b, in_ = x < a || x > 1.0 - b ? 1.0 : 0.0, wave = 0.5 + 0.5 * sin(warp * mix(64.0, 30.0, half_ * 2.0));
+		out_ = mix(out_, vec4(cloth * mix(0.62 + 0.5 * wave * wave, 0.86, calm), 1.0), in_);
+	} else if (sort >= 0.78 && sort < 0.91) {
+		// A blind, as far down as somebody let it. One in two has slats.
+		float down = size.y * mix(0.18, 0.95, dice.y), slat = smoothstep(0.0, 0.5, fract(q.y / 0.05));
+		vec3 own = mix(CLOTHS[int(dice.z * 3.999)], vec3(0.55), 0.35);
+		out_ = vec4(own * (dice.w < 0.5 ? mix(0.55 + 0.5 * slat, 0.85, smoothstep(0.012, 0.03, pixel)) : 1.0) * (1.0 - 0.45 * anka_wall_line(from_top - down, 0.04, pixel)), 1.0 - smoothstep(down - pixel * 0.5, down + pixel * 0.5, from_top));
+	} else if (sort >= 0.91) {
+		// Shut, but for a hand's breadth.
+		float gap = mix(0.3, 0.7, dice.y), wave = 0.5 + 0.5 * sin(warp * 34.0);
+		out_ = vec4(cloth * mix(0.62 + 0.5 * wave * wave, 0.86, calm), step(0.03 * dice.z / max(size.x, 0.5) * 3.0, abs(x - gap)));
+	}
+	return out_;
+}
+
 // The room behind the glass at `p`, looking along `d` (z into the wall), in a box `w` by `h` by `deep`.
 // `night` returns the light of its lamps through the curtain, so that a window glows by what is in it.
-vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share, float bare) {
+// `hung_`: how much of the sun it throws back if that reaches the glass, which only light() knows.
+vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share, float bare, vec2 pane, float pixel, out vec3 hung_) {
 	vec2 id = vec2(seed * 917.0, seed * 331.0 + 3.0);
 	float a = anka_dice(id), b = anka_dice(id + 5.1), c = anka_dice(id + 9.7), e = anka_dice(id + 17.3);
 	bool on = a < share;
@@ -397,6 +580,12 @@ vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share, float bare) {
 	float fold = 0.82 + 0.18 * sin(q.x * 38.0 + 3.0 * sin(q.x * 5.0 + seed * 40.0));
 	vec3 cloth = mix(vec3(0.62, 0.59, 0.53), mix(vec3(0.42, 0.40, 0.38), vec3(0.55, 0.45, 0.33), step(0.5, c)), step(0.55, e)) * fold;
 	float drawn = step(open, across) * step(q.y, size.y - 0.1);
+	if (anka_front_dressed > 0.0) {
+		vec4 own = anka_hung(q - pane * vec2(1.0, 0.0), vec2(size.x - 2.0 * pane.x, size.y - pane.y), seed, vec4(e, anka_dice(id + 41.0), anka_dice(id + 43.0), anka_dice(id + 47.0)), open > 1.5, pixel);
+		cloth = own.rgb;
+		drawn = own.a;
+	}
+	hung_ = cloth * drawn;
 	// Half the homes burn warm lamps, one in seven cold ones.
 	vec3 lamp = anka_room_lamp(seed);
 	// Walls, floor and ceiling by the first plane that the ray meets.
@@ -436,7 +625,8 @@ vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share, float bare) {
 	if (on && t == ty && d.y > 0.0 && length((at.xz - size.xz * 0.5)) < 0.22) seen = lamp * 6.0;
 	// Through a curtain one sees where the lamp is, and nothing else.
 	vec2 off = p + d.xy / d.z * 0.5 * size.z - bulb.xy;
-	vec3 hung = cloth * (anka_front_outside * 0.16 + (on ? lamp * mix(0.42, 0.10 + 0.5 / (1.0 + 0.6 * dot(off, off)), anka_front_afar) : vec3(0.0)));
+	// The reveal and the lintel keep light from its upper end.
+	vec3 hung = cloth * (anka_front_outside * 0.16 * mix(1.0, mix(0.55, 1.1, smoothstep(0.0, 1.3, size.y - pane.y - q.y)), anka_front_dressed) + (on ? lamp * mix(0.42, 0.10 + 0.5 / (1.0 + 0.6 * dot(off, off)), anka_front_afar) : vec3(0.0)));
 	if (on && anka_front_afar > 0.0) {
 		// The shade that it wears.
 		float reach = (bulb.z) / d.z;
