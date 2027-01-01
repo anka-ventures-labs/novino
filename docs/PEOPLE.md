@@ -57,6 +57,9 @@ mouth, and one below corners that are pulled down. `creases()` in `skin.gdshader
 that moment. There is no picture behind them, so they take no memory, and a face at rest skips them. Whoever has grey hair has deeper ones (`lined`). When a crease gets thinner than a pixel,
 it fades.
 
+The studio's faces crease in the same places (`creases()` in `studio_skin.gdshader`). All of them share one sheet of the face, so the lines are laid out for it once and no pack had to be made again. They follow the
+face's own relief where it has a line already. How deep they are is said by age: `lined` in `wardrobe.gd` is lowest for everybody who is at school, higher for `GROWN` and for grey hair. Speech moves the fold beside the mouth a little as well.
+
 In a cutscene a mood is one more beat of a shot in `game/data/novino/staging.json`: `[second, "mood", who, mood]`, with an optional strength from 0 to 1 at the end. All 28 shots have
 some. Every shot begins neutral, and a beat at second 0 is there from the first picture. If a shot has no `mood` beat at all, its speakers get a weak mood that is guessed from the
 punctuation of their line (`tone` in `scenes.gd`).
@@ -353,7 +356,6 @@ twice the lines draws the finer levels twice as far away.
 
 - The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
 - The greying bob of p054, a resident of the crowd, shows broader stripes of grey than in the studio, for one strip there stands for five hairs.
-- Forehead and cheeks do not crease when a mood moves them. The public heads do that in `skin.gdshader`, whose lines are laid out for their own sheet.
 - The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. p034 has a small dark line under the nose, which `mend` could take out.
 - Hands are ours, in the colour of the performer and without their own veins and lines.
 

@@ -21,7 +21,69 @@ uniform float seed = 0.0;
 uniform float tone = 1.0;
 uniform float sweat = 0.0;
 
+// Creases that come and go with the face, as in skin.gdshader, but laid out for this sheet, which is the same for every performer.
+uniform vec4 brows = vec4(0.0);	// middle of the brow raised, its left end, its right end, knit
+uniform vec4 folds = vec4(0.0);	// eyes narrowed, fold beside the mouth left and right, corners of the mouth down
+uniform float lined = 0.5;	// how deep they get: a fifth at eighteen, one in old age
+
 varying flat int kind;
+
+// One crease. `d` is how far the point lies from its middle line and `way` where to, `w` its breadth, `a` how steep. Adds slope in x and y, and depth in z.
+void crease(inout vec3 sum, float d, vec2 way, float w, float a) {
+	float q = d / w;
+	float e = a * exp(-q * q);
+	sum += vec3(way * (2.0 * q * e), e);
+}
+
+// All creases at a point of the sheet, of which one unit is 0.215 m. One half is described, and a little waver tells both apart. Young skin makes no lines, it only bends: the same
+// creases are then broader and hardly deep.
+vec3 creases(vec2 uv, float px) {
+	float side = uv.x > 0.5 ? 1.0 : -1.0;
+	vec2 p = vec2(abs(uv.x - 0.5), uv.y);
+	float waver = noise(uv * vec2(19.0, 42.0) + seed) - 0.5;
+	float broken = 0.45 + 0.9 * noise(uv * vec2(32.0, 64.0) + seed * 3.0);
+	float soft = 2.1 - 1.1 * smoothstep(0.15, 0.8, lined);
+	float fine = smoothstep(0.0045, 0.0014, px) * broken;	// thinner than a pixel is no crease but noise
+	vec3 sum = vec3(0.0);
+	// Three lines over the forehead, lower in the middle. Each brow lifts its own end.
+	float up = brows.x * smoothstep(0.200, 0.050, p.x) + (side > 0.0 ? brows.y : brows.z) * smoothstep(0.040, 0.130, p.x) * smoothstep(0.265, 0.190, p.x);
+	float row = (p.y - 0.007 * cos(p.x * 38.0) + waver * 0.012 - 0.202) / 0.040;
+	float nth = clamp(floor(row + 0.5), 0.0, 2.0);
+	crease(sum, (row - nth) * 0.040, vec2(0.0, 1.0), 0.0056 * soft, up * fine * (nth == 1.0 ? 0.55 : 0.40));
+	// Two upright ones between the brows, and one across the root of the nose.
+	float d = p.x - 0.0270 - 0.12 * (0.350 - p.y) + waver * 0.007;
+	crease(sum, d, vec2(1.0, 0.12), 0.0055 * soft, brows.w * 0.65 * smoothstep(0.298, 0.325, p.y) * smoothstep(0.392, 0.365, p.y) * smoothstep(0.0048, 0.0017, px));
+	crease(sum, p.y - 0.397 - 4.0 * p.x * p.x, vec2(0.0, 1.0), 0.0055 * soft, brows.w * 0.32 * smoothstep(0.046, 0.018, p.x));
+	// Crow's feet: three rays from the outer corner of the eye. And the lower lid pushed up.
+	vec2 c = p - vec2(0.246, 0.428);
+	float r = length(c);
+	float turn = atan(c.y, c.x) - 0.08 + waver * 0.14;
+	float ray = clamp(floor(turn / 0.42 + 0.5), -1.0, 1.0);
+	crease(sum, (turn - ray * 0.42) * r, vec2(-c.y, c.x) / max(r, 1e-4), 0.0042 * soft, folds.x * fine * 0.52 * smoothstep(0.030, 0.050, r) * smoothstep(0.100, 0.066, r) * step(0.0, c.x));
+	d = p.y - 0.500 + 4.5 * (p.x - 0.165) * (p.x - 0.165) + waver * 0.006;
+	crease(sum, d, vec2(0.0, 1.0), 0.0060 * soft, folds.x * 0.34 * broken * smoothstep(0.080, 0.115, p.x) * smoothstep(0.250, 0.215, p.x) * smoothstep(0.0048, 0.0017, px));
+	// From the wing of the nose past the corner of the mouth: broad, and the cheek stands over it. This one even a child has.
+	float t = p.y - 0.598;
+	float lean = 0.62 - 2.2 * t;
+	float even = inversesqrt(1.0 + lean * lean);
+	d = (p.x - 0.099 - (0.62 - 1.1 * t) * t + waver * 0.006) * even;
+	crease(sum, d, vec2(1.0, -lean) * even, (d > 0.0 ? 0.0115 : 0.0165) * soft, (side > 0.0 ? folds.y : folds.z) * mix(0.62, 0.46, lined) * smoothstep(0.592, 0.630, p.y) * smoothstep(0.785, 0.715, p.y) * smoothstep(0.0130, 0.0045, px));
+	// Below the corners of the mouth, when they are pulled down.
+	d = p.x - 0.1370 - 0.22 * (p.y - 0.765) + waver * 0.006;
+	crease(sum, d, vec2(0.977, -0.215), 0.0085 * soft, folds.w * 0.42 * smoothstep(0.752, 0.772, p.y) * smoothstep(0.835, 0.800, p.y) * smoothstep(0.0090, 0.0030, px));
+	sum.x *= side;
+	return sum * lined;
+}
+
+// Where the face is pushed together, its own lines and pores deepen: forehead, between the brows, round the eyes, beside the mouth.
+float pressed(vec2 uv) {
+	float x = abs(uv.x - 0.5);
+	float mouth = smoothstep(0.06, 0.12, x) * smoothstep(0.24, 0.17, x) * smoothstep(0.58, 0.64, uv.y) * smoothstep(0.86, 0.78, uv.y);
+	float eyes = smoothstep(0.17, 0.24, x) * smoothstep(0.36, 0.17, abs(uv.y - 0.44) + x) + smoothstep(0.47, 0.49, uv.y) * smoothstep(0.55, 0.51, uv.y) * smoothstep(0.26, 0.20, x);
+	float brow = smoothstep(0.31, 0.27, uv.y) * max(brows.x, (uv.x > 0.5 ? brows.y : brows.z) * smoothstep(0.03, 0.12, x));
+	float knit = brows.w * smoothstep(0.075, 0.035, x) * smoothstep(0.28, 0.31, uv.y) * smoothstep(0.43, 0.39, uv.y);
+	return clamp(brow + knit + folds.x * min(eyes, 1.0) + max(uv.x > 0.5 ? folds.y : folds.z, folds.w) * mouth, 0.0, 1.0);
+}
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -46,6 +108,7 @@ void fragment() {
 	// The brows of the sheet. Hair does not shine as skin does.
 	const vec3 SEEN = vec3(0.30, 0.59, 0.11);
 	float drawn = mask * smoothstep(0.62, 0.30, dot(base.rgb, SEEN) / dot(flesh, SEEN));
+	float wide = fwidth(UV.x);	// asked for out here: at the end of a branch it is anything
 	float pore = 0.5;
 	float wet = 0.0;
 	float locks = 0.0;
@@ -64,6 +127,15 @@ void fragment() {
 			float inside = (UV2.y - 0.5) * 24.0 + (noise(metres * 900.0) - 0.5) * 3.0;
 			// Under a full head of hair it is as good as dark. Where the sides are shaved, COLOR.b is low and skin shows.
 			float dense = mix(COLOR.b, 0.98, smoothstep(3.0, 11.0, inside) * smoothstep(0.5, 0.8, COLOR.b));
+			if (dot(brows + folds, vec4(1.0)) > 0.02 && UV.y < 0.87) {
+				float much = pressed(UV) * lined * mask;
+				slope *= 1.0 + 1.1 * much;
+				c *= 1.0 - 0.30 * fold * much;
+				vec3 bent = creases(UV, wide) * mask;
+				slope += vec2(-bent.x, bent.y);
+				// Less sky reaches the bottom, and blood is pressed out beside it.
+				c *= vec3(1.0) - vec3(0.26, 0.36, 0.40) * min(bent.z, 1.0);
+			}
 			locks = dense * (0.66 * smoothstep(-5.8, 8.8, inside) + 0.34 * smoothstep(1.5, 11.2, inside)) * (0.90 + 0.10 * noise(metres * 2600.0));
 		}
 	} else if (kind == 6) {

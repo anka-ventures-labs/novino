@@ -71,6 +71,9 @@ render_mode cull_disabled;
 uniform sampler2D skin : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform vec3 top : source_color; uniform vec3 trim : source_color; uniform vec3 legs : source_color; uniform vec3 shoes : source_color;
 uniform vec3 hair : source_color = vec3(0.02, 0.016, 0.018);
+## Those who have left school long ago.
+const GROWN := ["chu_tam", "chu_hung", "co_lan", "bql_guard", "adult_resident"]
+
 uniform float tone = 1.0;
 uniform bool painted = true;	// a photograph to tell skin from cloth by. Otherwise only the slots count
 uniform bool cards = false;
@@ -384,8 +387,9 @@ func _stocked(id: String, nth: int) -> Figure:
 	var cut := Stock.paint("studio_hair", {}) if single else Stock.paint("hair_far", {"strands": "strands"})
 	out.paints = [cloth, skin, strands, cut]
 	skin.set_shader_parameter("iris", Vector2(facts.iris[0], facts.iris[1]))
-	# Whoever has grey hair has had time for deeper creases as well.
-	skin.set_shader_parameter("lined", 0.7 + 0.5 * smoothstep(0.0, 0.15, facts.grey))
+	# Whoever has grey hair has had time for deeper creases as well, and at eighteen there are hardly any.
+	var grown := id in GROWN or id.begins_with("street_")
+	skin.set_shader_parameter("lined", (0.85 if grown else 0.22) + 0.45 * smoothstep(0.0, 0.15, facts.grey) if out.source == "studio" else (0.7 if grown else 0.45) + 0.5 * smoothstep(0.0, 0.15, facts.grey))
 	skin.set_shader_parameter("lips", 0.60 if facts.sex == "f" else 0.22)
 	cloth.set_shader_parameter("skin", Color8(facts.tone[0], facts.tone[1], facts.tone[2]))
 	for paint in out.paints:

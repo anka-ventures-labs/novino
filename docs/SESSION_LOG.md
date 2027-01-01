@@ -1116,3 +1116,10 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Wrong turns.** The scalp under clipped sides was too black, and its sun glittered; painted hair is now lighter and takes no part in the sheen. From 8 m short hair looked grey, because broader strips stand for many hairs there and all shone; they shine less now (`calm`).
   Single long hairs hung between the eyes and grew to black rags at 5 m: `brow` cuts them off.
 - **Looked at** in `look_people.gd -- --public`, old and new, by day and night, from 0.7 m, the side and the back, and with the new shots `at3`, `at8` and `at20` (a street's view from so many metres).
+
+### People lane four: the studio's faces crease (2027-01-01, Claude Opus)
+- **What was missing.** A mood moved brows, cheeks and lips of a performer, but the skin stayed smooth. Only the public heads had creases, laid out for their own sheet of the face.
+- **Now** `studio_skin.gdshader` presses lines into forehead, brows, the corners of the eyes, the folds beside nose and mouth and below pulled-down corners, as deep as the mood is strong at that moment. Every performer has the same sheet, so the lines are laid out once and **no private pack has to be baked again**.
+  Speech moves the folds a little.
+- **Age.** `lined` is 0.22 for everybody at school, 0.85 for `GROWN` and the street, and up to 0.45 more with grey hair. Public heads at school have less than before as well (0.45 instead of 0.7).
+- **Looked at,** old and new, five moods of five performers from 0.75 m (pictures stay with the private cast). At the first setting, 0.5, the creases of the grown could hardly be seen.
