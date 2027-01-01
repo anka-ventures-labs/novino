@@ -1549,3 +1549,7 @@ A two-degree band behind the camera retains each plate’s side until a clear tu
 ### Reconnect the speaker load to a van parked between loans
 
 Ride already saves the parked vehicle. Wheels now saves the cargo identity even after the player takes a second vehicle and reconnects it to the restored parked row. The MacBook van test borrowed a VF 7, reloaded, verified the parked van’s coordinates and took the same loaded van back.
+
+### Leave the vehicle before starting or retrying a street fight
+
+All mission fights now wait for dismount before gathering. The M2, M4 and M9 fixtures deliberately start retries from the seat and check the player is on foot during combat. M0–4 and M9–10 passed with all lines after the release merge.

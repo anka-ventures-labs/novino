@@ -223,6 +223,10 @@ func fight(run: int, how: Dictionary) -> bool:
 			if boss.mission == story.line.current_stop().id: how.boss = {"who": "", "en": boss.name + " · " + boss.what.en, "vi": boss.name + " · " + boss.what.vi}
 	var gone := people.values().filter(func(who): return not who.visible)
 	while true:
+		# A seated retry is allowed. Finish leaving before the ring owns input.
+		while seated():
+			on_foot()
+			if seated() and not await later(run): return false
 		# They stand there until those who fight in their place are ready.
 		for who in gone: who.show()
 		if not await sandbox.street.gather(how) or run != _run: return false

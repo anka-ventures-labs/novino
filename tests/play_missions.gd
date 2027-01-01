@@ -150,6 +150,7 @@ func turn(step: String, waited: int) -> void:
 		_busy += 1
 		# Long enough to hear everybody, and nobody can be beaten by a robot that stands still.
 		var fight = host.street
+		if step in ["patio_brawl", "defeat_duc", "brawl_vinuni"]: check(not ride.seated, "off the vehicle before " + step)
 		if fight.state == "fight": fight.host.player.wind = 100.0
 		if fight.retry.has("drill"):
 			drilled += 1.0 / 60
@@ -201,6 +202,12 @@ func play(step: String, waited: int) -> void:
 	host.tick(0.1)
 	if host.blocked(): return
 	var story = host.story
+	if step in ["patio_brawl", "defeat_duc", "brawl_vinuni"] and host.spots.rows.has("m.again") and not restored.has("seated." + step):
+		restored["seated." + step] = true
+		ride.set_down(Transform3D(Basis(), host.missions.goal()))
+		ride.enter()
+		check(ride.seated and host.spots.use(host.position(), true), "seated retry " + step)
+		return
 	if step == "clear_bridge" and story.counters.get("m14.planned" if decoy else "m14.asked", 0):
 		if decoy and host.spots.rows.has("m.crackers"):
 			var spot: Vector3 = host.spots.rows["m.crackers"].at
