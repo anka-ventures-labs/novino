@@ -1900,3 +1900,11 @@ The final fence survey found no new obstruction in 728 openings, no missed wall 
 - **Quota:** Codex weekly 41 % used (reset 2027-01-08 08:34 ICT), Claude 94 % and Fable 100 % (both reset today 08:00 ICT), Gemini weekly 43 %, Claude and GPT at Antigravity weekly 3 %. Claude stays on its subscription until 99 %, then Antigravity's pool. The reset feed shows one of 2027-01-01 08:10 ICT, which the readings already have.
 - **Disks:** Mac mini 6.7 GB, MacBook 3.8 GB, acer-aspire 85 GB, build disk 44 GB, My Book 1.4 TB. Seven finished checkouts were removed. No paid machine runs, no pull request is open, CI is green on every pushed head.
 - **Next:** review of everything by the other family, engine to `integrate/ocean-park`, pin, pictures packed, last tests, release seven, app on the mini. Next sweep 04:44 ICT / 21:44 UTC.
+
+## 2027-01-02 03:38 ICT: a saved game is put in whole or not at all, and the curtain always opens (Claude Opus, review of release seven)
+
+- **The curtain could stay shut for good.** `_neighbourhood()` in `main.gd` waited without a limit for the town, the fronts, the near things and the parked cars. It stops after 15 s now and lets the player go on. The fills after it are left out then, because they wait for the same thing.
+- **Quitting during a load wrote half of each game.** Since the load takes several pictures, closing the window between two of them saved the new story with the old place. `autosave()` writes the save that is being put in.
+- **A click behind the curtain could begin a street fight** with somebody who had just turned up there. `sandbox.blocked()` counts the closed curtain. Keys were shut out already.
+- **New test** `tests/test_load.gd`: quits in every picture of a load (15 times the old game, 85 to 101 times the new one, never a mixture), no time passes, a second F9 does nothing, and a part that never gets ready. Passed on the MacBook.
+- **The load itself, before these changes,** drawn on the MacBook at a load of 19 (`after_jump.gd -- --middle`): longest picture 54 ms with both fades, 0.44 s of preparation, third worst block 3.0 ms. Limits are 100 ms, 1 s and 12 ms.

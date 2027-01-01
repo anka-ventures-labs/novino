@@ -229,6 +229,10 @@ Four people who wait take 2 MB, and 5 MB of the graphics card.
 
 For F9, `main.gd` asks the town to start reading the saved neighbourhood during the fade. Behind the opaque curtain it restores the story, the vehicle and the walker in stages. When the same vehicle is still parked it reuses the body and restores its position. It turns the walker and resets the shoulder camera before gathering the new fronts. Street sections, parking, pedestrians and traffic come in over several pictures. Ordinary play stays paused until the nearby streets and their collision bodies are ready.
 
+The curtain opens after 15 s (`LATEST` in `main.gd`) even if some part never gets ready. What is missing then comes in while one plays, as after any other jump. Behind the curtain `sandbox.blocked()` is true, so a click starts no fight there. Whoever closes the window in the middle of a load keeps the save that was being put in, and never half of each game. `tests/test_load.gd` quits in every picture of a load, and puts in a part that never comes:
+
+    sh tools/mac.sh test tests/test_load.gd -- --play --cheap --test-fade
+
 The engine could offer a nonblocking `prepare_near(at, radius)` that reports completion for the town, fronts, nearby objects and parking, and a budgeted pedestrian fill. For now Novino uses the loaders' task state and the same placement calls as the engine's full fill. No engine files change. The load check measures the longest picture including both fades, as well as the full preparation time and whether anything close was late.
 
 On a quiet MacBook, run the following from a freshly synced checkout with the same graphics settings on each run.

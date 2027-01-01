@@ -306,6 +306,8 @@ func taken() -> Array:
 
 
 func blocked() -> bool:
+	# A click behind the closed curtain struck whoever had just turned up there.
+	if main.load_curtain and main.load_curtain.busy: return true
 	return not started or menu.visible or artifact.visible or card.visible or choice.visible or workshop.screen.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or not story.pending.is_empty()
 
 
