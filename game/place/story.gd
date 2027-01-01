@@ -132,13 +132,24 @@ func _stop(mission: Dictionary) -> Dictionary:
 		if step.id == "ride_school":
 			step.done.append("fact m0.rode")
 			step.then = ["scene open_eighteen_gate"]
+		elif step.id in ["pe_class", "barista_shift"]:
+			# A free shift or class before this scene is not this appointment.
+			step.done.append("fact attended." + step.id)
 		elif step.id == "chase_snitch":
 			# A shortcut to the shack must not skip the prefect's dialogue and pursuit.
 			step.done.append("count m1.snitch 1")
+		elif step.id == "scrap_ringers":
+			step.done.append("fact m3.bag")
+		elif step.id == "meet_court":
+			step.done.append("fact m4.walked")
 		elif step.id == "deliver_village":
 			# Nam's speakers have to come along. Being there on foot is not a delivery.
 			step.done.append("fact m7.delivered")
 			conditions.append("fact m7.delivered")
+		elif step.id == "wear_vest":
+			step.done.append("fact m10.tray")
+		elif step.id == "take_bands":
+			step.done.append("fact m13.crossed")
 		elif step.id == "escort_van":
 			step.done.append("fact m15.escorted")
 		if PICKUPS.has(step.id):
@@ -174,8 +185,7 @@ func _begin(id: String) -> void:
 		_queue("scene", stop.cutscene_on_start)
 	if id == "m1_first_bell":
 		acquired.gate_cam_slip = true
-	elif id == "m10_intern":
-		acquired.technopark_badge = true
+
 
 
 func current_step() -> Dictionary:
@@ -328,6 +338,8 @@ func complete_activity(kind: String, id: String, tips := 0) -> bool:
 	else:
 		return false
 	var key := kind + "." + id
+	var step := current_step()
+	if "fact " + key + ".1" in step.get("done", []): set_fact("attended." + step.id)
 	line.set_fact("%s.%d" % [key, increment(key)])
 	return true
 
@@ -412,6 +424,11 @@ func restore(data: Dictionary) -> void:
 	counters = data.counters.duplicate()
 	acquired = data.acquired.duplicate()
 	inspected = data.inspected.duplicate()
+	# Before the handoff existed, inspecting the badge was the whole pickup.
+	if line.is_step_done("m10_intern", "wear_vest") and inspected.has("technopark_badge"):
+		line.set_fact("m10.tray")
+	elif not line.has_fact("m10.tray"):
+		acquired.erase("technopark_badge")
 	learned = data.learned.duplicate()
 	talks = data.talks.duplicate()
 	pending = data.pending.duplicate(true)

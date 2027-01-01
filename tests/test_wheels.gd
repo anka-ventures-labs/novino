@@ -68,7 +68,7 @@ func check(ok: bool, message: String) -> void:
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var part := args[args.find("--only") + 1] if args.has("--only") else "all"
-	if part not in ["draw", "all", "race", "traffic", "van", "chase", "ram", "scooters", "throw", "handover"]:
+	if part not in ["draw", "all", "crossing", "race", "traffic", "van", "chase", "ram", "scooters", "throw", "handover"]:
 		push_error("Unknown test " + part)
 		quit(1)
 		return
@@ -82,9 +82,12 @@ func run() -> void:
 	wheels.won.connect(func(id): events.append([id, "won"]))
 	wheels.lost.connect(func(id, why): events.append([id, why]))
 	await process_frame
+	if part in ["crossing", "all"]: crossing()
 	if part in ["race", "all"]: race()
 	if part in ["traffic", "all"]: traffic()
-	if part in ["van", "all"]: van()
+	if part in ["van", "all"]:
+		van()
+		vinbus()
 	if part in ["chase", "all"]: chase()
 	if part in ["scooters", "all"]: scooters()
 	if part in ["ram", "all"]: ram()
@@ -141,6 +144,32 @@ func race() -> void:
 	check(events == [["m8", "beaten"]], "rival wins")
 	wheels.stop()
 	check(not game.town.footing.blocks.has(Wheels.RIVAL) and not drive.story_road and wheels.get_child_count() == 0, "clean grid")
+
+
+func crossing() -> void:
+	var life = preload("res://place/life.gd")
+	var paths: Dictionary = life.footways()
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/paths.json"))
+	var before := near_school(life.Strollers.new(), raw)
+	var after := near_school(life.Strollers.new(), paths)
+	print("School crossing peak within 9 m before ", before, " after ", after)
+	check(after == 0, "no walkers spawned on the orphan crossing")
+
+
+func near_school(walker, paths: Dictionary) -> int:
+	var centre := Vector3(-1025, 0, 51)
+	walker.count = 74
+	walker.far = 100.0
+	walker.avoid_furniture = true
+	walker.setup(paths, game.town.footing, 7)
+	var near := 0
+	for i in 12:
+		walker.people.clear()
+		walker.fill(centre + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 6) * 95)
+		var here: int = walker.people.filter(func(w): return w.body.distance_to(centre) < 9).size()
+		near = maxi(near, here)
+	check(not walker.people.is_empty(), "school district populated")
+	return near
 
 
 func traffic() -> void:
@@ -227,6 +256,59 @@ func van() -> void:
 	wheels.stop()
 	check(not game.town.footing.blocks.has(fresh) and not ride.fleet.standing.any(func(row): return row.get("story_vehicle", false)), "clean village")
 	reload_van(path.pose(0).basis.get_euler().y)
+	parked_load()
+
+
+func parked_load() -> void:
+	ride.seated = false
+	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+	var id := wheels.stand(Wheels.VAN, "vincom_bay", 0.0, {"id": "m.van"})
+	var at := wheels.vehicle(id) * Vector3(-1.42, 0, 0)
+	game.walker.place(at)
+	drive.after_motion(DT)
+	check(wheels.load(id) and drive.borrow(at) and wheels.driving(id), "start with the rig")
+	ride.set_down(Transform3D(Basis(), wheels.point("sapphire_court")))
+	ride.seated = false
+	var old := wheels.vehicle(id)
+	var other := wheels.stand(Wheels.VF7, "vincom_plaza", 0.0)
+	at = wheels.vehicle(other) * Vector3(-1.6, 0, 0)
+	game.walker.place(at)
+	drive.after_motion(DT)
+	check(drive.borrow(at) and ride.folder == Wheels.VF7, "switch cars away from the bay")
+	var mid: Dictionary = game.snapshot()
+	game.restore(mid)
+	check(wheels.resume_van() == id and not wheels.driving(id) and wheels.loaded(id), "loaded van remains parked")
+	if wheels.loaded(id):
+		check(wheels.vehicle(id).origin.distance_to(old.origin) < 0.1, "van stays where parked")
+		ride.seated = false
+		at = old * Vector3(-1.42, 0, 0)
+		game.walker.place(at)
+		drive.after_motion(DT)
+		check(drive.borrow(at) and wheels.driving(id), "return and drive the same van")
+	wheels.stop()
+
+
+func vinbus() -> void:
+	wheels.stop()
+	ride.seated = false
+	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
+	var path = road("vincom_bay", "old_village_edge")
+	var id := wheels.stand(Wheels.BUS, "vincom_bay", path.pose(0).basis.get_euler().y, {"id": "m.van"})
+	check(id != "" and wheels.load(id), "load VinBus")
+	if not id: return
+	var at := wheels.vehicle(id) * Vector3(-1.65, 0, 0)
+	game.walker.place(at)
+	drive.after_motion(DT)
+	check(drive.borrow(at) and wheels.driving(id) and ride.folder == Wheels.BUS, "borrow empty VinBus")
+	if not ride.seated: return
+	var from: Vector3 = ride.driver.pose.origin
+	for i in 25: follow(path, path.line.get_closest_offset(ride.driver.pose.origin), 5.0)
+	check(from.distance_to(ride.driver.pose.origin) > 3, "bus moves under power")
+	game.restore(game.snapshot())
+	check(wheels.resume_van() == id and wheels.loaded(id) and wheels.driving(id) and ride.folder == Wheels.BUS, "same loaded bus after Continue")
+	deliver(path, "old_village_edge")
+	check(wheels.driving(id) and wheels.loaded(id), "VinBus arrives with the rig")
+	wheels.stop()
 
 
 func reload_van(yaw: float) -> void:
@@ -250,6 +332,10 @@ func reload_van(yaw: float) -> void:
 
 
 func chase() -> void:
+	# As in --only chase, start with a fresh Evo. The bus delivery can
+	# otherwise leave a ten-metre bus in the chase fixture.
+	game.restore(game.sandbox._initial.duplicate(true))
+	check(ride.folder == Driving.EVO and ride.seated, "fresh chase vehicle")
 	events.clear()
 	wheels.cornered.connect(func(id): events.append([id, "cornered"]))
 	ride.set_down(Transform3D(Basis(), wheels.point("haiau_start")))
@@ -259,7 +345,27 @@ func chase() -> void:
 	events.clear()
 	wheels.retry()
 	var path := wheels.course
+	check(wheels.rival.sheet.finishes.paint.pigment == "#f6f5f1", "white VF 9")
+	check(wheels.state().lap > 3000 and path.line.get_closest_point(Vector3(693, 0, 192)).distance_to(Vector3(693, 0, 192)) < 5, "around the east shore")
 	ride.set_down(path.pose(0))
+	var car: Dictionary = game.traffic.add_loose({"as": "car", "width": 1.84, "length": 4.42, "axles": 2.7}, path.pose(45))
+	for i in 150: wheels.tick(DT)
+	check(wheels.state().close == 0 and wheels.state().metres > 50 and not car.away, "passes queue without awarding idle follower")
+	game.traffic.remove(car)
+	wheels.retry()
+	path = wheels.course
+	for i in 3200:
+		if wheels.state().metres >= wheels.state().lap - 50 or events: break
+		var s := path.line.get_closest_offset(ride.car.position)
+		var target: float = wheels.state().speed + (wheels.state().gap - 13) * 0.4
+		follow(path, s, minf(path.limit[int(s)], maxf(0, target)))
+		if i == 550:
+			var saved := wheels.state()
+			game.restore(game.snapshot())
+			wheels.chase()
+			path = wheels.course
+			check(wheels.state().metres == saved.metres and wheels.state().close == saved.close, "moving pursuit restored")
+	check(not events and wheels.state().metres >= wheels.state().lap - 50, "stays in pursuit to the far bend")
 	for i in 800:
 		var s := path.line.get_closest_offset(ride.car.position)
 		var target: float = wheels.state().speed + (wheels.state().gap - 13) * 0.4
@@ -287,6 +393,12 @@ func ram() -> void:
 			ride.step(DT, Vector2.ZERO)
 			wheels.tick(DT)
 	for i in 15: wheels.tick(DT)
+	check(wheels.state().rams == 3 and wheels.state().phase == "flee", "three impacts before the bend do not skip the lake")
+	for i in 1600:
+		if wheels.state().phase != "flee": break
+		ride.set_down(wheels.course.pose(wheels.state().metres - 15))
+		wheels.tick(0.25)
+	for i in 15: wheels.tick(0.25)
 	check(wheels.state().rams == 3 and wheels.state().phase in ["hold", "plaza"], "three separate collisions")
 	print("Ram ", wheels.state())
 	wheels.stop()
@@ -314,6 +426,11 @@ func scooters() -> void:
 		check(drive.strike(at), "bat " + id)
 		check(drive.wrecks.all.has(id) and wheels._rows[id].get("fallen", false), "smashed " + id)
 	check(events.size() == 5 and events.back() == ["m6", 5, 5], "five unique marks")
+	var probe := wheels.stand(Driving.EVO, "sapphire_court", 0.0)
+	var edge := wheels.vehicle(probe) * Vector3(-0.65, 0, 0)
+	game.walker.place(edge)
+	wheels._struck(probe)
+	check(game.town.footing.room(game.walker.body) and game.walker.body.distance_to(edge) < 3, "room to step away from a fallen scooter")
 	var beside := wheels.vehicle(ids[5]) * Vector3(-1.55, 0, 0)
 	check(drive.borrow(beside) and ride.folder == Wheels.VF7, "getaway")
 	var borrowed: Dictionary = game.snapshot()

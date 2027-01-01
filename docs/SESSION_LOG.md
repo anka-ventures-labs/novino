@@ -1411,6 +1411,90 @@ There are 54 distinct 1280 × 720 PNGs and four act sheets under `~/novino-pictu
 
 Merged as `3957dce`. The coordinator read all of its code, its report and all four sheets of pictures. Ten parts of the combined code run on the MacBook. **Release six** is what is merged now: people lane four, picture pass eleven, no stutter after a jump, both playthroughs, bowls and windows, engine `0eb338f3`. It does not wait for the lanes that still run (*picture pass twelve*, *story places*, *the game does what the objective says*): the owner's copy has faults that are mended here, such as forgotten progress in saves and cars inside fights. Review in one pass: Astra reads what Opus built, Opus what Astra built.
 
+### Time Chú Tám’s boxing drill on the village mat
+
+The drill uses thirty seconds of unpaused street physics. Its existing opponent counter shows time left. Each third has a coaching cue and the story snapshot retains elapsed time. The MacBook mission fixture completed M0–4 with all lines and a mid-drill restore.
+
+### Let Brighton’s ringers intercept the player before the bag pickup
+
+Approaching the yard or the bag starts the challenge. The victory fact survives loading and E secures the bag afterwards. The MacBook fixture restored between those actions and passed M0–4 with all lines, including the idle drill.
+
+### Dispatch a mounted BQL Evo200 for the Vincom banner chase
+
+Only the two-star banner response changes. The existing approach, observation and dismount use a scooter-sized obstacle and a helmeted guard. The full MacBook guard suite passed and M5 retained its two stars across restore. The fixture now records completed steps on jumps as Journey does on restore.
+
+### Offer the VinBus and EC Van and barricade the village delivery
+
+At the last cabinet the player chooses an empty vehicle with the existing choice screen. A scheduled bus still refuses. E loads the rig, F borrows it, and the player must stop at the village after losing heat. Three roadblocks leave clearance for the chosen vehicle. MacBook tests moved the loaded bus under power, restored it, drove the van route and exercised both mission choices with restores.
+
+### Collect Trang’s pass and walk the coffee tray through lobby security
+
+E takes the badge and four coffees at the arches and opens the reader. A temporary orange vest and tray leave the saved wardrobe intact. Approaching the guard triggers all four lines automatically, or the existing failure for running, heat, a missing tray or a vehicle. MacBook tests covered all three on-foot refusals, save restoration before pickup and after the talk, M9–12 dialogue and six story walks.
+
+### Require Long’s full lake circuit and moving pursuit before the turn
+
+The cached route passes the east shore and returns to San Hô at 3,417 m. Long checks for a clear passing lane in queues. Both drivers must move to accrue close time, and three impacts still require the lap. Flight progress survives Continue. The focused MacBook chase passed in 232 seconds with the white pigment checked, and the separate three-impact and stationary follower tests passed.
+
+### Take the wristbands across both sides of the pool gardens
+
+The two measured standing points on the garden deck give separate entry and exit markers. Entry survives Continue. The bundle, crossing and zero heat must all hold. The story test rejected each shortcut and the MacBook mission replay completed the crossing after a mid-garden load.
+
+### Stage Tú’s decoy beside the San Hô crossing
+
+The location and camera share a hand-placed stage beside lane 1579. The marker takes its name from the road graph, avoiding a new UI string. The diversion draws the gate post away until delivery without the tea route’s permanent perk. The heat test and the MacBook decoy branch after restoring the plan passed.
+
+### Close the existing cinema curtain before restoring a hand save
+
+F9 freezes control, fades to opaque, waits for the picture, restores and fills the nearby town, then fades back. The load is still synchronous and its cost is measured separately. The MacBook jump test exercised the fade headlessly and checked the loaded location and bodies. The sandbox host passed.
+
+### Keep the introduction clock out of paid lessons
+
+The lesson audit found that paid practice shares the non-attacking partner flag. A separate flag now limits the clock and its saved seconds to M1. The daily life test checks that training a counter does not bank any time.
+
+### Make the afternoon café rush count four drinks served
+
+M2 schedules the rush in the afternoon. A missed order returns to the queue until all four are served. Free shifts keep the previous pay and tips. Earlier attendance cannot bypass either of the two introductory appointments. The bilingual activity test passed and the MacBook mission fixture served four orders after one wrong choice.
+
+### Give the Brighton guard both authored distractions
+
+The existing choice panel uses the two object names verbatim from the objective. A stone or bottle must draw the actual bench guard. If the bench itself is occupied, the guard stands to the side. The guard suite and the M3–4 bottle replay passed after correcting the occupied-bench case.
+
+### Wait for the player to step onto Sapphire court
+
+The showdown requires arrival on foot. The story test now checks that proximity alone cannot begin it. The campaign robot already walks onto the court.
+
+### Bring Chi along in the borrowed VF 7
+
+Chi waits at the passenger door and occupies the second seat from the VF 7 cabin data. The M3–6 replay checked the passenger before and after restoring the getaway and heard every line. All six story walks passed.
+
+### Carry the visitor pass through the lobby conversation
+
+The conversation now keeps the vest and tray through each camera cut. The player’s hands remain on the tray while speaking. The dialogue and timing are unchanged. The next mission replay exercises the cuts.
+
+### Route side jobs to the named places and take My on the scooter
+
+The garage check goes to the alley mouth. The beach shift goes to the sand, palm huts and pier. Each courier leg and the garage check require movement on a scooter. The cruise gives My a pillion seat, and date conversations temporarily use the light at the stated hour. The bilingual activity fixture verified job stops, missing rides and payment. The other manual jobs still use E interactions.
+
+### Capture the changed objectives during the single-slot town run
+
+The HUD driver verifies the lap before accepting the pursuit result. Extra hand saves preserve the bag, delivery, guard, lake and garden approaches for a separate picture pass. They do not supply input decisions or restart the campaign. The run log and step timings follow separately.
+
+### Check pedestrians as well as cars when the test driver passes
+
+The first new campaign stopped outside school after four recoveries at the same spot. The robot braked for pedestrians but chose a passing side using only vehicles. It now checks both. The four-recovery limit is unchanged. The bilingual action audit is in PLAYTHROUGH.md.
+
+### Give the controller room to pass and approach blocked destination lanes
+
+The second clean start reached M2. A recovery left the driver without a route to the café. The driver now checks both ends of a broken route and can reverse clear of a bumper before it tries R. It keeps the original stop conditions and sends only ordinary keys. This attempt is excluded from the campaign timing.
+
+### Keep the player clear of fallen scooters after Continue
+
+The two-hit M6 save put the player inside a wider fallen-bike footprint. A free nearby standing point now resolves that overlap. The controller also checks the eight actual key directions if its walking angle stalls. The original save resumed 0.5 m away and reached the VF 7 after the remaining three hits in 274 frames. The isolated scooter collision test passed.
+
+### Use the existing guard label during the scooter pursuit
+
+The two star icons now sit beside the guard name for M5. The radio uses the existing Evo and all-clear barks during this mission. Other patrols still use their full set of lines. The text coverage test passed and the mission fixture checks the label.
+
 **Combined code of release six** (`3957dce`, engine `0eb338f3`), by 20:40 ICT: all seventeen missions (0 to 8 with the private cast, 9 to 16 with the public one), sandbox host, story runtime and wheels (private), screen and heat (public) pass. `test_guards` missed its budget of 1 ms by 0.05 ms in one of three parts while another test ran beside it; repeated alone it passed twice, with 0.31 to 0.34 ms in every part, so that was load. To come before the release: the rest of the 41 parts, the engine's own tests of what changed, a pass of `test_arena` on a quiet machine, and whatever the two reviews change.
 
 ### Release six review of people and streaming (2027-01-01, Codex Astra)
@@ -1449,6 +1533,34 @@ Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, mis
 **Checks** on the MacBook with Atum World `e5fad2e4`: `play_missions` 0–4, 5–8, 9–12, 13–16 and 14–16 with decoy and duel, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`, `test_wheels`, `test_guards`, `test_heat`, `test_screen` pass. `test_guards` missed its cost budget once with another run beside it and passed alone. Seven pictures of the edge marks in both languages were looked at.
 
 **Open:** `play_through.sh town-0` passes, `town-1` does not reach the school, with and without these changes: its rider yields for ever to the people on the crossing at (-1025, 51). Somebody who rides on gets past. Six of them stay within 9 m of that crossing, and up to 35 of 74 gathered there when the player walked 110 m away: for whoever keeps the walkers.
+
+### Merge the local release six review into the objective work
+
+Both session histories are retained. The mission fixture combines the review’s give-up and retry cases with the objective saves. After a retry, the Brighton marker returns from the ring to the bag. The release changes to rendering, combat, marker projection and strikes come from 0728b3b.
+
+### Classify the isolated Vinschool footpath as a crossing
+
+The baked path from (−1028.14, 52) to (−1022.49, 48.98) has no connected ends. Atum Strollers allows spawning on a path and reverses walkers at dead ends. Marking this particular road crossing correctly when loading the town keeps the geometry and excludes those spawns. Twelve 74-person fills observed a peak of ten walkers within 9 m on raw data and zero with the correction. The engine remains unchanged.
+
+### Keep the rear bearing steady across small camera turns
+
+A two-degree band behind the camera retains each plate’s side until a clear turn. The bilingual screen test checks both the small and large turns, with two independent bridge markers, and passed 1,368 layouts.
+
+### Reconnect the speaker load to a van parked between loans
+
+Ride already saves the parked vehicle. Wheels now saves the cargo identity even after the player takes a second vehicle and reconnects it to the restored parked row. The MacBook van test borrowed a VF 7, reloaded, verified the parked van’s coordinates and took the same loaded van back.
+
+### Leave the vehicle before starting or retrying a street fight
+
+All mission fights now wait for dismount before gathering. The M2, M4 and M9 fixtures deliberately start retries from the seat and check the player is on foot during combat. M0–4 and M9–10 passed with all lines after the release merge.
+
+### Record the interrupted aim05 campaign before continuing
+
+The Mac mini connection interrupted the coordinating session after its last M10 update. On reconnect, the local logs showed that aim05 on 83d7336 continued through town-15. All sixteen planned restores matched. The separate town-16 trace ended at frame 18441, at 22:42 ICT in M15 escort_van. The controller reported road blocked at (−992.04, 916.92) after four road returns, with 63 percent cargo last recorded. The trace does not support attributing that driving failure to the outage. Keep the automatic slot for recovery. No development save has been used for this run.
+
+### Clear the village wall on the resumed escort and log the full route
+
+The connection interrupted the session. The separate controller failure at the M15 village wall required one additional automatic restore. After adjusting the steering and reverse distance in the robot, the same slot reached free roam with the broadcast ending and 48 percent cargo at the gate. The 424,800 play frames include the failed leg. All 17 planned restores matched. The run used no development saves. PLAYTHROUGH.md gives the per-step timing and limitations.
 
 ## 2027-01-01 21:47 ICT: release six is complete, engine pin moved to `e5fad2e4`
 
@@ -1527,3 +1639,26 @@ After that `story_places`, `test_pavement`, `shops` and missions 0 to 2 and 10 t
 - **Shop windows:** `walls.gd` puts Novino's own shaders on the fronts (`shops.gd`), then `goods()` loads the rooms. Since `3af2c247`/`38e1efe2` of `feat/novino-ci` the engine sets its plain shaders again at that moment, so our lit shops, clear panes, tubes, tiles and thrown-back sunlight would be gone without a warning. Nothing of it is published or in the game. The review mends it in the engine and in `walls.gd`, with a test. *Walls from afar* was told not to merge that branch until then.
 - **All 84 pieces of text** that `mirror.gd`, `shade.gd`, `turf.gd` and `shops.gd` look for in engine shaders are still found in the same files of `24e56ec8`. Each of the four warns when one is missing.
 - **The foundation thread** splits hosted CI into four machines of 15 minutes (`native.yml` is its file now, we leave it alone), takes over `spots.gd`, `marks.gd` and `loc.gd` now, and water, mirror, rig, shade, beams, halo, spray and turf after the lanes on walls and night. Until then nobody reformats the engine shaders that we change as text. No new part was added to `tests/run.sh`; `anka_solid_jumps` and `anka_bodies` run inside `streets`.
+### Merge release seven after the objective campaign
+
+Merged feat/living-town-6 at fd726c1, which includes 46f6d74. Kept every release-seven place, stage and camera position and both session histories. The San Hô decoy is a second transform on the lake walk rather than a new named place needing a UI key. The MacBook story-places check passed for 14 places, 14 shops and 102 things. The text coverage check also passed. The mission fixtures are being repeated on this tree.
+
+### Give all four coaching cues time on the mat
+
+The mission stinger could replace the final praise immediately after the bout. Four equal intervals now cover the thirty seconds and the last cue appears during the closing combination. The idle M0–4 fixture checked the line on screen at second 24, restored at the midpoint and passed with all dialogue after the merge.
+
+### Walk the last block to Tú when traffic stops the controller
+
+The alternative bridge replay stopped repeatedly at a junction about 90 m from Tú. After a road return the driver now walks the remaining short approach. The replay resumed from its own autosave and used E at (−157.42, 134.53) before starting M15. Check the actual firecracker position when archiving that approach, since the previous frame can still point to Tú. This branch is outside the main timing.
+
+### Keep the projection screen out of the lobby approach
+
+A drawn F9 replay showed only the blue projection surface behind the HUD. The screen now appears after the guard conversation at lecture size, behind the USB station. The same save and camera now show the player and the canopy. M9–12 and the story-places checks passed again.
+
+### Exercise My’s scooter date in both languages
+
+The activity fixture now declines an arrival on foot, checks a moving scooter with My in the pillion seat and nobody left waiting at the mark, and finishes the visit with a response. Both languages passed on the MacBook.
+
+### Drive the loaded VinBus to the village and record release seven verification
+
+The MacBook wheels fixture drove both loaded vehicles to the village. The bus stopped 9.70 m from the target after a save and restore. The combined pursuit now starts on the same Evo as the standalone test. Story places, the four mission groups, both alternate fixtures, all wheels tests, guards, activities in both languages, six story walks and the jump test passed. The report records the interrupted main run, robot repairs, 17 reviewed pictures and remaining staging limits. The logs are in /Volumes/NovinoBuild/tmp/objective and the public pictures in ~/novino-pictures/objective. No push, PR, engine change or deployment was made.

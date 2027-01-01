@@ -63,6 +63,7 @@ var _own := Node.new()       # what stops with the tree while the settings are o
 var _mission := ""
 var _target := ""
 var _last_read := ""
+var carrying := ""
 var _grab := 0.0
 var _excuse := -1
 var _last_pair := -1
@@ -278,10 +279,13 @@ func _goal_name(goal: Vector3) -> String:
 		"pe_class": return loc.pick(activities.words.classes.pe.title)
 		"barista_shift": return loc.pick(activities.words.jobs.barista.title)
 		"clear_bridge":
-			if spots.rows.has("m.hung") and not spots.rows.has("m.crackers"): return loc.t("speaker.chu_hung")
+			if spots.rows.has("m.crackers") and goal == spots.rows["m.crackers"].at:
+				var road: Dictionary = main.traffic.net.nearest(goal)
+				if road: return main.traffic.net.lanes[road.lane].name
+			if spots.rows.has("m.hung"): return loc.t("speaker.chu_hung")
 		"getaway_vf7": return main.parts.driving.called_by_maker(wheels.VF7)
 		"deliver_village":
-			if not wheels.driving("m.van"): return main.parts.driving.called_by_maker(wheels.VAN)
+			if not wheels.driving("m.van"): return main.parts.driving.called_by_maker(wheels.BUS if story.line.has_fact("m7.bus") else wheels.VAN)
 		"escort_van":
 			if not wheels.driving(wheels._s.get("vehicle", "")): return main.parts.driving.called_by_maker(wheels.VAN)
 		"chase_vf9":
@@ -378,7 +382,7 @@ func _read(objective_only := false, collected := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "snitch": missions.snitch, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
+	return {"story": story.snapshot(), "snitch": missions.snitch, "chase": wheels.chase_state() if wheels else {}, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
 
 
 func restore(data: Dictionary) -> void:
@@ -403,6 +407,7 @@ func restore(data: Dictionary) -> void:
 	missions.snitch = data.get("snitch", {})
 	if wheels:
 		wheels.saved_van = data.get("van", {})
+		wheels.saved_chase = data.get("chase", {})
 		wheels.saved_loan = data.get("loan", {})
 	workshop.restore(data.get("scooter", {}))
 	guards.clear()
@@ -594,6 +599,11 @@ func _opens(stop: Dictionary) -> void:
 
 
 func _guard_bark(group: String, kind: String, who: String) -> void:
+	if story.line.current_stop().get("id") == "m5_banner_swap":
+		# Leave the buggy-specific lines for the ordinary two-star patrols.
+		if kind in ["star_2_buggy_chase", "cooldown_lost"]:
+			hud.bark(_guard_lines[group][kind][1].merged({"who": who}))
+			return
 	hud.bark(shout(group, kind, who))
 
 
@@ -833,6 +843,7 @@ func show_player(shown: bool) -> void:
 
 ## What the player carries through the town: "bat", "stick" or "".
 func player_holds(kind: String) -> void:
+	carrying = kind
 	if main.parts.has("shoulder"): main.parts.shoulder.carries = kind
 
 

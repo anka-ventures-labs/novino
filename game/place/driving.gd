@@ -31,7 +31,7 @@ var waiting: Actor
 const EVO := "res://assets/bikes/vinfast_evo200"
 const Blow := preload("res://addons/anka_world/blow.gd")
 ## What the makers call them. The same in every language.
-const NAMES := {"vf3": "VF 3", "vf5": "VF 5", "vf6": "VF 6", "vf7": "VF 7", "vf8": "VF 8", "vf9": "VF 9", "vfe34": "VF e34", "ecvan": "EC Van", "herio": "Herio Green",
+const NAMES := {"vf3": "VF 3", "vf5": "VF 5", "vf6": "VF 6", "vf7": "VF 7", "vf8": "VF 8", "vf9": "VF 9", "vfe34": "VF e34", "ecvan": "EC Van", "vinbus": "VinBus", "herio": "Herio Green",
 	"limo": "Limo Green", "minio": "Minio Green", "evo200": "Evo200", "evo_grand": "Evo Grand", "klara_s": "Klara S", "theon_s": "Theon S", "vento_s": "Vento S"}
 var dash := Dash.new()
 var destination := 0
@@ -343,13 +343,14 @@ func after_motion(dt: float) -> void:
 
 func _pose_riders(dt: float) -> void:
 	_nam_waits(dt)
+	var with_my: bool = main.sandbox != null and main.sandbox.activities != null and main.sandbox.activities.dates.riding()
 	for person in [rider, passenger]:
 		if not person: continue
-		person.visible = ride.seated and ride.bike and (person == rider or with_nam())
+		person.visible = ride.seated and ride.bike and (person == rider or with_nam() or with_my)
 		if person.visible:
 			var story = main.sandbox.story
 			if person == rider: person.wear(main.sandbox._wardrobe, "player", {"outfit": story.outfit, "hair": story.hair})
-			else: person.wear(main.sandbox._wardrobe, "nam")
+			else: person.wear(main.sandbox._wardrobe, "my" if with_my else "nam")
 			person.step(dt, {"how": "astride", "at": ride.car.global_transform, "car": ride.car, "pillion": person == passenger,
 				"speed": ride.driver.speed(), "helmet": HELMETS[int(person == passenger)]})
 
@@ -405,9 +406,11 @@ func donors(at: Vector3, reach := 0.0, buses := false) -> Array:
 		var model: int = v.get("kind", v).get("model", -1)
 		if model < 0 or model >= ride.models.size(): continue
 		var spec: Dictionary = ride.models[model]
-		if (spec.get("as") == "bus") != buses or not spec.folder.get_file().begins_with("vinfast_"): continue
+		# Only the empty mission bus may be borrowed. Scheduled services keep their refusal.
+		var service: bool = spec.get("as") == "bus" and not v.get("story_vehicle", false) and not v.get("returned", false)
+		if service != buses or not spec.folder.get_file().begins_with("vinfast_"): continue
 		var pose: Transform3D = ride.traffic.pose(v) if v.has("kind") else v.at
-		if pose.origin.distance_to(at) > (9.0 if buses else 4.0) + reach: continue
+		if pose.origin.distance_to(at) > (9.0 if buses or spec.folder.ends_with("vinfast_vinbus") else 4.0) + reach: continue
 		var size: Array = Ride.Car.sheet_of(spec.folder).size
 		var p: Vector3 = (pose.affine_inverse() * at).abs()
 		var gap := Vector2(maxf(0, p.x - size[1] * 0.5), maxf(0, p.z - size[0] * 0.5)).length()

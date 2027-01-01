@@ -100,6 +100,7 @@ func chase() -> void:
 	check(heat.allows_buggy(STREET) and heat.allows_buggy(Vector2(-1337, 680)), "outside polygon")
 	check(heat.active_posts({}).size() == 6 and heat.active_posts(FRIEND).size() == 5
 			and "south_gate" not in heat.active_posts(FRIEND), "post filter")
+	check("south_gate" not in heat.active_posts({"tu_decoy": true}) and "south_gate" in heat.active_posts({"tu_decoy": true, "m15.escorted": true}), "temporary decoy")
 	report(heat, "ram_bql")
 	heat.tick(2, false, COAT, VILLAGE, true, FRIEND)
 	check(heat.snapshot().left == 102, "village x6, favour x1.5 only once")

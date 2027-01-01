@@ -140,6 +140,15 @@ func jobs() -> void:
 		for i in (3 if id == "courier" else 5):
 			var label: String = host._resolve(host.spots.rows["life.goal"].label)
 			check(label.begins_with("[E] "), "the key stands before: " + label)
+			if id == "courier" or (id == "garage_helper" and i == 2):
+				host.spots.rows["life.goal"].does.call()
+				check(life.route and not life.route.ridden, "walking alone cannot complete the scooter job")
+				game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to + Vector3.RIGHT * 8))
+				game.ride.enter()
+				game.ride.driver.drive.speed = 3.0
+				life.tick(DT)
+				game.ride.driver.drive.stop()
+				game.walker.place(game.ride.leave())
 			if id == "courier" and i == 1:
 				life.tick(DT)
 				check(":" in life.ticket.text, "courier clock")
@@ -197,6 +206,27 @@ func dates() -> void:
 		skip()
 		check(not life.busy, "daily limit")
 	check(host.scenes._photo() == "linh", "photograph")
+	story.perform("hours 24".split(" "))
+	use("friend.my")
+	choice.answer(1)
+	choice.answer(1)
+	skip()
+	check(life.route.place == "haiau_scooter_cruise", "My chose the cruise")
+	use("goal")
+	check(life.busy and not life.route.ridden, "arriving on foot is not a scooter ride")
+	game.ride.set_down(Transform3D(Basis.IDENTITY, life.route.to))
+	game.ride.enter()
+	game.ride.driver.drive.speed = 2.0
+	life.tick(DT)
+	game.parts.driving._pose_riders(DT)
+	check(life.dates.riding() and game.parts.driving.passenger.visible and not life.dates.people.has("my"), "My sits on the pillion instead of waiting at the mark")
+	game.ride.driver.drive.stop()
+	check(host.spots.use(host.position(), true), "end the cruise at the mark")
+	skip()
+	choice.answer(0)
+	skip()
+	check(not life.busy and story.counters["date.my"] == story.trip.day, "cruise conversation completes")
+	game.walker.place(game.ride.leave())
 
 
 func training() -> void:
@@ -215,6 +245,7 @@ func training() -> void:
 	check(before - story.trip.cash == story.moves.boxing_slip.cost_vnd, "fee")
 
 	check(not story.learned.has("boxing_12hook"), "first move reserved")
+	check(not story.counters.has("m1.training"), "paid practice cannot advance the timed introduction")
 	use("mat")
 	choice.answer(2)
 	choice.answer(0)
