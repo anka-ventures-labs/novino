@@ -49,15 +49,15 @@ func run() -> void:
 	var before := counts()
 	var host = main.sandbox
 	var steps := []
-	var i := -1
-	while i < (5 if args.has("--hurry") else 89) or args.has("--patient") and early and early._due.size() > 0:
-		i += 1
+	var n := -1
+	while n < (5 if args.has("--hurry") else 89) or args.has("--patient") and early and early._due.size() > 0:
+		n += 1
 		host.present(1 / 30.0)
 		await picture()
 		if host.strangers.made:
 			steps.append(host.strangers.took)
 			if host.strangers.took > 12.0 and host.strangers.get("did"): print("    a long step, %.0f ms: %s" % [host.strangers.took, host.strangers.did])
-		if i == 0: print("first picture after %.2f s" % ((Time.get_ticks_msec() - began) / 1000.0))
+		if n == 0: print("first picture after %.2f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	said_("title", before)
 	_says("steps toward the company", steps)
 	if early: print("  prepared %d kinds, %d wait" % [early._known.size(), early._due.size()])

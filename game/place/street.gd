@@ -162,6 +162,8 @@ func fight(how: Dictionary) -> bool:
 	pitch = -0.14
 	_focus = host.player.global_position + Vector3.UP * 1.4
 	_boom.reset()
+	# The town is drawn from there before the next _process(). Where the camera was left is anywhere, and the town let go of its sections here and hung them in again, for 50 ms in each of the next 18 pictures.
+	_look(0.0)
 	state = "fight"
 	camera.make_current()
 	_mouse(true)

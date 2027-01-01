@@ -437,6 +437,7 @@ func giving_up() -> void:
 func expected() -> void:
 	var line = host.story.line
 	host.street.every = 0.0
+	game.walker.place(Vector3(0, 0, -60))
 	var steps := {}
 	for stop in line.stops: for step in stop.steps: steps[step.id] = stop.id
 	var was: Dictionary = line.done_steps.duplicate(true)
@@ -460,6 +461,8 @@ func expected() -> void:
 			if street.soon and street._looks > 1 and street.soon.has_ready(street._wanted.slice(0, all + 1)) and how.get("helpers", []).all(func(one): return street._friends.has(one)): break
 		check(street.fight(how.merged({"ground": [game.walker.body.x, game.walker.body.z, 6.0]})), id + " begins")
 		check(street.host.late == 0, "%s: %d were not ready when it began" % [id, street.host.late])
+		# The town is drawn from there in the very next moment, and would let go of whatever is far from it.
+		check(street.camera.global_position.distance_to(street.stands()) < 7.0, "%s: the camera is %.0f m from the player in the first picture" % [id, street.camera.global_position.distance_to(street.stands())])
 		street._end(false)
 	line.done_steps = was
 	line.done_stops = stops
