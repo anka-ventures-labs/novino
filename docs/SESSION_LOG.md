@@ -2092,3 +2092,8 @@ Still visible in some runs were the existing shutdown warnings about objects and
 
 - **The pitch room of M10 is no longer black.** Felt and oak slats on the back wall, a raft with lines of light over the chairs, a lit ceiling in the hall below, and a screen that lights the room and the faces before it. Built and baked by `tools/lobby.py` (96 rays, ten minutes on acer-aspire); walls and floors that feet ask for are unchanged.
 - **Checked:** `test_lobby --play` passes; views `lob_*` of `tests/story_rooms_views.json` at 10, 15 and 21 o'clock on the MacBook, before and after.
+
+## 2027-01-02 05:32 ICT: picture pass thirteen, guests that move (Opus)
+
+- **Guests and whoever stands at the counter move a little** in cafés, restaurants, salons and clinics. Only the spot at which their picture is read moves, so there is no new draw call (`shops.gd`, one function and two changed lines of the engine's shop room).
+- **Checked:** `tests/shops.gd` passes; `look_guests.gd -- --live 4` on acer-aspire.
