@@ -57,6 +57,11 @@ var still := Still.new()
 var mirror: ReflectionProbe
 var _bright := 1.0
 var ware := ShaderMaterial.new()
+## Draws leaves and paper on the ground after what is mirrored on the screen, and out of its depth. For places with wet streets and `ssr_enabled`: a ray that passes behind a leaf finds
+## nothing there, and the road before each leaf mirrors the bare sky instead, as a white spot. Set it before dress().
+var litter_last := false
+## What litter wears then. Same numbers as `ware`; a place that gives `ware` numbers of its own gives them to this too.
+var fallen := ShaderMaterial.new()
 ## Bars of fences near by and far off.
 var bars: Array[ShaderMaterial] = [ShaderMaterial.new(), ShaderMaterial.new()]
 var counted := {}
@@ -222,7 +227,7 @@ func dress(town: Node3D) -> void:
 	_stand(rule)
 	_grounds(rule)
 	# Plants and street furniture stand in the shade of the same houses.
-	for mat in grove.materials() + [ware, _trays, _menus] + bars: still.bind(mat)
+	for mat in grove.materials() + [ware, fallen, _trays, _menus] + bars: still.bind(mat)
 	# Houses past the reach of their own balconies throw the shadow of a box, whoever stands the furniture there.
 	if town.footing: fronts.boxes(town.footing.outlines)
 
@@ -327,7 +332,7 @@ func _stand(rule: Dictionary) -> void:
 		for at in poses("pole"): heads.append([at * Kit.lamp_at(held), float(held.height)])
 	if heads:
 		lamps.setup(heads, {"tone": how.night.tone, "energy": how.night.energy, "pool": how.night.pool, "head": how.night.head, "spill": how.night.spill, "lights": rule.lamps})
-		lamps.reach([ware, _trays, _menus] + bars + fronts.materials() + grove.materials())
+		lamps.reach([ware, fallen, _trays, _menus] + bars + fronts.materials() + grove.materials())
 
 
 # A colour for each copy: what the sheet says of it, or one of `tones` by where it stands.
@@ -440,6 +445,13 @@ func _litter(small: float) -> void:
 		if not _lies.has(key): _lies[key] = PackedFloat32Array()
 		_lies[key].append_array(all.slice(i, i + 5))
 	_swept = 34.0 * small
+	if litter_last:
+		const HERE := "res://addons/anka_world/"
+		fallen.shader = Shader.new()
+		fallen.shader.code = ware.shader.code.replace("render_mode cull_back;", "render_mode cull_back, depth_draw_never;").replace("#include \"../", "#include \"" + HERE)
+		fallen.set_shader_parameter("grain", 1.0)
+		# Before glass, rain and smoke, which are seen through as well.
+		fallen.render_priority = -8
 	for i in 3:
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
@@ -447,7 +459,7 @@ func _litter(small: float) -> void:
 		var node := MultiMeshInstance3D.new()
 		node.layers = Surroundings.SMALL
 		node.multimesh = many
-		node.material_override = ware
+		node.material_override = fallen if litter_last else ware
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		_heaps.append(node)

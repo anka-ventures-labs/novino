@@ -4,6 +4,13 @@ render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
 #include "front.gdshaderinc"
 #include "../lamplight.gdshaderinc"
 
+// Strips without openings have a program of their own with `Fronts.apart`, which knows nothing of rooms. See cell.gdshader.
+#ifdef ANKA_BLIND
+#define HAS_ROOMS false
+#else
+#define HAS_ROOMS true
+#endif
+
 varying vec3 v_size;
 varying flat ivec2 v_what;    // palette, kind
 varying flat float v_seed;
@@ -58,7 +65,7 @@ void fragment() {
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wall_out = cross(v_right, vec3(0.0, 1.0, 0.0));
 	float l = t[0].x, r = w - t[0].y, s = t[0].z, top = h - t[0].w, arch = t[3].w;
 	if (arch > 0.0) { float a = clamp(2.0 * (p.x - l) / (r - l) - 1.0, -1.0, 1.0); top -= arch * (1.0 - sqrt(1.0 - a * a)); }
-	int back = int(t[4].x + 0.5);
+	int back = HAS_ROOMS ? int(t[4].x + 0.5) : 3;
 	bool inside = back != 3 && p.x > l && p.x < r && p.y > s && p.y < top;
 	float out_ = t[1].y, deep = t[1].x;
 	int rail = int(t[1].z + 0.5);
@@ -213,6 +220,9 @@ void fragment() {
 				if (slot == 2) edge = min(edge, t[8].x > 0.0 ? h - p.y : (pil.x > 0.0 ? abs(side - pil.x * 0.5) : edge));
 				anka_handmade(color, a.tilt, v_along, edge, pixel);
 				if (relief < 0.5 && (slot != 2 || t[8].x <= 0.0 || p.y < h - t[8].x)) reached = anka_carved(p, vec2(w, h), sun, v_what.y, storey + 1.5 > float(v_beside.y) ? v_beside.x : v_beside.x & 255, vec4(l, s, r, top), back != 3, true, pixels);
+#ifdef ANKA_FITTED
+				if (back == 3 && relief < 0.5 && slot == int(t[4].y + 0.5)) anka_fitted(color, a.tilt, rough, reached, p, vec2(w, h), v_along, sun, pixels);
+#endif
 			}
 			if (!inside) rough += anka_front_age(color, p, vec2(w, h), vec4(l, s, r, top), back != 3, v_along, world, wall_out, 0.5, age, pixel);
 			color *= 1.0 - 0.22 * anka_front_wet;
@@ -298,5 +308,5 @@ void light() {
 	vec3 half_ = normalize(LIGHT + VIEW);
 	float a = ROUGHNESS * ROUGHNESS, nh = clamp(dot(NORMAL, half_), 0.0, 1.0), k = nh * nh * (a * a - 1.0) + 1.0;
 	float g = 1.0 - clamp(dot(LIGHT, half_), 0.0, 1.0), f = 0.04 + 0.96 * g * g * g * g * g;
-	SPECULAR_LIGHT += LIGHT_COLOR * lit * (min(a * a / (PI * k * k), 40.0) * f * 0.25 + v_hung / PI);
+	SPECULAR_LIGHT += LIGHT_COLOR * lit * (min(a * a / (PI * k * k), 40.0) * f * 0.25 + (HAS_ROOMS ? v_hung / PI : vec3(0.0)));
 }
