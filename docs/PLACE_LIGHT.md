@@ -88,7 +88,7 @@ What was compiled while a place came into the picture, `tests/look_first.gd -- -
 | First scooter | 0 / 0 | 0 / 0 | 0 / 0 |
 | First fight | 6 / 2 | 6 / 2 | 0 / 0 |
 
-What is left in the dry street is the writing of the signs on the landmarks (`Label3D`, which `early.gd` does not look at). Until the second camera there were seven or eight more, one each of walls, plants, goods, lawn, tufts, car park and distant cars. `--who dry_street` names whatever is left.
+What was left in the dry street was the writing of the signs on the landmarks (`Label3D`). `early.gd` shows its camera one letter of each kind of writing now. Until the second camera there were seven or eight more, one each of walls, plants, goods, lawn, tufts, car park and distant cars. `--who dry_street` names whatever is left.
 
 Somebody who leaves the title before `early.gd` is done meets the rest in the street. `-- --hurry` leaves after six pictures: 86 and 93 programs are then made in the first street, for 47 before the second camera, because both forms of each material are. The pictures do not take longer for it, 70 and 73 ms at worst for 68, and 38 in the middle for 37. How long a first stranger and a first fight take is in `docs/PLAYABLE_ARENA.md`, "Ready before the fight".
 
