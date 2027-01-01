@@ -333,6 +333,17 @@ On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflection
 
 Guests behind shop windows (1 January 2027), `--middle`, window 2560 × 1440, a street of cafés by day (`haiau-cafes-day` of `tests/shop_views.json`), `--tight`, 12 rounds in one run (`cost_place.gd --off nothing_too,coarse_guests,walls:old,walls:new`): with our guests 34.8 ms, with the engine's coarse ones 34.7 (control 34.7, half of the rounds -0.3 to 0.3). The programs of the walls from before `fronts.guests()` and after it, each written out whole: 35.6 and 35.4. Nothing that can be told from the noise.
 
+All of "Faces and bowls" together (hair, bowls, guests, the lamp of the canopy) against `b8a2691`, `--middle`, two programs by turns (`--turn`, `--tight`), new less old in ms, in brackets half of the rounds:
+
+| View | Rounds | Old | New less old | Control |
+|---|---|---|---|---|
+| `canopy-under`, night | 12 | 23.9 | -0.12 (-0.20 to 0.10) | -0.07 |
+| `haiau-row-day` | 12 | 26.1 | -0.01 (-0.20 to 0.07) | -0.19 |
+| `haiau-cafes-day` | 12 | 33.6 | 0.22 (0.10 to 0.54) | -0.18 |
+| `haiau-cafes-day`, again | 24 | 33.7 | 0.15 (-0.04 to 0.35) | 0.13 |
+
+Eight people of the street, 4 to 20 m away (`time_people.gd --street`): 1.96 and 1.54 ms before, 1.65 and 2.09 now, 95,000 faces in place of 88,000, and 9 MB less on the graphics card.
+
 Pass eleven (1 January 2027), `--middle`, window 2560 × 1440. Two programs beside each other on the MacBook, each drawing while the other waits (`cost_place.gd --turn`, 16 rounds), with `--tight`, because the screen was locked. New less old in ms, in brackets half of the rounds. "Live" is `f427b22`. "Goals 2 and 3" compares the finished walls, lawns, asphalt and shops with a build that has only the two programs for walls and panes.
 
 | View | Against live | Goals 2 and 3 alone |

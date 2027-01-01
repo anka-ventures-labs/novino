@@ -1292,3 +1292,11 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **At night** kerb and road had half the light of the time before picture pass eight, and a car at the edge of the roof threw no shadow that could be seen. The one lamp with a shadow, which took over from two of the four pools then, thinned out too early towards its rim (`porch.gd`, `roof`). It thins out late now and reaches farther: at the kerb there is again as much light as under the old four, on the road a little more, and the paving round the trunk is a good quarter lighter than it was last. The car and the people have shadows that one sees.
 - **A trap:** in Godot a larger `spot_angle_attenuation` makes a light thin out earlier, not later. The first try had it the wrong way round and made everything darker.
 - **By day** (`vincom-late`, 16:00) nothing was wrong: seen from above, the towers on the other side of the avenue lay their shadow on the road and on the cars, while the front still has sun. At 15:00 the sun is on the cars and they throw shadows. `finish.gd` and `shade.gd` stay as they are.
+
+### Faces and bowls: last checks (2027-01-01, Claude Opus)
+- **Both casts, on the MacBook:** `test_actor` in four parts, `test_swing`, `test_sandbox_host -- --spar --court --finish`, `test_activities`, `test_story_runtime`, `shops`, `test_early`, `start`, `test_speech` pass; `test_arena --only outfits` and `flags` pass with the private cast. The whole `test_arena` was not run at the end: nothing in the fights changed.
+- **`look_first -- --middle --patient`:** 68 kinds prepared, none waits; the dry street compiles 1 while drawing, every other place none.
+- **With the public engine `129305e5`:** `start`, `shops`, `test_speech`, `test_arena --only outfits` and `test_sandbox_host` pass, and the shops show the engine's coarse guests.
+- **Atum World `685631d7`:** `anka_fronts.gd` passes. The rest of `tests/run.sh` was not run.
+- **Static checks of `ci.yml`** pass.
+- **Before the release:** run the engine's `tools/play/pack.gd` again, or the guests take 50 MB on the graphics card in place of 12.6. And merge `feat/novino-faces`, without which nobody sees them.
