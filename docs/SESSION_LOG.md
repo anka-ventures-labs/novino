@@ -1704,7 +1704,7 @@ The MacBook wheels fixture drove both loaded vehicles to the village. The bus st
 - The lane *walls from afar* now joins this engine with its own.
 - **Tested with the pin** (`2708eb3`, MacBook, one after the other, 00:41 to 00:46 ICT): `shops` (90 of 90 signs, our programs still on the walls), `test_wheels` all, `test_heat`, `test_story_runtime`, `test_sandbox_host --spar --court --finish`, `test_early`, and the missions 0 to 4, 5 to 8, 9 to 12 and 13 to 16: all exit 0, no error, no line unsaid. With the public cast.
 
-## 2027-01-02 00:55 ICT · One person for all games, agreed with the Atum World thread
+## 2027-01-02 00:47 ICT · One person for all games, agreed with the Atum World thread
 
 - `bed75eda` is merged into that thread's batch, [Atum World PR 144](https://github.com/anka-ventures-labs/atum-world/pull/144), which is frozen. Our later engine commits go into its second round. It says when the batch is in Atum World's `main`; until then we do not merge `main` into our branch.
 - **Plan:** `docs/plans/one-person.md` on `integrate/second-round` of Atum World. Our feet, wrists, words, faces and gestures become the shared ones for all games. The engine's half is being built; ours waits for a later pin.
