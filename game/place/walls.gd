@@ -9,6 +9,7 @@ extends "res://addons/anka_world/fronts/fronts.gd"
 ## mirrors and paint look the other way.
 
 const Shops := preload("shops.gd")
+const Shopfronts := preload("shopfronts.gd")
 const APART := 24.0        # metres of wall in one stretch
 const SPARE := 0.17        # radians to each side of the picture
 const TURN := 0.996        # the choice is made anew when the eye has turned by some five degrees
@@ -22,6 +23,8 @@ var sparing := true:
 	set(to):
 		sparing = to
 		_stale[0] = true
+## What stands on the paving before the shops, by the names over them.
+var before := Shopfronts.new()
 var _flat := ShaderMaterial.new()
 var _flats: MultiMeshInstance3D
 var _seen_nodes := {}
@@ -41,12 +44,30 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 		_more.append(_flat)
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)
+	before.begin(get_parent(), self, styles.signs.slice(0, _most()))
 
 
 func materials() -> Array[ShaderMaterial]:
 	var all := super.materials()
 	if _flat.shader: all.append(_flat)
 	return all
+
+
+## The names hang some fifty frames after the start. Whoever takes a picture waits for them.
+func named() -> bool:
+	if DisplayServer.get_name() == "headless" or not _styles.get("signs"): return true
+	var rows = _solid.get_shader_parameter("anka_front_word_rows")
+	return rows != null and rows > 0.0
+
+
+# How many of the names the engine hangs: 96, or 48 before feat/novino-even-start. What stands before the shops has to reckon with the same number.
+func _most() -> int: return (Boards as GDScript).get_script_constant_map().get("MOST", 48)
+
+
+# The names are known now, and the engine has not yet set tables and stools before their shops.
+func signs(words: Array, faces := {}, tones := []) -> void:
+	before.fit(get_parent())
+	super.signs(words, faces, tones)
 
 
 # Most shops here have plain white walls and an air conditioner over the shelves. Brick with pictures is for cafés and noodle shops, not for everybody.

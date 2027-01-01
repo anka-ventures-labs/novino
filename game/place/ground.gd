@@ -8,6 +8,7 @@ const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
 const Mirror := preload("mirror.gd")
 const Skyline := preload("skyline.gd")
 const Beams := preload("beams.gd")
+const Spray := preload("spray.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const SCANS := "res://assets/scans"
 const DATA := "res://data/ground/"
@@ -29,6 +30,8 @@ var mirror: Mirror
 ## The town's outline for water that has no mirror.
 var skyline := Skyline.new()
 var beams := Beams.new()
+## What wheels throw up in the wet. Not on the cheap level.
+var spray: Spray
 ## How far the street lamps are up.
 var lamps := 0.0
 var _rim := MeshInstance3D.new()
@@ -54,7 +57,11 @@ func setup(main) -> void:
 	sand(finish)
 	waters(finish)
 	add_child(beams)
-	beams.setup(main, [] if mirror else paving.materials())
+	beams.setup(main, paving.materials())
+	if not finish.cheap:
+		spray = Spray.new()
+		add_child(spray)
+		beams.spray = spray.look
 	around(main, finish)
 
 
@@ -315,8 +322,20 @@ func step(_dt: float, eye: Vector3) -> void:
 	skyline.step(eye, _dt <= 0.0)
 	_shaded()
 	beams.step(eye, lamps)
+	if spray: _splash(_dt, eye)
 	_rim.position = Vector3(eye.x, eye.y * 0.5, eye.z)
 	_rim.scale.y = maxf(eye.y, 0.1)
+
+
+## The player's own car or scooter splashes as all others do.
+func _splash(dt: float, eye: Vector3) -> void:
+	var movers := beams.near
+	var ride = _main.ride
+	if ride and ride.seated and ride.driver and _main.wet.amount > 0.05:
+		var at: Transform3D = ride.driver.pose
+		movers = [[at.origin.distance_to(eye), at, {"kind": ride.driver.kind, "v": ride.driver.speed()}]] + movers
+	var rig = _main.rig
+	spray.step(dt, eye, movers, _main.wet.amount, (rig.sky_light() * 0.75 + rig.sun_light() * 0.25) * rig.balance)
 
 
 ## The picture that paint and glass of vehicles mirror is taken without shadows, for these are dear. In a street that lies in shade every wall in it was lit by the

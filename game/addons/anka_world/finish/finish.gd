@@ -57,6 +57,8 @@ var still := Still.new()
 var mirror: ReflectionProbe
 var _bright := 1.0
 var ware := ShaderMaterial.new()
+## Bars of fences near by and far off.
+var bars: Array[ShaderMaterial] = [ShaderMaterial.new(), ShaderMaterial.new()]
 var counted := {}
 var _folder := ""
 ## Small things near the eye.
@@ -219,7 +221,7 @@ func dress(town: Node3D) -> void:
 	_stand(rule)
 	_grounds(rule)
 	# Plants and street furniture stand in the shade of the same houses.
-	for mat in grove.materials() + [ware, _trays, _menus]: still.bind(mat)
+	for mat in grove.materials() + [ware, _trays, _menus] + bars: still.bind(mat)
 	# Houses past the reach of their own balconies throw the shadow of a box, whoever stands the furniture there.
 	if town.footing: fronts.boxes(town.footing.outlines)
 
@@ -231,7 +233,12 @@ func _grounds(rule: Dictionary) -> void:
 	for kind: String in _things:
 		if not kind.begins_with("edge "): continue
 		var said: Dictionary = looks.get(kind.trim_prefix("edge "), {})
-		Spread.lay(self, Grounds.bay(said, how.grounds.get("bay", 3.0)), poses(kind), ware, 420.0 * rule.small, true, [], kind)
+		var long: float = how.grounds.get("bay", 3.0)
+		Spread.lay(self, Grounds.bay(said, long, false), poses(kind), ware, 420.0 * rule.small, true, [], kind)
+		# Bars are steel near by. Where one is no wider than a pixel, a pane stands for them.
+		if Grounds.barred(Grounds.look(said)):
+			Spread.lay(self, Grounds.bars(said, long), poses(kind), bars[0], 420.0 * rule.small, true, [], "bars")
+			Spread.lay(self, Grounds.pane_of_bars(said, long), poses(kind), bars[1], 420.0 * rule.small, false, [], "bars far off")
 		Spread.lay(self, Grounds.pier(said), poses("pier " + kind.trim_prefix("edge ")), ware, 420.0 * rule.small, true, [], "piers")
 	var bench := Bench.build(_style("bench"))
 	for i in bench.get_surface_count(): bench.surface_set_material(i, ware)
@@ -289,6 +296,8 @@ func _style(kind: String) -> Dictionary:
 func _stand(rule: Dictionary) -> void:
 	ware.shader = preload("../roadside/ware.gdshader")
 	ware.set_shader_parameter("grain", 1.0)
+	bars[0].shader = preload("../roadside/bars.gdshader")
+	bars[1].shader = preload("../roadside/bars_far.gdshader")
 	var small: float = rule.small
 	Spread.lay(self, Kit.lamp(_style("lamp")), poses("lamp"), ware, 320.0 * small, true, [], "lamps")
 	add_child(near)
@@ -317,7 +326,7 @@ func _stand(rule: Dictionary) -> void:
 		for at in poses("pole"): heads.append([at * Kit.lamp_at(held), float(held.height)])
 	if heads:
 		lamps.setup(heads, {"tone": how.night.tone, "energy": how.night.energy, "pool": how.night.pool, "head": how.night.head, "spill": how.night.spill, "lights": rule.lamps})
-		lamps.reach([ware, _trays, _menus] + fronts.materials() + grove.materials())
+		lamps.reach([ware, _trays, _menus] + bars + fronts.materials() + grove.materials())
 
 
 # A colour for each copy: what the sheet says of it, or one of `tones` by where it stands.
@@ -551,6 +560,7 @@ static func between(table: Array, hour: float) -> float:
 
 
 func light(rig: Node3D, hour: float) -> void:
+	bars[1].set_shader_parameter("thrown", rig.environment.ssil_intensity / 1.25 if rig.environment.ssil_enabled else 0.0)
 	var high: float = rig.sun_direction.y
 	var night := smoothstep(0.05, -0.05, high)
 	var up := maxf(high, 0.0)

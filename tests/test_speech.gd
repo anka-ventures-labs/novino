@@ -232,8 +232,84 @@ func strangers() -> void:
 	var next: Dictionary = walks._person([0, 0.0], 0.0)
 	check(walks.people.size() == 1 and walks.people[0].id != next.id, "an owner has a different id from the next walker")
 	faces.clear()
+	await meals(faces)
+	riders(faces)
+	faces.clear()
 	game.parts.erase("life")
 	life.free()
+
+
+## Whoever eats lays down what they hold, rests, looks up and takes it again. The crowd's own round goes on meanwhile.
+func meals(faces) -> void:
+	var guest := {"id": -9, "who": 5, "at": Transform3D(Basis(), Vector3(-1.0, 0, -3)), "clip": "low_eat", "phase": 0.0}
+	faces._eye = Vector3.INF
+	for i in 30:
+		if faces.has(guest): break
+		faces.step(DT, game.camera.global_position, [guest])
+	check(faces.has(guest), "a guest who eats has a figure")
+	if not faces.has(guest): return
+	var actor: Node3D = faces.rows[-9].actor
+	var thing: Node3D = actor.held.right.get_child(0).get_child(0)
+	var rests := 0
+	var pauses := 0
+	var was := thing.global_position
+	var fastest := 0.0
+	var hand := 0.0
+	for i in 60 * 38:
+		# What hangs on a bone follows it at the end of a picture.
+		await process_frame
+		guest.phase = fmod(guest.phase + DT / 4.6, 1.0)
+		var had: float = faces.rows[-9].pause if faces.rows[-9].has("pause") else 0.0
+		faces.step(DT, game.camera.global_position, [guest])
+		var now: float = faces.rows[-9].pause
+		if had == 0.0 and now > 0.0: pauses += 1
+		if i > 2: fastest = maxf(fastest, thing.global_position.distance_to(was) / DT)
+		was = thing.global_position
+		if now > 0.3 and now < 0.7:
+			rests += 1
+			hand = maxf(hand, 0.3 - actor.palm().distance_to(thing.global_position))
+			check(absf(thing.global_position.y - 0.45) < 0.08 or rests > 1, "chopsticks lie on the table, %.2f m" % thing.global_position.y)
+	check(pauses in [1, 2] and rests > 200, "a meal has pauses: %d, %d pictures at rest" % [pauses, rests])
+	check(fastest < 4.0, "what they hold never jumps, %.1f m/s" % fastest)
+	check(hand < 0.25, "and the hand is somewhere else")
+	faces.clear()
+
+
+class Scooters:
+	const HIP := Vector3(0, 0.90, 0.17)
+	const HIP_BEHIND := Vector3(0, 0.95, 0.62)
+	var riders := []
+	var _crew := {}
+	var cars := {}
+
+
+## Whoever rides past has a figure with a helmet, hands on the bar and a foot on the road at a stop, and gives it back whole.
+func riders(faces) -> void:
+	var fleet := Scooters.new()
+	var sheet := {"rider": {"hip": [0, 0.845, 0.2], "hands": [0.325, 1.046, -0.183], "grips": [0.2745, 1.0247, -0.1887], "bar": [0.9819, -0.0093, 0.1894], "feet": [0.135, 0.415, -0.13], "knees": 0.12, "lean": 5}}
+	for i in 6:
+		fleet.riders.append({"id": -1000 - i, "bike": i, "seat": Transform3D.IDENTITY, "sheet": sheet, "who": i, "helmet": true, "tint": Color(0.2, 0.3, 0.4, 0.0), "phase": 0.0, "clip": "ride-x", "at": Transform3D(Basis(), Vector3(i * 1.5 - 3.0, 0, -9))})
+	faces.clear()
+	faces._eye = Vector3.INF
+	for i in 60: faces.step(DT, game.camera.global_position, [], fleet)
+	check(faces.rows.size() == faces.riding, "only so many ride with a face: %d" % faces.rows.size())
+	if faces.rows.is_empty(): return
+	var row: Dictionary = faces.rows.values()[0]
+	var actor: Node3D = row.actor
+	var rig: Skeleton3D = actor.skeleton
+	var at: Transform3D = row.one.at
+	var foot := func() -> float: return (at.affine_inverse() * rig.global_transform * rig.get_bone_global_pose(rig.find_bone("LeftFoot"))).origin.y
+	check(foot.call() < 0.2, "a foot on the road at a stop, %.2f m" % foot.call())
+	check(actor.palm("left").distance_to(at * Vector3(-0.2745, 1.0247, -0.1887)) < 0.06 and actor.palm().distance_to(at * Vector3(0.2745, 1.0247, -0.1887)) < 0.06, "both hands on the grips")
+	check(row.seat._helmet != null, "a helmet")
+	for i in 60:
+		for one in fleet.riders: one.at.origin.z += 0.06
+		faces.step(DT, game.camera.global_position, [], fleet)
+	at = row.one.at
+	check(foot.call() > 0.35, "and on the board under way, %.2f m" % foot.call())
+	fleet.riders.clear()
+	faces.step(DT, game.camera.global_position, [], fleet)
+	check(faces.rows.is_empty() and row.seat._helmet == null and actor.figure.position.length() < 0.001, "given back without a helmet")
 
 
 func fight() -> void:

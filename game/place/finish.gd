@@ -9,6 +9,7 @@ const Finish := preload("res://addons/anka_world/finish/finish.gd")
 const Walls := preload("walls.gd")
 const Garage := preload("garage.gd")
 const Turf := preload("turf.gd")
+const Tufts := preload("tufts.gd")
 ## Share of shops that are open, by the hour, and how strong their lamps are by day against the light in the shade outside.
 const TRADING := [[0, 0.0], [6, 0.1], [7, 0.6], [8.5, 0.9], [21, 0.9], [22, 0.5], [23, 0.1], [24, 0.0]]
 const SHOP_LAMP := 0.8
@@ -19,6 +20,8 @@ var show := ""
 var finish := Finish.new()
 var fronts: Node3D
 var turf := Turf.new()
+## Lawns beyond the blades at one's feet. Not on the cheap level, which has no blades either.
+var tufts: Tufts
 
 
 func setup(to: Node) -> void:
@@ -77,6 +80,12 @@ func mow() -> void:
 	var tones: Dictionary = finish.how.ground.rows.grass
 	add_child(finish.lawn)
 	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones), "radius": 9.0 if finish.middle else 12.0}.merged(finish.drifting()))
+	tufts = Tufts.new()
+	add_child(tufts)
+	tufts.setup(finish.lawn.material)
+	if finish.still: finish.still.bind(tufts.look)
+	turf.night([finish.lawn.material, tufts.look])
+	turf.hedges(finish.grove)
 
 
 ## Nothing grows on a playing field, whatever the map under it says.
@@ -126,22 +135,29 @@ func _put_on(shows: Dictionary) -> void:
 func show_now() -> float: return Finish.between(finish.how.night.show, main.hour) if finish.how else 0.0
 
 
+## The share of shops that are open.
+func trading() -> float: return Finish.between(TRADING, main.hour)
+
+
 func step(_dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	finish.weather(main.wet)
 	finish.follow(eye)
+	if tufts: tufts.update(eye)
 
 
 func fill(eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	finish.weather(main.wet)
 	finish.fill(eye)
+	if tufts: tufts.update(eye)
 
 
-func lit(_sun: float) -> void:
+func lit(sun: float) -> void:
 	if finish.how.is_empty(): return
 	finish.light(main.rig, main.hour)
+	turf.lit(sun)
 	# Shops burn their lamps while they are open. By day the camera stands less open than at night, and so they look a good deal weaker than the street.
 	var outside: Vector3 = main.rig.sky_light() + main.rig.sun_light() * 0.15 * maxf(main.rig.sun_direction.y, 0.0)
-	fronts.tell("anka_front_trading", Finish.between(TRADING, main.hour))
+	fronts.tell("anka_front_trading", trading())
 	fronts.tell("anka_front_shop_lamp", SHOP_LAMP * outside.y * main.rig.day)

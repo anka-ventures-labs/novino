@@ -15,6 +15,7 @@ const Bodywork := preload("../dressing/bodywork.gd")
 
 # Folder -> mesh, look, seat and optionally the person alone. One of each, however many drive.
 static var _seen := {}
+var who := ""
 var _turned := 0.0
 
 
@@ -37,6 +38,7 @@ static func know(folder: String) -> void:
 
 
 func open(folder: String, furnished := false) -> void:
+	who = folder
 	know(folder)
 	var saved: Array = _seen[folder]
 	if furnished and saved.size() == 3:

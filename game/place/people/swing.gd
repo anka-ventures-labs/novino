@@ -21,12 +21,14 @@ var air := 1.0
 var rig: Skeleton3D
 var cloth: ShaderMaterial
 var locks: Array[ShaderMaterial] = []
+var under: Array[ShaderMaterial] = []	# what long hair lies on, see mane.gdshaderinc
 var _sex := ""
 var _wide := 1.0	# of the build
 var _thigh := 1.0
 var _hangs := 0.0	# metres of hair that hang free
 var _root := 0.0
 var _lies := []	# for hair on the back: what carries its middle and its ends, as stock.gd says
+var _covers := false	# hair that is let down hides the collar
 var _off_back := [1.15, 1.15]	# how far from the middle of the chest those two lie at rest, in chests
 var _hem := 0.0	# metres that the weight at the hips may go
 var _skirt := false
@@ -60,6 +62,7 @@ func setup(skeleton: Skeleton3D, sex: String, build: RefCounted, paints: Array) 
 	_sex = sex
 	cloth = paints[0]
 	locks.assign([paints[2], paints[3]])
+	under.assign([paints[0], paints[1]])
 	if build: _wide = build.grown[rig.find_bone("UpperChest")].x.x
 	for bone in ["Hips", "UpperChest", "Head", "LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"]:
 		_b[bone] = rig.find_bone(bone)
@@ -79,10 +82,12 @@ func wears(hang: Dictionary) -> void:
 
 
 ## Other hair: it hangs from `up` metres over the joint of the head to `down` metres under it, as stock.gd says.
-func combs(up: float, down: float, lies: Array) -> void:
+func combs(up: float, down: float, lies: Array, tied := false) -> void:
 	_hangs = up + down if down > 0.045 else 0.0
 	_root = up
 	_lies = lies
+	_covers = not lies.is_empty() and not tied
+	if not _covers: for paint in under: paint.set_shader_parameter("mane", PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]))
 	for i in lies.size(): _off_back[i] = _off(_carried(lies[i], true) - rig.get_bone_global_rest(_b.UpperChest).origin - Vector3(0, 0, CHEST[_sex].z)).length()
 	_cut = true
 
@@ -137,6 +142,7 @@ func _sleep() -> void:
 # A copy each time: a material that is given the same array again takes it for unchanged, whatever is in it now.
 func _tell() -> void:
 	if _hangs or not _awake: for paint in locks: paint.set_shader_parameter("swing", _in_hair.duplicate())
+	if _covers or not _awake: for paint in under: paint.set_shader_parameter("mane", _in_hair.duplicate())
 	if _hem or _cords or not _awake: cloth.set_shader_parameter("swing", _in_cloth.duplicate())
 
 

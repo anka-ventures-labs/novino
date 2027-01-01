@@ -37,6 +37,7 @@ var _clock := 0.0
 var _own := []
 var _saloon := []
 var _day := true
+var _glow_day := true
 static var _pattern: ImageTexture
 
 
@@ -55,10 +56,12 @@ static func pattern() -> Image:
 
 
 ## `kerb` is 1 where people drive on the right. Rows of a crowd of cars leave `throws` off: their lamps shine, but light nothing.
-func setup(plan: Dictionary, kerb := 1, throws := true) -> void:
+## `glow_day` false suppresses the indicator OmniLight3Ds in daylight (`night <= 0.05`) while keeping the lamps blinking.
+func setup(plan: Dictionary, kerb := 1, throws := true, glow_day := true) -> void:
 	_own = plan.get("own_turns", [])
 	_day = plan.get("day", true)
 	_saloon = plan.get("saloon", [])
+	_glow_day = glow_day and bool(plan.get("glow_day", true))
 	if not throws: return
 	if plan.has("beam"): _throw(plan.beam, kerb)
 	for end in plan.get("glow", {}):
@@ -132,8 +135,9 @@ func sync(body, dt: float, awake: bool, slowing: bool, turn: int, daylight: floa
 		lit["turn-f" + side] = [3.0, AMBER] if on else ([0.0, AMBER] if "f" in _own else lit.drl)
 		lit["turn-r" + side] = [3.0, AMBER] if on else ([0.0, AMBER] if "r" in _own else lit.tail)
 		lit["turn-" + side] = [3.0 if on else 0.0, AMBER]
+		var glow_on := on and (_glow_day or night > 0.05)
 		for end in ["f", "r"]:
-			if glows.has(end + side): glows[end + side].visible = on and not out.has(end + side)
+			if glows.has(end + side): glows[end + side].visible = glow_on and not out.has(end + side)
 	lit["in-strip"] = [0.9 if awake else 0.0, LINE]
 	if _saloon:
 		var over := smoothstep(0.05, 0.6, night) if awake else 0.0

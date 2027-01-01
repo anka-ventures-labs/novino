@@ -27,7 +27,7 @@ const Panel_ := preload("res://addons/anka_world/display/panel.gd")
 const Frame := preload("res://addons/anka_world/lab/frame.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const Hud := preload("place/hud.gd")
-const PARTS := ["finish", "garage", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "faces", "sound"]
+const PARTS := ["finish", "garage", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "faces", "sound", "early"]
 const WALK := 1.35
 const RUN := 3.4
 # Saves of the first days, before interface/keep.gd.
@@ -464,6 +464,10 @@ func capture(folder: String, only: PackedStringArray) -> void:
 	var records := {}
 	var list: String = args[args.find("--views") + 1] if args.has("--views") else "res://data/views.json"
 	var views = JSON.parse_string(FileAccess.get_file_as_string(list))
+	var fronts = parts.finish.fronts if parts.has("finish") else null
+	for i in 300:
+		if not fronts or not fronts.has_method("named") or fronts.named(): break
+		await get_tree().process_frame
 	for view in views.views if views is Dictionary else views:
 		if only.size() and not only.has(view.id): continue
 		# Keep a calibrated lens and the source aspect even in a mixed list of studies.

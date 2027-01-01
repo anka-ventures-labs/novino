@@ -65,6 +65,8 @@ Make a deck from any HDR sky photograph with `tools/cloud_deck.py`, which flatte
 
 `set_overcast()` takes an equirectangular image of a full deck. Without one an overcast sky is the plain grey of the CIE standard overcast sky. Without fair-weather decks a clear sky is cloudless.
 
+If two streamed tiles share one material, both may call `bind`. The second call refreshes the static uniforms and keeps one weak reference. Each sky update sends one set of uniforms per live material. A separate material with the same shader still gets its own updates. Binding and refresh cost grow with the number of distinct live materials. Dead references are ignored on refresh and reclaimed on the next bind.
+
 The clouds move on one global shader value, `anka_cloud_clock`. Declare it in `project.godot`, or shaders that load before the rig will not compile:
 
 ```ini
@@ -98,6 +100,23 @@ rig.setup({"distance": 1.0, "land": Vector3(0.17, 0.17, 0.13), "atmosphere": {"s
 `tests/sky_photons.py` counts photons one by one for the same air. With the sun at 32° and a depth of 0.45 the default model has 0.3 of the red and 0.5 of the green low in the sky at right angles to the sun. Scattering 2
 is within 15 % everywhere outside the glow of the sun, and within 5 % on the mean. At a depth of 0.55 it is within 21 % of the count with the sun at 32° or 12°. Within some 45° of the sun and near the horizon it is up to 28 % too dark. With the sun
 at 4° red at the horizon is up to 45 % too bright, but there the count, over flat land, is no judge either. Twilight was not compared.
+
+
+## Local time
+
+A new `Clock` uses solar hours. To show the time of a place, set
+`clock.noon = Clock.noon_at(longitude, utc_offset)`. Use east-positive degrees
+and the effective UTC offset in hours, including daylight saving. The optional
+third argument is the equation of time in minutes, apparent minus mean.
+A place with no date can omit that small seasonal correction. The place
+supplies its zone and date and updates noon if either changes.
+
+`hour`, `words()`, `edges()` and `moments()` now use that local clock. Sunrise
+comes first in the pair even when sunset falls after midnight. `sun()` and
+`pace()` account for noon automatically. When preparing light for a different
+destination, pass `Clock.solar_hour(wall_hour, destination_noon)` into
+`Atmosphere.sun_direction`. This takes a subtraction, an addition and a wrap.
+It needs no zone database or extra rendering pass.
 
 ## Units
 

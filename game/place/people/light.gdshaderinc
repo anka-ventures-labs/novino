@@ -55,6 +55,13 @@ vec3 surroundings(vec3 world_normal, out vec4 bounced) {
 	return vec3(mix(cover.x, 1.0, near.weight), cover.y, 0.0);
 }
 
+// The way hair looks at the sky. A hair mirrors a whole ring of it, of which the part toward the eye is seen, and each hair stands a little otherwise. So dark
+// hair in the shade has a sheen that follows its waves and single hairs in it, where the normal of the head alone gives one flat tone. `own` is that of this hair.
+vec3 mirrors(vec3 n, vec3 along, vec3 v, float own) {
+	vec3 b = v - along * dot(v, along);
+	return normalize(n * 0.75 + b * inversesqrt(max(dot(b, b), 1e-4)) * 0.45 + along * own);
+}
+
 void light() {
 	vec3 h = LIGHT + VIEW;
 	h *= inversesqrt(max(dot(h, h), 1e-12));
@@ -87,18 +94,19 @@ void light() {
 		float cos_phi = clamp(dot(LIGHT - sl * t, VIEW - sv * t) / max(cl * cv, 1e-3), -1.0, 1.0);
 		float half_phi = sqrt(clamp(0.5 + 0.5 * cos_phi, 0.0, 1.0));
 		vec3 pigment = clamp(ALBEDO, vec3(0.004), vec3(0.95));
-		float b = 0.11;
-		float tilt = 0.16 * misc.y;
-		float first = gauss(b, sl + sv + 0.07 + tilt) * 0.22 * half_phi * schlick(0.046, sqrt(clamp(0.5 + 0.5 * dot(VIEW, LIGHT), 0.0, 1.0)));
+		// Broad enough that two locks a few degrees apart do not shine all or nothing; what differs is one hair from the next.
+		float b = 0.15;
+		float tilt = 0.26 * misc.y;
+		float first = gauss(b, sl + sv + 0.07 + tilt) * 0.22 * half_phi * min(schlick(0.046, sqrt(clamp(0.5 + 0.5 * dot(VIEW, LIGHT), 0.0, 1.0))), 0.30);
 		float f = schlick(0.046, cd * 0.5);
 		vec3 second = gauss(b * 2.0, sl + sv - 0.14 + tilt) * exp(17.0 * cos_phi - 16.78) * (1.0 - f) * (1.0 - f) * f * pow(pigment, vec3(0.8 / cd));
 		vec3 through = gauss(b * 0.5 + 0.06, sl + sv - 0.035) * exp(-3.65 * cos_phi - 3.98) * (1.0 - f) * (1.0 - f) * pow(pigment, vec3(0.5 / cd));
 		float body = clamp((soft_nl + 0.35) / 1.35, 0.0, 1.0);
 		// One hair lets that light through, a head of hair does not: it glows along the outline, where little hair lies behind.
-		through *= mix(0.06, 0.6, smoothstep(-0.75, 0.0, soft_nl));
+		through *= mix(0.06, 0.6, smoothstep(-0.75, 0.0, soft_nl) * smoothstep(0.65, 0.15, abs(dot(flat_n, VIEW))));
 		float sure = misc.x * clamp(1.0 + 0.9 * misc.y, 0.15, 2.0);
 		shine += part.y * sure * ((first + second) * body + through) * energy;
-		diffuse += part.y * clamp((mix(soft_nl, nl, 0.5) + 0.3) / 1.69, 0.0, 1.0) * mix(1.0, cl, 0.5) * energy / PI;
+		diffuse += part.y * clamp((soft_nl + 0.3) / 1.69, 0.0, 1.0) * mix(1.0, cl, 0.5) * energy / PI;
 	}
 	float rest = part.z + part.w;
 	if (rest > 0.01) {

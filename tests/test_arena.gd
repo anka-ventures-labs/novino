@@ -929,6 +929,17 @@ func brick() -> void:
 	print("a brick brings, and should bring, %s J" % [energies])
 	check(energies.size() == 4 and energies.all(func(e): return absf(e[0] / e[1] - 1.0) < 0.05), "half its mass by the square of its speed, and three tenths more after Physics: %s" % [energies])
 	check(energies.all(func(e): return e[0] > 55.0 and e[0] < 130.0), "about what a heavy bat brings")
+	# At somebody who is getting up right before the player it goes down steeply, and no harder than any other. It used to be three times as hard and ended the fight.
+	foe.wind = 1000.0
+	foe.drop(Vector3.ZERO)
+	while foe.body.state != foe.body.RISES: await physics_frame
+	host.equip("brick")
+	host.player.global_position = foe.global_position * Vector3(1, 0, 1) + Vector3(0, 0, 0.9)
+	host.player.look_at_point(foe.global_position)
+	var thrown := host.history.size()
+	await tick(1.5, "strike")
+	check(forms(thrown) == ["brick"] and host.history[thrown].energy < 130.0 and not foe.beaten, "no harder at somebody who is getting up: %s J" % [host.history.slice(thrown).map(func(row): return row.energy)])
+	await tick(4.0)
 	# Nobody before the player: it hits the ground and nobody.
 	host.equip("brick")
 	host.player.global_position = Vector3(0, 0, 3.0)

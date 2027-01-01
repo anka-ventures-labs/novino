@@ -260,7 +260,10 @@ func view(row: Dictionary) -> void:
 	_settled = 0
 	ride.seated = row.has("car")
 	ride.car.visible = ride.seated
-	if not ride.seated: return
+	if not ride.seated:
+		# Whoever sat on the scooter, or waits beside it, is not in the picture either.
+		for person in [rider, passenger, waiting]: if person: person.hide()
+		return
 	put(Vector3(row.car[0], 0, row.car[1]), Vector3(row.way[0], 0, row.way[1]))
 	ride._rests = false
 	ride.backing = row.get("back", false)
@@ -272,6 +275,7 @@ func view(row: Dictionary) -> void:
 		ride._since = 1.0
 		look(0.0)
 	step(1.0, main.camera.position)
+	if wrecks: _pose_riders(0.0)
 
 
 # Car.open replaces its screen, including the old dashboard.

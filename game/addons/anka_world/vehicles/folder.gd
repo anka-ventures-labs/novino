@@ -62,14 +62,14 @@ static func files(folder: String, name: String) -> PackedStringArray:
 	return out
 
 
-## Leaves out of `root` what the sheet does without, and moves the parts of `more` in, if any. `more` is gone after that.
-static func fit(root: Node, of: Dictionary, more: Node) -> void:
+## Leaves out of `root` what the sheet does without, and moves the parts of `more` in, if any. `more` is gone after that. `sort`: the class of the nodes that are parts.
+static func fit(root: Node, of: Dictionary, more: Node, sort := "MeshInstance3D") -> void:
 	var there := {}
-	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+	for node: Node in root.find_children("*", sort, true, false):
 		if of.get("without", []).any(func(name): return String(node.name).match(name)): node.free()
 		else: there[String(node.name)] = node
 	if not more: return
-	for node: Node in more.find_children("*", "MeshInstance3D", true, false):
+	for node: Node in more.find_children("*", sort, true, false):
 		var name := String(node.name)
 		if there.has(name): there[name].free()
 		node.owner = null

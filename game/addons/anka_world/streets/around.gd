@@ -111,6 +111,10 @@ func _leave(eye: Vector3, at_once: bool) -> void:
 	_turn += 1
 	for i in range(mine.size() - 1, -1, -1):
 		var v := mine[i]
+		if v.get("claimed", false):
+			mine.remove_at(i)
+			left.emit(v)
+			continue
 		# Whoever is far enough off has been so for a while: an eighth of them is asked in each frame, and whoever is away already at once.
 		if not at_once and not v.away and (v.id + _turn) % 8: continue
 		var p := traffic.pose(v).origin

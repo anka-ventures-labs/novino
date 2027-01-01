@@ -11,6 +11,7 @@ const Strollers := preload("res://addons/anka_world/streets/strollers.gd")
 const People := preload("res://addons/anka_world/people/people.gd")
 const Visitors := preload("res://addons/anka_world/people/visitors.gd")
 const Crowd := preload("res://addons/anka_world/people/crowd.gd")
+const Shopfronts := preload("shopfronts.gd")
 ## Metres to which scooters stand before the houses.
 const STANDS := 75.0
 const FOLDERS := ["res://assets/cars/", "res://assets/bikes/"]
@@ -90,7 +91,7 @@ func setup(place) -> void:
 	# Nor in the way through the gate of a school.
 	for g in JSON.parse_string(FileAccess.get_file_as_string("res://data/finish/grounds.json")).gates: parked.clear.append([Vector3(g.at[0], 0, g.at[-1]), g.wide * 0.5 + 2.5])
 	# Nor among tables, stalls and their guests: middle, turn, width along the wall and depth of each group.
-	for g in JSON.parse_string(FileAccess.get_file_as_string("res://data/finish/company.json")).groups:
+	for g in Shopfronts.company(main).groups:
 		for k in [-1.0, 0.0, 1.0]: parked.clear.append([Vector3(g[0], 0, g[2]) + Basis(Vector3.UP, g[3]) * Vector3(k * maxf(g[4] - g[5], 0.0) * 0.5, 0, 0), g[5] * 0.5])
 	var standing := kinds.filter(func(k): return k.as == "car" and not k.has("use"))
 	var bikes := kinds.filter(func(k): return k.as == "motorcycle")
@@ -102,7 +103,8 @@ func setup(place) -> void:
 	parked.setup(main.traffic.net, main.town.footing, int(data.seed), data.parked.share, standing)
 	if main.parts.has("finish") and main.parts.finish.finish.how: _stands = main.parts.finish.finish._things.get("scooter", [])
 	if main.parts.has("garage"): _stands = _stands + main.parts.garage.scooters
-	if FileAccess.file_exists("res://data/finish/company.json"): _company = JSON.parse_string(FileAccess.get_file_as_string("res://data/finish/company.json")).people
+	# Who sits and sells before the shops, where a table or a cart stands for them: shopfronts.gd.
+	_company = Shopfronts.company(main).people
 	# Twenty places in the rows, shared out as the traffic is.
 	for k in bikes: for n in roundi(20.0 * k.share / all): _scooters.append(k)
 	if bikes.is_empty(): _stands = []
@@ -276,9 +278,9 @@ func step(dt: float, eye: Vector3) -> void:
 		# Whoever is near has a face of their own.
 		var faces = main.sandbox.strangers if main.sandbox else null
 		if faces:
-			faces.step(dt, eye, here)
+			faces.step(dt, eye, here, fleet)
 			here = here.filter(func(one): return not faces.has(one))
-		crowd.show_people(eye, here + fleet.riders)
+		crowd.show_people(eye, here + (fleet.riders.filter(func(one): return not faces.has(one)) if faces else fleet.riders))
 
 
 ## Passers-by and parked things leave this much room for a scene. Without a place all of them are back.

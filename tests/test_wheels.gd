@@ -355,6 +355,14 @@ func handover() -> void:
 	wheels._finish()
 	for i in 2: missions.tick(DT)
 	check(wheels.rival == null and wheels.rider == null and not drive.story_road and not game.town.footing.blocks.has(Wheels.RIVAL) and ride.seated, "the race is cleared after a win")
+	# A picture of the town without the scooter has nobody sitting on air either.
+	drive._pose_riders(0.0)
+	check(ride.bike and drive.rider.visible, "Phong sits on the scooter")
+	drive.view({})
+	check(not ride.car.visible and not drive.rider.visible and not drive.passenger.visible, "whoever sat on a hidden scooter is hidden too")
+	ride.seated = true
+	ride.car.show()
+	drive._pose_riders(0.0)
 	missions.clear()
 	missions.tick(DT)
 	# At the fountain before Long: there is still only one white VF 9.

@@ -3,6 +3,7 @@ extends SceneTree
 #   sh tools/mac.sh draw OUT tests/look_place.gd -- --only s1-plaza,lagoon-pier        --size 1600x900 is usual, --views res://tests/x.json another list
 #   sh tools/mac.sh draw OUT tests/look_place.gd -- --pace --middle                    frame times at the views marked `play`, as the game draws them in a window of this size
 #   ... --played                           pictures as the player's window shows them: its size, its lines, made larger as there
+#   ... --dressed                          things before the shops as the town was dressed, without place/shopfronts.gd
 #   ... --set NAME=VALUE,NAME=X:Y          a number of the Environment, or `profile.NAME` of the light rig, tried without changing a file.
 #                                          `look.KEY` puts a value, or three as X:Y:Z, into every row of data/look.json,
 #                                          `moon.X` and `mirror.X` set those two, `view.X` the viewport. With a slash
@@ -35,6 +36,7 @@ func run() -> void:
 	var only := said("--only")
 	if only: views = views.filter(func(v): return v.id in only.split(","))
 	var sets := Array(said("--set").split("/"))
+	if OS.get_cmdline_user_args().has("--dressed"): load("res://place/shopfronts.gd").idle = true
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -64,6 +66,10 @@ func run() -> void:
 		target.scaling_3d_scale = root.scaling_3d_scale
 		target.texture_mipmap_bias = root.texture_mipmap_bias
 		print("window %s drawn at %.2f, way %d" % [root.size, root.scaling_3d_scale, root.scaling_3d_mode])
+	var fronts = main.parts.finish.fronts
+	for i in 300:
+		if not fronts.has_method("named") or fronts.named(): break
+		await process_frame
 	var rows := []
 	for view in views:
 		for i in sets.size(): rows.append([view, sets[i], view.id + ("@%d" % i if sets.size() > 1 else "")])

@@ -24,6 +24,8 @@ func _process(dt):
 func _on_floor_tapped(point): walker.go(point)                    # false: nobody can stand there
 ```
 
+A floor may carry a `rotation` too, in radians about Y round its own middle, for a house that does not stand on the compass. Give the same angle to `walk_grid`. The bounds in both are those before the turn.
+
 Metres, Y up, and yaw 0 looks along -Z. All of it lives in the space of one node, which may stand anywhere. Within it, keep a storey less than
 1000 m from the origin: farther out, a number is coarser than a tenth of a millimetre.
 
@@ -71,7 +73,7 @@ get there from `start`, which must be a point where somebody can stand. `setup()
 
 ## Costs and limits
 
-- One storey: floors are level rectangles that do not lie above each other. No ramps, stairs as single steps only.
+- Storeys: a floor or a block with `low` and `high` counts only for feet between those heights, so a room may lie over another and a flight of single steps joins them (`Ground.STOREYS`; `tests/anka_walking.gd` climbs to an invented flat over a shop). Without them floors are level rectangles that do not lie above each other. No ramps. `wayfinder.gd` still sees one storey: it finds ways on the floors it is given, so give it those of the storey somebody stands on.
 - Blocks stop a walker at any height. Leave out what hangs above a head.
 - Each step looks at every block: 0.1 ms with 100 of them on an M2, 0.9 ms with 1,000. With 10,000 it takes 9 ms, so pass only the near ones.
 - Two rooms of 7 x 3 m in 5 cm cells are 14 KB as JSON, a yard of 15 x 12 m in 10 cm cells 30 KB.

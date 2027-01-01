@@ -422,12 +422,14 @@ func _change(who: Figure) -> void:
 		who.locks.assign(([3] if own else [2, 3]).map(func(i): return Stock.hang(who.skeleton, hair, who.paints[i], who.face)))
 		who.locks[0].set_meta("hair", hair)
 		var falls := Stock.falls(hair)
-		who.swing.combs(falls[0], falls[1], falls[2])
+		who.swing.combs(falls[0], falls[1], falls[2], falls[4])
 		who.paints[0].set_shader_parameter("under", falls[3] + 0.03 if falls[2] else 0.0)
 		for key: String in own: who.paints[3].set_shader_parameter(key, _value(own[key]))
 		if own: return
 		who.locks[0].visibility_range_end = SOFT_HAIR
 		who.locks[1].visibility_range_begin = SOFT_HAIR
+		# There are more strips than there were, so the coarser sets are taken a fifth nearer. A fight of sixteen costs no more that way.
+		for lock in who.locks: lock.lod_bias = 0.8
 
 
 func _public(id: String) -> Figure:

@@ -85,10 +85,11 @@ func setup(main) -> void:
 			for arm in int(style.get("arms", 1)): lit_.append([pose(row) * Kit.lamp_at(style, arm), style.height])
 	lamps.setup(lit_, book.get("night", {}))
 	halos(lit_, book.night)
+	if main.parts.has("finish") and "before" in main.parts.finish.fronts: main.parts.finish.fronts.before.plant(main.parts.finish.finish.grove)
 	if main.parts.has("ground") and main.parts.has("finish"): main.parts.ground.skyline.hang(heads, "res://data/finish/lies.bin", main.parts.finish.finish.book.maps.town)
 	var walls: Array = main.parts.finish.fronts.materials() if main.parts.has("finish") else []
 	var leaves: Array = main.parts.finish.finish.grove.materials() if main.parts.has("finish") else []
-	lamps.reach([ware] + walls + leaves + ([main.parts.ground.beach] if main.parts.has("ground") else []))
+	lamps.reach([ware] + walls + leaves + ([main.parts.ground.beach] + ([main.parts.ground.spray.look] if main.parts.ground.spray else []) if main.parts.has("ground") else []))
 	_signals = plan.set.get("signal", [])
 	signal_lights()
 	cables(plan)

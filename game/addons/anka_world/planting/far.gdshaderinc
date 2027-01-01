@@ -1,5 +1,6 @@
 // A plant from afar: one pane that turns to the eye and one that lies flat for whoever looks down. In the shadow pass it turns to the sun.
 #include "sway.gdshaderinc"
+#include "../smaller.gdshaderinc"
 #include "../lamplight.gdshaderinc"
 #include "../environment/foliage.gdshaderinc"
 
@@ -11,6 +12,8 @@ uniform vec3 through = vec3(0.34, 0.42, 0.12);
 uniform vec3 daylight = vec3(0.0);
 // Each plant brings its own tone in INSTANCE_CUSTOM.w: three bytes, 128 for a share of one.
 uniform bool toned = false;
+// As in leaf.gdshader.
+uniform vec3 hue = vec3(1.0);
 // How far each spot is lit like level ground instead of like a ball. Plants that close into a cover shade each other's sides.
 uniform float level = 0.0;
 varying vec2 share;
@@ -57,27 +60,40 @@ void vertex() {
 		up = -normalize(MODEL_MATRIX[2].xyz);
 		out_ = vec3(0.0, 1.0, 0.0);
 		picture = 2.0;
+		// Seen along its edge it is a plate that floats in the crown. It grows as the eye rises above it.
+		wide *= smoothstep(0.1, 0.3, (to.y - side * 0.62) / length(to));
 		VERTEX = root + (right * (UV.x - 0.5) + up * (0.5 - UV.y)) * wide + vec3(0.0, side * 0.62, 0.0);
 	}
 	NORMAL = out_;
 	float n = floor(INSTANCE_CUSTOM.x + 0.5);
 	float across = floor(INSTANCE_CUSTOM.z + 0.5);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	float blue = floor(across / 64.0);
+	across = mod(across, 64.0);
+#endif
 	UV = (vec2(mod(n, across) * 3.0 + picture, floor(n / across)) + clamp(at, 0.004, 0.996)) / cells;
 	vec4 dice = anka_plant_dice(root);
 	tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.14, 1.08, 1.02), dice.x) * mix(0.9, 1.08, dice.y);
 	if (toned) {
 		float told = INSTANCE_CUSTOM.w;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		// It keeps numbers of half the length: thicket.gd, _grow().
+		tint = mix(vec3(1.0), tint, 0.5) * vec3((floor(told / 64.0) + 0.5) / 16.0, (mod(told, 64.0) + 0.5) / 32.0, (blue + 0.5) / 16.0);
+#else
 		tint = mix(vec3(1.0), tint, 0.5) * vec3(floor(told / 65536.0), mod(floor(told / 256.0), 256.0), mod(told, 256.0)) / 128.0;
+#endif
 	}
+	tint *= hue;
 	// Another form draws all of it: no pane needs to be filled.
 	if (share.x <= 0.0 || share.y >= 1.0 || level > 0.0 && UV2.x > 0.5) VERTEX = root;
 }
 
 void fragment() {
-	if (!anka_mine(share, FRAGCOORD.xy)) discard;
 	vec4 leaf = texture(map, UV);
-	float smaller = max(textureQueryLod(map, UV).x, 0.0);
+	float smaller = max(ANKA_SMALLER(map, UV), 0.0);
 	vec4 facing = texture(faces, UV);
+	// Only after the pictures are read: a pixel given up earlier leaves its neighbours without the step from which the size of the copy is found.
+	if (!anka_mine(share, FRAGCOORD.xy)) discard;
 	float green = clamp(facing.a * 2.0 - 1.0, 0.0, 1.0);
 	ALBEDO = leaf.rgb * mix(vec3(1.0), tint, green);
 	ALPHA = clamp(leaf.a * (1.0 + 0.3 * smaller), 0.0, 1.0);

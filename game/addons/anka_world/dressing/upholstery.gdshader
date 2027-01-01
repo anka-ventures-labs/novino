@@ -48,8 +48,15 @@ uniform vec3 panel_corner[4];
 uniform vec3 panel_glow = vec3(0.);
 // Share of the screen's light that seats, people and lining hand back to what does not face it, the wheel and the dashboard around it.
 uniform float panel_back = 0.;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+// A browser has few numbers that differ from copy to copy. There the corners themselves have moved: vehicles/cabin.gd.
+const vec3 place = vec3(0.);
+#else
 // Where this copy stands in the body, for a mesh that is used twice.
 instance uniform vec3 place = vec3(0.);
+#endif
+// The fixed interior shares one deformation per car across all its finishes.
+uniform vec2 bulkhead = vec2(0.);
 varying vec3 at;
 varying vec3 facing;
 
@@ -61,6 +68,11 @@ void vertex() {
 		bend(there, NORMAL, 1.);
 		VERTEX = there - place;
 	}
+	// Fascia displacement fades across the console, floor and A-pillars.
+	float stroke = mix(bulkhead.x, bulkhead.y, smoothstep(-.38,.38,at.x));
+	stroke *= smoothstep(.12,.48,-at.z) * (1.-smoothstep(.73,.94,abs(at.x)));
+	stroke *= 1.-smoothstep(1.08,1.36,at.y);
+	VERTEX.yz += vec2(.16,1.)*stroke;
 }
 
 void fragment() {

@@ -59,11 +59,15 @@ def save(path, meshes):
         for surface, mesh in surfaces.items():
             if not mesh.count: continue
             p, n, uv, c, t = mesh.arrays()
-            if surface == "wood": t = outwards(p, n, t)
+            # To a millimetre, a degree and a tenth of a pixel: nobody sees more, and numbers with an end pack to half the size on their way to a browser.
+            # Shorelines use the same writer. Rounding can flip narrow shore triangles.
+            if surface in ("wood", "leaf"):
+                p, n, uv = np.round(p * 1024) / 1024, np.round(n * 64) / 64, np.round(uv * 16384) / 16384
+            if surface == "wood": t = outwards(p.astype(float), n.astype(float), t)
             if surface not in names: names.append(surface)
             parts.append({"attributes": {"POSITION": put(p.astype("<f4"), 5126, "VEC3", True), "NORMAL": put(n.astype("<f4"), 5126, "VEC3"),
                                          "TEXCOORD_0": put(uv.astype("<f4"), 5126, "VEC2"), "COLOR_0": put(np.round(c * 255).astype("u1"), 5121, "VEC4")},
-                          "indices": put(t.astype("<u4").ravel(), 5125, "SCALAR"), "material": names.index(surface)})
+                          "indices": put(t.astype("<u2").ravel(), 5123, "SCALAR") if mesh.count < 65536 else put(t.astype("<u4").ravel(), 5125, "SCALAR"), "material": names.index(surface)})
         made.append({"name": name, "primitives": parts})
     body += b"\0" * (-len(body) % 4)
     head = json.dumps({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(made)))}], "nodes": [{"name": m["name"], "mesh": i} for i, m in enumerate(made)],
@@ -82,13 +86,14 @@ def turn(path):
     def read(i, kind, wide):
         a = head["accessors"][i]
         at = begin + head["bufferViews"][a["bufferView"]]["byteOffset"]
-        return at, np.frombuffer(bytes(data[at:at + a["count"] * wide * 4]), kind).reshape(-1, wide)
+        if a["componentType"] == 5123: kind = "<u2"
+        return at, np.frombuffer(data, kind, a["count"] * wide, at).reshape(-1, wide)
 
     for part in (p for m in head["meshes"] for p in m["primitives"]):
         if head["materials"][part["material"]]["name"] != "wood": continue
         at, t = read(part["indices"], "<u4", 1)
         t = t.reshape(-1, 3)
-        right = outwards(read(part["attributes"]["POSITION"], "<f4", 3)[1].astype(float), read(part["attributes"]["NORMAL"], "<f4", 3)[1].astype(float), t).astype("<u4")
+        right = outwards(read(part["attributes"]["POSITION"], "<f4", 3)[1].astype(float), read(part["attributes"]["NORMAL"], "<f4", 3)[1].astype(float), t).astype(t.dtype)
         count += int((right != t).any(1).sum())
         data[at:at + right.nbytes] = right.tobytes()
     if count: path.write_bytes(data)

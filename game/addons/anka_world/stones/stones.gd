@@ -11,6 +11,7 @@ extends Node3D
 ## side and its tone, which come from where the stone lies.
 
 const SHADER := preload("stone.gdshader")
+const Pictures := preload("../pictures.gd")
 const DEFAULTS := {
 	# What the place's stones look like, one of these each. Linear mixing between two neighbours.
 	"tones": [Color("9c9284"), Color("857a6c"), Color("b3a792")],
@@ -40,20 +41,43 @@ var solids: Array[Vector4] = []
 var materials: Array[ShaderMaterial] = []
 var _kinds := {}
 var _wet := 0.0
-# Every instance of this script shares what it has read.
+# Retain the expensive mesh builds between visits. Only live stones and
+# their materials hold the pictures, which can be read directly on return.
 static var _read := {}
 
 
 ## Read a folder made by tools/scan_model.py. The next lay() takes its scans. False if it cannot be read, and then nothing changes.
 func open(folder: String) -> bool:
+	var kinds := _reopen(folder) if _read.has(folder) else _load(folder)
+	if kinds.is_empty():
+		push_error("%s is no pack of scans" % folder)
+		return false
 	if not _read.has(folder):
-		var kinds := _load(folder)
-		if kinds.is_empty():
-			push_error("%s is no pack of scans" % folder)
-			return false
-		_read[folder] = kinds
-	_kinds = _read[folder]
+		var saved := {}
+		for name in kinds:
+			var kind: Dictionary = kinds[name].duplicate()
+			kind.colour = weakref(kind.colour)
+			kind.relief = weakref(kind.relief)
+			saved[name] = kind
+		_read[folder] = saved
+	_kinds = kinds
 	return true
+
+
+static func _reopen(folder: String) -> Dictionary:
+	var kinds := {}
+	for name in _read[folder]:
+		var saved: Dictionary = _read[folder][name]
+		var kind := saved.duplicate()
+		for key in ["colour", "relief"]:
+			var picture: Texture2D = saved[key].get_ref()
+			if picture == null:
+				picture = _picture(folder.path_join(name + (".webp.bin" if key == "colour" else "_relief.jpg.bin")))
+				if picture == null: return {}
+				saved[key] = weakref(picture)
+			kind[key] = picture
+		kinds[name] = kind
+	return kinds
 
 
 static func _load(folder: String) -> Dictionary:
@@ -84,11 +108,7 @@ static func _load(folder: String) -> Dictionary:
 
 
 static func _picture(path: String) -> Texture2D:
-	var image := Image.new()
-	var data := FileAccess.get_file_as_bytes(path)
-	if data.is_empty() or (image.load_webp_from_buffer(data) if path.contains(".webp") else image.load_jpg_from_buffer(data)) != OK: return null
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	return Pictures.load_texture(path)
 
 
 ## Lay rows on `ground`, a Callable that takes x and z and returns a height. `with` changes DEFAULTS.

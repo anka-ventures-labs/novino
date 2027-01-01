@@ -51,7 +51,7 @@ const REPERTOIRE := {
 		{"style": "boxing", "blows": ["jab", "cross", "hook", "rising"], "red": ["smash"], "red_every": 4, "harm": 7.0, "windup": 0.56, "rest": 0.8},
 		{"style": "muay_thai", "blows": ["jab", "kick", "cross", "elbow"], "red": ["sweep_low"], "red_every": 4, "harm": 7.0, "windup": 0.56, "rest": 0.8},
 		{"style": "wing_chun", "blows": ["wc_chain_l", "wc_chain_r", "cross", "wc_elbow_in"], "red": ["wc_stop_kick"], "red_every": 4, "harm": 7.0, "windup": 0.54, "rest": 0.7}]}}
-## A thrown brick: seconds until it leaves the hand, metres a second over the ground, how far anybody aims, and how near the middle of a trunk it passes to hit.
+## A thrown brick: seconds until it leaves the hand, metres a second, how far anybody aims, and how near the middle of a trunk it passes to hit.
 const THROWN := {"after": 0.30, "speed": 9.0, "far": 14.0, "wide": 0.24}
 const GUARDS := {"boxing": "fists", "muay_thai": "fists", "wing_chun": "wc_guard"}
 # Poses of the same kind as fighting/forms, for what a fight itself does not need.
@@ -834,7 +834,8 @@ func _let_fly() -> void:
 	var from: Vector3 = player.prop.global_position
 	var to: Vector3 = _trunk(on)[1] if on else player.global_position + player.heading() * 7.0
 	var way := to - from
-	var long := maxf((way * FLAT).length() / float(THROWN.speed), 0.05)
+	# By the whole way and not by the ground alone: somebody crouching at the player's feet would be hit three times as hard.
+	var long := maxf(way.length() / float(THROWN.speed), 0.05)
 	var fall: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 	lay_down(player, way / long + Vector3.UP * 0.5 * fall * long)
 	var body: RigidBody3D = loose.back()

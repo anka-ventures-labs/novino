@@ -1,5 +1,7 @@
 # People
 
+See [Player](PLAYER.md) for the close figure, boarding and sheet-driven scooter rider and passenger poses.
+
 Skin, hair, eyes and cloth for a skinned character that arrives as a few
 painted atlases, and garments cut to its body. Forward+. No character
 assets are included.
@@ -49,6 +51,9 @@ lies whoever is seen close: use the skinned character above for that.
 visitors.set_down(rows, "res://assets/people/lookout", town.footing)     # [{"at": [x, z], "yaw": 0, "who": "f17", "habits": {"look": 2, "picture": 1}}, ...]
 visitors.step(delta, camera_position)
 ```
+
+Six of the ten can walk. `walking.gd` takes one along a path with recorded steps, out of the stance and back into it. `crossers.gd` lets such people come along the pavement, press the button of a
+light, wait and cross, only where somebody is near enough to see it. It needs to know what the light shows and which cars come, from whoever has them, such as `streets/signals.gd` and `streets/traffic.gd`. Both say at the top how they are used.
 
 Six who sit are in [assets/people/chairs](../../../assets/people/chairs): `visitors.gd` takes them too. Their hips are over the origin and their seat is 0.46 m high.
 

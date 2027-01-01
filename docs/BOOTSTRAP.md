@@ -25,10 +25,13 @@ application and bundle names, export filters and launch scripts.
 
 The unmodified [Atum tool](../atum/tools/play/engine.py) expects every file
 in its v2 lock. The root launcher delegates to it and accepts one additional
-offline state for the exact P0 lock, where **all** 467 ignored assets are
-absent and the other 735 files match. A partial fill fails. Use
-`python3 engine.py --full` to require all 1,202 files. Subsequent engine
-updates belong to Atum's tool. Review the launcher when changing that pin.
+offline state, where **all** ignored assets are absent and every other file
+matches. A partial fill fails. Use `python3 engine.py --full` to require all
+files. Since 1 January 2027 the pin is `cdbd0629` on the public branch
+`integrate/ocean-park` of Atum World, no longer Hanoi's `b4833ce`. To move it,
+push the engine commit to that branch (the owner decides what becomes public),
+then run in a filled checkout on the build volume
+`python3 engine.py candidate CLONE SHA integrate/ocean-park`.
 
 Only the nine JSON inputs enter `game/story/`. Staging rewrites stale files
 and refuses unexpected paths. Inspect extras before removing them. The checker

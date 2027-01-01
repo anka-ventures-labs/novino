@@ -585,11 +585,6 @@
       "sha256": "63d1bcfc35903a2fbe66658a21b9de38d927c7cb679c32ff2398170daf9f975f",
       "source": "hanoi/tests/school_fronts.py"
     },
-    "tests/shops.gd": {
-      "mode": "100644",
-      "sha256": "ff3dd2cbe52398e2275e2d0f79a8d88c3fc99b10907167e88ea43a7d57ba705e",
-      "source": "hanoi/tests/shops.gd"
-    },
     "tests/shore_people.gd": {
       "mode": "100644",
       "sha256": "9d0962b3913d946b94b85f1b27177f5481ac6872c809700ddf8fd76affe17f33",
@@ -860,6 +855,11 @@
       "mode": "100644",
       "sha256": "2166d97d8c67e07266f68aa951ea6a12622ac82b6ea574dcd1bfcfd8dda71db0",
       "source": "hanoi/game/project.godot"
+    },
+    "tests/shops.gd": {
+      "mode": "100644",
+      "sha256": "ff3dd2cbe52398e2275e2d0f79a8d88c3fc99b10907167e88ea43a7d57ba705e",
+      "source": "hanoi/tests/shops.gd"
     },
     "tools/all.sh": {
       "mode": "100644",

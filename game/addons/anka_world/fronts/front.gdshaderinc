@@ -192,7 +192,7 @@ uniform float anka_front_word_rows = 0.0;
 // How strongly lettering that shines at night burns by day as well, against the light outside.
 uniform float anka_front_sign_day = 0.0;
 // What is sold under each of them: the layer of the pictures of goods, below zero for anything.
-uniform int anka_front_trade[48];
+uniform int anka_front_trade[96];
 // Walls of shelves, 2.4 m square, and what stands at the front of a shop, 1.6 by 1.2 m, drawn by recipes/goods. How many there are.
 uniform sampler2DArray anka_front_goods : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray anka_front_stands : source_color, filter_linear_mipmap, repeat_disable;
@@ -457,7 +457,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 	float kind = 0.0;
 	int scene = -1;
 	if (sells) {
-		int said = anka_front_word_rows > 0.0 ? anka_front_trade[min(anka_row(seed), 47)] : -1;
+		int said = anka_front_word_rows > 0.0 ? anka_front_trade[min(anka_row(seed), anka_front_trade.length() - 1)] : -1;
 		// A sign that does not say what is sold hangs over a bare, painted room (15), never over goods that do not fit it. By lot only where no sign has words.
 		kind = said >= 0 ? float(said) : (anka_front_word_rows > 0.0 ? 15.0 : floor(anka_dice(id + 31.0) * anka_front_goods_kinds * 0.9999));
 		if (anka_front_rooms_at.x > 0) scene = anka_front_scene[min(int(kind), 15)];

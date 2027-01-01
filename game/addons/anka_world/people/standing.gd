@@ -9,12 +9,14 @@ extends MeshInstance3D
 ##   visitor.habits = {"stand": 3, "look": 2, "picture": 1}     # how often each, all motions alike if left out
 ##   visitor.step(delta)                                  # every drawn frame
 ##
-## All motions begin and end in one stance, so any follows any. The same `number` always does the same. Nobody speaks, blinks or walks: for that there is person.gd.
+## All motions begin and end in one stance, so any follows any. The same `number` always does the same. Nobody speaks or blinks: for that there is person.gd. Who also walks is in walking.gd.
 
+const Simple := preload("../display/simple.gd")
+const Pictures := preload("../pictures.gd")
 const Painted := preload("standing.gdshader")
 const Bodywork := preload("../dressing/bodywork.gd")
 
-# Folder -> mesh, look and sheet. One of each, however many stand there.
+# Folder -> weakref(mesh), weakref(look) and sheet. Shared while anyone of that folder lives, then released.
 static var _seen := {}
 var sheet := {}
 ## Motion -> how often it comes, against the others. What is not named never comes.
@@ -27,12 +29,17 @@ var _dice := RandomNumberGenerator.new()
 
 ## False, with a word in the log, if something of it is missing.
 func open(folder: String, number := 1) -> bool:
-	if not _seen.has(folder):
+	var cached: Array = _seen.get(folder, [])
+	var kept_mesh: Mesh = cached[0].get_ref() if cached.size() == 3 else null
+	var kept_skin: Material = cached[1].get_ref() if cached.size() == 3 else null
+	if kept_mesh == null or kept_skin == null:
 		var read := _read(folder)
 		if read.is_empty(): return false
-		_seen[folder] = read
-	mesh = _seen[folder][0]
-	material_override = _seen[folder][1]
+		kept_mesh = read[0]
+		kept_skin = read[1]
+		_seen[folder] = [weakref(kept_mesh), weakref(kept_skin), read[2]]
+	mesh = kept_mesh
+	material_override = kept_skin
 	sheet = _seen[folder][2]
 	var room: Array = sheet.room
 	var low := Vector3(room[0][0], room[0][1], room[0][2])
@@ -59,7 +66,7 @@ func step(dt: float) -> void:
 		if doing != "": since -= seconds(doing)
 		doing = _next()
 	var row: Dictionary = sheet.motions[doing]
-	set_instance_shader_parameter("row", row.first + minf(since * row.rate, row.frames - 1.001))
+	Simple.tell(self, "row", row.first + minf(since * row.rate, row.frames - 1.001))
 
 
 func _next() -> String:
@@ -82,18 +89,17 @@ static func _read(folder: String) -> Array:
 			return []
 	var about: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("standing.json")))
 	var frames := 0
-	for name in about.motions: frames += int(about.motions[name].frames)
+	for kind in ["motions", "walk"]:
+		for name in about.get(kind, {}): frames += int(about[kind][name].frames)
 	var moved := FileAccess.get_file_as_bytes(folder.path_join("standing.motion.bin"))
 	if moved.size() != about.bones.size() * 2 * frames * 8:
 		push_warning("%s holds other motions than its sheet says" % folder)
 		return []
 	var from := Bodywork.read(folder.path_join("standing.glb.bin"))
-	var image := Image.new()
-	image.load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join("standing.webp.bin")))
-	image.generate_mipmaps()
+	var tex := Pictures.load_texture(folder.path_join("standing.webp.bin"))
 	var skin := ShaderMaterial.new()
 	skin.shader = Painted
-	skin.set_shader_parameter("map", ImageTexture.create_from_image(image))
+	skin.set_shader_parameter("map", tex)
 	skin.set_shader_parameter("motion", ImageTexture.create_from_image(Image.create_from_data(about.bones.size() * 2, frames, false, Image.FORMAT_RGBAH, moved)))
 	if about.has("hair"): skin.set_shader_parameter("hair", about.hair)
 	var out := [from.find_child("person*", true, false).mesh, skin, about]

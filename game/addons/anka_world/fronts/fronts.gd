@@ -16,6 +16,7 @@ const Threads := preload("../threads.gd")
 const Pictures := preload("../pictures.gd")
 const Cells := preload("cells.gd")
 const Boards := preload("boards.gd")
+const Bits := preload("../display/bits.gd")
 ## How warm the lamps over each trade are, 1 as candles and 0 as daylight.
 const WARMTH := {"cafe": 0.95, "bakery": 1.0, "clothes": 0.6, "books": 0.8, "kitchen": 0.55, "grocer": 0.35, "hardware": 0.2, "electronics": 0.1, "pharmacy": 0.0, "restaurant": 0.7, "salon": 0.6, "clinic": 0.05}
 ## Over 2.4 m, and what hangs from the ceiling: 0 lamps, 1 a duct with spots, 2 tubes, 3 a fan and globes. See recipes/goods/rooms.py.
@@ -84,46 +85,97 @@ var _looked := Vector3.INF         # where nothing was missing
 
 
 func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool:
-	var read = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("index.json")))
+	var bits := Bits.new()
+	var fine := begin(styles, folder, scans, bits)
+	bits.all()
+	return fine
+
+
+## The same a bit at a time. Nothing else may be asked of it before the last.
+func begin(styles: Dictionary, folder: String, scans: RefCounted, bits: Bits) -> bool:
+	var of := func(name: String) -> PackedByteArray: return FileAccess.get_file_as_bytes(folder.path_join(name)) if FileAccess.file_exists(folder.path_join(name)) else PackedByteArray()
+	return _begin(styles, FileAccess.get_file_as_string(folder.path_join("index.json")), of.call("records.bin"), of.call("roofs.bin"), of.call("boxes.bin"), scans, false, bits)
+
+
+## Same as setup(), from already-fetched buffers (avoids MEMFS on web). Pass `defer_far = true` to build far tiles incrementally via step_far().
+func setup_from_bytes(styles: Dictionary, idx_text: String, rec_bytes: PackedByteArray, roof_bytes: PackedByteArray, box_bytes: PackedByteArray, scans: RefCounted = null, defer_far := false) -> bool:
+	var bits := Bits.new()
+	var fine := _begin(styles, idx_text, rec_bytes, roof_bytes, box_bytes, scans, defer_far, bits)
+	bits.all()
+	return fine
+
+
+func _begin(styles: Dictionary, idx_text: String, rec_bytes: PackedByteArray, roof_bytes: PackedByteArray, box_bytes: PackedByteArray, scans: RefCounted, defer_far: bool, bits: Bits) -> bool:
+	var read = JSON.parse_string(idx_text)
 	if not read is Dictionary or read.get("version") != 1.0 or read.fields != FIELDS:
-		push_error("No fronts of version 1 in " + folder)
+		push_error("No fronts of version 1")
 		return false
 	index = read
 	if Array(index.kinds) != styles.kinds.keys() or Array(index.palettes) != styles.palettes.keys():
-		push_error("The records in %s were made with other styles. Run tools/fronts/bake.py again" % folder)
+		push_error("The records were made with other styles. Run tools/fronts/bake.py again")
 		# Nothing is drawn then. Reading on would run out of the records on another thread, and the game would never end.
 		index = {}
 		return false
-	_records = FileAccess.get_file_as_bytes(folder.path_join("records.bin")).to_float32_array()
-	var roofs := FileAccess.get_file_as_bytes(folder.path_join("roofs.bin")).to_float32_array()
+	_records = rec_bytes.to_float32_array()
+	var roofs := roof_bytes.to_float32_array()
 	var rows := 0
 	var corners := 0
 	for row in index.sections:
 		rows = maxi(rows, int(maxf(row.strips[0] + row.strips[1], row.blocks[0] + row.blocks[1])))
 		corners = maxi(corners, int(row.flats[0] + row.flats[1]))
-	_walls = FileAccess.get_file_as_bytes(folder.path_join("boxes.bin")).to_float32_array() if FileAccess.file_exists(folder.path_join("boxes.bin")) else PackedFloat32Array()
+	_walls = box_bytes.to_float32_array() if not box_bytes.is_empty() else PackedFloat32Array()
 	# Older records do not say how many boxes there are.
 	if _records.size() != rows * FIELDS or roofs.size() != corners * 4 or _walls.size() != int(index.get("boxes", _walls.size() / 6)) * 6:
-		push_error("The records in %s are not whole. Run tools/fronts/bake.py again" % folder)
+		push_error("The records are not whole. Run tools/fronts/bake.py again")
 		index = {}
 		_records = PackedFloat32Array()
 		_walls = PackedFloat32Array()
 		return false
 	index.sections = index.sections.filter(func(row): return own.has_point(_middle(row)))
-	for pair in [[_solid, "cell"], [_clear, "clear"], [_shell, "shell"], [_deck, "deck"]]:
-		pair[0].shader = load(HERE + pair[1] + ".gdshader") if not breaks or pair[1] == "deck" else _holed(pair[1])
-	_tables(styles, scans)
-	near = near
 	_styles = styles
 	for i in index.kinds.size():
 		var kind: Dictionary = styles.kinds[index.kinds[i]]
 		if kind.has("body"): _bodies[i] = true
-	var bare := {"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0} if plain else {}
-	var shared := Cells.shared(index.kinds.map(func(k): return styles.kinds[k].merged(bare, true)))
-	_worn = shared[0]
-	_kinds = shared[1]
-	_far(roofs)
+	_kinds.clear()
+	bits.add(func():
+		for pair in [[_solid, "cell"], [_clear, "clear"], [_shell, "shell"], [_deck, "deck"]]:
+			pair[0].shader = load(HERE + pair[1] + ".gdshader") if not breaks or pair[1] == "deck" else _holed(pair[1])
+		_tables(styles, scans)
+		near = near)
+	bits.add(func():
+		var bare := {"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0} if plain else {}
+		var alike := Cells.alike(index.kinds.map(func(k): return styles.kinds[k].merged(bare, true)))
+		_worn = alike[0]
+		bits.each(alike[1], 4, func(some): for whole in some: _kinds.append(Cells.mesh(whole)))
+		if defer_far: _pending_roofs = roofs
+		else: bits.add(func(): _far(roofs, bits)))
 	return true
+
+
+var _pending_roofs := PackedFloat32Array()
+var _pending_boxes := false
+
+
+## Release heavy arrays immediately on stretch eviction.
+func release_memory() -> void:
+	if _task >= 0:
+		Threads.finish(_task)
+		_task = -1
+	_records = PackedFloat32Array()
+	_walls = PackedFloat32Array()
+	_pending_roofs = PackedFloat32Array()
+	_kinds.clear()
+	_worn = PackedInt32Array()
+	_more.clear()
+	_styles = {}
+	_stale.clear()
+	_made.clear()
+	shown.clear()
+	_all.clear()
+	_boxes.clear()
+	_strips.clear()
+	_grid.clear()
+	index = {}
 
 
 var _styles := {}
@@ -133,7 +185,7 @@ var _holes := []
 # The same shader, which leaves out what `open` was told.
 static func _holed(name: String) -> Shader:
 	var out := Shader.new()
-	out.code = FileAccess.get_file_as_string(HERE + name + ".gdshader").replace("shader_type spatial;", "shader_type spatial;\n#define ANKA_HOLES").replace("#include \"", "#include \"" + HERE)
+	out.code = FileAccess.get_file_as_string(HERE + name + ".gdshader").replace("shader_type spatial;", "shader_type spatial;\n#define ANKA_HOLES").replace("#include \"", "#include \"" + HERE).replace(HERE + "res://", "res://")
 	return out
 
 
@@ -295,13 +347,14 @@ func open_shops(share: float, bills := 0.0) -> void:
 	tell("anka_front_bills", bills)
 
 
-## Boards over the shops, in whatever language the place speaks: texts, or entries as boards.gd wants them, 48 at the most. `trade` in an entry names what is sold
+## Boards over the shops, in whatever language the place speaks: texts, or entries as boards.gd wants them, 96 at the most (Boards.MOST). `trade` in an entry names what is sold
 ## there, one of the pictures given to goods(), and goes with its sign. Without it the room behind that sign is bare. `faces`: Boards.fonts(folder). `tones`: pairs of ground and ink that a place's signs wear. Drawn once, when the engine has drawn two frames.
 func signs(words: Array, faces := {}, tones := []) -> void:
 	if words.is_empty(): return
-	words = words.slice(0, 48)
+	if words.size() > Boards.MOST: push_warning("%d names for shops, and only the first %d are drawn" % [words.size(), Boards.MOST])
+	words = words.slice(0, Boards.MOST)
 	var trades := PackedInt32Array()
-	trades.resize(48)
+	trades.resize(Boards.MOST)
 	trades.fill(-1)
 	for i in words.size():
 		if words[i] is Dictionary and words[i].has("trade"):
@@ -319,6 +372,11 @@ func signs(words: Array, faces := {}, tones := []) -> void:
 	tell("anka_front_word_rows", float(words.size()))
 	boards.queue_free()
 
+
+## Boards that were drawn beforehand (tools/fronts/boards.py), so many rows of them: for a place that comes while somebody drives, and has no frame to give for drawing its own.
+func written(picture: Texture2D, rows: int) -> void:
+	tell("anka_front_words", picture)
+	tell("anka_front_word_rows", float(rows))
 
 ## Lit lettering burns by day too in many streets. In photographs of one under a closed sky it had once to twice the light of the white wall that it hung on: 0.5. Without this it is paint until lamps come on.
 func signs_by_day(share: float) -> void: tell("anka_front_sign_day", share)
@@ -340,10 +398,10 @@ func goods(folder: String) -> void:
 	if walls.is_empty(): return
 	for pair in [["anka_front_goods", walls, Image.FORMAT_RGB8], ["anka_front_stands", stands, Image.FORMAT_RGBA8]]:
 		var layers := Pictures.layers(pair[1], func(): return pair[1].map(func(path):
-			var image := Image.new()
-			image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path))
-			image.convert(pair[2])
-			image.generate_mipmaps()
+			var image := Pictures.load_image(path)
+			if image and not image.is_compressed():
+				image.convert(pair[2])
+				image.generate_mipmaps()
 			return image))
 		if layers: tell(pair[0], layers)
 	tell("anka_front_goods_kinds", float(walls.size()))
@@ -453,7 +511,8 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	tell("anka_front_skins", skins)
 	tell("anka_front_means", means)
 	for part in {"diff": "anka_front_skin", "nor_gl": "anka_front_relief"} if scanned else {}:
-		var key := "%s of %s %d" % [part, scanned, scans.get_instance_id()]
+		var scope := str(scans.folder) if "folder" in scans and str(scans.folder) != "" else str(scans.get_instance_id())
+		var key := "%s of %s %s" % [part, scanned, scope]
 		var kept = _layers[key].get_ref() if _layers.has(key) else null
 		if kept:
 			tell({"diff": "anka_front_skin", "nor_gl": "anka_front_relief"}[part], kept)
@@ -467,7 +526,8 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 			images.assign(read.call())
 			# Scans of one place may come in two sizes. A stack of pictures has one: the smallest.
 			var least: int = images.map(func(image): return image.get_width()).min()
-			if images.any(func(image): return image.get_width() != least):
+			var same_fmt := images.all(func(image): return image.get_format() == images[0].get_format() and image.get_width() == least and image.get_height() == least)
+			if not same_fmt:
 				for image in images:
 					if image.is_compressed(): image.decompress()
 					if image.get_width() != least: image.resize(least, least, Image.INTERPOLATE_LANCZOS)
@@ -479,6 +539,7 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 
 
 func _picture(scans: RefCounted, name: String, part: String) -> Image:
+	if scans.has_method("image"): return scans.image(name, part)
 	var texture: Texture2D = scans._picture(name, part)
 	return texture.get_image() if texture else null
 
@@ -511,7 +572,7 @@ func _instances(mesh: Mesh, buffer: PackedFloat32Array, box: AABB, material: Mat
 
 
 # What is always there, in tiles: a quad for each strip, the bodies on the roofs, the flat roofs.
-func _far(flats: PackedFloat32Array) -> void:
+func _far(flats: PackedFloat32Array, bits: Bits) -> void:
 	var sheet := ArrayMesh.new()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -523,48 +584,64 @@ func _far(flats: PackedFloat32Array) -> void:
 	var tiles := {}
 	for row in index.sections:
 		var key := Vector2i(row.tile[0], row.tile[1])
-		if not tiles.has(key): tiles[key] = {"box": _box(row), "strips": PackedFloat32Array(), "bodies": {}, "at": PackedVector3Array(), "code": PackedVector2Array()}
-		var tile: Dictionary = tiles[key]
-		tile.box = tile.box.merge(_box(row))
-		tile.strips.append_array(_records.slice(row.strips[0] * FIELDS, (row.strips[0] + row.strips[1]) * FIELDS))
-		for run in _runs(row.blocks):
-			var there: PackedFloat32Array = tile.bodies.get(run[0], PackedFloat32Array())
-			there.append_array(_records.slice(run[1] * FIELDS, run[2] * FIELDS))
-			tile.bodies[run[0]] = there
-		for i in range(int(row.flats[0]) * 4, int(row.flats[0] + row.flats[1]) * 4, 4):
-			tile.at.append(Vector3(flats[i], flats[i + 1], flats[i + 2]))
-			tile.code.append(Vector2(flats[i + 3], 0))
-	for tile in tiles.values():
-		if tile.strips.size():
-			var strips := _instances(sheet, tile.strips, tile.box, _shell)
-			_strips.append(strips)
-			add_child(strips)
-			counted.far_triangles += tile.strips.size() / FIELDS * 2
-		for kind in tile.bodies:
-			add_child(_instances(_kinds[_worn[kind]], tile.bodies[kind], tile.box, _solid))
-			counted.far_triangles += tile.bodies[kind].size() / FIELDS * _triangles(_worn[kind])
-		if tile.at.size():
-			var up := PackedVector3Array()
-			up.resize(tile.at.size())
-			up.fill(Vector3.UP)
-			arrays = []
-			arrays.resize(Mesh.ARRAY_MAX)
-			arrays[Mesh.ARRAY_VERTEX] = tile.at
-			arrays[Mesh.ARRAY_NORMAL] = up
-			arrays[Mesh.ARRAY_TEX_UV] = tile.code
-			var mesh := ArrayMesh.new()
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-			var node := MeshInstance3D.new()
-			node.mesh = mesh
-			node.material_override = _deck
-			add_child(node)
-			counted.far_triangles += tile.at.size() / 3
+		if not tiles.has(key): tiles[key] = []
+		tiles[key].append(row)
 	counted.tiles = tiles.size()
+	for rows in tiles.values(): bits.add(func(): _tile(rows, sheet, flats))
+
+
+func _tile(rows: Array, sheet: ArrayMesh, flats: PackedFloat32Array) -> void:
+	var box := _box(rows[0])
+	var strips := PackedFloat32Array()
+	var bodies := {}
+	var at := PackedVector3Array()
+	var code := PackedVector2Array()
+	for row in rows:
+		box = box.merge(_box(row))
+		strips.append_array(_records.slice(row.strips[0] * FIELDS, (row.strips[0] + row.strips[1]) * FIELDS))
+		for run in _runs(row.blocks):
+			var there: PackedFloat32Array = bodies.get(run[0], PackedFloat32Array())
+			there.append_array(_records.slice(run[1] * FIELDS, run[2] * FIELDS))
+			bodies[run[0]] = there
+		for i in range(int(row.flats[0]) * 4, int(row.flats[0] + row.flats[1]) * 4, 4):
+			at.append(Vector3(flats[i], flats[i + 1], flats[i + 2]))
+			code.append(Vector2(flats[i + 3], 0))
+	if strips.size():
+		var wall := _instances(sheet, strips, box, _shell)
+		_strips.append(wall)
+		add_child(wall)
+		counted.far_triangles += strips.size() / FIELDS * 2
+	for kind in bodies:
+		add_child(_instances(_kinds[_worn[kind]], bodies[kind], box, _solid))
+		counted.far_triangles += bodies[kind].size() / FIELDS * _triangles(_worn[kind])
+	if at.is_empty(): return
+	var up := PackedVector3Array()
+	up.resize(at.size())
+	up.fill(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_NORMAL] = up
+	arrays[Mesh.ARRAY_TEX_UV] = code
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = _deck
+	add_child(node)
+	counted.far_triangles += at.size() / 3
 
 
 ## Far houses throw the shadows of plain boxes, one quad for each wall, in place of one for each strip of windows: a tower has thousands of those. The walls come with the records, as high
 ## as they were built. Only records from before that need `outlines`, which streets/footing.gd has. Set `shade` first: nearer than that nothing changes.
 func boxes(outlines := PackedFloat32Array(), foot := -0.5) -> void:
+	var bits := Bits.new()
+	begin_boxes(bits, outlines, foot)
+	bits.all()
+
+
+## The same a bit at a time.
+func begin_boxes(bits: Bits, outlines := PackedFloat32Array(), foot := -0.5) -> void:
 	# As high as they are drawn, which a place may know better than its map. Records from before that have the walls of the town alone.
 	var row_ := 5 if _walls.is_empty() else 6
 	if _walls: outlines = _walls
@@ -572,7 +649,6 @@ func boxes(outlines := PackedFloat32Array(), foot := -0.5) -> void:
 	_shadow_box.set_shader_parameter("anka_front_shade", shade)
 	_more.append(_shadow_box)
 	_boxed = true
-	var by := {}
 	_grid.clear()
 	var lowest := INF
 	for row in index.get("sections", []): lowest = minf(lowest, row.low[1])
@@ -581,7 +657,19 @@ func boxes(outlines := PackedFloat32Array(), foot := -0.5) -> void:
 			for z in range(floori(row.low[2] / 64.0), floori(row.high[2] / 64.0) + 1):
 				if not _grid.has(Vector2i(x, z)): _grid[Vector2i(x, z)] = []
 				_grid[Vector2i(x, z)].append(row)
-	for i in range(0, outlines.size(), row_):
+	var by := {}
+	for from in range(0, outlines.size(), row_ * 400): bits.add(func(): _lay_boxes(by, outlines, from, mini(from + row_ * 400, outlines.size()), row_, foot, lowest))
+	bits.add(func():
+		for part in by.values(): bits.add(func(): _stand_boxes(part))
+		for node in _strips: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bits.add(func():
+			_walls = PackedFloat32Array()
+			_grid.clear()
+			_strips.clear()))
+
+
+func _lay_boxes(by: Dictionary, outlines: PackedFloat32Array, from: int, to: int, row_: int, foot: float, lowest: float) -> void:
+	for i in range(from, to, row_):
 		var under: float = foot if row_ == 5 else outlines[i + 5]
 		var a := Vector2(outlines[i], outlines[i + 1])
 		var b := Vector2(outlines[i + 2], outlines[i + 3])
@@ -603,22 +691,23 @@ func boxes(outlines := PackedFloat32Array(), foot := -0.5) -> void:
 			part[1].append(middle)
 			part[3].append(Vector2(over + tall if is_finite(over) and together else 1e6, 0.0))
 		part[2].append_array([first, first + 1, first + 2, first, first + 2, first + 3])
-	for key in by:
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = by[key][0]
-		arrays[Mesh.ARRAY_TEX_UV] = by[key][1]
-		arrays[Mesh.ARRAY_TEX_UV2] = by[key][3]
-		arrays[Mesh.ARRAY_INDEX] = by[key][2]
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var node := MeshInstance3D.new()
-		_boxes.append(node)
-		node.mesh = mesh
-		node.material_override = _shadow_box
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		add_child(node)
-	for node in _strips: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _stand_boxes(part: Array) -> void:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = part[0]
+	arrays[Mesh.ARRAY_TEX_UV] = part[1]
+	arrays[Mesh.ARRAY_TEX_UV2] = part[3]
+	arrays[Mesh.ARRAY_INDEX] = part[2]
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var node := MeshInstance3D.new()
+	_boxes.append(node)
+	node.mesh = mesh
+	node.material_override = _shadow_box
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(node)
 
 
 # The sections that a wall may reach into.
@@ -681,7 +770,7 @@ func _step(at: Vector3) -> void:
 	_looked = Vector3.INF if best else at
 	if best:
 		_loading = best
-		_task = WorkerThreadPool.add_task(func(): _made = cells(best))
+		_task = Threads.loading(func(): _made = cells(best))
 
 
 func _cast(one: Dictionary) -> void:
@@ -694,12 +783,59 @@ func _cast(one: Dictionary) -> void:
 	for part in one.node.get_children(): part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+func ready_far() -> bool:
+	return _pending_roofs.is_empty() and not _pending_boxes
+
+
+## Finish deferred far tiles & shadow boxes one phase per frame (called by Stretch.follow() when incremental).
+func step_far() -> bool:
+	if not _pending_roofs.is_empty():
+		var r := _pending_roofs
+		_pending_roofs = PackedFloat32Array()
+		var bits := Bits.new()
+		_far(r, bits)
+		bits.all()
+		return false
+	if _pending_boxes:
+		_pending_boxes = false
+		boxes()
+		return true
+	return true
+
+
+func queue_boxes() -> void:
+	_pending_boxes = true
+
+
 func fill(at: Vector3) -> void:
+	while not ready_far(): step_far()
 	while true:
 		if _task >= 0: _finish()
 		_step(at)
 		if _task < 0: break
 	if _stale: _gather()
+
+
+## Every kind of cell once, too small to see, before `at` for two pictures. Call it behind a curtain: the shader of rails, say, is otherwise made when the first balcony comes near, and a browser stood still for 1.3 s in the middle of a street.
+func rehearse(at: Vector3) -> void:
+	if index.is_empty() or not is_inside_tree(): return
+	var nothing := PackedFloat32Array()
+	nothing.resize(FIELDS)
+	var stood: Array[Node] = []
+	# One of each shape of mesh and way to throw a shadow is what shaders differ by.
+	var had := {}
+	for mesh in _kinds:
+		if had.has(mesh.get_surface_count()): continue
+		had[mesh.get_surface_count()] = true
+		for i in mesh.get_surface_count(): mesh.surface_set_material(i, _clear if i else _solid)
+		var node := _instances(mesh, nothing, AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0), null)
+		add_child(node)
+		stood.append(node)
+	# Not `frame_post_draw`: without a screen that never comes.
+	for i in 3:
+		if is_inside_tree(): await get_tree().process_frame
+	for node in stood:
+		if is_instance_valid(node): node.queue_free()
 
 
 ## A section's strips as cells: {mesh: buffer for a MultiMesh}. Runs on any thread.

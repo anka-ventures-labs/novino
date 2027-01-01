@@ -178,7 +178,7 @@ func _stand(eye: Vector3, at_once: bool) -> void:
 	var blocks: Dictionary = town.footing.blocks
 	for key in blocks.keys():
 		if key is String and key.begins_with("life "): blocks.erase(key)
-	fleet.standing.clear()
+	fleet.standing = fleet.standing.filter(func(row): return row.get("returned", false))
 	_seat(eye)
 	for car in parked.cars: _put({"id": "life " + car.id, "model": car.kind.model, "at": car.at, "awake": false}, Vector3(car.kind.width, 1.6, car.kind.length), eye)
 	if parked.net: traffic.stand(parked.news(), true)
@@ -263,7 +263,7 @@ func _pick(dice: int) -> Dictionary:
 
 
 func _put(row: Dictionary, size: Vector3, eye: Vector3) -> void:
-	if _keep.call(row.at.origin): return
+	if fleet.claimed.has(row.id) or _keep.call(row.at.origin): return
 	fleet.standing.append(row)
 	if row.at.origin.distance_to(eye) < 95.0: town.footing.blocks[row.id] = {"at": row.at.origin + Vector3.UP * size.y * 0.5, "size": size, "rotation": row.at.basis.get_euler().y}
 

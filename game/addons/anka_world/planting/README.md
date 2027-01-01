@@ -10,6 +10,11 @@ For plants that are known by place and kind, such as street trees. `vegetation/`
 | `thicket.gd` | The same plants by the hundred thousand, such as the scrub on a hillside. They grow round the eye on other threads, each with its own height, breadth and tone. `open()` again begins anew, and the new materials want light and air again |
 | `growth.gd` | Tells `thicket.gd` what `tools/landscape/growth.py` found in a survey, birds where they can sit (`perches`), the wind how many leaves are near (`leafy`), which picture shows the ground under trees (`below`), and where ferns and their like stand below them (`under`), if the plan of the tool asked for any |
 | `lawn.gd`, `lawn.gdshader`, `turf.gdshader` | A grid of tufts that travels with the eye, wherever a map from above says lawn or weeds. With `"turf": FOLDER`, made by `tools/planting/turf.py`, they are photographs of scanned blades, 3 to 5 cm high, thin over the closed picture of the ground, in its mean colour, a few longer ones at kerbs, for three quarters of the triangles. Give `low` and `high` as the row of the ground has them. Patches one sees from afar are the ground's own (`patches`) |
+| `leaf.gdshader`, `stem.gdshader`, `far.gdshader`, `far_fogged.gdshader` | Their looks. `sway.gdshaderinc` holds the wind and the change of form that all share |
+| `thicket.gd` | The same plants by the hundred thousand, such as the scrub on a hillside. They grow round the eye on other threads, each with its own height, breadth and tone. `open()` again begins anew, and the new materials want light and air again |
+| `growth.gd` | Tells `thicket.gd` what `tools/landscape/growth.py` found in a survey, birds where they can sit (`perches`), the wind how many leaves are near (`leafy`), which picture shows the ground under trees (`below`), and where ferns and their like stand below them (`under`), if the plan of the tool asked for any. `span()` is the ground from its first tree to its last |
+| `hedges.gd` | Hedges and clipped bushes, each as long, broad and high as it was measured ([bounds.py](../../../tools/houses/bounds.py)) |
+| `lawn.gd`, `lawn.gdshader` | A grid of tufts that travels with the eye, wherever a map from above says lawn or weeds |
 
 ```gdscript
 var grove := Grove.new()
@@ -21,14 +26,39 @@ grove.finish()
 grove.update(camera.position)                             # every frame
 ```
 
+```gdscript
+var hedges := Hedges.new()
+add_child(hedges)
+hedges.open("res://assets/plants", {"near": 40.0})
+hedges.plant("fig", line, wide, high, Color(0.25, 0.28, 0.2))   # places along its middle on the ground, metres at each, its colour in a photograph
+hedges.update(camera.position)                                    # every frame. light() as for a grove
+```
+
+A town has more hedges than anybody sees at once. `hedges.note(...)`, with the same words as `plant()`, only remembers one, `hedges.follow(eye)` each frame instead of `update()` grows those within `far`, one a frame, and lets go of those behind,
+and `hedges.fill(eye)` grows all that is near behind a curtain.
+
+**Frames.** `eye` is counted in the frame of the node that holds the plants, so a place that stands turned somewhere in a town needs nothing more. Until 28 December 2026 only the lists were, and the shaders took the same numbers for the world's:
+every plant of such a place was its picture from afar, however near one stood.
+
+A `hedge` of `grove.gd` is a metre of one breadth and height, for a town whose hedges nobody has measured, by the thousand. `hedges.gd` is for those that stand somewhere: every one is a mesh of its own, and a kilometre of them is
+70,000 twigs. What bumps into one, a place says itself.
+
 **On a slope** a tree stands upright, but a bush or a fern lies along the ground: its rows and panes are sheared, so that its stems stay upright and its lower side touches the soil. Up and down the slope it also gets narrower
 on the map, by the fourth root of 1 + the climb squared, or its leaves would be drawn out like threads. `growth.gd` says how the ground climbs under each (`slopes()`), over the breadth of the plant and to 1.8 at most. Another source of rows may do so as well, or not.
+
+**Behind the curtain** call `rehearse(eye)` of a grove, a thicket and hedges. Whoever starts where no plant stands near has none of their shaders made, and in a browser the first tree at the kerb stopped the picture for 0.2 s.
+
+**A tree has its own height and breadth**, from a laser or a city's list. `thicket.gd` stretches the kind to them, and picks the one of its `shapes` ([tools/planting](../../../tools/planting/README.md)) that is pulled out of shape least. Single trees want `"level": 0.12` in
+`open()`: with the 0.62 of scrub that closes into a cover they are lit like flat ground.
 
 One plant of the far form is four triangles, and it turns to whatever looks at it: the eye, or the sun in the shadow pass. So the shade of a whole
 avenue costs little. A hedge (`far` below zero in `planting.json`) keeps its plain body instead.
 
 `grove.light(rig.sky_light() + rig.sun_light() * 0.3)` after each change of the light lets some of it through the leaves, so that a crown seen from below is green and not black. Without it crowns are as dark
 as they were. The share is chosen by eye, not measured under a tree.
+
+**Far plants and the air.** A shader that writes `FOG` gets none of the scene's own, whatever it writes. Where `lighting/light_rig.gd` is bound to a grove's materials and `anka_air_share` is up, far plants fade into its air.
+Where the air is the fog of the `Environment`, open the grove with `"scene_fog": true`. With neither they stand clear and dark at any distance, which shows least in sunshine and most in rain.
 
 **Cost.** Ocean Park in Hanoi has 24,900 trees, palms and shrubs of six kinds and 10,700 metres of hedge. In its streets 11 to 38 plants stand near and 150 to 500 a street away:
 0.2 to 0.5 million triangles, sorted again in under a millisecond whenever the eye has moved by `step`. Setting all of them takes a third of a second. Near plants throw the shade of the
@@ -47,7 +77,19 @@ Ferns below those trees, up to one on a square metre and drawn for 80 m, cost 0.
 
 `shade` is how far plants throw shade, for `thicket.gd`. Bushes need 50 m. It ends at `mid` at the latest, and nothing beyond throws any, `far_shadows` or not. Trees need it as far as they are drawn, which is what happens without the setting.
 
+`tone` is three numbers that multiply the red, green and blue of every leaf, near and far: what photographs of a place say of its plants against the pictures they were grown with. Give the ground the same with `"green"` (landscape), or plants stand as dots on it.
+
+`variants` is how many variants of each kind are taken at most, 0 for all. Every variant is a mesh of its own near, farther and as shade, each with leaves and wood: nineteen variants of seven kinds were 250 draws along a highway in Chrome, and one of each bush with two of each tree is under half of that. Turn, size and tone still tell two plants apart.
+
 **Limits.** Level ground for the lawn. Nobody pushes a branch aside. The wind is one clock, `anka_cloud_clock` of `lighting/`, and `breeze` is a setting, not the
 weather. Between 27 and 34 m two forms share the pixels, which shows as grain in a still picture without anti-aliasing over time.
 
 Checked by `tests/planting.py` and `tests/anka_planting.gd` on invented leaves. Never compared with a filmed tree in wind.
+
+## Revisiting a growing square
+
+While a square grows in steps, a second request from the moving eye leaves that work in place. Clearing the thicket forgets the active square and its offset. The next visit may begin in that same square, even on a different ground.
+
+### Restoring a view during setup
+
+A browser may reach the saved view before the last step of `begin_bits`. Both `follow` and `fill` leave the partial species alone. Keep advancing the bits and following the eye. The first call after setup can safely populate the view.

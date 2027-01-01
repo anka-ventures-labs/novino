@@ -1,0 +1,11 @@
+{"about": "Rows of shops, for tests/look_place.gd --views res://tests/shop_views.json: what stands before them and whether it goes with the name above. Metres of the town.", "views": [
+ {"id": "s1-row-day", "at": [-612, 1.65, 21], "look": [-597, 1.7, 27], "hour": 8.5, "fov": 66},
+ {"id": "s1-row-night", "at": [-611, 1.65, 37], "look": [-601, 1.6, 26], "hour": 20.0, "fov": 66},
+ {"id": "haiau-row-day", "at": [1262, 1.65, 339], "look": [1290, 1.6, 331], "hour": 9.0, "fov": 64},
+ {"id": "haiau-row-night", "at": [1108, 1.65, 351], "look": [1086, 1.6, 361], "hour": 20.0, "fov": 64},
+ {"id": "haiau-cafes-day", "at": [1182, 1.65, 340], "look": [1166, 1.6, 331], "hour": 16.0, "fov": 64},
+ {"id": "village-row-day", "at": [-1414, 1.65, 888], "look": [-1421, 1.4, 876], "hour": 9.5, "fov": 66},
+ {"id": "village-row-night", "at": [-1331, 1.65, 891], "look": [-1340, 1.4, 899], "hour": 19.5, "fov": 66},
+ {"id": "village-lane-day", "at": [-1360, 1.65, 384], "look": [-1364, 1.4, 394], "hour": 15.0, "fov": 66},
+ {"id": "saobien-row-day", "at": [858, 1.65, -147], "look": [847, 1.5, -135], "hour": 10.0, "fov": 64}
+]}

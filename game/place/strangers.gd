@@ -6,13 +6,17 @@ extends Node3D
 ## most like their double in the crowd, puts on what that one wears and goes on in the middle of the same step. So that nobody shrinks then, the crowd is
 ## drawn as tall as the figure will be from a good way off. The change happens far enough away, or out of the picture. life.gd asks `has` whom it need not draw.
 ##
-##   strangers.setup(sandbox)            strangers.step(dt, eye, people)       from life.gd in every picture; `people` are the rows of the crowd
+## Whoever rides a scooter near by is one of them too, with a helmet, both hands on the bar and a foot on the road at a stop. astride.gd seats them.
+##
+##   strangers.setup(sandbox)            strangers.step(dt, eye, people, fleet)  from life.gd in every picture; `people` are the rows of the crowd
 ##   strangers.speaker(at)               somebody near who has something to say now: a figure for hud.bark's "from", or null
 ##   strangers.owner(at, toward)         the same, for whoever had to leave a car or a scooter there
 ##   strangers.dressed(one)              a figure that looks like this row of the crowd
 
 const Actor := preload("res://place/actor.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
+const Astride := preload("res://place/astride.gd")
+const Gestures := preload("res://place/gestures.gd")
 ## How many at once, and from which distance until which. Nobody changes in plain sight nearer than PLAIN. From KNOWN on it is settled who will be whom.
 const MOST := 8
 const NEAR := 22.0
@@ -20,14 +24,21 @@ const GONE := 27.0
 const PLAIN := 13.0
 const KNOWN := 34.0
 ## The same for --cheap, which has one of them.
-const CHEAP := {"most": 1, "near": 13.0, "gone": 17.0, "plain": 7.0}
+const CHEAP := {"most": 1, "near": 13.0, "gone": 17.0, "plain": 7.0, "riding": 0}
+## How many of them may ride.
+const RIDING := 4
+## Metres a second below which whoever rides puts a foot down.
+const STOPS := 0.7
 const HEARD := 14.0
 ## What people of the crowd do that a figure can do too, and as which gesture if it is no plain standing and walking.
 const DO := {"walk": "", "idle": "", "talk": "", "serve": "", "low": "stool", "low_eat": "stool_eat", "low_talk": "stool_talk", "sit": "chair", "sit_eat": "chair_eat"}
-## By the figures of the crowd: the outfit whose cut is most like theirs, the colours of top and legs, the stuff of the legs, and the shoes. Knitted cotton above, denim or cotton below.
+## Whoever eats or drinks: how many rounds of it, and for how many they then pause, as which gesture.
+const MEALS := {"low_eat": [5, 3, "stool_pause"], "sit_eat": [2, 3, "chair_pause"]}
+## By the figures of the crowd: the outfit whose cut is most like theirs, the colours of top and legs, the stuff of the legs, the shoes, and what else cloth.gdshader is told: bare arms, rings and prints. Knitted cotton above, denim or cotton below.
 const CLOTHES := {
-	"summer_1": ["lagoon", "93307f", "23241f", 2, "2a2422"], "summer_2": ["varsity_orange", "a9abad", "1e242b", 2, "2b2a2c"], "summer_3": ["varsity_orange", "8b8c89", "3b4d5c", 3, "3a322c"], "summer_4": ["varsity_orange", "6cbb92", "a6c0ce", 3, "8a8078"],
-	"summer_5": ["uniform", "23232b", "8a969a", 3, "3a3532"], "summer_6": ["lagoon", "d8d0c6", "a79a74", 12, "6b5138"], "summer_7": ["uniform", "2e2c25", "7d8f9a", 3, "57422f"], "summer_8": ["uniform", "41607f", "78868e", 3, "8d8a86"]}
+	"summer_1": ["varsity_orange", "93307f", "23241f", 2, "2a2422", {"no_sleeves": true}], "summer_2": ["varsity_orange", "a9abad", "1e242b", 2, "2b2a2c", {"no_sleeves": true}],
+	"summer_3": ["varsity_orange", "8b8c89", "3b4d5c", 3, "3a322c", {"print": 9, "trim": Color("3c3b39")}], "summer_4": ["varsity_orange", "6cbb92", "a6c0ce", 3, "8a8078"],
+	"summer_5": ["uniform", "23232b", "8a969a", 3, "3a3532"], "summer_6": ["lagoon", "d8d0c6", "a79a74", 12, "6b5138", {"print": 7, "trim": Color("4a4039")}], "summer_7": ["uniform", "2e2c25", "7d8f9a", 3, "57422f"], "summer_8": ["uniform", "41607f", "78868e", 3, "8d8a86", {"print": 8, "trim": Color("9fc4da")}]}
 ## The company, and for each figure of the crowd who of it is most like them, by their hair: first those who may take their place in plain sight.
 const COMPANY := {"f": ["street_f1", "street_f2", "street_f4", "street_f6", "street_f7", "street_f3", "street_f5"], "m": ["street_m1", "street_m2", "street_m4", "street_m5", "street_m6", "street_m7", "street_m3"]}
 const LIKE := {
@@ -43,7 +54,8 @@ var most := MOST
 var near := NEAR
 var gone := GONE
 var plain := PLAIN
-## id of the crowd: {one, actor, says, does, who}
+var riding := RIDING
+## id of the crowd: {one, actor, says, does, who}, and `seat` for whoever rides
 var rows := {}
 ## Milliseconds that the last step() took, and whether it made something: for tests/look_strangers.gd.
 var took := 0.0
@@ -54,6 +66,8 @@ var _next := 0.0
 var _new := 1.0	# seconds in which nobody has seen anybody yet
 var _eye := Vector3.INF
 var _time := 0.0
+var _fleet = null
+var _people := []
 
 
 class Member:
@@ -61,6 +75,7 @@ class Member:
 	var sex := ""
 	var figure: Wardrobe.Figure
 	var actor: Actor
+	var seat: Astride
 	var tall := 0.0
 	## Of whom in the crowd they are the figure, or will be, and how far away that one is.
 	var whose: Variant = null
@@ -79,6 +94,7 @@ func setup(host) -> void:
 		near = CHEAP.near
 		gone = CHEAP.gone
 		plain = CHEAP.plain
+		riding = CHEAP.riding
 	# Women and men in turns, so that whoever comes early finds one of either.
 	for i in 2 if cheap else COMPANY.f.size():
 		for sex: String in COMPANY:
@@ -99,7 +115,7 @@ func clear() -> void:
 	for id in rows.keys(): _leave(id)
 
 
-func step(dt: float, eye: Vector3, people: Array) -> void:
+func step(dt: float, eye: Vector3, people: Array, fleet = null) -> void:
 	var from := Time.get_ticks_usec()
 	_time += dt
 	_next -= dt
@@ -107,15 +123,18 @@ func step(dt: float, eye: Vector3, people: Array) -> void:
 	_eye = eye
 	var here := {}
 	var close := []
-	for one in people:
-		if not one.has("id") or one.clip not in DO: continue
+	_fleet = fleet
+	_people = people
+	var all := people + _riders(dt)
+	for one in all:
+		if not one.has("id") or one.clip not in DO and not one.has("bike"): continue
 		var away: float = one.at.origin.distance_to(eye)
 		if away > KNOWN: continue
 		if has(one): rows[one.id].one = one
 		here[one.id] = away
 		close.append([away, one])
 	close.sort_custom(func(a, b): return a[0] < b[0])
-	for id in rows.keys(): if not here.has(id) or here[id] > gone: _leave(id)
+	for id in rows.keys(): if not here.has(id) or here[id] > gone + (8.0 if rows[id].get("pause", 0.0) > 0.0 else 0.0): _leave(id)
 	for id in _kept.keys():
 		if here.has(id): _kept[id].away = here[id]
 		else: _lets_go(id)
@@ -138,6 +157,7 @@ func _come(close: Array, here: Dictionary) -> void:
 		var one: Dictionary = row[1]
 		if row[0] > near: return
 		if has(one) or not _may_change(one, row[0]) or not _who(one): continue
+		if one.has("bike") and rows.values().filter(func(other): return other.has("seat")).size() >= riding: continue
 		if rows.size() >= most:
 			var far = null
 			for id in rows: if here[id] > row[0] + 4.0 and rows[id].says <= 0.0 and (far == null or here[id] > here[far]) and _may_change(rows[id].one, here[id]): far = id
@@ -165,6 +185,7 @@ func join(one: Dictionary) -> bool:
 		return false
 	var actor := member.actor
 	_wear(member, one)
+	if one.has("bike"): return _mounts(member, one)
 	actor.show()
 	actor.process_mode = Node.PROCESS_MODE_INHERIT
 	# Rivals speak for themselves.
@@ -183,6 +204,7 @@ func join(one: Dictionary) -> bool:
 func _leave(id) -> void:
 	var actor: Actor = rows[id].actor
 	if rows[id].says > 0.0: _resume(rows[id])
+	if rows[id].has("seat"): rows[id].seat.give_back()
 	rows.erase(id)
 	actor.talking = false
 	actor.look(null)
@@ -201,6 +223,9 @@ func _resume(row: Dictionary) -> void:
 
 
 func _go(row: Dictionary, dt: float) -> void:
+	if row.has("seat"):
+		_rides(row, dt)
+		return
 	var one: Dictionary = row.one
 	var actor: Actor = row.actor
 	var at: Transform3D = one.at.orthonormalized()
@@ -222,8 +247,110 @@ func _go(row: Dictionary, dt: float) -> void:
 		# Those who stand or sit together take turns, and whoever sells something calls out now and then.
 		actor.talking = one.clip in ["talk", "low_talk"] and sin(_time * 0.8 + one.id * 2.1) > -0.1 or one.clip == "serve" and sin(_time * 0.5 + one.id) > 0.55
 	actor.global_transform = at
+	if MEALS.has(one.clip):
+		_eats(row, dt)
+		return
 	actor.sits(sits, one.phase)
 	actor.step(dt)
+
+
+# The crowd eats for ever. Here a meal has pauses: the chopsticks are laid down, the hands rest, and they look at who sits with them or at the street.
+func _eats(row: Dictionary, dt: float) -> void:
+	var one: Dictionary = row.one
+	var actor: Actor = row.actor
+	var how: Array = MEALS[one.clip]
+	if one.phase < row.get("phase", 0.0) - 0.5: row.round = row.get("round", 0) + 1
+	row.phase = one.phase
+	# They come in the middle of a meal, for whoever is far away eats. Not all at one table stop at once.
+	var now: int = (hash(one.id) % int(how[0]) + int(row.get("round", 0))) % (int(how[0]) + int(how[1])) - int(how[0])
+	row.pause = (now + one.phase) / how[1] if now >= 0 else 0.0
+	if now < 0:
+		if actor.doing() == how[2] and row.says <= 0.0: actor.look(null)
+		actor.sits(DO[one.clip], one.phase)
+		actor.step(dt)
+		actor.lays(Transform3D.IDENTITY, 0.0)
+		return
+	actor.sits(how[2], row.pause)
+	if row.says <= 0.0: actor.look(_sees(row))
+	actor.step(dt)
+	var one_: Dictionary = Gestures.table()[how[2]]
+	var t: float = row.pause * (one_.hold[1] - one_.hold[0])
+	actor.lays(one_.lies[2], clampf(minf((t - one_.lies[0]) / 0.22, (one_.lies[1] - t) / 0.22), 0.0, 1.0))
+
+
+# Where somebody looks while they pause: at whoever sits with them, for a while past them, and back. null while they mind their hands.
+func _sees(row: Dictionary) -> Variant:
+	if row.pause < 0.16 or row.pause > 0.84: return null
+	var at: Transform3D = row.one.at.orthonormalized()
+	if row.pause < 0.42 or row.pause > 0.64:
+		for other in _people:
+			if is_same(other, row.one) or DO.get(other.clip, "") == "": continue
+			var to: Vector3 = other.at.origin - at.origin
+			if to.length() < 1.7 and to.normalized().dot(-at.basis.z) > 0.1: return other.at.origin + Vector3.UP * (1.0 if other.clip.begins_with("low") else 1.18)
+	var side := -1.0 if (hash(row.one.id) + int(row.round)) % 2 else 1.0
+	return at * Vector3(side * (3.5 if row.pause < 0.5 else 1.5), 1.35, -6.0)
+
+
+# --- on scooters
+
+# Whoever rides past now. addons/anka_world/streets/fleet.gd makes them up for each scooter and gives them no number of their own.
+func _riders(dt: float) -> Array:
+	if not _fleet or not riding: return []
+	if _fleet.riders.any(func(one): return not one.has("id")): _number()
+	var out := []
+	for one in _fleet.riders:
+		if not one.has("seat"): continue
+		var at: Vector3 = one.at.origin
+		if at.distance_squared_to(_eye) < KNOWN * KNOWN:
+			var went: float = at.distance_to(one.was) if one.has("was") else INF
+			if went < 3.0 and dt > 0.0: one.pace = lerpf(one.get("pace", went / dt), went / dt, 1.0 - exp(-8.0 * dt))
+			one.was = at
+			out.append(one)
+	return out
+
+
+# Which scooter somebody sits on, and where its sheet has their hips, hands and feet. Without that they stay as the crowd draws them.
+func _number() -> void:
+	var sheets := {}
+	for v in main.traffic.vehicles: if _fleet._crew.has(v.id): sheets[v.id] = _fleet._sorts[v.kind.model].sheet
+	for bike in _fleet._crew:
+		for i in _fleet._crew[bike].size():
+			var one: Dictionary = _fleet._crew[bike][i]
+			if one.has("id"): continue
+			one.merge({"id": -1000000 - ((hash(bike) & 0xffffff) * 2 + i), "bike": bike})
+			var second: bool = one.clip.begins_with("pillion")
+			var sheet: Dictionary = sheets.get(bike, {})
+			var seat = sheet.get("pillion" if second else "rider")
+			if not seat or not seat.has("hands") or not seat.has("feet"): continue
+			one.sheet = sheet
+			one.seat = Transform3D.IDENTITY
+			# A pose that was made for no scooter of its own is moved until the hips fit. The figure needs the scooter itself.
+			if not one.clip.contains("-"): one.seat.origin = (_fleet.HIP_BEHIND if second else _fleet.HIP) - Vector3(seat.hip[0], seat.hip[1], seat.hip[2])
+
+
+func _mounts(member: Member, one: Dictionary) -> bool:
+	var actor := member.actor
+	actor.show()
+	actor.process_mode = Node.PROCESS_MODE_INHERIT
+	actor.figure.id = "stranger"
+	actor.global_transform = one.at * one.seat
+	actor.reset()
+	actor.hold(null)
+	member.seat.borrow(actor, one.get("pace", 9.0) < STOPS)
+	if actor.figure.swing: actor.figure.swing.still()
+	rows[one.id] = {"one": one, "actor": actor, "says": 0.0, "does": one.clip, "seat": member.seat}
+	return true
+
+
+func _rides(row: Dictionary, dt: float) -> void:
+	var one: Dictionary = row.one
+	var at: Transform3D = one.at * one.seat
+	row.actor.global_transform = at
+	# The few that are drawn whole have springs and a bar that turns.
+	var car = _fleet.cars.get(one.bike) if _fleet else null
+	if car and not car.visible: car = null
+	row.seat.step(dt, {"at": at, "car": car, "sheet": one.sheet, "pillion": one.clip.begins_with("pillion"), "speed": one.get("pace", 9.0),
+		"helmet": Color(one.tint, 1.0).linear_to_srgb() if one.helmet else null})
 
 
 # --- who has something to say
@@ -309,10 +436,12 @@ func _prepare() -> bool:
 			member.actor = Actor.new()
 			add_child(member.actor)
 			member.actor.setup(figure, main.town.footing.floor_height_at)
+			member.seat = Astride.new()
+			add_child(member.seat)
 			member.tall = (figure.skeleton.get_bone_global_rest(figure.skeleton.find_bone("Head")).origin.y + 0.235) / TALL
 		else:
 			# Every shoe is looked at once from below.
-			wardrobe.wear(member.actor.figure, {"outfit": worn[-1 - member.done]})
+			wardrobe.wear(member.actor.figure, {"outfit": worn[posmod(-1 - member.done, worn.size())]})
 			member.actor.shod()
 			member.done += 1
 		_waits(member.actor)
@@ -413,4 +542,5 @@ func _dye(figure: Wardrobe.Figure, one: Dictionary) -> void:
 	var clothes: Array = CLOTHES[_person(one)]
 	var tint: Color = one.get("tint", Color(1, 1, 1, 0))
 	var top := Color(clothes[1]) * Color.WHITE.lerp(Color(tint, 1.0) * 1.35, tint.a)
-	for row in [["top", top], ["trim", top.darkened(0.25)], ["shirt", top.lightened(0.5)], ["legs", Color(clothes[2])], ["shoes", Color(clothes[4])], ["print", 0], ["badge", Vector2.ZERO], ["stuff_top", 1], ["stuff_legs", clothes[3]]]: figure.paints[0].set_shader_parameter(row[0], row[1])
+	for row in [["top", top], ["trim", top.darkened(0.25)], ["shirt", top.lightened(0.5)], ["legs", Color(clothes[2])], ["shoes", Color(clothes[4])], ["print", 0], ["badge", Vector2.ZERO], ["stuff_top", 1], ["stuff_legs", clothes[3]], ["no_sleeves", false]]: figure.paints[0].set_shader_parameter(row[0], row[1])
+	if clothes.size() > 5: for key: String in clothes[5]: figure.paints[0].set_shader_parameter(key, clothes[5][key])
