@@ -947,3 +947,8 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Waits for the owner:** publishing the engine's commits (OR-02), clearing the older half of the shader cache (not urgent now), and playing the new version by hand.
 - **Read again:** the playbook in full (unchanged), the ledger, the recent log, and the outline of the architecture plan (unchanged since 2026-12-31 13:11).
 - **Next:** merge shopfronts, then full test with both casts, one review, one pull request, update the app. Next sweep 2027-01-01 09:14 ICT / 02:14 UTC.
+
+### The owner said yes to publishing the engine and to clearing the cache (2027-01-01 08:40 ICT, coordinator)
+- **Published:** the eleven commits of the engine that the game runs on are on the public `anka-ventures-labs/atum-world` as the branch `integrate/ocean-park`, head `cdbd0629`. Before that, all eleven were searched, the merges too, for keys, passwords, addresses, paths of our machines, names of the private cast and its performers. Nothing was found. The authors' address is GitHub's own no-reply one. No pull request was opened there and its `main` was not touched, for that repository has rules and reviews of its own.
+- **Not done yet:** the pin in this repository. It moves once, with this batch, when the engine commits of shopfronts are in as well. `python3 engine.py candidate ENGINE SHA integrate/ocean-park` takes a pushed commit, and the light check in `engine.py` has to accept the new lock.
+- **Cleared on the MacBook:** the four files of the older half of Godot's shader cache (`libraries1.*`, `functions1.*`, 451 MB), last written at 04:56 and open in no program. The half in use was left alone. 3.6 GB are free.
