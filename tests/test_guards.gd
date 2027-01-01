@@ -204,8 +204,8 @@ func lure() -> void:
 	check(guards.cones.get_child_count() >= 12 and guards.buggies.size() == 1, "cones and parked car")
 	if guards.buggies:
 		var net = game.traffic.net
-		var near: Dictionary = net.nearest(at)
-		var pose := Guards.Buggy.pose_at(net, near.lane, near.s)
+		var lane: Dictionary = net.nearest(at)
+		var pose := Guards.Buggy.pose_at(net, lane.lane, lane.s)
 		var off: Vector3 = pose.affine_inverse() * guards.buggies[0].global_position
 		check(feet.body_clear(pose.translated_local(Vector3(0, 0, off.z)), Vector2(1.1, 2.6)), "roadblock leaves room for the van")
 	guards.roadblock([], false)
