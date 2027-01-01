@@ -1966,3 +1966,9 @@ Open: the fight of M2 is on the pavement and not on the patio, which is 4.5 m de
 - **Merged** `4dd610d` (Astra) after reading it and looking at the title and the first street. No engine change was needed. After an update the second picture takes 0.6 to 0.8 s in place of 2.2 to 2.5, and the later pause of two seconds is gone; whoever leaves the title at once waits at most 1.5 s more behind the fade that is there already.
 - **Empty boards in `startup.gd`'s picture of the street are right:** it is taken after some 20 pictures, the names hang after 47.
 - All lanes of release seven are in. It now waits for its two reviews.
+
+## 2027-01-02 03:54 ICT: both reviews of release seven have the whole state (coordinator)
+
+- **Opus** (running since 03:3x) reviews what Astra built and now also has the smooth start (`4dd610d`) and the joined tip `08add22`. **Astra** started on what Opus built: the lobby of M10, the colonnade of M9, night lamps, far walls and guests (with engine `36a6cab4`), near people, and how all of it works together. Each may mend P0 and P1 faults itself. Both run the full set of missions on the joined state, so the coordinator does not run it a third time.
+- **Neon** writes the slides that Nam's stick puts on the screen in M10. The design says "Nam's meme reel", the screen showed only the invoice.
+- CI is green on `08add22`. Nothing of release seven is in the installed app yet.
