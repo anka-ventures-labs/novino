@@ -1,14 +1,15 @@
 extends Node3D
-## Tufts on lawns beyond the blades at one's feet: tufts.gdshader. Three rings of them, the farther the fewer and the wider (RINGS). Each has up to sixteen meshes, of which those behind the eye are
-## not drawn. They move by nothing but the place of the eye, so nothing is built in play.
+## Tufts on lawns beyond the blades at one's feet: tufts.gdshader. Three rings of them, the farther the fewer and the wider (RINGS). Each is cut into tiles, of which those behind the eye and
+## those without any lawn are not drawn. They move by nothing but the place of the eye, so nothing is built in play.
 
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 ## `span`: where they come, are all there, begin to go and are gone, metres. `spacing`: one stands in each square of so many metres. `tall`: the lowest and the highest. `blade`: how wide one is.
+## `parts`: tiles from side to side. Most of what tufts cost are the corners of those that lie over streets and are nothing, so a tile is some ten to fifteen metres wide and not more.
 ## From some fifteen metres on one looks along a lawn and not down on it. What is seen there are the sides of tufts one behind the other, so far fewer of them close it.
 const RINGS := [
-	{"span": Vector4(3.0, 7.0, 13.0, 21.0), "spacing": 0.19, "tall": Vector2(0.038, 0.074), "blade": 0.013},
-	{"span": Vector4(12.0, 20.0, 27.0, 38.0), "spacing": 0.44, "tall": Vector2(0.045, 0.085), "blade": 0.019},
-	{"span": Vector4(26.0, 38.0, 48.0, 68.0), "spacing": 0.86, "tall": Vector2(0.055, 0.1), "blade": 0.034}]
+	{"span": Vector4(3.0, 7.0, 13.0, 21.0), "spacing": 0.19, "tall": Vector2(0.038, 0.074), "blade": 0.013, "parts": 4},
+	{"span": Vector4(12.0, 20.0, 26.0, 36.0), "spacing": 0.5, "tall": Vector2(0.045, 0.085), "blade": 0.019, "parts": 6},
+	{"span": Vector4(25.0, 35.0, 44.0, 60.0), "spacing": 1.05, "tall": Vector2(0.055, 0.1), "blade": 0.034, "parts": 8}]
 var looks: Array[ShaderMaterial] = []
 ## Metres the eye goes before it is asked anew which tiles have any lawn.
 const STEP := 1.5
@@ -32,26 +33,26 @@ func setup(like: ShaderMaterial) -> void:
 		for key in ["lawn", "town", "ground", "low", "high", "tinge", "drifts", "drifts_town"]:
 			var value = like.get_shader_parameter(key)
 			if value != null: look.set_shader_parameter(key, value)
-		for key in ring: look.set_shader_parameter(key, ring[key])
+		for key in ["span", "spacing", "tall", "blade"]: look.set_shader_parameter(key, ring[key])
 		looks.append(look)
-		_ring(look, ring.span, ring.spacing)
+		_ring(look, ring.span, ring.spacing, ring.parts)
 
 
-func _ring(look: ShaderMaterial, span: Vector4, spacing: float) -> void:
+func _ring(look: ShaderMaterial, span: Vector4, spacing: float, parts: int) -> void:
 	var reach := span.w
 	var n := ceili(reach / spacing)
-	var part := ceili(n * 2 / 4.0)
+	var part := ceili(n * 2 / float(parts))
 	var tiles := []
 	_tiles.append(tiles)
 	_asked.append(Vector2.INF)
-	for tile in 16:
+	for tile in parts * parts:
 		var at := PackedVector3Array()
 		var uv := PackedVector2Array()
 		var cells := PackedVector2Array()
 		var order := PackedInt32Array()
 		for i in part:
 			for j in part:
-				var c := Vector2(tile % 4 * part + i - n, tile / 4 * part + j - n)
+				var c := Vector2(tile % parts * part + i - n, tile / parts * part + j - n)
 				var off := c.length() * spacing
 				if off > reach or off < span.x - 1.0: continue
 				var first := at.size()
@@ -78,7 +79,7 @@ func _ring(look: ShaderMaterial, span: Vector4, spacing: float) -> void:
 		node.material_override = look
 		node.layers = Surroundings.SMALL
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.set_meta("low", Vector2(tile % 4 * part - n, tile / 4 * part - n) * spacing)
+		node.set_meta("low", Vector2(tile % parts * part - n, tile / parts * part - n) * spacing)
 		node.set_meta("wide", part * spacing)
 		tiles.append(node)
 		add_child(node)

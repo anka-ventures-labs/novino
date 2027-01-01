@@ -201,8 +201,9 @@ const FINE_FAR := [["	ALPHA_SCISSOR_THRESHOLD = 0.4;", """	bool gathers = novino
 	if (gathers) ALPHA = clamp(leaf.a * (1.0 + 0.06 * smaller), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = gathers ? 0.5 + 0.76 * novino_calm * (anka_dither(FRAGCOORD.xy + 41.0) - 0.5) : 0.4;"""]]
 ## MetalFX wants pictures finer than the points that are drawn, for it gathers several of them. Whoever rides leaves it no time, and the rims of crowns broke into single light and dark
-## points. So the faster the eye goes, the coarser leaves are read, until a point holds what it can show by itself.
-const HASTE := "novino_turn > 0.0 ? mix(1.4, -%s, novino_calm) : 0.0"
+## points. So the faster the eye goes, the coarser leaves are read, until a point holds what it can show by itself. Near
+## trees, whose leaves are larger than a point, have no such dots and keep their leaves.
+const HASTE := "novino_turn > 0.0 ? mix(1.6 * smoothstep(0.0, 1.4, ANKA_SMALLER(map, UV)), -%s, novino_calm) : 0.0"
 ## A crown from some thirty metres on is not a cloud of one green. Bunches of leaves stand in the sun before gaps that are nearly black, its inside and its underside are dark, and its green is a dull
 ## one: photographs of the estate show all of that. A smaller copy of a picture has lost most of it, so a finer copy is read, which MetalFX makes smooth, and what is darker or lighter in it than the
 ## picture as a whole is laid on once more. The sky lies on single leaves and not on a whole bunch, which was blue from it.
@@ -287,6 +288,8 @@ const SOAKED := [
 	["varying vec3 at;", "// How wet the town is, 0 to 1.\nuniform float novino_wet = 0.0;\nvarying vec3 at;"],
 	["	if (a < 0.02) {\n		ALBEDO = vec3(0.6);", "	colour *= 1.0 - novino_wet * mix(0.15, 0.55, up);\n	if (a < 0.02) {\n		ALBEDO = vec3(0.6);"],
 	["		ROUGHNESS = clamp(a + 0.15 * low, 0.2, 1.0);", "		ROUGHNESS = mix(clamp(a + 0.15 * low, 0.2, 1.0), 0.4, 0.7 * novino_wet * step(0.3, a));"]]
+## The rows of tufts in a far lawn (rows.gdshaderinc) are too dear for the cheap level.
+const PLAIN := [["			if (stands > 0.0) colour *= mix(1.0, novino_rows(scans, lay[r].x, p, way, mix(0.075, 0.045, thin), length(dFdx(p))), stands);\n", ""]]
 const LEAVES := ["res://addons/anka_world/planting/leaf.gdshader", "res://addons/anka_world/planting/far.gdshaderinc"]
 
 var _plants: ShaderInclude
@@ -308,6 +311,7 @@ var _trodden: Array[ShaderMaterial] = []
 func setup() -> void:
 	RenderingServer.frame_pre_draw.connect(_turn)
 	_change(Paving.SHADER, GROUND, "lawns stay flat and wet streets dull")
+	if OS.get_cmdline_user_args().has("--cheap"): _change(Paving.SHADER, PLAIN, "far lawns cost more")
 	_plants = load(PLANTS)
 	_change(_plants, DOTS, "plants change form in dots")
 	_sway = load(SWAY)
