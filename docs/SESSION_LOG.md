@@ -1482,3 +1482,7 @@ The HUD driver verifies the lap before accepting the pursuit result. Extra hand 
 ### Check pedestrians as well as cars when the test driver passes
 
 The first new campaign stopped outside school after four recoveries at the same spot. The robot braked for pedestrians but chose a passing side using only vehicles. It now checks both. The four-recovery limit is unchanged. The bilingual action audit is in PLAYTHROUGH.md.
+
+### Give the controller room to pass and approach blocked destination lanes
+
+The second clean start reached M2. A recovery left the driver without a route to the café. The driver now checks both ends of a broken route and can reverse clear of a bumper before it tries R. It keeps the original stop conditions and sends only ordinary keys. This attempt is excluded from the campaign timing.

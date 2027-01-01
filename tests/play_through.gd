@@ -39,6 +39,8 @@ var parked := false
 var slow := 0
 var ahead_from := Vector3.INF
 var rescue := 0
+var reversing := 0
+var backed_at := Vector3.INF
 var road
 var rescues := 0
 var cargo := 1.0
@@ -737,6 +739,9 @@ func drive(to: Vector3) -> void:
 	travel += 1
 	var at: Vector3 = ride.driver.pose.origin
 	if frames < rescue: return
+	if frames < reversing:
+		keys([KEY_S] if frames < reversing - 18 else [KEY_SPACE])
+		return
 	var van: bool = delivering if screen else step.ends_with("/escort_van") and to.x > 0
 	if not road or destination.distance_to(to) > 10:
 		destination = to
@@ -747,13 +752,24 @@ func drive(to: Vector3) -> void:
 		if screen and points.size() < 2:
 			# Recovery can put us on an isolated slip road. Look for a
 			# connected lane nearby and steer to it from where R left us.
-			for d in [3, 6, 9, 12]:
+			for d in [3, 6, 9, 12, 18, 24, 32, 42]:
 				for i in 8:
 					var near: Vector3 = at + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 4.0) * d
 					if not clear(at, near): continue
 					points = Route.between(game.traffic.net, near, to)
 					if points.size() >= 2:
 						print("REJOIN ", at, " via ", points[0])
+						break
+				if points.size() >= 2: break
+		if screen and points.size() < 2:
+			# A returned or newly parked car can also close the destination
+			# lane. Find a reachable approach and cover the last part by hand.
+			for d in [4, 8, 14, 24, 38]:
+				for i in 8:
+					var end: Vector3 = to + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 4.0) * d
+					points = Route.between(game.traffic.net, at, end)
+					if points.size() >= 2:
+						print("APPROACH ", points[-1], " for ", to)
 						break
 				if points.size() >= 2: break
 		if points.size() < 2:
@@ -776,6 +792,19 @@ func drive(to: Vector3) -> void:
 		slow = 0
 	slow += 1
 	if slow > 110 and not (lane_speed < 1.0 and wait_car < 480):
+		# Separate from a bumper once before returning to the road. Allow
+		# steering room while stopped and check the reverse path first.
+		if screen and backed_at.distance_to(at) > 12 and absf(speed) < 0.5:
+			var behind: Transform3D = ride.driver.pose.translated_local(Vector3(0, 0, 2.5))
+			if game.town.footing.body_clear(behind, ride._half) and game.traffic.touched(behind, ride._half).is_empty():
+				backed_at = at
+				reversing = frames + (155 if ride.bike else 82)
+				passing = 0.0
+				wait_car = 0
+				slow = 0
+				print("BACK ", at)
+				keys([KEY_S])
+				return
 		rescues += 1
 		if rescues == 3: print("REPEATED ROAD RECOVERY ", step)
 		if rescues > 4:
@@ -1177,7 +1206,7 @@ func watch_traffic(route, s: float) -> void:
 			var width: float = car.kind.width * absf(along) + car.kind.length * absf(ahead.basis.x.dot(pose.basis.z))
 			if absf(side - passing) > ride._half.x + width * 0.5 + 0.28: continue
 			var v: float = maxf(0, car.v * along)
-			var left: float = maxf(0, gap - ride._half.y - car.kind.length * 0.5 - 2.7)
+			var left: float = maxf(0, gap - ride._half.y - car.kind.length * 0.5 - (5.0 if v < 2.0 else 2.7))
 			lane_speed = minf(lane_speed, sqrt(v * v + 8.0 * left))
 			if gap < nearest:
 				nearest = gap
