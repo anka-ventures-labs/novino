@@ -67,7 +67,7 @@ vec3 creases(vec2 uv, float px) {
 }
 
 void vertex() {
-	mane_at = under_mane(VERTEX, NORMAL); place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+	mane_ = under_mane(VERTEX, NORMAL); place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	vec4 base = texture(picture, UV);
@@ -157,7 +157,6 @@ void fragment() {
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		NORMAL = normalize(mix(smooth_normal, normalize(smooth_normal + up * 0.9), wet));
 	}
-	float mane_ = maned();
 	ALBEDO = mix(c * mix(0.90, 1.0, eye), hair * 0.4, mane_ * 0.92);
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * (UV.x - 0.5) * 1.4);

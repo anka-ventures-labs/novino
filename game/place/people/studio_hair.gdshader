@@ -30,7 +30,8 @@ void vertex() {
 	vec3 eye = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz : INV_VIEW_MATRIX[3].xyz - place;
 	vec3 along = normalize((MODEL_MATRIX * vec4(TANGENT, 0.0)).xyz);
 	vec3 across = cross(along, normalize(eye));
-	float wide = UV2.x * 0.001 * (1.0 + 0.8 * loose * smoothstep(0.15, 0.40, UV.y));	// what hangs free has only air behind it, and gaps show at once
+	// What hangs free has only air behind it, and from near the gaps show at once. From farther off nobody sees them, and broad strips would cost a fight dear.
+	float wide = UV2.x * 0.001 * (1.0 + 0.8 * loose * smoothstep(0.15, 0.40, UV.y) * smoothstep(4.0, 2.5, length(eye)));
 	thin = 1.0 - smoothstep(0.14, 0.38, UV2.x);
 	cover = 1.0;
 	unlike = UV2.y - 0.5;
@@ -45,9 +46,10 @@ void vertex() {
 		wide = max(wide, least);
 	}
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(across / max(length(across), 0.0002) * 0.5 * UV.x * wide, 0.0)).xyz;
-	vec4 bounced;
-	roof = surroundings(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz), bounced).x;
-	room = bounced;
+	// Not for the shadow of the sun, which is drawn several times and has no use for it.
+	roof = 1.0;
+	room = vec4(0.0);
+	if (PROJECTION_MATRIX[3][3] < 0.5) roof = surroundings(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz), room).x;
 }
 
 void fragment() {
@@ -55,8 +57,9 @@ void fragment() {
 	// Hairs side by side on the strip, as many as the picture can show.
 	float px = clamp(fwidth(edge), 0.01, 6.0);
 	float twist = UV2.y * 731.0 + UV.y * 1.33 + 0.59 * sin(UV.y * 14.0 + UV2.y * 52.0);
-	float streak = (1.0 - smoothstep(0.58, 2.1, px)) * (1.0 - 0.95 * thin) * 0.30 * sin(5.6 * edge + twist)
-		+ (1.0 - thin) * ((1.0 - smoothstep(0.22, 0.87, px)) * 0.47 * sin(13.81 * edge + 1.496 * twist) + (1.0 - smoothstep(0.07, 0.43, px)) * 0.28 * sin(29.7 * edge + 1.84 * twist));
+	float streak = 0.0;
+	if (px < 2.1) streak = (1.0 - smoothstep(0.58, 2.1, px)) * (1.0 - 0.95 * thin) * 0.30 * sin(5.6 * edge + twist);
+	if (px < 0.87) streak += (1.0 - thin) * ((1.0 - smoothstep(0.22, 0.87, px)) * 0.47 * sin(13.81 * edge + 1.496 * twist) + (1.0 - smoothstep(0.07, 0.43, px)) * 0.28 * sin(29.7 * edge + 1.84 * twist));
 	float a = 1.0 - smoothstep(0.52, 1.17, abs(edge));
 	ALPHA = clamp((0.86 + 0.079 * streak + 0.053 * UV2.y) * (0.43 + 0.689 * a) * mix(0.35, 1.0, cover), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.214;
@@ -67,15 +70,14 @@ void fragment() {
 	// As in hair.gdshaderinc: it says where the hair bulges, whichever side of a strip is seen.
 	flat_n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	strand = normalize(TANGENT);
-	// Straight along the strip, unlike the streaks: those wind round it, and a sheen would show them as beads.
-	float lines = (1.0 - thin) * (1.0 - smoothstep(0.08, 0.24, px)) * sin(13.81 * edge + UV2.y * 1093.0);
-	NORMAL = mirrors(flat_n, strand, VIEW, 0.08 * lines + 0.30 * unlike);
+	// By the strip and not by the streaks on it: those wind round it, and a sheen would show them as beads.
+	NORMAL = mirrors(flat_n, strand, VIEW, 0.30 * unlike);
 	part = vec4(0.0, 1.0, 0.0, 0.0);
 	misc = vec4(open_, streak + unlike, 0.0, 0.0);
 	wrap = vec3(0.0);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.012;
 	// In the shade dark hair is seen by the sky in it and by little else.
-	SPECULAR = mix(0.10, 0.66, open_) * clamp(1.0 + 0.35 * lines + 0.7 * unlike, 0.3, 1.5);
+	SPECULAR = mix(0.10, 0.66, open_) * (1.0 + 0.7 * unlike);
 	ROUGHNESS = 0.5;
 	IRRADIANCE = room;
 	AO = roof * mix(0.45, 1.4, open_);

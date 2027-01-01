@@ -428,6 +428,8 @@ func _change(who: Figure) -> void:
 		if own: return
 		who.locks[0].visibility_range_end = SOFT_HAIR
 		who.locks[1].visibility_range_begin = SOFT_HAIR
+		# There are more strips than there were, so the coarser sets are taken a fifth nearer. A fight of sixteen costs no more that way.
+		for lock in who.locks: lock.lod_bias = 0.8
 
 
 func _public(id: String) -> Figure:

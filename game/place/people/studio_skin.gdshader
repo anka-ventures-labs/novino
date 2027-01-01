@@ -26,7 +26,7 @@ varying flat int kind;
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	kind = int(UV2.x + 0.5);
-	mane_at = under_mane(VERTEX, NORMAL);
+	mane_ = under_mane(VERTEX, NORMAL);
 }
 
 void fragment() {
@@ -103,7 +103,6 @@ void fragment() {
 	skin -= locks;
 	if (skin > 0.001) NORMAL = normalize(smooth_normal + TANGENT * slope.x + BINORMAL * slope.y);
 	c = mix(c, roots, locks);
-	float mane_ = maned();
 	ALBEDO = mix(c * mix(0.90, 1.0, eye), hair * 0.4, mane_ * 0.92);
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * 0.2);

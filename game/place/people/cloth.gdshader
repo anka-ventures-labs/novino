@@ -92,8 +92,12 @@ void vertex() {
 	slot_ = COLOR.b * 10.0;
 	at = CUSTOM0.xyz;
 	VERTEX += NORMAL * COLOR.a * stout;
-	if (no_sleeves && slot_ < 0.5) VERTEX -= NORMAL * mix(0.016, 0.006, smoothstep(0.0, 0.7, COLOR.g)) * smoothstep(0.0, 0.05, beyond(at));
-	mane_at = under_mane(VERTEX, NORMAL);
+	if (no_sleeves) {
+		if (slot_ < 0.5) VERTEX -= NORMAL * mix(0.016, 0.006, smoothstep(0.0, 0.7, COLOR.g)) * smoothstep(0.0, 0.05, beyond(at));
+		// The turned hem goes inward with it and up the arm. So the arm, which began at that hem, begins a centimetre farther up, or a slit would show.
+		else if (slot_ > 2.5 && slot_ < 3.5 && at.y > 1.12) VERTEX -= TANGENT * sign(at.x) * 0.010 * smoothstep(-0.654, -0.664, dot(vec3(abs(at.x), at.yz), vec3(0.73, -0.65, 0.21)));
+	}
+	mane_ = under_mane(VERTEX, NORMAL);
 	if (CUSTOM0.w != 0.0) VERTEX = hung(VERTEX, CUSTOM0.w);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -144,21 +148,22 @@ void fragment() {
 		n0 = -n0;
 		NORMAL = n0;
 	}
-	float hole = no_sleeves && slot == 0 ? beyond(at) : -1.0;
-	float hole_wide = max(fwidth(at.x), 0.0005);
-	if (hole > 0.0) {
-		slot = 3;
-		bare = true;
-		light = 0.95;
-		r.b = 0.3;
-		NORMAL = n0;
-		open_ = mix(open_, 1.0, 0.5) * mix(0.55, 1.0, smoothstep(0.0, 0.012, hole));
-	}
-	if (no_sleeves && slot_ > 2.5 && slot_ < 3.5 && at.y > 1.12) {
-		// Where the arm came out of the sleeve it was in the shade of it.
-		float was = smoothstep(0.37, 0.31, abs(at.x));
-		light = mix(light, 0.95, was);
-		open_ = mix(open_, 1.0, was);
+	float hole = -1.0;
+	if (no_sleeves) {
+		if (slot == 0) hole = beyond(at);
+		if (hole > 0.0) {
+			slot = 3;
+			bare = true;
+			light = 0.95;
+			r.b = 0.3;
+			NORMAL = n0;
+			open_ = mix(open_, 1.0, 0.5) * mix(0.55, 1.0, smoothstep(0.0, 0.012, hole));
+		} else if (slot == 3 && at.y > 1.12) {
+			// Where the arm came out of the sleeve it was in the shade of it.
+			float was = smoothstep(0.37, 0.31, abs(at.x));
+			light = mix(light, 0.95, was);
+			open_ = mix(open_, 1.0, was);
+		}
 	}
 	vec3 trim_ = under > 0.0 ? mix(trim, top, smoothstep(under, under + 0.05, at.y) * smoothstep(0.10, 0.08, abs(at.x)) * smoothstep(-0.02, -0.04, at.z)) : trim;
 	int stuff = slot == 0 ? stuff_top : slot == 1 ? stuff_legs : slot == 2 ? stuff_shoes : slot == 3 ? 11 : slot == 4 ? 1 : slot == 5 ? 0 : slot >= 8 ? 9 : 8;
@@ -195,22 +200,24 @@ void fragment() {
 			c = mix(c, mix(trim, top, step(0.5, pic.g)), max(ring, bar) * step(abs(at.x), 0.13));
 		}
 	}
-	if (print == 7 && slot == 0) {	// a knitted shirt with thin rings, round the arm on the sleeves
-		float along = abs(at.x) > 0.205 ? abs(at.x) * 0.72 - at.y * 0.69 : at.y;
-		float ring = (fract(along / 0.040) - 0.5) * 0.040;
-		c = mix(c, trim_, inside(ring, 0.0045, fwidth(along)));
-	}
-	if (print == 8 && slot == 0) {	// small pale squares on their corners, on the chest
-		vec2 q = vec2(at.x, at.y - 1.235) / 0.040;
-		vec2 of = abs(fract(q) - 0.5);
-		float gem = inside(of.x + of.y, 0.40, wide.x * 25.0) * step(0.12, abs(of.x + of.y - 0.24)) * step(abs(at.x), 0.10) * step(abs(at.y - 1.235), 0.14) * step(0.0, at.z);
-		c = mix(c, trim_, gem * 0.55);
-	}
-	if (print == 9 && slot == 0) {	// a worn print with wings, nothing that could be read
-		vec2 q = vec2(abs(at.x), at.y - 1.27);
-		float disc = inside(length(q * vec2(1.0, 0.9)), 0.045, wide.x);
-		float wing = inside(q.y - 0.010 + q.x * 0.10, 0.026 * (1.0 - q.x / 0.115), wide.y) * step(q.x, 0.110) * smoothstep(0.25, 0.5, fract(q.x * 60.0 + q.y * 25.0) + 0.2);
-		c = mix(c, trim_, max(disc, wing) * step(0.0, at.z) * smoothstep(0.25, 0.7, noise(at.xy * 90.0) + 0.25) * 0.75);
+	if (print > 6 && slot == 0) {	// for people of the street
+		if (print == 7) {	// a knitted shirt with thin rings, round the arm on the sleeves
+			float along = abs(at.x) > 0.205 ? abs(at.x) * 0.72 - at.y * 0.69 : at.y;
+			float ring = (fract(along / 0.040) - 0.5) * 0.040;
+			c = mix(c, trim_, inside(ring, 0.0045, fwidth(along)));
+		}
+		if (print == 8) {	// small pale squares on their corners, on the chest
+			vec2 q = vec2(at.x, at.y - 1.235) / 0.040;
+			vec2 of = abs(fract(q) - 0.5);
+			float gem = inside(of.x + of.y, 0.40, wide.x * 25.0) * step(0.12, abs(of.x + of.y - 0.24)) * step(abs(at.x), 0.10) * step(abs(at.y - 1.235), 0.14) * step(0.0, at.z);
+			c = mix(c, trim_, gem * 0.55);
+		}
+		if (print == 9) {	// a worn print with wings, nothing that could be read
+			vec2 q = vec2(abs(at.x), at.y - 1.27);
+			float disc = inside(length(q * vec2(1.0, 0.9)), 0.045, wide.x);
+			float wing = inside(q.y - 0.010 + q.x * 0.10, 0.026 * (1.0 - q.x / 0.115), wide.y) * step(q.x, 0.110) * smoothstep(0.25, 0.5, fract(q.x * 60.0 + q.y * 25.0) + 0.2);
+			c = mix(c, trim_, max(disc, wing) * step(0.0, at.z) * smoothstep(0.25, 0.7, noise(at.xy * 90.0) + 0.25) * 0.75);
+		}
 	}
 	if (badge.x > 0.0 && slot == 0 && at.z > 0.0) c = mix(c, trim, emblem((at.xy - badge) * 1000.0, (wide.x + wide.y) * 1000.0));
 	vec4 table = STUFFS[stuff];
@@ -236,14 +243,13 @@ void fragment() {
 			float seam = smoothstep(0.0022, 0.0, abs(edge - 0.018));
 			c *= 1.0 - 0.16 * seam * (0.6 + 0.4 * step(0.4, fract(UV2.x * 330.0 + UV2.y * 330.0)));
 			c *= 1.0 + 0.04 * smoothstep(0.018, 0.012, edge);
-			if (no_sleeves && slot == 0) c *= 1.0 - 0.22 * inside(hole + 0.007, 0.0012, hole_wide);
+			if (no_sleeves && slot == 0) c *= 1.0 - 0.22 * inside(hole + 0.007, 0.0012, max(wide.x, 0.0005));
 		}
 		if (slot == 2 || slot == 6 || slot == 7 || slot == 8) rough = mix(0.68, 0.36, smoothstep(0.05, 0.6, r.b));
 		if (!FRONT_FACING) c *= 0.72;
 	}
 	// Real white cloth throws back about three quarters of the light.
 	ALBEDO = clamp(c * (bare ? 0.90 : 0.82), vec3(0.0), vec3(0.80));
-	float mane_ = maned();
 	ALBEDO = mix(ALBEDO, hair * 0.4, mane_ * 0.92);
 	ROUGHNESS = clamp(rough + (broad - 0.5) * 0.08, 0.15, 1.0);
 	SPECULAR = bare ? 0.418 : stuff == 6 ? 0.26 : 0.38;

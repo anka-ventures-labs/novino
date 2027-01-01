@@ -111,12 +111,17 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
 - **At tables.** Guests on stools and chairs, those who eat and those who talk get figures as well. `DO` says which gesture belongs to which clip of the crowd. `actor.sits(gesture, share)` begins it at once and not
   with a movement into it. The hips rest on the seat, both soles stand on the ground, and elbows and hands are placed from the table, so short and tall people reach it alike. One who eats on a stool holds chopsticks, one on a chair a glass.
   Nobody sits near somebody of the crowd who looks the same (`_seated` in the town's `life.gd`).
+- **Meals have pauses.** After five bites or two sips they lay down what they hold, rest their hands, look at whoever sits with them and at the street, and go on (`MEALS`, `_eats`; the poses are in `docs/MOTION.md`). The crowd goes on eating for ever,
+  so whoever pauses keeps their figure up to 8 m farther out.
+- **On scooters.** Up to four of the eight may ride (`RIDING`), none with `finish.cheap`. The town's `fleet.gd` makes up a rider for each scooter and gives them no number, so `_number` does, and looks up the sheet of the scooter, which says
+  where hips, hands and feet go. `astride.gd` seats them, with the helmet in the colour that the crowd's had. A scooter whose sheet names no hands, like the stand-in, keeps the rider of the crowd.
+- **Clothes at the change.** `CLOTHES` may end with what else `cloth.gdshader` is told: `no_sleeves` draws the tee with bare arms (the sleeve goes inside the arm and is painted as skin, and the arm begins a centimetre farther up, so no slit shows at the old hem), `print` 7 knits rings, 8 and 9 print a chest. Nothing on them can be read.
 - **Who speaks.** `strangers.speaker(at)` gives whoever is near enough to be heard, for the `from` of `hud.bark`. They stop, turn to the player for 4.5 seconds, look at them and walk on. The owner of a
   vehicle that the player takes stands beside it now and shouts, and then walks home. Guests who stand and talk take turns, and whoever serves at a stall calls out now and then.
 - **Who is knocked over** keeps the clothes that they had in the crowd, and joins it again when they are up.
 
-Everybody beyond these eight is still drawn by the crowd and has a closed mouth, and so are people behind shop windows and on scooters. `tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
-`--walk` goes up to people and past them and shows every change in six pictures, `--beat` lays the steps of both over each other, and `--pace` and `--stutter` time it. `tests/test_speech.gd` checks the rest.
+Everybody beyond these eight is still drawn by the crowd and has a closed mouth, and so are people behind shop windows. `tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
+`--meal` shows a whole pause, `--riders` and `--ride` people on scooters beside the eye and past it, `--walk` goes up to people and past them and shows every change in six pictures, `--beat` lays the steps of both over each other, and `--pace` and `--stutter` time it. `tests/test_speech.gd` checks the rest.
 
 ## Hair and cloth that swing
 
@@ -367,7 +372,19 @@ of each build costs 12 ms more. A scene or a fight should therefore call `wardro
 `tests/look_strangers.gd -- --play --middle --pace` times one corner of S1 in turns with nobody, three and as many as there are (eight are allowed, six were near). At a load of 33 to 39 from other programs a whole
 picture took 51.5, 51.3 and 51.0 ms, with turns that differ by 1 ms: more of them cost less than can be told from noise, about 0.5 ms. Four later series agree with it, with turns that differ by 5 to 20 ms: S1 again, S1 with the private cast (77.6, 77.8 and 74.4 ms) and two tables with all eight there (91.2, 89.8 and 90.1 ms). `--stutter` goes through the street: a picture in
 which somebody gets or gives back a figure costs the processor 2 to 3 ms and at most 6.5 to 7.8, and one in which the company is made ahead 2.5 ms, in 95 of 100 below 8.4. Single ones took 45 ms, each time another
-job, so that is most likely the busy machine. They fall into the first seconds of a game. The ten heads of the street take 10 MB on disk.
+job, so that is most likely the busy machine. They fall into the first seconds of a game. The ten heads of the street take 10 MB on disk. To seat somebody on a scooter with a helmet takes 4.4 ms at most.
+
+Finer hair, riders and pauses in meals against the code before them (`3ef5fbe`), old and new in turns in one run on `--middle`, at a load of 7 to 12 from other programs. What is written is the median of all pairs of turns, and in brackets where the
+middle half of them lies. So these differences are smaller than what the busy machine does by itself:
+
+| New against old | Public cast | Studio cast |
+|---|---|---|
+| Fight, sixteen people at 6 m, 12 to 16 ms | -0.17 ms (-1.20 to 1.25) | 0.16 ms (-0.41 to 0.82) |
+| Fight, sixteen people at 12 m, 8 to 13 ms | -0.38 ms (-1.99 to 1.03) | 0.03 ms (-0.43 to 0.63) |
+| S1 plaza, six figures, 84 ms | 0.34 ms (-0.98 to 1.61) | -0.90 ms (-2.21 to 0.95) |
+| Two tables in Hải Âu, seven figures, 84 to 88 ms | 0.19 ms (-1.29 to 1.90) | 0.71 ms (-1.48 to 2.29) |
+
+Three things pay for the finer hair: in the shadow of the sun hair no longer asks for the light of the town, public hair takes its coarser sets a fifth nearer (`lod_bias` in `wardrobe.gd`), and the broader strips of the studio's long hair end at 4 m.
 
 ## Pictures
 
@@ -380,6 +397,7 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
 - People of the street beyond the nearest eight, people behind shop windows and voices on the radio move no mouth.
+- Clothes still differ at the change: a tee of the crowd gets the collar of a polo on men, straps become a tank top, and belts, bags and headphones are gone.
 - Guests at tables take from no bowl: chopsticks and glass move, but what is on the table stays as it is.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.

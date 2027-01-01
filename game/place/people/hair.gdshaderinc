@@ -17,9 +17,10 @@ void vertex() {
 	if (COLOR.b > 0.0001) VERTEX = swung(VERTEX, smoothstep(0.0, 0.08, COLOR.b) * (0.88 + 0.24 * UV2.x), TANGENT);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	close = dot(cross(NORMAL, TANGENT), BINORMAL) < 0.0 || UV2.y < 0.0 ? 1.0 : 0.0;
-	vec4 bounced;
-	roof = surroundings(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz), bounced).x;
-	room = bounced;
+	// Not for the shadow of the sun, which is drawn several times and has no use for it.
+	roof = 1.0;
+	room = vec4(0.0);
+	if (PROJECTION_MATRIX[3][3] < 0.5) roof = surroundings(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz), room).x;
 }
 
 void fragment() {
