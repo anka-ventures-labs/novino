@@ -97,12 +97,12 @@ def small(path):
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
-# Where the pieces lie in a back wall of 768 by 384 pixels, each 128 by 192: left and upper edge. Then what of it the one who is drawn there covers, each box with the columns of
-# the same height (or so many rows further down, or so much lighter) that have nobody before them and show what would be seen: wall, slats, tiles, a poster. And the pots before them.
+# Where the pieces lie in a back wall of 768 by 384 pixels, each 128 by 192: left and upper edge. Then the boxes of it that the one who is drawn there covers, and how emptied() fills
+# each of them: None for plain wall, or the columns that show what would be seen there, slats, tiles or a poster. And the boxes of pots that stand before them.
 COUNTERS = {
-    "cafe": ((448, 32), [((488, 106, 532, 148), (540, 542, 0, 0.965)), ((472, 148, 554, 165), (560, 562, 0, 0.99)), ((472, 165, 554, 224), (240, 304))], []),
-    "restaurant": ((323, 51), [((366, 92, 404, 128), (494, 532, 0, 0.93)), ((320, 128, 448, 243), (448, 576))], [(314, 213, 359, 243), (321, 203, 351, 215), (409, 211, 456, 243), (421, 197, 443, 213)]),
-    "clinic": ((356, 30), [((392, 88, 437, 138), (388, 390)), ((377, 138, 437, 168), (388, 390, -50)), ((439, 140, 472, 168), (288, 321)), ((368, 168, 472, 222), (484, 588))], []),
+    "cafe": ((448, 32), [((474, 113, 556, 165), None), ((472, 165, 554, 224), (240, 304))], []),
+    "restaurant": ((323, 51), [((364, 95, 408, 128), None), ((320, 128, 448, 243), (448, 576))], [(315, 208, 358, 243), (329, 202, 343, 209), (408, 211, 456, 243), (423, 207, 441, 212), (428, 199, 436, 208)]),
+    "clinic": ((356, 30), [((368, 138, 377, 168), (368, 377, -30, 0.956)), ((377, 84, 440, 168), (382, 397, 128)), ((440, 138, 472, 168), (288, 320, 0, 0.93)), ((364, 168, 476, 222), None)], []),
 }
 
 
@@ -137,12 +137,24 @@ def counters(drawn, rooms):
 
 
 def emptied(wall, gone, before):
-    """The wall without whoever stands there. What stands in the boxes `before` stays as it is."""
+    """The wall without whoever stands there. Each box in turn is drawn on from both of its sides where the wall is plain (None); or taken from elsewhere (from and to
+    which column, over and over, how many rows away, how much lighter); or the row above it goes on down and darkens as some columns do that nobody hides (from, to, as
+    far down as they are seen). What stands in the boxes `before` stays as it is."""
     import numpy as np
     out = wall.copy()
-    for (a, b, c, d), (start, end, *more) in gone:
-        y, light = (*more, 0, 1.0)[0], (more[1] if len(more) > 1 else 1.0)
-        out[b:d, a:c] = wall[b + y:d + y, start + (np.arange(a, c) - a) % (end - start)] * light
+    for (a, b, c, d), other in gone:
+        if other is None:
+            left, right = out[b:d, a - 3:a].mean(1, keepdims=True), out[b:d, c:c + 3].mean(1, keepdims=True)
+            t = ((np.arange(a, c) - a + 0.5) / (c - a))[None, :, None]
+            out[b:d, a:c] = left * (1 - t) + right * t
+        elif len(other) == 3:
+            start, end, seen = other
+            slope, level = np.polyfit(np.arange(b - 1, seen), wall[b - 1:seen, start:end].mean((1, 2)), 1)
+            lies = level + slope * np.arange(b - 1, d)
+            out[b:d, a:c] = out[b - 3:b, a:c].mean(0)[None] * (lies[1:] / lies[0])[:, None, None]
+        else:
+            start, end, y, light = (*other, 0, 1.0)[:4] if len(other) == 2 else other
+            out[b:d, a:c] = out[b + y:d + y, start + (np.arange(a, c) - a) % (end - start)] * light
     for a, b, c, d in before:
         # A pot, rounder than its box.
         y, x = np.mgrid[b:d, a:c]
