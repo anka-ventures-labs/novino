@@ -1900,3 +1900,9 @@ The final fence survey found no new obstruction in 728 openings, no missed wall 
 - **Quota:** Codex weekly 41 % used (reset 2027-01-08 08:34 ICT), Claude 94 % and Fable 100 % (both reset today 08:00 ICT), Gemini weekly 43 %, Claude and GPT at Antigravity weekly 3 %. Claude stays on its subscription until 99 %, then Antigravity's pool. The reset feed shows one of 2027-01-01 08:10 ICT, which the readings already have.
 - **Disks:** Mac mini 6.7 GB, MacBook 3.8 GB, acer-aspire 85 GB, build disk 44 GB, My Book 1.4 TB. Seven finished checkouts were removed. No paid machine runs, no pull request is open, CI is green on every pushed head.
 - **Next:** review of everything by the other family, engine to `integrate/ocean-park`, pin, pictures packed, last tests, release seven, app on the mini. Next sweep 04:44 ICT / 21:44 UTC.
+
+## 2027-01-02 03:38 ICT: loading measured, bodies and fights with the private cast (coordinator)
+
+- **Loading a save** (`after_jump.gd -- --middle`, MacBook, two runs at a load of 25 and 14): longest picture 67.5 and 57.3 ms with both fades, where it was 600 to 700; preparing takes 0.34 and 0.43 s behind the curtain; the third slowest block of the town takes 1.5 ms. The targets were 100 ms, 1 s and 12 ms.
+- **Shoes and builds:** `test_actor` 1/4 to 4/4, `test_swing`, `test_sandbox_host` and `test_pavement` pass with the public cast (acer-aspire), `test_actor` 1/4 and 3/4 with the private cast (MacBook).
+- **`test_arena` with the private cast** fails only in its four checks of time (load 18, 44 to 350 ms for 99 of 100 ticks). Every rule of the fights holds, and Chú Tám stayed in the court. Times are repeated before the release when nothing else runs there.
