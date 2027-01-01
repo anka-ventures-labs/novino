@@ -468,10 +468,10 @@ func goods(folder: String) -> void:
 	tell("anka_front_warm", warm)
 
 
-# Whole rooms for trades that have no shelves, and what is over the heads of all. A plain look does without, and so does whoever has not brought the pictures: then somebody of the same sort stands in.
+# Whole rooms for trades that have no shelves, and what is over the heads of all. A plain look does without, and so do the simple renderer and whoever has not brought the pictures: then somebody of the same sort stands in.
 func _rooms(folder: String) -> void:
 	var book = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("rooms.json"))) if FileAccess.file_exists(folder.path_join("rooms.json")) else null
-	if plain or book == null: return
+	if plain or RenderingServer.get_current_rendering_method() == "gl_compatibility" or book == null: return
 	var paths: Array = book.layers.map(func(name): return folder.path_join(name + ".bin"))
 	var layers := Pictures.layers(paths, func(): return paths.map(func(path):
 		var image := Image.new()

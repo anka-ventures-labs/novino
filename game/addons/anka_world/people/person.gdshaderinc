@@ -181,7 +181,7 @@ void fragment() {
 	if (!grown) SPECULAR *= smoothstep(0.0, 0.25, COLOR.r);
 	// Hair seen from inside, as behind a neck: the light of its outer side does not
 	// reach the eye, and a surface turned away would mirror the sky as grey as at its rim.
-	float inside = grown ? smoothstep(0.05, -0.45, dot(smooth_normal, VIEW)) : 0.0;
+	float inside = grown ? (1.0 - smoothstep(-0.45, 0.05, dot(smooth_normal, VIEW))) : 0.0;
 	SPECULAR *= 1.0 - inside;
 	if (eye >= 0.5) SPECULAR *= lid;
 	ROUGHNESS = mix(0.62, 0.36, smoothstep(0.02, 0.4, gloss)) * skin + (grown ? mix(0.48, 0.58, loose) : 0.6) * hair + 0.07 * eye + mix(0.9, 0.42, smoothstep(0.08, 0.6, gloss)) * cloth;

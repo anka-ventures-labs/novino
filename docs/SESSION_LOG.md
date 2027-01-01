@@ -1694,3 +1694,11 @@ The MacBook wheels fixture drove both loaded vehicles to the village. The bus st
 - `tools/play_cast.sh` now also looks in `~/novino-run/private-studio`, so that `NOVINO_PRIVATE=1` works from a checkout on the Acer, where there is no NovinoBuild disk. The order of the older places is unchanged, and the Mac mini still picks the same folder.
 - **Checked:** `NOVINO_PRIVATE=1 NOVINO_MAC=acer-aspire`, `tests/startup.gd` drawn with title and town: exit 0, no error, both pictures looked at, the performer of Phong in his uniform on both. Boot to the first drawn picture 46 s there, while other projects kept the machine busy.
 - No pack is tracked by git or uploaded anywhere. Lanes may now test the real performers on two machines instead of one.
+
+## 2027-01-02 00:45 ICT · Atum World's tests reviewed, published and pinned
+
+- **2027-01-02 00:35 ICT, review of the engine batch `e5fad2e4..24e56ec8`:** VERDICT: SHIP `bed75edad014f02e50f66f7ff5538c72f121d2ff`, not `24e56ec8`. That one took our programs off the walls when the goods were read (tubes, clear panes, light from across). `bed75eda` lets the renderer decide inside the shader instead, and `tests/shops.gd` now checks it: it fails on `24e56ec8` and passes on `e5fad2e4` and `bed75eda`.
+- **Read before publishing:** the whole mend of the review, its pictures of shop rows and of the Model Y, and every line and message of the fourteen commits `e5fad2e4..bed75eda` for private content (none; both changed binary files are meshes of two public cars). All 84 places where our own scripts change engine shaders as text still match.
+- **Published** as a fast-forward to `integrate/ocean-park`, and sent to the Atum World foundation thread, which had waited for it. Its hosted run of the whole suite (53174371471) cannot finish within 15 minutes before that thread splits it.
+- **Pinned here:** `atum.lock.json` names `bed75eda`. `engine.py --full` passes, and the engine folder equals its source.
+- The lane *walls from afar* now joins this engine with its own.

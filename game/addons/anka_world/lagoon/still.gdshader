@@ -49,7 +49,7 @@ vec3 ripples(vec2 p, float seconds, float span) {
 }
 
 void vertex() {
-	VERTEX.y += lap * sin(anka_cloud_clock * 0.9 + dot(VERTEX.xz, vec2(0.11, 0.07))) * smoothstep(6.0, 0.0, UV.x);
+	VERTEX.y += lap * sin(anka_cloud_clock * 0.9 + dot(VERTEX.xz, vec2(0.11, 0.07))) * (1.0 - smoothstep(0.0, 6.0, UV.x));
 	at = VERTEX;
 }
 
@@ -73,13 +73,13 @@ void fragment() {
 	if (tiles > 0.0) {
 		vec2 e = abs(fract(spot / tiles) - 0.5);
 		float seen = span / tiles;
-		floor_ *= 1.0 - 0.3 * smoothstep(0.46 - seen, 0.5, max(e.x, e.y)) * smoothstep(0.6, 0.15, seen);
+		floor_ *= 1.0 - 0.3 * smoothstep(0.46 - seen, 0.5, max(e.x, e.y)) * (1.0 - smoothstep(0.15, 0.6, seen));
 	}
 	// Light that the ripples gather on the bed.
 	float a = anka_patch(spot * 1.0 + anka_cloud_clock * vec2(0.13, 0.07), 0.55, 91u);
 	float b = anka_patch(spot * 1.13 - anka_cloud_clock * vec2(0.09, 0.12), 0.47, 92u);
 	float net = pow(max(1.0 - abs(a - b) * 1.6, 0.0), 9.0);
-	floor_ *= 1.0 + (net - 0.32) * 0.75 * smoothstep(0.05, 0.5, deep) * smoothstep(0.35, 0.06, span) * exp(-deep * loss.g * 4.0);
+	floor_ *= 1.0 + (net - 0.32) * 0.75 * smoothstep(0.05, 0.5, deep) * (1.0 - smoothstep(0.06, 0.35, span)) * exp(-deep * loss.g * 4.0);
 	float path = deep * (1.0 / max(-down.y, 0.3) + 1.25);
 	vec3 through = exp(-loss * path);
 	// Sand at the waterline is wet, and so darker.
