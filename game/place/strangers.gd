@@ -4,7 +4,7 @@ extends Node3D
 ##
 ## The figures are a company of fourteen who are made ahead, one step in a picture, and wait out of sight. Whoever comes near gets the one of them who is
 ## most like their double in the crowd, puts on what that one wears and goes on in the middle of the same step. So that nobody shrinks then, the crowd is
-## drawn as tall as the figure will be from a good way off. The change happens far enough away, or out of the picture. life.gd asks `has` whom it need not draw.
+## drawn as tall and broad as the figure will be from a good way off. The change happens far enough away, or out of the picture. life.gd asks `has` whom it need not draw.
 ##
 ## Whoever rides a scooter near by is one of them too, with a helmet, both hands on the bar and a foot on the road at a stop. astride.gd seats them.
 ##
@@ -54,11 +54,10 @@ const SKIN := {"summer_1": "c18e78", "summer_2": "c89780", "summer_3": "b47f60",
 const GREY := 0.12
 ## Pores and the shade between them swallow light too, a little less than cloth does.
 const PALER := 1.25
-## How tall the people of the crowd are, in metres, and as what share of that they are drawn when nobody knows yet who will be whom.
-const TALL := 1.78
 ## The weave and the folds in cloth.gdshader swallow light that the page of the crowd still has: a third in the sun, a little more in the shade.
 const LIGHTER := 1.5
-const USUAL := {"f": 0.92, "m": 0.96, "": 1.0}
+## How broad, tall and deep the crowd is drawn when nobody knows yet who will be whom: in the middle of the company.
+const USUAL := {"f": Vector3(0.97, 0.965, 0.97), "m": Vector3(0.96, 0.985, 0.955), "": Vector3.ONE}
 
 var sandbox
 var main
@@ -90,7 +89,8 @@ class Member:
 	var figure: Wardrobe.Figure
 	var actor: Actor
 	var seat: Astride
-	var tall := 0.0
+	## How broad, tall and deep their body is as shares of the crowd's, see Stock.drawn().
+	var tall := Vector3.ONE
 	## Of whom in the crowd they are the figure, or will be, and how far away that one is.
 	var whose: Variant = null
 	var away := 0.0
@@ -163,11 +163,11 @@ func step(dt: float, eye: Vector3, people: Array, fleet = null) -> void:
 	if rows.size() <= most and (_next <= 0.0 or _new > 0.0): _come(close, here)
 	if not made: made = _prepare()
 	for row in rows.values(): _go(row, dt)
-	# The crowd is as tall as the company, and nobody of it changes size at the change.
+	# The crowd is as tall and as broad as the company, and nobody of it changes size at the change.
 	for one in people:
 		if _kept.has(one.get("id")): one.tall = _kept[one.id].tall
 		elif not one.has("tall"): one.tall = USUAL[_sex(_person(one))]
-		one.at.basis = one.at.basis.orthonormalized().scaled(Vector3.ONE * one.tall)
+		one.at.basis = one.at.basis.orthonormalized().scaled_local(one.tall)
 	took = (Time.get_ticks_usec() - from) / 1000.0
 
 
@@ -473,7 +473,7 @@ func _prepare() -> bool:
 			member.actor.setup(figure, main.town.footing.floor_height_at)
 			member.seat = Astride.new()
 			add_child(member.seat)
-			member.tall = (figure.skeleton.get_bone_global_rest(figure.skeleton.find_bone("Head")).origin.y + 0.235) / TALL
+			if figure.build: member.tall = Wardrobe.Stock.drawn(member.sex, figure.build)
 		else:
 			# Every shoe is looked at once from below.
 			did = "%s wears %d" % [member.id, member.done]

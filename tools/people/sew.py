@@ -177,14 +177,15 @@ def cuff(mesh, on, loop, up, wide=0.024, room=0.003, deep=0.005, points=26):
     return follow(part(rows.reshape(-1, 3), uv.reshape(-1, 2), grid(len(rows), points, True), edge), mesh, on)
 
 
-def shoulders(mesh, on, loop, neck):
-    """Skin between a wide neckline and the neck, which is part of the head and ends inside. It rises from under the rim into the neck, and in front it lies deeper, where the head brings its own."""
+def shoulders(mesh, on, loop, neck, skin):
+    """Skin between a wide neckline and the neck, which is part of the head and ends inside. It rises from under the rim into the neck, and in front it lies deeper, where the head brings its own. Where the rim is `skin` and not cloth, nothing would hide a step, so it begins at the rim, and beside it just under the straps."""
     ring, points = loop, len(loop)        # every corner of the neckline
     if np.cross(ring - ring.mean(0), np.roll(ring, -1, 0) - ring)[:, 1].mean() > 0: ring = ring[::-1]
     away = ring * [1, 0, 1] - neck * [1, 0, 1]
     ahead = step(ring[:, 2], -0.045, -0.005)[:, None]
     # Just under the cloth, and then a slope up to the neck, as the muscle there has it.
-    start = ring - unit(away) * 0.0015 - [0, 0.006, 0] - ahead * [0, 0.016, 0.014]
+    cloth = (cKDTree(mesh["at"][on][skin]).query(ring)[0] > 0.001 if skin.any() else np.ones(points, bool))[:, None]
+    start = ring - unit(away) * 0.0015 - [0, 0.006, 0] - ahead * [0, 0.016, 0.014] if cloth.all() else ring + cloth * (unit(away) * 0.004 - [0, 0.003, 0])
     end = neck * [1, 0, 1] + unit(away) * 0.036 + np.stack([0 * ring[:, 1], np.maximum(ring[:, 1] + 0.022, 1.452) - 0.05 * ahead[:, 0], 0 * ring[:, 1]], 1)
     rows = np.array([start * (1 - t) + end * t - [0, 0.010 * np.sin(t * np.pi), 0] for t in (1.0, 0.7, 0.4, 0.15, 0.0)])
     uv = np.stack(np.broadcast_arrays(np.linspace(0, 0.5, points)[None], np.linspace(0, 0.06, 5)[:, None]), -1) * FLAT + 0.012

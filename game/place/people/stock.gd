@@ -77,6 +77,7 @@ static func falls(name: String) -> Array:
 
 
 static func build(sex: String, who: String) -> RefCounted: return Build.of(who, sex, _bones())
+static func drawn(sex: String, who: String) -> Vector3: return Build.drawn(who, sex, _bones())
 static func _places(sex: String, who: String) -> Array[Vector3]:
 	var build := Build.of(who, sex, _bones())
 	if build: return build.at

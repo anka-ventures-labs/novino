@@ -1753,3 +1753,15 @@ Written 2027-01-02 01:28 ICT. In the street a distant figure of the crowd become
 - **Waiting on a scooter,** short riders held the left foot 5 cm over the road. It now stands on its ball (`astride.gd`).
 
 Checked: `test_actor.gd` with the heels as one more person, in every row: nothing sinks, floats or slides. Driving, heel and ball lie on the footboard and do not go through it.
+
+### Near bodies are as broad and as tall as the distant ones
+
+Written 2027-01-02 02:06 ICT. The crowd's figure and the near person are cut from the same avatar, so they look like one person if the near body keeps the shares that the crowd is drawn with. A script outside the repository cut both bodies, in their clothes, at shoulders, bust, waist, hips, thigh and calf, for each of the three who may take a figure's place.
+
+- **Before:** the women differed by 11 % on average and by 30 % at most, and were 1.2 % taller. Two who came first were 2 to 4 % slimmer, two others a quarter broader. The men differed by 8 %, 12 % at most, and were 2.3 % shorter, which one sees as well. So the men were mended too.
+- **Now:** 2 % on average for both, 7 % at most (a calf), and the same height.
+- **How:** the fourteen lines of the street in `build.gd` keep chest, waist, hips and thighs within 2.5 % of each other. `Build.drawn()` works out from such a line how broad, tall and deep the crowd has to draw that person, and `strangers.gd` sets that from 34 m on, before the change. People still differ from each other, from slim and small to broad and tall. `street_f6`, `f7`, `m6` and `m7` borrowed the bodies of a resident, a pupil, a student and the prefect; they have their own now. The named cast, the player and the pupils keep theirs exactly.
+- **Checked from now on:** `test_arena.gd` (part `outfits`) fails if a line of the street breaks that rule.
+- **Necks:** beside the neck one looked into the purple strap top, the tank top and the green tee, and saw hair or cloth there. That was so before, with both casts. `sew.shoulders` closes them with skin, as in the grey tee. Each of the three is 5 to 9 KB larger.
+- **Waiting on a scooter:** the sole of a short rider's foot went 12 mm into the road with the first version. `astride.gd` now reads from the real sole how far the foot has to point down. It rests 4 mm over the road, and both feet lie exactly on the board when riding.
+- **New script:** `tests/look_near.gd` draws the pairs, the walk from 30 m to 2 m, necks, feet, sitting and riding without the town.

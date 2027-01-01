@@ -509,8 +509,8 @@ def on_skirt(mesh, on, y):
     return np.array([x, y, float(LinearNDInterpolator(p[:, :2], p[:, 2])(x, y))])
 
 
-# A neckline so wide that one looked past the neck into the shirt, on a body that lent no skin for there.
-BARE = ["f_belt"]
+# Necklines so wide that one looked past the neck into the shirt.
+BARE = ["f_belt", "f_straps", "f_tank", "f_band"]
 # The middle of the emblem, on the left of the chest: across and high.
 BADGE = {"m_polo": (0.088, 1.340), "f_polo": (0.076, 1.285)}
 
@@ -585,9 +585,12 @@ def main():
                 on = mesh["kind"] == len(slots) - 1
                 mesh = joined(mesh, slots, "legs", [sew.button(mesh, on, on_skirt(mesh, on, y), 0.0085, np.array([0.25, 0.75]) * BLANK / ATLAS) for y in (1.042, 0.955)])
         if name in BARE:
-            top = np.isin(mesh["kind"], [k for k in range(len(slots)) if slots[k] == "top"])
-            rim = max(sew.loops(mesh, top), key=lambda loop: loop[:, 1].mean())
-            mesh = joined(mesh, slots, "skin", [sew.shoulders(mesh, top, rim, base[sex].bind[base[sex].at["Neck"], :3, 3])])
+            neck = base[sex].bind[base[sex].at["Neck"], :3, 3]
+            body = np.isin(mesh["kind"], [k for k in range(len(slots)) if slots[k] in ("top", "skin")]) & (np.abs(mesh["at"][:, 0]) < 0.35)
+            # The opening that goes right round the neck.
+            round_ = lambda loop: abs(np.diff(np.unwrap(np.arctan2(*(np.concatenate([loop, loop[:1]]) - neck)[:, [0, 2]].T))).sum()) > 6
+            rim = max(filter(round_, sew.loops(mesh, body)), key=lambda loop: loop[:, 1].mean())
+            mesh = joined(mesh, slots, "skin", [sew.shoulders(mesh, body, rim, neck, np.array([k == "skin" for k in slots])[mesh["kind"][body]])])
         slot = np.array([SLOTS.index(slots[k]) for k in mesh["kind"]])
         at = mesh["at"]
         n = normals(at, mesh["index"])

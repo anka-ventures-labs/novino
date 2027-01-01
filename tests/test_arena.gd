@@ -111,6 +111,14 @@ func outfits() -> void:
 		var row: Array = Strangers.CLOTHES[like]
 		var sex: String = "f" if like in ["summer_1", "summer_2", "summer_3", "summer_4"] else "m"
 		check(Wardrobe.Stock.has(Wardrobe.CUTS[row[0]][sex]) and (row.size() < 6 or row[5].get("print", 99) >= Wardrobe.PRINTS.size()), "clothes of the street: " + like)
+	# The crowd is drawn as broad, tall and deep as whoever takes its place, all of it by one scale. So no part of the near body may be much broader or slimmer than that.
+	for id: String in Strangers.COMPANY.f + Strangers.COMPANY.m:
+		var line: Dictionary = Wardrobe.Stock.Build.BUILDS.get(id, {})
+		check(not line.is_empty(), "a build of their own: " + id)
+		if line.is_empty(): continue
+		var scale: Vector3 = Wardrobe.Stock.drawn("f" if id.begins_with("street_f") else "m", id)
+		for part in ["chest", "waist", "hips", "thigh"]: check(absf(line[part] / scale.x - 1.0) < 0.025, "%s is the same near by and far off: %s" % [id, part])
+		check(scale.y > 0.9 and scale.y < 1.03 and absf(line.deep / scale.z - 1.0) < 0.001, "%s: height and depth %s" % [id, scale])
 	for library in ["", "relative/folder", "/nowhere/at/all"]:
 		check(Wardrobe.new(library).humans == null, "no library at '%s'" % library)
 	# The two stand-ins, which are what is left when assets/cast is not there.
