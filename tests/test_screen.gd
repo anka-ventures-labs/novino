@@ -165,6 +165,9 @@ func walking() -> void:
 		host.hud.set_mission(missions[i], steps[i % steps.size()].id)
 		aim(goal, sin(i * 1.7) * 0.62, cos(i * 2.3) * 0.36)
 		await look("mission %d" % i, [ui[host.loc.language]["hud.conduct"], "Evo200"])
+	aim(goal, PI, 0.0)
+	await look("mission behind the player")
+	check(game.hud.marks.marks.size() == 1 and game.hud.marks.marks[0].key in ["←", "→"], where + ": no bearing behind the player")
 	check(not game.hud.gauge.visible, where + ": a speed on foot")
 	host.hud.hush()
 	host._to_borrow = {}

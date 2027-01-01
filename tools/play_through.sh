@@ -5,7 +5,19 @@ cd "$(dirname "$0")/.."
 slot=${1:?give the campaign a slot name}
 leg=${2:?give the next leg}
 case "$slot" in *[!a-zA-Z0-9_-]*) echo "Use a short slot name without spaces" >&2; exit 2 ;; esac
+export NOVINO_LIMIT=${NOVINO_LIMIT:-560}
 case "$leg" in
+    town-[0-9]|town-1[0-7]|town-decoy|town-pier_clean|town-deal)
+        n=${leg#town-}
+        case "$n" in
+            0) set -- --record --break 0 ;;
+            17) set -- --record --resume --after 16 --ending broadcast ;;
+            decoy) set -- --from-save m14_tea_break-clear_bridge --skip --decoy --stop escort_van ;;
+            pier_clean|deal) set -- --from-save m16_last_bell_pier-confront_khanh --skip --ending "$n" ;;
+            *) set -- --record --resume --after "$((n-1))" --break "$n" ;;
+        esac
+        exec sh tools/mac.sh test tests/play_through.gd --fixed-fps 60 -- --play --slot "$slot" --screen "$@"
+        ;;
     school) set -- --stop go_brighton ;;
     court) set -- --continue --expect go_brighton --stop banners ;;
     van) set -- --continue --expect swap_four --stop race_tu ;;
@@ -19,5 +31,4 @@ case "$leg" in
     pier_clean|deal) set -- --continue --load --expect confront_khanh --ending "$leg" --skip ;;
     *) echo "Unknown leg $leg" >&2; exit 2 ;;
 esac
-export NOVINO_LIMIT=${NOVINO_LIMIT:-560}
 sh tools/mac.sh test tests/play_through.gd --fixed-fps 60 -- --play --parts driving --no-poses --slot "$slot" "$@"

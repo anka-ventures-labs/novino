@@ -68,7 +68,11 @@ func clear() -> void:
 	if sandbox.wheels and sandbox.wheels.has_method("beacon"): sandbox.wheels.beacon(null)
 
 
-func goal() -> Vector3: return _goal
+func goal() -> Vector3:
+	# Classes have separate desks. The yard centre can offer a different class.
+	var activity: String = {"pe_class": "life.pe", "barista_shift": "life.barista"}.get(_key.get_slice("/", 1), "")
+	if activity and sandbox.spots.rows.has(activity): return sandbox.spots.rows[activity].at
+	return _goal
 
 
 func progress() -> Array: return _progress
@@ -443,7 +447,7 @@ func _swap_four() -> void:
 			sandbox.hud.say(row[done[0] - 1])
 			if done[0] >= 2: stars(1 if done[0] < 4 else 2, 60.0)
 			story.set_fact("m5.banners.%d" % i)
-			story.increment("m5.banners"))
+			story.increment("m5.banners"), {}, {"first": true})
 	while run == _run:
 		_progress = [{"key": "hud.goal.banners", "vars": {"done": done[0], "of": 4}}]
 		_goal = Vector3.INF
@@ -479,14 +483,14 @@ func _smash_scooters() -> void:
 			continue
 		var id: String = ids[i]
 		sandbox.spots.offer("m.smash%d" % i, sandbox.wheels.vehicle(id).origin, 2.1, "hud.prompt.smash", func():
-			if not sandbox.main.parts.driving.strike(sandbox.main.walker.body): sandbox.wheels._struck(id)
+			if not sandbox.main.parts.driving.strike(sandbox.main.walker.body, id): sandbox.wheels._struck(id)
 			sandbox.spots.drop("m.smash%d" % i)
 			sandbox.sound("smash", sandbox.position())
 			done[0] += 1
 			if done[0] <= row.size(): sandbox.hud.say(row[done[0] - 1])
 			if done[0] == 5: stars(2, 70.0)
 			story.set_fact("m6.smashed.%d" % i)
-			story.increment("m6.smashed"))
+			story.increment("m6.smashed"), {}, {"first": true})
 	while run == _run:
 		_progress = [{"key": "hud.goal.scooters", "vars": {"done": done[0], "of": 5}}]
 		_goal = Vector3.INF
@@ -524,10 +528,14 @@ func _grab_rig() -> void:
 		var spot := at("vincom_bay", -2.4 + 0.9 * i, 1.4 + 0.3 * i)
 		thing("speaker%d" % i, "speaker", spot, 0.4 * i)
 	for i in 3:
+		if i < story.counters.get("m7.speakers", 0):
+			things["speaker%d" % i].hide()
+			continue
 		var spot: Vector3 = things["speaker%d" % i].global_position
 		_goal = spot
 		if not await press(run, "load", spot, 2.4, "hud.prompt.load_speakers"): return
 		things["speaker%d" % i].hide()
+		story.increment("m7.speakers")
 		sandbox.sound("load", spot)
 		sandbox.hud.say(rows[i])
 	if van and sandbox.wheels: sandbox.wheels.load(van)
@@ -790,9 +798,13 @@ func _wreck_vf9() -> void:
 	person("long", at("technopark_fountain", 2.0, 1.0), spot, "", "hands_up")
 	_goal = spot
 	var rows: Array = says("m12/trunk")
-	for i in 3:
+	var hits: int = story.counters.get("m12.trunk", 0)
+	if car:
+		for i in hits: sandbox.wheels._struck(car)
+	for i in range(hits, 3):
 		if not await press(run, "trunk", spot, 4.2, "hud.prompt.hit_trunk"): return
-		if car and not sandbox.main.parts.driving.strike(sandbox.main.walker.body): sandbox.wheels._struck(car)
+		if car and not sandbox.main.parts.driving.strike(sandbox.main.walker.body, car): sandbox.wheels._struck(car)
+		story.increment("m12.trunk")
 		sandbox.sound("smash", spot)
 		if i < rows.size(): sandbox.hud.say(rows[i])
 		if not await rest(run, 0.9): return

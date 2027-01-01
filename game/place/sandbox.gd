@@ -325,7 +325,16 @@ func act(id: String) -> bool:
 
 func _read(objective_only := false) -> bool:
 	var id := ""
+	# The objective's E/J plate names a particular item. Older unread
+	# rewards stay available through the journal afterwards.
+	for condition: String in story.current_step().get("done", []):
+		if not condition.begins_with("artifact "): continue
+		var wanted := condition.get_slice(" ", 1)
+		if story.acquired.has(wanted) and not story.inspected.has(wanted):
+			id = wanted
+			break
 	for item in story.acquired:
+		if id: break
 		if not story.inspected.has(item):
 			id = item
 			break
@@ -463,12 +472,7 @@ func _look_round() -> void:
 	_to_borrow = {}
 	if main.state() == "foot" and main.parts.has("driving") and main.parts.driving.wrecks:
 		var driving = main.parts.driving
-		var folder: String = main.ride.folder if main.ride.near(main.walker.body) else ""
-		if not folder:
-			for row in driving.donors(main.walker.body):
-				if row.v.get("locked", false): continue
-				folder = row.folder
-				break
+		var folder: String = driving.offered_vehicle(main.walker.body)
 		var model: String = driving.called_by_maker(folder)
 		if model: _to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": model}}
 	var zone: String = heat.zone_at(story.position).get("id", "")
@@ -520,7 +524,7 @@ func _prompts() -> void:
 	for condition: String in story.current_step().get("done", []):
 		if not condition.begins_with("artifact "): continue
 		var item := condition.get_slice(" ", 1)
-		if not story.acquired.has(item): continue
+		if not story.acquired.has(item) or story.inspected.has(item): continue
 		# E reads it wherever nothing else is to be done.
 		if not near and main.state() == "foot": rows.append({"key": "hud.prompt.artifact", "vars": {"item": story.artifacts[item].title}})
 		else: rows.append({"key": {"en": "[J] " + story.artifacts[item].title.en, "vi": "[J] " + story.artifacts[item].title.vi}})
