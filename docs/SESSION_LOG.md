@@ -2077,3 +2077,7 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **Pinned** with `engine.py candidate`. The full check and a comparison of every file with the engine's checkout show no difference.
 - **The Atum World thread** has the new SHA and the lines of shader text that this game looks for.
 - The joined state (`a206cd7`) is being tested on both computers: 33 parts with the public cast on acer-aspire, 19 with the private cast on the MacBook.
+
+## 2027-01-02 05:08:36 ICT · Fight along the patio and the VinUni colonnade
+
+The new street rings follow the long axis of each place. Feet ease off at the edges, while full blows and dodges meet the existing physics boundaries. Opponents enter in the open bay. On the Acer, test_lobby -- --play checked both starting formations, 120 wall rays per ring and 48 views at columns. The first move of the menu easel lost it to the east tables. After moving it back 55 cm, story_places passed with all 102 objects and test_lobby passed again. A MacBook replay of the earlier F5 save showed four fighters and the broom on the café paving before that last adjustment. The connected public-cast controller run is on its way to My. Local only.

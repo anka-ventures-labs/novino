@@ -318,7 +318,7 @@ Names and trades are dealt out over ten thousand shops by one number each, and t
 
 | Place | What the story calls it | What one sees now |
 | --- | --- | --- |
-| `haiau_cafe`, `haiau_closing_shift` | Quán Cà Phê Hải Âu 2; Sân Trước Quán Hải Âu | **Changed.** Three bays with a café behind the panes, one long green board with the name, striped awnings, a lit sign across the pavement at each end, tables with guests and plants on both sides, a menu. The middle is free for the story. The fight is on the pavement before it and on the near lane: the patio is 4.5 m deep and a fight needs more |
+| `haiau_cafe`, `haiau_closing_shift` | Quán Cà Phê Hải Âu 2; Sân Trước Quán Hải Âu | **Changed.** Three bays with a café behind the panes, one long green board with the name, striped awnings, a lit sign across the pavement at each end, tables with guests and plants on both sides, a menu. The middle is free for the story. The fight follows the shopfront between the two sets of tables. The menu easel stands beside the east set |
 | `haiau_scooter_cruise` | Đoạn Phố Hải Âu 2 | **Changed.** The pavement east of the café, with its awnings and palms behind. The camera had stood in a shop |
 | `haiau_2` | Phố Hải Âu 2 | The street with its row of shops, and the café across it |
 | `haiau_start` | Vạch Xuất Phát Hải Âu 2 | Open road. Gates and a line come with the race; before it nothing shows a start. Left, see below |
@@ -385,7 +385,7 @@ sh tools/mac.sh draw OUT tests/look_places_story.gd -- --play --middle --views r
 
 The text of M9 puts the gym crew into the colonnade. It is the pair of arcs beside the gate, and the crew stands in the south-eastern one, between the columns. The arcs got a floor of stone plates in the lawn, and round lamps in the beam over every bay, half of which are real. During M9 there are rubber mats, a bench with a bar, weights, bags and bottles. What is heavy is known to feet and camera.
 
-The fight has a ring of 7.5 m across the columns and the lawn inside the arc. A ring with columns in it is new: a stage whose row in `missions.gd` has `pillars` gets round solid columns, nobody comes on in one, and the camera goes neither into a column nor behind one (`street.gd`).
+The fight follows the paving along the arc, centred at radius 39 m. The playable ground measures 9.2 by 5.8 m, including the rounded ends. A ring with columns in it is new: a stage whose row in `missions.gd` has `pillars` gets round solid columns, nobody comes on in one, and the camera goes neither into a column nor behind one (`street.gd`).
 
 ## People at night: `game/place/faces.gd`
 

@@ -374,7 +374,7 @@ func _patio_brawl() -> void:
 	var run := _run
 	var stage := at("haiau_cafe", 0, 1.0)
 	# Beside the tables, outside the ring.
-	person("my", at("haiau_cafe", 3.8, -1.4), stage)
+	person("my", at("haiau_cafe", 4.5, 1.0), stage)
 	for i in 3: person("jock%d" % i, at("haiau_cafe", -1.0 + i * 0.9, 1.75 + 0.35 * (i % 2)), stage, "varsity_jock", "arms_crossed" if i == 1 else "")
 	_goal = stage
 	if not await near(run, stage, 9.0): return
