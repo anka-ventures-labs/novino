@@ -256,16 +256,8 @@ func layout() -> void:
 	if not goal.is_finite() and _target: goal = _frame(_target).origin
 	if goal.is_finite() and not blocked():
 		var label := "%d m" % roundi(position().distance_to(goal))
-		var place := place_at(goal, 25.0)
-		if _mission == "chase_snitch" and missions.people.has("snitch") and not story.counters.get("m1.snitch", 0):
-			label = loc.t("speaker.villa_prefect") + "  ·  " + label
-		elif _mission == "escape_scooter" and main.state() == "foot":
-			label = loc.t("key.back_to_car") + "  ·  " + label
-		elif _mission == "pe_class" and activities:
-			label = loc.pick(activities.words.classes.pe.title) + "  ·  " + label
-		elif _mission == "barista_shift" and activities:
-			label = loc.pick(activities.words.jobs.barista.title) + "  ·  " + label
-		elif place: label = loc.t(place) + "  ·  " + label
+		var name_on_map := _goal_name(goal)
+		if name_on_map: label = name_on_map + "  ·  " + label
 		var cap: String = main.hud.keys.cap("back_to_car") if _mission == "escape_scooter" and main.state() == "foot" else "•"
 		marks.append({"at": goal + Vector3.UP * 2.0, "label": label, "key": cap, "near": 1.0})
 		# Both ways across the bridge are open. Only Hùng had a marker.
@@ -274,6 +266,30 @@ func layout() -> void:
 			marks.append({"at": tu + Vector3.UP * 2.0, "label": loc.t("speaker.tu") + "  ·  %d m" % roundi(position().distance_to(tu)), "key": "•", "near": 1.0})
 	main.hud.marks.taken = taken() + (activities.marks.marks.map(activities.marks.plate_of) if activities and activities.marks.visible else [])
 	main.hud.marks.show_marks(main.camera, marks)
+
+
+# Prefer the person or vehicle being sought. An adjacent landmark can
+# be nearer to the marker than the place named by the objective.
+func _goal_name(goal: Vector3) -> String:
+	match _mission:
+		"chase_snitch":
+			if missions.people.has("snitch") and not story.counters.get("m1.snitch", 0): return loc.t("speaker.villa_prefect")
+		"escape_scooter": return loc.t("key.back_to_car")
+		"pe_class": return loc.pick(activities.words.classes.pe.title)
+		"barista_shift": return loc.pick(activities.words.jobs.barista.title)
+		"clear_bridge":
+			if spots.rows.has("m.hung") and not spots.rows.has("m.crackers"): return loc.t("speaker.chu_hung")
+		"getaway_vf7": return main.parts.driving.called_by_maker(wheels.VF7)
+		"deliver_village":
+			if not wheels.driving("m.van"): return main.parts.driving.called_by_maker(wheels.VAN)
+		"escort_van":
+			if not wheels.driving(wheels._s.get("vehicle", "")): return main.parts.driving.called_by_maker(wheels.VAN)
+		"chase_vf9":
+			if wheels._s.get("id") == "m11": return main.parts.driving.called_by_maker(wheels.VF9)
+			if main.state() == "foot" and wheels._rows.has("m.vf7"): return main.parts.driving.called_by_maker(wheels.VF7)
+		"wreck_vf9": return main.parts.driving.called_by_maker(wheels.VF9)
+	var place := place_at(goal, 25.0)
+	return loc.t(place) if place else ""
 
 
 ## What stands on the screen, in its pixels, for the marks over places in the town.

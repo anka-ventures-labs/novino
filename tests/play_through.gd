@@ -708,6 +708,18 @@ func drive(to: Vector3) -> void:
 		var points := Route.between(game.traffic.net, at, to)
 		if van and not screen:
 			points = host.wheels.route("old_village_edge", "lagoon_gate")
+		if screen and points.size() < 2:
+			# Recovery can put us on an isolated slip road. Look for a
+			# connected lane nearby and steer to it from where R left us.
+			for d in [3, 6, 9, 12]:
+				for i in 8:
+					var near: Vector3 = at + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 4.0) * d
+					if not clear(at, near): continue
+					points = Route.between(game.traffic.net, near, to)
+					if points.size() >= 2:
+						print("REJOIN ", at, " via ", points[0])
+						break
+				if points.size() >= 2: break
 		if points.size() < 2:
 			fail("missing road")
 			return
@@ -927,6 +939,11 @@ func from_hud() -> void:
 		follow_car()
 		return
 	delivering = id == "escort_van" and "hud.goal.load" in prompts
+	if delivering:
+		var left: float = host.hud._prompts[prompts.find("hud.goal.load")].vars.percent * 0.01
+		if not is_equal_approx(left, cargo) or frames == 51:
+			print("CARGO ", left, " ", host.position())
+			cargo = left
 	if id in ["getaway_vf7", "deliver_village", "escort_van", "chase_vf9", "race_tu"]:
 		if id == "race_tu" and not "help.ride" in prompts:
 			if ride.seated and not ride.bike and gap < 43: parked = true
