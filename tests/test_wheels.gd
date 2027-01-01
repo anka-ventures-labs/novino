@@ -68,7 +68,7 @@ func check(ok: bool, message: String) -> void:
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var part := args[args.find("--only") + 1] if args.has("--only") else "all"
-	if part not in ["draw", "all", "race", "traffic", "van", "chase", "ram", "scooters", "throw", "handover"]:
+	if part not in ["draw", "all", "crossing", "race", "traffic", "van", "chase", "ram", "scooters", "throw", "handover"]:
 		push_error("Unknown test " + part)
 		quit(1)
 		return
@@ -82,6 +82,7 @@ func run() -> void:
 	wheels.won.connect(func(id): events.append([id, "won"]))
 	wheels.lost.connect(func(id, why): events.append([id, why]))
 	await process_frame
+	if part in ["crossing", "all"]: crossing()
 	if part in ["race", "all"]: race()
 	if part in ["traffic", "all"]: traffic()
 	if part in ["van", "all"]:
@@ -143,6 +144,32 @@ func race() -> void:
 	check(events == [["m8", "beaten"]], "rival wins")
 	wheels.stop()
 	check(not game.town.footing.blocks.has(Wheels.RIVAL) and not drive.story_road and wheels.get_child_count() == 0, "clean grid")
+
+
+func crossing() -> void:
+	var life = preload("res://place/life.gd")
+	var paths: Dictionary = life.footways()
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/paths.json"))
+	var before := near_school(life.Strollers.new(), raw)
+	var after := near_school(life.Strollers.new(), paths)
+	print("School crossing peak within 9 m before ", before, " after ", after)
+	check(after == 0, "no walkers spawned on the orphan crossing")
+
+
+func near_school(walker, paths: Dictionary) -> int:
+	var centre := Vector3(-1025, 0, 51)
+	walker.count = 74
+	walker.far = 100.0
+	walker.avoid_furniture = true
+	walker.setup(paths, game.town.footing, 7)
+	var near := 0
+	for i in 12:
+		walker.people.clear()
+		walker.fill(centre + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 6) * 95)
+		var here: int = walker.people.filter(func(w): return w.body.distance_to(centre) < 9).size()
+		near = maxi(near, here)
+	check(not walker.people.is_empty(), "school district populated")
+	return near
 
 
 func traffic() -> void:
