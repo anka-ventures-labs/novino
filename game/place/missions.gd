@@ -235,7 +235,9 @@ func fight(run: int, how: Dictionary) -> bool:
 		if run != _run: return false
 		if won: return true
 		for who in gone: who.show()
-		if not await press(run, "again", Vector3(how.ground[0], 0, how.ground[1]), how.ground[2] + 4.0, "hud.prompt.retry"): return false
+		# The ring can be thirty metres from the place that the marker led to before.
+		_goal = sandbox.scenes._ground(Vector3(how.ground[0], 0, how.ground[1]))
+		if not await press(run, "again", _goal, how.ground[2] + 4.0, "hud.prompt.retry", {}, {"car": "also"}): return false
 	return false
 
 
@@ -434,6 +436,7 @@ func _scrap_ringers() -> void:
 		if not await fight(run, FIGHTS.scrap_ringers.merged({"ground": ground})): return
 		if not await talk(run, says("m3/ringers/after"), "brighton_gate"): return
 		story.set_fact("fight.m3_brighton.won")
+	_goal = spot
 	if not await press(run, "bag", spot, 2.4, "hud.prompt.take_bag"): return
 	things.bag.hide()
 	story.set_fact("m3.bag")

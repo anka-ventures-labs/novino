@@ -65,6 +65,7 @@ var kept := {}
 ## What a test holds down instead of keys: {"move": Vector2, "run": bool, "brake": bool}.
 var hands := {}
 var _sky := 0.0
+var _drawn_in := 0.0
 var sandbox
 var load_curtain
 var load_seconds := 0.0
@@ -407,19 +408,26 @@ func advance(dt: float) -> void:
 		light()
 	if not sandbox: think(dt)
 	look_out(dt)
-	if sandbox and parts.has("finish") and not sandbox.falling():
-		var pits = parts.finish.pits
-		if ride and ride.seated and ride.outside and ride.view != "hood":
-			var parked := 1.0 - smoothstep(0.5, 4.0, absf(ride.driver.speed()))
-			if parked > 0.0:
-				var closer: Vector3 = pits.uncovered(camera.position, ride.car.position + Vector3.UP * 1.25, ride._half.y + 2.0)
-				camera.position = camera.position.lerp(closer, parked)
-		elif parts.has("shoulder") and parts.shoulder.sees():
-			camera.position = pits.uncovered(camera.position, walker.body + Vector3.UP * 1.25, 1.45)
+	draw_in(dt)
 	seen_from(dt, camera)
 	hud.show_now(dt)
 	if sandbox: sandbox.layout()
 	if keep and hands.is_empty() and not keep.tick(dt, snapshot): hud.say(hud.loc.saving(keep.trouble))
+
+
+## Out of a tree's crown, towards whom the camera is behind. Street trees stand every eight metres: whoever runs or drives past them keeps the usual
+## distance, and it never changes at once, or the view would lunge at each trunk.
+func draw_in(dt: float) -> void:
+	if not sandbox or not parts.has("finish"): return
+	var driven: bool = ride and ride.seated
+	if sandbox.falling() or not (ride.outside and ride.view != "hood" if driven else parts.has("shoulder") and parts.shoulder.sees()):
+		_drawn_in = 0.0
+		return
+	var calm := 1.0 - (smoothstep(0.5, 4.0, absf(ride.driver.speed())) if driven else smoothstep(WALK, RUN, walker.stride.velocity.length()))
+	_drawn_in = lerpf(_drawn_in, parts.finish.pits.covered(camera.position) * calm, 1.0 - exp(-2.5 * dt))
+	var middle: Vector3 = (ride.car.position if driven else walker.body) + Vector3.UP * 1.25
+	var keeps: float = ride._half.y + 2.0 if driven else 1.45
+	camera.position = camera.position.move_toward(middle, maxf(0.0, camera.position.distance_to(middle) - keeps) * _drawn_in)
 
 
 ## The place as it is seen by the player's camera, or by that of a scene or a fight.

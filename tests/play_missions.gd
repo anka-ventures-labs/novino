@@ -19,6 +19,7 @@ var said := {}
 var ending := "broadcast"
 var decoy := false
 var rematch := false
+var given_up := {}
 var _busy := 0
 var _to := Vector3.INF
 var _there := 0
@@ -170,6 +171,12 @@ func turn(step: String, waited: int) -> void:
 			return
 		if fight.retry.has("drill"):
 			if not drill_saved and not OS.get_cmdline_user_args().has("--idle") and _busy % 40 == 0: fight.host.history.append({})
+		elif not given_up.has(step_of(fight)):
+			# Every fight is given up once. The second try has to be where the marker leads.
+			given_up[step_of(fight)] = true
+			fight._lost()
+			fight.press("skip")
+			check(host.street.state == "", "a fight that was given up goes on")
 		elif _busy > 30 + 60.0 * (1.5 + 7.0 * (fight.retry.get("barks", [0]).size() - 1)): fight._won()
 		if not fight.state: _busy = 0
 	elif host.story.pending: host.present(0.1)
@@ -184,6 +191,9 @@ func resume_once(label: String) -> bool:
 	game.restore(save)
 	check(host.story.snapshot() == save.novino.story, "story restored during " + label)
 	return true
+
+
+func step_of(fight) -> String: return host.story.line.current_step_key() if not fight.retry.has("drill") else "drill"
 
 
 func play(step: String, waited: int) -> void:

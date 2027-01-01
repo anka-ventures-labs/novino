@@ -1352,7 +1352,7 @@ Dispatched to Astra: the same campaign with traffic, walkers and weather on, led
 
 ### Faces and bowls, part one: a near woman is the one who was far away (2027-01-01, Claude Opus)
 - **Hair.** The crowd has four women: two with long open hair, one with it tied, one with a bob. The company had one with long hair, so most women lost their hair when they came near. Two public heads were combed anew (`f5` long, `f3` tied), and two men have theirs tied back like half of the crowd's men (`m1`, `m4`).
-  `LIKE` and the casting of the studio follow the same plan. Nobody of the studio was given other hair: two performers with long hair were baked for it (p046, p023; the packs are in `cast32/street` only), and the guards got p018 in place of p031, who walks in the street now because that hair is tied.
+  The studio casting changed for the street and guards. Two new packs are in `cast32/street` only.
 - **Skin.** Near figures take the lightness of the distant one's skin (`SKIN`, `_tans`). Before, arms of a pale woman turned brown at 22 m. Near skin is still about a fifth darker in the same light, on purpose: lighter, a face near by looked like plaster.
 - **Dark patch at the back of two necklines:** the avatars have the shade of their own long hair painted on the cloth. `dress.py` takes it out (`SHADED`), and only the two pictures changed.
 - **Long hair of performers in the sun** was grey from a few steps away. It throws back less and less of the sun between 1.5 m and 4.5 m, and keeps its shine nearer than that.
@@ -1393,7 +1393,7 @@ Dispatched to Astra: the same campaign with traffic, walkers and weather on, led
 
 ## 2027-01-01 20:03 ICT: bowls and windows merged
 
-Merged as `49a74e1`, with Atum World `feat/novino-faces` as `0eb338f3` in `integrate/ocean-park-batch` (not published, pin unchanged). The coordinator read both parts and looked at the lane's pairs of pictures: guests behind panes and the road before Vincom are clearly better; two guests at the corner of a low table still go through each other. Static checks pass; eight parts of the combined code run on the MacBook. New row in the ledger: pack the town's pictures for the graphics card before the release. The private cast needs the packs p046 and p023, which the lane added beside the others on the build disk; `tools/mac.sh` copies them with `NOVINO_PRIVATE=1`, and the app on the mini needs them with the next release.
+Merged as `49a74e1`, with Atum World `feat/novino-faces` as `0eb338f3` in `integrate/ocean-park-batch` (not published, pin unchanged). The coordinator read both parts and looked at the lane's pairs of pictures: guests behind panes and the road before Vincom are clearly better; two guests at the corner of a low table still go through each other. Static checks pass; eight parts of the combined code run on the MacBook. New row in the ledger: pack the town's pictures for the graphics card before the release. The private cast needs the two new packs on the build disk. `tools/mac.sh` copies them with `NOVINO_PRIVATE=1`, and the app on the mini needs them with the next release.
 
 **Combined code after bowls and windows** (engine `0eb338f3`): `test_speech` with both casts, `start`, `test_sandbox_host -- --expected` and a quarter of `test_actor` with the private cast, `shops` and `after_jump` with the public cast pass. `early_fight` ran out of its three seconds once while two parts ran side by side (174 ms of one picture), and passed five times of five alone (loads 7 to 15): 1.7 to 2.1 s with the public cast, 2.0 and 2.8 s with the private one, at most 35 ms. So a fight in the first second of a loaded game has little to spare on a busy computer; before the jump lane it held a picture for 0.4 to 1.3 s.
 
@@ -1494,3 +1494,46 @@ The two-hit M6 save put the player inside a wider fallen-bike footprint. A free 
 ### Use the existing guard label during the scooter pursuit
 
 The two star icons now sit beside the guard name for M5. The radio uses the existing Evo and all-clear barks during this mission. Other patrols still use their full set of lines. The text coverage test passed and the mission fixture checks the label.
+
+**Combined code of release six** (`3957dce`, engine `0eb338f3`), by 20:40 ICT: all seventeen missions (0 to 8 with the private cast, 9 to 16 with the public one), sandbox host, story runtime and wheels (private), screen and heat (public) pass. `test_guards` missed its budget of 1 ms by 0.05 ms in one of three parts while another test ran beside it; repeated alone it passed twice, with 0.31 to 0.34 ms in every part, so that was load. To come before the release: the rest of the 41 parts, the engine's own tests of what changed, a pass of `test_arena` on a quiet machine, and whatever the two reviews change.
+
+### Release six review of people and streaming (2027-01-01, Codex Astra)
+
+Removed private performer descriptions from the release notes and casting comments. Only the casting table adds performer numbers. Atum World `e5fad2e4` retires completed jobs for departed blocks before attaching the next collision body. On the MacBook the new regression failed before and passed after. Twelve scene changes held at 1,552 objects and zero orphan nodes. Passed headless on Godot 4.7.2 with both casts for speech and arena outfits, and with the public cast for after_jump, early_fight, shops, start, test_early and test_actor part 1/4. Some tests warned of ObjectDB instances at shutdown. GPU compilation was not measured in this review.
+
+## 2027-01-01 20:47 ICT: first review of release six merged, engine published
+
+- Astra's review: `SHIP bef5070`, engine `e5fad2e4`. Two mends: after many quick jumps, collision bodies of blocks left behind no longer delay those of the place one is in (224 waiting jobs before, seven after); notes that put hair lengths beside performers' numbers are gone. Those notes stay in the history of this branch. They name lengths of hair only, no names, pictures or files, so the history was not rewritten.
+- **Atum World published:** `129305e5` to `e5fad2e4` on `integrate/ocean-park`, as a fast-forward, with the owner's standing yes, after a search of all nine commits (messages, authors, text, binaries): nothing private, no binaries. The pin of this repository still names `129305e5` and moves with the release. The engine's whole test suite runs on its free CI: https://github.com/anka-ventures-labs/atum-world/actions/runs/53147216189. Its `tests/run.sh` does not contain `anka_bodies` and `anka_solid_jumps` yet; both passed on the MacBook.
+- Opus still reviews Astra's part. Twenty parts of our suite run on the MacBook.
+
+**21:11 ICT, tests of release six on `0b48f1e` with engine `e5fad2e4`:** `test_actor` in all quarters and both casts and its `--fight`, `test_swing` with both casts, `test_speech` with both, `test_words`, `test_loc`, `test_workshop`, `test_bears`, `test_pavement`, `test_ui`, `test_early`, `after_jump`, `test_guard_pairs` (private), `test_activities`, `test_screen` (private), `start` and `shops` pass. `test_arena` alone at loads of 7 to 15 missed only its time limit (40 ms for 99 of 100 ticks): one of eight fights with the public cast (48.8 ms), four with the private one (42.6 to 141.8 ms); the middle tick is 12 to 16 ms everywhere. To be timed by turns against `main` before the release.
+**The engine's CI on `e5fad2e4` failed** in `impact`, `things`, `streets` and `country`, and passed in `picture`, `light` and `copies`. None of the files concerned was changed by the nine new commits, so this is no step back; a lane of its own mends it.
+
+## 2027-01-01 21:14 ICT (14:14 UTC): sweep
+
+- **Read:** playbook (same checksum as at 19:44, when it was read in full; the part on reviews and CI again), ledger, log. The architecture plan is unchanged since 2026-12-31.
+- **Lanes, none stalled, no question, no approval waiting:** *release six, missions and saves* (Opus review, at work on fixes), *story places* (Opus, `9ca4bf7`) and *picture pass twelve* (Opus, `4d88dad`, 8 files uncommitted) both wait for the one drawing place on the MacBook, which pass twelve holds for a measurement; *the game does what the objective says* (Astra, `5b0e3ed`); *Atum World's own tests* (Astra).
+- **Since 19:44:** three lanes merged (bowls and windows, playthrough in the living town, review by Astra), engine published at `e5fad2e4`, three lanes and two reviews dispatched.
+- **Not running, and why:** light for the night fights of M12 and M13, walls seen from afar, guests at the low table (all need to draw; two lanes wait for that already); the release's pull request (waits for Opus' review and the timing of fights by turns, which runs).
+- **Quota at 21:03 to 21:06:** Codex weekly 31 % used, Claude weekly 86 % and Fable 99 % (reset 2027-01-02 08:00 ICT), Gemini weekly 37 %, Claude and GPT pool of Antigravity 49 %. Routing followed the split; nothing was written by another than Neon.
+- **Machines:** Mac mini 11 GB free (swap 2.9 of 4 GB), MacBook 6.7 GB free and load 27 (seven Godot processes, all of them ours), NovinoBuild 48 GB, My Book 1.4 TB. No paid machine, no open pull request, CI green on `f98a08a`. The owner has not started the app on the mini yet.
+- **Next sweep:** 22:44 ICT (15:44 UTC).
+
+## 2027-01-01 21:38 ICT: release six, review of both playthroughs (Claude Opus)
+
+Read at `a1d2c96`: what the merges `2af4f9b` and `3957dce` changed in saves, missions, camera, road blocks, fight rings and markers. Mended:
+- **A fight that was given up could not be found again** (`missions.gd`, `fight`). The rings at Brighton, Vincom and the fountain now lie 19 to 29 m from their stage, but the marker still led to the stage, where no second try is offered. The café had the same fault before, and Đức's court had no marker at all. The marker now leads to the ring, and the offer also counts from the seat. `play_missions.gd` gives every fight up once.
+- **The view lunged at street trees** (`main.gd`, `draw_in`; `pits.gd`, `covered`). On 3.7 km of pavements at a run the camera was pulled in by more than a metre 158 times, and in one picture of a hundred it moved faster than 6.3 m/s. Now none at a run. At a walk and standing it eases, at 2.6 m/s at most.
+- **A goal straight ahead was shown as an arrow to the side** when the player looked at the ground or the sky (`marks.gd`). `test_screen.gd` checks it, and both goals of the bridge at each edge.
+- **A blow at a story vehicle broke off with a script error** beside a standing car of the traffic, whose id is a number (`driving.gd`, `strike`). The hit counted, its damage and the guards' attention did not.
+
+**Old saves:** 92 saves from all 42 steps, written by the code and engine of `main` (`ac45689`, `129305e5`), load here and play on past their step; so do 101 saves of this version (those with Atum World `cdbd0629` only). A New Game after each inherits nothing. The prefect, the loaded van and the borrowed car survive Continue.
+
+**Checks** on the MacBook with Atum World `e5fad2e4`: `play_missions` 0–4, 5–8, 9–12, 13–16 and 14–16 with decoy and duel, `test_sandbox_host -- --spar --court --finish`, `test_story_runtime`, `test_wheels`, `test_guards`, `test_heat`, `test_screen` pass. `test_guards` missed its cost budget once with another run beside it and passed alone. Seven pictures of the edge marks in both languages were looked at.
+
+**Open:** `play_through.sh town-0` passes, `town-1` does not reach the school, with and without these changes: its rider yields for ever to the people on the crossing at (-1025, 51). Somebody who rides on gets past. Six of them stay within 9 m of that crossing, and up to 35 of 74 gathered there when the player walked 110 m away: for whoever keeps the walkers.
+
+### Merge the local release six review into the objective work
+
+Both session histories are retained. The mission fixture combines the review’s give-up and retry cases with the objective saves. After a retry, the Brighton marker returns from the ring to the bag. The release changes to rendering, combat, marker projection and strikes come from 0728b3b.
