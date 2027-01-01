@@ -171,7 +171,23 @@ func sees(at: Vector3) -> bool:
 
 
 func man(post: String) -> void:
-	if people.any(func(row): return row.post == post) or _count() >= LIMIT: return
+	if people.any(func(row): return row.post == post): return
+	if _count() >= LIMIT:
+		# Give the bench to a guard already on duty, without moving him
+		# across the street or counting a ninth member of the patrol.
+		var nearest := {}
+		var distance := INF
+		for row in people:
+			if row.who != "bql_guard" or row.rest > 0: continue
+			var gap: float = row.at.distance_to(_point(post))
+			if gap < distance:
+				nearest = row
+				distance = gap
+		if nearest:
+			nearest.post = post
+			nearest.home = _point(post)
+			nearest.beat = nearest.home
+		return
 	for offset in [Vector3.ZERO, Vector3.LEFT * 2, Vector3.RIGHT * 2]:
 		var at := _free_near(_point(post) + offset)
 		if at.is_finite() and at.distance_to(host.position()) > 1:
@@ -180,7 +196,7 @@ func man(post: String) -> void:
 
 
 func lure(at: Vector3, post := "") -> bool:
-	var nearest := 32.0
+	var nearest := INF if post else 32.0
 	var guard := {}
 	for row in people:
 		var d: float = row.at.distance_to(at)

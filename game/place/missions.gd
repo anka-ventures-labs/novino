@@ -411,7 +411,9 @@ func _distract_brick() -> void:
 				sandbox.wheels.throw(from + Vector3.UP * 1.5, way.normalized() * clampf(way.length() * 0.72, 5.0, 14.0) + Vector3.UP * 5.5, "stone" if pick[0] == 0 else "bottle")
 			if not await rest(run, 1.3): return
 			sandbox.sound("serve", aim)
-			if not sandbox.guards.lure(aim, "brighton_gate"): continue
+			while not sandbox.guards.lure(aim, "brighton_gate"):
+				if not await later(run): return
+				sandbox.guards.man("brighton_gate")
 			sandbox.hud.say(says("m3/bench")[0])
 			if not await rest(run, 3.4): return
 			sandbox.hud.say(says("m3/bench")[1])
