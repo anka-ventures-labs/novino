@@ -2101,3 +2101,7 @@ Loc, six story walks and the UI fixture passed on the MacBook while Acer had 852
 ## 2027-01-02 05:18:09 ICT · Use Pursuit zones and per-tick cooling for the existing patrol rules
 
 Heat and all eleven guard cases passed with the MacBook while the Acer was running the engine checks. The village multiplier, follow-up offence, restore, campus fines, diversion and dispatch limits held. The code and save format for the town’s special offences and patrol stay in the game.
+
+## 2027-01-02 05:57:03 ICT · Record the joined engine checks, old saves and matched Metal views
+
+Game code b11a9ff with engine 577f2ebb passed all requested scenarios across full and focused runs, including M0–16 with current and release-six saves. The affected engine part passed in sections, with its bow timing checked on the MacBook. Guard timing, the two court timings and a missed pause passed on recheck without code changes. The guard-pair shutdown log is identical to release seven. See ENGINE_MAIN.md for all results and limitations. Correction to the first checkpoint count: 91 shader module and string combinations use 89 distinct strings. Two town views matched exactly and the other two differed at 147 and 34 pixels. Shared-host timings varied in both directions. Neither repository was published.

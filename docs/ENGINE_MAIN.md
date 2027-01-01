@@ -35,8 +35,8 @@ Publish the engine before relying on the pin from another computer.
 
 A temporary instrumented run printed each search string after the match
 check and before replacement. Metal matched 156 substitutions at full
-detail and 141 on plain walls, with 91 distinct strings in total. Those
-were 27 in shops and walls together, 54 in turf, five in the paving mirror,
+detail and 141 on plain walls, covering 91 module and string combinations.
+Two strings occur in two modules each, leaving 89 distinct strings. There were 27 in shops and walls together, 54 in turf, five in the paving mirror,
 four in shade and one in furniture. Life does no shader text replacement at
 this revision. Both runs passed the shop test. No shader edits were needed.
 
@@ -125,3 +125,88 @@ expects escalation inside that row. Guard and Hunt would also change how
 the Brighton diversion, foot pursuit through the village, dispatch and
 buggy roadblocks work. They do not replace the town's actor, footing,
 vehicle and mission logic without changing those rules.
+
+## Verification on 2 January 2027
+
+Game code `b11a9ff`, Godot 4.7.2, public assets. A clean archive passed
+the tracked check, then filled 468 assets and passed `--full`. All 1,675
+files matched the engine. The offline workflow's path check, Hanoi pin,
+story staging, EN/VI validator and shell syntax checks passed. No authored
+text or UI file changed.
+
+The engine's affected `things` cases ran through a temporary engine mode
+in a separate copy of the Mac runner. The local candidate could not be
+fetched from a public branch. The engine copy used the Acer's memory gate
+and shared engine lock. The first stream fixture changed its home directory,
+so the temporary runner needed absolute executable paths. Stream then
+passed. Both the bike and the front checks passed, as did the asset inventory,
+gameplay and guards. The bow fixture exceeded its wall timing threshold
+twice on the Acer. Its 169 checks passed unchanged on the MacBook, with
+278 and 587 microseconds per step without and with 4,000 walls. The Acer
+worker resumed at the next case and finished with no skips. This was a
+split run of the affected part, not a run of all engine modules.
+
+| Game checks | Result |
+| --- | --- |
+| Sandbox in the street and with `--spar --court --finish`, story runtime | Both host modes and all six story walks passed. |
+| `play_missions` 0–4, 5–8, 9–12 and 13–16, current and `--release-six` | All eight groups finished with zero failures. No current-save dialogue was missing. These are simulated journeys and fights. The old-save mode checks resumption and allows a load to cut off speech. |
+| Arena, wheels, guards, guard pairs, heat, activities, bears | All scenarios passed across runs. See timing details below. |
+| UI, screen, speech, swing, words, loc, workshop | Passed, including 1,368 layouts and 56,325 word checks. The built-in font test still notes two absent glyphs. |
+| Actor 1/4, 2/4, 3/4, 4/4 | Every quarter passed. |
+| Shops, early, pavement, start | Passed. Both detail levels covered 5,530 shops and all 90 names. |
+| Fences, courier, load, lobby, lobby save preparation and restore, story places, Continue | Passed. The place survey covered 18 places, 14 shops and 102 objects. |
+
+The Acer was the first test host. With other projects active it often
+fell below the 1,500 MB threshold. Headless work waited or ran on the
+MacBook. No timeout or cost limit in a test was changed. Two guard timing
+assertions failed on the Acer. The same game code on the MacBook passed
+all eleven scenarios with quiet stretches of 0.51, 0.54 and 0.48 ms.
+
+The full arena run reported three failures under load. The court and
+stick-fight 99th percentiles exceeded 40 ms, and the style test missed
+the 65 ms interval before the one-inch strike. The first recheck
+recovered the court and pause but still missed the stick timing. With
+unchanged code the isolated stick fight passed at 22.5 ms and the joint
+court and styles run passed at 22.8 ms for the court. The six errors
+prefixed `Forms:` in the full run are deliberate invalid-input fixtures.
+
+At shutdown the guard-pair fixture logged a resource and two renderer
+allocations. Its release-seven log was identical. Load, lobby restore,
+courier and fences reported four resources still in use after passing.
+The Metal runs reported seven texture handles at exit on both versions.
+
+### Matched images
+
+`tests/look_place.gd -- --only s1-plaza,vincom-dusk,haiau-midnight,lagoon-pier`
+on the MacBook, Metal Forward+, 1600 × 900, public assets, same cameras and
+hours. Sapphire and Vincom were pixel-identical. At Hải Âu 147 pixels
+differed, by at most 10 of 255 per channel. At the lagoon 34 differed by
+at most one. No visible change in the four pairs or the additional title,
+distant title, customization and opening shots from `look_menu.gd`.
+These stills do not establish motion parity.
+
+### Frame sampling
+
+MacBook, `look_place.gd -- --pace --middle`, 2560 × 1440 window at 0.50
+scale. Each entry is the median and p95 in milliseconds. The first two
+candidate passes were slower than the release-seven samples. The last
+candidate pass was faster at all three cameras. The machine was shared
+and its one-minute load fell from 8.26 to 4.86 over the last baseline and
+candidate pair. This does not establish a change in performance.
+
+| Run in order | Sapphire plaza | Vincom dusk | Lagoon pier |
+| --- | --- | --- | --- |
+| Release seven | 32.2 / 42.2 | 23.8 / 45.5 | 22.4 / 45.7 |
+| Candidate | 34.0 / 92.6 | 26.9 / 78.7 | 35.4 / 53.7 |
+| Candidate | 49.8 / 62.2 | 48.4 / 63.9 | 52.4 / 63.2 |
+| Release seven | 35.2 / 42.3 | 31.4 / 33.5 | 30.4 / 32.9 |
+| Candidate | 26.0 / 26.6 | 21.9 / 22.5 | 21.2 / 21.8 |
+| Draw calls in every run | 1,310 | 660 | 817 |
+
+### Handoff
+
+The engine still needs publication by the coordinating team. When its
+third round incorporates the five release-seven commits, check that
+restoring a peak above `max_stars` also carries the fix from `577f2ebb`.
+Recreate the pin if the published commit differs. Keep the current
+mission queue, UI, visual and date decisions until the respective trials.
