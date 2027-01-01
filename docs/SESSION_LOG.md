@@ -1490,3 +1490,7 @@ The second clean start reached M2. A recovery left the driver without a route to
 ### Keep the player clear of fallen scooters after Continue
 
 The two-hit M6 save put the player inside a wider fallen-bike footprint. A free nearby standing point now resolves that overlap. The controller also checks the eight actual key directions if its walking angle stalls. The original save resumed 0.5 m away and reached the VF 7 after the remaining three hits in 274 frames. The isolated scooter collision test passed.
+
+### Use the existing guard label during the scooter pursuit
+
+The two star icons now sit beside the guard name for M5. The radio uses the existing Evo and all-clear barks during this mission. Other patrols still use their full set of lines. The text coverage test passed and the mission fixture checks the label.

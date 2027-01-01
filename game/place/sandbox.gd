@@ -599,6 +599,11 @@ func _opens(stop: Dictionary) -> void:
 
 
 func _guard_bark(group: String, kind: String, who: String) -> void:
+	if story.line.current_stop().get("id") == "m5_banner_swap":
+		# Leave the buggy-specific lines for the ordinary two-star patrols.
+		if kind in ["star_2_buggy_chase", "cooldown_lost"]:
+			hud.bark(_guard_lines[group][kind][1].merged({"who": who}))
+			return
 	hud.bark(shout(group, kind, who))
 
 

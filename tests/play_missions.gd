@@ -228,6 +228,7 @@ func play(step: String, waited: int) -> void:
 			if resume_once(step): return
 	if step == "lose_bql" and waited == 6:
 		check(host.heat.level() == 2, "two stars at the mall")
+		check(host.hud.heat_text.text == host.loc.t("speaker.bql_guard"), "two-star scooter patrol has no buggy label")
 		if resume_once(step): return
 	if step == "scrap_ringers":
 		var beaten: bool = story.line.has_fact("fight.m3_brighton.won")
