@@ -48,6 +48,8 @@ func setup(to: Node) -> void:
 	add_child(finish)
 	finish.cheap = OS.get_cmdline_user_args().has("--cheap")
 	finish.middle = OS.get_cmdline_user_args().has("--middle")
+	# Without white spots before every leaf on a wet road. An engine without that draws them as before.
+	finish.set("litter_last", not OS.get_cmdline_user_args().has("--litter-first"))
 	if not finish.open("res://data/finish", "res://assets/finish"):
 		push_error("No data/finish. Run tools/dress.py")
 		return
@@ -206,6 +208,7 @@ func _soak() -> void:
 	if _wet == main.wet.amount: return
 	_wet = main.wet.amount
 	finish.ware.set_shader_parameter("novino_wet", _wet)
+	if "fallen" in finish: finish.fallen.set_shader_parameter("novino_wet", _wet)
 
 
 func fill(eye: Vector3) -> void:

@@ -89,9 +89,10 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 		}
 	}"""],
 	["	float shine = 0.35;", "	vec2 lies = vec2(0.0);\n	float shine = 0.35;"],
+	["	vec2 slope;\n", "	vec2 slope, lumps = vec2(0.0);\n"],
 	# Sunlit fronts throw some of it onto the ground before them: shade.gd.
 	["AO = anka_field(at).x;", "{\n			AO = anka_field(at).x;\n			EMISSION += ALBEDO * novino_thrown * length(novino_shade.zw) * 0.5 * (1.0 - AO);\n		}"],
-	["		vec3 n = normalize(vec3(slope.x * show, 1.0, slope.y * show));", """		vec3 n = normalize(vec3(slope.x * show, 1.0, slope.y * show));
+	["		vec3 n = normalize(vec3(slope.x * show, 1.0, slope.y * show));", """		vec3 n = normalize(vec3(slope.x * show + lumps.x, 1.0, slope.y * show + lumps.y));
 		if (lies.x > 0.0) {
 			vec3 way = normalize(CAMERA_POSITION_WORLD - at);
 			n = normalize(vec3(slope.x * show * 0.25, 1.0, slope.y * show * 0.25));
@@ -121,6 +122,14 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 			tuft *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, place));
 			// At a low angle one looks at the lit tips and no longer at the soil between them.
 			tuft *= mix(0.9, 1.25, 1.0 - way.y);
+			// From some twenty metres on a tuft is less than a pixel, and a lawn was one soft sheet. What is left to see there is how it has grown: cushions of a hand to a pace across that lean
+			// to the sun or away from it. The same scan says so, three times as large, and once more some twelve times.
+			float afar = smoothstep(9.0, 24.0, far);
+			if (afar > 0.0 && !lean) {
+				vec3 grown = texture(scans, vec3(turned(p, 0.7) / 3.1, lay[r].x), -1.7).rgb, wide = texture(scans, vec3(turned(p, 2.1) / 13.7, lay[r].x), -1.7).rgb;
+				tuft *= 1.0 + afar * (clamp((grown.b - 0.5) * 4.6, -0.45, 0.7) + clamp((wide.b - 0.5) * 4.2, -0.35, 0.6));
+				lumps = ((grown.rg - 0.5) * 2.2 + (wide.rg - 0.5) * 1.8) * vec2(1.0, -1.0) * afar;
+			}
 		}
 		colour = mix(colour * mix(vec3(0.82), tuft, smoothstep(2.5, 7.0, far)), blades, feet);
 		// Under a warm lamp a lawn turned to mustard. Eye and camera give way to such a light, and grass keeps its green there.
@@ -129,6 +138,19 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 		// A street was one dark grey from one's feet to its end. At a low angle one sees the tips of the stones, which wheels and dust have made pale, and no longer the tar between them.
 		float low_eye = 1.0 - smoothstep(0.02, 0.34, normalize(CAMERA_POSITION_WORLD - at).y);
 		colour *= mix(vec3(1.0), vec3(1.55, 1.5, 1.42), low_eye);
+		if (!lean) {
+			// Photographs of these roads show a mid grey with pale clouds of dust that wheels have drawn out, and dark spots where something dripped or was spilt, and hardly a patch. Tyres keep
+			// their two tracks clear of dust. The clouds are the wide scan, twice, one bent by the other.
+			vec2 bent = texture(scans, vec3(turned(p, 1.9) / 41.0, broad_scan.x)).rg - 0.5;
+			float cloud = texture(scans, vec3((turned(p, 0.9) + bent * 9.0) / 26.0, broad_scan.x)).b;
+			float off = lie.r * 2.55 - 0.82, dust = smoothstep(0.36, 0.72, cloud) * (1.0 - 0.6 * exp(-off * off / 0.12) * step(lie.r, 0.95));
+			colour = mix(colour, colour * vec3(1.72, 1.66, 1.56) + 0.012, dust * (1.0 - 0.7 * wet));
+			vec4 spill = anka_cell_hash(ivec2(floor(p / 2.3)), 91u);
+			if (spill.z < 0.2) {
+				float size_ = mix(0.05, 0.34, spill.w * spill.w), blot = distance(fract(p / 2.3) * 2.3, 0.45 + spill.xy * 1.4) + (anka_patch(p, 0.19, 92u) - 0.5) * size_ * 1.3;
+				colour *= 1.0 - mix(0.25, 0.5, spill.x) * (1.0 - smoothstep(size_ * 0.55, size_ + max(seen, 0.02), blot)) * min(1.0, size_ * 2.0 / max(seen, 1e-4));
+			}
+		}
 	}
 	float rough = mix(look[r].x, look[r].y, t);"""]]
 ## Two forms of a plant share its pixels by a fixed pattern while one takes the other's place. MetalFX gathers many pictures, and if the pattern is another one in
