@@ -70,6 +70,13 @@ func run() -> void:
 	lobby.think(DT, game.walker.body)
 	check(foot.blocks.size() > many + 50, "near by they count, %d of them" % (foot.blocks.size() - many))
 	check(at().z > 4.0, "somebody can stand on the plaza before the door")
+	# The light fins of the tower end over the roof of the entrance (`instead` in porches.json).
+	var fins: MeshInstance3D = game.parts.landmarks.made["techno fins fold west"]
+	var hang := 0
+	for one: Vector3 in fins.mesh.get_faces():
+		var p: Vector3 = lobby.inside(fins.global_transform * one)
+		if absf(p.x) < 11.1 and p.z < 0.0 and p.z > -17.1 and p.y < 7.0: hang += 1
+	check(hang == 0, "nothing of the tower's light fins hangs in the hall")
 	# In, and no further than the gates.
 	check(await goes(0, -3.2) and absf(game.walker.body.y - lobby.data.floor) < 0.02, "in through the door")
 	check(_door > 0.9, "it opens by itself")

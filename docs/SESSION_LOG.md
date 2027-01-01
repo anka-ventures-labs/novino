@@ -1764,3 +1764,16 @@ Decided on the way:
 - **What the screen shows after the swap** is the sheet of the event invoice, because the investors quote two of its rows. The player finds the invoice itself only in M12. If Nam's meme is to look like something else, a writer has to supply its words.
 
 Found by looking: the first bake had lamps twenty times too weak, and the sky made white stone blue at night. Pictures drawn by turns at 15:00 and 21:00 showed the light of the hour before, for the light of the sky needs some ten pictures to follow. Both drawing tools wait for it now. Five light fins of the tower hung through the ceiling, and the moon shone through the walls.
+
+### The cost of the lobby, and a pinned file put back
+
+Written 2027-01-02 03:46 ICT.
+
+- **A mistake of the commit before this one:** it changed `data/landmarks.json`, which belongs to the Hanoi project and is pinned by checksum. `tools/ocp1.py check` noticed. The file is back as it was, and the shorter light fins stand under `instead` in `data/novino/porches.json`. `test_lobby` now looks for fins in the hall; without the other numbers it fails.
+- **People in the lobby move by distance** (`lobby.gd`, `_company`), because moving 13 of them in every picture cost 15 ms on this machine.
+- **`shopfronts.bin` was made anew**, for some bays that had shops are now the hall.
+- **How the cost is measured.** The first numbers jumped by a factor of two, for another project drew on the same graphics card. `cost_lobby.gd` now switches the lobby on and off in many short turns and compares neighbours (`--pictures 5 --turns 24`). The numbers are in `PLACE_LIGHT.md`.
+
+Passed here: `test_lobby`, `story_places`, `technopark`, `shops`, `play_missions` 0–4 and 9–12 and `test_courier`, the last two with both casts, `test_story_runtime`, `test_fences`, `test_screen`, `test_sandbox_host --spar --court --finish`, `ocp1.py check`, `stage_story.py --check`, `check_story.py --staged`. `test_guards` fails on this machine on its limits of time only, and so does the code before this work when both are run in turns. It has to be run again on a quiet machine.
+
+Open: the fight of M2 is on the pavement and not on the patio, which is 4.5 m deep and full of tables. The fight of M9 begins between the columns and can drift onto the lawn.

@@ -27,6 +27,7 @@ func setup(to: Node) -> void:
 	var ours: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/porches.json"))
 	for row in JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json")).rows + ours.rows:
 		if ours.throws.has(row.id): row.throws = ours.throws[row.id]
+		if ours.instead.has(row.id): row.merge(ours.instead[row.id], true)
 		if row.has("show") and (not main.parts.has("finish") or row.show != main.parts.finish.show): continue
 		var s := Shapes.new()
 		var light := Shapes.new()

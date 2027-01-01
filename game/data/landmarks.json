@@ -85,7 +85,7 @@
    "low": [[0, 5.8], [40.8, 5.8]],
    "top": [[0, 8.5], [40.8, 25]],
    "rails": [{"line": [[0, 8.3], [40.8, 24.8]], "high": 0.35, "deep": 0.3, "back": -0.3}],
-   "source": "LightAZ night drone and lake views. Ends by eye. Red on holidays as on the avenue. The first ten metres stand behind the front of the entrance and begin over its roof, for the lobby is under them.",
+   "source": "LightAZ night drone and lake views. Ends by eye. Red on holidays as on the avenue.",
    "light_by_show": {"holiday": "ff0614"}
   },
   {
@@ -101,7 +101,7 @@
    "seen": 2500,
    "from": [-605.7, 622.9],
    "to": [-618.8, 644.4],
-   "low": [[0, 10.2], [10.6, 10.2], [10.7, 5.0], [25.2, 5.0]],
+   "low": [[0, 5.0], [25.2, 5.0]],
    "top": [[0, 25], [25.2, 14]],
    "rails": [{"line": [[0, 24.8], [25.2, 13.8]], "high": 0.35, "deep": 0.3, "back": -0.3}],
    "source": "LightAZ night drone and lake views. Ends by eye. Red on holidays as on the avenue.",

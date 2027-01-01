@@ -60,6 +60,9 @@ var built := false
 var door := 0.0
 var gate := 0.0
 var people := {}
+var _turn := 0
+# Seconds since each of them moved last.
+var _waits := PackedFloat32Array()
 var _frame := Transform3D()
 var _back := Transform3D()
 var _walls := {}
@@ -88,6 +91,7 @@ var _headless := DisplayServer.get_name() == "headless"
 func setup(place) -> void:
 	main = place
 	name = "Lobby"
+	_waits.resize(16)
 	data = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	_frame = Transform3D(Basis(Vector3.UP, data.here.turn), Vector3(data.here.at[0], data.here.at[1], data.here.at[2]))
 	_back = _frame.affine_inverse()
@@ -556,11 +560,19 @@ func _company(dt: float, p: Vector3) -> void:
 	if people.has("guard") and _step == "swap_usb":
 		people.guard.queue_free()
 		people.erase("guard")
-	for who in people.values():
+	_turn += 1
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	for i in people.size():
+		var who: Actor = people.values()[i]
 		who.visible = close
 		if not close: continue
-		# Whoever is behind the eye need not breathe.
-		if main.camera.is_position_in_frustum(who.global_position + Vector3.UP) or main.sandbox.cinema.playing(): who.step(dt)
+		# To move one of them takes a millisecond or more. They stand and sit, so those far off move less often and not all in one picture, and whoever is behind the eye need not breathe.
+		var far := eye.global_position.distance_to(who.global_position)
+		var every := 1 if far < 4.0 else 2 if far < 8.0 else 4 if far < 14.0 else 8
+		_waits[i % _waits.size()] += dt
+		if (_turn + i) % every: continue
+		if eye.is_position_in_frustum(who.global_position + Vector3.UP): who.step(minf(_waits[i % _waits.size()], 0.15))
+		_waits[i % _waits.size()] = 0.0
 	if not close: return
 	var wanted := STAFF.duplicate()
 	if _pitch and (p.y > 2.4 or p.z > -9.0):
