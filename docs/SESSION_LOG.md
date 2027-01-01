@@ -1172,3 +1172,9 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### The owner asks whether the game can be played from end to end (2027-01-01, after the 15:14 sweep)
 - **Read, not run:** `tests/play_missions.gd` and the results of the last full test. All content from M0 to the epilogue is in the app and every step can be reached in order, but the robot is set down at each goal, its fights and races are declared won (`_won()`, `won.emit`), cutscenes are skipped after a moment, and M0 to M16 run as four parts with the missions before them marked as done. So nothing proves yet that the whole campaign can be won by playing.
 - **Ledger corrected** (OR-12 said more than that), with a new row under Small Known Faults. **Next lane, before bowls and shop windows:** the whole campaign with key presses only, in one saved game.
+
+### The app moves to the Mac mini (2027-01-01, owner's request)
+- `~/Applications/Novino.app` and the private cast copied from the MacBook to the mini, bundle without links, launcher pointed to `/Applications/Godot.app` (same program, same checksum). Every file compared by content. It ran 1,500 frames there without a window and without an error: 27 s, 1.6 GB peak memory without graphics.
+- The MacBook's copy is removed; nothing had been added to it. The four rollback folders `~/novino-run/previous.*` and everything the tests use stay there.
+- **Not checked:** a start with a window on the mini (the owner was working there). Its shader cache is empty, so the first start will be slower. The mini has 8 GB of memory and about 3.9 GB in swap; the MacBook, where all timing was done, has 16 GB.
+- **Rule:** the owner plays on the mini, tests still run on the MacBook only (OR-11).
