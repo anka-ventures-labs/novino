@@ -2088,3 +2088,10 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **No paid machine runs.** CI is green on `9e84165`, no pull request was open.
 - **Release seven:** 52 test parts run on the joined state. Then pull request, merge, app on the mini, and the release commit to the Atum World thread.
 - **Next sweep:** 06:14 ICT / 2027-01-01 23:14 UTC.
+
+## 2027-01-02 05:02 ICT: the joined state of release seven is tested (coordinator)
+
+- **33 parts with the public cast on acer-aspire and 21 with the private cast or about the lobby's saves on the MacBook, on `a206cd7` with engine `36a6cab4`: all pass.** Missions 0 to 16 with both casts and with saves of release six, story, sandbox host, fights, wheels, guards, heat, lessons and jobs, screen texts, speech, people 1/4 to 4/4, shops, start, fences, courier, loading, lobby, story places, continue.
+- **`test_arena` with the private cast** missed its limit for the time of a tick in two runs, each time in parts that ran while another lane drew or another program worked (99 of 100 ticks within 101 and 64 ms, then 207). Repeated with the load beside it: 22.2, 22.4 and 22.1 ms, once 43.5 as somebody else's Godot started, and 22.0 with the public cast. The middle was 14.6 to 15.2 ms every time. So the time comes from the busy machine.
+- Three parts print four resources still in use as they end. Known, without effect.
+- PR #8 is open (`8d977d9`, both CI runs green).
