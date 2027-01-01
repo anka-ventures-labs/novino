@@ -697,16 +697,18 @@ func _swap_usb() -> void:
 	var guard := person("guard", at("technopark_lobby", 0.5, -0.4), at("technopark_lobby", 0, 4), "bql_guard", "arms_crossed")
 	var hall := at("technopark_lobby", -4.5, -1.2)
 	thing("screen", "screen", hall, sandbox.scenes.frame("technopark_lobby").basis.get_euler().y)
-	_goal = guard.global_position
-	while run == _run:
-		if not await press(run, "guard", guard, 2.8, "hud.prompt.talk", {"who": "speaker.bql_guard"}): return
-		if sandbox.heat.level() == 0: break
-		fails("sneak")
-		while run == _run and sandbox.heat.level():
-			_progress = [{"key": "hud.goal.lose_heat"}]
-			await ticked
-		_progress = []
-	if run != _run or not await talk(run, says("m10/lobby"), "technopark_lobby"): return
+	if not story.counters.get("m10.lobby", 0):
+		_goal = guard.global_position
+		while run == _run:
+			if not await press(run, "guard", guard, 2.8, "hud.prompt.talk", {"who": "speaker.bql_guard"}): return
+			if sandbox.heat.level() == 0: break
+			fails("sneak")
+			while run == _run and sandbox.heat.level():
+				_progress = [{"key": "hud.goal.lose_heat"}]
+				await ticked
+			_progress = []
+		if run != _run or not await talk(run, says("m10/lobby"), "technopark_lobby"): return
+		story.increment("m10.lobby")
 	_goal = hall
 	if not await press(run, "usb", hall, 3.0, "hud.prompt.plug_usb"): return
 	sandbox.sound("plug", hall)

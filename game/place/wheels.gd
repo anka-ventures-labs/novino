@@ -27,6 +27,7 @@ var course: Route
 var _loop := PackedVector3Array()
 var _delivery := PackedVector3Array()
 var saved_van := {}
+var saved_loan := {}
 var rival: Ride.Car
 var rider
 var _tread: Ride.Scooter
@@ -302,6 +303,7 @@ func retry() -> String:
 
 func stop() -> void:
 	saved_van = {}
+	saved_loan = {}
 	for item in _thrown.items: item.node.free()
 	_thrown.items.clear()
 	if is_instance_valid(_beacon): _beacon.free()
@@ -345,6 +347,12 @@ func stand(folder: String, at, yaw: float, more := {}) -> String:
 	_serial += 1
 	var id: String = more.get("id", "wheels %d" % _serial)
 	if _rows.has(id): return id
+	# Continue already put this vehicle under its driver. Do not add
+	# another one at the original borrowing spot or forget the claim.
+	if saved_loan.get("id") == id and saved_loan.identity == ride._identity and ride.folder == folder:
+		_rows[id] = {"id": id, "identity": ride._identity, "folder": folder}
+		saved_loan = {}
+		return id
 	var pose := Transform3D(Basis(Vector3.UP, yaw), point(at))
 	var size: Array = fleet._sheets[folder].size
 	var half := Vector2(size[1], size[0]) * 0.5
@@ -413,6 +421,13 @@ func _carry(id: String) -> void:
 
 func loaded(id: String) -> bool:
 	return _cargo.has(id)
+
+
+func loan_state() -> Dictionary:
+	for id in ["m.getaway", "m.evo", "m.vf7"]:
+		if _rows.has(id) and _rows[id].get("identity") == ride._identity:
+			return {"id": id, "identity": ride._identity}
+	return saved_loan
 
 
 # Ride saves the vehicle itself. Keep its link to the speakers too, or

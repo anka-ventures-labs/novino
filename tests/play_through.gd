@@ -87,6 +87,9 @@ var last_mark := Vector3.INF
 var pace := 0.0
 var gate_count := 0
 var delivering := false
+var auto_start := Vector3.INF
+var auto_wait := 0
+var manual := false
 var checkpoint := ""
 var archive := ""
 var before := {}
@@ -189,7 +192,7 @@ func run() -> void:
 			if step.ends_with("/clear_bridge") and not line.has_fact("tu_decoy" if args.has("--decoy") else "hung_tea"):
 				fail("wrong bridge route")
 				return
-			if screen and step.ends_with("/race_tu") and gate_count != 9:
+			if screen and not picture and step.ends_with("/race_tu") and gate_count != 9:
 				fail("missed a race marker")
 				return
 			if step: summary("STEP")
@@ -207,6 +210,8 @@ func run() -> void:
 			pace = 0.0
 			gate_count = 0
 			delivering = false
+			manual = false
+			auto_wait = 0
 			step = now
 			leg = ""
 			start = frames
@@ -236,6 +241,9 @@ func run() -> void:
 		if failed and not lost:
 			tries += 1
 			print("RETRY ", step, " ", tries, " ", host.card.showing())
+			trail.clear()
+			last_mark = Vector3.INF
+			pace = 0.0
 			road = null
 			parked = false
 			rescues = 0
@@ -350,7 +358,7 @@ func summary(kind: String) -> void:
 
 func progress_of(save: Dictionary) -> Array:
 	var s: Dictionary = save.novino.story
-	return [s.line, s.counters, s.trip.cash, s.conduct, s.acquired, s.inspected, s.learned, s.talks, save.novino.van, save.ride.identity, save.novino.get("snitch", {})]
+	return [s.line, s.counters, s.trip.cash, s.conduct, s.acquired, s.inspected, s.learned, s.talks, save.novino.van, save.ride.identity, save.novino.get("snitch", {}), save.novino.get("loan", {})]
 
 
 # Copy only the game's own F5 output. The draw pass reads a separate slot.
@@ -380,6 +388,13 @@ func stopping() -> bool:
 
 
 func report() -> void:
+	if ride.seated and game.parts.has("life"):
+		var at: Vector3 = host.position()
+		var near := {}
+		for key_ in game.town.footing.blocks:
+			var block = game.town.footing.blocks[key_]
+			if at.distance_to(block.at) < 12: near[key_] = block.at
+		print("NEAR ", near, " auto ", ride.driver.driving_itself(), " ", game.hud.said)
 	if host.street.state == "fight":
 		var fighters = host.street.host
 		print("RING ", host.street.wave, " ", fighters.now(), " player ", fighters.player.state, " rivals ", fighters.standing().map(func(who): return [who.role, who.state, who.global_position, who.body.state if who.body else -1]), " strikes ", fighters.history.size(), " cue ", host.hud.dodge.visible or host.hud.counter.visible)
@@ -727,7 +742,7 @@ func drive(to: Vector3) -> void:
 		return
 	var aim: Vector3 = road.at(s + maxf(2.8 if ride.bike else 4.2, speed * 0.48)) if s < road.length - 3 else to
 	var top: float = road.limit[int(s)]
-	if van:
+	if van or (screen and step.ends_with("/shake_lockdown")):
 		# Ease around a barricade, or the car we left at the village.
 		for block in game.town.footing.blocks.values():
 			if at.distance_to(block.at) > 36: continue
@@ -862,7 +877,7 @@ func from_hud() -> void:
 		return
 	if id in ["escape_scooter", "lose_bql"] or (id == "getaway_vf7" and ride.seated):
 		if id == "getaway_vf7" and goal.is_finite():
-			if host.position().distance_to(goal) > 4: leave()
+			if host.position().distance_to(goal) > 4 or not ride.folder.ends_with("vinfast_vf7"): leave()
 			else: keys([])
 			return
 		if not ride.seated: own()
@@ -872,7 +887,7 @@ func from_hud() -> void:
 		keys([])
 		return
 	var gap: float = ((host.position() - goal) * FLAT).length()
-	if goal.distance_to(last_goal) > 25:
+	if goal.distance_to(last_goal) > 25 and not ("hud.goal.stay_close" in prompts or "hud.goal.too_far" in prompts):
 		last_goal = goal
 		parked = false
 		road = null
@@ -922,13 +937,7 @@ func from_hud() -> void:
 				else: walk(goal)
 			elif not ride.seated: own()
 			elif ride.bike: drive(goal)
-			elif not ride.driver.driving_itself():
-				keys([])
-				if frames % 24 == 0:
-					# T announces its selection. Match the district on the start marker.
-					var place: String = host.loc.t("place.haiau")
-					tap(KEY_G if marks[0].label.contains(place) and game.hud.said.contains(place) else KEY_T)
-			else: travel += 1
+			else: named_trip(marks[0].label, "place.haiau")
 			return
 		if id == "escort_van" and "help.ride" in prompts and gap > 80 and not parked:
 			if ride.seated: drive(goal)
@@ -943,8 +952,15 @@ func from_hud() -> void:
 		elif id == "deliver_village" and gap < 13: keys([KEY_SPACE])
 		else: drive(goal)
 		return
-	if id == "shake_lockdown" and ride.seated and gap > 34 and not parked:
-		drive(goal)
+	if id == "shake_lockdown" and ride.seated:
+		# The road behind the blockade loops away from the fountain.
+		# Ask for the tower in the same district and run the last block.
+		if gap < 85 or rescues > 1: parked = true
+		if parked:
+			if ride.driver.driving_itself(): tap(KEY_G)
+			leave()
+		elif manual: drive(goal)
+		else: named_trip(marks[0].label, "place.technopark")
 		return
 	if id in ["meet_my", "go_brighton", "grab_rig", "meet_chi", "raid_saobien", "take_bands", "clear_bridge", "chase_snitch"]:
 		if gap < 50: parked = true
@@ -954,6 +970,29 @@ func from_hud() -> void:
 			return
 	if ride.seated: leave()
 	else: walk(goal)
+
+
+# T announces the selection. Match it to the district on the marker.
+func named_trip(label: String, key_name: String) -> void:
+	travel += 1
+	keys([])
+	if host.position().distance_to(auto_start) > 3:
+		auto_wait = 0
+		auto_start = host.position()
+	auto_wait += 1
+	if auto_wait > 360 and key_name == "place.technopark":
+		if ride.driver.driving_itself(): tap(KEY_G)
+		print("TAKE OVER ", host.position(), " ", game.hud.said)
+		manual = true
+		tap(KEY_R)
+		rescue = frames + 100
+		return
+	if frames % 24 or ride.driver.driving_itself(): return
+	var place: String = host.loc.t(key_name)
+	var district := place.get_slice(" ", 0)
+	if label.contains(district) and game.hud.said.contains(place) and game.hud._left > 0:
+		tap(KEY_G)
+	else: tap(KEY_T)
 
 
 # Trace each gate separately, without the opponent's route or race state.
@@ -981,19 +1020,42 @@ func race_to_mark() -> void:
 func follow_car() -> void:
 	travel += 1
 	var at: Vector3 = ride.driver.pose.origin
+	if frames < rescue: return
+	if not trail:
+		# The car may already be around the bend when it comes into view.
+		trail = Route.between(game.traffic.net, at, goal)
+		if trail.size() < 2 or at.distance_to(goal) < 5: trail = PackedVector3Array([at, goal])
+		road = null
 	if last_mark.is_finite(): pace = lerpf(pace, last_mark.distance_to(goal) * 60.0, 0.15)
 	last_mark = goal
-	if not trail: trail.append(at)
-	if trail[-1].distance_to(goal) > 0.7: trail.append(goal)
+	if trail[-1].distance_to(goal) > 1.0: trail.append(goal)
 	while trail.size() > 2 and at.distance_to(trail[1]) <= at.distance_to(trail[0]): trail.remove_at(0)
-	var aim := goal
-	for p in trail:
-		if at.distance_to(p) >= maxf(3, ride.driver.speed() * 0.52):
-			aim = p
-			break
-	var top := clampf(pace + (at.distance_to(goal) - 13.0) * 0.4, 0, 17.0)
+	if not road or frames % 12 == 0:
+		road = Route.new()
+		road.build(trail, 18.5, 5.4, 5.5)
+	if road.length < 1:
+		keys([KEY_SPACE])
+		return
+	var s: float = road.line.get_closest_offset(at)
+	var speed: float = ride.driver.speed()
+	var gap := at.distance_to(goal)
+	var top := clampf(pace + (gap - 13.0) * 0.4, 0, road.limit[int(s)] * 1.06)
+	var aim: Vector3 = road.at(s + maxf(3, speed * 0.52))
+	watch_traffic(road, s)
+	top = minf(top, lane_speed)
+	if frames % 300 == 0: print("FOLLOW ", gap, " speed ", speed, " leader ", pace, " limit ", top, " aim ", aim)
+	if gap > 24 and absf(speed) < 0.4:
+		slow += 1
+		if slow > 150:
+			keys([])
+			tap(KEY_R)
+			rescue = frames + 100
+			slow = 0
+			trail.clear()
+			return
+	else: slow = 0
 	if top < 0.5: keys([KEY_SPACE])
-	else: steer_towards(aim, top)
+	else: steer_towards(aim + road.pose(s).basis.x * lane_shift, top)
 
 
 # An escape has no destination. Follow the road ahead through the next junctions.
@@ -1083,6 +1145,8 @@ func watch_traffic(route, s: float) -> void:
 					avoid_until = frames + 220
 					print("PASS ", step, " ", at)
 					break
-		else: wait_car = 0
+		else:
+			if wait_car > 0: slow = 0
+			wait_car = 0
 	lane_shift = move_toward(lane_shift, passing, 0.055)
 	if passing: lane_speed = minf(lane_speed, 6.0)

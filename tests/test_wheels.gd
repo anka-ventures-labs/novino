@@ -316,6 +316,10 @@ func scooters() -> void:
 	check(events.size() == 5 and events.back() == ["m6", 5, 5], "five unique marks")
 	var beside := wheels.vehicle(ids[5]) * Vector3(-1.55, 0, 0)
 	check(drive.borrow(beside) and ride.folder == Wheels.VF7, "getaway")
+	var borrowed: Dictionary = game.snapshot()
+	game.restore(borrowed)
+	var again: String = wheels.getaway()
+	check(wheels.driving(again) and not game.town.footing.blocks.has(again), "Continue cannot spawn a second getaway car")
 	wheels.stop()
 	ride.seated = false
 	var car := wheels.stand(Wheels.VF9, "technopark_fountain", 0.75)
