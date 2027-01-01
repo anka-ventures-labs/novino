@@ -17,6 +17,7 @@ const Actor := preload("res://place/actor.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Astride := preload("res://place/astride.gd")
 const Gestures := preload("res://place/gestures.gd")
+const Meal := preload("res://place/meal.gd")
 ## How many at once, and from which distance until which. Nobody changes in plain sight nearer than PLAIN. From KNOWN on it is settled who will be whom.
 const MOST := 8
 const NEAR := 22.0
@@ -80,6 +81,7 @@ var _eye := Vector3.INF
 var _time := 0.0
 var _fleet = null
 var _people := []
+var _tables: Array[Transform3D] = []	# the low ones, with a bowl on them for whoever eats there
 
 
 class Member:
@@ -107,6 +109,12 @@ func setup(host) -> void:
 		gone = CHEAP.gone
 		plain = CHEAP.plain
 		riding = CHEAP.riding
+	# Never seen. early.gd prepares the graphics card for whatever hangs in the tree.
+	for clip: String in MEALS:
+		for one: Node3D in [Meal.make(clip), _thing(clip)]:
+			add_child(one)
+			one.hide()
+	if main.parts.has("finish"): _tables = main.parts.finish.finish.poses("low_table")
 	# Women and men in turns, so that whoever comes early finds one of either.
 	for i in 2 if cheap else COMPANY.f.size():
 		for sex: String in COMPANY:
@@ -211,6 +219,7 @@ func join(one: Dictionary) -> bool:
 	if actor.figure.swing: actor.figure.swing.still()
 	one.tall = member.tall
 	rows[one.id] = {"one": one, "actor": actor, "says": 0.0, "does": one.clip}
+	if MEALS.has(one.clip): rows[one.id].meal = Meal.new(one.clip, actor, _tables, one.id)
 	return true
 
 
@@ -218,6 +227,7 @@ func _leave(id) -> void:
 	var actor: Actor = rows[id].actor
 	if rows[id].says > 0.0: _resume(rows[id])
 	if rows[id].has("seat"): rows[id].seat.give_back()
+	if rows[id].has("meal"): rows[id].meal.clear()
 	rows.erase(id)
 	actor.talking = false
 	actor.look(null)
@@ -277,11 +287,18 @@ func _eats(row: Dictionary, dt: float) -> void:
 	# They come in the middle of a meal, for whoever is far away eats. Not all at one table stop at once.
 	var now: int = (hash(one.id) % int(how[0]) + int(row.get("round", 0))) % (int(how[0]) + int(how[1])) - int(how[0])
 	row.pause = (now + one.phase) / how[1] if now >= 0 else 0.0
+	row.meal.step(one.phase if now < 0 else 0.0, dt, main.camera)
 	if now < 0:
 		if actor.doing() == how[2] and row.says <= 0.0: actor.look(null)
 		actor.sits(DO[one.clip], one.phase)
 		actor.step(dt)
 		actor.lays(Transform3D.IDENTITY, 0.0)
+		return
+	# Who has the bowl in the hand only stops and looks about.
+	if row.meal.held:
+		if row.says <= 0.0: actor.look(_sees(row))
+		actor.sits(DO[one.clip], 0.0)
+		actor.step(dt)
 		return
 	actor.sits(how[2], row.pause)
 	if row.says <= 0.0: actor.look(_sees(row))
@@ -538,7 +555,7 @@ static func _thing(clip: String) -> Node3D:
 	var eats := clip == "low_eat"
 	out.set_meta("fingers", "pinch" if eats else "wide")
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.40, 0.24, 0.13) if eats else Color(0.62, 0.74, 0.78, 0.55)
+	paint.albedo_color = Color(0.40, 0.24, 0.13) if eats else Color(0.42, 0.50, 0.50, 0.24)
 	paint.roughness = 0.6 if eats else 0.1
 	if not eats: paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for x: float in [-0.004, 0.004] if eats else [0.0]:
@@ -549,6 +566,7 @@ static func _thing(clip: String) -> Node3D:
 		form.height = 0.23 if eats else 0.11
 		form.radial_segments = 6 if eats else 16
 		form.rings = 0
+		form.cap_top = eats
 		form.material = paint
 		one.mesh = form
 		if eats: one.transform = Transform3D(Basis(Vector3.RIGHT, 1.15) * Basis(Vector3.BACK, x * 6.0), Vector3(x, 0.045, 0.075))

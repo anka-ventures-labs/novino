@@ -1269,3 +1269,12 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **Test pictures were misleading:** `look_strangers.gd -- --row` gave each figure whoever happened to be free, not whoever the game prefers. It frees everybody first now and prints who came.
 - **`test_arena`** checks that the first choice for each woman and for the men with tied hair has hair of that kind.
 - **Left:** heels are flat near by, and the near women are slimmer and shorter in the neck than the far ones.
+
+### Faces and bowls, part two: bowls and glasses empty (2027-01-01, Claude Opus)
+- **What was there.** A bowl was a flat brown disc in the mesh that all low tables share, full for ever. The guest's glass in a café was a pale tube with nothing in it. By food carts, where stools have no table, people ate out of the air.
+- **Now** a near guest has a bowl or a drink of their own whose level falls (`game/place/meal.gd`): one mesh and one number for the shader, and nothing for the crowd farther off. `strangers.gd` makes it with the figure, steps it in `_eats` and frees it in `_leave`.
+- **Not done:** hiding the full bowl in the table's mesh. It would need a switch for each bowl in the engine's tables. Giving the near bowl a depth just in front does the same without the engine.
+- **No scene or date shows anybody eating**, and the noodles of `activities.gd` are a cut to half an hour later, so nothing was to do there.
+- **Nothing new is compiled while playing.** The new shader hangs hidden in the tree from the start, so `early.gd` prepares it with the title: 68 kinds in place of 66. `look_first -- --middle --patient --only dry_street` compiles 2 while drawing with the old and with the new code.
+- **Tests:** `test_speech` follows a bowl through twenty bites, the next order, a guest without a table and the end of the figure. Pictures: `look_strangers.gd -- --play --meal`, which now goes to the nearest guest of each kind and shows five levels.
+- **Left:** knees of whoever sits at the corner of a low table go through its top, as before.

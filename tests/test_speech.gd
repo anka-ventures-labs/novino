@@ -242,6 +242,8 @@ func strangers() -> void:
 ## Whoever eats lays down what they hold, rests, looks up and takes it again. The crowd's own round goes on meanwhile.
 func meals(faces) -> void:
 	var guest := {"id": -9, "who": 5, "at": Transform3D(Basis(), Vector3(-1.0, 0, -3)), "clip": "low_eat", "phase": 0.0}
+	var tables: Array[Transform3D] = [Transform3D(Basis(), Vector3(-1.0, 0, -3.47))]
+	faces._tables = tables
 	faces._eye = Vector3.INF
 	for i in 30:
 		if faces.has(guest): break
@@ -272,6 +274,40 @@ func meals(faces) -> void:
 	check(pauses in [1, 2] and rests > 200, "a meal has pauses: %d, %d pictures at rest" % [pauses, rests])
 	check(fastest < 4.0, "what they hold never jumps, %.1f m/s" % fastest)
 	check(hand < 0.25, "and the hand is somewhere else")
+	# The bowl grows emptier bite by bite, and is full again only when almost nothing was left and nobody looks.
+	var meal = faces.rows[-9].meal
+	check(not meal.held and tables[0].origin.distance_to(meal.thing.global_position) < 0.52 and is_equal_approx(meal.thing.global_position.y, 0.46), "the bowl stands on the table, %s" % meal.thing.global_position)
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	eye.look_at_from_position(meal.thing.global_position + Vector3(0, 0.6, 1.0), meal.thing.global_position)
+	meal.left = 1.0
+	meal.shows = 1.0
+	var before: float = meal.shows
+	for i in 20 * 30:
+		meal.step(fmod(i / 30.0, 1.0), DT, eye)
+		check(meal.shows <= before, "nothing is added while one looks")
+		before = meal.shows
+	check(before > 0.3 and before < 0.5, "twenty bites leave less than half, %.2f" % before)
+	meal.left = 0.05
+	meal.step(0.0, DT, eye)
+	check(meal.left < 0.06, "no new bowl out of nothing")
+	eye.rotate_y(PI)
+	meal.step(0.0, DT, eye)
+	check(meal.left == 1.0 and meal.shows == 1.0, "the next one comes when nobody looks")
+	eye.free()
+	var thing_: Node3D = meal.thing
+	faces.clear()
+	check(thing_.is_queued_for_deletion(), "a bowl goes with its guest")
+	faces._tables.clear()
+	faces._eye = Vector3.INF
+	for i in 30:
+		if faces.has(guest): break
+		faces.step(DT, game.camera.global_position, [guest])
+	check(faces.has(guest) and faces.rows[-9].meal.held, "without a table the bowl is in the hand")
+	for i in 60:
+		guest.phase = fmod(guest.phase + DT / 4.6, 1.0)
+		faces.step(DT, game.camera.global_position, [guest])
+	check(faces.rows[-9].meal.thing.global_position.distance_to(faces.rows[-9].actor.palm("left")) < 0.12, "and stays there")
 	faces.clear()
 
 
