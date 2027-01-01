@@ -133,6 +133,7 @@ func act(id: String) -> bool:
 			if beside.is_finite():
 				main.walker.place(beside)
 				face(ride.car.rotation.y)
+				main.arrive(beside)
 		"view":
 			if wrecks: ride.next_view()
 			else: sit(SEATS[(SEATS.find(seat()) + 1) % SEATS.size()])
@@ -300,6 +301,8 @@ func _join() -> void:
 	hulls = load("res://addons/anka_world/streets/hulls.gd").new()
 	add_child(hulls)
 	hulls.reach = 32.0
+	# The first car of a kind that came near held its picture for 55 ms.
+	if hulls.has_method("prepare"): hulls.prepare(ride.models.map(func(spec): return spec.folder))
 	wrecks.feel(hulls)
 	_safe_car()
 	ride.fell.connect(main.sandbox.fell)

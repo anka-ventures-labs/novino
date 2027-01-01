@@ -5,6 +5,7 @@ signal barked(group: String, kind: String, who: String)
 
 const Actor := preload("actor.gd")
 const Foot := preload("res://addons/anka_world/lighting/foot.gd")
+const Wardrobe := preload("wardrobe.gd")
 const Buggy := preload("guard_buggy.gd")
 const RADIUS := 0.28
 const STEP := 0.2
@@ -32,6 +33,9 @@ var _serial := 0
 var _elapsed := 0.0
 var _seen := false
 var _model: PackedScene
+# Dressed before anybody needs them, and who still is to be.
+var _spare := {}
+var _due := ["bql_guard", "chu_hung"]
 
 
 func setup(sandbox) -> void:
@@ -47,7 +51,7 @@ func setup(sandbox) -> void:
 func _add(post: String, at: Vector3, who := "bql_guard") -> Dictionary:
 	var actor := Actor.new()
 	add_child(actor)
-	actor.setup(host._wardrobe.dress(who), feet.floor_height_at)
+	actor.setup(_dressed(who), feet.floor_height_at)
 	actor.global_position = at
 	actor.add_child(Foot.one(Foot.upright(0.18, 1.75)))
 	_serial += 1
@@ -69,6 +73,29 @@ func _add(post: String, at: Vector3, who := "bql_guard") -> Dictionary:
 		if lane: row.beat = at + net.way(lane.lane, lane.s) * 9.0
 	people.append(row)
 	return row
+
+
+# The first of a kind has everything to read, a guard 11 to 22 ms and the chief up to 143. Here it is one small step a picture, and the files are read beside the game.
+# Nobody needs the chief as long as nobody is after the player.
+func _prepares() -> void:
+	if _due.is_empty() or _due[0] == "chu_hung" and heat.level() == 0: return
+	var who: String = _due[0]
+	var wardrobe: Wardrobe = host._wardrobe
+	if not _spare.has(who):
+		if wardrobe.brings(who) == Wardrobe.ALL: _spare[who] = wardrobe.dress(who)
+	elif not Actor.learns(_spare[who].skeleton): _due.pop_front()
+
+
+func _dressed(who: String) -> Wardrobe.Figure:
+	_due.erase(who)
+	var out: Wardrobe.Figure = _spare.get(who)
+	_spare.erase(who)
+	return out if out else host._wardrobe.dress(who)
+
+
+func _exit_tree() -> void:
+	for one: Node in _spare.values(): one.free()
+	_spare.clear()
 
 
 func _drop(row: Dictionary) -> void:
@@ -489,6 +516,7 @@ func _animate(row: Dictionary, dt: float) -> void:
 
 
 func tick(dt: float) -> Dictionary:
+	_prepares()
 	var player: Vector3 = host.position()
 	var stars: int = heat.level()
 	_quiet -= dt

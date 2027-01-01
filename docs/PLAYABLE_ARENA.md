@@ -215,6 +215,20 @@ Four people who wait take 2 MB, and 5 MB of the graphics card.
 
 **How to compare two versions of a fight.** The MacBook draws the same fight of the same version in 35 ms or in 50 to 60, from one run to the next. And after everything has stood still for a second it draws quickly for two to four seconds: with `--long --pause` the same code took 36 ms at first and 48 later. The old code always stood still before its fight, so its first 90 pictures looked 5 to 10 ms quicker than those of the new one. Compare the later half of `--long`, in the order old, new, new, old.
 
+## A jump across the town
+
+**Where the time went** (1 January 2027). Each block of the town that came in held its picture for 29 to 36 ms, 80 at worst. It was not the block itself, which hangs in within 2 ms. It was its body: `solid.gd` asked the graphics card for the triangles that had just gone there, and Jolt sorted them in the same picture. The first car of each kind and the first guard did the same, 50 to 60 and 11 to 22 ms.
+
+**Now:**
+
+1. The engine (`b13e9cf2` and after) brings the triangles along from the thread that reads the block, and sorts them on another. One body comes into the world in each picture. `hulls.prepare()` reads the bodies of all kinds of cars beside the game once the town stands; `driving.gd` asks for it.
+2. `guards.gd` makes the parts of its people one at a time, one step in a picture, and the chief only once somebody is looked for.
+3. **`main.arrive(at)`** is for a jump with no card in front of it: a loaded save, back to the car, let go by the guards. It waits in that one picture until everything within 300 m (`NEAR`) stands, with its bodies, and is over at once if it stands already. The rest comes in behind. Jumps with a card call `fill()` as before, which is through in half the time.
+
+All of it is asked for only if the engine has it. With an older one the game runs as before, pauses included.
+
+`tests/after_jump.gd -- --middle` jumps to two places with nothing in front, loads a save at a third and rides from there, `--fast` at 36 m/s, and says what part of each picture was the town's. `--pictures` saves what is seen of the 1st, 8th, 20th and 39th picture after jumps to four places. It fails with the engine as it was.
+
 ## What was run, and what was not
 
 Godot 4.7.2 on the Mac mini, 31 December 2026, against Atum `aa4beac8`, until the owner stopped it at about 15:45.

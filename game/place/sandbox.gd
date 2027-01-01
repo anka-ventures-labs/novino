@@ -595,7 +595,9 @@ func bust() -> void:
 	if scenes.play({"id": "busted_" + result.kind}, {"fine": result.fine_vnd}):
 		_filmed()
 		_after = says
-	else: says.call()
+	else:
+		main.arrive(main.walker.body)
+		says.call()
 	_draw()
 
 
