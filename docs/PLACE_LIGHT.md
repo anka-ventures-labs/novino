@@ -463,6 +463,27 @@ On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflection
 
 ## Frame times
 
+Pass thirteen (2 January 2027), `--middle`, window 2560 × 1440, against `9e84165`. Two programs in turns, `--tight`, 12 rounds, the same picture twice in each round. New less old in ms, in brackets half of the rounds. The limit was about 0.5.
+
+| View | Old | New less old | Control |
+|---|---|---|---|
+| `tree-road` | 22.8 | 0.44 (0.36 to 0.56) | 0.05 |
+| `haiau-cafes-day` | 26.7 | 0.44 (0.33 to 0.52) | -0.06 |
+| `gate-row` | 23.2 | 0.47 (0.36 to 0.56) | 0.04 |
+| `plaza-noon` | 24.6 | 0.44 (0.38 to 0.53) | -0.02 |
+| `mall-road` | 18.0 | 0.18 (0.12 to 0.26) | 0.00 |
+| `fountain-night` | 20.4 | 0.55 (0.53 to 0.61) | 0.10 |
+| `forecourt-night` | 16.2 | 0.33 (0.32 to 0.43) | -0.03 |
+| `lane-north` | 21.4 | 0.19 (0.15 to 0.32) | -0.02 |
+| `leaf-lane-night` | 16.8 | 0.21 (0.16 to 0.31) | 0.00 |
+| `lob_hall` at 21 | 19.5 | 0.83 (0.80 to 0.84) | 0.00 |
+| `lob_up` at 21 (gallery) | 16.5 | 0.66 (0.62 to 0.74) | -0.01 |
+| `lob_over` at 21 | 17.1 | 0.41 (0.39 to 0.57) | 0.02 |
+
+The hall and the gallery take more than half a millisecond for their lamps and things, but they are far cheaper than any street by day, so that stayed. `tests/cost_lobby.gd` says 0.00 for the card on the MacBook, which gives no such times there; measure the lobby with `cost_place.gd` and the views of `story_rooms_views.json`.
+
+The first version took 1.34 at `tree-road` and 0.96 at `haiau-cafes-day`, on a busier machine. Far crowns asked for their picture by slopes (`textureGrad`), and looked for bunches in the shadow pass too, where nobody sees them. Now they ask for one numbered copy (`textureLod`), which for a pane that faces the eye is the same picture: the mean difference is 1.3 of 255 or less.
+
 Night fights (2 January 2027), `--middle`, window 2560 × 1440, cameras of `tests/night_views.json`, against `46f6d74`. Two programs in turns, `--tight`, 16 rounds, the same picture twice in each round. New less old in ms, in brackets half of the rounds. The limit was 0.3.
 
 | View | Old | First | Second |

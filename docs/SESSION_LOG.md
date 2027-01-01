@@ -2111,3 +2111,10 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **Mended first: neon green trees.** They stood in nearly every view at night, were the purest colour in it, and nothing in Veil's night shines that does not burn. Leaves keep half of their colour beside lamps, lawns seven tenths.
 - **Mended second: the villa street.** Each gate had two lengths of pale brass pipe, which are its lock plates: dark bronze now (`over.grounds.looks.garden` in `data/finish.json`, laid over the built town at the start). Dark stains on roads had a cut edge and are paler and softer.
 - **Seen and left:** white villas all alike, few people at noon, a smooth sky without afterglow at 18.5, lawns without single blades from some metres on.
+
+## 2027-01-02 06:24 ICT: picture pass thirteen, frame times and last tests (Opus)
+
+- **Far crowns cost too much at first:** 1.34 ms at `tree-road`, 0.96 at `haiau-cafes-day`. Now one numbered copy of the picture is read in place of `textureGrad`, and the shadow pass does without the bunches. Both views are at 0.44, and the pictures are the same to the eye. All streets are between 0.18 and 0.55 ms, the hall of the TechnoPark 0.83. The table is in `PLACE_LIGHT.md`.
+- **Tests on this state,** headless on acer-aspire, all with exit code 0: `story_places`, `shops`, `start`, `test_early`, `test_lobby -- --play`, `test_speech`, `test_pavement`, `test_sandbox_host -- --spar --court --finish`, `play_missions -- --from 7 --to 12` (no failures, every line said). The static checks of `ci.yml` pass too.
+- **Not done:** no look with the private cast. Nothing is pushed.
+- **Next step:** merge `t3/picture-pass-thirteen-rooms-and-streets`. What is left stands in rows 38, 44 and 54 of `BACKLOG.md` and in the entry before this one.

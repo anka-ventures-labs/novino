@@ -237,7 +237,7 @@ varying flat float size_;"""],
 		"		turns = vec4(0.0, 0.0, fract(atan(dot(ahead, own), dot(ahead, vec3(to_z.x, 0.0, to_z.z) / broad)) / 6.2831853) * 4.0, 1.0);\n		size_ = wide;"],
 	["		picture = 2.0;", "		picture = 2.0;\n		turns = vec4(0.0);\n		size_ = 0.0;"],
 	["	vec4 dice = anka_plant_dice(root);", "	turns.xy = vec2(mod(n, across) * 3.0, floor(n / across));\n	vec4 dice = anka_plant_dice(root);"],
-	["	vec4 leaf = texture(map, UV, ", """	vec2 spot = UV, along = dFdx(UV), down = dFdy(UV);
+	["	vec4 leaf = texture(map, UV, ", """	vec2 spot = UV;
 	vec3 right_ = right, ahead_ = out_;
 	float deep = 0.0;
 	if (turns.w > 0.5) {
@@ -245,27 +245,32 @@ varying flat float size_;"""],
 		float u = in_.x - 0.5, turned_ = fract(turns.z), first = floor(turns.z);
 		vec2 sides = first > 2.5 ? vec2(-1.0, 1.0) : first > 1.5 ? vec2(-1.0) : first > 0.5 ? vec2(1.0, -1.0) : vec2(1.0);
 		float odd = mod(first, 2.0);
-		// Bunch by bunch, each as one piece: a shift that changed from leaf to leaf drew them out into streaks.
-		vec2 lump = in_ * size_ * 1.1 + turns.xy * 1.7;
-		lump += 0.35 * vec2(sin(lump.y * 2.3), sin(lump.x * 2.9 + 1.0));
-		vec2 mid_ = mix(in_, in_ + (floor(lump) + 0.5 - lump) / (size_ * 1.1), smoothstep(1.0, 0.85, in_.y));
-		float thick = mix(textureLod(map, (turns.xy + vec2(odd + 0.5 + (mid_.x - 0.5) * sides.x, mid_.y)) / cells, 6.0).a, textureLod(map, (turns.xy + vec2(1.5 - odd + (mid_.x - 0.5) * sides.y, mid_.y)) / cells, 6.0).a, smoothstep(0.2, 0.8, turned_));
-		deep = smoothstep(0.1, 0.75, thick);
-		// The trunk stands still while the crown turns. More than this and leaves are drawn out into streaks.
-		float goes = 0.24 * deep * smoothstep(0.95, 0.5, in_.y);
-		deep *= 0.34;
-		float bunch_ = 2.0 * fract(sin(dot(floor(lump), vec2(12.99, 78.23))) * 43758.5) - 1.0;
-		float bar = 0.5 + 0.17 * bunch_ * smoothstep(0.25, 0.5, thick) + (novino_turn > 0.0 ? 0.1 * novino_calm * (anka_dither(FRAGCOORD.xy + 17.0) - 0.5) : 0.0);
-		float next = step(bar, turned_), side_ = next > 0.5 ? sides.y : sides.x, off = (turned_ - next) * 1.5707963;
-		spot = (turns.xy + vec2(next > 0.5 ? 1.0 - odd : odd, 0.0) + clamp(vec2(0.5 + (u + goes * sin(off)) * side_, in_.y), 0.004, 0.996)) / cells;
+		float next = step(0.5, turned_), shift_ = 0.0;
+		if (!IN_SHADOW_PASS) {
+			// Bunch by bunch, each as one piece: a shift that changed from leaf to leaf drew them out into streaks.
+			vec2 lump = in_ * size_ * 1.1 + turns.xy * 1.7;
+			lump += 0.35 * vec2(sin(lump.y * 2.3), sin(lump.x * 2.9 + 1.0));
+			vec2 mid_ = mix(in_, in_ + (floor(lump) + 0.5 - lump) / (size_ * 1.1), smoothstep(1.0, 0.85, in_.y));
+			float thick = mix(textureLod(map, (turns.xy + vec2(odd + 0.5 + (mid_.x - 0.5) * sides.x, mid_.y)) / cells, 6.0).a, textureLod(map, (turns.xy + vec2(1.5 - odd + (mid_.x - 0.5) * sides.y, mid_.y)) / cells, 6.0).a, smoothstep(0.2, 0.8, turned_));
+			deep = smoothstep(0.1, 0.75, thick);
+			// The trunk stands still while the crown turns. More than this and leaves are drawn out into streaks.
+			float goes = 0.24 * deep * smoothstep(0.95, 0.5, in_.y);
+			deep *= 0.34;
+			float bunch_ = 2.0 * fract(sin(dot(floor(lump), vec2(12.99, 78.23))) * 43758.5) - 1.0;
+			float bar = 0.5 + 0.17 * bunch_ * smoothstep(0.25, 0.5, thick) + (novino_turn > 0.0 ? 0.1 * novino_calm * (anka_dither(FRAGCOORD.xy + 17.0) - 0.5) : 0.0);
+			next = step(bar, turned_);
+			shift_ = goes;
+		}
+		float side_ = next > 0.5 ? sides.y : sides.x, off = (turned_ - next) * 1.5707963;
+		spot = (turns.xy + vec2(next > 0.5 ? 1.0 - odd : odd, 0.0) + clamp(vec2(0.5 + (u + shift_ * sin(off)) * side_, in_.y), 0.004, 0.996)) / cells;
 		right_ = (right * cos(off) + out_ * sin(off)) * side_;
 		ahead_ = out_ * cos(off) - right * sin(off);
 		LIGHT_VERTEX = VERTEX + (VIEW_MATRIX * vec4(out_, 0.0)).xyz * deep * size_;
 	}
-	float finer = exp2(""" + HASTE % "1.3" + """);
-	vec4 leaf = textureGrad(map, spot, along * finer, down * finer);
+	// The pane faces the eye, so one copy of the picture serves, and its number is known beforehand. With textureGrad, and with the bunches in the shade too, tree-road took 0.9 ms more.
+	vec4 leaf = textureLod(map, spot, max(ANKA_SMALLER(map, UV) + (""" + HASTE % "1.3" + """), 0.0));
 	//"""],
-	["texture(faces, UV)", "textureGrad(faces, spot, along, down)"],
+	["texture(faces, UV)", "textureLod(faces, spot, ANKA_SMALLER(faces, UV))"],
 	["textureLod(map, UV, smaller + 3.0)", "textureLod(map, spot, smaller + 3.0)"],
 	["right * n.x + up * n.y + out_ * (n.z", "right_ * n.x + up * n.y + ahead_ * (n.z"]]
 ## From fourteen metres on and nearer one sees leaves and not a crown. There each card shows how it lies itself: palms by the plane of each leaflet, all others by their picture of slopes, laid on
