@@ -399,8 +399,7 @@ func _distract_brick() -> void:
 			if not await press(run, "throw", bench, 26.0, "hud.prompt.throw"): return
 			var pick := [-1]
 			sandbox._ui(true)
-			# The two object names are verbatim from this objective in each language.
-			sandbox.choice.ask(story.current_step().text, [{"text": {"en": "stone", "vi": "viên đá"}}, {"text": {"en": "bottle", "vi": "chai nước"}}], func(n): pick[0] = n)
+			sandbox.choice.ask(story.current_step().text, [{"text": "hud.choice.stone"}, {"text": "hud.choice.bottle"}], func(n): pick[0] = n)
 			while pick[0] < 0:
 				if not await later(run): return
 			from = sandbox.position()
@@ -588,12 +587,8 @@ func _grab_rig() -> void:
 		if not await press(run, "load", spot, 2.4, "hud.prompt.load_speakers"): return
 		if i == 2:
 			var pick := [-1]
-			var answers := []
-			for folder in [sandbox.wheels.VAN, sandbox.wheels.BUS]:
-				var model: String = sandbox.main.parts.driving.called_by_maker(folder)
-				answers.append({"text": {"en": model, "vi": model}})
 			sandbox._ui(true)
-			sandbox.choice.ask(story.current_step().text, answers, func(n): pick[0] = n)
+			sandbox.choice.ask(story.current_step().text, [{"text": "hud.choice.van"}, {"text": "hud.choice.bus"}], func(n): pick[0] = n)
 			while pick[0] < 0:
 				if not await later(run): return
 			if pick[0] == 1: story.set_fact("m7.bus")
