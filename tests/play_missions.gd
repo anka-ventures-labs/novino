@@ -154,6 +154,8 @@ func turn(step: String, waited: int) -> void:
 		if fight.state == "fight": fight.host.player.wind = 100.0
 		if fight.retry.has("drill"):
 			drilled += 1.0 / 60
+			if is_equal_approx(drilled, 24.0):
+				check(host.hud._lines and host.hud._lines[0].line == fight.retry.drill.well_done, "praise is visible before the stinger")
 			if not drill_saved and drilled >= 15:
 				drill_saved = true
 				var snapshot: Dictionary = game.snapshot()

@@ -1630,3 +1630,7 @@ After that `story_places`, `test_pavement`, `shops` and missions 0 to 2 and 10 t
 ### Merge release seven after the objective campaign
 
 Merged feat/living-town-6 at fd726c1, which includes 46f6d74. Kept every release-seven place, stage and camera position and both session histories. The San Hô decoy is a second transform on the lake walk rather than a new named place needing a UI key. The MacBook story-places check passed for 14 places, 14 shops and 102 things. The text coverage check also passed. The mission fixtures are being repeated on this tree.
+
+### Give all four coaching cues time on the mat
+
+The mission stinger could replace the final praise immediately after the bout. Four equal intervals now cover the thirty seconds and the last cue appears during the closing combination. The idle M0–4 fixture checked the line on screen at second 24, restored at the midpoint and passed with all dialogue after the merge.

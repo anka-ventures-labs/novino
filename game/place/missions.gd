@@ -347,7 +347,6 @@ func _spar_tam() -> void:
 		people.chu_tam.show()
 		if won:
 			story.learn_move("boxing_12hook")
-			sandbox.hud.say(says("m1/drill").well_done)
 			return
 
 

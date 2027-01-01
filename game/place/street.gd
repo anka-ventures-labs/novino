@@ -30,6 +30,8 @@ var _begins := Vector3.INF
 var _barks := []
 var _bark := 0.0
 const DRILL_SECONDS := 30.0
+const DRILL_CUES := ["jab", "cross", "hook", "well_done"]
+const CUE_SECONDS := DRILL_SECONDS / 4.0
 var _flow := 0
 var _more := 0.0
 var _tips := []
@@ -522,8 +524,8 @@ func press(id: String) -> void:
 
 # The pausable street clock counts play, including time spent finding the rhythm.
 func _coach() -> void:
-	var order := ["jab", "cross", "hook"]
-	hud.say(retry.drill[order[clampi(int(_shown / 10.0), 0, 2)]])
+	# Praise gets a full turn before the mission stinger replaces the HUD.
+	hud.say(retry.drill[DRILL_CUES[int(_shown / CUE_SECONDS)]])
 
 
 func _physics_process(dt: float) -> void:
@@ -539,7 +541,7 @@ func _physics_process(dt: float) -> void:
 			_won()
 			return
 		sandbox.story.counters["m1.training"] = _shown
-		if int(before / 10.0) != int(_shown / 10.0): _coach()
+		if int(before / CUE_SECONDS) != int(_shown / CUE_SECONDS): _coach()
 	_assist(dt)
 	_bark -= dt
 	# The story's own line waits while others are still shouting: a full queue would drop it.
