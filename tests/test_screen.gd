@@ -165,6 +165,9 @@ func walking() -> void:
 		host.hud.set_mission(missions[i], steps[i % steps.size()].id)
 		aim(goal, sin(i * 1.7) * 0.62, cos(i * 2.3) * 0.36)
 		await look("mission %d" % i, [ui[host.loc.language]["hud.conduct"], "Evo200"])
+	aim(goal, PI, 0.0)
+	await look("mission behind the player")
+	check(game.hud.marks.marks.size() == 1 and game.hud.marks.marks[0].key in ["←", "→"], where + ": no bearing behind the player")
 	check(not game.hud.gauge.visible, where + ": a speed on foot")
 	host.hud.hush()
 	host._to_borrow = {}
@@ -195,7 +198,11 @@ func riding() -> void:
 func fight() -> void:
 	on(false)
 	var street = host.street
+	host._target = "sapphire_court"
+	host.layout()
+	check(not game.hud.marks.marks.is_empty(), where + ": missing pre-fight mark")
 	check(street.fight({"ground": [host.position().x, host.position().z, 9.0], "who": "varsity_jock", "waves": [3, 2], "wind": 210.0}), where + ": no fight")
+	check(game.hud.marks.marks.is_empty(), where + ": walking mark during fight")
 	street.set_process(false)
 	street.set_physics_process(false)
 	host.story.line.facts.erase("shown.fight")

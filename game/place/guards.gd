@@ -147,7 +147,7 @@ func _posts(player: Vector3) -> void:
 		if at.distance_to(player) > 90 or _count() >= LIMIT: continue
 		if people.any(func(r): return r.post == id) or _away.any(func(r): return r.post == id): continue
 		at = feet.standing(at, RADIUS, STEP)
-		if at.is_finite() and _hidden(at) and _space(at): _add(id, at)
+		if at.is_finite() and at.distance_to(player) > 1.0 and _hidden(at) and _space(at): _add(id, at)
 
 
 func _visible(row: Dictionary, at: Vector3) -> bool:
@@ -224,8 +224,9 @@ func give_back(at: Vector3, beaten: bool) -> void:
 
 
 func _space(at: Vector3, except := 0) -> bool:
+	# Test horizontal clearance before a step changes height at a kerb.
 	for other in people:
-		if other.id != except and at.distance_squared_to(other.at) < 0.49: return false
+		if other.id != except and ((at - other.at) * FLAT).length_squared() < 0.49: return false
 	for car in buggies:
 		var local: Vector3 = car.to_local(at)
 		if absf(local.x) < Buggy.HALF.x + RADIUS and absf(local.z) < Buggy.HALF.y + RADIUS: return false
@@ -288,12 +289,19 @@ func roadblock(points: Array, on: bool) -> void:
 			at.y = feet.floor_height_at(at)
 			Buggy.cone(cones, at)
 		if parked or buggies.size() >= CARS: continue
-		for offset in [3.5, -3.5, 6.0, -6.0]:
-			var bay := pose.translated_local(Vector3(0, 0, offset))
-			if can_park(bay):
+		# Keep the cones across the lane, but leave a car-width way past
+		# the stationary buggy. At the lake a queue pinned both drivers.
+		for side in [2.3, -2.3]:
+			for offset in [3.5, -3.5, 6.0, -6.0]:
+				var through := pose.translated_local(Vector3(0, 0, offset))
+				var bay := pose.translated_local(Vector3(side, 0, offset))
+				if not feet.body_clear(through, Vector2(1.1, 2.6)) or not can_park(bay): continue
+				if host.main.traffic.touched(bay, Buggy.HALF): continue
+				if host.main.ride and host.main.ride.driver.pose.origin.distance_to(bay.origin) < 5: continue
 				_park(bay).block = true
 				parked = true
 				break
+			if parked: break
 
 
 func in_the_way() -> Array:

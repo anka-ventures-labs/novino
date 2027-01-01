@@ -252,19 +252,44 @@ func layout() -> void:
 	if choice.visible: hud.clear_prompts()
 	main.hud.hint.visible = not street.state and not choice.visible and not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
 	var marks := []
-	var goal: Vector3 = missions.goal() if started else Vector3.INF
+	var goal: Vector3 = missions.goal() if started and missions._key.get_slice("/", 1) == _mission else Vector3.INF
 	if not goal.is_finite() and _target: goal = _frame(_target).origin
 	if goal.is_finite() and not blocked():
 		var label := "%d m" % roundi(position().distance_to(goal))
-		var place := place_at(goal, 25.0)
-		if place: label = loc.t(place) + "  ·  " + label
-		marks.append({"at": goal + Vector3.UP * 2.0, "label": label, "key": "•", "near": 1.0})
+		var name_on_map := _goal_name(goal)
+		if name_on_map: label = name_on_map + "  ·  " + label
+		var cap: String = main.hud.keys.cap("back_to_car") if _mission == "escape_scooter" and main.state() == "foot" else "•"
+		marks.append({"at": goal + Vector3.UP * 2.0, "label": label, "key": cap, "near": 1.0})
 		# Both ways across the bridge are open. Only Hùng had a marker.
 		if spots.rows.has("m.tu"):
 			var tu: Vector3 = spots.rows["m.tu"].at.global_position
 			marks.append({"at": tu + Vector3.UP * 2.0, "label": loc.t("speaker.tu") + "  ·  %d m" % roundi(position().distance_to(tu)), "key": "•", "near": 1.0})
 	main.hud.marks.taken = taken() + (activities.marks.marks.map(activities.marks.plate_of) if activities and activities.marks.visible else [])
 	main.hud.marks.show_marks(main.camera, marks)
+
+
+# Prefer the person or vehicle being sought. An adjacent landmark can
+# be nearer to the marker than the place named by the objective.
+func _goal_name(goal: Vector3) -> String:
+	match _mission:
+		"chase_snitch":
+			if missions.people.has("snitch") and not story.counters.get("m1.snitch", 0): return loc.t("speaker.villa_prefect")
+		"escape_scooter": return loc.t("key.back_to_car")
+		"pe_class": return loc.pick(activities.words.classes.pe.title)
+		"barista_shift": return loc.pick(activities.words.jobs.barista.title)
+		"clear_bridge":
+			if spots.rows.has("m.hung") and not spots.rows.has("m.crackers"): return loc.t("speaker.chu_hung")
+		"getaway_vf7": return main.parts.driving.called_by_maker(wheels.VF7)
+		"deliver_village":
+			if not wheels.driving("m.van"): return main.parts.driving.called_by_maker(wheels.VAN)
+		"escort_van":
+			if not wheels.driving(wheels._s.get("vehicle", "")): return main.parts.driving.called_by_maker(wheels.VAN)
+		"chase_vf9":
+			if wheels._s.get("id") == "m11": return main.parts.driving.called_by_maker(wheels.VF9)
+			if main.state() == "foot" and wheels._rows.has("m.vf7"): return main.parts.driving.called_by_maker(wheels.VF7)
+		"wreck_vf9": return main.parts.driving.called_by_maker(wheels.VF9)
+	var place := place_at(goal, 25.0)
+	return loc.t(place) if place else ""
 
 
 ## What stands on the screen, in its pixels, for the marks over places in the town.
@@ -323,14 +348,28 @@ func act(id: String) -> bool:
 	return true
 
 
-func _read(objective_only := false) -> bool:
+func _read(objective_only := false, collected := false) -> bool:
 	var id := ""
-	for item in story.acquired:
+	# The bundle is unlocked at the end of the raid. J must not bypass
+	# collecting it and starting the pursuit at the crate.
+	var waiting: bool = not collected and story.current_step().get("id") == "take_bands" and not story.inspected.has("lagoon_wristband")
+	if waiting and objective_only: return false
+	# The objective's E/J plate names a particular item. Older unread
+	# rewards stay available through the journal afterwards.
+	for condition: String in story.current_step().get("done", []):
+		if not condition.begins_with("artifact "): continue
+		var wanted := condition.get_slice(" ", 1)
+		if not waiting and story.acquired.has(wanted) and not story.inspected.has(wanted):
+			id = wanted
+			break
+	var items: Array = story.acquired.keys()
+	if waiting: items.erase("lagoon_wristband")
+	for item in items:
+		if id: break
 		if not story.inspected.has(item):
 			id = item
 			break
-	if not id and not objective_only and story.acquired:
-		var items: Array = story.acquired.keys()
+	if not id and not objective_only and items:
 		id = items[(items.find(_last_read) + 1) % items.size()]
 	if not id or not artifact.open(id): return false
 	_last_read = id
@@ -339,7 +378,7 @@ func _read(objective_only := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
+	return {"story": story.snapshot(), "snitch": missions.snitch, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
 
 
 func restore(data: Dictionary) -> void:
@@ -361,7 +400,10 @@ func restore(data: Dictionary) -> void:
 	hud.hush()
 	while card.showing(): card.dismiss()
 	story.restore(data.story)
-	if wheels: wheels.saved_van = data.get("van", {})
+	missions.snitch = data.get("snitch", {})
+	if wheels:
+		wheels.saved_van = data.get("van", {})
+		wheels.saved_loan = data.get("loan", {})
 	workshop.restore(data.get("scooter", {}))
 	guards.clear()
 	knocks.clear()
@@ -463,12 +505,7 @@ func _look_round() -> void:
 	_to_borrow = {}
 	if main.state() == "foot" and main.parts.has("driving") and main.parts.driving.wrecks:
 		var driving = main.parts.driving
-		var folder: String = main.ride.folder if main.ride.near(main.walker.body) else ""
-		if not folder:
-			for row in driving.donors(main.walker.body):
-				if row.v.get("locked", false): continue
-				folder = row.folder
-				break
+		var folder: String = driving.offered_vehicle(main.walker.body)
 		var model: String = driving.called_by_maker(folder)
 		if model: _to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": model}}
 	var zone: String = heat.zone_at(story.position).get("id", "")
@@ -520,7 +557,7 @@ func _prompts() -> void:
 	for condition: String in story.current_step().get("done", []):
 		if not condition.begins_with("artifact "): continue
 		var item := condition.get_slice(" ", 1)
-		if not story.acquired.has(item): continue
+		if not story.acquired.has(item) or story.inspected.has(item) or item == "lagoon_wristband": continue
 		# E reads it wherever nothing else is to be done.
 		if not near and main.state() == "foot": rows.append({"key": "hud.prompt.artifact", "vars": {"item": story.artifacts[item].title}})
 		else: rows.append({"key": {"en": "[J] " + story.artifacts[item].title.en, "vi": "[J] " + story.artifacts[item].title.vi}})

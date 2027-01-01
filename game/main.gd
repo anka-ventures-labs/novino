@@ -385,6 +385,15 @@ func advance(dt: float) -> void:
 		light()
 	if not sandbox: think(dt)
 	look_out(dt)
+	if sandbox and parts.has("finish") and not sandbox.falling():
+		var pits = parts.finish.pits
+		if ride and ride.seated and ride.outside and ride.view != "hood":
+			var parked := 1.0 - smoothstep(0.5, 4.0, absf(ride.driver.speed()))
+			if parked > 0.0:
+				var closer: Vector3 = pits.uncovered(camera.position, ride.car.position + Vector3.UP * 1.25, ride._half.y + 2.0)
+				camera.position = camera.position.lerp(closer, parked)
+		elif parts.has("shoulder") and parts.shoulder.sees():
+			camera.position = pits.uncovered(camera.position, walker.body + Vector3.UP * 1.25, 1.45)
 	seen_from(dt, camera)
 	hud.show_now(dt)
 	if sandbox: sandbox.layout()
