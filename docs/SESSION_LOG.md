@@ -1425,3 +1425,13 @@ Removed private performer descriptions from the release notes and casting commen
 
 **21:11 ICT, tests of release six on `0b48f1e` with engine `e5fad2e4`:** `test_actor` in all quarters and both casts and its `--fight`, `test_swing` with both casts, `test_speech` with both, `test_words`, `test_loc`, `test_workshop`, `test_bears`, `test_pavement`, `test_ui`, `test_early`, `after_jump`, `test_guard_pairs` (private), `test_activities`, `test_screen` (private), `start` and `shops` pass. `test_arena` alone at loads of 7 to 15 missed only its time limit (40 ms for 99 of 100 ticks): one of eight fights with the public cast (48.8 ms), four with the private one (42.6 to 141.8 ms); the middle tick is 12 to 16 ms everywhere. To be timed by turns against `main` before the release.
 **The engine's CI on `e5fad2e4` failed** in `impact`, `things`, `streets` and `country`, and passed in `picture`, `light` and `copies`. None of the files concerned was changed by the nine new commits, so this is no step back; a lane of its own mends it.
+
+## 2027-01-01 21:14 ICT (14:14 UTC): sweep
+
+- **Read:** playbook (same checksum as at 19:44, when it was read in full; the part on reviews and CI again), ledger, log. The architecture plan is unchanged since 2026-12-31.
+- **Lanes, none stalled, no question, no approval waiting:** *release six, missions and saves* (Opus review, at work on fixes), *story places* (Opus, `9ca4bf7`) and *picture pass twelve* (Opus, `4d88dad`, 8 files uncommitted) both wait for the one drawing place on the MacBook, which pass twelve holds for a measurement; *the game does what the objective says* (Astra, `5b0e3ed`); *Atum World's own tests* (Astra).
+- **Since 19:44:** three lanes merged (bowls and windows, playthrough in the living town, review by Astra), engine published at `e5fad2e4`, three lanes and two reviews dispatched.
+- **Not running, and why:** light for the night fights of M12 and M13, walls seen from afar, guests at the low table (all need to draw; two lanes wait for that already); the release's pull request (waits for Opus' review and the timing of fights by turns, which runs).
+- **Quota at 21:03 to 21:06:** Codex weekly 31 % used, Claude weekly 86 % and Fable 99 % (reset 2027-01-02 08:00 ICT), Gemini weekly 37 %, Claude and GPT pool of Antigravity 49 %. Routing followed the split; nothing was written by another than Neon.
+- **Machines:** Mac mini 11 GB free (swap 2.9 of 4 GB), MacBook 6.7 GB free and load 27 (seven Godot processes, all of them ours), NovinoBuild 48 GB, My Book 1.4 TB. No paid machine, no open pull request, CI green on `f98a08a`. The owner has not started the app on the mini yet.
+- **Next sweep:** 22:44 ICT (15:44 UTC).
