@@ -17,7 +17,7 @@ const CASTING := {
 	"tu": ["p051"], "long": ["p071"], "co_lan": ["p107"], "chu_hung": ["p100"],
 	"bql_guard": ["p102", "p018", "p106"], "varsity_jock": ["p034", "p102", "p106"], "haiau_rider": ["p106", "p034", "p018"], "vinuni_bro": ["p034", "p102"], "villa_prefect": ["p034", "p106"],
 	"student": ["p101", "p105", "p109", "p042"], "adult_resident": ["p103", "p082", "p110", "p054", "p062", "p086"],
-	# By the hair of the crowd, see LIKE in strangers.gd: f1, f5 and f7 long, f2 and f3 tied, f4 and f6 short, m1 tied.
+	# LIKE in strangers.gd selects the street roles.
 	"street_f1": ["p046"], "street_f2": ["p105"], "street_f3": ["p042"], "street_f4": ["p101"], "street_f5": ["p023"], "street_f6": ["p082"], "street_f7": ["p039"],
 	"street_m1": ["p031"], "street_m2": ["p041"], "street_m3": ["p104"], "street_m4": ["p089"], "street_m5": ["p036"], "street_m6": ["p075"], "street_m7": ["p015"]}
 
