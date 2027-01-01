@@ -100,3 +100,12 @@ uses the same horizontal distance, first-offer preference and seat rules.
 It also removes a dead callback along with a freed target. All offers here
 supply a real callback and nobody consumes the additional action key.
 The rows are rebuilt in play and never written to a slot.
+
+## Shared language handling
+
+The local Loc class now configures `interface/loc.gd`. It keeps the
+Vietnamese letter rule shared with the menu, the default name, the same
+variables, key labels, save messages and digit separators. The engine
+reads the existing tables, renders templates, validates names and emits
+the change signal. The wallet still calls `format_vnd`. The tables remain
+available to the bilingual dialogue and activity code. No text moved.
