@@ -2077,3 +2077,14 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **Pinned** with `engine.py candidate`. The full check and a comparison of every file with the engine's checkout show no difference.
 - **The Atum World thread** has the new SHA and the lines of shader text that this game looks for.
 - The joined state (`a206cd7`) is being tested on both computers: 33 parts with the public cast on acer-aspire, 19 with the private cast on the MacBook.
+
+## 2027-01-02 04:54 ICT / 2027-01-01 21:54 UTC: sweep (due 04:44 ICT)
+
+- **Playbook** read in full, unchanged. Routing followed it: Neon wrote the slides, Opus and Astra each reviewed what the other built, once.
+- **Finished since the last sweep:** the slides of M10 (Neon, `8a179ea`), both reviews (`9156769`, `f64b9d4`), engine `36a6cab4` published and pinned (`9e84165`), guests packed. No worker waits for anything.
+- **Started at 04:47 ICT from `9e84165`, free of each other's files:** *robot seven* (Astra, `novino-robot-seven-astra-r1`: the key-press robot plays this version; the ground of M9 and the café fight of M2), *main line* (Astra, `novino-pin-main-astra-r1`: the game on Atum World's `main`), *picture pass thirteen* (Opus, `novino-picture-pass-thirteen-opus-r1`).
+- **Quota:** Codex weekly 52 % used (reset 2027-01-08 08:34 ICT, no banked reset), Claude weekly 95 %, Fable 100 % (both reset 2027-01-02 08:00 ICT), Gemini weekly 43 % (reset 2027-01-03 04:51 ICT), Antigravity's Claude and GPT weekly 3 %. Codex Resets: the last one on 2027-01-01 08:10 ICT, none announced. If Claude reaches 99 % before 08:00, picture pass thirteen goes on with the other route of the playbook.
+- **Disk:** mini 7.2 GB, NovinoBuild 43 GB, My Book 1.4 TB, acer-aspire 84 GB. The MacBook had 1.7 GB, so thirteen test copies of finished lanes and the walls lane's copy of the engine were looked at and removed (our own, all merged). Two merged worktrees on the mini are gone too.
+- **No paid machine runs.** CI is green on `9e84165`, no pull request was open.
+- **Release seven:** 52 test parts run on the joined state. Then pull request, merge, app on the mini, and the release commit to the Atum World thread.
+- **Next sweep:** 06:14 ICT / 2027-01-01 23:14 UTC.
