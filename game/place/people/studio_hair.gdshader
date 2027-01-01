@@ -53,7 +53,7 @@ void vertex() {
 		cover = wide / max(max(wide, least), 1e-6);
 		wide = max(wide, least);
 	}
-	calm = dyed > 0.5 ? 1.0 - 0.45 * many : 1.0;
+	calm = dyed > 0.5 ? 1.0 - 0.75 * many : 1.0;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(across / max(length(across), 0.0002) * 0.5 * UV.x * wide, 0.0)).xyz;
 	if (dyed > 0.5) {
 		float t = COLOR.r;
@@ -95,7 +95,7 @@ void fragment() {
 	wrap = vec3(0.0);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.012;
 	// In the shade dark hair is seen by the sky in it and by little else.
-	SPECULAR = mix(0.10, 0.66, open_) * mix(1.0, calm, 0.6) * (1.0 + 0.7 * unlike);
+	SPECULAR = mix(0.10, 0.66, open_) * mix(1.0, calm, 0.75) * (1.0 + 0.7 * unlike);
 	ROUGHNESS = 0.5;
 	IRRADIANCE = room;
 	AO = roof * mix(0.45, 1.4, open_);

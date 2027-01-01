@@ -34,11 +34,13 @@ const HEARD := 14.0
 const DO := {"walk": "", "idle": "", "talk": "", "serve": "", "low": "stool", "low_eat": "stool_eat", "low_talk": "stool_talk", "sit": "chair", "sit_eat": "chair_eat"}
 ## Whoever eats or drinks: how many rounds of it, and for how many they then pause, as which gesture.
 const MEALS := {"low_eat": [5, 3, "stool_pause"], "sit_eat": [2, 3, "chair_pause"]}
-## By the figures of the crowd: the outfit whose cut is most like theirs, the colours of top and legs, the stuff of the legs, the shoes, and what else cloth.gdshader is told: bare arms, rings and prints. Knitted cotton above, denim or cotton below.
+## By the figures of the crowd: the outfit cut from the very clothes they wear (tools/people/dress.py prints these colours), the colours of top and legs, the
+## stuff of the legs, the shoes, and what else cloth.gdshader is told (prints from 20 on are the street's, the ones before belong to PRINTS in wardrobe.gd). Knitted cotton above, denim or cotton below.
 const CLOTHES := {
-	"summer_1": ["varsity_orange", "93307f", "23241f", 2, "2a2422", {"no_sleeves": true}], "summer_2": ["varsity_orange", "a9abad", "1e242b", 2, "2b2a2c", {"no_sleeves": true}],
-	"summer_3": ["varsity_orange", "8b8c89", "3b4d5c", 3, "3a322c", {"print": 22, "trim": Color("3c3b39")}], "summer_4": ["varsity_orange", "6cbb92", "a6c0ce", 3, "8a8078"],
-	"summer_5": ["uniform", "23232b", "8a969a", 3, "3a3532"], "summer_6": ["lagoon", "d8d0c6", "a79a74", 12, "6b5138", {"print": 20, "trim": Color("4a4039")}], "summer_7": ["uniform", "2e2c25", "7d8f9a", 3, "57422f"], "summer_8": ["uniform", "41607f", "78868e", 3, "8d8a86", {"print": 21, "trim": Color("9fc4da")}]}
+	"summer_1": ["street_tee", "93428e", "252620", 2, "504c3d"], "summer_2": ["street_shirt", "989797", "1d2023", 2, "9d9d9d", {"leather": Color("505151"), "sole": Color("6d4c34")}],
+	"summer_3": ["street_knit", "8d8c84", "496176", 3, "7a6f72", {"trim": Color("6b3a28"), "sole": Color("cac9ca")}], "summer_4": ["street_band", "67a87e", "8cafbe", 3, "a0959a", {"trim": Color("dcd8cc"), "sole": Color("544644")}],
+	"summer_5": ["street_tee", "2a2930", "809297", 3, "d9c1a6", {"print": 20, "trim": Color("77767c"), "sole": Color("d1ccb2")}], "summer_6": ["street_knit", "c7beb4", "ac976e", 12, "c5c2be", {"trim": Color("4a4039"), "shirt": Color("4a4039"), "sole": Color("bebebe")}],
+	"summer_7": ["street_shirt", "363329", "718e9f", 3, "654c34", {"sole": Color("22160c")}], "summer_8": ["street_tee", "41607f", "78919f", 3, "c9c6c0", {"print": 21, "trim": Color("9fc4da"), "sole": Color("e0ded6")}]}
 ## The company, and for each figure of the crowd who of it is most like them, by their hair: first those who may take their place in plain sight.
 const COMPANY := {"f": ["street_f1", "street_f2", "street_f4", "street_f6", "street_f7", "street_f3", "street_f5"], "m": ["street_m1", "street_m2", "street_m4", "street_m5", "street_m6", "street_m7", "street_m3"]}
 const LIKE := {
@@ -46,6 +48,8 @@ const LIKE := {
 	"summer_5": ["street_m6", "street_m4", "street_m1"], "summer_6": ["street_m2", "street_m5", "street_m3"], "summer_7": ["street_m7", "street_m1", "street_m2"], "summer_8": ["street_m4", "street_m5", "street_m6"]}
 ## How tall the people of the crowd are, in metres, and as what share of that they are drawn when nobody knows yet who will be whom.
 const TALL := 1.78
+## The weave and the folds in cloth.gdshader swallow light that the page of the crowd still has: a third in the sun, a little more in the shade.
+const LIGHTER := 1.5
 const USUAL := {"f": 0.92, "m": 0.96, "": 1.0}
 
 var sandbox
@@ -549,6 +553,10 @@ static func _thing(clip: String) -> Node3D:
 func _dye(figure: Wardrobe.Figure, one: Dictionary) -> void:
 	var clothes: Array = CLOTHES[_person(one)]
 	var tint: Color = one.get("tint", Color(1, 1, 1, 0))
-	var top := Color(clothes[1]) * Color.WHITE.lerp(Color(tint, 1.0) * 1.35, tint.a)
-	for row in [["top", top], ["trim", top.darkened(0.25)], ["shirt", top.lightened(0.5)], ["legs", Color(clothes[2])], ["shoes", Color(clothes[4])], ["print", 0], ["badge", Vector2.ZERO], ["stuff_top", 1], ["stuff_legs", clothes[3]], ["no_sleeves", false]]: figure.paints[0].set_shader_parameter(row[0], row[1])
+	var dyed := func(name: String) -> Color:
+		var cloth := Color(name).srgb_to_linear()
+		for i in 3: cloth[i] = minf(cloth[i] * lerpf(1.0, tint[i] * 1.6, tint.a) * LIGHTER, 1.0)
+		return cloth.linear_to_srgb()
+	var top: Color = dyed.call(clothes[1])
+	for row in [["top", top], ["trim", top.darkened(0.25)], ["shirt", top.lightened(0.5)], ["legs", dyed.call(clothes[2])], ["shoes", dyed.call(clothes[4])], ["print", 0], ["badge", Vector2.ZERO], ["stuff_top", 1], ["sole", Color(0.85, 0.85, 0.85)], ["leather", Color(0.05, 0.045, 0.042)], ["stuff_legs", clothes[3]]]: figure.paints[0].set_shader_parameter(row[0], row[1])
 	if clothes.size() > 5: for key: String in clothes[5]: figure.paints[0].set_shader_parameter(key, clothes[5][key])

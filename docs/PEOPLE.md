@@ -125,7 +125,11 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
   so whoever pauses keeps their figure up to 8 m farther out.
 - **On scooters.** Up to four of the eight may ride (`RIDING`), none with `finish.cheap`. The town's `fleet.gd` makes up a rider for each scooter and gives them no number, so `_number` does, and looks up the sheet of the scooter, which says
   where hips, hands and feet go. `astride.gd` seats them, with the helmet in the colour that the crowd's had. A scooter whose sheet names no hands, like the stand-in, keeps the rider of the crowd.
-- **Clothes at the change.** `CLOTHES` may end with what else `cloth.gdshader` is told: `no_sleeves` draws the tee with bare arms (the sleeve goes inside the arm and is painted as skin, and the arm begins a centimetre farther up, so no slit shows at the old hem), `print` 7 knits rings, 8 and 9 print a chest. Nothing on them can be read.
+- **Clothes at the change.** The crowd's eight figures are avatars of the same library that our clothes come from. So seven garments (`STREET` in `tools/people/dress.py`) are cut from the very bodies that the crowd shows far away: tee and jeans,
+  a shirt with buttons, a striped polo with dark collar, a top with thin straps and a belt of cloth, a tank top, a tee over a leather belt, a tee with a pale band. Their pictures keep how light the avatar's own cloth is in every place, bleached knees and dark folds too, and the
+  script prints the colour that goes with them for `CLOTHES`. The crowd's tint colours trousers and shoes as well, and `_dye` does the same. What could be read or belongs to a film (a figure on a tee, writing on an arm) is left out; `print` 20 and 21 draw a patch and squares instead. High heels became flat shoes, because feet are planted on flat soles.
+- **Light at the change.** A house front between other houses gets less of the sky than the street does (`place/shade.gd`), and near people were counted as such fronts, so whoever came near in the shade grew darker and the crowd did not. `surroundings()` in
+  `light.gdshaderinc` gives people the sky of the ground that they stand on, as the crowd's shader does.
 - **Who speaks.** `strangers.speaker(at)` gives whoever is near enough to be heard, for the `from` of `hud.bark`. They stop, turn to the player for 4.5 seconds, look at them and walk on. The owner of a
   vehicle that the player takes stands beside it now and shouts, and then walks home. Guests who stand and talk take turns, and whoever serves at a stall calls out now and then.
 - **Who is knocked over** keeps the clothes that they had in the crowd, and joins it again when they are up.
@@ -412,7 +416,7 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
 - People of the street beyond the nearest eight, people behind shop windows and voices on the radio move no mouth.
-- Clothes still differ at the change: a tee of the crowd gets the collar of a polo on men, straps become a tank top, and belts, bags and headphones are gone.
+- At the change from the crowd's figure to the near one the cut of clothes stays, but not every detail: high heels become flat shoes, a figure on a tee becomes a patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
 - Guests at tables take from no bowl: chopsticks and glass move, but what is on the table stays as it is.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.

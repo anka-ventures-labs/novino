@@ -1129,3 +1129,14 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 - **People grew darker when they came near in the shade.** Since picture pass nine a front between houses gets less sky than the ground before it (`shade.gd`), and the people's shaders asked as if they were such fronts. The crowd's shader asks for the ground. `surroundings()` in `light.gdshaderinc` does
   that now too, for everybody of both casts. `shade.gd` is as it was. It also saves two looks at a picture for each point of a person.
 - **Looked at:** long hair of three performers old and new in sun, dusk and shade; the eight figures of the crowd beside their near ones on the plaza of S1 (`look_strangers.gd -- --play --middle --row`).
+
+### People lane four: the near figure wears what the distant one wore (2027-01-01, Claude Opus)
+- **How.** The eight figures of the crowd are avatars of the library that our clothes are cut from. So `dress.py` cuts seven more garments out of the very same bodies: a tee, a shirt with buttons, a striped polo with a dark collar, a top with straps and a belt of cloth, a tank top, a tee over a leather belt, and one
+  with a pale band. Their pictures keep the light and dark of the avatar's own cloth, and the script prints the colours for `CLOTHES` in `strangers.gd`. The crowd's tint colours trousers and shoes as well, so `_dye` does too.
+- **Gone** from `cloth.gdshader`: bare arms made of sleeves, the knitted rings and one print. They only stood in for these clothes.
+- **"Headphones"** were never there: what looked like them from afar is the bob of one of the crowd's heads.
+- **What still differs at 22 m:** high heels become flat shoes, a figure out of a film on one tee becomes a worn patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
+- **Cost on disk:** 2.1 MB for seven garments, 12 MB for the finer short hair.
+- **`test_arena`** checks that every garment of the street is there and that its prints are not the numbers of other outfits.
+- **Two corrections after seeing people change in low morning sun:** near clothes were a third darker than far ones, because weave and folds swallow light that the crowd's page still has (`LIGHTER`), and short hair shone grey from 15 m on (`calm` in `studio_hair.gdshader` goes lower).
+- **Looked at** all eight pairs side by side from front and back (`--row`), and a walk in which people change in sight (`--walk`).

@@ -13,6 +13,7 @@ const Arena := preload("res://place/arena.gd")
 const Host := preload("res://place/fighter_host.gd")
 const Wardrobe := preload("res://place/wardrobe.gd")
 const Loc := preload("res://place/loc.gd")
+const Strangers := preload("res://place/strangers.gd")
 const Picture := preload("res://ui/picture.gd")
 
 
@@ -100,6 +101,11 @@ func flags() -> void:
 # --- clothes
 
 func outfits() -> void:
+	# What the street wears is there for its sex, and its prints are none of those that outfits already mean something else by.
+	for like: String in Strangers.CLOTHES:
+		var row: Array = Strangers.CLOTHES[like]
+		var sex: String = "f" if like in ["summer_1", "summer_2", "summer_3", "summer_4"] else "m"
+		check(Wardrobe.Stock.has(Wardrobe.CUTS[row[0]][sex]) and (row.size() < 6 or row[5].get("print", 99) >= Wardrobe.PRINTS.size()), "clothes of the street: " + like)
 	for library in ["", "relative/folder", "/nowhere/at/all"]:
 		check(Wardrobe.new(library).humans == null, "no library at '%s'" % library)
 	# The two stand-ins, which are what is left when assets/cast is not there.

@@ -34,7 +34,12 @@ const OUTFITS := {
 	"varsity_orange": {"top": "f0752b", "trim": "fff4e4", "legs": "e2621d", "shoes": "f4f6fa", "print": "number"},
 	"haiau_black": {"top": "191b20", "trim": "e5484d", "legs": "2a2d34", "shoes": "0f1012", "print": "zip", "long_legs": true, "long_sleeves": true},
 	"villa_white": {"top": "f5f1e8", "trim": "c9a24a", "legs": "c8bda6", "shoes": "6b4b33", "print": "placket", "long_legs": true},
-	"master_grey": {"top": "8d8f8a", "trim": "f2ead8", "legs": "23262b", "shoes": "1a1a1a", "print": "placket", "long_legs": true, "hair": "8d8c88"}}
+	"master_grey": {"top": "8d8f8a", "trim": "f2ead8", "legs": "23262b", "shoes": "1a1a1a", "print": "placket", "long_legs": true, "hair": "8d8c88"},
+	# What the crowd of the street wears, in the colours that strangers.gd gives them.
+	"street_tee": {"top": "2a2930", "trim": "fff4e4", "legs": "809297", "shoes": "d9c1a6", "print": "plain", "long_legs": true},
+	"street_shirt": {"top": "363329", "trim": "fff4e4", "legs": "718e9f", "shoes": "654c34", "print": "plain", "long_legs": true},
+	"street_knit": {"top": "c7beb4", "trim": "4a4039", "legs": "ac976e", "shoes": "c5bcb4", "print": "plain"},
+	"street_band": {"top": "67a87e", "trim": "dcd8cc", "legs": "8cafbe", "shoes": "a0959a", "print": "plain", "long_legs": true}}
 const PRINTS := ["plain", "tie", "hood", "zip", "dots", "bands", "number", "placket", "polo"]
 const PLAYER := ["uniform", "sapphire", "haiau", "lagoon"]
 ## Everybody the cast names and what they come in. Whoever is missing wears the uniform.
@@ -55,12 +60,19 @@ const CUTS := {
 	"varsity_orange": {"m": "m_vest", "f": "f_tee", "stuffs": [7, 7, 8]},
 	"haiau_black": {"m": "m_jacket", "f": "f_jacket", "stuffs": [6, 3, 8]},
 	"villa_white": {"m": "m_blazer", "f": "f_blazer", "stuffs": [10, 10, 8]},
-	"master_grey": {"m": "m_master", "f": "f_summer", "stuffs": [12, 2, 8]}}
+	"master_grey": {"m": "m_master", "f": "f_summer", "stuffs": [12, 2, 8]},
+	"street_tee": {"m": "m_tee", "f": "f_straps", "stuffs": [1, 3, 8]},
+	"street_shirt": {"m": "m_shirt", "f": "f_tank", "stuffs": [1, 3, 8]},
+	"street_knit": {"m": "m_knit", "f": "f_belt", "stuffs": [1, 12, 8]},
+	"street_band": {"m": "m_tee", "f": "f_band", "stuffs": [1, 3, 8]}}
 
 ## People who come in numbers lend each other their heads, so that two of a kind who stand together are not twins. The named cast is never lent.
 const ALIKE := {"bql_guard": ["bql_guard", "varsity_jock"], "varsity_jock": ["varsity_jock", "haiau_rider", "vinuni_bro"], "haiau_rider": ["haiau_rider", "varsity_jock", "vinuni_bro"],
 	"vinuni_bro": ["vinuni_bro", "villa_prefect", "haiau_rider"], "villa_prefect": ["villa_prefect", "vinuni_bro"], "student": ["student", "vinuni_bro"], "adult_resident": ["adult_resident"],
 	"street_f6": ["adult_resident"], "street_f7": ["student"], "street_m6": ["vinuni_bro"], "street_m7": ["villa_prefect"]}
+
+## Those who have left school long ago.
+const GROWN := ["chu_tam", "chu_hung", "co_lan", "bql_guard", "adult_resident"]
 
 ## Hair is blended up to this many metres away, and cut out beyond.
 const SOFT_HAIR := 4.5
@@ -71,9 +83,6 @@ render_mode cull_disabled;
 uniform sampler2D skin : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform vec3 top : source_color; uniform vec3 trim : source_color; uniform vec3 legs : source_color; uniform vec3 shoes : source_color;
 uniform vec3 hair : source_color = vec3(0.02, 0.016, 0.018);
-## Those who have left school long ago.
-const GROWN := ["chu_tam", "chu_hung", "co_lan", "bql_guard", "adult_resident"]
-
 uniform float tone = 1.0;
 uniform bool painted = true;	// a photograph to tell skin from cloth by. Otherwise only the slots count
 uniform bool cards = false;
@@ -429,7 +438,7 @@ func _change(who: Figure) -> void:
 		Stock.put(who.paints[0], "picture", garment)
 		Stock.put(who.paints[0], "relief", garment + "_relief")
 		who.swing.wears(Stock.facts(garment).get("hang", {}))
-		who.paints[0].set_shader_parameter("low_neck", garment in ["f_tee", "m_vest"])
+		who.paints[0].set_shader_parameter("low_neck", garment in ["f_tee", "f_band", "f_straps", "f_tank", "f_belt", "m_knit", "m_vest"])
 	who.paints[0].set_shader_parameter("tie", Color(cut.tie) if cut.has("tie") else colours(who.outfit).trim)
 	var badge: Array = Stock.facts(garment).get("badge", [0, 0])
 	who.paints[0].set_shader_parameter("badge", Vector2(badge[0], badge[1]))
