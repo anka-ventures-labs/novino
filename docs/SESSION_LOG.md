@@ -1390,3 +1390,7 @@ Dispatched to Astra: the same campaign with traffic, walkers and weather on, led
 - **Atum World `685631d7`:** `anka_fronts.gd` passes. The rest of `tests/run.sh` was not run.
 - **Static checks of `ci.yml`** pass.
 - **Before the release:** run the engine's `tools/play/pack.gd` again, or the guests take 50 MB on the graphics card in place of 12.6. And merge `feat/novino-faces`, without which nobody sees them.
+
+## 2027-01-01 20:03 ICT: bowls and windows merged
+
+Merged as `49a74e1`, with Atum World `feat/novino-faces` as `0eb338f3` in `integrate/ocean-park-batch` (not published, pin unchanged). The coordinator read both parts and looked at the lane's pairs of pictures: guests behind panes and the road before Vincom are clearly better; two guests at the corner of a low table still go through each other. Static checks pass; eight parts of the combined code run on the MacBook. New row in the ledger: pack the town's pictures for the graphics card before the release. The private cast needs the packs p046 and p023, which the lane added beside the others on the build disk; `tools/mac.sh` copies them with `NOVINO_PRIVATE=1`, and the app on the mini needs them with the next release.
