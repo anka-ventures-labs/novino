@@ -120,6 +120,10 @@ sh tools/mac.sh draw OUT tests/look_spray.gd -- --middle --hour 16.5,20 --kinds 
 
 This is the engine's `fronts/spill.gdshader`, reaching a little more than twice as far. In the Old Village the open shops give the alley most of its light. A shop that is open by `TRADING` (see the next part) throws light, whatever the share of lit flats is.
 
+## Light fins and strips of the towers: `game/place/fin.gdshader`, `shops.gd`
+
+The TechnoPark tower has fins of light up its front and strips along its floors. They shine across the lake, where each is thinner than a point of the picture, and for that they need seven times the light of a white wall. From the plaza that strength made white bars with a wide glow, which hid the tower. Now the strength goes with the distance. The fins of `landmarks.json` (`bars`) have a program of their own: 1.9 from the plaza to their full value from 260 m, and near by one sees a milky tube in lengths of 2.4 m with a joint between them, bright in its middle and darker at its edges. The strips that the engine draws on the walls do the same by the metres that a point covers (two lines in `CHANGES` and `PANES.cell`). `tests/thirteen_views.json` has the tower from its door, from the plaza, from across the street and across the lake.
+
 ## Walls seen from afar: `game/place/walls.gd`, `fronts.lived` in the engine
 
 Within 62 m a window or balcony is built, with its pots, washing, blind, bars and air conditioner. Beyond that a strip of wall is one flat piece, and its shader drew the opening, the glass and the room behind, but nothing that people had put there. So every tower was a grid of even squares.

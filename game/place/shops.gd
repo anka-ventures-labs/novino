@@ -50,6 +50,10 @@ vec3 anka_shop_floor(vec3 at, vec3 d, vec3 size, vec3 light, vec3 lamp, float se
 }
 
 // Shop floors are deep, bright and full of shelves."""],
+	# A strip of light is as strong as it has to be to shine across the lake. From the foot of the wall it was a white bar that hid the wall. So its strength goes with the metres in a
+	# pixel, and where it is wider than some pixels it is a tube: light in its middle, darker along its edges.
+	["	return lamp.rgb * lamp.a * anka_front_show * step(d, w) * wide / w;", """	float round_ = mix(1.0, 0.3 + 0.7 * sqrt(max(1.0 - pow(d / w * 2.0 - 1.0, 2.0), 0.0)), smoothstep(0.3, 0.1, pixel / wide));
+	return lamp.rgb * mix(min(lamp.a, 1.9), lamp.a, smoothstep(0.03, 0.3, pixel)) * round_ * anka_front_show * step(d, w) * wide / w;"""],
 	["(on ? anka_shop_lamp(int(kind), seed) * anka_front_lamp *", "(on ? anka_shop_lamp(int(kind), seed) * max(anka_front_lamp, anka_front_shop_lamp) *"],
 	["on ? anka_shop_lamp(int(kind), seed) * anka_front_lamp : vec3(0.0)", "on ? anka_shop_lamp(int(kind), seed) * max(anka_front_lamp, anka_front_shop_lamp) : vec3(0.0)"],
 	["size.y >= 2.9) return vec3(0.5) * light *", "size.y >= 2.9) return lamp_ * 7.0 * anka_shop_tube(at, size, seed, 0.06) + vec3(0.5) * light *"],
@@ -63,7 +67,8 @@ vec3 anka_shop_floor(vec3 at, vec3 d, vec3 size, vec3 light, vec3 lamp, float se
 const DULL := ["40.0) * f * 0.25 +", "40.0) * f * 0.25 * step(0.001, SPECULAR_AMOUNT) +"]
 # What differs between a front near by and one far off. A room counts as a shop if its kind burns more light than any office: see finish.gd.
 const PANES := {
-	"cell": [["room * anka_through(tint)", "room * (t4.w > 7.0 ? anka_shop_glass(tint) : anka_through(tint))"],
+	"cell": [["EMISSION = lamp.rgb * lamp.a * anka_front_show;", "EMISSION = lamp.rgb * mix(min(lamp.a, 1.9), lamp.a, smoothstep(0.03, 0.3, pixel)) * mix(0.45, 1.0, abs(dot(n, VIEW))) * anka_front_show;"],
+		["room * anka_through(tint)", "room * (t4.w > 7.0 ? anka_shop_glass(tint) : anka_through(tint))"],
 		["vec3 room = t4.w", "if (t6.z > 1.35) share = max(share, anka_front_trading);\n		vec3 room = t4.w"], DULL],
 	"shell": [["room * anka_through(tint)", "room * (t[4].w > 7.0 ? anka_shop_glass(tint) : anka_through(tint))"],
 		["vec3 room = t[4].w", "if (t[6].z > 1.35) share = max(share, anka_front_trading);\n					vec3 room = t[4].w"], DULL]}

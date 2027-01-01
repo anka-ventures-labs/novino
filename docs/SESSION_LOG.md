@@ -2082,3 +2082,8 @@ Still visible in some runs were the existing shutdown warnings about objects and
 
 - **Lamps where the story walks at night.** Eight low lamps on the lane under trees that leads to the TechnoPark fountain (M12) and two street lamps at the road side of the ring before Vincom. Only rows in `story_places.json`. `tests/thirteen_views.json` has the cameras.
 - **Checked:** `tests/story_places.gd` (ground, rings, parked cars), `stage_story.py --check`, `check_story.py --staged`, and the same views before and after on the MacBook and acer-aspire.
+
+## 2027-01-02 05:28 ICT: picture pass thirteen, light fins of the TechnoPark (Opus)
+
+- **The fins and strips of light are calm from the plaza and as strong as before across the lake.** `fin.gdshader` for the fins, two lines in `shops.gd` for the strips, which the engine draws (`docs/PLACE_LIGHT.md`, "Light fins and strips of the towers").
+- **Checked:** the four views `fins-*` of `tests/thirteen_views.json` before and after.
