@@ -31,7 +31,7 @@ const PEOPLE := 38.0
 ## The colour of the lamps, how strong they are at night, and by day as a share of the light outdoors.
 const LAMPS := Vector3(1.0, 0.93, 0.82)
 const AT_NIGHT := 0.62
-const BY_DAY := 1.3
+const BY_DAY := 1.9
 ## The moon throws shadows only at the full level of detail, so it would shine through the roof. It does not light this layer, which nothing else is on.
 const INDOORS := 1 << 13
 ## Seconds in which a door or a gate opens.
@@ -51,6 +51,7 @@ const LONG := [-2.4, -15.95]
 ## The steps of the story in which the pitch upstairs goes on.
 const PITCH := ["swap_usb", "exit_plaza"]
 # What Nam's stick shows, one after the other and round again: a slide of the story's, or the invoice (-1). And for how many seconds.
+const INVOICE := Color("b9bcb4")
 const REEL := [[0, 4.0], [-1, 7.0], [1, 5.5], [2, 5.5]]
 
 var main
@@ -88,6 +89,9 @@ var _pitch := false
 var _away := INF
 var _light := {}
 var _said := {}
+## What the screen shows as one colour, and the light that it throws on faces.
+var _glare := Vector3.ZERO
+var _beam: SpotLight3D
 var _asks := 0.0
 var _step := ""
 var _headless := DisplayServer.get_name() == "headless"
@@ -501,6 +505,7 @@ func _shows(what: String) -> void:
 	page.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_screen.add_child(page)
 	_said = {"page": look, "tone": look.albedo_color}
+	_shines(look.albedo_color)
 	if what == "deck":
 		# Both names are the story's (missions.json, M10).
 		_screen.add_child(_writes("Gala Biển Hồ" if main.sandbox.loc.language == "vi" else "Web3 Beach Gala", 0.46, Color("f7e3a6"), 0.1))
@@ -537,6 +542,14 @@ func turns_to(page: int) -> void:
 	_page = page % _pages.size()
 	_stays = REEL[_page][1]
 	for i in _pages.size(): _pages[i].visible = i == _page
+	_shines(INVOICE if REEL[_page][0] < 0 else _said.tone)
+
+
+# The mean colour of a page, writing and all.
+func _shines(tone: Color) -> void:
+	var c := tone.srgb_to_linear()
+	_glare = Vector3(c.r, c.g, c.b) + Vector3.ONE * 0.012 * float(_slide != "")
+	if main.rig: lit(0.0)
 
 
 # Words on the screen in letters for lines `high` metres apart. What is too wide becomes smaller, or goes on below if it `flows`.
@@ -574,12 +587,20 @@ func lit(_sun: float) -> void:
 	_light = {"sky_light": sky + sun * 0.10, "lamp_light": LAMPS * lamps, "ground_light": (sky + sun * 0.5) * 0.36 + Vector3(1.0, 0.86, 0.68) * 0.07 * (1.0 - day)}
 	for look in _tones: for id: String in _light: look.set_shader_parameter(id, _light[id])
 	for lamp in _lamps: lamp.light_energy = lamp.get_meta("full") * lamps
-	if _said: _said.page.albedo_color = _said.tone * (1.0 + 2.0 * day)
+	if _said:
+		_said.page.albedo_color = _said.tone * (1.0 + 2.0 * day)
+		var screen := _glare * (1.0 + 2.0 * day)
+		for look in _tones: look.set_shader_parameter("screen_light", screen)
+		var most := maxf(screen.x, maxf(screen.y, screen.z))
+		if _beam:
+			_beam.visible = most > 0.004
+			_beam.light_energy = most * 9.0
+			_beam.light_color = Color(screen.x / maxf(most, 1e-4), screen.y / maxf(most, 1e-4), screen.z / maxf(most, 1e-4)).linear_to_srgb()
 
 
 # People are no part of what was baked. A few soft lights that fall on them alone stand for the lines in the ceiling and for the front.
 func _people_light() -> void:
-	for row in [[-5.5, 5.2, -5.5, 11.0, 1.0], [5.5, 5.2, -5.5, 11.0, 1.0], [0.0, 4.4, -1.5, 9.0, 0.7], [0.0, 5.9, -13.5, 11.0, 0.55]]:
+	for row in [[-5.5, 5.2, -5.5, 11.0, 1.0], [5.5, 5.2, -5.5, 11.0, 1.0], [0.0, 4.4, -1.5, 9.0, 0.7], [0.0, 5.9, -13.5, 11.0, 0.7]]:
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(row[0], row[1], row[2])
 		lamp.omni_range = row[3]
@@ -591,6 +612,18 @@ func _people_light() -> void:
 		lamp.set_meta("full", row[4] * 2.4)
 		_room.add_child(lamp)
 		_lamps.append(lamp)
+	# What the screen upstairs throws on whoever sits before it.
+	_beam = SpotLight3D.new()
+	_beam.position = Vector3(0.6, 4.7, data.deep + 0.1)
+	_beam.rotation.y = PI
+	_beam.spot_angle = 84.0
+	_beam.spot_angle_attenuation = 0.6
+	_beam.spot_range = 13.0
+	_beam.spot_attenuation = 1.2
+	_beam.light_cull_mask = Faces.PEOPLE
+	_beam.light_specular = 0.4
+	_beam.light_volumetric_fog_energy = 0.0
+	_room.add_child(_beam)
 
 
 # --- who is there

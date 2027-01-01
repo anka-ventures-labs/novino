@@ -2087,3 +2087,8 @@ Still visible in some runs were the existing shutdown warnings about objects and
 
 - **The fins and strips of light are calm from the plaza and as strong as before across the lake.** `fin.gdshader` for the fins, two lines in `shops.gd` for the strips, which the engine draws (`docs/PLACE_LIGHT.md`, "Light fins and strips of the towers").
 - **Checked:** the four views `fins-*` of `tests/thirteen_views.json` before and after.
+
+## 2027-01-02 05:32 ICT: picture pass thirteen, the gallery of the TechnoPark (Opus)
+
+- **The pitch room of M10 is no longer black.** Felt and oak slats on the back wall, a raft with lines of light over the chairs, a lit ceiling in the hall below, and a screen that lights the room and the faces before it. Built and baked by `tools/lobby.py` (96 rays, ten minutes on acer-aspire); walls and floors that feet ask for are unchanged.
+- **Checked:** `test_lobby --play` passes; views `lob_*` of `tests/story_rooms_views.json` at 10, 15 and 21 o'clock on the MacBook, before and after.
