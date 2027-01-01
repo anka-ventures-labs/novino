@@ -378,9 +378,18 @@ func switches() -> Dictionary:
 		"engine ground": func(): return engine_ground(),
 		"shade": func(): return no_shade(),
 		"pits": func(): return gone(main.parts.finish.pits),
+		"gates": func(): return no_gates(),
 		"faces": func(): return put(main.parts.faces, "on", false),
 		"lod 4": func(): return put(target, "mesh_lod_threshold", 4.0),
 	}
+
+
+# The bars of the gates of gardens, near by and far off.
+func no_gates() -> Callable:
+	var finish = main.parts.finish.finish
+	var all: Array = finish.find_children("*", "MultiMeshInstance3D", true, false).filter(func(n): return n.material_override in finish.bars and n.get_parent() != finish)
+	for n in all: n.visible = false
+	return func(): for n in all: n.visible = true
 
 
 # The shade between houses, as the engine has it. Its lines stay in the shaders, and turn back at once.

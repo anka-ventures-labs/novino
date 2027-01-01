@@ -286,6 +286,26 @@ On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflection
 
 ## Frame times
 
+After the pass over daylight (1 January 2027), window 2560 × 1440, cameras of `tests/day_views.json`. First each part switched off in turn within one run of 14 rounds in the villa street on `--middle` (37.8 ms a picture), which is the surest number there is:
+
+| Part | It costs | Half of the rounds |
+|---|---|---|
+| bars of gates | 0.2 | -0.8 to 1.2 |
+| tree pits | 0.2 less | -1.4 to 1.3 |
+| shade between houses | 0.1 less | -1.5 to 1.1 |
+| control | 0.1 less | -0.5 to 0.6 |
+
+With all lines of the window, which is four times the points, shade read 1.0 and 1.6 (controls 0.5 less and 3.3), so a quarter of that at the most on `--middle`. What goes into the shaders for good (ground, bark, tufts, leaves, wet litter) cannot be switched off, so the whole pass was also timed as two programs in turns, new less old, middle of the runs:
+
+| Level | Pairs | Plaza | Shops in shade | Court | Villa street | Street of towers |
+|---|---|---|---|---|---|---|
+| `--middle` | 3 | -2.3 | -3.6 | 0.7 | 2.0 | |
+| `--middle`, all lines | 3 and 4 | | | | 1.9 | -0.2 |
+| `--cheap` | 2 | -1.1 | | -2.2 | 2.0 | |
+| full | 2 | -0.2 | | -1.4 | -0.2 | |
+
+Runs of one and the same program differ by 2 to 7 ms on that shared machine, so these pairs only say that nothing large was added. The villa street read slower in all three pairs on `--middle`, by 0.8, 8.6 and 2.0. Of its parts that can be switched off none explains it, and with all lines the pairs there read 1.9, -0.3 and -5.9. If anything costs there, it is not reckoned per point.
+
 After the pass over fences, shadows under the canopy and hedges (1 January 2027), window 2560 × 1440. One run draws every place with and without each change in turn (`cost_place.gd --views res://tests/near_views.json --off "nothing_too,old_fences,roof_shade,old_green"`), and "control" is the new against itself. Milliseconds, middle of the rounds.
 
 | Place | Level | What | It costs | Control | Machine |
