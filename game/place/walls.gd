@@ -48,7 +48,7 @@ var _wide := 0.0
 
 
 func _tables(styles: Dictionary, scans: RefCounted) -> void:
-	var rule := "<= (shade ? anka_front_shade : anka_front_near)"
+	var rule := "distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) <= (shade ? anka_front_shade : anka_front_near)"
 	# What a plain front never shows is no part of its program: an engine without relief does not know the word, and nothing happens.
 	var word: Array = [["shader_type spatial;", "shader_type spatial;\n#define ANKA_PLAIN"]] if plain else []
 	# Rain pipes and caps of fans on walls without windows.
@@ -60,10 +60,15 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	if _parted():
 		get("_panes").shader = Shops.shader("cell", BACK.cell + word + _only("ANKA_PANES"))
 		get("_blind").shader = Shops.shader("shell", BACK.shell + far + _only("ANKA_BLIND"))
-	_shell.shader = Shops.shader("shell", BACK.shell + far)
-	if _shell.shader.code.contains(rule):
-		# The strip that the engine draws past the reach of the cells, here within it.
-		_flat.shader = Shops.shader("shell", [[rule, "> anka_front_near"]] + BACK.shell + word)
+	# The same strip on opposite sides of the distance limit. Compiling the whole wall again just for mirrors used to cost seconds on Metal.
+	var both := [["void vertex() {", "uniform bool novino_flat = false;\nvoid vertex() {"], [rule, "(" + rule + ") != novino_flat"]]
+	if far != word:
+		both.append(["if (HAS_ROOMS && back != 3 && pixel < 2.6)", "if (!novino_flat && HAS_ROOMS && back != 3 && pixel < 2.6)"])
+		both.append(["if (!glass && !inside) color *=", "if (!novino_flat && !glass && !inside) color *="])
+	_shell.shader = Shops.shader("shell", BACK.shell + far + both)
+	if _shell.shader.code.contains("uniform bool novino_flat"):
+		_flat.shader = _shell.shader
+		_flat.set_shader_parameter("novino_flat", true)
 		_more.append(_flat)
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)

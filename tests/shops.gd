@@ -32,6 +32,8 @@ static func row_of(seed_: float, rows: int) -> int:
 ## programs at that moment puts out the lamps in the shops, and says nothing. Each word stands in our text alone: tubes under the ceiling, the clear pane, and light of the front across.
 static func programs(fronts) -> Array:
 	var wrong := []
+	if fronts._flat.shader != fronts._shell.shader or not fronts._flat.get_shader_parameter("novino_flat") or fronts._shell.get_shader_parameter("novino_flat"):
+		wrong.append("Near reflections and far walls must use opposite sides of the same program")
 	for mat: ShaderMaterial in fronts.materials():
 		var of: String = ["_solid", "_panes", "_blind", "_shell", "_flat"].filter(func(name): return fronts.get(name) == mat)[0]
 		for word in ["anka_shop_tube(", "anka_shop_glass(", "novino_back("]: if not word in mat.shader.code: wrong.append("%s has lost %s" % [of, word])
