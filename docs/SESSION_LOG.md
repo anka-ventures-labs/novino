@@ -1234,3 +1234,7 @@ Branch `t3/opus-wing-chun-baking-combat-feel-steps` from `a88fdca`. Local commit
 ### People lane four merged (coordinator, 2027-01-01 16:30 ICT)
 - Read the code, looked at the pairs of Khanh, the tousled player and the near and distant people of the street at full size: better in each. Conflicts only in this log and the ledger. The typed changes in `stock.gd` (`6b4b0e6`) are kept.
 - **The owner's app on the Mac mini** got the two files of `4afda4d` (`cloth.gdshader`, `strangers.gd`) at once, for it is about to be played and every school polo had pale squares. Otherwise it is still `main` `3f4ac51`. The files before it are in `~/novino-run/before-4afda4d` there.
+
+### Drive to school and play through the café escape with real keys (playthrough, 2027-01-01)
+- MacBook, public actors, fixed 60 Hz, --play --parts driving --no-poses --skip. The school ride, PE and snitch worked. Continued the resulting autosave during the chase, took R back to the scooter, drove to the village, sparred, rode to My, served the orders, beat the three jocks and drove off the heat. Quit through the menu at M3. A full uninterrupted verification with the films still follows.
+- The left turn through the planted island at Hải Đăng ejected the rider twice. The town now curves turns round the island before the engine indexes the network. An explicit saves path survives sandbox startup. The headless-only pose option omits civilian and scooter skeleton work. The driving-only configuration omits ambient life, keeps furniture, patrols and mission vehicles.
