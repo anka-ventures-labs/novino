@@ -360,6 +360,8 @@ New in the fleet since 2027-01-01 (owner: *"Decently strong performance with ple
 - **Drawing** gives Godot a screen of its own (Xvfb) and uses the GeForce through Vulkan. It has its own lock, so one lane can draw here while another draws on the MacBook.
 - **What it cannot say:** it has no MetalFX. Frame times, and the last look of edges, leaves and anything that MetalFX gathers, are judged on the MacBook. `app` and `play` stay on Macs.
 - **Memory is the limit, not the processor.** Other projects test there too. At most two headless runs of ours and one that draws, and none while `free -m` shows less than 1500 MB available.
+- **A lane that starts there** gets a worktree of `main`, not of our working branch. Its brief has to name the branch (`feat/...`) when it needs more than that.
+- **Roles of the machines** (owner's playbook, 2027-01-01): the Acer first for everything that is not for Macs only, the MacBook for what needs a Mac, the Mac mini only as a hub with light work.
 - **No private cast.** Its files lie on the two Macs only, so `NOVINO_PRIVATE=1` stays on the MacBook until the owner says otherwise.
 
 Measured on 2027-01-01 about 23:57 ICT with other projects running: `test_story_runtime` 2 s, `test_wheels` with all scenarios 21 s, `startup.gd` drawn with title and town 95 s.
