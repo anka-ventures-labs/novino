@@ -1,5 +1,5 @@
 extends SceneTree
-## Draws who sits and stands behind the panes of cafés, restaurants, salons and clinics: eight pictures of 4.8 by 2.4 m with nothing round what stands there, as
+## Draws who sits and stands behind the panes of cafés, restaurants, salons and clinics: sixteen pictures of 4.8 by 2.4 m, two companies for each kind, and twelve who stand at the back wall, with nothing round what stands there, as
 ## recipes/goods/rooms.py of the engine lays them out, but with the public company of the street in them, in the poses of place/gestures.gd. The engine puts
 ## them 1.5 and 3.2 m behind the pane (fronts.gd, guests). Needs the scans of furniture: tools/people/guests.py says how to get them, and packs what comes out.
 ##   sh tools/mac.sh draw OUT tests/make_guests.gd -- --haven FOLDER [--only cafe.near,salon.mid] [--small]
@@ -17,7 +17,8 @@ const AWAY := 30.0
 const TILT := 6.0
 ## Scans in which several things lie side by side.
 const EACH := ["wine_bottles_01", "multi_cleaner_bottle"]
-const PICTURES := ["cafe.near", "cafe.mid", "restaurant.near", "restaurant.mid", "salon.near", "salon.mid", "clinic.near", "clinic.mid"]
+const PICTURES := ["cafe.near", "cafe.mid", "restaurant.near", "restaurant.mid", "salon.near", "salon.mid", "clinic.near", "clinic.mid",
+	"cafe.near.2", "cafe.mid.2", "restaurant.near.2", "restaurant.mid.2", "salon.near.2", "salon.mid.2", "clinic.near.2", "clinic.mid.2", "counter.0", "counter.1"]
 const QUARTER := PI / 2
 
 var haven := ""
@@ -131,7 +132,11 @@ func _poses() -> void:
 	all.room_types = held.call({"R": Vector3(-0.10, 0.83, 0.36), "L": Vector3(0.10, 0.83, 0.36), "Rp": Vector3(0.1, -1, 0.0), "Lp": Vector3(-0.1, -1, 0.0), "Ra": Vector3(0.15, 0, 1), "La": Vector3(-0.15, 0, 1), "Rh": "relaxed", "Lh": "relaxed",
 		"nod": 0.20, "lean": 0.13, "lf": chair.lf, "rf": chair.rf}, 0.405)
 	all.room_serves = held.call({"R": Vector3(-0.115, 1.08, 0.36), "L": Vector3(0.115, 1.08, 0.36), "Rp": Vector3(0.75, 0.55, 0.0), "Lp": Vector3(-0.75, 0.55, 0.0), "Rh": "cup", "Lh": "cup", "nod": 0.12}, null)
-	for id in ["room_serves", "room_bowl", "room_bite", "room_cuts", "room_phone", "room_types"]: Gestures._ready_to_play(all[id])
+	# At a counter: both hands on its top, one hand there and the other busy, and both busy with something before them.
+	all.room_leans = held.call({"R": Vector3(-0.27, 1.00, 0.26), "L": Vector3(0.27, 1.00, 0.26), "Rp": Vector3(0.1, -1, 0.1), "Lp": Vector3(-0.1, -1, 0.1), "Rh": "relaxed", "Lh": "relaxed", "lean": 0.10}, null)
+	all.room_stirs = held.call({"R": Vector3(-0.08, 1.14, 0.34), "L": Vector3(0.24, 1.01, 0.26), "Rp": Vector3(0.5, -0.5, 0.2), "Lp": Vector3(-0.1, -1, 0.1), "Rh": "pinch", "Lh": "relaxed", "nod": 0.24, "lean": 0.07}, null)
+	all.room_works = held.call({"R": Vector3(-0.10, 1.05, 0.32), "L": Vector3(0.11, 1.04, 0.30), "Rp": Vector3(0.5, -0.6, 0.2), "Lp": Vector3(-0.5, -0.6, 0.2), "Rh": "pinch", "Lh": "relaxed", "nod": 0.30, "lean": 0.09}, null)
+	for id in ["room_leans", "room_stirs", "room_works", "room_serves", "room_bowl", "room_bite", "room_cuts", "room_phone", "room_types"]: Gestures._ready_to_play(all[id])
 
 
 # --- what stands there. Places as the recipe has them: x to the right, y into the room, z up
@@ -295,3 +300,119 @@ func clinic_mid() -> void:
 	put("medical_box", -0.05, -0.1, top, 0.2, 0.8)
 	person("street_f6", "summer_2", "room_types", -0.80, 0.52, top - 0.75)
 	person("street_m6", "summer_5", "stand_easy", 1.35, 0.2, 0, 0.5, {"share": 0.3})
+
+
+# --- the second company: whoever has a shop next door to the first. Other people, other furniture, and other numbers of both
+
+func cafe_near_2() -> void:
+	var phone := {"holds": Things.make("phone", {"screen": Color("5f7286")})}
+	put("small_wooden_table_01", -1.55, -0.15, 0, 0.0, 0.9)
+	put("modern_arm_chair_01", -1.55, 0.55)
+	person("street_m4", "summer_8", "room_phone", -1.55, 0.42, 0, 0.1, phone.merged({"tint": Color(0.42, 0.40, 0.34, 0.8)}))
+	var top := put("coffee_table_round_01", 0.95, -0.25, 0, 0.5, 0.85).y
+	put("modern_arm_chair_01", 0.25, 0.1, 0, 0.95)
+	put("modern_arm_chair_01", 1.75, 0.1, 0, -0.95)
+	person("street_f5", "summer_4", "chair", 0.33, 0.04, 0, 0.95, {"tint": Color(0.30, 0.42, 0.62, 0.8), "look": [1.7, 0.0, 1.15]})
+	person("street_f7", "summer_1", "chair_eat", 1.67, 0.04, 0, -0.95, {"tint": Color(0.85, 0.72, 0.35, 0.75), "look": [0.35, 0.0, 1.15], "holds": Things.make("cup", {"drink": Color("7c3a10")})})
+	cup(0.82, -0.25, top, "6f4526")
+	put("potted_plant_04", -0.55, 0.45, 0, 0.6, 1.9)
+
+
+func cafe_mid_2() -> void:
+	put("sofa_02", -1.15, 0.25)
+	person("street_m2", "summer_7", "chair", -1.5, 0.0, 0, -0.15, {"tint": Color(0.75, 0.74, 0.70, 0.8), "look": [-0.8, -0.1, 1.2]})
+	person("street_f1", "summer_3", "room_phone", -0.78, 0.0, 0, 0.1, {"tint": Color(0.80, 0.32, 0.26, 0.7), "holds": Things.make("phone", {"screen": Color("5f7286")})})
+	var top := put("coffee_table_round_01", -1.1, -0.7, 0, 0.3, 0.8).y
+	cup(-1.3, -0.72, top, "2b1409")
+	cup(-0.95, -0.66, top, "6f4526")
+	top = put("round_wooden_table_02", 1.45, 0.0).y
+	put("dining_chair_02", 0.85, 0.05, 0, QUARTER)
+	put("dining_chair_02", 2.05, 0.05, 0, -QUARTER)
+	put("classic_laptop", 1.55, 0.0, top, -QUARTER, 0.5)
+	person("street_m3", "summer_6", "room_types", 2.0, 0.05, 0, -QUARTER)
+	put("potted_plant_02", 0.2, 0.3, 0, 1.4)
+
+
+func restaurant_near_2() -> void:
+	var top := put("painted_wooden_table", 0.75, 0.0, 0, 0, 0.88).y
+	var foot := top - 0.75
+	for x: float in [0.1, 0.75, 1.4]: put("folding_wooden_stool", x, -0.5, 0, 0.2 * sin(x * 9.0), 0.9)
+	for row in [["street_m2", "summer_5", 0.10, "room_bowl", 0.7], ["street_f6", "summer_2", 0.78, "room_bite", 0.4], ["street_m3", "summer_7", 1.42, "room_bowl", 0.9]]:
+		person(row[0], row[1], row[3], row[2], 0.42, foot, 0.0, {"holds": Strangers._thing("low_eat"), "tint": {"street_m2": Color(0.62, 0.16, 0.13, 0.8), "street_f6": Color(0.9, 0.85, 0.7, 0.6), "street_m3": Color(0.25, 0.34, 0.50, 0.7)}[row[0]]})
+		soup(row[2], 0.06, top, row[4], 13 * people.size())
+	put("wine_bottles_01", 0.45, 0.1, top, 0.3, 0.7, 2)
+	put("painted_wooden_table", -1.75, 0.1, 0, QUARTER, 0.7)
+	put("folding_wooden_stool", -1.15, 0.1, 0, QUARTER, 0.9)
+
+
+func restaurant_mid_2() -> void:
+	for row in [[-1.22, [["street_f4", "summer_4", -0.80, QUARTER, "room_bite", Color(0.35, 0.45, 0.62, 0.8)]]], [1.22, [["street_m1", "summer_8", -0.80, QUARTER, "room_bowl", Color(0.85, 0.82, 0.74, 0.8)], ["street_f2", "summer_3", 0.80, -QUARTER, "room_bowl", Color(0.72, 0.36, 0.42, 0.7)]]]]:
+		var x: float = row[0]
+		var top := put("wooden_table_02", x, 0.0).y
+		put("plastic_monobloc_chair_01", x - 0.85, 0.0, 0, QUARTER)
+		put("plastic_monobloc_chair_01", x + 0.85, 0.05, 0, -QUARTER)
+		for one: Array in row[1]:
+			person(one[0], one[1], one[4], x + one[2], 0.0, 0, one[3], {"holds": Strangers._thing("low_eat"), "tint": one[5]})
+			soup(x + one[2] * 0.48, -0.02, top, 0.6, 7 * people.size())
+	person("street_f7", "summer_2", "room_serves", 0.05, 0.1, 0, -0.5)
+	soup(0.05 - 0.36 * sin(0.5), 0.1 - 0.36 * cos(0.5), 1.055, 1.0, 5)
+
+
+func salon_near_2() -> void:
+	block(Vector3(-2.3, -0.15, 0), Vector3(0.45, 0.35, 0.86), Color(0.45, 0.42, 0.38))
+	for k in 2: put("multi_cleaner_bottle", -2.15 + k * 0.14, 0.0, 0.86, 0.3 * k, 0.7, k)
+	put("BarberShopChair_01", -0.85, 0.0, 0, -0.7)
+	put("BarberShopChair_01", 1.35, 0.0, 0, -0.6)
+	person("street_f5", "summer_1", "chair", 1.52, 0.22, 0.13, -0.6, {"tint": Color(0.30, 0.50, 0.48, 0.8)})
+	person("street_m7", "summer_7", "room_cuts", 2.02, 0.50, 0, -1.1)
+
+
+func salon_mid_2() -> void:
+	put("modern_arm_chair_01", -1.75, 0.1, 0, 0.25)
+	put("modern_arm_chair_01", -0.85, 0.15, 0, -0.1)
+	person("street_m5", "summer_6", "room_phone", -0.85, 0.02, 0, -0.1, {"holds": Things.make("phone", {"screen": Color("5f7286")})})
+	put("small_wooden_table_01", 0.05, 0.1, 0, 0.0, 0.85)
+	put("potted_plant_04", 0.05, 0.1, 0.42)
+	person("street_f3", "summer_2", "stand_easy", 1.3, 0.0, 0, -0.3, {"tint": Color(0.62, 0.42, 0.58, 0.7), "share": 0.4})
+	put("potted_plant_02", 2.0, 0.3, 0, 0.9)
+
+
+func clinic_near_2() -> void:
+	for x: float in [-1.85, -1.23, 1.05, 1.67]: put("plastic_monobloc_chair_01", x, 0.1, 0, 0.05 * sin(x * 7.0))
+	person("street_f7", "summer_4", "chair", -1.23, 0.02, 0, 0.12, {"tint": Color(0.86, 0.80, 0.66, 0.8)})
+	person("street_m1", "summer_6", "room_phone", 1.05, 0.02, 0, -0.1, {"holds": Things.make("phone", {"screen": Color("5f7286")})})
+	person("street_f1", "summer_3", "chair", 1.67, 0.02, 0, 0.1, {"tint": Color(0.30, 0.38, 0.56, 0.7)})
+	put("small_wooden_table_01", -0.1, 0.1, 0, 0.0, 0.9)
+	put("potted_plant_04", -0.1, 0.1, 0.45)
+
+
+func clinic_mid_2() -> void:
+	var top := put("metal_office_desk", 0.9, 0.0).y
+	put("medical_box", 0.35, -0.1, top, -0.2, 0.8)
+	put("classic_laptop", 1.15, -0.05, top, PI, 0.55)
+	person("street_m4", "summer_8", "room_types", 1.20, 0.52, top - 0.75, 0.0, {"tint": Color(0.88, 0.88, 0.86, 0.85)})
+	person("street_f4", "summer_1", "hold_phone", -1.3, 0.2, 0, 0.35, {"holds": Things.make("phone", {"screen": Color("5f7286")}), "share": 0.5})
+	put("potted_plant_01", -2.05, 0.3)
+
+
+# --- who stands at the back wall, four for each kind that has a counter. Six in a picture, with the edge of the counter 1.2 m above the lower edge of it
+
+const COUNTER := [
+	["street_f3", "summer_3", "room_leans", 0.2, 0.10, Color(1, 1, 1, 0)], ["street_m6", "summer_5", "room_works", 0.0, -0.15, Color(1, 1, 1, 0)],
+	["street_f6", "summer_4", "room_stirs", 0.3, 0.20, Color(0.28, 0.24, 0.20, 0.8)], ["street_m3", "summer_6", "stand_easy", 0.7, -0.10, Color(1, 1, 1, 0)],
+	["street_m7", "summer_7", "room_stirs", 0.3, 0.05, Color(1, 1, 1, 0)], ["street_f2", "summer_2", "room_works", 0.6, -0.10, Color(0.80, 0.35, 0.28, 0.6)],
+	["street_m5", "summer_8", "room_leans", 0.4, 0.15, Color(0.88, 0.86, 0.80, 0.8)], ["street_f1", "summer_1", "room_stirs", 0.1, 0.10, Color(0.35, 0.45, 0.35, 0.7)],
+	["street_f5", "summer_2", "room_leans", 0.2, 0.05, Color(0.86, 0.88, 0.88, 0.8)], ["street_m2", "summer_7", "stand_easy", 0.6, -0.10, Color(0.85, 0.87, 0.88, 0.85)],
+	["street_f4", "summer_3", "room_works", 0.2, 0.15, Color(0.55, 0.70, 0.72, 0.7)], ["street_m1", "summer_6", "room_stirs", 0.5, 0.0, Color(0.60, 0.72, 0.78, 0.8)]]
+## How high the edge of each kind's counter lies in the picture of its back wall: recipes/goods/rooms.py of the engine.
+const EDGE := [1.000, 0.881, 1.0125]
+
+
+func _counter(from: int) -> void:
+	for k in 6:
+		var row: Array = COUNTER[from + k]
+		person(row[0], row[1], row[2], -2.0 + k * 0.8, 0.6, 1.2 - EDGE[(from + k) / 4] - 0.06, row[4], {"share": row[3], "tint": row[5]})
+
+
+func counter_0() -> void: _counter(0)
+func counter_1() -> void: _counter(6)

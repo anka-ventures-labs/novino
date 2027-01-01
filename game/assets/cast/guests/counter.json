@@ -1,0 +1,21 @@
+{
+ "about": "Who stands behind the counters, for Fronts.guests(): left and upper edge as shares of the back wall, the first picture of counter.bin, and how many.",
+ "cafe": [
+  0.5833333333333334,
+  0.08333333333333333,
+  0,
+  4
+ ],
+ "restaurant": [
+  0.4205729166666667,
+  0.1328125,
+  4,
+  4
+ ],
+ "clinic": [
+  0.4635416666666667,
+  0.078125,
+  8,
+  4
+ ]
+}

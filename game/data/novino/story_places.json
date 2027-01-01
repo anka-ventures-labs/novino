@@ -80,7 +80,7 @@
     {"make": "sign", "by": 28276, "x": 0, "z": 0.26, "middle": 3.06, "wide": 5.3, "high": 0.76, "panel": "1f5a3a", "frame": "59605f", "ink": "fff0c4", "font": "anton", "lines": [["GÓC BÚN CHẢ LÀNG CŨ", 0.33, 0.0]], "bright": 1.2}
    ],
    "sets": [
-    {"by": 28276, "x": -1.5, "z": 0.15, "busy": 1.0, "there": 1.0, "set": {"size": [2.6, 1.2], "things": [["low_table", -0.5, 0.6], ["stool", -1.05, 0.6], ["stool", 0.05, 0.6], ["cart", 0.95, 0.55]], "people": [["low_eat", -1.05, 0.6, 90]]}}
+    {"by": 28276, "x": -1.5, "z": 0.15, "busy": 1.0, "there": 1.0, "set": {"size": [2.6, 1.2], "things": [["low_table", -0.5, 0.62, 90], ["stool", -1.08, 0.45], ["stool", 0.08, 0.79], ["cart", 0.95, 0.55]], "people": [["low_eat", -1.08, 0.45, 90]]}}
    ]
   },
   "vincom_snacks": {

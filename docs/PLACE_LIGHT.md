@@ -120,6 +120,16 @@ sh tools/mac.sh draw OUT tests/look_spray.gd -- --middle --hour 16.5,20 --kinds 
 
 This is the engine's `fronts/spill.gdshader`, reaching a little more than twice as far. In the Old Village the open shops give the alley most of its light. A shop that is open by `TRADING` (see the next part) throws light, whatever the share of lit flats is.
 
+## Walls seen from afar: `game/place/walls.gd`, `fronts.lived` in the engine
+
+Within 62 m a window or balcony is built, with its pots, washing, blind, bars and air conditioner. Beyond that a strip of wall is one flat piece, and its shader drew the opening, the glass and the room behind, but nothing that people had put there. So every tower was a grid of even squares.
+
+- **The same things by the same dice.** With `fronts.lived` the far shader lays washing, pots, blinds, bars and air conditioners over each opening: where the near cell of that opening has them, as large, and as deep behind the edge, so nothing changes its place where one form goes over into the other. Each is laid as the share of a pixel that it covers. That is why nothing crawls: what is smaller than a pixel becomes a tone, and washing that can no longer be told apart becomes one strip.
+- **Glass and curtains.** One window's glass differs from the next (`anka_front_sorts`, 0.6), but only an eighth as much where nobody has washing, pots, blinds or bars: with the whole of it a tower of offices looked like a patchwork. Curtains throw back more daylight (`anka_front_curtains`, 0.26 in place of 0.16), and blinds are faded by their own years. All of it holds near by as well, or one would see where the near walls end.
+- **Stains** as long as a house is high and 2 to 7 m wide come in where the fine streaks near by are smaller than a pixel.
+- **Off** with `--cheap` and `--bare-walls`, and with an engine that does not know `lived`.
+- `tests/far_views.json` has seven walls 60, 150 and 400 m away by day, in late sun and at night for `look_place.gd`; `look_motion.gd -- --only walls,walls_past,walls_far,walls_row --row 12` rides towards them.
+
 ## Insides of shops: `game/place/shops.gd`
 
 The engine draws the room behind each pane in the shader of the pane. By day all those rooms were dark and brown, and at night whole stretches of 41 m were black. There were two causes. The lamps in shops followed the share of flats that are lit in the evening, and the pane used the brown tint of the flats above, which lets through four tenths of the light.
@@ -129,6 +139,8 @@ The engine draws the room behind each pane in the shader of the pane. By day all
 - The pane is clear glass. Rows of tubes run along the ceiling and the tiles of the floor mirror them, which shows how deep the room is.
 - Bookshops and clothes shops have plain white upper walls. Brick with pictures is left to places where people eat.
 - **Guests.** Cafés, restaurants, salons and clinics have two rows of people and furniture, 1.5 and 3.2 m behind the pane. The engine's are drawn from its coarse crowd at 160 points a metre: from the footway a head was thirty points high and a hand a mitten. `finish.gd` (`_guests`) gives it ours, `assets/cast/guests`: the public company of the street at 320 points a metre, who eat, drink, type and wait with things in their hands. `docs/PEOPLE.md` says how they are made. An engine without `fronts.guests()` and `--cheap` keep the coarse ones.
+- **Neighbours have other guests.** Each of the four trades has a second company (`KIND.near.2.bin`, `KIND.mid.2.bin`). Every shop has a number in its row, and its two lowest bits say which company sits in the front row and which in the one behind it, so two shops of a trade next to each other never show the same people, and four in a row are four different rooms. An engine that knows only one company passes over the other files.
+- **Whoever stands at the counter** on the back wall was part of the coarse picture of that wall. They are taken out of it, and twelve people of ours (`counter.bin`, three a trade) stand there, chosen by the same number. `counter.json` says where in which wall.
 - A kind of front counts as a shop if its `lit` is over 1.35. `finish.gd` raises it to 1.4 for every kind with "shop" or "storefront" in its name. Offices stay below.
 
 ## Paint and glass of cars in a shaded street: `_shaded()` in `ground.gd`
@@ -270,7 +282,7 @@ The engine draws an open storey as an empty white box. `garage.gd` reads the sam
 
 Two of three boards had no words, because the kinds of shop front said so. `finish.gd` now gives every front with a board a sign (`signs = 1`). The words are the names in `data/finish.json`; `finish.gd` reads them there at the start, so a new name needs no new dressing of the town.
 
-- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town with our local engine, and with the pin alone once it has moved. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48. With `feat/novino-shopfronts` of the engine it is made on the card in strips of two names a frame. They hang after 46 pictures. Their letters take 72 MB more until play begins or goes on after the menu (`_resume()` in `sandbox.gd` calls `signs_done()`): giving them back makes one picture wait for the card, and there the view cuts anyway.
+- The engine took the first 48 of the 90 names. It takes 96 since `feat/novino-even-start` (`Boards.MOST`), so all 90 hang in the town with our local engine, and with the pin alone once it has moved. `tests/shops.gd` says how many do, and whether the goods behind the glass belong to the name. The picture of the names takes 60 MB on the card for 90 names and 32 MB for 48. The engine makes it on the card in strips of two names a frame. With `feat/novino-walls` another thread has worked out beforehand where each letter goes and has cut it, which took up to 20 ms of a single picture before. They hang after 47 pictures. `tests/names_first.gd -- --again 9` says what the names cost; compare starts only from the second run of a version on, since the first compiles its graphics programs. Their letters take 72 MB more until play begins or goes on after the menu (`_resume()` in `sandbox.gd` calls `signs_done()`): giving them back makes one picture wait for the card, and there the view cuts anyway.
 - Accents are whole with the same change. Before, the grave, acute, hook or tilde over Â, Ê, Ô and Ư could be missing (CÔNG TRƯƠNG for CỔNG TRƯỜNG), and dots below were cut off.
 - With 90 names most shops wear another name than before, and the room behind it changes with it. What stands before them follows since 1 January 2027, see the next part.
 
@@ -279,6 +291,7 @@ Two of three boards had no words, because the kinds of shop front said so. `fini
 The town was dressed with an older list of 30 names, so a pharmacy could have café tables before it. `shopfronts.gd` now takes everything away that the dressing had set before shops and sets it again when the game starts. It reads the same number of each shop from which the shaders take its name (`row_of()`, 32-bit like `anka_row()`), so things and name cannot disagree. A new name or another order needs no new dressing.
 
 - **The rule is data.** `trades` in `data/shopfronts.json` says which groups stand before a trade and how often, `names` the same for a single name, `share` how many shops of a trade put anything out, `sets` what a group is and who sits there. Food and drink have tables, stools, parasols and carts. Others have a rack, crates, plants, tyres, flowers, a board without a word on it, or nothing. Every shop is treated alike, by lot with its own dice.
+- **Room at a low table.** A table for low stools is 0.80 by 0.56 m and 0.56 m high here (`TABLE` in `meal.gd`), for a man's knees stand up to 0.55 m high on a low stool and went through the engine's 0.46 m. The hands, the chopsticks and where they are laid down go by the same number (`HIGHER` in `gestures.gd`). Who eats sits 0.58 m from its middle and 0.17 m to one side, so four knees pass each other, and a third guest sits at a short end, 0.8 m from the middle. New sets keep to these distances. A table moves together with everybody at it (`_put()` in `shopfronts.gd`); before, each thing was shifted and turned by its own dice. Look at them with `tests/look_tables.gd -- --sets noodles,beer,PLACE.N`, from two sides, with the figures of the crowd and with the full ones.
 - **Room** was found beforehand: `data/shopfronts.bin` says for each shop which squares of 0.4 m before it are free of streets, lamps, trees, posts, stops, walkers' ways, parked vehicles and the stages of missions. After the town has been dressed anew: `sh tools/mac.sh test tests/find_shopfronts.gd > FILE; python3 tools/shopfronts.py FILE`. If the number of records does not fit, nothing stands before the shops and a warning says why.
 - **People** sit only where a seat stands. Not quite half of the groups have guests (`busy`), and `there` of their seats are taken; whoever sells is always there. `life.gd` asks `company()` for them and for the ground that parked scooters keep free. Tables have no collision, as before, so nobody bumps into what is gone.
 - **Own goods** are in `wares.gd`: a blank folding board, a clothes rail, buckets of flowers, boxes and tyres. Everything else is made by Atum World's `trade.gd`.
@@ -416,6 +429,21 @@ Night fights (2 January 2027), `--middle`, window 2560 × 1440, cameras of `test
 So the fountain and the forecourt miss the limit by 0.6 to 1.2 ms. Each has three lamps where the ground had none, and with them they are still among the cheaper views of the town. Switched off one by one within one run (`--off story_lamps`), the three cost 0.9 at the fountain, about 0.3 each. Before the sheets of near pools were left out, the same pairs read 1.6 at the fountain and in the forecourt and 1.0 on the promenade. Tried without gain: real lights no farther than 60 m, no gloss of lamps on dry ground. A shorter reach (0.8) or a narrower cone (60°) saves 0.6 to 0.7 and takes the light off the faces, for the lamps stand 12 to 13 m from the middle of the ring.
 
 Chú Tám's shack in the evening, `b6c0bbf` (*story places*) against `6d14387`, same way: `old_village_shack-come-night` 0.32 (0.05 to 0.49) and 0.14 (0.13 to 0.31), `old_village_shack-talk-night` 0.87 (0.54 to 1.28) and 0.64 (0.37 to 0.96), of 17 ms. It is what one sees: a workshop full of goods under tubes in place of a room with plain shelves, a board, tyres and crates. Nothing there is done twice, so it stays.
+
+Walls seen from afar (2 January 2027), `--middle`, window 2560 × 1440, `--tight`, in one run by turns: `cost_place.gd --views res://tests/far_views.json --off "walls:old,walls:new,nothing_too"`, 24 rounds, `tower-150-day` 60. "Old" are the front shaders of Atum World `e5fad2e4`, "new" those of `feat/novino-walls`, both handed the same words. Calm values, new less old in ms; the control is the same picture against itself.
+
+| View | Old | New less old | Control |
+|---|---|---|---|
+| `tower-60-day` | 28.3 | 0.1 | 0.0 |
+| `tower-150-day` | 26.4 | 0.2 | 0.0 |
+| `tower-400-day` | 25.5 | 0.1 | 0.4 |
+| `tower-60-night` | 24.3 | 0.2 | 0.1 |
+| `row-60-late` | 30.2 | -0.4 | 0.0 |
+| `s1-row-day` | 30.8 | -0.3 | 0.0 |
+| `s1-row-night` | 24.8 | -0.4 | -0.1 |
+| `haiau-row-night` | 23.2 | -0.5 | 0.1 |
+
+`tower-150-night` could not be told in that run (the control was 1.8 ms off); an earlier one said 0.0 to 0.1. With the walls alone in the picture and four times the points the new shader takes 2.0 ms more at 60 m and 2.4 to 2.9 at 150 m, so where nothing hides the walls and they fill the picture it may come to 0.4 to 0.7 ms. Tried without gain: one field of noise for all stains, leaving early, no small tables, one light for all rooms, no rooms behind drawn blinds, fewer fine streaks.
 
 Pass twelve (1 January 2027), `--middle`, window 2560 × 1440, against pass eleven (`f18ce2e`). Two programs in turns as below, `--tight`, 16 rounds. Every round drew the same picture twice, so there are two rows of numbers for each view. New less old in ms, in brackets half of the rounds.
 

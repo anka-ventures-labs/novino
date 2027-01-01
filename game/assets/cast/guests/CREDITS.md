@@ -1,6 +1,6 @@
 # Who sits behind shop windows
 
-Eight pictures, drawn by `tests/make_guests.gd` and packed by `tools/people/guests.py`. The people are the public company of the street: their heads, clothes, hands and
+Seventeen pictures, drawn by `tests/make_guests.gd` and packed by `tools/people/guests.py`. In `counter.bin` twelve people stand before pieces of the back walls that the engine drew (`recipes/goods/rooms.py` of Atum World, whose credits lie beside its pictures of rooms). The people are the public company of the street: their heads, clothes, hands and
 shoes come from the Microsoft Rocketbox Avatar Library, MIT License, copyright (c) 2020 Microsoft. `../CREDITS.md` has the licence and says what was changed. Nobody
 of any other cast is in them, and nobody is a portrait of a real person.
 
