@@ -348,6 +348,12 @@ func _floor() -> void:
 	body.add_child(shape)
 	_cut.add_child(body)
 	var reach: float = ground[2]
+	# The street ring has its own physics world. Include the same walls for
+	# ordinary footwork and for bodies carried by the force of a blow.
+	if sandbox.main.get("fences"):
+		sandbox.main.fences.boxes(_middle, reach + 1.0, func(at: Vector3, size: Vector3, yaw: float):
+			_solid(size, at, Host.EDGE)
+			_cut.get_child(-1).rotation.y = yaw)
 	for i in 20:
 		var turn := TAU * i / 20.0
 		_solid(Vector3(TAU * (reach + Host.THICK) / 20.0 + 0.4, 5, Host.THICK), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + Host.THICK * 0.5) + Vector3.UP * 1.5, Host.EDGE)

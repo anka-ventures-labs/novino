@@ -10,7 +10,7 @@ Feet that stay where they are put, wrists that a person could have, gestures tha
 | `gestures.gd` | The gestures as keyed poses, measured on the body and not on a bone, so both figures use the same table. |
 | `astride.gd` | Somebody on a scooter: hips on the saddle, both palms on the grips, feet on the board, the left one on the road below 0.7 m/s. For the player, Nam, riders in missions and, borrowed from their company, people of the street. |
 | `footwork.gd` | The same feet and wrists for the fighters of `fighter_host.gd`, as the last modifier of the skeleton. |
-| `fences.gd` | The fences and garden walls that the camera on foot stays in front of. |
+| `fences.gd` | School fences and garden walls stop walkers, vehicles and the camera. |
 | `shoulder.gd` | The player on foot in the town: the dressed body and the camera over the shoulder. `main.parts.shoulder`. |
 
 ## The order inside one picture
@@ -38,9 +38,11 @@ The clip, then what a gesture does with back and hips, then the feet, the head, 
 
 **A tray** (`actor.serve()`) lies at `Gestures.TRAY` in the space of the figure, level, and both palms are flat under it. The gesture has `"carries"`, which lets it go on while somebody walks: other gestures without an end stop there. The fingers look inwards, as the forearms do. Straight ahead was more than a wrist has to the side, and hands and tray hung down for it.
 
-## The camera and fences
+## Gates and fences
 
-`fences.gd` is the ground as the camera on foot knows it: that of the town, and the 1003 pieces of fence and garden wall from `data/finish/grounds.json`. The town's own ground has none of these. `shoulder.gd` gives it to the camera in place of the walker's ground, and `street.gd` asks it for the camera of a fight. The camera comes nearer in front of a fence as it does in front of a house, and the same calm way. Gates, posts, poles and hedges are left out on purpose, so nothing twitches along them. Feet and wheels do not know these fences yet.
+`fences.gd` adds all 1003 stretches in `data/finish/grounds.json` to the same wall index as buildings. The book already leaves the gates open. The walker, pedestrians, guards and driver use their usual checks for walls. Traffic that follows a fixed lane needs the clearance of each turn too. We measure that once with the road network's parking checks. The shoulder camera and the separate physics world of a street fight also allow for the width of the piers.
+
+Vinschool uses the gate on plot 5. Brighton uses the gate on plot 9. At Brighton the bench is outside and the bag is inside. A player standing at the wrong side of the fence must walk through the opening before the fight starts. Old saves lack the `fenced` field. On the first restore we check that both the walker and the vehicle can reach a street and move a trapped one to open ground. The next save records the change.
 
     NOVINO_LIMIT=300 sh tools/mac.sh test tests/test_fences.gd -- --play --cheap
     sh tools/mac.sh draw OUT tests/look_fences.gd -- --play --middle --hour 16,21

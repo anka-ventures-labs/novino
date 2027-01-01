@@ -405,7 +405,7 @@ func _distract_brick() -> void:
 				if not await later(run): return
 			from = sandbox.position()
 			sandbox.guards.man("brighton_gate")
-			var aim := at("brighton_gate", -3, 2)
+			var aim := at("brighton_gate", 5, 9)
 			if sandbox.wheels:
 				var way: Vector3 = (aim - from) * FLAT
 				sandbox.wheels.throw(from + Vector3.UP * 1.5, way.normalized() * clampf(way.length() * 0.72, 5.0, 14.0) + Vector3.UP * 5.5, "stone" if pick[0] == 0 else "bottle")
@@ -431,7 +431,7 @@ func _scrap_ringers() -> void:
 		var ringers := []
 		for i in 4:
 			ringers.append(person("ringer%d" % i, yard + Vector3(3, 0, i * 1.4 - 2), spot, "varsity_jock"))
-		while gap(spot) > 5.0 and gap(yard) > ground[2]:
+		while gap(yard) > ground[2] and (gap(spot) > 5.0 or sandbox.main.town.footing.hit(sandbox.position(), spot, 0.1) >= 0):
 			if not await later(run): return
 		on_foot()
 		if not await talk(run, says("m3/ringers/before"), "brighton_gate"): return

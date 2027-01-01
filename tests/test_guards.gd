@@ -31,7 +31,9 @@ class Fixture extends "res://main.gd":
 		town.open("res://data/town")
 		var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
 		town.footing.furnish(solids.boxes, solids.rounds)
+		fences = Fences.new(town.footing)
 		traffic.setup(town.network())
+		fences.lanes(traffic.net)
 		traffic.ground = town.footing
 		walker.setup(town.footing)
 		sandbox = Host.new()

@@ -51,6 +51,8 @@ var wet := Wet.new()
 var walker := Walker.new()
 var camera: Camera3D
 var town: Town
+const Fences := preload("place/fences.gd")
+var fences: Fences
 ## Everybody who drives. The part `life` puts them there, and the player's car is one of them while it drives itself.
 var traffic := Traffic.new()
 ## The player's car, made by the part `driving`, or null.
@@ -129,7 +131,10 @@ func _ready() -> void:
 	var title: bool = sandbox != null and DisplayServer.get_name() != "headless"
 	# Read the lanes alongside the sky, walls and footing.
 	var roads := Roads.new()
-	var reading := WorkerThreadPool.add_task(roads.open.bind("res://data/town"))
+	var grounds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Fences.BOOK))
+	var reading := WorkerThreadPool.add_task(func():
+		roads.open("res://data/town")
+		Fences.clearances(roads, grounds.walls))
 	if title: sandbox._wardrobe.expect(["player", "nam"])
 	rig = preload("res://place/rig.gd").new()
 	drops = Rain.new()
@@ -175,6 +180,7 @@ func _ready() -> void:
 	# Lamp posts, benches, signs and trunks, for feet and wheels: tools/furniture.py.
 	var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
 	town.footing.furnish(solids.boxes, solids.rounds)
+	fences = Fences.new(town.footing, grounds.walls)
 	_mark("solids")
 	Threads.finish(reading)
 	# Newer Footing can reuse the same network to find the nearest street.
@@ -487,7 +493,7 @@ func autosave() -> void:
 
 
 func snapshot() -> Dictionary:
-	var save := kept.merged({"hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {}),
+	var save := kept.merged({"fenced": true, "hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {}),
 		"trip": parts.driving.trip() if parts.has("driving") else kept.get("trip", {})}, true)
 	if sandbox: save.novino = sandbox.snapshot()
 	if parts.has("shoulder"): save.first_person = parts.shoulder.first
@@ -505,9 +511,21 @@ func restore(from: Dictionary) -> void:
 	rain = from.get("rain", 0.0)
 	yaw = from.yaw
 	if ride: ride.restore(from.ride, from.at)
+	# A save from before the fences can be in a perfectly empty but sealed
+	# yard. Check for a route to a public street once, on migration.
+	var old: bool = fences != null and not from.get("fenced", false)
+	if old and ride and ride.folder:
+		var own: Dictionary = town.footing.bodies
+		town.footing.bodies = {}
+		var trapped := not town.footing.gets_out(ride.car.position, walker.radius, walker.step_height, {})
+		town.footing.bodies = own
+		if trapped:
+			ride.driver.rescue()
+			ride.set_down(ride.driver.pose)
+			ride._solid(from.at)
 	if state() == "foot":
-		# Something may stand there by now.
-		var at: Vector3 = from.at if town.footing.room(from.at) else town.footing.standing(from.at)
+		var at: Vector3 = from.at if not old and town.footing.room(from.at) else town.footing.standing(from.at)
+		if not at.is_finite() and old: at = town.footing.standing(vector(place.start.at))
 		if at.is_finite(): walker.place(at)
 	if parts.has("driving"): parts.driving.resume(from.get("trip", {}))
 	if parts.has("shoulder"): parts.shoulder.first = from.get("first_person", false)

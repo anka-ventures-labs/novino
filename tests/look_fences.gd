@@ -46,6 +46,9 @@ func run() -> void:
 	if game.state() != "foot": game.act("leave")
 	var shoulder = game.parts.shoulder
 	var fences = shoulder.fences
+	var before = game.Town.read("res://data/town").footing
+	var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
+	before.furnish(solids.boxes, solids.rounds)
 	var only := said("--only", "walk,talk")
 	var ours: Array = host.scenes.stages.brighton_gate.talk
 	for hour: String in said("--hour", "16,21"):
@@ -55,6 +58,7 @@ func run() -> void:
 		for name: String in SPOTS if "walk" in only else {}:
 			for with in [false, true]:
 				shoulder.fences = fences if with else null
+				game.walker.ground = game.town.footing if with else before
 				var row: Array = SPOTS[name]
 				var at := Vector3(row[0], 0, row[1])
 				at.y = game.town.footing.floor_height_at(at)

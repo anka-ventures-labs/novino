@@ -26,7 +26,7 @@ var filmed := false
 var carries := ""
 var _carried := ""
 var view := Shoulder.new()
-## The ground as the camera knows it, with the fences round schools and gardens. Null looks through them, as before, for a test that compares.
+## The ground as the camera knows it, with the fences round schools and gardens. The posts are wider than the wall line.
 var fences: Fences
 var _wardrobe: Wardrobe
 var _worn := []
@@ -38,7 +38,7 @@ var _fresh := true
 func setup(place) -> void:
 	main = place
 	visible = false
-	if main.get("town"): fences = Fences.new(main.town.footing)
+	fences = main.get("fences")
 
 
 ## Whether the player is on their own feet in the town, and nothing else shows them.

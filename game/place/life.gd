@@ -103,7 +103,17 @@ func setup(place) -> void:
 	parked.mixed = float(data.parked.mixed)
 	parked.ways = data.parked.ways
 	parked.setup(main.traffic.net, main.town.footing, int(data.seed), data.parked.share, standing)
-	if main.parts.has("finish") and main.parts.finish.finish.how: _stands = main.parts.finish.finish._things.get("scooter", [])
+	if main.parts.has("finish") and main.parts.finish.finish.how:
+		# Four marked bays put a wheel through a garden wall. Back those
+		# scooters out on the pavement, keeping their numbers for old saves.
+		const BACK := {782.758: 0.65, 784.152: 0.55, -211.517: 0.45, -115.851: 0.8}
+		for row in main.parts.finish.finish._things.get("scooter", []):
+			if BACK.has(row[0]):
+				var move: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, row[3]) * BACK[row[0]]
+				row = row.duplicate()
+				row[0] += move.x
+				row[2] += move.z
+			_stands.append(row)
 	if main.parts.has("garage"): _stands = _stands + main.parts.garage.scooters
 	# Who sits and sells before the shops, where a table or a cart stands for them: shopfronts.gd.
 	_company = company.people

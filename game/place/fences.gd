@@ -1,12 +1,12 @@
 extends RefCounted
-## The ground as the camera behind the player knows it: the town's footing, and with it the school fences and garden walls of data/finish/grounds.json.
-## The footing has never heard of those, so the eye stood in the next yard and looked at the player through the bars. docs/MOTION.md.
+## School fences and garden walls go into the town's own index for feet and wheels.
+## The camera and street fights also allow for the thickness of their piers.
 ##
 ##   var fences := Fences.new(town.footing)
 ##   view.eye(fences.seen(walker), yaw, pitch, dt)      camera/shoulder.gd, which now keeps to the player's side of a fence as of a house wall
 ##   fences.between(from, to)                           whether one stands in that line, for the camera of a fight
 ##
-## Poles, hedges and railings stay out: an eye that minded them would never be still. Feet and wheels are not asked here either.
+## The book already splits the walls at gates. Leave the openings as drawn.
 
 const BOOK := "res://data/finish/grounds.json"
 ## Squares of so many metres, and for each the numbers of what reaches into it.
@@ -34,7 +34,25 @@ var _seen := Seen.new()
 
 func _init(footing, rows := []) -> void:
 	ground = footing
-	for row: Array in rows if rows else JSON.parse_string(FileAccess.get_file_as_string(BOOK)).walls: _add(PackedFloat32Array([row[0], row[1], row[2], row[3], row[5] if row.size() > 5 else -60.0, row[4]]))
+	if not rows: rows = JSON.parse_string(FileAccess.get_file_as_string(BOOK)).walls
+	ground.add_walls(rows)
+	for row: Array in rows: _add(PackedFloat32Array([row[0], row[1], row[2], row[3], row[5] if row.size() > 5 else -60.0, row[4]]))
+
+
+# Lane drivers follow a line without asking about walls. Measure each lane
+# once, before parked traffic starts changing the available width.
+func lanes(net) -> void:
+	clearances(net, _rows)
+
+
+static func clearances(net, rows: Array) -> void:
+	for row in rows:
+		var a := Vector2(row[0], row[1])
+		var b := Vector2(row[2], row[3])
+		var middle := (a + b) * 0.5
+		var pose := Transform3D(Basis(Vector3.UP, -(b - a).angle()), Vector3(middle.x, 0, middle.y))
+		var room: Dictionary = net.passing({"pose": pose, "half": Vector2(a.distance_to(b), THICK) * 0.5}, 1.6)
+		for id: int in room: net.lanes[id].clear = minf(net.lanes[id].clear, 2.0 * room[id])
 
 
 func _add(row: PackedFloat32Array) -> void:
@@ -80,13 +98,17 @@ func base(x: float, z: float) -> float: return ground.base(x, z)
 
 func sight(into, at: Vector3, far: float) -> void:
 	ground.sight(into, at, far)
+	boxes(at, far, into.add)
+
+
+func boxes(at: Vector3, far: float, put: Callable) -> void:
 	var here := Vector2(at.x, at.z)
 	for i: int in _around(here - Vector2(far, far), here + Vector2(far, far)):
 		var row := _rows[i]
 		var a := Vector2(row[0], row[1])
 		var b := Vector2(row[2], row[3])
 		if Geometry2D.get_closest_point_to_segment(here, a, b).distance_to(here) > far: continue
-		into.add(Vector3((a.x + b.x) * 0.5, (row[4] + row[5]) * 0.5, (a.y + b.y) * 0.5), Vector3(a.distance_to(b) + THICK, row[5] - row[4], THICK), -(b - a).angle())
+		put.call(Vector3((a.x + b.x) * 0.5, (row[4] + row[5]) * 0.5, (a.y + b.y) * 0.5), Vector3(a.distance_to(b) + THICK, row[5] - row[4], THICK), -(b - a).angle())
 
 
 func between(from: Vector3, to: Vector3) -> bool:
