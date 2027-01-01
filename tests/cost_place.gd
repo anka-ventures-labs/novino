@@ -48,6 +48,8 @@ func said(name: String, usual := "") -> String:
 
 func run() -> void:
 	main = load("res://main.tscn").instantiate()
+	# Not the game that somebody has saved on this machine: it would open with their car, place and hour.
+	main.saves = "user://test-nobody"
 	root.add_child(main)
 	await process_frame
 	main.set_process(false)
@@ -310,6 +312,19 @@ func roof_part(which: String) -> Callable:
 	return func(): for n in lamps: n.visible = true
 
 
+# Real lights of street lamps: `ours` those that data/novino/story_places.json sets near the eye, `all`, or what shines under the water of a basin.
+func street_lamps(which: String) -> Callable:
+	var away: Array = main.parts.furniture.lamps._lights.filter(func(n): return n.visible)
+	if which == "basin": away = main.parts.landmarks.porch.get_children().filter(func(n): return n is Light3D and n.visible and n.has_meta("night") and not n.has_meta("facing"))
+	if which == "ours":
+		var feet := []
+		for rows in load("res://place/named.gd").lamps().values():
+			for row in rows: feet.append(Vector2(row[0], row[2]))
+		away = away.filter(func(n): return feet.any(func(at): return at.distance_to(Vector2(n.position.x, n.position.z)) < 4.0))
+	for n in away: n.visible = false
+	return func(): for n in away: n.visible = true
+
+
 # The leaves of hedges as before picture pass eight.
 func old_green() -> Callable: return leaves("old green", ["NIGHT", "HEDGES"], ["NIGHT"])
 
@@ -423,6 +438,10 @@ func switches() -> Dictionary:
 		"roof shadows": func(): return roof_part("shadows"),
 		"facing": func(): return roof_part("facing"),
 		"ring": func(): return roof_part("pools"),
+		"story lamps": func(): return street_lamps("ours"),
+		"street lamps": func(): return street_lamps("all"),
+		"basin light": func(): return street_lamps("basin"),
+		"lamp pools": func(): return without(main.parts.furniture.lamps.find_children("*", "GeometryInstance3D", true, false)),
 		"old green": func(): return old_green(),
 		"no bunches": func(): return leaves("no bunches", ["NIGHT", "HEDGES", "CLOSE", "BUNCHES"], ["CLOSE", "HEDGES", "NIGHT"]),
 		"engine ground": func(): return engine_ground(),

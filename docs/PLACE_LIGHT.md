@@ -139,7 +139,7 @@ All cars mirror one shared picture of the street. It is taken without shadows, b
 
 The road at the foot of S1 had no lamp within 54 m, and the Old Village none within 500 m. That was the reason why the ground was black at night. `python3 tools/more_lamps.py PLAY/game` looks for lanes without light and sets a lamp every 24 m, clear of roads, houses, water, trees and other things: 385 low lamps in the estate and 1,225 lamps on concrete poles in the villages. `furniture.gd` adds them to the plan of the town. The poles are an estimate, not a survey. Run the tool again after a new town build.
 
-**Lamps for the story: `lamps` in `data/novino/story_places.json`.** Each row is a kind of `data/furniture.json`, x, z and the way its arm points in degrees (0 south, 90 east). `furniture.gd` adds them to the same set. This is the cheap way to light a place: only the sixteen lamps nearest to the eye are real lights, however many stand there, and a new one takes the place of a farther one. What to know before setting one:
+**Lamps for the story: `lamps` in `data/novino/story_places.json`.** Each row is a kind of `data/furniture.json`, x, z and the way its arm points in degrees (0 south, 90 east). `furniture.gd` adds them to the same set. Only the sixteen lamps nearest to the eye are real lights, and a new one takes the place of a farther one. Still, ground that no lamp reached before pays for each that reaches it now: about 0.3 ms on `--middle` for a lamp of 9 m whose light fills the picture, and nothing that can be measured on a street that has its lamps. What to know before setting one:
 
 - A lamp of 9 m (`lamp`) reaches 22 m, one of 6 m (`lamp_low`) about 14, a globe of 3.5 m (`lamp_park`) about 8. So only the 9 m kind lights a ring of 11 m from outside, and no lamp may stand in a ring (`tests/story_places.gd` checks it).
 - Lamps on two or three sides of a ring light a face from any side of the fight camera. One alone makes black shapes before a bright ground.
@@ -193,7 +193,7 @@ On `full` a wet street has a real mirror (`mirror.gd`). `--middle` and `--cheap`
 
 The engine's own lamps shine half as strongly in the wet, for the street draws them itself. All of it follows the hour at which the lamps come on, so it is there at dusk too. `tests/wet_views.json` has the views.
 
-**Pools of far lamps.** The sixteen nearest lamps are real. All others are pools that the engine paints over the ground (`roadside/pool.gdshader`), added to whatever lies there, and it knows no rain. A wet road darkens to a fraction, the pools did not, so everything beyond the real lamps was nearly white: on `rain-night` the far lane had 2.3 times the light of the near one (0.67 and 0.29). `furniture.gd` takes them back to `WET_POOL` in the wet. Now both have the same (0.27 and 0.29), and the streaks of `novino_streaks()` can be seen on the far road too. It costs nothing: it is one number.
+**Pools of far lamps.** The sixteen nearest lamps are real. All others are pools that the engine paints over the ground (`roadside/pool.gdshader`), added to whatever lies there, and it knows no rain. A wet road darkens to a fraction, the pools did not, so everything beyond the real lamps was nearly white: on `rain-night` the far lane had 2.3 times the light of the near one (0.67 and 0.29). `furniture.gd` takes them back to `WET_POOL` in the wet. Now both have the same (0.27 and 0.29), and the streaks of `novino_streaks()` can be seen on the far road too. It costs nothing: it is one number. The pool of a lamp near the eye has no strength, for the real light does its work there, but its sheet of 43 m was laid over the street all the same. `pool()` in `furniture.gd` leaves it out.
 
 **Spray: `game/place/spray.gd`, `spray.gdshader`.** Tyres throw up water from a wet road: mist that stays behind and drops in it. One bundle of 25 squares hangs behind each wheel of the eight nearest moving vehicles within 50 m, the player's as well, all in one draw. No particle is simulated. Each square asks the clock how old it is, and that says where it is, how large and how thin. It begins at 3.5 m/s, is full at 14 m/s, and grows with the wetness of the street. The light of the day, of the street lamps and of the headlamps falls on it, and it shines most with a lamp behind it. The squares of a wheel follow one another at nearly even distances: with ages thrown by dice they gathered in puffs, like smoke from an exhaust. In the first twenty pictures after the start one wheel without water is drawn, which nobody can see, so that the first rain has nothing left to compile. Not on `--cheap`.
 
@@ -398,6 +398,24 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+Night fights (2 January 2027), `--middle`, window 2560 × 1440, cameras of `tests/night_views.json`, against `46f6d74`. Two programs in turns, `--tight`, 16 rounds, the same picture twice in each round. New less old in ms, in brackets half of the rounds. The limit was 0.3.
+
+| View | Old | First | Second |
+|---|---|---|---|
+| `fountain-night` | 19.2 | 0.95 (0.89 to 0.98) | 0.96 (0.89 to 1.02) |
+| `fountain-back` | 20.2 | 1.00 (0.73 to 1.23) | 1.27 (1.07 to 1.42) |
+| `fountain-back`, busier machine | 20.9 | 1.41 (1.11 to 1.70) | 1.55 (1.44 to 2.05) |
+| `forecourt-night` | 17.5 | 1.04 (0.89 to 1.28) | 0.94 (0.80 to 0.98) |
+| `forecourt-evening` | 21.6 | 1.10 (0.84 to 1.27) | 1.24 (1.03 to 2.38) |
+| `promenade-night` | 21.2 | 0.14 (-0.03 to 0.31) | 0.09 (-0.22 to 0.47) |
+| `village-edge-night` (busy machine) | 22.8 | 0.15 (-1.09 to 0.69) | 0.30 (-0.09 to 0.90) |
+| `bay-night` | 21.5 | 0.05 (-0.29 to 0.19) | -0.05 (-0.52 to 0.23) |
+| `rain-night` | 32.5 | -0.31 (-0.50 to 0.48) | -0.17 (-0.77 to 0.30) |
+
+So the fountain and the forecourt miss the limit by 0.6 to 1.2 ms. Each has three lamps where the ground had none, and with them they are still among the cheaper views of the town. Switched off one by one within one run (`--off story_lamps`), the three cost 0.9 at the fountain, about 0.3 each. Before the sheets of near pools were left out, the same pairs read 1.6 at the fountain and in the forecourt and 1.0 on the promenade. Tried without gain: real lights no farther than 60 m, no gloss of lamps on dry ground. A shorter reach (0.8) or a narrower cone (60°) saves 0.6 to 0.7 and takes the light off the faces, for the lamps stand 12 to 13 m from the middle of the ring.
+
+Chú Tám's shack in the evening, `b6c0bbf` (*story places*) against `6d14387`, same way: `old_village_shack-come-night` 0.32 (0.05 to 0.49) and 0.14 (0.13 to 0.31), `old_village_shack-talk-night` 0.87 (0.54 to 1.28) and 0.64 (0.37 to 0.96), of 17 ms. It is what one sees: a workshop full of goods under tubes in place of a room with plain shelves, a board, tyres and crates. Nothing there is done twice, so it stays.
 
 Pass twelve (1 January 2027), `--middle`, window 2560 × 1440, against pass eleven (`f18ce2e`). Two programs in turns as below, `--tight`, 16 rounds. Every round drew the same picture twice, so there are two rows of numbers for each view. New less old in ms, in brackets half of the rounds.
 

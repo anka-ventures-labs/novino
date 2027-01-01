@@ -91,6 +91,7 @@ func setup(main) -> void:
 		for row in plan.set.get(kind, []):
 			for arm in int(style.get("arms", 1)): lit_.append([pose(row) * Kit.lamp_at(style, arm), style.height])
 	lamps.setup(lit_, book.get("night", {}))
+	lamps._look.shader = pool()
 	halos(lit_, book.night)
 	if main.parts.has("finish") and "before" in main.parts.finish.fronts: main.parts.finish.fronts.before.plant(main.parts.finish.finish.grove)
 	if main.parts.has("ground") and main.parts.has("finish"): main.parts.ground.skyline.hang(heads, "res://data/finish/lies.bin", main.parts.finish.finish.book.maps.town)
@@ -181,6 +182,19 @@ func signal_lights() -> void:
 	var look := ShaderMaterial.new()
 	look.shader = preload("res://addons/anka_world/roadside/signal.gdshader")
 	spread(mesh, poses, look, 400.0, "signal lights", false, tones)
+
+
+## The engine's pool of a far lamp. Near the eye, where a real light does its work, a pool gives nothing, but its sheet of 43 m was laid over the street all the same, one for each lamp. Now it
+## is not drawn there.
+static func pool() -> Shader:
+	var shader: Shader = preload("res://addons/anka_world/roadside/pool.gdshader")
+	var line := "MODEL_MATRIX[3].xyz, eye)); }"
+	if not shader.code.contains(line):
+		push_warning("The engine's pools of light have another text now: those near the eye are drawn for nothing.")
+		return shader
+	var ours := Shader.new()
+	ours.code = shader.code.replace(line, "MODEL_MATRIX[3].xyz, eye)); if (share <= 0.0) VERTEX = vec3(0.0); }")
+	return ours
 
 
 ## A glow in the damp air round each lamp, one draw for each 250 m of town.
