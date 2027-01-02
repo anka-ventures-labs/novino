@@ -2888,3 +2888,27 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Guards in the tool:** it stops if a part or material is missing, if a copy has more than 3 % more triangles, or if a face folds.
 - **Found on the way:** in the copies for a distance the panel has a hole where the old badge was. Those faces now stay and take the panel's finish.
 - **Checked:** two Pythons (3.9 with numpy 2.0.2, 3.13 with numpy 2.5.5) make the same bytes. All copies were looked at in a small drawing program of my own. Not yet seen in the game.
+
+## 2027-01-02 · Every VeryFast car has a design of its own (OR-23, `17:55 ICT`, Opus)
+
+- `tools/altered/cars.py` has a recipe for each of the ten car and van models; the taxis and the Herio take the recipe of the model they are made from. Every one
+  got the new mark (nose, tail, wheel caps, and the steering wheel where the car has an inside), level lines or short brows of light that end before the mark in
+  place of the V that ran into it, a tick of light in each lamp, its new name in raised letters, and one to three changes of shape. The doors of three taxis say
+  VERYGREEN where a blank white stripe was.
+- `tools/altered/mesh.py` bends with a check against folds and cuts big hidden faces first, so that nothing below pokes through the paint. `solids.py` lays badges
+  and bars over grooves as one smooth piece.
+- Triangles: no body, mid or far file grew by more than 3 %. Wheels, seats, door pivots, glass and the sheet with all sizes are as they were.
+- Looked at with a small drawing program on the mini (no Godot): every model from the front, the rear and the side, both light copies, lamps by night, and the four
+  cabins. `tests/check_altered.py` and `build.py --check` pass. Still to come: the bus, and pictures out of the game.
+
+## 2027-01-02 · The VeryBus drawn anew (OR-23, `17:59 ICT`, Opus)
+
+- `tools/altered/cars.py`, `very_bus`: the same lime and black in another drawing (a combed wedge, three lines of wind between the wheels, no blue zigzag), VERYBUS
+  on the edge of the roof and behind, the mark on nose, tail and both flanks, level lines of light and ticks, and a bumper with lifted corners. The old bus's hotline
+  number is gone. Body +1.3 %, light copies +2.2 % triangles. Both light copies show the same drawing; the farthest leaves out the word on the roof.
+- Looked at from all sides with the drawing program on the mini. Next: pictures and tests in the game.
+
+## 2027-01-02 18:25 ICT: The scooters seen in Godot, and the cars' branch merged (Claude Opus, OR-23, scooters)
+- **Merged:** `t3/veryfast-cars-and-verybus-altered` at `50b39e3`. Its `mesh.bend` now refuses a bend that folds. One bend of the E200, round the turn lamps, did; it is softer now.
+- **Found in Godot and mended:** the name picture showed a grey box behind VERYFAST (it is saved in colour now), and the old V was still on the hub of the E200 under our tick.
+- **New:** `tests/look_bikes.gd` draws any scooter from thirteen sides on a plain floor, by day, by night and with a rider. One paint of the E200 was named after a taxi company and is called `turquoise` now; nothing reads that name.
