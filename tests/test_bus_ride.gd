@@ -37,7 +37,7 @@ func run() -> void:
 	await process_frame
 	host.menu.start_new_game.emit({"player_name": "Phong", "outfit": "uniform", "hair": "crop"})
 	fresh = game.snapshot().duplicate(true)
-	for part in ["stops", "list", "rides", "refused", "saved", "words", "steps"]:
+	for part in ["stops", "list", "rides", "refused", "saved", "words", "hands", "steps"]:
 		if only and part != only: continue
 		var before := failures
 		var began := Time.get_ticks_msec()
@@ -115,6 +115,81 @@ func list() -> void:
 	out.pressed = true
 	root.push_input(out)
 	check(not screen.visible and not host.blocked() and bus._between(host.position(), bus.stops[0].at) < 9.0, "Esc stays here")
+
+
+# The list with a finger on a phone, with a gamepad and with keys, by real events.
+func hands() -> void:
+	at_mission(2)
+	var send := func(event: InputEvent) -> void:
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		for i in 3: await process_frame
+	var tap := func(at: Vector2) -> void:
+		for down in [true, false]:
+			var event := InputEventScreenTouch.new()
+			event.position = at
+			event.pressed = down
+			await send.call(event)
+	var press := func(button: int) -> void:
+		for down in [true, false]:
+			var event := InputEventJoypadButton.new()
+			event.button_index = button
+			event.pressed = down
+			await send.call(event)
+	var key := func(code: int) -> void:
+		for down in [true, false]:
+			var event := InputEventKey.new()
+			event.keycode = code
+			event.physical_keycode = code
+			event.pressed = down
+			await send.call(event)
+	var opens := func(i: int) -> void:
+		at_stop(i)
+		host.spots.use(host.position())
+		bus.screen._since = 1.0
+		for n in 3: await process_frame
+	for glass in [Vector2i(1280, 720), Vector2i(874, 402)]:
+		root.size = glass
+		var phone: bool = glass.x == 874
+		if phone: host.fingers.density = 1.0
+		for hand in (["touch"] if phone else ["pad", "keyboard"]):
+			game.hud.keys._set_device(hand)
+			host.fingers._fit()
+			for language in ["en", "vi"]:
+				host.loc.set_language(language)
+				await opens.call(3)
+				var room := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+				var plate: Rect2 = bus.screen._plate.get_global_rect()
+				check(room.encloses(plate), "the list is inside %s in %s: %s" % [room, language, plate])
+				for button in [bus.screen.hop, bus.screen.stay]: check(plate.encloses(button.get_global_rect()) and button.size.y >= 44.0 and button.get_minimum_size().x <= button.size.x + 0.5, "a whole button")
+				for stop in bus.screen.buttons: check(bus.screen.buttons[stop].size.y >= 44.0, "a row high enough for a finger")
+				check(plate.encloses(bus.screen.map.get_global_rect()) and bus.screen.map.size.y > 120.0, "the map is inside")
+				var rows: Array = bus.screen._now.rows
+				var second: int = rows[1].stop
+				var middle := func(button) -> Vector2: return button.get_global_rect().get_center()
+				match hand:
+					"touch":
+						await tap.call(middle.call(bus.screen.buttons[second]))
+						check(bus.screen.visible and bus.screen.picked == second, "a finger looks first")
+						await tap.call(middle.call(bus.screen.stay))
+						check(not bus.screen.visible and bus.nearest == 3, "a finger stays")
+						await opens.call(3)
+						await tap.call(middle.call(bus.screen.buttons[second]))
+						await tap.call(middle.call(bus.screen.hop))
+					"pad":
+						await press.call(JOY_BUTTON_B)
+						check(not bus.screen.visible and not host.blocked(), "B stays")
+						await opens.call(3)
+						await press.call(JOY_BUTTON_DPAD_DOWN)
+						check(bus.screen.picked == second, "the cross goes down the list")
+						await press.call(JOY_BUTTON_A)
+					"keyboard":
+						await opens.call(3)
+						await key.call(KEY_DOWN)
+						check(bus.screen.picked == second, "a key goes down the list")
+						await key.call(KEY_ENTER)
+				check(not bus.busy() and bus._between(host.position(), bus.stops[second].at) < 14.0, "by %s in %s to the second of the list" % [hand, language])
+	host.loc.set_language("en")
 
 
 # What is said now, whole and not as the page that is shown.

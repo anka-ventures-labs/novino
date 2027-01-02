@@ -156,10 +156,6 @@ func _input(event: InputEvent) -> void:
 func _redraw() -> void:
 	var low: bool = Kit.hand.low
 	var safe: Rect2 = Kit.hand.safe(8.0) if Kit.hand.on else Rect2(40, 36, 1200, 640)
-	_middle.set_anchors_preset(Control.PRESET_TOP_LEFT if Kit.hand.on else Control.PRESET_FULL_RECT)
-	_middle.position = safe.position if Kit.hand.on else Vector2.ZERO
-	if Kit.hand.on: _middle.size = safe.size
-	else: _middle.set_offsets_preset(Control.PRESET_FULL_RECT)
 	var pad := Vector2(14, 10) if low else Vector2(24, 20)
 	_plate.add_theme_stylebox_override("panel", Kit.plate(Color(Kit.PLATE, 0.97), 18, pad, Color(Kit.TEAL, 0.55), 1))
 	var inside := (safe.size - pad * 2.0 - Vector2(2, 2)).min(Vector2(1000, 600))
@@ -194,6 +190,12 @@ func _redraw() -> void:
 	stay.text = loc.t("hud.bus.stay")
 	_fill(left, least)
 	_show(picked)
+	# Only now: a box is never smaller than what was in it before.
+	_middle.set_anchors_preset(Control.PRESET_TOP_LEFT if Kit.hand.on else Control.PRESET_FULL_RECT)
+	if Kit.hand.on:
+		_middle.position = safe.position
+		_middle.size = safe.size
+	else: _middle.set_offsets_preset(Control.PRESET_FULL_RECT)
 	if is_inside_tree() and buttons.has(picked) and not Kit.hand.on: buttons[picked].grab_focus()
 
 
