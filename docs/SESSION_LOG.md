@@ -2609,3 +2609,19 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **MacBook:** the times of Atum World's settings are measured in turns since 15:19 (before: `755df12`, after: `2ed078d`).
 - **Not started, and why:** parts B, C and F wait for the tests of the base of release nine, which has their files. One-person work (feet, wrists, faces on the engine's code) waits for the same. A whole playthrough of release eight by the robot waits for the measuring, since both need the MacBook. The bus as fast travel waits for the owner's view after playing.
 - **Next:** the verdict on the times, the base of release nine pushed as its own branch, then B, C and F; the robot's playthrough of release eight. Next sweep 16:44 ICT / 09:44 UTC.
+
+## 2027-01-02 15:33 ICT: the evening light of Atum World costs next to nothing (coordinator)
+- **Measured on the MacBook**, `--middle`, 2560 × 1440, `cost_pair.sh --tight`, six rounds in turns, `755df12` (engine `577f2ebb`, before the lane) against `2ed078d` (engine `0191d3ab`, after it). Middle of the differences, half of the rounds in brackets:
+
+| View | Before | After | Difference |
+| --- | ---: | ---: | --- |
+| Hải Âu in the rain | 22.9 ms | 23.6 ms | +0.5 (+0.2 to +0.9) |
+| Hải Âu at 18:30 | 20.9 | 20.9 | +0.6 (+0.1 to +0.6) |
+| S1 plaza in the rain | 24.0 | 24.1 | +0.1 (+0.1 to +0.2) |
+| Lawn by day | 36.9 | 36.3 | +0.8 (+0.3 to +1.2) |
+| Lagoon at 18:30 | 19.3 | 19.2 | -0.2 (-0.3 to -0.2) |
+| Villas in the rain | 23.2 | 23.1 | 0.0 (-0.4 to 0.0) |
+
+- `--tight` leaves out what scripts take, so these are times of drawing, and not what a player has. **Accepted** for release nine.
+- **The lawn by day is the heaviest view we know**, before and after: 28 to 30 ms in the first rounds and 37 to 38 as the MacBook got warm. It was in no list of heavy streets until now. Ledger.
+- The robot plays release eight (`66de190`) from New Game to free roam on the MacBook since 15:36, slot `reight0102`, in its own copy.
