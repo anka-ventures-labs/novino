@@ -2374,3 +2374,8 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Engine:** the pulled list as a patch on `integrate/fifth-round` 5160eac8, `docs/engine-wishes/01-pulled-list.patch`. Its case fails without it (slider from 20 to 65, list not moved) and all 2612 checks of `tests/anka_touch.gd` pass with it. Two more wishes are described without a patch.
 - **Words wanted:** `docs/TOUCH_WORDS_WANTED.md`.
 - **Mended in `game/ui/roll.gd`:** a list that still glides gives way to whoever scrolls it in another way.
+
+### 2027-01-02 11:11 ICT · Touch controls: a robot plays with two thumbs
+- `tests/play_touch.gd` sends touches and nothing else, and a guard fails it if anything else comes in. On a glass of 844 x 390 points it has played the prologue and the first mission from the title to the save (6.2 minutes of play). In the town it saved, rode 1 km among 90 vehicles, fought three in the street and loaded.
+- **The robot found:** whoever stands 12 to 40 m from their scooter had no button for the way back (now from 12 m on). Its other stops were its own faults: it did not know that a paper is read from the seat too, and it waited for that button where one walks.
+- **The newer engine:** `test_touch` passes with the interface of 5f5f0c42 over the engine of now. Its page for moving buttons would have opened under the menu; now the menu steps out of the picture meanwhile. Its way of moving crowded buttons took the gas from under the thumb at 667 x 375; large buttons come first in the table now, and it is a wish for the engine. The whole newer engine does not run with this game yet (`light_rig.gd`, another lane); `marks.gd` here now takes the one argument more that it needs.

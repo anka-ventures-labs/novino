@@ -90,7 +90,8 @@ const ANSWERS := ["first", "second", "third", "fourth", "fifth", "sixth"]
 const FIGHT := ["strike", "heavy", "counter", "dodge", "grab", "finish", "sprint", "boxing", "muay_thai", "wing_chun", "style", "hold", "lang", "settings", "again", "skip"]
 
 ## Who stands first where several share a place for fingers: the corner at the top, the left of the large button. The rest follows as it is listed.
-const ORDER := ["menu", "settings", "leave", "artifacts", "self", "view", "slow", "dodge", "counter", "ride"]
+## The large buttons come first of all: where a small screen is so full that Atum World moves buttons apart, those that come later move.
+const ORDER := ["gas", "strike", "use", "menu", "settings", "leave", "artifacts", "self", "view", "slow", "dodge", "counter", "ride"]
 
 
 ## The same table that keeps its rows in the order of ORDER for the fingers, and shows hints and the list of keys in the order in which they stand above.

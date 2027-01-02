@@ -19,7 +19,7 @@ const COMES := 0.6
 ## Whoever gives gas and gets nowhere for so many seconds is offered the way back to the road.
 const STUCK := 2.5
 ## From so far the own vehicle can be called to mind.
-const FAR := 40.0
+const FAR := 12.0
 ## How near to a thing on the screen a tap has to be, in points.
 const NEAR := 64.0
 ## What a tablet is laid out as, at least: the screens were drawn for it.
@@ -211,7 +211,11 @@ func arranges() -> bool: return touch.has_method("arrange")
 
 func arrange() -> void:
 	if not arranges(): return
-	touch.arrange(func(layout: Dictionary) -> void: host.menu._touch_changed("layout", layout))
+	# The menu stays open, so that the game waits, but out of the picture: the buttons are moved over the town.
+	host.menu.offset.x = 100000.0
+	touch.arrange(func(layout: Dictionary) -> void:
+		host.menu.offset.x = 0.0
+		host.menu._touch_changed("layout", layout))
 
 
 # --- what goes on

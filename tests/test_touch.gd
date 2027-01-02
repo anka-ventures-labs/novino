@@ -8,7 +8,7 @@ const Actions := preload("res://place/actions.gd")
 const Screen := preload("res://addons/anka_world/interface/screen.gd")
 const Touch := preload("res://addons/anka_world/interface/touch.gd")
 const Kit := preload("res://ui/kit.gd")
-const PARTS := ["desk", "table", "wakes", "every", "together", "lost", "changes", "language", "prompts", "fights", "aims", "films", "cards", "questions", "screens", "stands", "after"]
+const PARTS := ["desk", "table", "wakes", "every", "together", "lost", "changes", "language", "prompts", "fights", "aims", "films", "cards", "questions", "screens", "arranges", "stands", "after"]
 const PHONE := Vector2i(844, 390)
 ## What the keys and mouse buttons of the desktop did before there were fingers, by state. Nobody may notice a difference.
 const DESK := {
@@ -734,6 +734,41 @@ func screens() -> void:
 		host.menu.open()
 		await frames(3)
 	host.menu.close()
+
+
+# The page where the player moves the buttons, which Atum World has from 5f5f0c42 on. With an older one there is no row for it.
+func arranges() -> void:
+	on(false)
+	await laid()
+	await tap(middle("menu"))
+	await frames(3)
+	host.menu.show_panel("settings")
+	await frames(3)
+	var button = host.menu.buttons.get("arrange")
+	if not touch.has_method("arrange"):
+		check(button == null, "a row for a page that this Atum World does not have")
+		host.menu.close()
+		return
+	check(button != null, "no row for the page where buttons are moved")
+	if button == null: return
+	button.pressed.emit()
+	await frames(3)
+	var page = host.fingers.find_children("*", "", true, false).filter(func(n): return n.get_script() and n.get_script().resource_path.ends_with("touch_arrange.gd"))
+	check(page.size() == 1 and page[0].is_visible_in_tree(), "the page where buttons are moved does not open")
+	if page:
+		check(host.menu.offset.x > Kit.hand.room.x and host.blocked(), "the page lies under the menu, or the game goes on")
+		page[0].layout = {"main": {"x": 0.3, "y": 0.5, "size": 1.0}}
+		page[0]._finish()
+		await frames(3)
+	check(host.menu.offset == Vector2.ZERO, "the menu does not come back")
+	check(host.menu.settings.get("touch", {}).get("layout", {}).has("main"), "the new places are not kept with the settings")
+	host.menu.close()
+	host._ui(false)
+	await laid()
+	var at: Vector2 = middle("use")
+	check(at.x < Kit.hand.room.x * 0.8, "the large button did not move: %s" % at)
+	host.menu._touch_changed("layout", {})
+	await laid()
 
 
 # --- a phone that stands

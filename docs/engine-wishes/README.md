@@ -7,3 +7,4 @@ What a lane of Novino needed from the engine and built here, or found wrong ther
 | [A finger that pulls the settings changes them](01-pulled-list.md) | `01-pulled-list.patch` | `tests/anka_touch.gd`, part `pulled` |
 | [A screen that has just come up takes the tap meant for the fight](02-settles.md) | none | described |
 | [One unit of a stretched screen is one point](03-points.md) | none | described |
+| [On a small crowded screen the gas is moved](04-crowded.md) | none | described |
