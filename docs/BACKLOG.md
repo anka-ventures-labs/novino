@@ -3,6 +3,7 @@
 > **Programme:** *Novino* (working title: *Last Bell at Ocean Park*) — lighthearted, zero-felony, bilingual EN/VI *Bully*-meets-*GTA* open-world high-school action comedy set in **Vinhomes Ocean Park 1** (expansion hook: OCP 2 & 3).
 > **Rules:** Every owner request gets a row the same turn it is made. A row closes only when *live/playable with evidence* or *explicitly declined with reason*.
 > **No Self-Imposed Caution (Owner Directive, 2027-01-02 23:06 ICT):** Never shoot ourselves in the foot with overly cautious, self-imposed restrictions that strip, water down, or skip working systems (as happened when M0 skipped Veil's real `v25` combat system). Adopt proven working systems whole and faithful first; only separate literal third-party/private data where strictly required, never inventing extra safety hurdles that degrade the game.
+> **Browser & Mobile First-and-Foremost (Owner Directive, 2027-01-02 23:07 ICT):** Novino is aimed to be a browser game (desktop browser + mobile browser) first and foremost. Every new system (including the Veil combat overhaul) must be built for WebGL 2 + touch from day one and followed by a ruthless **Gemini Neon** performance pass targeting browser and mobile (matching Veil's browser optimization discipline).
 > **Ownership:** Gemini Neon = all writing, dialogues, bilingual EN/VI strings, artifacts, cutscene scripts. Claude Opus & Codex Astra = visuals, Wing Chun & freeflow animation/feel, mechanics wiring, world building, and checkpoint review-and-fix.
 
 ## Open Owner Requests
