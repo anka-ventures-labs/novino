@@ -2575,3 +2575,7 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 ### 2027-01-02 14:19 ICT · Split `web_programs.mjs` passes for low RAM and add `--mode bench` / `--min-frames` to `web_bench.mjs`
 - Split `tools/web_programs.mjs` into three separate Chrome launches (`world`, `fight`, `scenes`) per DPR so each run stays well within acer-aspire's 7 GB memory budget and merges incrementally via `ahead.js`.
 - Added `--mode bench`, `--no-probe`, `--min-frames`, and reload-guard (`__prevBenchPage`) to `tools/web_bench.mjs` so alternating `old, new, new, old` comparisons sample at least 100 frames per scene cleanly within a short lock hold.
+
+### 2027-01-02 14:56 ICT · Record complete DPR 1 shader and pipeline catalog (`tools/web_programs.json`)
+- Recorded full DPR 1 tour (`world`, `fight` + `touch`, `scenes` + opening order) via `tools/web_programs.mjs` against `~/novino-web-d/site`: 994 programs (460 early behind `#wait`, 534 play across `drive`, `rain`, `lobby`, `fight`, `touch`, `scene`), 1,956 shaders, 1,156 pipeline tuples, 0 exact duplicate programs, 0 console errors (14.5 MB JSON -> 184 KiB Brotli).
+- Repacked `~/novino-web-d/site` (`v-4bd6b148acb9`) with DPR 1 `programs.json`; next pass adds DPR 2 (`RGBA16F` HDR buffer variants) into the same catalog.

@@ -270,7 +270,7 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
 
   // Inject probe.js (if measuring) and WebGL adapter / shader-link / audio / frame-timing hooks.
   let initScript = ''
-  if (VSYNC_OFF && PROBE_FILE && existsSync(PROBE_FILE)) initScript += readFileSync(PROBE_FILE, 'utf8') + ';\n'
+  if (!NO_PROBE && VSYNC_OFF && PROBE_FILE && existsSync(PROBE_FILE)) initScript += readFileSync(PROBE_FILE, 'utf8') + ';\n'
   initScript += `(() => {
     const shaderStats = window.__novinoShaders = { bootLinks: 0, bootMs: 0, playLinks: 0, playMs: 0, maxPlayMs: 0, pauses: [] };
     window.__novinoInPlay = false;

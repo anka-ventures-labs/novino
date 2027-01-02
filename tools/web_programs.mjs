@@ -256,6 +256,7 @@ async function tourOnce(port, dpr, passKind, isLastPass) {
       if (await b.ev(`!document.getElementById('wait') && !!window.novino`)) break
     }
     if (!await b.ev(`!!window.novino`)) throw new Error('Timed out waiting for Novino harness')
+    console.log(`  DPR ${dpr} [${passKind}]: ready, touring...`)
 
     const at = (tag) => b.ev(`window.atumAhead?.at(${JSON.stringify(tag)})`)
     const goto = (obj) => b.ev(`window.novino.goto(${JSON.stringify(JSON.stringify(obj))})`)
@@ -292,6 +293,7 @@ async function tourOnce(port, dpr, passKind, isLastPass) {
       }
 
       // Scooter and car (all camera views: behind, seat/dashboard, bonnet, day + night + rain)
+      console.log(`  DPR ${dpr} [${passKind}]: districts done, touring vehicles...`)
       await at('drive')
       for (const v of [
         { x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'scooter' },
