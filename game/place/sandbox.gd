@@ -95,9 +95,10 @@ func setup(place) -> void:
 	_wardrobe.badge = func(): return Scenes.Things.make("badge", {"artifact": "technopark_badge", "reader": artifact})
 	Wardrobe.Picture.own_hair = _wardrobe.studio != null and _wardrobe.studio.who("player") != ""
 	# The rest are read one a second beside the game, so that nobody's entrance ever waits for a file.
-	var first := ["player", "nam", "linh", "bql_guard"]
+	# On WebGL 2, load only the opening cast up front and let scenes/fights bring the rest on demand to hold VRAM down.
+	var first := ["player", "nam"] if Web.simple() else ["player", "nam", "linh", "bql_guard"]
 	_wardrobe.expect(first)
-	_unread = _wardrobe.cast.keys().filter(func(id): return id not in first)
+	_unread = [] if Web.simple() else _wardrobe.cast.keys().filter(func(id): return id not in first)
 	add_child(guards)
 	guards.setup(self)
 	guards.barked.connect(_guard_bark)
