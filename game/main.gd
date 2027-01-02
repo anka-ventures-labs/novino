@@ -80,6 +80,7 @@ var _incoming := {}
 var _timing := OS.get_cmdline_user_args().has("--timing")
 const Arena := preload("res://place/arena.gd")
 const Sandbox := preload("res://place/sandbox.gd")
+const Altered := preload("res://place/altered.gd")
 
 
 # Hải Đăng's planted island is missing from the junction in the street
@@ -153,7 +154,7 @@ func _ready() -> void:
 	town = Town.new()
 	camera = Camera3D.new()
 	# The car that the player sits in is the largest thing to read. It is read beside all that follows.
-	if not sandbox: Ride.Car.ahead("res://assets/cars/" + JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json")).car)
+	if not sandbox: Ride.Car.ahead("res://assets/cars/" + Altered.id(JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json")).car))
 	place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
 	clock = Clock.new(place.latitude.value, place.declination.value, place.hour)
 	add_child(rig)
@@ -611,6 +612,8 @@ func snapshot() -> Dictionary:
 
 func restore(from: Dictionary, spread := false) -> void:
 	if from.is_empty(): return
+	# A game from before the parody vehicles names the engine's own.
+	from = Altered.all(from)
 	# Cancel the old scene, fall and mission parking before installing the saved
 	# clock, walker and Ride returns. Their cleanup belongs to the outgoing game.
 	if sandbox: sandbox.restore(from.get("novino", {}))

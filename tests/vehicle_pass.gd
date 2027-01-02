@@ -7,7 +7,7 @@ class PassBy extends "res://main.gd":
 	const DT := 1.0 / 24.0
 	const FRAMES := 60
 	# Only pick among the paints carried by a vehicle.
-	const COLOUR := {"vinfast_vf6": 1, "vinfast_vf8": 1, "vinfast_minio": 4,
+	const COLOUR := {"veryfast_6": 1, "veryfast_8": 1, "veryfast_minio": 4,
 		"hyundai_grand_i10": 4, "kia_morning": 1, "mazda_cx5": 1, "toyota_vios": 4, "honda_wave_alpha": 2}
 	# Keep the same camera before and after a rebuild. Include racks, antennae and people.
 	const OUTLINE := {"defender_110": 2.31, "porsche_930": 1.59, "hyundai_grand_i10": 1.61}
@@ -185,7 +185,7 @@ class PassBy extends "res://main.gd":
 		for id in selected:
 			var k: Dictionary = selected[id]
 			# The Minio bumpers got shorter. Keep the original aim for both passes.
-			length = 3.124 if id in ["vinfast_minio", "vinfast_minio_taxi"] else float(k.length)
+			length = 3.124 if id in ["veryfast_minio", "veryfast_minio_taxi"] else float(k.length)
 			vehicle = traffic.add(k, lane, s)
 			if vehicle.is_empty():
 				stop("Lane unavailable for " + id)

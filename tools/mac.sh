@@ -75,9 +75,13 @@ what=${1:?base, sync, app, test, play or draw}
 shift
 out=""
 if [ "$what" = draw ]; then out=$1; shift; fi
-prepare "$far/lanes/$lane/addons" "$far/lanes/$lane/data" "$far/lanes/$lane/assets" "$far/lanes/$lane/.godot" "$far/lanes/$lane/out"
+prepare "$far/altered" "$far/lanes/$lane/addons" "$far/lanes/$lane/data" "$far/lanes/$lane/assets" "$far/lanes/$lane/.godot" "$far/lanes/$lane/out"
 if [ -z "${NOVINO_SYNCED:-}" ]; then
 python3 tools/stage_story.py >/dev/null
+# Novino's own cars and scooters, made here out of the engine's (docs/ALTERED_VEHICLES.md). Each machine keeps one copy of every state, which lanes share.
+sh tools/altered/make.sh "$engine" build/altered --store build/altered/store ${NOVINO_ALTERED_ANY:+--any}
+copy build/altered/links.txt "$at$far/lanes/$lane/altered.txt"
+rsync -a -e "ssh $wire" build/altered/store/ "$at$far/altered/"
 copy --exclude '*.uid' game/place game/ui game/story tests game/main.gd game/main.tscn game/web.gd game/project.godot "$at$far/lanes/$lane/"
 copy --exclude '*.uid' "$engine/addons/anka_world" "$at$far/lanes/$lane/addons/"
 copy game/assets/cast game/assets/lobby "$at$far/lanes/$lane/assets/"
@@ -107,6 +111,22 @@ fi
 code=0
 there "cd $far/lanes/$lane && $humans LIMIT=$limit KIND=$what TAG=$$ sh -s -- $run $*" <<'FAR' || code=$?
 set -eu
+# The base holds the vehicles as the engine has them. A lane takes other makers' from there, and ours from beside it.
+if ! cmp -s altered.txt assets/altered.txt; then
+    for kind in cars bikes; do
+        [ ! -L assets/$kind ] || rm -f assets/$kind
+        mkdir -p assets/$kind
+        find assets/$kind -maxdepth 1 -type l -exec rm -f {} +
+        for one in ../../base/assets/$kind/*; do
+            name=${one##*/}
+            case $name in vinfast_*|veryfast_*) ;; *) ln -s "../../../../base/assets/$kind/$name" "assets/$kind/$name" ;; esac
+        done
+    done
+    while read -r to from; do ln -s "../../../../altered/$from" "assets/$to"; done <altered.txt
+    cp altered.txt assets/altered.txt
+    # What no lane names any more goes.
+    for one in ../../altered/veryfast_*; do cat ../*/altered.txt ../*/assets/altered.txt 2>/dev/null | grep -q " ${one##*/}\$" || find "$one" -depth -delete; done
+fi
 for one in ../../base/data/*; do name=${one##*/}; [ -e "data/$name" ] || ln -s "../../../base/data/$name" "data/$name"; done
 for one in ../../base/assets/*; do name=${one##*/}; [ -e "assets/$name" ] || ln -s "../../../base/assets/$name" "assets/$name"; done
 [ -e .godot/imported ] || ln -s ../../../base/godot/imported .godot/imported

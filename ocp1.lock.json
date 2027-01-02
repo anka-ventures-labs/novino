@@ -605,21 +605,6 @@
       "sha256": "1f0bcc38590d5f1268e2e1a3b9eb5421c0531ae731f4290643f1ecd5462bbc87",
       "source": "hanoi/tests/vehicle_frames.py"
     },
-    "tests/vehicle_pass.gd": {
-      "mode": "100644",
-      "sha256": "a3c22eb4f8b1147f9a5ebf549f167e82c4893e5df3f892cfff0d386ceed0c57a",
-      "source": "hanoi/tests/vehicle_pass.gd"
-    },
-    "tests/vehicle_route.gd": {
-      "mode": "100644",
-      "sha256": "7a6dadf9f5c510ee15d1c60de1069791adf7d54a1b7e16e1d1a4be7dda8fd362",
-      "source": "hanoi/tests/vehicle_route.gd"
-    },
-    "tests/vehicles.md": {
-      "mode": "100644",
-      "sha256": "4d0332992223d05b43cafadf4c2b4505353a3ce6ec3e743a19122480e1740bda",
-      "source": "hanoi/tests/vehicles.md"
-    },
     "tools/beach_garden.py": {
       "mode": "100644",
       "sha256": "9819f1c107e9a6e2a770b88ac01ee0cdc983f2ba26efb008d18a93719f9eb14b",
@@ -860,6 +845,21 @@
       "mode": "100644",
       "sha256": "17e81984ac8e9f2d7549edb89ad8795f2fc62834b85ef65e9603be0253e05d4d",
       "source": "hanoi/tests/start.gd"
+    },
+    "tests/vehicle_pass.gd": {
+      "mode": "100644",
+      "sha256": "a3c22eb4f8b1147f9a5ebf549f167e82c4893e5df3f892cfff0d386ceed0c57a",
+      "source": "hanoi/tests/vehicle_pass.gd"
+    },
+    "tests/vehicle_route.gd": {
+      "mode": "100644",
+      "sha256": "7a6dadf9f5c510ee15d1c60de1069791adf7d54a1b7e16e1d1a4be7dda8fd362",
+      "source": "hanoi/tests/vehicle_route.gd"
+    },
+    "tests/vehicles.md": {
+      "mode": "100644",
+      "sha256": "4d0332992223d05b43cafadf4c2b4505353a3ce6ec3e743a19122480e1740bda",
+      "source": "hanoi/tests/vehicles.md"
     },
     "tools/all.sh": {
       "mode": "100644",

@@ -28,11 +28,9 @@ var rider
 var passenger
 ## Nam on their feet beside the scooter, while the player has got off it on the way to school.
 var waiting: Actor
-const EVO := "res://assets/bikes/vinfast_evo200"
+const Altered := preload("altered.gd")
+const EVO := "res://assets/bikes/veryfast_e200"
 const Blow := preload("res://addons/anka_world/blow.gd")
-## What the makers call them. The same in every language.
-const NAMES := {"vf3": "VF 3", "vf5": "VF 5", "vf6": "VF 6", "vf7": "VF 7", "vf8": "VF 8", "vf9": "VF 9", "vfe34": "VF e34", "ecvan": "EC Van", "vinbus": "VinBus", "herio": "Herio Green",
-	"limo": "Limo Green", "minio": "Minio Green", "evo200": "Evo200", "evo_grand": "Evo Grand", "klara_s": "Klara S", "theon_s": "Theon S", "vento_s": "Vento S"}
 var dash := Dash.new()
 var destination := 0
 var lamps := 0
@@ -47,7 +45,7 @@ var _better := 1.0
 
 func setup(place) -> void:
 	main = place
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json"))
+	data = Altered.all(JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json")))
 	add_child(ride)
 	var folder: String = FOLDER + (data.car if FileAccess.file_exists(FOLDER + data.car + "/cabin.glb.bin") else data.stand_in)
 	var own := Fleet.plates("res://data/plates/own")
@@ -394,7 +392,7 @@ func _nam_comes() -> bool:
 	return story.presentation().get("id") == "open_eighteen" or story.current_step().get("id") == "ride_school"
 
 
-func called_by_maker(folder: String) -> String: return NAMES.get(folder.get_file().trim_prefix("vinfast_").trim_suffix("_taxi"), "")
+func called_by_maker(folder: String) -> String: return Altered.called(folder)
 
 
 # Measure to the body, so the far side of the bonnet is also reachable. Buses are nobody's to take, and only asked for by themselves.
@@ -409,9 +407,9 @@ func donors(at: Vector3, reach := 0.0, buses := false) -> Array:
 		var spec: Dictionary = ride.models[model]
 		# Only the empty mission bus may be borrowed. Scheduled services keep their refusal.
 		var service: bool = spec.get("as") == "bus" and not v.get("story_vehicle", false) and not v.get("returned", false)
-		if service != buses or not spec.folder.get_file().begins_with("vinfast_"): continue
+		if service != buses or not Altered.ours(spec.folder.get_file()): continue
 		var pose: Transform3D = ride.traffic.pose(v) if v.has("kind") else v.at
-		if pose.origin.distance_to(at) > (9.0 if buses or spec.folder.ends_with("vinfast_vinbus") else 4.0) + reach: continue
+		if pose.origin.distance_to(at) > (9.0 if buses or spec.folder.ends_with("veryfast_bus") else 4.0) + reach: continue
 		var size: Array = Ride.Car.sheet_of(spec.folder).size
 		var p: Vector3 = (pose.affine_inverse() * at).abs()
 		var gap := Vector2(maxf(0, p.x - size[1] * 0.5), maxf(0, p.z - size[0] * 0.5)).length()

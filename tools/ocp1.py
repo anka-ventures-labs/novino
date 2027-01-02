@@ -25,7 +25,9 @@ SEEDS = {".gitignore", "engine.py", "CREDITS.md", "try.json", "tools/try.sh", "t
          # Asks since 2027-01-01 what stands before each shop as well.
          "tests/shops.gd",
          # Since 2027-01-01 the lawn that runs out into the sand has blades, and haze begins behind the street.
-         "game/place/sand.gdshader", "tests/start.gd"}
+         "game/place/sand.gdshader", "tests/start.gd",
+         # Name the altered vehicles since 2027-01-02 (OR-23).
+         "tests/vehicle_pass.gd", "tests/vehicle_route.gd", "tests/vehicles.md"}
 RESERVED = {"tools/disk.sh", "tools/godot.sh", "tools/ocp1.py", "tools/stage_story.py",
             "tests/check_story.py"}
 PLACE = ("sources/", "research/", "tools/", "tests/", "game/data/", "game/assets/", "game/place/")

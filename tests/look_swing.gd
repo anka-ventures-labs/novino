@@ -108,7 +108,7 @@ func show_sit(id: String) -> void:
 func show_ride(id: String) -> void:
 	var car = Ride.Car.new()
 	world.add_child(car)
-	car.open("res://assets/bikes/vinfast_evo200", {"probe": false, "pigment": "#d9a21e"})
+	car.open("res://assets/bikes/veryfast_e200", {"probe": false, "pigment": "#d9a21e"})
 	var riders := []
 	for one in ["player", id] if not args.has("--alone") else [id]:
 		var rider := Astride.new()

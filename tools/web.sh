@@ -88,7 +88,7 @@ if [ "$SERVE_ONLY" -eq 1 ]; then
     exec node "$WEB_TOOLS/serve.mjs" "$SITE" --host 127.0.0.1 --port "$PORT"
 fi
 
-test -d "$BASE/data/town" && test -d "$BASE/data/finish" && test -d "$BASE/assets/bikes/vinfast_evo200" || {
+test -d "$BASE/data/town" && test -d "$BASE/data/finish" && test -d "$BASE/assets/bikes/honda_vision" || {
     echo "Incomplete public base at $BASE. Run sh tools/mac.sh base first." >&2
     exit 1
 }
@@ -130,6 +130,18 @@ copy_base() {
     done
 }
 copy_base "$BASE/data" "$STAGE/data"
+# Cars and scooters one by one: Novino's own are made out of the engine's (docs/ALTERED_VEHICLES.md), and none that bears a real badge comes along.
+sh "$ROOT/tools/altered/make.sh" "$ENGINE" "$ROOT/build/altered"
+for kind in cars bikes; do
+    mkdir -p "$STAGE/assets/$kind"
+    find "$STAGE/assets/$kind" -mindepth 1 -maxdepth 1 -name 'vinfast_*' -exec sh -c 'find "$1" -depth -delete' _ {} \;
+    for one in "$BASE/assets/$kind"/*; do
+        name=${one##*/}
+        case $name in vinfast_*|veryfast_*) continue ;; esac
+        [ -e "$STAGE/assets/$kind/$name" ] || cp -al "$one" "$STAGE/assets/$kind/$name" 2>/dev/null || cp -R "$one" "$STAGE/assets/$kind/$name"
+    done
+    rsync -a "$ROOT/build/altered/$kind/" "$STAGE/assets/$kind/"
+done
 copy_base "$BASE/assets" "$STAGE/assets"
 # Copy imported cache so Godot can update imports without touching $BASE.
 rsync -a "$BASE/godot/imported/" "$STAGE/.godot/imported/"

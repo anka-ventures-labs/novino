@@ -169,7 +169,7 @@ READERS = [
     ("barks.combat_barks.adult_resident_react.*", ['"adult_resident": "adult_resident_react"']),
     ("barks.combat_barks.vehicle_jack_owner.[012]", ["vehicle_jack_owner[mine]"]),
     ("barks.combat_barks.vehicle_jack_owner.3", ["vehicle_jack_owner[3]"]),
-    ("barks.combat_barks.vehicle_smash_bystander.*", ['vehicle_smash_bystander[0 if model == "vinfast_vf9" else 1]']),
+    ("barks.combat_barks.vehicle_smash_bystander.*", ['vehicle_smash_bystander[0 if model == "veryfast_9" else 1]']),
     ("barks.chu_tam_sparring.*.*", ['say("chu_tam_sparring"']),
     ("barks.romance_jealousy.caught_two.*", ["romance_jealousy.caught_two"]),
 ]

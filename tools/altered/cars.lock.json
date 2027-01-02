@@ -1,0 +1,37 @@
+{
+ "about": "Written by tools/altered/build.py --lock: a number for the files of each source in the engine and of each vehicle made from it",
+ "made": {
+  "veryfast_3": "d9b6a71e7ae24f12e70ba3f27ba5085a988db4ba18d2ebb5b38712b6af59b05f",
+  "veryfast_34": "9d944e309142a3a39e4b5639877d5cad4a747f28eb7f15371539dfdcd72df664",
+  "veryfast_34_taxi": "1fa448f9daba55afd9234889ad43f049a66e41a13dbede16f94c8ec773132712",
+  "veryfast_5": "8328d688661e82d0f6b46dec9593a7cfab60e5206c51f71308265bfecbf1c1b6",
+  "veryfast_6": "fd80ff7211185cbdeb5f9c1b8081a24a4d02d4143d8c8845dee7a16e6f7c08b0",
+  "veryfast_7": "66a641534bfd21dc9c386e51c0932404399d14b77c8d1aba018fb38dad5177db",
+  "veryfast_8": "db2b41db62cc97ce5624fb5e1c660aa5fb8cafd080408ebd78c789cb052361c7",
+  "veryfast_9": "a00dac1594ca93e980667014f5ee2b781a948aeab779fdee71733c78a644cb4c",
+  "veryfast_bus": "a14f374b5081fd4b6e128fef71359d6e99a69c225287f292771e59db0ee5c0df",
+  "veryfast_ecvan": "e89582e2d25a543fffa651bbb78709708b5f898a0c7dfb72124337bef1804f15",
+  "veryfast_herio": "64cb743cb29486b30bd3f2fbb37b29c8e4837dd15119af2973717f21e013b29a",
+  "veryfast_limo": "2642691434aacca1e74597809a96a0e6e05b7851299ed5c063d6440aef27820f",
+  "veryfast_limo_taxi": "06005e275e6110f85933b937679ea8dba3e38f5133d7c0469716978ef12225b1",
+  "veryfast_minio": "c8cc6eb1b74384f37e11ce854b4fafb2bbf6fa504e25a607325338995a232ba5",
+  "veryfast_minio_taxi": "f7d6e244c3ad4e46de575e7cac946f8383aff381029aa073595eafd5fe40a13c"
+ },
+ "sources": {
+  "vinfast_ecvan": "d3e0595739cc34b790d863977dda8474037c32b80e6494e16f727811c3d94dc3",
+  "vinfast_herio": "203360fbad4769b40695ddb5f9ed27ea1e08c59003e7f6eac4fc2a91d2cb29ae",
+  "vinfast_limo": "b84a218bcde541ead7c64c82de4b557abd3f3c3d1299fb2fa5507a579dc81466",
+  "vinfast_limo_taxi": "bd709a1e735db19fa0ef37a650d0d19c6837040731076041b3ddbf0891f0546b",
+  "vinfast_minio": "cfa9ee4260484986e3045fb4daf148644f34de822a460b142383bee50526f5ac",
+  "vinfast_minio_taxi": "bcc702f7d17eb3cc2acb94da7824e5e0134e30099863a3eb0db6d466947279db",
+  "vinfast_vf3": "942301d9fba0ad7c6016f44ac8f0c3734525f87087d41a818762e37b4575b5c0",
+  "vinfast_vf5": "ae3efbd17762e9251205cd05a82f3b6f8497411764e74b7829cea5998436d9de",
+  "vinfast_vf6": "85269f31e445dd36ccff95d0ee7df9070c830df179a4b834a4a7251d3e2a48df",
+  "vinfast_vf7": "21eb10326134bd18c3026bd3ed0b4329ae3a38a23b65108538fbd07e68962d5e",
+  "vinfast_vf8": "d728806995169451b5d5e6fa9cf87c1764bd4da435be8a2652d613dbe52e0644",
+  "vinfast_vf9": "996ea63125920df397dfded277d92e00fcd95dfe5e6bcd35912b2330d50fd396",
+  "vinfast_vfe34": "df02559268a16ade94b8cc8b445b8eec2cb2391d275cc98228e76eb9df7c73bf",
+  "vinfast_vfe34_taxi": "50e46a1310934d7a3024c9b9078e2b513fa4a3e224185a3df1f8217cb67e653c",
+  "vinfast_vinbus": "0e72c9ae34821bbb1a3c38bf688258080e5347f40715c8f634c007638b71ccf1"
+ }
+}

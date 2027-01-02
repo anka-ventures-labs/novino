@@ -11,7 +11,7 @@ const DECALS := {
 	"class_12a1": "custom.decal.class_12a1", "haiau_crew": "custom.decal.haiau_crew",
 }
 const PAINTS := {
-	"": "Evo200", "matte_black": "custom.paint.matte_black", "lagoon_teal": "custom.paint.lagoon_teal",
+	"": "Vibo200", "matte_black": "custom.paint.matte_black", "lagoon_teal": "custom.paint.lagoon_teal",
 	"graduation_red": "custom.paint.graduation_red", "pearl_white": "custom.paint.pearl_white",
 	"sunset_orange": "custom.paint.sunset_orange", "foam_pink": "custom.paint.foam_pink",
 }

@@ -4,7 +4,7 @@ extends Node3D
 ##
 ##   var cake := Things.make("cupcake")
 ##   var notice := Things.make("sheet", {"artifact": "probation_notice", "reader": sandbox.artifact})
-##   var vf8 := Things.car("res://assets/cars/vinfast_vf8")
+##   var vf8 := Things.car("res://assets/cars/veryfast_8")
 
 const Prop := preload("res://place/prop.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
