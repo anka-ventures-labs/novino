@@ -33,7 +33,7 @@ const HAND := 16
 const PALM := [Vector3(-0.555, 1.000, 0.075), Vector3(-0.620, 0.975, 0.125)]
 const GLASSES := 30.0
 const MOST := 48
-## What the engine's shader says, and what it says here. The third and the last are only for those within crowd.gd's FAR (26 m), who can be seen to talk: points of everybody as far as 220 m cost 0.4 ms.
+## What the engine's shader says, and what it says here. The third and the fifth are only for those within crowd.gd's FAR (26 m), who can be seen to talk: points of everybody as far as 220 m cost 0.4 ms.
 const CHANGES := [
 	["#include \"../", "#include \"res://addons/anka_world/"],
 	["varying float street;", "varying float street;
@@ -110,7 +110,11 @@ bool among(int a, ivec2 rows) { return a >= rows.x && a < rows.y; }"],
 			float gap = length(vec2(straw.x / lips.x * 1.25, (straw.y - lips.y + .002) / (.002 + .0055 * opens)));
 			ALBEDO = mix(ALBEDO, vec3(.085, .030, .026), (1. - smoothstep(.6, 1.1, gap)) * min(opens * 3., 1.));
 		}
-		ROUGHNESS = UV.x < .5 ? .85 : .62;"]]
+		ROUGHNESS = UV.x < .5 ? .85 : .62;"],
+	# Dark points beside the clothes are hair, which is matt from far off. With the gloss of skin it turned brown against a low sun.
+	["		SPECULAR = .35;", "		SPECULAR = UV.x < .5 ? .35 : mix(.08, .35, smoothstep(.02, .08, seen.r));"],
+	# Much of a body is turned to itself or to the ground, and sees less of the sky than the street does. light.gdshaderinc asks each point of the near figures; here all get the middle of that.
+	["	AO = street;", "	AO = street * .6;"]]
 
 var now := 0.0
 var _crowd: Node3D

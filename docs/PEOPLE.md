@@ -148,6 +148,7 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
 - **The same shirts and skin as near by** (`MENDS`, `_match` in `strangers.gd`). The pages of the crowd had a face with letters on one shirt and large squares on another, tattoos on two people and a bracelet and a watch on two, and all of it went at the change. Now the crowd does without, and has the same patch and squares as `print` 20 and 21 near by. What near figures have too, such as the
   emblem on the grey shirt and the other bracelets, stays. Arms and legs are on the half of the page that is dyed with the clothes, so somebody in a green shirt had greenish arms until they came near. They keep their own colour now, and all skin of a figure has the hue of the one who most often takes the place. 
 - **Tied and long hair** (`_ties`). Five of the crowd have hair that hangs or is tied at the back. Whoever takes the place may have it as a tail, a knot, a plait or longer and wider. `Stock.loose` measures from the pack where hair stands off a head, and the points of the crowd's two meshes move there once, when that figure is ready. So it costs nothing later, and no haircut is written down in the code.
+- **The same shade.** The crowd took all the sky over the street, and the near figures only as much as each part of a body sees, so people in the shade lost half their light at the change. The crowd has six tenths of it now, which is the middle of theirs. Its hair is matt, for it turned brown against a low sun.
 - **Only as far as it is seen.** The changes to points run for those within 26 m, the crowd's nearer form. For everybody they cost 0.4 ms.
 
 `tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
@@ -379,7 +380,7 @@ NOVINO_PRIVATE=1 sh tools/mac.sh draw $work/pictures/x tests/look_people.gd -- -
 
 After each successful transfer the MacBook keeps checksums in `~/novino-run/studio-cast/.receipt`. The next bake and `--clean` refuse linked, changed or unrecognised folders. If an older bake or an interrupted transfer left one, inspect it and move the folder aside before baking again.
 
-A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"grey": 0.4, "dark": 0.5}}`, which now counts for the brows and lashes alone. `mend` there takes something that the camera saw and that is no part of the face, such as a loose
+Streaks that the hair before the ears left in every photograph are taken out at the same place on all sheets (`LOCKS`), where the face used to end in a faint edge. `fit.py WORK --face` makes only these pictures anew. A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"grey": 0.4, "dark": 0.5}}`, which now counts for the brows and lashes alone. `mend` there takes something that the camera saw and that is no part of the face, such as a loose
 lock on the forehead, out of the picture: an outline in shares of the sheet, and either `from`, where the grain comes from, or nothing, and then the other half of the face takes its place.
 
 ### What they cost
@@ -399,14 +400,25 @@ table says, so the difference is real; its size is good to about 0.3 ms.
 | Ordinary memory, twenty people | 113 MB | 144 MB |
 | Dressing twenty, files read for the first time | 1.5 to 1.9 s | 2.4 to 2.9 s |
 
-Nearer than about 1.3 m in a window of 1080 lines all hairs are drawn, and one person then costs about 3 ms more than before. No cutscene looked at so far goes that near. A window with
+**With single hairs painted on the strips**, in turns with the packs and the shader before it, within one run, as in the owner's window (MetalFX from 65 %, 1920 x 1080, MacBook). Milliseconds over the same picture without the person:
+
+| One person | Before | Single hairs |
+| --- | --- | --- |
+| `player` at 0.5 m | 2.9 | 3.7 |
+| `player` at 1.5 m | 1.6 | 2.1 |
+| `my` at 0.5 m | 2.8 | 3.7 |
+| `my` at 1.5 m | 1.6 | 1.8 |
+
+One person holds about 90 MB on the graphics card instead of 84.
+
+Nearer than about 1.3 m in a window of 1080 lines all hairs are drawn. A window with
 twice the lines draws the finer levels twice as far away.
 
 ### Not good enough yet
 
 - The outer edge of hair is a little rougher than the studio's. MetalFX gathers it over a few pictures, so it is finest when nobody moves.
-- The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. One pack (p034) has a small dark line that `mend` could take out.
-- Hands are ours, in the colour of the performer and without their own veins and lines.
+- One pack (p034) has a small dark line that `mend` could take out.
+- Hands are ours, in the colour of the performer and without their own veins and lines. At the nearest the game shows hands, about a metre, a line on a finger is less than a pixel, so this waits for a picture that goes nearer.
 
 ## What they cost
 
