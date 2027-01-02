@@ -273,7 +273,7 @@ func _paint_at_speed(eye: Vector3) -> void:
 		probe._rest = maxi(probe._rest, 2)
 		return
 	if fast and not riding: _parked_size = probe.size
-	var area := Vector3(96.0, _parked_size.y, 96.0) if fast and not roof else _parked_size
+	var area := Vector3(96.0, 16.0, 96.0) if fast and not roof else _parked_size
 	if probe.size != area:
 		probe.size = area
 		probe._there.aabb = AABB(-probe.size * 0.5, probe.size)
@@ -281,7 +281,9 @@ func _paint_at_speed(eye: Vector3) -> void:
 	# The offers belong to the preceding frame, possibly on the other side of town.
 	probe._spots.clear()
 	if driven:
-		probe.offer(ride.car.global_position + Vector3.UP * (ride.car.sheet.size[2] + 0.15))
+		# A scooter’s roof height puts the capture inside the rider. Clear the helmet as well.
+		var height: float = 2.1 if ride.bike else ride.car.sheet.size[2] + 0.15
+		probe.offer(ride.car.global_position + Vector3.UP * height)
 	probe._rest = 0
 	probe._at = Vector3.INF
 

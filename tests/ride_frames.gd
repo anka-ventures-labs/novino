@@ -94,6 +94,10 @@ func run() -> void:
 			if probe and probe.max_distance != distance:
 				_refresh = i
 				updates.append(i)
+				if check_paint and probe.global_position.y < main.ride.car.global_position.y + 1.9:
+					push_error("Reflection taken at rider height on " + leg)
+					quit(1)
+					return
 			if check_paint and not AABB(-probe.size * 0.5, probe.size).grow(-probe.blend_distance).has_point(probe.to_local(main.ride.car.global_position)):
 				outside += 1
 			var done := Time.get_ticks_usec()
