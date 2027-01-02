@@ -17,8 +17,8 @@ extends SceneTree
 #   ... --tight                              draws all pictures of a turn one right after the other, and asks for no screen: it works while the screen of that Mac is locked. What scripts take
 #                                             is not in it, for the town stands still meanwhile, so it is for what the graphics card does
 #   ... --alone walls                        everything but this group is left out, so that what it costs is not lost in the noise of the rest
-#   ... --off "walls:old,ground:old"         the same walls or ground with the programs in tests/programs/old, which are laid there by hand: cell.gdshader, shell.gdshader and front.gdshaderinc of
-#                                             another engine, or turf.gd. Two programs within one run, which is surer than two runs. What a place puts into the engine's text goes into them as well
+#   ... --off "walls:old"                    the same walls with the programs in tests/programs/old, which are laid there by hand: cell.gdshader, shell.gdshader and front.gdshaderinc of
+#                                             another engine. Two programs within one run, which is surer than two runs. What a place puts into the engine's text goes into them as well
 #   ... --off "walls:old,walls:new"          with the programs before and after in two folders: the running walls have a program each for plain wall and rooms, which these do without, so
 #                                             only the two against each other say what a change costs
 #   ... --rounds 6 --frames 12 --middle       A switch is one of those in switches() below, or a part of the name of groups that --list prints,
@@ -455,7 +455,8 @@ func switches() -> Dictionary:
 		"story lamps": func(): return street_lamps("ours"),
 		"street lamps": func(): return street_lamps("all"),
 		"basin light": func(): return street_lamps("basin"),
-		"lamp pools": func(): return without(main.parts.furniture.lamps.find_children("*", "GeometryInstance3D", true, false)),
+		"lamp pools": func(): return without(main.parts.furniture.lamps.find_children("*", "GeometryInstance3D", true, false).filter(func(n): return not n in main.parts.furniture.lamps._halos)),
+		"halos": func(): return without(main.parts.furniture.lamps._halos),
 		"old green": func(): return old_green(),
 		"no bunches": func(): return leaves("no bunches", ["NIGHT", "HEDGES", "CLOSE", "BUNCHES"], ["CLOSE", "HEDGES", "NIGHT"]),
 		"engine ground": func(): return engine_ground(),
@@ -475,10 +476,10 @@ func switches() -> Dictionary:
 func pass_ten(walls: float, windows: float, lawn: float) -> Callable:
 	var finish: Node = main.parts.finish
 	finish.carve(walls, windows)
-	finish.turf.sward(lawn)
+	finish.finish.paving.set_sward(finish.turf.sward(), lawn)
 	return func():
 		finish.carve(1.0)
-		finish.turf.sward(1.0)
+		finish.finish.paving.set_sward(finish.turf.sward(), 1.0)
 
 
 # The bars of the gates of gardens, near by and far off.
@@ -598,27 +599,12 @@ func walls_by(name: String) -> Callable:
 	return func(): for back in backs: back.call()
 
 
-# Roads, pavements and lawns as the turf.gd in that folder writes them. One from before the engine laid the film on wet streets does not fit any more.
-func ground_by(name: String) -> Callable:
-	var key := "ground " + name
-	if not _programs.has(key):
-		_programs[key] = plain_ground()
-		var code: String = _programs[key].code
-		for pair in load("res://tests/programs/%s/turf.gd" % name).GROUND:
-			if not code.contains(pair[0]): push_error("The lines of that turf.gd do not fit the ground.")
-			code = code.replace(pair[0], pair[1])
-		_programs[key].code = code
-	var backs: Array = main.parts.finish.finish.paving.materials().map(func(mat): return put(mat, "shader", _programs[key]))
-	return func(): for back in backs: back.call()
-
-
 func off(name: String) -> Callable:
 	var backs := []
 	for one in name.split("+"):
 		var known := switches()
 		if known.has(one): backs.append(known[one].call())
 		elif one.begins_with("walls:"): backs.append(walls_by(one.get_slice(":", 1)))
-		elif one.begins_with("ground:"): backs.append(ground_by(one.get_slice(":", 1)))
 		else:
 			var word := one.trim_prefix("shade:")
 			var some := []

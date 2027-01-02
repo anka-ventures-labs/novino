@@ -1,101 +1,14 @@
 extends RefCounted
-## Lawns that hold up beside the blades of grass, and plants that change their form without a pattern of dots. A few lines go into the engine's text when the game starts, and nothing is copied. Where
-## the engine has changed, it stays as it is and says so. That streets shine in the rain is the engine's own (finish.gd, `wet_film` and `mirror`).
+## Plants that change their form without a pattern of dots, crowns with light and dark in them, and what this town tells the engine's lawns (`detailed_lawns` of its paving, `lush` of its blades). A few
+## lines go into the engine's text of plants when the game starts, and nothing is copied. Where the engine has changed, it stays as it is and says so.
 
 const Paving := preload("res://addons/anka_world/paving/paving.gd")
+const Lawn := preload("res://addons/anka_world/planting/lawn.gd")
 const PLANTS := "res://addons/anka_world/vegetation/vegetation.gdshaderinc"
 ## Red: 128 at the edge of a lawn, more inside. Alpha: where no blade may stand. One dot is a metre, out of tools/lawns.py.
 const LAWNS := "res://data/lawns.bin"
-## Blades and clover from above, out of tools/sward.py. So many metres are one of its sides.
+## Blades and clover from above, out of tools/sward.py, 1.28 m of each.
 const SWARD := "res://data/sward.bin"
-const GROUND := [
-	["uniform vec4 grain[ROWS];", """uniform vec4 grain[ROWS];
-uniform sampler2D lawns : filter_linear, repeat_disable;
-#include "res://place/sward.gdshaderinc"
-#include "res://place/thin.gdshaderinc"
-#include "res://place/rows.gdshaderinc"
-// How far the street lamps are up.
-uniform float lamplit = 0.0;"""],
-	# Lawn and paving are divided by one map, the same that the blades stand by, and not by a rule here and by squares of two metres there. It falls by four tenths a metre at the edge.
-	["	if (r > 254) {", "	// Metres from the edge of a lawn, where that is known.\n	float rim = 9.0;\n	if (r > 254 || own < 0 && (r == split_rows.x || r == split_rows.y)) {"],
-	["float inner = min(lie.g * 6.4 - split.x, lie.b * 8.0 - split.y);", "float inner = (textureLod(lawns, (p - town_near.xy) / town_near.zw, 0.0).r - 0.5) * 2.5;\n		rim = inner;"],
-	# The coloured rows of a pavement follow the edge of the road by a map with squares of a metre, and wound like snakes beside a straight kerb. Its mean along the street is straight.
-	["	float bearing = texture(land, where).g * PI;", """	float bearing = texture(land, where).g * PI;
-	if (!upright && !lean && lie.g < 0.95) {
-		bool rows = false;
-		for (int i = 0; i < 4; i++) rows = rows || bands[i].w > 0.0 && int(bands[i].x + 0.5) == r;
-		if (rows && distance(at, CAMERA_POSITION_WORLD) < 60.0) {
-			vec2 along = vec2(cos(bearing), sin(bearing)) / town_near.zw, here = (p - town_near.xy) / town_near.zw;
-			lie.g = (lie.g + textureLod(near_, here + along * 0.9, 0.0).g + textureLod(near_, here - along * 0.9, 0.0).g + textureLod(near_, here + along * 2.1, 0.0).g
-				+ textureLod(near_, here - along * 2.1, 0.0).g + textureLod(near_, here + along * 3.6, 0.0).g + textureLod(near_, here - along * 3.6, 0.0).g) / 7.0;
-		}
-	}"""],
-	["	vec2 slope;\n", "	vec2 slope, lumps = vec2(0.0);\n"],
-	["		vec3 n = normalize(vec3(slope.x * show, 1.0, slope.y * show));", "		vec3 n = normalize(vec3(slope.x * show + lumps.x, 1.0, slope.y * show + lumps.y));"],
-	# A scan of a lawn is one flat green from some metres on. What an eye sees there are tufts that stand up before each other, the dark between them, and soft worn places. Two
-	# looks into the same scan, at the height of the tips and half as high, make them stand. Nearer by, the blades themselves do, and need the even ground whose colour they have.
-	["	float rough = mix(look[r].x, look[r].y, t);", """	if (!upright && drift[r].w > 0.0) {
-		vec3 way = CAMERA_POSITION_WORLD - at;
-		float far = length(way);
-		way /= far;
-		vec2 leans = way.xz / max(way.y, 0.05);
-		float place = anka_patch(p, 2.9, 83u) * 0.6 + anka_patch(p, 0.9, 81u) * 0.4;
-		// The scan is soft at one's feet, where each blade is seen: sward.gdshaderinc. Only one of the two is worked out where the other is not seen.
-		float feet = sward * smoothstep(15.0, 8.0, far);
-		vec3 blades = feet > 0.0 ? novino_sward(colour, p, way, seen, place) : vec3(0.0), tuft = vec3(1.0);
-		float clump = 0.5, crumb = 0.5;
-		if (feet < 1.0 || far > 4.0) {
-			clump = anka_patch(p, 0.37, 82u);
-			crumb = anka_patch(p, 0.15, 80u);
-		}
-		if (feet < 1.0) {
-			float tips = lean ? light : max(texture(scans, vec3((p + leans * 0.045) / 1.1, lay[r].x), -1.2).b, texture(scans, vec3((p + leans * 0.02) / 1.1 + 0.4, lay[r].x), -1.2).b * 0.8);
-			// The farther, the more of its light and dark the smaller copy of a scan has lost: it is given back.
-			tuft = vec3(clamp(1.0 + (tips - 0.5) * mix(2.4, 9.0, smoothstep(0.01, 0.08, seen)), 0.45, 1.7));
-			tuft *= 1.0 + 1.0 * (clump - 0.5) * smoothstep(1.0, 0.25, seen) + 0.9 * (crumb - 0.5) * smoothstep(0.35, 0.1, seen);
-			tuft *= mix(vec3(0.9, 0.96, 0.95), vec3(1.35, 1.18, 1.08), smoothstep(0.52, 0.8, place));
-			// At a low angle one looks at the lit tips and no longer at the soil between them.
-			tuft *= mix(0.9, 1.25, 1.0 - way.y);
-			// From some twenty metres on a tuft is less than a pixel, and a lawn was one soft sheet. What is left to see there is how it has grown: cushions of a hand to a pace across that lean
-			// to the sun or away from it. The same scan says so, three times as large, and once more some twelve times.
-			float afar = smoothstep(9.0, 24.0, far);
-			if (afar > 0.0 && !lean) {
-				vec3 grown = texture(scans, vec3(turned(p, 0.7) / 3.1, lay[r].x), -1.7).rgb, wide = texture(scans, vec3(turned(p, 2.1) / 13.7, lay[r].x), -1.7).rgb;
-				tuft *= 1.0 + afar * (clamp((grown.b - 0.5) * 4.6, -0.45, 0.7) + clamp((wide.b - 0.5) * 4.2, -0.35, 0.6));
-				lumps = ((grown.rg - 0.5) * 2.2 + (wide.rg - 0.5) * 1.8) * vec2(1.0, -1.0) * afar;
-				// Farther than any tuft stands, each still has a lit side and a dark one. Against the sun one sees the dark ones, and light that comes through the tips. With the sun behind one
-				// each hides its own shadow.
-				float facing = dot(way.xz, anka_canyon_shade.zw) * anka_canyon_shade.x * smoothstep(20.0, 60.0, far);
-				tuft *= facing > 0.0 ? vec3(1.0 + 0.22 * facing) : mix(vec3(1.0), vec3(0.86, 0.84, 0.66), -facing);
-			}
-		}
-		colour = mix(colour * mix(vec3(0.82), tuft, smoothstep(2.5, 7.0, far)), blades, feet);
-		if (!lean) {
-			float thin = novino_thin(place, clump, crumb, rim), stands = smoothstep(12.0, 20.0, far) * smoothstep(95.0, 55.0, far);
-			colour = novino_straw(colour, thin * smoothstep(4.0, 9.0, far), rim);
-			if (stands > 0.0) colour *= mix(1.0, novino_rows(scans, lay[r].x, p, way, mix(0.075, 0.045, thin), length(dFdx(p))), stands);
-		}
-		// Under a warm lamp a lawn turned to mustard. Eye and camera give way to such a light, and grass keeps its green there.
-		colour = mix(vec3(dot(colour, vec3(0.3, 0.6, 0.1))), colour, 1.0 - 0.3 * lamplit) * mix(vec3(1.0), vec3(0.68, 0.9, 1.25), lamplit);
-	} else if (!upright && look[r].w > 0.5) {
-		// A street was one dark grey from one's feet to its end. At a low angle one sees the tips of the stones, which wheels and dust have made pale, and no longer the tar between them.
-		float low_eye = 1.0 - smoothstep(0.02, 0.34, normalize(CAMERA_POSITION_WORLD - at).y);
-		colour *= mix(vec3(1.0), vec3(1.55, 1.5, 1.42), low_eye);
-		if (!lean) {
-			// Photographs of these roads show a mid grey with pale clouds of dust that wheels have drawn out, and dark spots where something dripped or was spilt, and hardly a patch. Tyres keep
-			// their two tracks clear of dust. The clouds are the wide scan, twice, one bent by the other.
-			vec2 bent = texture(scans, vec3(turned(p, 1.9) / 41.0, broad_scan.x)).rg - 0.5;
-			float cloud = texture(scans, vec3((turned(p, 0.9) + bent * 9.0) / 26.0, broad_scan.x)).b;
-			float off = lie.r * 2.55 - 0.82, dust = smoothstep(0.36, 0.72, cloud) * (1.0 - 0.6 * exp(-off * off / 0.12) * step(lie.r, 0.95));
-			colour = mix(colour, colour * vec3(1.72, 1.66, 1.56) + 0.012, dust * (1.0 - 0.7 * wet));
-			vec4 spill = anka_cell_hash(ivec2(floor(p / 2.3)), 91u);
-			if (spill.z < 0.2) {
-				float size_ = mix(0.05, 0.34, spill.w * spill.w), blot = distance(fract(p / 2.3) * 2.3, 0.45 + spill.xy * 1.4) + (anka_patch(p, 0.19, 92u) - 0.5) * size_ * 1.3;
-				colour *= 1.0 - mix(0.15, 0.36, spill.x) * (1.0 - smoothstep(size_ * 0.15, size_ * 1.1 + max(seen, 0.02), blot)) * min(1.0, size_ * 2.0 / max(seen, 1e-4));
-			}
-		}
-	}
-	float rough = mix(look[r].x, look[r].y, t);"""]]
 ## Two forms of a plant share its pixels by a fixed pattern while one takes the other's place. MetalFX gathers many pictures, and if the pattern is another one in
 ## each, what it gathers is a soft change. `novino_turn` stands still where nothing gathers.
 const DOTS := [
@@ -240,31 +153,17 @@ varying flat float box;"""],
 	["	SPECULAR = shine", "	SPECULAR = shine * (1.0 - 0.8 * box)"]]
 ## Under a warm lamp all leaves were of one neon yellow. As with lawns.
 const NIGHT := [["	tint *= hue;", "	tint *= hue * mix(vec3(1.0), vec3(0.72, 0.86, 1.4), min(anka_lamp_tone.r, 1.0));"]]
-## Blades of one lawn are not one green sheet: light at the tip, and each leans another way in the sun. With dark roots they lay on it as litter.
-const BLADES := [["uniform float spacing = 0.14;", "uniform float spacing = 0.14;\nuniform float lamplit = 0.0;"],
-	["	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));\n	BACKLIGHT = green", "	green = mix(vec3(dot(green, vec3(0.3, 0.6, 0.1))), green, 1.0 - 0.3 * lamplit) * mix(vec3(1.0), vec3(0.68, 0.9, 1.25), lamplit);\n	ALBEDO = green;\n	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));\n	BACKLIGHT = green"],
-	["vec3 green = colour * tips * got.rgb / max(mean, vec3(0.01));", "vec3 green = colour * tips * mix(vec3(1.0), got.rgb / max(mean, vec3(0.01)), 0.45) * mix(0.9, 1.4, sqrt(clamp(1.0 - fract(place.y * strip.y), 0.0, 1.0)));"],
-	["	NORMAL = normalize(vec3(blade.x * 0.5, 1.0, blade.z * 0.5));", "	NORMAL = normalize(vec3(blade.x * 0.3 + (k.x - 0.5) * 0.5, 1.0, blade.z * 0.3 + (k.y - 0.5) * 0.5));"],
-	["colour = mix(colour, colour * vec3(1.5, 1.2, 1.1), dry * dry * left);", "colour = mix(colour, colour * vec3(1.3, 1.2, 1.1), dry * dry * left);"],
-	# One tuft is lighter than the next, and here and there one is straw.
-	["0.24 * (k.y - 0.5)", "0.85 * (k.y - 0.5)"],
-	["	colour *= anka_lawn_tint(root, tinge,", "#ifdef PICTURED\n	if (k.w > 0.955) colour *= mix(vec3(1.0), vec3(1.75, 1.35, 1.15), left);\n#endif\n	colour *= anka_lawn_tint(root, tinge,"],
-	["	AO = sees;", "	AO = mix(sees, 1.0, 0.4);"],
-	# The ground of a lawn hardly mirrors the sky. Blades that did were grey and blue on it wherever no sun fell.
-	["	ROUGHNESS = 0.9;", "	ROUGHNESS = 0.9;\n	SPECULAR = 0.25;"]]
 # Trunks were smooth and brown from foot to crown. In the open, bark turns grey, in streaks and patches that lichen and rain leave, and its cracks are darker than its ridges.
 const BARK := [["	vec3 colour = tone * (0.35 + 1.3 * got.b);", """	float worn = smoothstep(0.3, 0.75, texture(scan, vec2(UV.x + 0.37, UV.y / metres * 0.19)).b);
 	vec3 colour = tone * (0.12 + 1.75 * got.b);
 	colour = mix(colour, dot(colour, vec3(0.3, 0.55, 0.15)) * vec3(1.62, 1.55, 1.4), 0.35 + 0.5 * worn);"""],
 	["colour *= 1.0 - 0.38 * near *", "colour *= 1.0 - 0.55 * near *"]]
 const STEM := "res://addons/anka_world/planting/stem.gdshader"
-const LAWN := "res://addons/anka_world/planting/lawn.gdshaderinc"
 ## The cheap level has no time for worn places and rows of tufts in far lawns, nor for bunches in far crowns (BUNCHES). It keeps the lawns and trees it had.
-const PLAIN := [["""		if (!lean) {
-			float thin = novino_thin(place, clump, crumb, rim), stands = smoothstep(12.0, 20.0, far) * smoothstep(95.0, 55.0, far);
-			colour = novino_straw(colour, thin * smoothstep(4.0, 9.0, far), rim);
-			if (stands > 0.0) colour *= mix(1.0, novino_rows(scans, lay[r].x, p, way, mix(0.075, 0.045, thin), length(dFdx(p))), stands);
-		}
+const PLAIN := [["""			colour = anka_lawn_straw(colour, l_thin * smoothstep(4.0, 9.0, l_far), l_rim);
+			if (l_stands > 0.0) {
+				colour *= mix(1.0, anka_lawn_rows(scans, lay[r].x, p, l_way, mix(0.075, 0.045, l_thin), length(dFdx(p))), l_stands);
+			}
 """, ""]]
 ## Each point of a wet street leans a little otherwise in each picture, and MetalFX makes that a smooth stretch of light. The engine moves that pattern only together with its mirror, and a street that
 ## has the film alone stands still. The mirror's lines in the program of every road are work for a level that never draws one.
@@ -280,12 +179,14 @@ var _calm := 1.0
 var _turned := 0.0
 ## What is left of the bars at full speed.
 var still := 0.15
-var _blades: ShaderInclude
 var _map: Image           # until the blades are cut
+var _sward: ImageTexture
 var _count := 0
-var _green: Array[ShaderMaterial] = []
-var _sward: Array[ImageTexture] = []
-var _trodden: Array[ShaderMaterial] = []
+## The engine's tufts, whose dots go with those of leaves. Set by finish.gd.
+var tufts: Node3D:
+	set(value):
+		tufts = value
+		_dots()
 
 
 func setup() -> void:
@@ -312,17 +213,15 @@ func setup() -> void:
 	for leaf in _leaves: _change(leaf, NIGHT, "leaves under a lamp are yellow")
 	_bark = load(STEM)
 	_change(_bark, BARK, "trunks are smooth")
-	_blades = load(LAWN)
-	_change(_blades, BLADES, "blades of grass are one flat green")
 
 
 ## The ground that `paving` will lay. Once it has been told what it is to draw, and before it has laid anything: the engine writes this text by what it was told.
 func ground(paving: Paving) -> void:
 	_paving = paving
-	var text := paving._shader()
-	_change(text, GROUND, "lawns stay flat")
-	if OS.get_cmdline_user_args().has("--cheap"): _change(text, PLAIN, "far lawns cost more")
-	if not paving.mirror: _change(text, STIR, "what lies in a wet street is a weave of dots")
+	paving.detailed_lawns = true
+	paving.detailed_roads = true
+	if OS.get_cmdline_user_args().has("--cheap"): _change(paving._shader(), PLAIN, "far lawns cost more")
+	if not paving.mirror: _change(paving._shader(), STIR, "what lies in a wet street is a weave of dots")
 
 
 static func _change(text: Resource, pairs: Array, else_: String) -> void:
@@ -335,38 +234,23 @@ static func _change(text: Resource, pairs: Array, else_: String) -> void:
 	text.code = code
 
 
-## Once the town is dressed.
-func lay(paving: Paving) -> void:
+## Once the town is dressed. Lawn and paving are divided by the map that the blades stand by.
+func lay() -> void:
 	_map = Image.new()
 	_map.load_webp_from_buffer(FileAccess.get_file_as_bytes(LAWNS))
 	var image: Image = _map.duplicate()
 	image.convert(Image.FORMAT_R8)
-	var map := ImageTexture.create_from_image(image)
-	for mat in paving.materials(): mat.set_shader_parameter("lawns", map)
-	night(paving.materials())
+	_paving.set_lawns(ImageTexture.create_from_image(image))
+	if not OS.get_cmdline_user_args().has("--cheap"): _paving.set_sward(sward())
 
 
-## The pictures of blades and clover, for every ground that a lawn lies on. Once, and not on the cheap level.
-func feet(materials: Array) -> void:
-	if _sward.is_empty():
+## The picture of blades and clover, for every ground that a lawn lies on.
+func sward() -> ImageTexture:
+	if _sward == null:
 		var both := Image.new()
 		both.load_webp_from_buffer(FileAccess.get_file_as_bytes(SWARD))
-		var side := both.get_height()
-		for i in 2:
-			var one := both.get_region(Rect2i(i * side, 0, side, side))
-			one.convert(Image.FORMAT_R8)
-			one.generate_mipmaps()
-			_sward.append(ImageTexture.create_from_image(one))
-	for mat: ShaderMaterial in materials:
-		mat.set_shader_parameter("sward_blades", _sward[0])
-		mat.set_shader_parameter("sward_clover", _sward[1])
-		_trodden.append(mat)
-	sward(1.0)
-
-
-## How much of the blades at one's feet is drawn on the ground.
-func sward(much: float) -> void:
-	for mat in _trodden: mat.set_shader_parameter("sward", much)
+		_sward = Paving.pack_sward_sheet(both)
+	return _sward
 
 
 ## Hedges are plants whose body is drawn at any distance. Once everything is planted.
@@ -376,19 +260,9 @@ func hedges(grove: Node3D) -> void:
 		for mat: ShaderMaterial in grove.materials(): if mat.get_shader_parameter("map") == kind.leaf: mat.set_shader_parameter("hedge", true)
 
 
-## Materials that want to know how far the lamps are up: grass and its ground.
-func night(materials: Array) -> void: for mat: ShaderMaterial in materials: if mat: _green.append(mat)
-
-
-## `sun` is the sine of its height. As furniture.gd turns the lamps on.
-func lit(sun: float) -> void:
-	for mat in _green: mat.set_shader_parameter("lamplit", smoothstep(0.03, -0.06, sun))
-
-
 ## Takes the blades from where the plot is paved now. After `lay()`, and once.
 func clear(blades: Image) -> void:
-	var bare := Image.create(blades.get_width(), blades.get_height(), false, blades.get_format())
-	blades.blit_rect_mask(bare, _map, Rect2i(Vector2i.ZERO, blades.get_size()), Vector2i.ZERO)
+	Lawn.clear_mask(blades, _map)
 	_map = null
 
 
@@ -399,6 +273,7 @@ func rides(speed: float) -> void:
 	if absf(calm - _calm) < 0.02 and calm != 1.0 or calm == _calm: return
 	_calm = calm
 	RenderingServer.global_shader_parameter_set("novino_calm", calm)
+	_dots()
 
 
 func _turn() -> void:
@@ -408,4 +283,10 @@ func _turn() -> void:
 	var turn := fposmod(_count * 0.61803399, 1.0) if gathers else 0.0
 	RenderingServer.global_shader_parameter_set("novino_turn", turn)
 	if _paving and _paving.mirror and turn + _turned > 0.0: _paving.mirror_turn(turn)
+	var other := (turn > 0.0) != (_turned > 0.0)
 	_turned = turn
+	if other: _dots()
+
+
+# The pattern of tufts is that of all plants, which turns already (DOTS). They only have to know that something gathers it, and how fast the eye goes.
+func _dots() -> void: if tufts: tufts.set_temporal(1.0 if _turned > 0.0 else 0.0, _calm)

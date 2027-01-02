@@ -9,7 +9,7 @@ const Finish := preload("res://addons/anka_world/finish/finish.gd")
 const Walls := preload("walls.gd")
 const Garage := preload("garage.gd")
 const Turf := preload("turf.gd")
-const Tufts := preload("tufts.gd")
+const Tufts := preload("res://addons/anka_world/planting/tufts.gd")
 const Shade := preload("shade.gd")
 const Pits := preload("pits.gd")
 ## Share of shops that are open, by the hour, and how strong their lamps are by day against the light in the shade outside.
@@ -102,7 +102,7 @@ func setup(to: Node) -> void:
 	if finish.middle and DisplayServer.get_name() != "headless": _occlude()
 	carve(1.0)
 	_guests()
-	turf.lay(finish.paving)
+	turf.lay()
 	# In an alley without lamps the shops are the only light there is, and its paving lies higher than their door sills.
 	for row in [["reach", 2.3], ["lift", 0.05], ["strength", 0.4]]: finish._spill.set_shader_parameter("anka_spill_" + row[0], row[1])
 	_put_on(said.get("shows", {}))
@@ -192,14 +192,13 @@ func mow() -> void:
 	var at: Array = JSON.parse_string(FileAccess.get_file_as_string(DATA + "plants.json")).town.near
 	var tones: Dictionary = finish.how.ground.rows.grass
 	add_child(finish.lawn)
-	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones), "radius": 9.0 if finish.middle else 12.0}.merged(finish.drifting()))
+	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones), "radius": 9.0 if finish.middle else 12.0, "lush": true}.merged(finish.drifting()))
 	tufts = Tufts.new()
 	add_child(tufts)
 	tufts.setup(finish.lawn.material)
 	for look in tufts.looks:
 		if finish.still: finish.still.bind(look)
-	turf.night([finish.lawn.material] + tufts.looks)
-	turf.feet(finish.paving.materials())
+	turf.tufts = tufts
 	turf.hedges(finish.grove)
 
 
@@ -320,7 +319,11 @@ func fill(eye: Vector3) -> void:
 func lit(sun: float) -> void:
 	if finish.how.is_empty(): return
 	finish.light(main.rig, main.hour)
-	turf.lit(sun)
+	# Under a warm lamp all grass turned to mustard. As furniture.gd turns the lamps on, it keeps its green.
+	var lamps := smoothstep(0.03, -0.06, sun)
+	finish.paving.set_lamplit(lamps)
+	finish.lawn.set_lamplit(lamps)
+	if tufts: tufts.set_lamplit(lamps)
 	shade.lit()
 	# Shops burn their lamps while they are open. By day the camera stands less open than at night, and so they look a good deal weaker than the street.
 	var outside: Vector3 = main.rig.sky_light() + main.rig.sun_light() * 0.15 * maxf(main.rig.sun_direction.y, 0.0)

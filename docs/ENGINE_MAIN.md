@@ -258,7 +258,8 @@ engine has no public moment for that.
 | `turf.gd`, streaks of cars and scooters | `paving.car_lamps()`, told by `beams.gd` |
 | `turf.gd`, `SOAKED` (wet leaves and litter) | `wet` in `roadside/ware.gdshader` |
 
-One line stays ours. With `wet_film` and no `mirror` the engine's pattern
+One line stays ours, and for the cheapest level a second one, see *Evening
+light*. With `wet_film` and no `mirror` the engine's pattern
 never moves (`float f_turn = 0.0;` in `paving/laid.gdshader`), and streaks
 on a wet road were a weave of dots again. Turning `mirror` on for that
 would put the mirror's lines into every road of a level that has none.
@@ -291,9 +292,19 @@ rain at night.
 | `halo.gdshader`, and in `furniture.gd` the text put into `pool.gdshader`, the weaker pools in the wet and the count of lamps near the eye | `halo`, `cull_pools`, `wet_pool`, `wet_specular`, `dark_stop` in `night` of `data/furniture.json`, `lamps.damp`, `lamps.wet`, `lamps.exposure_open()` |
 | `spray.gd`, `spray.gdshader` | `weather/spray.gd` with `warmup`, set up and moved on by `ground.gd` |
 | `beams.gd`, `beams.gdshader` | `roadside/beams.gd`, `step_traffic()` called by `ground.gd` |
+| `turf.gd`, lawns and roads on the ground (`GROUND`), blades (`BLADES`), `sward`, `thin` and `rows.gdshaderinc` | `paving.detailed_lawns`, `detailed_roads`, `set_lawns()`, `set_sward()`, `set_lamplit()`, and `lush` of `planting/lawn.gd`, told by `turf.gd` and `finish.gd` |
+| `tufts.gd`, `tufts.gdshader` | `planting/tufts.gd`, set up in `finish.gd` |
 
 `lens` stays ours: a number by which a scene opens the camera on a face. The
 engine's rig has none.
+
+On `--cheap` the ground of a lawn has no worn places and no rows of tufts,
+as before. `detailed_lawns` has no switch for them alone, so `PLAIN` in
+`turf.gd` takes these lines out of the engine's text for that level.
+
+Crowns, hedges, trunks and the dots in which plants change their form stay
+ours: `turf.gd` writes them into the engine's text. They were not part of
+this work.
 
 ## The fourth round, 2 January 2027
 

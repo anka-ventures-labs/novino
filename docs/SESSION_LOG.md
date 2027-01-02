@@ -2424,3 +2424,12 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Switched on:** `roadside/beams.gd` in `ground.gd`: the glow round each lamp of a moving vehicle, its light on the road, the red behind it, and the list of lamps for wet streets and for the spray. `step_traffic()` is told the traffic, the rain, how wet it is and the skyline that hides lamps behind houses.
 - **Deleted:** `beams.gd` (119 lines) and `beams.gdshader` (31).
 - **Pictures:** those of the step before, and `haiau-west-rain` and `rain-cars-1830` in `tests/evening_views.json`: as before.
+
+## 2027-01-02 13:01 ICT: lawns, roads and tufts of grass are Atum World's own (Opus, release nine, second part, sixth step)
+
+- **Switched on:** `paving.detailed_lawns` and `detailed_roads` with our map of lawns and our picture of blades (`turf.gd`), `lush` of `planting/lawn.gd`, and the engine's `planting/tufts.gd` (`finish.gd`). The sand of the lagoon, into which a lawn runs out, reads the engine's `paving/sward.gdshaderinc`.
+- **Deleted:** `tufts.gd` (111 lines), `tufts.gdshader` (104), `sward.gdshaderinc` (39), `rows.gdshaderinc` (26), `thin.gdshaderinc` (12) and 154 lines of `turf.gd` for 35 new ones.
+- **Stays ours:** crowns, hedges, trunks and the dots in which plants change their form, which were not part of this work; one line that lets streaks on wet streets move without a mirror; and for `--cheap` the removal of worn places and rows of tufts, for which the engine has no switch of its own.
+- **Pictures, `--middle`:** 22 cameras against the state before this part. 21 have no mean difference of 0.001 of 255, and the last one (0.03) differs in two guests of a salon. Number of draws, objects and triangles are the same in all 22 views, and the memory of the card differs by 0.1 MB at most.
+- **Not seen here:** how dots of tufts are gathered by MetalFX, which this machine does not have. `tufts.set_temporal()` is told the same two numbers that our shader read.
+- **Timing tool:** `tests/cost_place.gd` has a switch `halos` of its own, for they are children of the lamps now and would have gone with `lamp pools`. `ground:NAME` is gone, since `turf.gd` no longer writes the ground.
