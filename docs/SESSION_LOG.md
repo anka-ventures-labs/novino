@@ -2078,6 +2078,26 @@ Still visible in some runs were the existing shutdown warnings about objects and
 - **The Atum World thread** has the new SHA and the lines of shader text that this game looks for.
 - The joined state (`a206cd7`) is being tested on both computers: 33 parts with the public cast on acer-aspire, 19 with the private cast on the MacBook.
 
+## 2027-01-02 05:08:36 ICT · Fight along the patio and the VinUni colonnade
+
+The new street rings follow the long axis of each place. Feet ease off at the edges, while full blows and dodges meet the existing physics boundaries. Opponents enter in the open bay. On the Acer, test_lobby -- --play checked both starting formations, 120 wall rays per ring and 48 views at columns. The first move of the menu easel lost it to the east tables. After moving it back 55 cm, story_places passed with all 102 objects and test_lobby passed again. A MacBook replay of the earlier F5 save showed four fighters and the broom on the café paving before that last adjustment. The connected public-cast controller run is on its way to My. Local only.
+
+## 2027-01-02 05:09:06 ICT · Follow the lobby gate and stair in both directions
+
+The projector marker had pointed through the wall from the ground floor. The new waypoints follow the door, wide gate and stair with the same HUD. Two early replays found the marker switching back at the bottom and top of the stairs. The corrected replay resumed on the gallery from its own autosave, plugged in the USB and walked down and outside to M11. The lobby load check also continues at the projector and proves the prompt is absent directly below it. The playthrough now quits before moving off the PE yard and after the guard has seen the badge. A first school cut came after the return to the scooter. F9 read the F5 save from just after PE, then Quit and Continue agreed at (−1063.72, 77.68). One process that overlapped a data sync gave terrain read errors. I stopped only that process and repeated it from the same yard save. The timed run has reached M2.
+
+## 2027-01-02 06:06:13 ICT · Stand on the paving between the columns
+
+The first picture from the controller save showed the feet of all four fighters below the stone floor. Nearby bays now supply the visible height to the walker and to the mesh of the fight. The replacement picture shows shoes on the stones. On the Acer, the same F5 save reached the card handoff through both waves, with the player and opponents at 0.137 m. The lobby test checked that height and the removal of the slabs from the index outside VinUni. The old interruption after 767 playable frames of the walk to Trang was too late on the new ground. A separate replay saved at 180, continued and reached wear_vest. The robot now reports any missed planned interruption immediately. In the connected run an extra autosave covered the approach to TechnoPark and a fresh Continue inside its lobby reached the projector, the plaza and M11.
+
+## 2027-01-02 06:39:05 ICT · Remember where Long parked and keep driving on the far shore
+
+M12 placed the VF 9 at a fallback mark after Continue despite having parked it elsewhere in live play. Keep the parked body transform for the two steps that need it. The Acer mission exercise for 9–12 reloaded after two hits, completed the third and reported no failures or missing lines. On the lake escape the controller now checks the distance before giving up the car. The original and repeat timings and their limits are in PLAYTHROUGH.md. Both bridge routes are running from game saves.
+
+## 2027-01-02 07:37:44 ICT · The public-cast controller reached free roam after all three endings
+
+On Acer the connected nvs7047 run from New Game reached the broadcast and moved after the bus in about 117.6 minutes of play. It passed the schoolyard and lobby Continues, all nine gates, both fights on their new ground and the escort with 78 percent cargo. The other bridge route and the two other endings passed from the same F5 saves. PLAYTHROUGH records the frame accounting, pauses, replays, 9 road and 13 foot returns, and limits. The last correction leads from the benches to the gate instead of through the fence. All eight mission groups, fences, lobby and load, sandbox host, wheels, story places, arena and guards passed on the final game code. Guard quiet stretches were 0.52, 0.52 and 0.57 ms under a starting load of 2.84, 4.28, 9.66. One earlier practice run caught fallen hips beyond the kerb. Fourteen replays did not repeat it. Keep the failure and record its next six samples if it happens again. Static workflow commands passed. Every edited game and test file matched the Acer lane. All work is local for the coordinator.
+
 ## 2027-01-02 05:11 ICT: picture pass thirteen, streets at night (Opus)
 
 - **Lamps where the story walks at night.** Eight low lamps on the lane under trees that leads to the TechnoPark fountain (M12) and two street lamps at the road side of the ring before Vincom. Only rows in `story_places.json`. `tests/thirteen_views.json` has the cameras.
@@ -2219,3 +2239,9 @@ The public cast on MacBook Air M2 and engine 577f2ebb passed the visual comparis
 - *Robot seven* (`e8f8357`) has come to the last choice on the pier in M16 without a failed mission. *Films in motion* (`3e85927`) has filmed the scenes in cuts.
 - **The colonnade of M9 and the lobby of M10** drawn with occlusion culling and counted frames (`look_places_story.gd` counts them now): 22 pictures, looked at, nothing is missing.
 - **Started 07:14 ICT:** *no stutter on a ride* (Astra, `novino-no-stutter-astra-r1`): the single long pictures of 48 to 52 ms on rides, and the title.
+
+## 2027-01-02 07:41 ICT: robot seven is merged (coordinator)
+
+- **Merged** `69b0a8c` (Astra) after reading all of it. The robot played release seven from New Game through 42 objectives, all three endings and into free roam in 117.6 minutes of play without losing a mission. Its mends: the fights of M2 and M9 stay in their places, the floor of VinUni, the marker through the lobby, Long's VF 9 after Continue.
+- **Open:** in one practice fight Chú Tám lay 1.62 m beyond the kerb. It did not come back in 14 replays and a full run. The review of release eight looks at it.
+- (The entry "started 07:14 ICT" above was written at 07:11.)

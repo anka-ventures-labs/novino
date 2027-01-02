@@ -29,6 +29,9 @@ var _friends := {}       # id: Actor who waits to help
 var _wanted := []
 var _looks := 0
 var _middle := Vector3.ZERO
+## A narrow place adds half depth and yaw to [x, z, reach]. Its ring is a
+## straight stretch between two semicircles, with this vector along it.
+var _along := Vector3.ZERO
 var _begins := Vector3.INF
 var _barks := []
 var _bark := 0.0
@@ -179,6 +182,7 @@ func fight(how: Dictionary) -> bool:
 	_cut = Node3D.new()
 	add_child(_cut)
 	_middle = _down(Vector3(ground[0], 0, ground[1]))
+	_along = Vector3.RIGHT.rotated(Vector3.UP, ground[4]) if ground.size() == 5 else Vector3.ZERO
 	_floor()
 	host.camera = camera
 	host.voices = _sounds()
@@ -187,6 +191,9 @@ func fight(how: Dictionary) -> bool:
 	var from: Vector3 = _begins if _begins.is_finite() else sandbox.position()
 	_begins = from
 	var out := (from - _middle) * Vector3(1, 0, 1)
+	if _along:
+		# Square up along the paving, on the side from which the player came.
+		out = _along * (1.65 if out.dot(_along) >= 0.0 else -1.65)
 	var at := _beside(_down(_middle + out.limit_length(maxf(ground[2] - 2.0, 1.0))))
 	var way := (_middle - at) * Vector3(1, 0, 1)
 	var facing := atan2(way.x, way.z) if way.length() > 0.5 else 0.0
@@ -357,9 +364,21 @@ func _floor() -> void:
 		sandbox.main.fences.boxes(_middle, reach + 1.0, func(at: Vector3, size: Vector3, yaw: float):
 			_solid(size, at, Host.EDGE)
 			_cut.get_child(-1).rotation.y = yaw)
+	var radius := reach
+	if _along:
+		radius = ground[3]
+		host.breadth = radius
+		host.spine_a = _middle * Vector3(1, 0, 1) - _along * (reach - radius)
+		host.spine_b = host.spine_a + _along * (2.0 * (reach - radius))
 	for i in 20:
 		var turn := TAU * i / 20.0
-		_solid(Vector3(TAU * (reach + Host.THICK) / 20.0 + 0.4, 5, Host.THICK), _middle + Vector3(sin(turn), 0, cos(turn)) * (reach + Host.THICK * 0.5) + Vector3.UP * 1.5, Host.EDGE)
+		var centre := _middle
+		var width := TAU * (radius + Host.THICK) / 20.0 + 0.4
+		if _along:
+			if i % 10 == 0: width += 2.0 * (reach - radius)
+			else: centre += _along * (reach - radius) * signf(sin(turn))
+			turn += ground[4]
+		_solid(Vector3(width, 5, Host.THICK), centre + Vector3(sin(turn), 0, cos(turn)) * (radius + Host.THICK * 0.5) + Vector3.UP * 1.5, Host.EDGE)
 		_cut.get_child(-1).rotation.y = turn
 	_columns()
 
@@ -415,6 +434,12 @@ func _next_wave() -> void:
 		var spot := at + way * (2.8 if many == 1 else 3.6)
 		if retry.has("challenged"): spot = retry.challenged
 		if wave: spot = _middle + (_middle + way * float(ground[2]) * 0.8 - _middle)
+		if _along:
+			# Fan out through the open bay. The flanks stay short of both rows
+			# of pillars and the second wave enters opposite the player.
+			var side := 1.0 if out.dot(_along) >= 0.0 else -1.0
+			var rank := float(i) - (many - 1) * 0.5
+			spot = _middle + _along * side * (1.95 - absf(rank) * 0.98) + _along.cross(Vector3.UP) * rank * 1.1
 		var from := (spot - _middle) * Vector3(1, 0, 1)
 		spot = _beside(_down(_middle + from.limit_length(float(ground[2]) - 0.8)))
 		var to := at - spot

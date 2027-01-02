@@ -73,6 +73,10 @@ var wardrobe: Wardrobe
 var seats: Array[Transform3D] = []
 ## x, z, half width and half depth of the ground that is fought on, or empty.
 var bounds := Rect2()
+## In a long street ring, ease off the outside foot before reaching the kerb.
+var spine_a := Vector3.ZERO
+var spine_b := Vector3.ZERO
+var breadth := 0.0
 var camera: Camera3D
 var voices
 ## As ui/menu.gd sends them, each from 0 to 1.
@@ -696,6 +700,12 @@ func finish() -> void:
 
 
 func walk(who: Fighter, velocity: Vector3, dt: float) -> void:
+	if breadth > 0.0:
+		var p := who.global_position * FLAT
+		var out := p - Geometry3D.get_closest_point_to_segment(p, spine_a, spine_b)
+		var normal := out.normalized()
+		# Keep the whole sideways step, and let dodges and blows carry their full weight.
+		velocity -= normal * maxf(0.0, velocity.dot(normal)) * smoothstep(breadth - 1.0, breadth - 0.29, out.length())
 	move_fighter(who, velocity, dt)
 	who.moved(velocity.length())
 

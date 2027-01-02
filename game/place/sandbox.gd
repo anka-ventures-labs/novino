@@ -282,6 +282,7 @@ func layout() -> void:
 	var goal: Vector3 = missions.goal() if started and missions._key.get_slice("/", 1) == _mission else Vector3.INF
 	if not goal.is_finite() and _target: goal = _frame(_target).origin
 	if goal.is_finite() and not blocked():
+		if _mission in ["swap_usb", "exit_plaza"]: goal = missions.lobby_marker(goal)
 		var label := "%d m" % roundi(position().distance_to(goal))
 		var name_on_map := _goal_name(goal)
 		if name_on_map: label = name_on_map + "  ·  " + label
@@ -410,7 +411,10 @@ func _read(objective_only := false, collected := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "snitch": missions.snitch, "chase": wheels.chase_state() if wheels else {}, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
+	var data := {"story": story.snapshot(), "snitch": missions.snitch, "chase": wheels.chase_state() if wheels else {}, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
+	if missions.parked_vf9 != Transform3D.IDENTITY and story.current_step().get("id") in ["brawl_fountain", "wreck_vf9"]:
+		data.parked_vf9 = missions.parked_vf9
+	return data
 
 
 func restore(data: Dictionary) -> void:
@@ -433,6 +437,7 @@ func restore(data: Dictionary) -> void:
 	while card.showing(): card.dismiss()
 	story.restore(data.story)
 	missions.snitch = data.get("snitch", {})
+	missions.parked_vf9 = data.get("parked_vf9", Transform3D.IDENTITY)
 	if wheels:
 		wheels.saved_van = data.get("van", {})
 		wheels.saved_chase = data.get("chase", {})

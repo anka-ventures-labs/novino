@@ -48,6 +48,7 @@ var _goal := Vector3.INF
 var _progress := []
 var _dt := 0.0
 var _parked := ""
+var parked_vf9 := Transform3D.IDENTITY
 
 
 func setup(host) -> void:
@@ -79,6 +80,38 @@ func goal() -> Vector3:
 
 
 func progress() -> Array: return _progress
+
+
+# The projector is directly above a blind wall. Lead the existing marker
+# through the wide gate and around the stair cheek, in either direction.
+# Use the walker's side of each barrier so a save or a detour needs no state.
+func lobby_marker(destination: Vector3) -> Vector3:
+	var hall = sandbox.main.parts.lobby
+	var here: Vector3 = sandbox.position()
+	var p: Vector3 = hall.inside(here)
+	var leaving := _key.ends_with("/exit_plaza")
+	if not hall.within(here):
+		return destination if leaving else hall.spot(0, -1.5)
+	var gate: float = hall.data.lanes[0].x
+	# The stair wraps back towards the door. The benches along the glass
+	# are directly beside it, but on the public side of the return fence.
+	var stair_side := p.x < -8.0 and p.z < -3.95
+	if leaving:
+		if p.z < hall.data.edge and p.x > -9.55: return hall.spot(-10.2, -10.9, hall.data.up)
+		if p.x < -9.35 and p.z < -5.0: return hall.spot(-10.2, -4.45)
+		if stair_side and p.z > -6.6: return hall.spot(-8.6, -7.2) if p.x > -9.1 else hall.spot(-8.55, -4.7)
+		if p.z <= hall.data.gates and absf(p.x - gate) > 0.3: return hall.spot(gate, -7.1)
+		if p.z < -4.7: return hall.spot(gate, -4.0)
+		return hall.spot(0, 1.0)
+	if not story.counters.has("m10.lobby") or p.z <= hall.data.edge: return destination
+	if stair_side and p.x < -9.35:
+		if p.z > -5.35 and p.x > -9.85: return hall.spot(-10.25, -4.7)
+		return hall.spot(-10.2, -11.1, hall.data.up)
+	if stair_side and (p.x <= -8.4 or p.z > hall.data.gates):
+		return hall.spot(-8.7, -4.55) if p.z < -5.1 else hall.spot(-10.25, -4.7)
+	if p.z > hall.data.gates and absf(p.x - gate) > 0.3: return hall.spot(gate, -4.5)
+	if p.z > -6.8 and absf(p.x - gate) < 0.4: return hall.spot(gate, -7.4)
+	return hall.spot(-8.9, -7.0)
 
 
 func tick(dt: float) -> void:
@@ -374,7 +407,7 @@ func _patio_brawl() -> void:
 	var run := _run
 	var stage := at("haiau_cafe", 0, 1.0)
 	# Beside the tables, outside the ring.
-	person("my", at("haiau_cafe", 3.8, -1.4), stage)
+	person("my", at("haiau_cafe", 4.5, 1.0), stage)
 	for i in 3: person("jock%d" % i, at("haiau_cafe", -1.0 + i * 0.9, 1.75 + 0.35 * (i % 2)), stage, "varsity_jock", "arms_crossed" if i == 1 else "")
 	_goal = stage
 	if not await near(run, stage, 9.0): return
@@ -800,7 +833,8 @@ func _swap_usb() -> void:
 		if run != _run or not await talk(run, says("m10/lobby"), "technopark_lobby"): return
 		story.increment("m10.lobby")
 	_goal = hall
-	if not await press(run, "usb", hall, 1.6, "hud.prompt.plug_usb"): return
+	# The wall below is 1.36 m from the projector in plan. Keep the prompt upstairs.
+	if not await press(run, "usb", hall, 1.35, "hud.prompt.plug_usb"): return
 	sandbox.sound("plug", hall)
 	story.set_fact("m10.deck_swapped")
 
@@ -891,9 +925,19 @@ func _brawl_fountain() -> void:
 
 # Long's car stands where the chase ended. Whoever loads the game later finds it there too.
 func _star_car() -> String:
-	if sandbox.wheels: sandbox.wheels.arrive()
-	if _parked and sandbox.wheels._rows.has(_parked): return _parked
-	return stand("res://assets/cars/vinfast_vf9", at("technopark_fountain", 5.0, 3.0), sandbox.scenes.frame("technopark_fountain").basis.get_euler().y + PI / 2, {"id": "m.vf9", "locked": true})
+	if not sandbox.wheels: return ""
+	sandbox.wheels.arrive()
+	if not sandbox.wheels._rows.has(_parked):
+		# An older save does not know where Long parked. Use its old fallback.
+		var spot := parked_vf9.origin
+		var yaw := parked_vf9.basis.get_euler().y
+		if parked_vf9 == Transform3D.IDENTITY:
+			spot = at("technopark_fountain", 5.0, 3.0)
+			yaw = sandbox.scenes.frame("technopark_fountain").basis.get_euler().y + PI / 2
+		_parked = stand(sandbox.wheels.VF9, spot, yaw, {"id": "m.vf9", "locked": true})
+	# Store the body pose used by stand(), not the offset axle transform used by the marker.
+	if _parked: parked_vf9 = sandbox.wheels._rows[_parked].at
+	return _parked
 
 
 func _wreck_vf9() -> void:

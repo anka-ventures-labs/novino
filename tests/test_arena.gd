@@ -683,6 +683,14 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 			if fell and at.y > highest[0]: highest = [at.y, host.history.filter(func(row): return row.on == who).back()]
 			if not at.is_finite() or at.y < -0.5 or at.y > (2.0 if fell else 0.5) or absf(at.x) > 12.6 or absf(at.z) > 9.6:
 				check(false, "%s left the ground at %s, %s" % [who.name, at, "fallen" if fell else "standing"])
+				# The signal comes before the host resolves this physics tick.
+				# Keep the failure, but show whether the body comes back inside.
+				if fell and at.is_finite():
+					for tick in 6:
+						print("  edge +", tick, " hips ", who.body.ragdoll.bones.Hips.global_position,
+							" root ", who.global_position, " last inside ", who._within,
+							" state ", who.body.state, " influence ", who.body.ragdoll.simulator.influence, " held ", host.tally.held)
+						await physics_frame
 				return theirs
 	if highest[1]: print("  hips fly %.2f m high at most, by %s, %.0f J" % [highest[0], highest[1].form, highest[1].energy])
 	check(arena.state == "won", "%s was won: '%s', %d stand, wind %.0f" % [id, arena.state, host.standing().size(), host.player.wind])

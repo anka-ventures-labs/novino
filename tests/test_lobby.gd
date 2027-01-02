@@ -117,6 +117,9 @@ func run() -> void:
 	check(bad == 0, "the camera stays in the room")
 	# With the guard's leave: the gate, the stair, the projector, and the way back.
 	host.story.counters["m10.lobby"] = 1
+	game.walker.place(lobby.spot(-9.7, -2.6))
+	var turn: Vector3 = lobby.inside(host.missions.lobby_marker(lobby.spot(-3.9, -11.36, lobby.data.up)))
+	check(absf(turn.x - lobby.data.lanes[0].x) < 0.1 and turn.z > lobby.data.gates, "from the benches the marker leads to the gate, not through the fence")
 	game.walker.place(lobby.spot(-2.45, -4.2))
 	for i in 30: lobby.think(DT, game.walker.body)
 	check(lobby.opened, "the guard's word opens the gate")
@@ -151,7 +154,11 @@ func run() -> void:
 	var ring = host.street
 	ring.set_physics_process(false)
 	game.walker.place(here.origin)
+	game.parts.colonnade.think(DT, here.origin)
 	check(ring.fight(host.missions.FIGHTS.brawl_vinuni.merged({"ground": host.ground("vinuni_arches")})), "the crew comes on")
+	await physics_frame
+	check(absf(ring._middle.y - foot.kerb - game.parts.colonnade.PROUD) < 0.001, "the fight floor is level with the visible slabs")
+	check_ring(ring, false)
 	var tried := 0
 	var clipped := 0
 	for b: Dictionary in ring._pillars.values():
@@ -170,5 +177,43 @@ func run() -> void:
 			if Vector2(eye.x - b.at.x, eye.z - b.at.z).length() < 0.5 or eye.y < p.y + 1.8: clipped += 1
 	check(tried > 0 and not clipped, "the eye stays clear of the column and above the fighter in %d views" % tried)
 	ring.stop()
+	game.walker.place(host.scenes.frame("haiau_cafe").origin)
+	game.parts.colonnade.think(DT, game.walker.body)
+	check(not foot.floors.any(func(f): return f in game.parts.colonnade._bays), "the slabs leave the floor index from afar")
+	check(ring.fight(host.missions.FIGHTS.patio_brawl.merged({"ground": host.ground("haiau_cafe")})), "the jocks come on")
+	await physics_frame
+	check_ring(ring, true)
+	ring.stop()
 	print("PASS" if not failures else "FAILED %d" % failures)
 	quit(1 if failures else 0)
+
+
+# Probe the actual physics walls. A round ring at either of these centres
+# reaches outside the paving even when the initial formation fits.
+func check_ring(ring, patio: bool) -> void:
+	var place := "patio" if patio else "colonnade"
+	var origin: Vector3 = ring._middle + Vector3.UP
+	var span := 0.0
+	var bad := 0
+	var row := preload("res://place/colonnade.gd").row()
+	var centre := Vector2(row.at[0], row.at[1])
+	for i in 120:
+		var end := origin + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 120) * 12.0
+		var hit: Dictionary = ring.host.ray(origin, end, ring.host.EDGE)
+		if not hit:
+			bad += 1
+			continue
+		var p: Vector3 = hit.position
+		span = maxf(span, p.distance_to(origin))
+		if patio:
+			if p.z < 258.2 or p.z > 262.7: bad += 1
+		elif absf(Vector2(p.x, p.z).distance_to(centre) - row.radius) > 3.3: bad += 1
+	check(not bad and span >= 4.0, "%s stays clear of the road or lawn and gives at least eight metres to fight" % place)
+	var clear := true
+	var group: Array = [ring.host.player] + ring.host.rivals
+	for actor in group:
+		var p: Vector3 = actor.global_position
+		if not ring.host.clear(p, 0.3): clear = false
+		for other in group:
+			if actor != other and p.distance_to(other.global_position) < 0.9: clear = false
+	check(clear, "space for everyone at the " + place)
