@@ -3280,3 +3280,7 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ### 2027-01-02 · 20:17 ICT · Browser performance B (`6bf49e1`) joined — ALL 6/6 browser perf parts assembled on `feat/living-town-8`
 - Merged Browser performance B (`6bf49e1`) with trivial adjacent additions resolved in `finish.gd`, `web.gd`, `docs/engine-wishes/README.md`, `docs/WEB.md`, and `docs/SESSION_LOG.md`; archived its finished `mcp:launch:96dffdb4...` thread on `acer-aspire`.
 - All release-nine feature and performance lanes (OR-18, OR-20 parts A–F, OR-22, OR-23) are now assembled on `feat/living-town-8`. Next: combined Web export + `web_programs.json` refresh + Chrome check on `acer-aspire` alongside full MacBook desktop verification, then single-pass Codex Astra checkpoint review-and-fix, PR #10, and Mac mini install.
+
+### 2027-01-02 · 20:30 ICT · MacBook 12/12 desktop verification passed & Atum World round 9 (`eff9bf2f`) logged
+- Verified all 12 MacBook headless suites on `70dbb00` (10 public cast + 2 private studio cast: `test_web_mend`, `shops`, `test_brands`, `start`, `test_story_runtime`, `test_ui`, `test_scenes`, `test_bus_ride`, `test_wheels`, `test_sandbox_host`, private `start`, private `test_sandbox_host`) — all passed with 0 failures.
+- Logged Atum World ninth round (`eff9bf2f`, PR #159: pure `tools/play/web/lighten.mjs` tooling update) for release ten. Combined Release-Nine Web build & Chrome verification continues on `acer-aspire`.
