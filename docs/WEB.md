@@ -73,7 +73,7 @@ All browser / Compatibility renderer decisions live behind `game/web.gd` so Forw
 
 - `Web.in_browser()` (`OS.has_feature("web")`) and `Web.simple()` (`RenderingServer.get_current_rendering_method() == "gl_compatibility"`).
 - `Web.threaded()` (`not _browser`): single-threaded Web exports have no background worker threads, so `WorkerThreadPool` workloads in `main.gd`, `skyline.gd`, `lobby.gd`, `shopfronts.gd`, `taught.gd`, and `people/stock.gd` run incrementally per frame instead of blocking or spawning stalled worker tasks.
-- `Web.adapt_shader(code)` and `Web.patch_shader(code, pairs)`: converts runtime-authored shaders (`wardrobe.gd`, `arena.gd`, `wheels_props.gd`) via `display/simple.gd`, lets `turf.gd` patch shaders already rewritten by `display/simple_files.gd`, and works around upstream `addons/anka_world/planting/lawn.gdshaderinc`'s `textureQueryLod` call (see `docs/engine-wishes/01-lawn-texturequerylod.patch`).
+- `Web.adapt_shader(code)` and `Web.patch_shader(code, pairs)`: converts runtime-authored shaders (`wardrobe.gd`, `arena.gd`, `wheels_props.gd`) via `display/simple.gd`, lets `turf.gd` patch shaders already rewritten by `display/simple_files.gd`, and works around upstream `addons/anka_world/planting/lawn.gdshaderinc`'s `textureQueryLod` call (see `docs/engine-wishes/05-lawn-texturequerylod.patch`).
 - `Web.can_quit()`: hides the Quit button in `game/ui/menu.gd` on Web.
 - `Web.safe_text(text)`: replaces the 4 UI glyphs absent from bundled fonts (`◀ ▶ ↔ ★` -> `< > — *`) on Web where no system font fallback exists. All English and Vietnamese letters and diacritics (and `· — ’ • … ₫`) are covered natively by `be-vietnam-pro`.
 - `Web.progress()`, `Web.ready()`, `Web.sync_language()`, `Web.default_language()`, `Web.on_page_hide()`: drive `shell.html`'s loading bar, bilingual page strings (`tools/web_head.js`, synced to F8 / Settings language), audio unlock hint, and `pagehide` / `beforeunload` autosave flush to IndexedDB (`user://`).
@@ -89,7 +89,7 @@ All browser / Compatibility renderer decisions live behind `game/web.gd` so Forw
 - **Paving runtime emission conversion** (`game/web.gd:patch_shader()`): when `turf.gd` injects `EMISSION` (sunlit-wall bounce `novino_thrown` and wet-street lamp streaks `novino_streaks`) into `laid.gdshader` after `simple_files.gd`, appends `EMISSION = anka_to_screen(EMISSION);` so ground bounce and wet reflections stay in the same tonal space as Forward+.
 - **Sound-unlock banner placement** (`tools/web_head.js`): repositions `#sound` to top-center (`left: 50%; transform: translateX(-50%)`) so it never overlaps the top-right HUD clock/wallet/heat cluster or top-left mission box.
 - **Web project settings** (`game/project.godot`): `renderer/rendering_method.web="gl_compatibility"`, `anti_aliasing/quality/msaa_3d.web=0`, `anti_aliasing/quality/screen_space_aa.web=0`, `audio/general/default_playback_type.web=0` (Stream), `audio/driver/output_latency.web=130`.
-- **Engine wish patch**: `docs/engine-wishes/01-lawn-texturequerylod.patch` (based on `origin/integrate/fifth-round`) fixes `textureQueryLod` in `addons/anka_world/planting/lawn.gdshaderinc`.
+- **Engine wish patch**: `docs/engine-wishes/05-lawn-texturequerylod.patch` (based on `origin/integrate/fifth-round`) fixes `textureQueryLod` in `addons/anka_world/planting/lawn.gdshaderinc`.
 
 ### Water Reflections in the Simple Renderer
 In *Novino*, water reflections have three tiers across `game/place/ground.gd`, `game/place/mirror.gd`, `game/place/skyline.gd`, and `game/place/water.gdshader`:

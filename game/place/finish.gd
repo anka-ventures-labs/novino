@@ -45,7 +45,7 @@ func setup(to: Node) -> void:
 		finish.fronts = Walls.new()
 		finish.fronts.watched = main.camera
 		# Walls and panes as two programs, where the engine has that. `-- --whole-walls` leaves them in one, to compare.
-		finish.fronts.set("apart", not Web.simple() and not OS.get_cmdline_user_args().has("--whole-walls"))
+		finish.fronts.set("apart", not OS.get_cmdline_user_args().has("--whole-walls"))
 		finish.fronts.set("fitted", not OS.get_cmdline_user_args().has("--cheap"))
 		# What people have on their balconies also past 62 m. `-- --bare-walls` leaves it out, to compare.
 		finish.fronts.set("lived", not (OS.get_cmdline_user_args().has("--cheap") or OS.get_cmdline_user_args().has("--bare-walls")))

@@ -267,7 +267,7 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
 
   // Inject probe.js (if measuring) and WebGL adapter / shader-link / audio / frame-timing hooks.
   let initScript = ''
-  if (VSYNC_OFF && PROBE_FILE && existsSync(PROBE_FILE)) initScript += readFileSync(PROBE_FILE, 'utf8') + '\n'
+  if (VSYNC_OFF && PROBE_FILE && existsSync(PROBE_FILE)) initScript += readFileSync(PROBE_FILE, 'utf8') + ';\n'
   initScript += `(() => {
     const shaderStats = window.__novinoShaders = { bootLinks: 0, bootMs: 0, playLinks: 0, playMs: 0, maxPlayMs: 0, pauses: [] };
     window.__novinoInPlay = false;
@@ -432,28 +432,33 @@ async function sampleScene(b, seconds = 3.0) {
 }
 
 async function compareExtraPasses(b, parts, seconds = 2.0, rounds = 2) {
-  const meanFrame = async () => {
-    const s = await sampleScene(b, seconds)
-    return s.p50Ms
-  }
   const results = {}
-  for (const part of parts) results[part] = []
-  let base = await meanFrame()
+  const counts = {}
+  for (const part of parts) { results[part] = []; counts[part] = null }
+  let base = await sampleScene(b, seconds)
   for (let r = 0; r < rounds; r++) {
     const order = r % 2 ? [...parts].reverse() : parts
     for (const part of order) {
       await b.ev(`window.novino.hide(${JSON.stringify(part)}, true)`)
-      const off = await meanFrame()
+      const off = await sampleScene(b, seconds)
       await b.ev(`window.novino.hide(${JSON.stringify(part)}, false)`)
-      const after = await meanFrame()
-      results[part].push(+((base + after) / 2 - off).toFixed(2))
+      const after = await sampleScene(b, seconds)
+      results[part].push(+((base.p50Ms + after.p50Ms) / 2 - off.p50Ms).toFixed(2))
+      if (!counts[part]) {
+        counts[part] = {
+          drawsSaved: Math.max(0, Math.round((base.draws + after.draws) / 2 - off.draws)),
+          trisSaved: Math.max(0, Math.round((base.tris + after.tris) / 2 - off.tris)),
+          shadowDrawsSaved: Math.max(0, Math.round((base.shadowDraws + after.shadowDraws) / 2 - off.shadowDraws)),
+          shadowTrisSaved: Math.max(0, Math.round((base.shadowTris + after.shadowTris) / 2 - off.shadowTris)),
+        }
+      }
       base = after
     }
   }
   const out = {}
   for (const part of parts) {
     const arr = results[part]
-    out[part] = { median: pct(arr, 0.5), least: Math.min(...arr), most: Math.max(...arr), n: arr.length }
+    out[part] = { median: pct(arr, 0.5), least: Math.min(...arr), most: Math.max(...arr), n: arr.length, ...(counts[part] || {}) }
   }
   return out
 }
@@ -514,7 +519,7 @@ try {
     await new Promise((r) => setTimeout(r, 1500))
 
     // c) Walk street by day & at 18:30 with real WASD + mouse
-    await goto({ x: -640, z: 44, yaw: -0.9, hour: 9.5, rain: 0.0 })
+    await goto({ x: -640, z: 44, yaw: -0.9, hour: 9.5, rain: 0.0, vehicle: 'foot' })
     await new Promise((r) => setTimeout(r, 1500))
     const beforeWalk = (await getState(b)).pos || [0, 0, 0]
     await b.click(640, 360)
@@ -543,7 +548,9 @@ try {
     await new Promise((r) => setTimeout(r, 400))
     play.fightState = await getState(b)
     await b.shot('play_06_fight.png')
-    // Exit practice via Escape -> back
+    // Exit practice via Escape twice (first releases pointer lock if active, second exits arena)
+    await b.key('Escape', 'Escape', 27)
+    await new Promise((r) => setTimeout(r, 300))
     await b.key('Escape', 'Escape', 27)
     await new Promise((r) => setTimeout(r, 600))
 
@@ -683,6 +690,8 @@ try {
       measured[sc.id] = { base, probe, extra }
       console.log(`Measured ${sc.id}: p50=${base.p50Ms}ms p95=${base.p95Ms}ms worst=${base.worstMs}ms cpu=${base.cpuP50Ms}ms draws=${base.draws}+${base.shadowDraws} tris=${(base.tris/1e6).toFixed(2)}M+${(base.shadowTris/1e6).toFixed(2)}M`)
       if (sc.kind === 'practice') {
+        await b.key('Escape', 'Escape', 27)
+        await new Promise((r) => setTimeout(r, 300))
         await b.key('Escape', 'Escape', 27)
         await new Promise((r) => setTimeout(r, 600))
       }

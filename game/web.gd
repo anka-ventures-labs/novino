@@ -227,6 +227,7 @@ static func _set_view(json_str: String) -> String:
 	if not view is Dictionary: return "bad_json"
 	var m := _main
 	if m.sandbox:
+		if m.sandbox.arena.state != "": m.sandbox.arena.to_menu()
 		m.sandbox.menu.visible = false
 		m.sandbox.hud.visible = false
 		m.sandbox.vista.leave()
@@ -258,6 +259,7 @@ static func _goto(json_str: String) -> String:
 	if not req is Dictionary: return "bad_json"
 	var m := _main
 	if m.sandbox:
+		if m.sandbox.arena.state != "": m.sandbox.arena.to_menu()
 		m.sandbox.menu.visible = false
 		m.sandbox.vista.leave()
 		m.sandbox.scenes.abort()
@@ -381,7 +383,7 @@ static func _fronts_info() -> Dictionary:
 			if mesh:
 				for s in mesh.get_surface_count():
 					var mat: Material = mesh.surface_get_material(s)
-					var sh_len := mat.shader.code.length() if mat is ShaderMaterial and mat.shader else 0
+					var sh_len: int = mat.shader.code.length() if mat is ShaderMaterial and mat.shader else 0
 					surfs.append({"name": mesh.surface_get_name(s) if mesh is ArrayMesh else "", "mat": "solid" if mat == f._solid else ("panes" if mat == f.get("_panes") else ("clear" if mat == f._clear else "other")), "shLen": sh_len})
 			seen.append({"k": k, "vis": n.visible, "inst": mm.instance_count if mm else 0, "visInst": mm.visible_instance_count if mm else 0, "cast": n.cast_shadow, "surfs": surfs})
 	return {
