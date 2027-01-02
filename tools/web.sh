@@ -7,6 +7,7 @@
 #   sh tools/web.sh --mobile              build mobile ETC2/ASTC page (pack.mjs --mobile, publish.mjs --shared)
 #   sh tools/web.sh --port 8071           choose loopback port (always bound to 127.0.0.1)
 #   sh tools/web.sh --out /path/to/dir    output folder outside the repository (default: ~/novino-web or ~/novino-web-mobile)
+#   sh tools/web.sh --programs FILE       pre-recorded programs.json (defaults to tools/web_programs.json if present; "none" for empty)
 #
 # Uses Atum World's tools directly (display/simple_files.gd, package_mac.py, tools/play/web/*) rather than copies.
 # Public cast only: ATUM_HUMANS and NOVINO_PRIVATE are always cleared. Never exposes a server beyond 127.0.0.1.
@@ -21,6 +22,7 @@ BUILD_ONLY=0
 SERVE_ONLY=0
 PORT=8070
 OUT=""
+PROGRAMS=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -29,6 +31,7 @@ while [ $# -gt 0 ]; do
         --serve-only) SERVE_ONLY=1 ;;
         --port) shift; PORT=${1:?missing port} ;;
         --out) shift; OUT=${1:?missing output dir} ;;
+        --programs) shift; PROGRAMS=${1:?missing programs file} ;;
         -h|--help)
             sed -n '2,12p' "$0"
             exit 0
@@ -156,8 +159,16 @@ test -s "$EXPORT/index.html" && test -s "$EXPORT/index.pck" || { echo "Web expor
 for js in ahead.js horizon.js renderer.js courier.js steady.js shelf.js; do
     cp "$WEB_TOOLS/$js" "$EXPORT/$js"
 done
-# Avoid a 404 console error when no pre-recorded programs.json is bundled yet.
-[ -f "$EXPORT/programs.json" ] || : > "$EXPORT/programs.json"
+# Bundle pre-recorded programs.json when present; fall back harmlessly to an empty file if missing or --programs none.
+if [ "$PROGRAMS" = "none" ]; then
+    : > "$EXPORT/programs.json"
+elif [ -n "$PROGRAMS" ] && [ -s "$PROGRAMS" ]; then
+    cp "$PROGRAMS" "$EXPORT/programs.json"
+elif [ -z "$PROGRAMS" ] && [ -s "$ROOT/tools/web_programs.json" ]; then
+    cp "$ROOT/tools/web_programs.json" "$EXPORT/programs.json"
+else
+    : > "$EXPORT/programs.json"
+fi
 if [ "$MOBILE" -eq 1 ]; then
     printf 'window.novinoMobile = true;\n' > "$EXPORT/novino-web.js"
     cat "$ROOT/tools/web_head.js" >> "$EXPORT/novino-web.js"

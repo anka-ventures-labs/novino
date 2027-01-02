@@ -26,6 +26,7 @@ const Keep := preload("res://addons/anka_world/interface/keep.gd")
 const Panel_ := preload("res://addons/anka_world/display/panel.gd")
 const Frame := preload("res://addons/anka_world/lab/frame.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
+const Rehearsal := preload("res://addons/anka_world/display/rehearsal.gd")
 const Web := preload("res://web.gd")
 const Hud := preload("place/hud.gd")
 const PARTS := ["finish", "garage", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "faces", "sound", "early"]
@@ -78,6 +79,7 @@ var latest := LATEST
 # The save that is being put in, while only part of it is.
 var _incoming := {}
 var _timing := OS.get_cmdline_user_args().has("--timing")
+var _web_tour_cbs: Array = []
 const Arena := preload("res://place/arena.gd")
 const Sandbox := preload("res://place/sandbox.gd")
 
@@ -278,16 +280,93 @@ func _ready() -> void:
 			sandbox.present(0.0)
 			_mark("pier")
 			if _timing: RenderingServer.frame_post_draw.connect(_mark.bind("drawn"), CONNECT_ONE_SHOT)
-			if Web.in_browser():
-				Web.progress(0.95, 1.0)
-				RenderingServer.frame_post_draw.connect(Web.ready, CONNECT_ONE_SHOT)
+			if Web.in_browser(): _web_warm_up()
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		if Web.in_browser():
-			Web.progress(0.95, 1.0)
-			RenderingServer.frame_post_draw.connect(Web.ready, CONNECT_ONE_SHOT)
+		if Web.in_browser(): _web_warm_up()
 	Web.on_page_hide(autosave)
 	Web.attach_harness(self)
+	if Web.in_browser(): _attach_web_tour()
+
+
+## Browser-only warming up behind #wait so street fronts, weather, night, lobby, hair and fight
+## shaders claim pre-linked programs (or compile in parallel) before the curtain lifts.
+func _web_warm_up() -> void:
+	Web.progress(0.95, 1.0)
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree(): return
+	var eye_cam := get_viewport().get_camera_3d()
+	var eye := eye_cam.global_position if eye_cam else camera.global_position
+	var basis := eye_cam.global_basis if eye_cam else camera.global_basis
+	if parts.has("finish") and parts.finish.fronts and parts.finish.fronts.has_method("rehearse"):
+		await parts.finish.fronts.rehearse(eye - basis.z * 3.0)
+		if not is_inside_tree(): return
+	var items: Array = []
+	if drops and drops.drops: items.append(drops.drops)
+	if parts.has("ground"):
+		if parts.ground.spray and parts.ground.spray.look: items.append(parts.ground.spray.look)
+		if parts.ground.beams and parts.ground.beams._look: items.append(parts.ground.beams._look)
+	if parts.has("furniture"):
+		if parts.furniture._halo: items.append(parts.furniture._halo)
+		if parts.furniture.lamps and parts.furniture.lamps._look: items.append(parts.furniture.lamps._look)
+	if parts.has("finish") and parts.finish.tufts and not parts.finish.tufts.looks.is_empty():
+		items.append(parts.finish.tufts.looks[0])
+	if ResourceLoader.exists("res://place/taught.gd"):
+		var taught := load("res://place/taught.gd")
+		if taught.flash(): items.append(taught.flash())
+		if taught.trail(): items.append(taught.trail())
+	for path: String in ["res://place/people/hair.gdshader", "res://place/people/hair_far.gdshader", "res://place/lobby.gdshader", "res://place/pane.gdshader"]:
+		if ResourceLoader.exists(path): items.append(load(path))
+	if not items.is_empty():
+		await Rehearsal.materials(self, items, eye, {"basis": basis, "spot_light": true, "omni_light": true, "frames": 3})
+		if not is_inside_tree(): return
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree(): return
+	Web.ready()
+	JavaScriptBridge.eval("window.curtain = 'open'; if (!window.atumAheadRecord) window.atumAhead?.seen?.()")
+
+
+## Opt-in ?harness=1 tour hooks used only by tools/web_programs.mjs to exercise cutscenes, touch, custom and workshop.
+func _attach_web_tour() -> void:
+	if not sandbox: return
+	var api: Variant = JavaScriptBridge.eval("window.novino || null")
+	if not api is JavaScriptObject: return
+	_web_tour_cbs.clear()
+	var reg := func(id: String, fn: Callable) -> void:
+		var cb := JavaScriptBridge.create_callback(fn)
+		_web_tour_cbs.append(cb)
+		api[id] = cb
+	reg.call("scene", func(args):
+		var id := str(args[0]) if args.size() > 0 else ""
+		var ending := str(args[1]) if args.size() > 1 else ""
+		if id.is_empty():
+			sandbox.scenes.abort()
+			api._last = "aborted"
+			return
+		if sandbox.arena.state != "": sandbox.arena.to_menu()
+		sandbox.menu.visible = false
+		sandbox.vista.leave()
+		sandbox.scenes.abort()
+		sandbox.started = true
+		sandbox._been = true
+		set_process(true)
+		set_physics_process(true)
+		for way in ["broadcast", "pier_clean", "deal"]: sandbox.story.line.facts.erase("finale." + way)
+		if not ending.is_empty(): sandbox.story.line.set_fact("finale." + ending)
+		api._last = "ok" if sandbox.scenes.play({"id": id}, {"fine": 200000}) else "missing")
+	reg.call("touch", func(args):
+		var on := bool(args[0]) if args.size() > 0 else true
+		sandbox.fingers.keys._set_device("touch" if on else "keyboard")
+		api._last = "ok")
+	reg.call("custom", func(args):
+		var on := bool(args[0]) if args.size() > 0 else true
+		sandbox.menu.open("custom" if on else "title")
+		api._last = "ok")
+	reg.call("workshop", func(args):
+		var on := bool(args[0]) if args.size() > 0 else true
+		if on: sandbox.workshop.screen.open(sandbox.workshop.saved, {})
+		else: sandbox.workshop.screen.close()
+		api._last = "ok")
 
 
 ## A Mac's window has four times the pixels that one thinks. In middle and cheap quality the town is drawn with at most so many lines and made larger, the
@@ -467,6 +546,7 @@ func _load_hand(from: Dictionary) -> void:
 	if load_curtain and DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	var before := Time.get_ticks_usec()
 	if load_curtain:
+		if Web.in_browser(): JavaScriptBridge.eval("window.curtain = 'shut'")
 		await get_tree().process_frame
 		var viewport := get_viewport()
 		var disabled := viewport.disable_3d
@@ -478,6 +558,7 @@ func _load_hand(from: Dictionary) -> void:
 		look_out(0.0)
 		await _neighbourhood(ride.car.position if ride and ride.seated else walker.body)
 		viewport.disable_3d = disabled
+		if Web.in_browser(): JavaScriptBridge.eval("window.curtain = 'open'")
 	else:
 		restore(from)
 		arrive(ride.car.position if ride and ride.seated else walker.body)
