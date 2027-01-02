@@ -2864,3 +2864,8 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ### 2027-01-02 · 17:08 ICT · The owner asks for parody names, logos and designs (OR-23)
 - Counted before the briefs: about 690 uses of the brands, quarters and streets in `story/`, signs and textures of the town, 12 VinFast cars and vans with four taxis, and five scooters (evo200, evo_grand, klara_s, theon_s, vento_s) from the shared engine. The game has no recorded speech, so a name is only text, picture or model.
 - Decisions: the shared engine keeps its models, since other games use them. Novino makes its own altered copies from the pinned ones by a small tool with a fixed result, and the finished app carries only those. New ids `veryfast_*`; old saves are read with a table from old to new. Research files and credits keep the true names of their sources.
+
+## 2027-01-02 17:15 ICT: parody name table for OR-23 (Gemini Neon)
+- **Wrote `game/data/novino/names.json` and `docs/NAMES.md`** with the full bilingual parody name table for the Vingroup family, estate, quarters, towers, numbered streets, 39 bus stops, car parks, depots, vehicles, scooters, Tú's nickname, and the game subtitle (*Last Bell at MegaBay Park* / *Hồi Trống Cuối ở MegaBay Park*, plus two alternatives).
+- **Fixed owner names kept verbatim:** VinFast → VeryFast, Vinschool → VeryGoodSchool, Vinhomes → VeryBigHomes; other real vehicle makers listed in a separate unapplied section of `docs/NAMES.md` for the owner's decision.
+- **Checked:** `python3 -m json.tool game/data/novino/names.json` and `python3 tests/check_texts.py` pass with zero errors.
