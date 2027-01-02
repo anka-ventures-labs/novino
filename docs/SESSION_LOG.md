@@ -2874,3 +2874,8 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - `tools/emblems.py` draws the emblems of the made-up firms from circles, lines and polygons: a fat proud bird with a roof for a hat (VeryBigHomes), a crest with a gold star that is too large for it (VeryGoodSchool), a book as a V under a huge mortarboard (VeryUni), a smiling shopping bag (VeryCom), the face of a bus (VeryBus), the sun in dark glasses (VeryBright) and a cog with a bulb in it (GizmoPark). None was traced from a real emblem.
 - It writes `sources/emblems/*.svg` and triangles for the game in `game/data/novino/emblems.json`. The result is the same to the byte each time.
 - `tests/parody_views.json` has the cameras for pictures before and after. The pictures before the change are drawn.
+
+## 2027-01-02 17:16 ICT: The mark of VeryFast (Claude Opus, OR-23, cars)
+- **Drawn from nothing:** a tick of approval with three lines of wind behind it, in silver. Its corners are numbers in `tools/altered/emblem.py`, which writes `tools/altered/emblem/veryfast_silver.svg`, `_black`, `_white` and `_name` (the mark beside VERYFAST). It is not symmetrical, so a mirrored one is easy to notice. No real logo was traced or opened.
+- **Letters:** Michroma, SIL Open Font License 1.1, fetched from the public Google Fonts repository. Only the outlines of the letters we need are kept (`letters.json`, with the licence beside it), so no build needs the font.
+- **Who uses it:** the scooters and the signs take the same SVG files and the same numbers.
