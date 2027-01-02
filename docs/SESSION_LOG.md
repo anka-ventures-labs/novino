@@ -2430,7 +2430,7 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Not started, and why:** the Neon pass for performance waits for the browser's table of costs, and acer-aspire has no memory for more lanes of ours. Evening light and the feet wait for the third-round lane, whose files they change. Astra's review of release eight waits for films. The bus as fast travel waits for the owner's view after playing.
 - **Next:** films done, Astra reviews *picture pass thirteen*, *films in motion* and *people close up* in one go, then joined tests, pull request, app on the Mac mini. Next sweep 12:14 ICT / 05:14 UTC.
 
-## 2027-01-02 12:24 ICT: 90-minute sweep (began 12:14 ICT / 05:14 UTC, coordinator)
+## 2027-01-02 12:18 ICT: 90-minute sweep (began 12:14 ICT / 05:14 UTC, coordinator)
 - **Read:** the playbook in full (unchanged, md5 `f482ae4a`), the ledger, the log since 10:00 and the outline of the architecture plan (unchanged since 2026-12-31).
 - **One stalled worker, restarted:** the third-round lane (Opus, acer-aspire) had finished its work at 11:37 (`22d7f3d`, game on Atum World's fourth round, walls, windows, wet streets, mirrors and water with the engine's own settings, 186 files). It then waited 38 minutes for a loop that looked with `pgrep -f` for a text in its own command line, so the loop found itself and could not end. Lesson for briefs: wait for a result file or a process id. It goes on at 12:16 with its report and then the next slice, evening light, shade, halos, beams, spray and lawns.
 - **Films, round two** (Opus): all committed (`c7c08a0`), `feat/living-town-7` is merged into it, the full tests run.
