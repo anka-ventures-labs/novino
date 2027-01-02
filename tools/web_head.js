@@ -61,8 +61,47 @@
     subtitle: chosen.subtitle,
     paceKey: 'novino-pace',
     phone: !!window.novinoMobile,
+    glCache: true,
+    parallelShaders: true,
     text: chosen,
   }
+
+  // Desktop piece streaming: raise steady.js Cache Storage / HTTP parallelism from 6 to 12
+  // (phones stay at steady.js's default 2 to keep in-flight buffers small).
+  Object.defineProperty(window, 'atumSteady', {
+    configurable: true,
+    set(steady) {
+      Object.defineProperty(window, 'atumSteady', { value: steady, writable: true, configurable: true })
+      if (steady && !window.atumMobile) steady.concurrency = 12
+    },
+  })
+
+  // Compile all recorded play ('drive') programs in parallel behind the loading curtain before
+  // bootDone, while preserving bit 2 ('drive') so over('early') never evicts play shaders and
+  // leaving urgentMask = 0 so open play is never throttled by background pipeline draws.
+  Object.defineProperty(window, 'atumAhead', {
+    configurable: true,
+    set(ahead) {
+      Object.defineProperty(window, 'atumAhead', { value: ahead, writable: true, configurable: true })
+      if (!ahead || typeof ahead.begin !== 'function') return
+      const origBegin = ahead.begin
+      ahead.begin = function (canvas, text) {
+        if (!window.atumAheadRecord && typeof text === 'string' && text.length > 2) {
+          try {
+            const plan = JSON.parse(text)
+            if (Array.isArray(plan.programs) && plan.programs.length) {
+              for (const row of plan.programs) {
+                if (Array.isArray(row) && typeof row[3] === 'number' && (row[3] & 2) !== 0) row[3] |= 1
+              }
+              plan.first = plan.programs.length
+              text = JSON.stringify(plan)
+            }
+          } catch {}
+        }
+        return origBegin.call(this, canvas, text)
+      }
+    },
+  })
 
   window.novinoLang = (next) => {
     const code = next === 'vi' ? 'vi' : 'en'
