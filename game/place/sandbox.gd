@@ -61,8 +61,8 @@ var _excuse := -1
 var _last_pair := -1
 var _practice := SubViewportContainer.new()
 var _stage := SubViewport.new()
-var _still_layer := CanvasLayer.new()
-var _still_rect := TextureRect.new()
+var _still_layer: CanvasLayer
+var _still_rect: TextureRect
 var _town_culled := false
 var _sheltered := false
 var _sheltered_nodes := {}
@@ -115,9 +115,14 @@ func setup(place) -> void:
 	for screen in [menu, card, artifact, choice]: screen.setup(loc)
 	choice.keys = main.hud.keys
 	choice.closed.connect(func(): _ui(false))
+	if Web.simple():
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		main.get_viewport().positional_shadow_atlas_size = 1024
+	_still_layer = CanvasLayer.new()
 	_still_layer.layer = -1
 	_still_layer.visible = false
 	add_child(_still_layer)
+	_still_rect = TextureRect.new()
 	_still_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_still_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_still_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -130,6 +135,7 @@ func setup(place) -> void:
 	_practice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_practice.hide()
 	_stage.own_world_3d = true
+	_stage.positional_shadow_atlas_size = 0
 	_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_practice.add_child(_stage)
 	_stage.add_child(arena)
@@ -277,7 +283,7 @@ func _ui(open: bool) -> void:
 	main.hud.set_process_unhandled_key_input(not open)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or Kit.hand.on else Input.MOUSE_MODE_CAPTURED
-	if open and _been and not _practice.visible and _still_rect.texture == null: _snap_town()
+	if open and _been and not _practice.visible and _still_rect and _still_rect.texture == null: _snap_town()
 	_sync_view()
 
 
@@ -302,11 +308,11 @@ func _left() -> void:
 func _snap_town() -> void:
 	if DisplayServer.get_name() == "headless" or not main or not is_inside_tree(): return
 	if main.load_curtain and main.load_curtain.busy: return
-	var viewport := main.get_viewport()
+	var viewport: Viewport = main.get_viewport()
 	if not viewport or viewport.disable_3d: return
-	var tex := viewport.get_texture()
+	var tex: ViewportTexture = viewport.get_texture()
 	if not tex: return
-	var img := tex.get_image()
+	var img: Image = tex.get_image()
 	if not img or img.is_empty(): return
 	_still_rect.texture = ImageTexture.create_from_image(img)
 
@@ -320,11 +326,13 @@ func _sync_view() -> void:
 	if _stage.render_target_update_mode != want_stage: _stage.render_target_update_mode = want_stage
 	if main.load_curtain and main.load_curtain.busy: return
 	var overlay := _been and (artifact.visible or workshop.screen.visible or (menu.visible and menu.showing() != "custom"))
-	if not overlay and not menu.visible and _still_rect.texture != null:
+	var has_still := _still_rect != null and _still_rect.texture != null
+	if not overlay and not menu.visible and has_still:
 		_still_layer.visible = false
 		_still_rect.texture = null
-	var cull := fighting or (overlay and _still_rect.texture != null)
-	_still_layer.visible = not fighting and overlay and _still_rect.texture != null
+		has_still = false
+	var cull := fighting or (overlay and has_still)
+	if _still_layer: _still_layer.visible = not fighting and overlay and has_still
 	if cull != _town_culled:
 		_town_culled = cull
 		main.get_viewport().disable_3d = cull
