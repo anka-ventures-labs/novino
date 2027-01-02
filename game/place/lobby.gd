@@ -20,6 +20,7 @@ const Faces := preload("res://place/faces.gd")
 const Boards := preload("res://addons/anka_world/fronts/boards.gd")
 const Shelter := preload("res://addons/anka_world/weather/shelter.gd")
 const Threads := preload("res://addons/anka_world/threads.gd")
+const Web := preload("res://web.gd")
 const Look := preload("lobby.gdshader")
 const Pane := preload("pane.gdshader")
 const Far := preload("lobby_far.gdshader")
@@ -75,6 +76,7 @@ var _room: Node3D
 var _far: MeshInstance3D
 var _task := -1
 var _book := {}
+var _prep: Array[Callable] = []
 var _left: Array[Callable] = []
 var _tones: Array[ShaderMaterial] = []
 var _leaves: Array[Node3D] = []
@@ -222,10 +224,15 @@ func _told() -> void:
 func step(dt: float, eye: Vector3) -> void:
 	if _headless: return
 	_away = eye.distance_to(_frame.origin)
-	if _away < READ and _task < 0 and _book.is_empty() and not built: _task = Threads.loading(_read)
+	if _away < READ and _task < 0 and _book.is_empty() and _prep.is_empty() and not built:
+		if not FileAccess.file_exists(BOOK): Web.want_volume("lobby"); return
+		if Web.threaded(): _task = Threads.loading(_read)
+		else: _begin_read()
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): _take()
+	if not _prep.is_empty():
+		_prep.pop_front().call()
 	# One thing in a picture, so that none of them takes long.
-	if not _left.is_empty(): _build()
+	elif not _left.is_empty(): _build()
 	var p := _back * eye
 	var near: bool = built and _away < NEAR and p.z > data.deep - 1.0
 	_room.visible = near
@@ -242,10 +249,14 @@ func step(dt: float, eye: Vector3) -> void:
 ## For a picture that waits for nothing.
 func fill(eye: Vector3) -> void:
 	if _headless or eye.distance_to(_frame.origin) > NEAR: return
-	if _task < 0 and _book.is_empty() and not built: _task = Threads.loading(_read)
+	if _task < 0 and _book.is_empty() and _prep.is_empty() and not built:
+		if not FileAccess.file_exists(BOOK): Web.want_volume("lobby"); return
+		if Web.threaded(): _task = Threads.loading(_read)
+		else: _begin_read()
 	if _task >= 0:
 		Threads.finish(_task)
 		_take(false)
+	while not _prep.is_empty(): _prep.pop_front().call()
 	while not _left.is_empty(): _build()
 	# The first frame under the fade must already show the finished room.
 	step(0.0, eye)
@@ -266,6 +277,43 @@ func _build() -> void:
 	if not _left.is_empty(): return
 	_book = {}
 	built = true
+
+
+# Incremental unpack for single-threaded Web builds: one mesh group or texture decode per frame.
+func _begin_read() -> void:
+	var raw := FileAccess.get_file_as_bytes(BOOK)
+	var all := raw.slice(4).decompress(raw.decode_u32(0), FileAccess.COMPRESSION_GZIP)
+	var long := all.decode_u32(4)
+	var head: Dictionary = JSON.parse_string(all.slice(8, 8 + long).get_string_from_utf8())
+	var from := 8 + long
+	var part := func(at: Array) -> PackedByteArray: return all.slice(from + int(at[0]), from + int(at[0]) + int(at[1]))
+	var out := {"head": head, "meshes": {}, "pictures": {}, "light": []}
+	for group: String in head.groups:
+		_prep.append(func():
+			out.meshes[group] = []
+			for row: Dictionary in head.groups[group]:
+				var arrays := []
+				arrays.resize(Mesh.ARRAY_MAX)
+				arrays[Mesh.ARRAY_VERTEX] = part.call(row.points).to_vector3_array()
+				arrays[Mesh.ARRAY_NORMAL] = part.call(row.normals).to_vector3_array()
+				arrays[Mesh.ARRAY_TEX_UV] = part.call(row.uv).to_vector2_array()
+				if row.has("uv2"): arrays[Mesh.ARRAY_TEX_UV2] = part.call(row.uv2).to_vector2_array()
+				arrays[Mesh.ARRAY_INDEX] = part.call(row.index).to_int32_array()
+				out.meshes[group].append(arrays))
+	for id: String in head.pictures:
+		_prep.append(func():
+			out.pictures[id] = {}
+			for what: String in head.pictures[id]:
+				var image := Image.new()
+				image.load_jpg_from_buffer(part.call(head.pictures[id][what]))
+				image.generate_mipmaps(what == "N")
+				out.pictures[id][what] = image)
+	_prep.append(func():
+		for page: Dictionary in head.light:
+			out.light.append([Image.create_from_data(int(page.light[2]), int(page.light[3]), false, Image.FORMAT_RGBA8, part.call(page.light)),
+				Image.create_from_data(int(page.tint[2]), int(page.tint[3]), false, Image.FORMAT_RGB8, part.call(page.tint)), Vector3(page.scale[0], page.scale[1], page.scale[2])])
+		_book = out
+		_left.assign(_plan()))
 
 
 # Beside the game: the file, its arrays and its pictures.
@@ -464,7 +512,7 @@ func _plain(tone: Color, rough: float, metal := 0.0) -> ShaderMaterial:
 # The name that is on the building already, in letters of steel on the wood behind the desk.
 func _words() -> void:
 	var mesh := TextMesh.new()
-	mesh.text = "TECHNOPARK TOWER"
+	mesh.text = "GIZMOPARK TOWER"
 	mesh.font = Boards.fonts("res://assets/finish/common/fonts").get("be-vietnam-pro")
 	mesh.font_size = 64
 	mesh.pixel_size = 0.27 / (64.0 * 0.7)
@@ -508,7 +556,7 @@ func _shows(what: String) -> void:
 	_shines(look.albedo_color)
 	if what == "deck":
 		# Both names are the story's (missions.json, M10).
-		_screen.add_child(_writes("Gala Biển Hồ" if main.sandbox.loc.language == "vi" else "Web3 Beach Gala", 0.46, Color("f7e3a6"), 0.1))
+		_screen.add_child(_writes("Gala Vịnh Muối" if main.sandbox.loc.language == "vi" else "Web3 Beach Gala", 0.46, Color("f7e3a6"), 0.1))
 		for row in [[-0.62, 2.2, "e9b949"], [-0.72, 1.3, "6fc3d6"]]:
 			var line := MeshInstance3D.new()
 			var bar := QuadMesh.new()

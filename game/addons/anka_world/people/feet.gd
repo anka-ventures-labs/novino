@@ -233,7 +233,7 @@ static func read(sets: Array) -> Dictionary:
 		var foot := _touches(shoes[side + "Foot"])
 		var toes := _touches(shoes[side + "Toes"])
 		if foot.is_empty() or toes.is_empty(): continue
-		out[side] = [foot, toes, _under(faces[side + "Foot"], foot), _under(faces[side + "Toes"], toes)]
+		out[side] = [foot, toes, _under(faces[side + "Foot"], foot) + _thin_heel(faces[side + "Foot"]), _under(faces[side + "Toes"], toes)]
 	return out
 
 
@@ -281,6 +281,19 @@ static func _under(faces: PackedVector3Array, rim: PackedVector3Array) -> Packed
 				if low.y > y: lows[[n, lane]] = Vector3(p.x + a.x, y, p.y + a.y)
 	for p: Vector3 in lows.values(): out.append(p)
 	return out
+
+
+# A heel of less than two centimetres slips between those places, and on a stair its front edge would be in the edge. So its rim counts as well. Flat shoes have none.
+static func _thin_heel(faces: PackedVector3Array) -> PackedVector3Array:
+	if faces.is_empty(): return PackedVector3Array()
+	var box := AABB(faces[0], Vector3.ZERO)
+	for p: Vector3 in faces: box = box.expand(p)
+	var rim := {}
+	for p: Vector3 in faces: if p.y < box.position.y + 0.006 and p.z < box.position.z + 0.04: rim[p] = true
+	var out := PackedVector3Array(rim.keys())
+	var tip := AABB(out[0], Vector3.ZERO) if out else AABB(Vector3.ZERO, Vector3.ONE)
+	for p: Vector3 in out: tip = tip.expand(p)
+	return out if tip.size.z < 0.02 and tip.size.x < 0.03 else PackedVector3Array()
 
 
 ## Forgets where the shoes stood: after a jump in place, a car, a chair.

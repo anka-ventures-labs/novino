@@ -7,7 +7,7 @@ extends RefCounted
 ## frame: that of a shop by its strip (`by`), or a point and a turn (`at`, `turn`). In it x runs to the right as one looks at it, z towards whoever looks, in metres.
 
 const Shapes := preload("res://addons/anka_world/props/shapes.gd")
-const Boards := preload("res://addons/anka_world/fronts/boards.gd")
+const Brands := preload("brands.gd")
 const DATA := "res://data/novino/story_places.json"
 const FIELDS := 20
 ## The list of names as it is now cannot grow without every shop of the town getting another one.
@@ -108,22 +108,30 @@ static func frame(fronts, row: Dictionary, height := 0.0) -> Transform3D:
 	return at * Transform3D(Basis(Vector3.UP, deg_to_rad(row.get("about", 0.0))), Vector3(row.get("x", 0.0), 0.0, row.get("z", 0.0)))
 
 
-## Boards, awnings and what else has to be made, one mesh for each place. `marks` is landmarks.gd.
+## Boards, awnings and what else has to be made, one mesh for each place and one for all that is written there. `marks` is landmarks.gd.
 static func build(marks: Node3D) -> void:
 	if not marks.main.parts.has("finish"): return
 	var fronts = marks.main.parts.finish.fronts
 	for id: String in said():
 		var s := Shapes.new()
+		var lit := Shapes.new()
 		for row: Dictionary in said()[id].get("made", []):
 			var ground: float = row.get("base", 0.0)
 			var f := frame(fronts, row, ground)
 			match row.make:
-				"sign": _sign(marks, f, row, s)
+				"sign": _sign(f, row, s, lit)
 				"awning": _awning(f, row, s)
 				"glow": marks.porch.window(f * Transform3D(Basis(), Vector3(0, row.middle, 0)), Vector2(row.wide, row.high), Color(row.light), row.throws)
 				"basin": _basin(marks, id, f, row, s)
 				"pier": _pier(marks, id, f, row, s)
 				"seat": _seat(marks, id, f, s)
+		if lit.triangles():
+			var board := MeshInstance3D.new()
+			board.name = "signs " + id
+			board.mesh = ArrayMesh.new()
+			lit.add_to(board.mesh, marks.signs)
+			_hang(marks, board)
+			marks.made["signs " + id] = board
 		if s.triangles() == 0: continue
 		var mesh := ArrayMesh.new()
 		s.add_to(mesh, marks.ware)
@@ -154,63 +162,36 @@ static func _lamp(marks: Node3D, tone: String, much: float, day := 0.0) -> Stand
 	return mat
 
 
-## A board with a name: `wide`, `high`, its middle at `middle` above the ground, `thick`. `lines` are [text, height of a capital, metres from the middle of the board], `font` one
-## of assets/finish/common/fonts. What shines at night is the letters, or with `box` the face, as of a box with lamps in it. `both` writes on the back as well.
-static func _sign(marks: Node3D, f: Transform3D, row: Dictionary, s: Shapes) -> void:
+## A board with a name: `wide`, `high`, its middle at `middle` above the ground, `thick`. `lines` are [text, height of a capital, metres up from the middle of the board and, if it is not in the
+## middle, to the right of it], `font` one of assets/finish/common/fonts. What shines at night is the letters, or with `box` the face, as of a box with lamps in it. `both` writes on the back
+## as well. `emblems`: those of brands.gd on it, {"name", "x", "y", "high"}, `dark` for one that does not shine. `rim`: a line round the face, [colour, how broad].
+static func _sign(f: Transform3D, row: Dictionary, s: Shapes, lit: Shapes) -> void:
 	var thick: float = row.get("thick", 0.08)
 	s.bar(f * Transform3D(Basis(), Vector3(0, row.middle, 0)), Vector3(row.wide, row.high, thick), _tone(row.get("frame", row.panel), 0.5), 0.008)
-	var ink: StandardMaterial3D
-	if row.get("box", false): ink = _paint(row.ink)
-	else: ink = _lamp(marks, row.ink, row.get("bright", 1.6))
-	var fonts: Dictionary = Boards.fonts("res://assets/finish/common/fonts")
+	var box: bool = row.get("box", false)
+	var bright: float = row.get("bright", 1.6)
+	var ink := Brands.tone(row.ink, 0.0 if box else bright)
+	var sheet := Brands.tone(row.panel, bright if box else 0.0)
+	var deep := 0.012 if box else 0.03
 	for side in [1.0, -1.0] if row.get("both", false) else [1.0]:
-		var face := f * Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(0, row.middle, side * thick * 0.5))
-		var plate := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(row.wide - 0.05, row.high - 0.05)
-		plate.mesh = quad
-		plate.material_override = _lamp(marks, row.panel, row.get("bright", 1.6)) if row.get("box", false) else _paint(row.panel)
-		plate.transform = face * Transform3D(Basis(), Vector3(0, 0, 0.004))
-		_hang(marks, plate)
+		var face := f * Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(0, row.middle, side * (thick * 0.5 + 0.004)))
+		var size := Vector2(row.wide - 0.05, row.high - 0.05)
+		if row.has("rim"):
+			Brands.panel(lit, face, Vector2.ZERO, size, Brands.tone(row.rim[0], bright * 0.5), Brands.tone(row.rim[0], bright * 0.5))
+			size -= Vector2.ONE * row.rim[1] * 2.0
+			face = face.translated_local(Vector3(0, 0, 0.006))
+		Brands.panel(lit, face, Vector2.ZERO, size, sheet, sheet)
 		for line: Array in row.lines:
-			var mesh := TextMesh.new()
-			mesh.text = line[0]
-			mesh.font = fonts.get(row.get("font", "be-vietnam-pro"))
-			mesh.font_size = 64
-			mesh.pixel_size = line[1] / (64.0 * 0.7)
-			# Steps of a hundredth of a metre on a curve, not of three thousandths: a name had 7,000 triangles.
-			mesh.curve_step = 1.5
-			mesh.depth = 0.012 if row.get("box", false) else 0.03
-			mesh.material = ink
-			var text := MeshInstance3D.new()
-			text.mesh = mesh
-			var box := mesh.get_aabb()
-			# By the capitals, whatever hangs below or stands above them.
-			text.transform = face * Transform3D(Basis(), Vector3(-box.get_center().x, line[2] - line[1] * 0.5 - _foot(mesh), 0.004 + mesh.depth * 0.5))
-			_hang(marks, text)
-
-
-# Height of the line that capitals stand on, in the frame of a mesh of text that is centred up and down.
-static func _foot(mesh: TextMesh) -> float:
-	var bare := TextMesh.new()
-	bare.text = "H"
-	bare.font = mesh.font
-	bare.font_size = mesh.font_size
-	bare.pixel_size = mesh.pixel_size
-	return bare.get_aabb().position.y
+			var x: float = line[3] if line.size() > 3 else 0.0
+			Brands.words(lit, face, line[0], row.get("font", "be-vietnam-pro"), Vector2(x, line[2]), line[1], ink, size.x * 0.96 - absf(x) * 2.0, deep)
+		for one: Dictionary in row.get("emblems", []):
+			Brands.emblem(lit, face, one.name, Vector2(one.x, one.get("y", 0.0)), one.high, func(c: String) -> Color: return Brands.tone(c, 0.0 if one.get("dark", false) else bright * 0.8), deep)
 
 
 static func _hang(marks: Node3D, node: MeshInstance3D) -> void:
 	node.visibility_range_end = 160.0
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marks.add_child(node)
-
-
-static func _paint(tone: String) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(tone)
-	mat.roughness = 0.55
-	return mat
 
 
 ## Canvas on a frame: `wide`, from `high` at the wall down to `low` at its edge `out` metres away, in stripes of two `tones`, with a strip that hangs from the edge.
@@ -272,7 +253,7 @@ static func _basin(marks: Node3D, id: String, f: Transform3D, row: Dictionary, s
 	marks.solid("story " + id + " across", f.origin, Vector3(r * 1.7, 1.2, r * 1.7), f.basis.get_euler().y + PI / 4)
 
 
-## A square pillar of a gate with a cap: `wide` and `high`.
+## A square pillar of a gate with a cap: `wide` and `high`. `ball`: one of this colour on the cap, [colour, radius]. `band`: a painted ring below it, [colour, height, how high].
 static func _pier(marks: Node3D, id: String, f: Transform3D, row: Dictionary, s: Shapes) -> void:
 	var wide: float = row.wide
 	var high: float = row.high
@@ -281,6 +262,12 @@ static func _pier(marks: Node3D, id: String, f: Transform3D, row: Dictionary, s:
 	s.bar(f * Transform3D(Basis(), Vector3(0, high * 0.5, 0)), Vector3(wide, high, wide), body, 0.01)
 	s.bar(f * Transform3D(Basis(), Vector3(0, 0.25, 0)), Vector3(wide + 0.1, 0.5, wide + 0.1), trim, 0.015)
 	s.bar(f * Transform3D(Basis(), Vector3(0, high + 0.06, 0)), Vector3(wide + 0.18, 0.12, wide + 0.18), trim, 0.02)
+	if row.has("band"): s.bar(f * Transform3D(Basis(), Vector3(0, row.band[1], 0)), Vector3(wide + 0.04, row.band[2], wide + 0.04), _tone(row.band[0], 0.55), 0.006)
+	if row.has("ball"):
+		var r: float = row.ball[1]
+		var round_ := PackedVector2Array([Vector2(r * 0.9, 0.0), Vector2(r * 0.55, 0.06)])
+		for i in 9: round_.append(Vector2(cos(-1.0 + 2.5708 * i / 8.0) * r, 0.05 + r * (0.84 + sin(-1.0 + 2.5708 * i / 8.0))))
+		s.turned(f * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, high + 0.12, 0)), round_, 20, _tone(row.ball[0], 0.25))
 	marks.solid("story %s %.1f" % [id, f.origin.x], f.origin, Vector3(wide, high, wide), f.basis.get_euler().y)
 
 

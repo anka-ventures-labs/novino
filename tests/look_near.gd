@@ -279,7 +279,7 @@ func draw_ride(i: int) -> void:
 	size = Vector2i(560, 560)
 	clear()
 	block(Vector3(0, -0.05, 0), Vector3(12, 0.1, 12))
-	var sheet_: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bikes/vinfast_evo200/sheet.json"))
+	var sheet_: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bikes/veryfast_e200/sheet.json"))
 	# The board as the sheet has it: as far under the ankles as an ankle is over a flat sole.
 	var feet_: Array = sheet_.rider.feet
 	block(Vector3(0, feet_[1] - 0.1 - 0.02, feet_[2]), Vector3(0.42, 0.04, 0.34))

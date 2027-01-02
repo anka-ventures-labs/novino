@@ -47,6 +47,7 @@ var seat := Callable()
 var perform := Callable()
 var speed := 0.0
 
+var _serves := false
 var _seated_share := 0.0
 var _standing := Transform3D.IDENTITY
 
@@ -83,7 +84,7 @@ func _init(body: Node3D = null) -> void:
 func _hang(body: Node3D) -> void:
 	figure = body
 	figure.rotation.y = PI
-	add_child(figure)
+	if figure.get_parent() != self: add_child(figure)
 	_standing = figure.transform
 
 
@@ -148,6 +149,18 @@ func doing() -> String:
 ## An expression, one of Face.MOODS: neutral, smile, grin, angry, worried, surprised, hurt, tired, smug. It stays, or passes after `seconds`.
 func mood(id: String, seconds := 0.0, much := 1.0) -> void:
 	if _life: _life.mood(id, seconds, much)
+
+
+## Current facial mood id, or "neutral" when no fitted face is present.
+func feels() -> String:
+	return _life.feels() if _life else "neutral"
+
+
+## Carries a tray in front with both hands, level, standing and walking, until rest() or another gesture. Its origin is the middle of its underside.
+## It stays in the right hand afterwards: hold(null) or release() takes it away.
+func serve(tray: Node3D) -> void:
+	hold(tray)
+	act("tray", INF)
 
 
 ## Lets go of a gesture that is held.
@@ -307,7 +320,18 @@ func step(dt: float) -> void:
 	_held(dt)
 	if perform.is_valid(): perform.call(dt)
 	wrists.limit()
+	_level_tray()
 	_face(dt)
+
+
+# What is served lies level on both palms, however the arms had to reach.
+func _level_tray() -> void:
+	var share := 0.0
+	for one in _plays: if one.id == "tray": share = one.share()
+	if share <= 0.0 and not _serves: return
+	_serves = share > 0.0
+	var middle := figure.global_transform.orthonormalized().affine_inverse() * ((palm("left") + palm("right")) * 0.5)
+	lays(Transform3D(Basis.IDENTITY, middle + Vector3(0.0, 0.0, Gestures.TRAY_AHEAD)), share)
 
 
 func _on_foot(dt: float) -> void:
@@ -363,11 +387,15 @@ func _sit(dt: float, ride: Dictionary) -> void:
 		var knee: Vector3 = ride.lk if i == 0 else ride.rk
 		# The sheet fits a bent leg from Idle. Other seats specify the pole directly.
 		if ride.has("leg_bend"):
-			_spin(name + "UpperLeg", Basis(Vector3.UP, atan2(knee.x, knee.z)) * Basis(Vector3.RIGHT, ride.leg_bend.x))
-			_spin(name + "LowerLeg", Basis(Vector3.RIGHT, ride.leg_bend.y))
+			var bend: Vector2 = ride.leg_bend[i] if ride.leg_bend is Array else ride.leg_bend
+			_spin(name + "UpperLeg", Basis(Vector3.UP, atan2(knee.x, knee.z)) * Basis(Vector3.RIGHT, bend.x))
+			_spin(name + "LowerLeg", Basis(Vector3.RIGHT, bend.y))
 			knee = Vector3.ZERO
-		var shoe := level * Basis(Vector3.UP, leg.side * 0.12)
-		feet._bend(leg, above, into, skeleton.global_transform, [ride.lf if i == 0 else ride.rf, shoe, shoe], knee)
+		var shoe_key := "l_shoe" if i == 0 else "r_shoe"
+		var toes_key := "l_toes" if i == 0 else "r_toes"
+		var shoe: Basis = ride[shoe_key] if ride.has(shoe_key) else level * Basis(Vector3.UP, leg.side * 0.12)
+		var toes: Basis = ride[toes_key] if ride.has(toes_key) else shoe
+		feet._bend(leg, above, into, skeleton.global_transform, [ride.lf if i == 0 else ride.rf, shoe, toes], knee)
 	_head(dt, [])
 	for i in 2:
 		var side := "left" if i == 0 else "right"
@@ -375,7 +403,9 @@ func _sit(dt: float, ride: Dictionary) -> void:
 		if ride.has("grips"):
 			var palm: Array = ride.palms[i]
 			wrists.place(side, into * (ride.grips[i] as Vector3), elbow, turn * (palm[0] as Vector3), turn * (palm[1] as Vector3))
-			wrists.shape(side, Wrists.SHAPES.cup if ride.get("passenger", false) else Wrists.SHAPES.grip)
+			var shape_spec: Variant = ride.get("hand_shape", "cup" if ride.get("passenger", false) else "grip")
+			var hand_shape: Array = Wrists.SHAPES.get(shape_spec, Wrists.SHAPES.grip) if shape_spec is String else shape_spec
+			wrists.shape(side, hand_shape)
 		else:
 			wrists.reach(side, into * (ride.L if i == 0 else ride.R), elbow)
 			wrists.shape(side, Wrists.SHAPES.fist, ride.get("fist", 0.8))

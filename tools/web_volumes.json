@@ -1,0 +1,102 @@
+{
+  "volumePrefix": "/tmp/atum-",
+  "strip": [
+    "^data/pictures/",
+    "^assets/cars/sparkla_why/",
+    "^assets/cars/veryfast_[358]/(?:cabin\\.glb\\.bin|scans/)",
+    "^assets/finish/tropical_city/",
+    "^assets/people/lookout/(?:f03|f13|f17|m09|m16)/",
+    "^data/ground/(?:near|drifts|plants)\\.bin$",
+    "^assets/people/players/",
+    "^assets/walkers/rocketbox/(?:f01|m01)\\.glb\\.bin$",
+    "^assets/cast/guests/",
+    "^assets/goods/shops/rooms/"
+  ],
+  "keep": [
+    "^assets/bikes/veryfast_e200/",
+    "^assets/bikes/stand_scooter/",
+    "^assets/cars/[^/]+/(?:sheet\\.json|far\\.glb\\.bin)$",
+    "^assets/bikes/[^/]+/(?:sheet\\.json|far\\.glb\\.bin)$",
+    "^assets/cast/(?:rig\\.json|strands\\.webp|weave\\.webp)\\.bin$",
+    "^assets/cast/(?:face_)?(?:player|nam|khanh|duc|chu_hung|co_lan)(?:_hair(?:_crop|_fringe|_quiff|_tousled)?|_brow|_relief)?\\.(?:cast|webp)\\.bin$",
+    "^assets/cast/(?:m_polo|m_hoodie|m_jacket|m_lagoon|m_blazer|m_vest|m_guard|f_blazer)(?:_relief)?\\.(?:cast|webp)\\.bin$"
+  ],
+  "volumes": [
+    {
+      "id": "lobby",
+      "match": [
+        "^assets/lobby/lobby\\.bin$"
+      ]
+    },
+    {
+      "id": "guests",
+      "match": [
+        "^assets/people/lookout/"
+      ]
+    },
+    {
+      "id": "town_south",
+      "match": [
+        "^data/town/s_-?\\d+_(?:[89]|1\\d)\\.glb\\.bin$"
+      ]
+    },
+    {
+      "id": "town_north",
+      "match": [
+        "^data/town/s_-?\\d+_-(?:[5-9]|[12]\\d)\\.glb\\.bin$"
+      ]
+    },
+    {
+      "id": "bikes",
+      "match": [
+        "^assets/bikes/(?!veryfast_e200/|stand_scooter/)[^/]+/(?:body|mid)\\.glb\\.bin$"
+      ]
+    },
+    {
+      "id": "cars_story",
+      "match": [
+        "^assets/cars/(?:veryfast_7|veryfast_9|veryfast_ecvan|veryfast_bus)/(?:body|mid|cabin)\\.glb\\.bin$",
+        "^assets/cars/veryfast_7/scans/"
+      ]
+    },
+    {
+      "id": "cars_veryfast",
+      "match": [
+        "^assets/cars/veryfast_(?:3|5|6|8|34|34_taxi|herio|limo|limo_taxi|minio|minio_taxi)/(?:body|mid|extra)\\.glb\\.bin$"
+      ]
+    },
+    {
+      "id": "cars_other",
+      "match": [
+        "^assets/cars/(?:hypeday_i10|cya_sunrise|zoomda_z5|rollota_velo)/(?:body|mid)\\.glb\\.bin$"
+      ]
+    },
+    {
+      "id": "cast_act1",
+      "match": [
+        "^assets/cast/(?:face_)?(?:linh|chu_tam|varsity_jock|haiau_rider|vinuni_bro|student|bql_guard|adult_resident|villa_prefect)(?:_hair|_brow|_relief)?\\.(?:cast|webp)\\.bin$",
+        "^assets/cast/(?:m_master|f_polo|f_summer|f_tee|f_hoodie|f_jacket)(?:_relief)?\\.(?:cast|webp)\\.bin$"
+      ]
+    },
+    {
+      "id": "cast_act2",
+      "match": [
+        "^assets/cast/(?:face_)?(?:my|chi|tu)(?:_hair|_brow|_relief)?\\.(?:cast|webp)\\.bin$"
+      ]
+    },
+    {
+      "id": "cast_act3",
+      "match": [
+        "^assets/cast/(?:face_)?(?:trang|long)(?:_hair|_brow|_relief)?\\.(?:cast|webp)\\.bin$",
+        "^assets/cast/(?:m_courier|m_formal|f_formal)(?:_relief)?\\.(?:cast|webp)\\.bin$"
+      ]
+    },
+    {
+      "id": "cast_street",
+      "match": [
+        "^assets/cast/(?:face_)?street_[fm][1-5](?:_hair|_brow|_relief)?\\.(?:cast|webp)\\.bin$",
+        "^assets/cast/(?:m_tee|m_shirt|m_knit|f_straps|f_tank|f_belt|f_band)(?:_relief)?\\.(?:cast|webp)\\.bin$"
+      ]
+    }
+  ]
+}

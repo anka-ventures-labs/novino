@@ -3,8 +3,8 @@ extends Node3D
 ## trunk, screens. Each row of data/landmarks.json names a maker below and its numbers. Metres, x east, z south, `turn` in degrees about y.
 
 const Shapes := preload("res://addons/anka_world/props/shapes.gd")
-const Boards := preload("res://addons/anka_world/fronts/boards.gd")
 const Porch := preload("porch.gd")
+const Brands := preload("brands.gd")
 const GOLD := 0.25
 
 var main: Node
@@ -17,6 +17,12 @@ var glows: Array[StandardMaterial3D] = []
 var fins: Array[ShaderMaterial] = []
 var made := {}
 var porch := Porch.new()
+## All signs of the made-up firms shine together (brands.gd).
+var signs := ShaderMaterial.new()
+## What stands where in letters, for the tests: [a frame, how the letters lie in it].
+var said := {}
+# The letters, panels and emblems of the row that is being made: one draw for all of them.
+var _sign: Shapes
 
 
 func setup(to: Node) -> void:
@@ -27,16 +33,20 @@ func setup(to: Node) -> void:
 	plaster = ware.duplicate()
 	plaster.set_shader_parameter("joints", Vector2(2.4, 1.2))
 	var ours: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/porches.json"))
-	for row in JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json")).rows + ours.rows:
+	signs.shader = preload("sign.gdshader")
+	var brands: Dictionary = Brands.book()
+	for row in JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json")).rows + ours.rows + brands.rows:
 		if ours.throws.has(row.id): row.throws = ours.throws[row.id]
-		if ours.instead.has(row.id): row.merge(ours.instead[row.id], true)
+		for other in [ours, brands]: if other.instead.has(row.id): row.merge(other.instead[row.id], true)
 		if row.has("show") and (not main.parts.has("finish") or row.show != main.parts.finish.show): continue
 		var s := Shapes.new()
 		var light := Shapes.new()
+		_sign = Shapes.new()
 		call(row.make, row, s, light)
 		var mesh := ArrayMesh.new()
-		s.add_to(mesh, plaster if str(row.id).begins_with("vinuni") or row.make == "court" else ware)
+		if s.triangles(): s.add_to(mesh, plaster if str(row.id).begins_with("vinuni") or row.make == "court" else ware)
 		if light.triangles(): light.add_to(mesh, fin(row) if row.make == "bars" else glow(row))
+		if _sign.triangles(): _sign.add_to(mesh, signs)
 		if mesh.get_surface_count() == 0: continue
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
@@ -84,6 +94,7 @@ func lit(sun: float) -> void:
 	# `night`: what burns as long as the street lamps do. The show of the towers ends at half past ten.
 	for mat in glows: mat.emission_energy_multiplier = maxf(maxf(share, mat.get_meta("day", 0.0)), mat.get_meta("night", 0.0) * dark) * mat.get_meta("full")
 	for mat in fins: mat.set_shader_parameter("strength", share * mat.get_meta("full"))
+	signs.set_shader_parameter("strength", share)
 	porch.lit(share, main.parts.finish.trading() if main.parts.has("finish") else 0.0, dark)
 
 
@@ -295,47 +306,54 @@ func tower(row: Dictionary, s: Shapes, light: Shapes) -> void:
 		for upper in [true, false]:
 			var low: float = mark.level + (0.16 if upper else -mark.high - 0.16)
 			letters({"from": [a.x, a.z], "to": [b.x, b.z], "font": mark.font, "span": mark.width, "seen": row.seen,
-				"low": low, "high": mark.high, "words": [[mark.top if upper else mark.bottom, mark.tone]]}, s, light)
+				"low": low, "high": mark.high, "words": [[Brands.book().numbers.get(mark.top, mark.top) if upper else mark.bottom, mark.tone]]}, s, light)
 
 
-## Letters that stand by themselves on an edge, a colour for each word, in the middle of the line: `words` [[text, colour], ...], `high` of a capital, `low` where they stand.
+## Letters that stand by themselves on an edge, a colour for each word, in the middle of the line: `words` [[text, colour], ...], `high` of a capital, `low` where they stand, `shine` how
+## brightly at night. `emblem`: one that stands before them, {"name", "high", "gap"}.
 func letters(row: Dictionary, _s: Shapes, _light: Shapes) -> void:
 	var w := wall(row)
 	var f: Transform3D = w[0]
-	var font: Font = Boards.fonts("res://assets/finish/common/fonts").get(row.get("font", "be-vietnam-pro"))
 	var made_ := []
 	var wide := 0.0
+	# From word to word, measured in capitals. The words of one name stand as close as its letters.
+	var apart: float = row.get("apart", 0.12)
 	for word in row.words:
-		var mesh := TextMesh.new()
-		mesh.text = word[0]
-		if font: mesh.font = font
-		mesh.font_size = 64
-		# A capital has some seven tenths of the size of its font.
-		mesh.pixel_size = row.high / (64.0 * 0.7)
-		mesh.depth = 0.14
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = Color(word[1])
-		paint.roughness = 0.45
-		mesh.material = paint
+		var mesh := Brands.text(word[0], row.get("font", "be-vietnam-pro"), row.high, 0.14, row.get("step", 0.5))
 		made_.append([mesh, mesh.get_aabb()])
-		wide += mesh.get_aabb().size.x + row.high * 0.12
+		wide += mesh.get_aabb().size.x + row.high * apart
 	# Normal signs follow the type. If both dimensions were measured, fit the
 	# whole inscription, including spaces, after the font has produced its mesh.
-	var length: float = wide - row.high * 0.12
+	var length: float = wide - row.high * apart
 	var stretch := Vector3.ONE
 	if row.has("span"):
 		var high := 0.0
 		for one in made_: high = maxf(high, one[1].size.y)
 		stretch = Vector3(row.span / length, row.high / high, 1.0)
 	var x: float = w[1] * 0.5 - length * stretch.x * 0.5 + row.get("shift", 0.0)
-	for one in made_:
-		var node := MeshInstance3D.new()
-		node.mesh = one[0]
-		var box: AABB = one[1]
-		node.transform = f * Transform3D(Basis.from_scale(stretch), Vector3(x - box.position.x * stretch.x, row.low - box.position.y * stretch.y, 0.0))
-		node.visibility_range_end = row.get("seen", 500.0)
-		add_child(node)
-		x += (box.size.x + row.high * 0.12) * stretch.x
+	var shine: float = row.get("shine", 0.0)
+	if row.has("emblem"):
+		var mark: Dictionary = row.emblem
+		var broad: float = Brands.wide(mark.name) * mark.high
+		x += (broad + mark.gap) * 0.5
+		Brands.emblem(_sign, f.translated_local(Vector3(0, row.low, -0.07)), mark.name, Vector2(x - mark.gap - broad * 0.5, mark.high * 0.5), mark.high, func(c: String) -> Color: return Brands.tone(c, shine), 0.14)
+	for i in made_.size():
+		var mesh: TextMesh = made_[i][0]
+		var box: AABB = made_[i][1]
+		var at := Transform3D(Basis.from_scale(stretch), Vector3(x - box.position.x * stretch.x, row.low - box.position.y * stretch.y, 0.0))
+		Brands.set_in(_sign, f * at, mesh, Brands.tone(row.words[i][1], shine))
+		said[mesh.text] = [f, at * box]
+		x += (box.size.x + row.high * apart) * stretch.x
+
+
+## A sign of its own: `parts` as brands.gd puts them, x from the middle of the line and y from `low`. `body`: a flat box behind it, [wide, high, deep, height of its middle].
+## `both`: the same once more on the other side, so many metres behind.
+func brand(row: Dictionary, s: Shapes, _light: Shapes) -> void:
+	var w := wall(row)
+	var f: Transform3D = (w[0] as Transform3D).translated_local(Vector3(w[1] * 0.5, row.low, 0.0))
+	if row.has("body"): s.bar(f.translated_local(Vector3(0, row.body[3], -row.body[2] * 0.5)), Vector3(row.body[0], row.body[1], row.body[2]), tone(row, "tone", "33373b", 0.45), 0.02)
+	Brands.put(f, row.parts, _sign, s)
+	if row.has("both"): Brands.put(f * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -row.both)), row.parts, _sign, s)
 
 
 static func placed(row: Dictionary) -> Transform3D:
@@ -387,7 +405,25 @@ func spire(row: Dictionary, s: Shapes, _light: Shapes) -> void:
 		var line := PackedVector2Array()
 		for p in part.profile: line.append(Vector2(p[0], p[1]))
 		s.turned(f, line, int(part.get("sides", 24)), tone(part, "tone", "ddd8cc", 0.75))
-	if row.has("star"): burst(placed(row) * Transform3D(Basis(), Vector3(0, row.star.at, 0)), row.star, s)
+	if row.has("star"): call(row.star.get("make", "burst"), placed(row) * Transform3D(Basis(), Vector3(0, row.star.at, 0)), row.star, s)
+
+
+## The cap that graduates throw in the air, for a tower that has passed everything. As high as the leaves that it stands for.
+func mortarboard(f: Transform3D, how: Dictionary, s: Shapes) -> void:
+	var r: float = how.reach
+	var gold := Color(how.tone)
+	gold.a = GOLD
+	var cloth := tone(how, "cloth", "1c376b", 0.5)
+	s.turned(f * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO), PackedVector2Array([Vector2(r * 0.3, -r * 0.75), Vector2(r * 0.62, -r * 0.62), Vector2(r * 0.66, r * 0.1), Vector2(0, r * 0.1)]), 20, cloth)
+	s.turned(f * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO), PackedVector2Array([Vector2(r * 0.66, -r * 0.6), Vector2(r * 0.72, -r * 0.56), Vector2(r * 0.72, -r * 0.4), Vector2(r * 0.66, -r * 0.36)]), 20, gold)
+	var lid := f * Transform3D(Basis(Vector3.UP, 0.5), Vector3(0, r * 0.18, 0))
+	s.bar(lid, Vector3(r * 2.3, r * 0.14, r * 2.3), cloth, 0.03)
+	s.bar(lid.translated_local(Vector3(0, -r * 0.1, 0)), Vector3(r * 2.38, r * 0.07, r * 2.38), gold, 0.02)
+	# A cord from the button over the edge, with its tassel, and a point as high as the old one.
+	var edge := Vector3(r * 1.2, r * 0.26, r * 0.55)
+	s.tube(PackedVector3Array([lid * Vector3(0, r * 0.3, 0), lid * edge, lid * (edge + Vector3(r * 0.04, -r * 0.8, 0))]), PackedFloat32Array([r * 0.045]), 6, gold)
+	s.tube(PackedVector3Array([lid * (edge + Vector3(r * 0.04, -r * 0.75, 0)), lid * (edge + Vector3(r * 0.04, -r * 1.3, 0))]), PackedFloat32Array([r * 0.07, r * 0.17]), 8, gold)
+	s.tube(PackedVector3Array([f * Vector3(0, r * 0.2, 0), f * Vector3(0, r * 0.45, 0), f * Vector3(0, r * 1.25, 0)]), PackedFloat32Array([r * 0.16, r * 0.1, 0.01]), 8, gold)
 
 
 # Pointed leaves round a ball, some up, some out, some down.
@@ -413,6 +449,8 @@ func gate(row: Dictionary, s: Shapes, _light: Shapes) -> void:
 	arched(f, row.wide, row.high, row.deep, row.arch[0], row.arch[1], c, s)
 	for y in [row.high * 0.72, row.high - 0.4]: s.bar(f * Transform3D(Basis(), Vector3(0, y, 0)), Vector3(row.wide + 1.4, 0.8, row.deep + 1.4), trim, 0.1)
 	s.bar(f * Transform3D(Basis(), Vector3(0, row.high + 0.7, 0)), Vector3(row.wide * 0.62, 1.4, row.deep * 0.6), c, 0.05)
+	# A name and an emblem over the arch, on the side of the street and on that of the court.
+	if row.has("parts"): for way in [0.0, PI]: Brands.put(f * Transform3D(Basis(Vector3.UP, way), Vector3.ZERO).translated_local(Vector3(0, 0, row.deep * 0.5)), row.parts, _sign, s)
 	for side in [-1.0, 1.0]:
 		var g := f * Transform3D(Basis(), Vector3(side * (row.wide + row.wing[0]) * 0.5, 0, 0))
 		arched(g, row.wing[0], row.wing[1], row.wing[2], row.wing[3], row.wing[4], c, s)
@@ -466,6 +504,9 @@ func colonnade(row: Dictionary, s: Shapes, _light: Shapes) -> void:
 			for r in [row.radius - row.deep * 0.5, row.radius + row.deep * 0.5]:
 				var at: Vector3 = f * (way * r)
 				s.turned(Transform3D(Basis(Vector3.RIGHT, -PI / 2), at), PackedVector2Array([Vector2(0.62, 0), Vector2(0.62, 0.35), Vector2(0.45, 0.45), Vector2(0.4, row.high - 1.5), Vector2(0.6, row.high - 1.2)]), 14, c)
+				# Painted bands round the neck of a column: [height, how high, colour], and metal for what has no roughness of its own.
+				for band in row.get("bands", []):
+					s.turned(Transform3D(Basis(Vector3.RIGHT, -PI / 2), at), PackedVector2Array([Vector2(0.4, band[0]), Vector2(0.475, band[0] + 0.02), Vector2(0.475, band[0] + band[1] - 0.02), Vector2(0.4, band[0] + band[1])]), 14, Brands.metal(band[2]) if band.size() == 3 else tone({"tone": band[2], "rough": band[3]}))
 				solid("%s %s %d" % [row.id, str(end[0]) + str(r), i], at, Vector3(1.0, row.high, 1.0))
 		var beam := []
 		for p in [[-1, 0.0], [-1, 1.2], [1, 1.2], [1, 0.0], [-1, 0.0]]:

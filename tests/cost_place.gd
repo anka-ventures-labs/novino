@@ -18,8 +18,8 @@ extends SceneTree
 #   ... --tight                              draws all pictures of a turn one right after the other, and asks for no screen: it works while the screen of that Mac is locked. What scripts take
 #                                             is not in it, for the town stands still meanwhile, so it is for what the graphics card does
 #   ... --alone walls                        everything but this group is left out, so that what it costs is not lost in the noise of the rest
-#   ... --off "walls:old,ground:old"         the same walls or ground with the programs in tests/programs/old, which are laid there by hand: cell.gdshader, shell.gdshader and front.gdshaderinc of
-#                                             another engine, or turf.gd. Two programs within one run, which is surer than two runs. What a place puts into the engine's text goes into them as well
+#   ... --off "walls:old"                    the same walls with the programs in tests/programs/old, which are laid there by hand: cell.gdshader, shell.gdshader and front.gdshaderinc of
+#                                             another engine. Two programs within one run, which is surer than two runs. What a place puts into the engine's text goes into them as well
 #   ... --off "walls:old,walls:new"          with the programs before and after in two folders: the running walls have a program each for plain wall and rooms, which these do without, so
 #                                             only the two against each other say what a change costs
 #   ... --rounds 6 --frames 12 --middle       A switch is one of those in switches() below, or a part of the name of groups that --list prints,
@@ -215,7 +215,7 @@ func scripts() -> void:
 		print("script %-16s %6.2f ms, worst %6.2f" % [name, took[name][30], took[name][59]])
 
 
-# As the engine draws them, without shops.gd or turf.gd.
+# As the engine draws them, without any of the settings in finish.gd.
 func engine_shops() -> Callable:
 	var fronts = main.parts.finish.fronts
 	var back := []
@@ -223,16 +223,14 @@ func engine_shops() -> Callable:
 	return func(): for one in back: one.call()
 
 
-# Walls without the fields of bleached and damp paint that shops.gd adds.
+# Walls without the fields of bleached and damp paint.
 func even_walls() -> Callable:
 	var fronts = main.parts.finish.fronts
 	var back := []
 	for mat: ShaderMaterial in fronts.materials().filter(func(one): return one != fronts.get("_flat")):
 		if not _even.has(mat):
-			var code: String = mat.shader.code
-			var from := code.find("	float on = world.x")
 			_even[mat] = Shader.new()
-			_even[mat].code = code.erase(from, code.find("	float joint = anka_wall_line", from) - from)
+			_even[mat].code = mat.shader.code.replace("#define ANKA_WEATHERED_PAINT\n", "")
 		back.append(put(mat, "shader", _even[mat]))
 	return func(): for one in back: one.call()
 
@@ -378,10 +376,17 @@ func old_fences() -> Callable:
 		for n in _fences[1]: n.layers = 0
 
 
+# The engine's ground with what finish.gd asks of it, and without the lines of turf.gd.
+func plain_ground() -> Shader:
+	var paving: RefCounted = main.parts.finish.finish.paving
+	var fresh: RefCounted = paving.get_script().new()
+	for what in ["mirror", "wet_film", "detailed_lawns", "detailed_roads"]: fresh.set(what, paving.get(what))
+	return fresh._shader()
+
+
 func engine_ground() -> Callable:
 	if _ground == null:
-		_ground = Shader.new()
-		_ground.code = FileAccess.get_file_as_string("res://addons/anka_world/paving/laid.gdshader").replace("#include \"../", "#include \"res://addons/anka_world/").replace("#include \"wear", "#include \"res://addons/anka_world/paving/wear")
+		_ground = plain_ground()
 	var back := []
 	for mat in main.parts.finish.finish.paving.materials(): back.append(put(mat, "shader", _ground))
 	return func(): for one in back: one.call()
@@ -452,7 +457,8 @@ func switches() -> Dictionary:
 		"story lamps": func(): return street_lamps("ours"),
 		"street lamps": func(): return street_lamps("all"),
 		"basin light": func(): return street_lamps("basin"),
-		"lamp pools": func(): return without(main.parts.furniture.lamps.find_children("*", "GeometryInstance3D", true, false)),
+		"lamp pools": func(): return without(main.parts.furniture.lamps.find_children("*", "GeometryInstance3D", true, false).filter(func(n): return not n in main.parts.furniture.lamps._halos)),
+		"halos": func(): return without(main.parts.furniture.lamps._halos),
 		"old green": func(): return old_green(),
 		"no bunches": func(): return leaves("no bunches", ["NIGHT", "HEDGES", "CLOSE", "BUNCHES"], ["CLOSE", "HEDGES", "NIGHT"]),
 		"engine ground": func(): return engine_ground(),
@@ -472,10 +478,10 @@ func switches() -> Dictionary:
 func pass_ten(walls: float, windows: float, lawn: float) -> Callable:
 	var finish: Node = main.parts.finish
 	finish.carve(walls, windows)
-	finish.turf.sward(lawn)
+	finish.finish.paving.set_sward(finish.turf.sward(), lawn)
 	return func():
 		finish.carve(1.0)
-		finish.turf.sward(1.0)
+		finish.finish.paving.set_sward(finish.turf.sward(), 1.0)
 
 
 # The bars of the gates of gardens, near by and far off.
@@ -559,13 +565,12 @@ func one_picture() -> Callable:
 
 # Water without a mirror sends one plain colour instead of the sky and the town.
 func sky_in_water() -> Callable:
-	var looks: Array = main.parts.ground.lakes.materials.values().filter(func(m): return m.shader.code.contains("vec3 open_air("))
+	var looks: Array = main.parts.ground.lakes.materials.values().filter(func(m): return m.shader.code.contains("vec3 anka_water_open_air("))
 	var was: Array = looks.map(func(m): return m.shader)
 	if _plain == null:
 		_plain = Shader.new()
-		var code: String = was[0].code.replace("seen = open_air(n, eye, wave.z + 0.006);", "seen = vec3(0.1);")
-		if code == was[0].code: push_error("The water has changed.")
-		_plain.code = code.replace("#include \"mirror", "#include \"res://place/mirror").replace("#include \"air", "#include \"res://place/air")
+		_plain.code = was[0].code.replace("w_seen = anka_water_open_air(n, eye, wave.z + 0.006);", "w_seen = vec3(0.1);")
+		if _plain.code == was[0].code: push_error("The water has changed.")
 	for m in looks: m.shader = _plain
 	return func(): for i in looks.size(): looks[i].shader = was[i]
 
@@ -596,21 +601,18 @@ func tight(frames: int) -> Dictionary:
 	return {"median": (Time.get_ticks_usec() - began) / 1000.0 / frames}
 
 
-# Walls by the programs in tests/programs/NAME, with everything that shops.gd and walls.gd put into them.
+# Walls by the programs in tests/programs/NAME, with every setting that the running ones have.
 func walls_by(name: String) -> Callable:
 	var fronts = main.parts.finish.fronts
 	var folder := "res://tests/programs/%s/" % name
 	if not _programs.has("walls " + name):
-		var Shops: GDScript = preload("res://place/shops.gd")
-		var Walls: Dictionary = fronts.get_script().get_script_constant_map()
 		var made := []
 		for kind in ["cell", "shell"]:
-			var shared: String = Shops._change(FileAccess.get_file_as_string(folder + "front.gdshaderinc"), Shops.CHANGES)
-			var code: String = Shops._change(FileAccess.get_file_as_string(folder + kind + ".gdshader"), Shops.PANES[kind] + [["#include \"front.gdshaderinc\"", shared], ["#include \"../", "#include \"res://addons/anka_world/"]] + Walls.BACK[kind])
-			if code.is_empty(): push_error("The lines of shops.gd do not fit " + folder + kind)
-			# What the running walls were told to leave out or to add counts here as well, as far as these programs know the word.
-			for word in ["ANKA_PLAIN", "ANKA_FITTED", "ANKA_LIVED"]:
-				if code.contains("def " + word) and (fronts._shell if kind == "shell" else fronts._solid).shader.code.contains("#define %s\n" % word): code = code.replace("render_mode", "#define %s\nrender_mode" % word)
+			var code := FileAccess.get_file_as_string(folder + kind + ".gdshader").replace("#include \"front.gdshaderinc\"", FileAccess.get_file_as_string(folder + "front.gdshaderinc"))
+			code = code.replace("#include \"../", "#include \"res://addons/anka_world/")
+			# What the running walls were told counts here as well, as far as these programs know the word.
+			for line: String in (fronts._shell if kind == "shell" else fronts._solid).shader.code.get_slice("render_mode", 0).split("\n"):
+				if line.begins_with("#define ANKA_") and line != "#define ANKA_WALLS": code = code.replace("shader_type spatial;", "shader_type spatial;\n" + line)
 			made.append(Shader.new())
 			made[-1].code = code
 		_programs["walls " + name] = made
@@ -620,27 +622,12 @@ func walls_by(name: String) -> Callable:
 	return func(): for back in backs: back.call()
 
 
-# Roads, pavements and lawns as the turf.gd in that folder writes them.
-func ground_by(name: String) -> Callable:
-	var key := "ground " + name
-	if not _programs.has(key):
-		var code: String = FileAccess.get_file_as_string("res://addons/anka_world/paving/laid.gdshader")
-		for pair in load("res://tests/programs/%s/turf.gd" % name).GROUND:
-			if not code.contains(pair[0]): push_error("The lines of that turf.gd do not fit the ground.")
-			code = code.replace(pair[0], pair[1])
-		_programs[key] = Shader.new()
-		_programs[key].code = code.replace("#include \"../", "#include \"res://addons/anka_world/").replace("#include \"wear", "#include \"res://addons/anka_world/paving/wear")
-	var backs: Array = main.parts.finish.finish.paving.materials().map(func(mat): return put(mat, "shader", _programs[key]))
-	return func(): for back in backs: back.call()
-
-
 func off(name: String) -> Callable:
 	var backs := []
 	for one in name.split("+"):
 		var known := switches()
 		if known.has(one): backs.append(known[one].call())
 		elif one.begins_with("walls:"): backs.append(walls_by(one.get_slice(":", 1)))
-		elif one.begins_with("ground:"): backs.append(ground_by(one.get_slice(":", 1)))
 		else:
 			var word := one.trim_prefix("shade:")
 			var some := []

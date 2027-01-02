@@ -85,6 +85,8 @@ static func icon(kind: String, z: Vector2, c: Color) -> Array:
 		"quality": return bars(z, 3, c)
 		"language": return [_ring(z * 0.5, w * .42, c, thick * .8), ["line", _oval(z * 0.5, z * Vector2(.18, .42)) + PackedVector2Array([z * Vector2(.68, .5)]), c, thick * .8], ["line", _at([.08, .5, .92, .5], z), c, thick * .8]]
 		"close": return [["line", _at([.2, .2, .8, .8], z), c, thick], ["line", _at([.8, .2, .2, .8], z), c, thick]]
+		"bus": return [["rect", Rect2(z * Vector2(.1, .14), z * Vector2(.8, .62)), c], ["rect", Rect2(z * Vector2(.18, .24), z * Vector2(.28, .24)), Color("0b1220")], ["rect", Rect2(z * Vector2(.54, .24), z * Vector2(.28, .24)), Color("0b1220")],
+			["disc", z * Vector2(.28, .62), w * .05, Color("0b1220")], ["disc", z * Vector2(.72, .62), w * .05, Color("0b1220")], ["rect", Rect2(z * Vector2(.18, .76), z * Vector2(.16, .12)), c], ["rect", Rect2(z * Vector2(.66, .76), z * Vector2(.16, .12)), c]]
 		"back": return [["line", _at([.66, .14, .3, .5, .66, .86], z), c, thick]]
 		"next": return [["line", _at([.34, .14, .7, .5, .34, .86], z), c, thick]]
 		"paper": return [["poly", _at([.18, .06, .62, .06, .84, .28, .84, .94, .18, .94], z), c], ["line", _at([.32, .5, .7, .5], z), Color("0b1220"), thick * .7], ["line", _at([.32, .7, .7, .7], z), Color("0b1220"), thick * .7]]
@@ -149,6 +151,16 @@ static func view(z: Vector2) -> Array:
 	return out
 
 
+## The crest of VeryGoodSchool: red over blue, and a gold star that is too large for it (docs/PARODY_SIGNS.md).
+static func crest(at: Vector2, r: float) -> Array:
+	var low := PackedVector2Array()
+	for i in 9: low.append(at + Vector2(-cos(PI * i / 8.0), sin(PI * i / 8.0) * 1.25) * r)
+	var star := PackedVector2Array()
+	for i in 10: star.append(at + Vector2.from_angle(PI * i / 5.0 - PI * .5) * r * (1.15 if i % 2 == 0 else .55))
+	return [["poly", PackedVector2Array([at + Vector2(-r, -r * .85), at + Vector2(r, -r * .85), at + Vector2(r, 0), at + Vector2(-r, 0)]), Color("c8202c")],
+		["poly", low, Color("2448b8")], ["poly", star, Color("f0b323")]]
+
+
 ## Head and shoulders of the senior.
 static func portrait(z: Vector2, hair: String, outfit: String) -> Array:
 	var cloth: Color = OUTFITS[outfit][0]
@@ -163,7 +175,8 @@ static func portrait(z: Vector2, hair: String, outfit: String) -> Array:
 			for side in [-1, 1]:
 				out.append(["poly", _at([.5 + .1 * side, .67, .5 + .17 * side, .75, .5 + .1 * side, .92, .5 + .01 * side, .845], z), cloth.lightened(0.07)])
 				out.append(["line", _at([.5 + .155 * side, .75, .5 + .098 * side, .895, .5 + .022 * side, .835], z), trim, z.x * .012])
-			out += [_ring(z * Vector2(.71, .92), z.x * .035, trim, z.x * .009), ["line", _at([.69, .915, .71, .93, .73, .915], z), trim, z.x * .012]]
+				out.append(["line", _at([.5 + .136 * side, .752, .5 + .094 * side, .868, .5 + .03 * side, .818], z), Color("f0b323"), z.x * .009])
+			out += crest(z * Vector2(.71, .915), z.x * .04)
 		"sapphire": out += [["line", _at([.35, .72, .42, .82, .58, .82, .65, .72], z), cloth.darkened(0.3), z.x * .05], ["line", _at([.45, .83, .44, .96], z), trim, 2.0], ["line", _at([.55, .83, .56, .96], z), trim, 2.0]]
 		"haiau": out += [["poly", _at([.42, .7, .58, .7, .55, 1, .45, 1], z), Color("e8edf3")], ["line", _at([.16, .82, .4, .92], z), trim, z.x * .035], ["line", _at([.84, .82, .6, .92], z), trim, z.x * .035]]
 		"lagoon": out += [["poly", _at([.42, .69, .58, .69, .5, .86], z), SKIN], ["disc", z * Vector2(.26, .88), z.x * .035, trim], ["disc", z * Vector2(.72, .85), z.x * .035, trim], ["disc", z * Vector2(.62, .95), z.x * .03, trim], ["disc", z * Vector2(.39, .94), z.x * .025, trim]]

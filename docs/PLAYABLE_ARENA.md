@@ -132,7 +132,7 @@ and the test refuses any of our blows that comes within 5 cm of a neck or a head
 
 ## Styles and books
 
-`Forms` reads Atum's book as it is and adds every JSON in `data/novino/forms/`. Each style and each thing in the hand is one table of rules, first match wins.
+`Forms` reads Atum's boxing and Muay Thai as they are and adds every JSON in `data/novino/forms/`. Since its fourth round Atum brings our Wing Chun, bat and broom along itself, with the same numbers, and some holds for a fight host of its own. `Forms` takes these out of its copy of the book before it adds ours, so nothing is there twice and the old moves play. Each style and each thing in the hand is one table of rules, first match wins.
 `set_style` swaps the table, the guard and the HUD in one call. Clinches and throws belong to every style. Our books say a few things more than Atum's, listed at
 the top of `forms.gd`; Atum ignores them.
 

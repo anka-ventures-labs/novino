@@ -24,6 +24,9 @@ func run() -> void:
 	var words: Array = main.parts.finish.finish.how.walls.signs
 	var say := words.map(func(word): return word.say)
 	var texts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://story/loc/ui_vi.json"))
+	# A firm may sign under the name of its place: docs/NAMES.md.
+	var firms := {}
+	for firm: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/names.json")).entries.values(): firms[str(firm.vi).to_upper()] = true
 	var stages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/stages.json"))
 	var anchors: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/novino/anchors.json"))
 	var marks: Node3D = main.parts.landmarks
@@ -50,7 +53,7 @@ func run() -> void:
 		for row: Dictionary in said[id].get("made", []):
 			for line: Array in row.get("lines", []):
 				# The words of a board are in the name of the place, in this order.
-				if not str(texts["place." + id]).to_upper().replace("(", "").contains(line[0]): wrong.append("%s: no text of the game calls it %s" % [id, line[0]])
+				if not str(texts["place." + id]).to_upper().replace("(", "").contains(line[0]) and not firms.has(line[0]): wrong.append("%s: no text of the game calls it %s" % [id, line[0]])
 			if row.make in ["basin", "pier", "seat"]:
 				var at := Named.frame(fronts, row)
 				var half: float = {"basin": row.get("reach", 0.0), "pier": row.get("wide", 0.0) * 0.5, "seat": 0.7}[row.make]

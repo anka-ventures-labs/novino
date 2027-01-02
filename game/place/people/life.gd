@@ -10,6 +10,8 @@ extends Node
 ## line, as place/actor.gd may be, shapes syllables of no language.
 
 const Words := preload("res://place/people/words.gd")
+const Passes := preload("res://addons/anka_world/people/passes.gd")
+const Web := preload("res://web.gd")
 const NEAR := 8.0	# metres, a little farther than the lashes are drawn
 const SEEN := 22.0	# as far as an expression changes the look of a face at all
 const SHUT := 0.66	# radians from an open lid to a shut one
@@ -52,6 +54,8 @@ var _rests := ["neutral", 1.0]	# the mood that stays and how strong
 var _brief := ["", 1.0]
 var _until := 0.0
 var _faces: Array[MeshInstance3D] = []
+var _orig: Array[ArrayMesh] = []
+var _baked := false
 var _names := PackedStringArray()
 var _wants := PackedFloat32Array()
 var _shown := PackedFloat32Array()
@@ -74,6 +78,8 @@ func setup(skeleton: Skeleton3D, eyes: Array, lifted: Vector3, faces: Array, own
 	for p: Array in eyes: _middles.append(Vector3(p[0], p[1], p[2]) + lifted)
 	for bone: String in LIDS + EYES: _bones[bone] = rig.find_bone(bone)
 	_faces.assign(faces.filter(func(f): return f and f.mesh.get_blend_shape_count() > 0))
+	_orig.clear()
+	for f in _faces: _orig.append(f.mesh)
 	if _faces: for i in _faces[0].mesh.get_blend_shape_count(): _names.append(_faces[0].mesh.get_blend_shape_name(i))
 	for all in [_wants, _shown, _drawn]: all.resize(_names.size())
 	_rng.seed = own
@@ -100,12 +106,13 @@ func feels() -> String: return _brief[0] if _brief[0] else _rests[0]
 func _process(delta: float) -> void:
 	_now += delta
 	if _brief[0] and _now > _until: _brief = ["", 1.0]
+	if not rig or not rig.is_visible_in_tree(): return
 	var camera := get_viewport().get_camera_3d()
 	var far := camera.global_position.distance_squared_to(rig.global_position + Vector3.UP * 1.6) if camera else INF
 	if far > NEAR * NEAR:
 		if _awake: _lids(0.0, Vector2.ZERO)
 		_awake = false
-		if far < SEEN * SEEN: _express(delta, false)
+		if far < SEEN * SEEN or (_can_bake() and not _baked): _express(delta, false)
 		return
 	_awake = true
 	# Down in 0.07 s and up in 0.15 s, every few seconds and at times twice.
@@ -127,10 +134,40 @@ func _process(delta: float) -> void:
 
 ## Lids from 0 open to 1 shut, eyes in radians to the left and down, jaw from 0 to 1. For a picture: `life.set_process(false)` first.
 func pose(lid: float, gaze: Vector2, jaw: float, id := "neutral") -> void:
+	_thaw()
 	var row: Dictionary = MOODS[id]
 	for i in _names.size(): _shown[i] = row.get(_names[i], 0.0) + (jaw * 0.8 if _names[i] == "open" else 0.0)
 	_draw()
 	_lids(maxf(lid, row.get("lid", 0.0)), gaze + Vector2(0.0, row.get("down", 0.0)))
+
+
+func _can_bake() -> bool: return Web.simple() and not _faces.is_empty()
+
+
+func _bake() -> void:
+	if _baked or not _can_bake(): return
+	var weights := {}
+	for i in _names.size():
+		if absf(_drawn[i]) >= 0.004: weights[_names[i]] = _drawn[i]
+	for k in _faces.size():
+		var face := _faces[k]
+		if not is_instance_valid(face): continue
+		var over := face.get_surface_override_material(0)
+		face.mesh = Passes.bake(_orig[k], weights)
+		if over: face.set_surface_override_material(0, over)
+	_baked = true
+
+
+func _thaw() -> void:
+	if not _baked: return
+	for k in _faces.size():
+		var face := _faces[k]
+		if not is_instance_valid(face): continue
+		var over := face.get_surface_override_material(0)
+		face.mesh = _orig[k]
+		if over: face.set_surface_override_material(0, over)
+		for i in _names.size(): face.set_blend_shape_value(i, _drawn[i])
+	_baked = false
 
 
 # Whoever has a line speaks until its last word. Whoever has none, as long as their actor is talking.
@@ -146,8 +183,8 @@ func _express(delta: float, speaks: bool) -> void:
 	var line = get_parent().get("says") if speaks else null
 	var now: Array = _brief if _brief[0] else _rests
 	var row: Dictionary = MOODS[now[0]]
-	# Nobody holds a face quite still.
-	var much: float = now[1] * (1.0 + 0.07 * sin(_now * 0.9 + _blink))
+	# Nobody holds a face quite still. On WebGL 2, omit the micro-wobble so steady moods bake to 0 shape passes.
+	var much: float = now[1] if Web.simple() else now[1] * (1.0 + 0.07 * sin(_now * 0.9 + _blink))
 	if line: for i in line.mouth.size(): _mouth[Words.SHAPES[i]] = line.mouth[i]
 	elif speaks: _speak()
 	elif _speaks: _mouth = {}
@@ -173,6 +210,29 @@ func _express(delta: float, speaks: bool) -> void:
 	var quick := 1.0 - exp(-delta * (70.0 if line else 24.0))
 	for i in _names.size(): _shown[i] = lerpf(_shown[i], _wants[i], quick if _names[i] in QUICK or line and _names[i] == "teeth" else soft)
 	_eased = _eased.lerp(Vector2(row.get("lid", 0.0), row.get("down", 0.0)) * now[1], soft)
+	if _can_bake():
+		var settled := not speaks and _stress <= 0.001
+		if settled:
+			for i in _names.size():
+				if absf(_shown[i] - _wants[i]) >= 0.004:
+					settled = false
+					break
+		if settled:
+			var changed := false
+			var moved := false
+			for i in _names.size():
+				_shown[i] = _wants[i]
+				var target := _shown[i] if _shown[i] >= 0.004 else 0.0
+				if absf(target - _drawn[i]) >= 0.004 or (target == 0.0 and _drawn[i] != 0.0):
+					_drawn[i] = target
+					changed = true
+					moved = moved or not _names[i] in ["ff", "shut", "oh", "lid", "lid_half", "wide"]
+			if moved and skin: _crease()
+			if not _baked or changed:
+				_baked = false
+				_bake()
+			return
+		_thaw()
 	_draw()
 
 

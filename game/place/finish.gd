@@ -9,9 +9,12 @@ const Finish := preload("res://addons/anka_world/finish/finish.gd")
 const Walls := preload("walls.gd")
 const Garage := preload("garage.gd")
 const Turf := preload("turf.gd")
-const Tufts := preload("tufts.gd")
+const Tufts := preload("res://addons/anka_world/planting/tufts.gd")
 const Shade := preload("shade.gd")
 const Pits := preload("pits.gd")
+const Web := preload("res://web.gd")
+const WebTraffic := preload("web_traffic.gd")
+const WebWalls := preload("web_walls.gd")
 ## Share of shops that are open, by the hour, and how strong their lamps are by day against the light in the shade outside.
 const TRADING := [[0, 0.0], [6, 0.1], [7, 0.6], [8.5, 0.9], [21, 0.9], [22, 0.5], [23, 0.1], [24, 0.0]]
 const SHOP_LAMP := 0.8
@@ -29,6 +32,9 @@ var _wet := -1.0
 var tufts: Tufts
 ## What the trees of a street stand in.
 var pits := Pits.new()
+## Goes where the player's camera goes. The engine asks it which camera its window looks through just now, which in a cutscene or a fight is another one. Given the camera itself, it would
+## choose the walls and the mirror for that one all the time.
+var seat := Node3D.new()
 var _eye := Vector3.INF
 var _paint_frame := -1
 var _parked_size := Vector3.ZERO
@@ -36,26 +42,40 @@ var _parked_size := Vector3.ZERO
 
 func setup(to: Node) -> void:
 	main = to
-	Shade.lines()
 	turf.setup()
-	# `-- --all-walls` sends every cell of the fronts to the card, as the engine does, to compare.
-	if not OS.get_cmdline_user_args().has("--all-walls"):
-		finish.fronts.free()
-		finish.fronts = Walls.new()
-		finish.fronts.watched = main.camera
-		# Walls and panes as two programs, where the engine has that. `-- --whole-walls` leaves them in one, to compare.
-		finish.fronts.set("apart", not OS.get_cmdline_user_args().has("--whole-walls"))
-		finish.fronts.set("fitted", not OS.get_cmdline_user_args().has("--cheap"))
-		# What people have on their balconies also past 62 m. `-- --bare-walls` leaves it out, to compare.
-		finish.fronts.set("lived", not (OS.get_cmdline_user_args().has("--cheap") or OS.get_cmdline_user_args().has("--bare-walls")))
+	finish.fronts.free()
+	finish.fronts = Walls.new()
 	fronts = finish.fronts
+	# The boards of schools say what the made-up firms are called (docs/PARODY_SIGNS.md).
+	finish.grounds.free()
+	finish.grounds = preload("grounds.gd").new()
+	# Only the cells that the eye can see go to the card. `-- --all-walls` sends every one within reach, to compare.
+	main.camera.add_child(seat)
+	fronts.watched = seat
+	fronts.sparing = not OS.get_cmdline_user_args().has("--all-walls")
+	# Walls and panes as two programs. `-- --whole-walls` leaves them in one, to compare.
+	fronts.apart = not OS.get_cmdline_user_args().has("--whole-walls")
+	fronts.fitted = not OS.get_cmdline_user_args().has("--cheap")
+	# What people have on their balconies also past 62 m. `-- --bare-walls` leaves it out, to compare.
+	fronts.lived = not (OS.get_cmdline_user_args().has("--cheap") or OS.get_cmdline_user_args().has("--bare-walls"))
+	# Shops are lit rooms behind clear glass by day too, paint ages in large fields, panes mirror neither what houses hide nor lamps that stand for paving, guests move, and a strip of light is no
+	# white bar for who stands before it.
+	for what in ["shops", "weathered_paint", "dull_glass", "occlude_panes", "living_guests", "calm_strips"]: fronts.set(what, true)
+	# Most shops here have plain white walls and an air conditioner over the shelves. Brick with pictures is for cafés and noodle shops, not for everybody.
+	fronts.upper_walls = {"books": "plain", "clothes": "plain"}
 	add_child(finish)
 	finish.cheap = OS.get_cmdline_user_args().has("--cheap")
-	finish.middle = OS.get_cmdline_user_args().has("--middle")
+	finish.middle = OS.get_cmdline_user_args().has("--middle") or (Web.simple() and not finish.cheap and not OS.get_cmdline_user_args().has("--full"))
 	# Without white spots before every leaf on a wet road. An engine without that draws them as before.
-	finish.set("litter_last", not OS.get_cmdline_user_args().has("--litter-first"))
+	# Only needed where SSR is active (off in Compatibility/WebGL 2, where it otherwise compiles a duplicate ware shader).
+	finish.set("litter_last", not Web.simple() and not OS.get_cmdline_user_args().has("--litter-first"))
 	# A plant that gets another's number on the card loses what MetalFX had gathered of it. Keeping the numbers costs more in every picture than it mends (docs/PLACE_LIGHT.md), so it is only there to be tried.
 	finish.set("steady_plants", OS.get_cmdline_user_args().has("--plants-kept"))
+	# A film of rain lies on the whole of a street, and only the full level draws the town a second time for what is mirrored in it (ground.gd).
+	finish.paving.wet_film = true
+	finish.paving.mirror = not finish.cheap and not finish.middle
+	turf.ground(finish.paving)
+	finish.still = shade.still
 	if not finish.open("res://data/finish", "res://assets/finish"):
 		push_error("No data/finish. Run tools/dress.py")
 		return
@@ -85,19 +105,23 @@ func setup(to: Node) -> void:
 	for name: String in finish.how.walls.kinds: if name.contains("shop") or name.contains("storefront"): finish.how.walls.kinds[name].lit = maxf(finish.how.walls.kinds[name].get("lit", 0.0), 1.4)
 	Garage.opened(finish.how.walls.kinds)
 	_beside()
+	if Web.simple(): WebWalls.prepare_fronts(fronts)
 	finish.dress(main.town)
-	if finish.middle and DisplayServer.get_name() != "headless": _occlude()
+	if finish.middle and DisplayServer.get_name() != "headless" and not Web.in_browser(): _occlude()
 	carve(1.0)
+	if Web.simple(): WebWalls.trim_finish(self)
 	_guests()
-	turf.lay(finish.paving)
-	if finish._spill.shader: finish._spill.shader = preload("spill.gdshader")
+	turf.lay()
+	# In an alley without lamps the shops are the only light there is, and its paving lies higher than their door sills.
+	for row in [["reach", 2.3], ["lift", 0.05], ["strength", 0.4]]: finish._spill.set_shader_parameter("anka_spill_" + row[0], row[1])
 	_put_on(said.get("shows", {}))
 	mow()
 	finish.sky(main.rig)
 	add_child(pits)
 	pits.setup(finish)
 	add_child(shade)
-	shade.setup(main, finish.still)
+	shade.setup(main)
+	if Web.simple(): WebTraffic.setup_mirror(self)
 
 
 # The sun already has a low-detail wall half a metre inside each front. Let Godot use it to hide what stands behind the house too.
@@ -178,14 +202,14 @@ func mow() -> void:
 	var at: Array = JSON.parse_string(FileAccess.get_file_as_string(DATA + "plants.json")).town.near
 	var tones: Dictionary = finish.how.ground.rows.grass
 	add_child(finish.lawn)
-	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones), "radius": 9.0 if finish.middle else 12.0}.merged(finish.drifting()))
+	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones), "radius": 9.0 if finish.middle else 12.0, "lush": true}.merged(finish.drifting()))
 	tufts = Tufts.new()
 	add_child(tufts)
-	tufts.setup(finish.lawn.material)
+	# A little higher and broader than the engine has them: with those, no blade could be told from the next from some five metres on.
+	tufts.setup(finish.lawn.material, Tufts.DEFAULT_RINGS.map(func(ring): return ring.merged({"tall": ring.tall * 1.4, "blade": ring.blade * 1.4}, true)))
 	for look in tufts.looks:
 		if finish.still: finish.still.bind(look)
-	turf.night([finish.lawn.material] + tufts.looks)
-	turf.feet(finish.paving.materials())
+	turf.tufts = tufts
 	turf.hedges(finish.grove)
 
 
@@ -245,7 +269,8 @@ func trading() -> float: return Finish.between(TRADING, main.hour)
 func step(dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	if dt > 0.0: turf.rides(eye.distance_to(_eye) / dt)
-	if finish.middle and finish.mirror: _paint_at_speed(eye)
+	if Web.simple(): WebTraffic.step_mirror(self, eye)
+	elif finish.middle and finish.mirror: _paint_at_speed(eye)
 	_eye = eye
 	_soak()
 	finish.follow(eye)
@@ -292,8 +317,8 @@ func _soak() -> void:
 	finish.weather(main.wet)
 	if _wet == main.wet.amount: return
 	_wet = main.wet.amount
-	finish.ware.set_shader_parameter("novino_wet", _wet)
-	if "fallen" in finish: finish.fallen.set_shader_parameter("novino_wet", _wet)
+	# What lies and stands on a pavement gets wet with it. Dry leaves and paper were the brightest spots of a wet street at night.
+	for look in [finish.ware, finish.fallen]: look.set_shader_parameter("wet", _wet)
 
 
 func fill(eye: Vector3) -> void:
@@ -305,10 +330,14 @@ func fill(eye: Vector3) -> void:
 
 func lit(sun: float) -> void:
 	if finish.how.is_empty(): return
+	if Web.simple(): WebWalls.trim_late(main)
 	finish.light(main.rig, main.hour)
-	turf.lit(sun)
+	# Under a warm lamp all grass turned to mustard. As furniture.gd turns the lamps on, it keeps its green.
+	var lamps := smoothstep(0.03, -0.06, sun)
+	finish.paving.set_lamplit(lamps)
+	finish.lawn.set_lamplit(lamps)
+	if tufts: tufts.set_lamplit(lamps)
 	shade.lit()
 	# Shops burn their lamps while they are open. By day the camera stands less open than at night, and so they look a good deal weaker than the street.
 	var outside: Vector3 = main.rig.sky_light() + main.rig.sun_light() * 0.15 * maxf(main.rig.sun_direction.y, 0.0)
-	fronts.tell("anka_front_trading", trading())
-	fronts.tell("anka_front_shop_lamp", SHOP_LAMP * outside.y * main.rig.day)
+	fronts.trading(trading(), SHOP_LAMP * outside.y * main.rig.day)

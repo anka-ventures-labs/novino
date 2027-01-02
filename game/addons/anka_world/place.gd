@@ -58,12 +58,33 @@ static func merge(base: Variant, over: Variant) -> Variant:
 	return _copy(over)
 
 
+static func has(id: String) -> bool:
+	if not _valid_id(id):
+		return false
+	return FileAccess.file_exists("res://places/" + id + "/place.package.json")
+
+
+static func exists(id: String, rel: String) -> bool:
+	var file := path(id, rel)
+	return not file.is_empty() and FileAccess.file_exists(file)
+
+
+static func resolve(id: String, rel: String, overlay_path: String = "") -> String:
+	if not overlay_path.is_empty() and FileAccess.file_exists(overlay_path):
+		return overlay_path
+	return path(id, rel)
+
+
 static func read_json(res_path: String) -> Variant:
 	if res_path.is_empty() or not FileAccess.file_exists(res_path):
 		return null
 	var text := FileAccess.get_file_as_string(res_path)
-	var parsed = JSON.parse_string(text)
-	return parsed
+	var parser := JSON.new()
+	var err := parser.parse(text)
+	if err != OK:
+		push_error("place.gd: invalid JSON in '%s' at line %d: %s" % [res_path, parser.get_error_line(), parser.get_error_message()])
+		return null
+	return parser.data
 
 
 static func manifest(id: String) -> Dictionary:
@@ -83,3 +104,18 @@ static func load_data(id: String, rel: String, overlay_path: String = "") -> Var
 	if over == null:
 		return _copy(base)
 	return merge(base, over)
+
+
+static func load_layers(id: String, rel: String, overlays: Array = []) -> Variant:
+	var file := path(id, rel)
+	if file.is_empty():
+		return null
+	var cur = read_json(file)
+	for over_path in overlays:
+		if not (over_path is String) or over_path.is_empty():
+			continue
+		var over = read_json(over_path)
+		if over == null:
+			continue
+		cur = _copy(over) if cur == null else merge(cur, over)
+	return _copy(cur)

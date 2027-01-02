@@ -205,7 +205,7 @@ breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are
 
 | Outfit | What it is | Garments |
 | --- | --- | --- |
-| `uniform` | A navy polo with ribbed collar and cuffs, each with a thin white line, and a small emblem of our own on the left of the chest: an open book in a ring. Boys wear it over beige khaki trousers, girls tucked into a beige khaki skirt with a wrap and two buttons. White canvas shoes | `m_polo`, `f_polo` |
+| `uniform` | A navy polo with ribbed collar and cuffs, each with a thin white line and a gold one beside it, and the crest of VeryGoodSchool on the left of the chest: a shield, red over blue, with a gold star that is too large for it ([PARODY_SIGNS.md](PARODY_SIGNS.md)). Boys wear it over beige khaki trousers, girls tucked into a beige khaki skirt with a wrap and two buttons. White canvas shoes | `m_polo`, `f_polo` |
 | `formal` | A white shirt with short sleeves and a navy tie, tucked into the same trousers or skirt | `m_formal`, `f_formal` |
 
 - Everybody at school wears `uniform` unless the cast says otherwise. The player cannot choose `formal`. A picture of a cutscene asks for it with `"wears": {"linh": "formal"}` in
@@ -288,7 +288,7 @@ A new outfit needs a line in `OUTFITS` of `dress.py`, and one each in `OUTFITS` 
 
 ### Guests behind shop windows
 
-`game/assets/cast/guests` has eight pictures of 4.8 by 2.4 m: for cafés, restaurants, salons and clinics a near row and a middle one. They show the **public** company of the street at furniture from Poly Haven, and they are the same whichever cast the game has: pictures of the studio's performers may not be in this repository. `tests/make_guests.gd` draws them with the figures, clothes and gestures of the game, and `tools/people/guests.py` halves and packs them; its head has the commands. Draw them again when the company's heads or clothes change. Together they are 0.4 MB in the repository. On the graphics card they take 12.6 MB once the engine's `tools/play/pack.gd` has run for the release, and 50 MB in a copy where it has not.
+`game/assets/cast/guests` has eight pictures of 4.8 by 2.4 m: for cafés, restaurants, salons and clinics a near row and a middle one. They show the **public** company of the street at furniture from Poly Haven, and they are the same whichever cast the game has: pictures of the studio's performers may not be in this repository. `tests/make_guests.gd` draws them with the figures, clothes and gestures of the game, and `tools/people/guests.py` halves and packs them; its head has the commands. Draw them again when the company's heads or clothes change. `heads.json` beside them says where each head is, as shares of the picture from the left and from the top, and 1 for who looks out at the street, so that the engine can let it move: new pictures need new numbers there. Together they are 0.4 MB in the repository. On the graphics card they take 12.6 MB once the engine's `tools/play/pack.gd` has run for the release, and 50 MB in a copy where it has not.
 
 `tests/look_guests.gd` looks at them from 2, 3.5 and 5 m before the pane, by day and by night, and with `--coarse` at the engine's own.
 

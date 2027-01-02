@@ -7,10 +7,10 @@ class PassBy extends "res://main.gd":
 	const DT := 1.0 / 24.0
 	const FRAMES := 60
 	# Only pick among the paints carried by a vehicle.
-	const COLOUR := {"vinfast_vf6": 1, "vinfast_vf8": 1, "vinfast_minio": 4,
-		"hyundai_grand_i10": 4, "kia_morning": 1, "mazda_cx5": 1, "toyota_vios": 4, "honda_wave_alpha": 2}
+	const COLOUR := {"veryfast_6": 1, "veryfast_8": 1, "veryfast_minio": 4,
+		"hypeday_i10": 4, "cya_sunrise": 1, "zoomda_z5": 1, "rollota_velo": 4, "honkda_surf": 2}
 	# Keep the same camera before and after a rebuild. Include racks, antennae and people.
-	const OUTLINE := {"defender_110": 2.31, "porsche_930": 1.59, "hyundai_grand_i10": 1.61}
+	const OUTLINE := {"defender_110": 2.31, "porsche_930": 1.59, "hypeday_i10": 1.61}
 	var vehicle := {}
 	var length := 0.0
 	var angle := 0.0
@@ -67,7 +67,8 @@ class PassBy extends "res://main.gd":
 		if requested.is_empty():
 			requested = PackedStringArray(folders.keys())
 			var drive: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json"))
-			if not requested.has(drive.stand_in): requested.append(drive.stand_in)
+			var stand_in := Altered.id(drive.stand_in)
+			if not requested.has(stand_in): requested.append(stand_in)
 		for id in requested:
 			if folders.has(id): continue
 			if not id.is_valid_filename(): return {}
@@ -185,7 +186,7 @@ class PassBy extends "res://main.gd":
 		for id in selected:
 			var k: Dictionary = selected[id]
 			# The Minio bumpers got shorter. Keep the original aim for both passes.
-			length = 3.124 if id in ["vinfast_minio", "vinfast_minio_taxi"] else float(k.length)
+			length = 3.124 if id in ["veryfast_minio", "veryfast_minio_taxi"] else float(k.length)
 			vehicle = traffic.add(k, lane, s)
 			if vehicle.is_empty():
 				stop("Lane unavailable for " + id)

@@ -37,7 +37,7 @@ assets in separate game folders. Keep the same ordered ID list for the same colo
 ```sh
 out=$(mktemp -d)
 godot --path game --disable-vsync --fixed-fps 24 --audio-driver Dummy \
-  --script "$PWD/tests/vehicle_pass.gd" -- --capture "$out" vinfast_vf3,vinfast_vf7,toyota_vios \
+  --script "$PWD/tests/vehicle_pass.gd" -- --capture "$out" veryfast_3,veryfast_7,rollota_velo \
   --parts finish,ground,landmarks,furniture,life --size 1280x720 --middle
 ```
 

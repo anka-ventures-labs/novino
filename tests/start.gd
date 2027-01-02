@@ -39,6 +39,15 @@ func run() -> void:
 	# Haze begins behind the street and parts near from far: some of a house 500 m off has gone into it, and never all of one.
 	var air: Environment = rig.environment
 	want.call(air.fog_enabled and air.fog_mode == Environment.FOG_MODE_DEPTH and air.fog_depth_begin >= 50.0 and air.fog_depth_end > air.fog_depth_begin and air.fog_density > 0.2 and air.fog_density <= 1.0, "haze from %.0f to %.0f m, %.2f of it" % [air.fog_depth_begin, air.fog_depth_end, air.fog_density])
+	# A cutscene and a fight have a camera of their own. The engine chooses the walls and holds the mirror for the one that looks, and for nothing else if it is given the player's.
+	var other := Camera3D.new()
+	scene.add_child(other)
+	other.make_current()
+	want.call(scene.parts.finish.fronts._lens() == other, "walls are chosen for the camera that looks")
+	var mirror = scene.parts.ground.mirror
+	want.call(mirror == null or not mirror._watched is Camera3D, "the mirror is held for the camera that looks")
+	other.free()
+	scene.camera.make_current()
 	# Each square of the town is one mesh and what throws its shadows, and one more where it has sand, which has a relief of its own.
 	var most := 0
 	for node in scene.town.shown.values(): most = maxi(most, node.get_child_count())

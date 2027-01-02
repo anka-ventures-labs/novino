@@ -36,8 +36,13 @@ const ACROSS := 8
 var models := {}
 ## How rough the clear coat of a copy is, 0.05 as on a whole car to 1. Set it before add(). See distant.gdshader.
 var coat_rough := 0.35
-## Whether somebody takes a picture of the street for paint to mirror (surroundings.gd), in which near vehicles are light copies too.
-var for_paint := false
+## Who takes a picture of the street for paint to mirror (a surroundings.gd that vehicles share), or nobody. Near vehicles are light copies in it too. All of them stand there one by one, each with a
+## box of its own: all six sides of such a picture are drawn in one frame, and a batch as large as the street was drawn whole in each.
+var picture: ReflectionProbe:
+	set(to):
+		if to == picture: return
+		picture = to
+		for folder in models: _dress(models[folder])
 var _plates := MultiMeshInstance3D.new()
 var _cells := {}
 var _task := -1
@@ -92,8 +97,6 @@ func add(folder: String, later := false, ready := []) -> bool:
 	if not FileAccess.file_exists(files[0]): return false
 	var sheet := Folder.sheet(folder)
 	var node := MultiMeshInstance3D.new()
-	# They mirror the street as whole ones do, and are light enough to be in that picture themselves.
-	node.layers = 1 | Surroundings.LAYER
 	node.multimesh = MultiMesh.new()
 	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	node.multimesh.use_custom_data = true
@@ -103,7 +106,7 @@ func add(folder: String, later := false, ready := []) -> bool:
 	node.material_override = ShaderMaterial.new()
 	node.material_override.shader = Look
 	node.material_override.set_shader_parameter("coat_rough", coat_rough)
-	# They are where their transforms say, which the engine would have to add up each frame.
+	# They are where their transforms say, which the engine would have to add up each frame: _bound() tells it.
 	node.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	# Shadows have a copy of their own: it also stands where a whole vehicle does, and only as far off as somebody sees a shadow.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -125,8 +128,9 @@ func add(folder: String, later := false, ready := []) -> bool:
 	plain.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	plain.multimesh.mesh = box
 	add_child(plain)
-	models[folder] = {"node": node, "mid": null, "low": null, "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
+	models[folder] = {"node": node, "mid": null, "single": [], "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
+	_dress(models[folder])
 	var numbers := Car.shaded(sheet)
 	models[folder].foot = null if numbers.is_empty() else Color(_foot.kind(numbers), 0, 0, 0)
 	# A richer copy for those a few steps away, if the folder has one of its own: a taxi does not borrow that of the plain car.
@@ -148,10 +152,40 @@ func give(folder: String, mesh: ArrayMesh) -> void:
 	var mid := _twin(node, mesh)
 	# Paint mirrors the light copy in its place.
 	mid.layers = Surroundings.LAYER | Surroundings.OTHERS
-	var low := _twin(node, node.multimesh.mesh)
-	low.layers = Surroundings.PAINT
 	model.mid = mid
-	model.low = low
+
+
+# They mirror the street as whole ones do, and are light enough to be in that picture themselves, if nobody stands there for them.
+func _dress(model: Dictionary) -> void:
+	model.node.layers = Surroundings.LAYER | (Surroundings.OTHERS if picture else 1)
+	if picture: return
+	for one in model.single: one.queue_free()
+	model.single.clear()
+
+
+# Whoever may be in the picture that `picture` takes next, as far as it sees.
+func _pose(model: Dictionary) -> void:
+	var see := AABB(picture.global_position, Vector3.ZERO).grow(picture.max_distance + model.long)
+	var used := 0
+	for list: Array in [model.kept.rows, model.rows, model.kept.mids, model.mids]:
+		for row in list:
+			if not see.has_point(row[0].origin): continue
+			if used == model.single.size():
+				var one := _twin(model.node, model.node.multimesh.mesh)
+				one.multimesh.instance_count = 1
+				one.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
+				if one.multimesh.use_colors: one.multimesh.set_instance_color(0, Color.WHITE)
+				one.custom_aabb = one.multimesh.mesh.get_aabb()
+				one.layers = Surroundings.PAINT
+				one.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+				one.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+				model.single.append(one)
+			var node: MultiMeshInstance3D = model.single[used]
+			node.transform = row[0]
+			node.multimesh.set_instance_custom_data(0, told(row))
+			node.visible = true
+			used += 1
+	for i in range(used, model.single.size()): model.single[i].visible = false
 
 
 func _twin(node: MultiMeshInstance3D, mesh: ArrayMesh) -> MultiMeshInstance3D:
@@ -512,18 +546,23 @@ func sign_(at: Transform3D, size: Vector2, picture, glows := false) -> void:
 
 func finish() -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): _wait()
+	# Nobody else sees them, so between two pictures they may stand where they were.
+	var posing: bool = picture != null and not picture.whole()
 	for folder in models:
 		var model: Dictionary = models[folder]
 		var changed := _touched.has(folder)
-		_write(model.node, model.kept.rows, model.rows, changed, told)
-		if model.mid:
-			_write(model.mid, model.kept.mids, model.mids, changed, told)
-			if for_paint: _write(model.low, model.kept.mids, model.mids, changed or not _card.has(model.low), told)
-		if _write(model.shade, model.kept.thrown, model.thrown, changed): _bound(model.shade, model.kept.thrown, model.thrown, model.long, changed)
-		if _write(model.plain, model.kept.hulls, model.hulls, changed): _bound(model.plain, model.kept.hulls, model.hulls, model.long, changed)
+		_lay(model.node, model.kept.rows, model.rows, model.long, changed, told)
+		if model.mid: _lay(model.mid, model.kept.mids, model.mids, model.long, changed, told)
+		_lay(model.shade, model.kept.thrown, model.thrown, model.long, changed)
+		_lay(model.plain, model.kept.hulls, model.hulls, model.long, changed)
+		if posing: _pose(model)
 	_write(_plates, _signs_kept, _signs, not _touched.is_empty(), func(row): return row[1])
 	_write(_foot, _feet_kept, _feet, not _touched.is_empty(), func(row): return row[1])
 	_touched.clear()
+
+
+func _lay(node: MultiMeshInstance3D, kept: Array, rows: Array, long: float, changed: bool, say := Callable()) -> void:
+	if _write(node, kept, rows, changed, say): _bound(node, kept, rows, long, changed, say.is_valid())
 
 
 # Those that stand come first, and of them only those are written whose place on the card has another. After them come all others. False if there was nothing to write. Rows are transforms, or
@@ -558,16 +597,24 @@ func _tell(many: MultiMesh, i: int, row, say: Callable) -> void:
 		many.set_instance_custom_data(i, say.call(row))
 
 
-# The engine asks for each of its shadow maps whether a node reaches into it, by the node's box and not by that of each vehicle in it. Told how far those really stand, the far maps skip the near ones.
-func _bound(node: MultiMeshInstance3D, kept: Array, all: Array, long: float, changed: bool) -> void:
+# The engine asks for each eye and each of its shadow maps whether a node reaches into it, by the node's box and not by that of each vehicle in it. Told how far those really stand, it leaves out a
+# street behind the camera, and the far maps skip the near ones. `told_`: rows begin with their transform.
+func _bound(node: MultiMeshInstance3D, kept: Array, all: Array, long: float, changed: bool, told_: bool) -> void:
 	if kept.is_empty() and all.is_empty(): return
-	if changed and kept:
-		var stands := AABB(kept[0].origin, Vector3.ZERO)
-		for at in kept: stands = stands.expand(at.origin)
-		_boxes[node] = stands
-	var box: AABB = _boxes[node] if kept else AABB(all[0].origin, Vector3.ZERO)
-	for at in all: box = box.expand(at.origin)
+	if changed and kept: _boxes[node] = _round(kept, told_)
+	var box: AABB = _boxes[node] if kept else _round(all, told_)
+	if kept and all: box = box.merge(_round(all, told_))
 	node.custom_aabb = box.grow(long)
+
+
+static func _round(rows: Array, told_: bool) -> AABB:
+	var least: Vector3 = rows[0][0].origin if told_ else rows[0].origin
+	var most := least
+	for row in rows:
+		var at: Vector3 = row[0].origin if told_ else row.origin
+		least = least.min(at)
+		most = most.max(at)
+	return AABB(least, most - least)
 
 
 # What the shader is told of one car.

@@ -30,15 +30,16 @@ static func row_of(seed_: float, rows: int) -> int:
 	return int(short(short(part(short(seed_ * 3.0)) * rows) * short(0.9999)))
 
 
-## What shops.gd and walls.gd write into the engine's shaders is still there once the engine has read its goods, with room for its rooms and our guests. An engine that gives the walls its own
-## programs at that moment puts out the lamps in the shops, and says nothing. Each word stands in our text alone: tubes under the ceiling, the clear pane, and light of the front across.
+## What finish.gd asks of the engine's walls is in every program of them once the engine has read its goods, with room for its rooms and our guests: words that come too late change nothing, and
+## nobody says so. And the light of the front across reaches them (shade.gd).
 static func programs(fronts) -> Array:
 	var wrong := []
-	if fronts._flat.shader != fronts._shell.shader or not fronts._flat.get_shader_parameter("novino_flat") or fronts._shell.get_shader_parameter("novino_flat"):
+	if fronts._flat.shader != fronts._shell.shader or not fronts._flat.get_shader_parameter("anka_front_flat") or fronts._shell.get_shader_parameter("anka_front_flat"):
 		wrong.append("Near reflections and far walls must use opposite sides of the same program")
 	for mat: ShaderMaterial in fronts.materials():
 		var of: String = ["_solid", "_panes", "_blind", "_shell", "_flat"].filter(func(name): return fronts.get(name) == mat)[0]
-		for word in ["anka_shop_tube(", "anka_shop_glass(", "novino_back("]: if not word in mat.shader.code: wrong.append("%s has lost %s" % [of, word])
+		for word in ["SHOPS", "WEATHERED_PAINT", "DULL_GLASS", "PANE_OCCLUSION", "LIVING_GUESTS", "CALM_STRIPS"]: if not "#define ANKA_%s\n" % word in mat.shader.code: wrong.append("%s is without %s" % [of, word])
+		if mat.get_shader_parameter("anka_canyon_shade") == null: wrong.append("%s is without the light of the front across" % of)
 		for name in (["anka_front_goods"] if fronts.plain else ["anka_front_rooms", "anka_front_guests"]):
 			if not mat.shader.get_shader_uniform_list().any(func(one): return one.name == name) or mat.get_shader_parameter(name) == null: wrong.append("%s is without %s" % [of, name])
 	return wrong

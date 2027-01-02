@@ -123,8 +123,8 @@ func run() -> void:
 		image.save_png(out.path_join(row[2] + ".png"))
 		var under = main.parts.ground.mirror
 		if OS.get_cmdline_user_args().has("--mirror") and under:
-			print("light mirror %s for %d, eye %s" % [under._view.size, under._using.size(), under._eye.global_transform])
-			var below: Image = under._view.get_texture().get_image()
+			print("light mirror %s for %d, eye %s" % [under.viewport_size(), int(under.active()), under._eye.global_transform])
+			var below: Image = under.texture().get_image()
 			below.convert(Image.FORMAT_RGB8)
 			below.linear_to_srgb()
 			below.save_png(out.path_join(row[2] + ".mirror.png"))
@@ -156,7 +156,7 @@ func try_on(what: String) -> void:
 	tried = {}
 	for pair in what.split(",", false):
 		var key := pair.get_slice("=", 0)
-		held[key] = null if key.begins_with("global.") else main.rig.look.by_sun.duplicate(true) if key.begins_with("look.") else main.rig.profile[key.trim_prefix("profile.")] if key.begins_with("profile.") else part_of(key).get(key.get_slice(".", 1)) if key.contains(".") else main.rig.environment.get(key)
+		held[key] = null if key.begins_with("global.") else main.rig.profile.grade.duplicate(true) if key.begins_with("look.") else main.rig.profile[key.trim_prefix("profile.")] if key.begins_with("profile.") else part_of(key).get(key.get_slice(".", 1)) if key.contains(".") else main.rig.environment.get(key)
 		var text := pair.get_slice("=", 1)
 		var parts := Array(text.split(":")).map(func(t): return float(t))
 		tried[key] = parts if key.begins_with("look.") and parts.size() == 3 else Vector2(parts[0], parts[1]) if parts.size() == 2 else str_to_var(text)
@@ -165,8 +165,8 @@ func try_on(what: String) -> void:
 func put(key: String, value: Variant) -> void:
 	if key.begins_with("global."): RenderingServer.global_shader_parameter_set(key.trim_prefix("global."), value)
 	elif key.begins_with("look."):
-		if value is Array and value[0] is Dictionary: main.rig.look.by_sun = value
-		else: for hour in main.rig.look.by_sun: hour[key.trim_prefix("look.")] = value
+		if value is Array and value[0] is Dictionary: main.rig.profile.grade = value
+		else: for hour in main.rig.profile.grade: hour[key.trim_prefix("look.")] = value
 	elif key.begins_with("profile."): main.rig.profile[key.trim_prefix("profile.")] = value
 	elif key.contains("."): part_of(key).set(key.get_slice(".", 1), value)
 	else: main.rig.environment.set(key, value)

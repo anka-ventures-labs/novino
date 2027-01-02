@@ -2,7 +2,7 @@ extends RefCounted
 ## The Evo given to Phong at the plaza. Ride keeps that identity even while
 ## somebody else's Evo is the one the player drives.
 const OWN := "ride 0"
-const EVO := "res://assets/bikes/vinfast_evo200"
+const EVO := "res://assets/bikes/veryfast_e200"
 const PRINT := preload("decal.gdshader")
 const PAINT := {
 	"": "#dcb21a",

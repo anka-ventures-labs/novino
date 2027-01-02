@@ -1,98 +1,248 @@
 {
   "bql_security": {
     "star_1_spot": [
-      { "en": "Hey! Kid! Stop right there!", "vi": "Này cháu ơi! Đứng lại ngay!" },
-      { "en": "No roughhousing on the plaza! Come talk to me!", "vi": "Cấm xô xát ở quảng trường nhé! Lại đây chú bảo!" },
-      { "en": "Put that stick down before you scratch a resident's car!", "vi": "Bỏ cái gậy xuống không xước xe cư dân bây giờ!" },
-      { "en": "You're the kid from S1.02, aren't you? Freeze!", "vi": "Cháu là cậu bên tòa S1.02 đúng không? Đứng yên!" }
+      {
+        "en": "Hey! Kid! Stop right there!",
+        "vi": "Này cháu ơi! Đứng lại ngay!"
+      },
+      {
+        "en": "No roughhousing on the plaza! Come talk to me!",
+        "vi": "Cấm xô xát ở quảng trường nhé! Lại đây chú bảo!"
+      },
+      {
+        "en": "Put that stick down before you scratch a resident's car!",
+        "vi": "Bỏ cái gậy xuống không xước xe cư dân bây giờ!"
+      },
+      {
+        "en": "You're the kid from B1.02, aren't you? Freeze!",
+        "vi": "Cháu là cậu bên tòa B1.02 đúng không? Đứng yên!"
+      }
     ],
     "star_2_buggy_chase": [
-      { "en": "Unit Two pursuing on electric buggy — watch the flowerbeds!", "vi": "Tổ 2 đang bám theo bằng xe điện — cẩn thận bồn hoa!" },
-      { "en": "Slow that Evo down! This is a residential boulevard, not Mỹ Đình!", "vi": "Đi chậm con Evo lại! Đường nội khu chứ có phải đường đua Mỹ Đình đâu!" },
-      { "en": "Cut him off by the lake promenade! Don't let him reach the Old Village alley!", "vi": "Chặn đầu bên đường dạo hồ! Đừng để nó chui vào ngõ làng cũ!" },
-      { "en": "Whoa — he just tossed a traffic cone at my windshield!", "vi": "Ái chà — nó vừa ném cọc tiêu vào kính xe tôi!" }
+      {
+        "en": "Unit Two pursuing on electric buggy — watch the flowerbeds!",
+        "vi": "Tổ 2 đang bám theo bằng xe điện — cẩn thận bồn hoa!"
+      },
+      {
+        "en": "Slow that Vibo down! This is a residential boulevard, not Mỹ Đình!",
+        "vi": "Đi chậm con Vibo lại! Đường nội khu chứ có phải đường đua Mỹ Đình đâu!"
+      },
+      {
+        "en": "Cut him off by the lake promenade! Don't let him reach the Old Village alley!",
+        "vi": "Chặn đầu bên đường dạo hồ! Đừng để nó chui vào ngõ làng cũ!"
+      },
+      {
+        "en": "Whoa — he just tossed a traffic cone at my windshield!",
+        "vi": "Ái chà — nó vừa ném cọc tiêu vào kính xe tôi!"
+      }
     ],
     "star_3_chu_hung_megaphone": [
-      { "en": "[Megaphone] Resident {player}! Pull the VinFast over immediately and respect township regulations!", "vi": "[Loa phóng thanh] Đề nghị cư dân {player} dừng xe VinFast ngay lập tức, chấp hành nội quy khu đô thị!" },
-      { "en": "[Megaphone] All gates hold the roundabouts! If he dents one more bumper I'm calling Vice Principal Lan!", "vi": "[Loa phóng thanh] Các chốt giữ chặt vòng xuyến! Nó mà làm móp thêm cái cản xe nào nữa là tôi gọi thẳng cô Hiệu phó Lan!" },
-      { "en": "[Megaphone] Young man, your parents are going to hear about this at the HOA meeting!", "vi": "[Loa phóng thanh] Cậu thanh niên ơi, họp tổ dân phố kỳ này bố mẹ cậu biết tay nhé!" }
+      {
+        "en": "[Megaphone] Resident {player}! Pull the VeryFast over immediately and respect township regulations!",
+        "vi": "[Loa phóng thanh] Đề nghị cư dân {player} dừng xe VeryFast ngay lập tức, chấp hành nội quy khu đô thị!"
+      },
+      {
+        "en": "[Megaphone] All gates hold the roundabouts! If he dents one more bumper I'm calling Vice Principal Lan!",
+        "vi": "[Loa phóng thanh] Các chốt giữ chặt vòng xuyến! Nó mà làm móp thêm cái cản xe nào nữa là tôi gọi thẳng cô Hiệu phó Lan!"
+      },
+      {
+        "en": "[Megaphone] Young man, your parents are going to hear about this at the HOA meeting!",
+        "vi": "[Loa phóng thanh] Cậu thanh niên ơi, họp tổ dân phố kỳ này bố mẹ cậu biết tay nhé!"
+      }
     ],
     "cooldown_lost": [
-      { "en": "Lost him down the 2-metre village lane again... buggy's too wide. Returning to patrol.", "vi": "Lại mất dấu ở con ngõ làng 2 mét rồi... xe điện to quá không vào được. Quay về tuần tra thôi." },
-      { "en": "All clear on Sapphire Boulevard. Kid must've ducked into a café.", "vi": "Đại lộ Sapphire yên ắng rồi. Chắc thằng bé chui vào quán cà phê nào rồi." }
+      {
+        "en": "Lost him down the 2-metre village lane again... buggy's too wide. Returning to patrol.",
+        "vi": "Lại mất dấu ở con ngõ làng 2 mét rồi... xe điện to quá không vào được. Quay về tuần tra thôi."
+      },
+      {
+        "en": "All clear on BlueGem Boulevard. Kid must've ducked into a café.",
+        "vi": "Đại lộ BlueGem yên ắng rồi. Chắc thằng bé chui vào quán cà phê nào rồi."
+      }
     ],
     "busted_office": [
-      { "en": "Chú Hùng: 'Sit down, drink some water, pay the flowerpot fine, and get back to class before I actually call your mom.'", "vi": "Chú Hùng: 'Ngồi xuống uống cốc nước, nộp tiền đền chậu hoa rồi về lớp ngay trước khi chú bấm số mẹ cháu thật đấy.'" },
-      { "en": "Cô Lan: 'Twenty minutes wiping the whiteboard, {player}. And stay away from the drop-off cones.'", "vi": "Cô Lan: 'Lau sạch cái bảng hai mươi phút cho cô, {player}. Và tránh xa mấy cái cọc tiêu ngoài cổng ra.'" }
+      {
+        "en": "Chú Hùng: 'Sit down, drink some water, pay the flowerpot fine, and get back to class before I actually call your mom.'",
+        "vi": "Chú Hùng: 'Ngồi xuống uống cốc nước, nộp tiền đền chậu hoa rồi về lớp ngay trước khi chú bấm số mẹ cháu thật đấy.'"
+      },
+      {
+        "en": "Cô Lan: 'Twenty minutes wiping the whiteboard, {player}. And stay away from the drop-off cones.'",
+        "vi": "Cô Lan: 'Lau sạch cái bảng hai mươi phút cho cô, {player}. Và tránh xa mấy cái cọc tiêu ngoài cổng ra.'"
+      }
     ],
     "talked_over_player": [
-      { "en": "My fault, Uncle — got carried away. I'll keep it quiet now.", "vi": "Cháu xin lỗi chú, nãy hơi nóng. Từ giờ cháu đi đứng đàng hoàng ạ." },
-      { "en": "Sorry, Uncle — didn't mean to cut the grass. Back on the path now.", "vi": "Cháu xin lỗi chú, lỡ cắt qua cỏ. Cháu dắt ra mặt đường ngay ạ." },
-      { "en": "My bad, Uncle. Heading straight back to S1, no more trouble.", "vi": "Lỗi cháu chú ơi. Cháu về thẳng tòa S1 ngay, không quậy nữa đâu ạ." },
-      { "en": "You're right, Uncle, I went too fast. Nobody's hurt — my bad.", "vi": "Chú nói phải, cháu đi hơi ẩu. May không va ai — cháu nhớ rồi ạ." }
+      {
+        "en": "My fault, Uncle — got carried away. I'll keep it quiet now.",
+        "vi": "Cháu xin lỗi chú, nãy hơi nóng. Từ giờ cháu đi đứng đàng hoàng ạ."
+      },
+      {
+        "en": "Sorry, Uncle — didn't mean to cut the grass. Back on the path now.",
+        "vi": "Cháu xin lỗi chú, lỡ cắt qua cỏ. Cháu dắt ra mặt đường ngay ạ."
+      },
+      {
+        "en": "My bad, Uncle. Heading straight back to B1, no more trouble.",
+        "vi": "Lỗi cháu chú ơi. Cháu về thẳng tòa B1 ngay, không quậy nữa đâu ạ."
+      },
+      {
+        "en": "You're right, Uncle, I went too fast. Nobody's hurt — my bad.",
+        "vi": "Chú nói phải, cháu đi hơi ẩu. May không va ai — cháu nhớ rồi ạ."
+      }
     ],
     "talked_over_guard": [
-      { "en": "Good that you owned up. Keep it calm here — warning only.", "vi": "Biết nhận lỗi là tốt. Giữ trật tự quanh đây nhé — chú nhắc nhở thôi." },
-      { "en": "Alright. Watch the flowerbeds — Chú Hùng won't go this easy.", "vi": "Được rồi. Tránh mấy bồn hoa ra — chú Hùng tới là không nhẹ tay đâu." },
-      { "en": "Go on then. Graduation's soon — stay out of my logbook.", "vi": "Ừ, về đi. Sắp lễ trưởng thành rồi — đừng để chú phải ghi sổ nhé." },
-      { "en": "Fair enough, kid. Just a warning — don't make me blow this whistle.", "vi": "Biết điều đấy. Chú bỏ qua — đừng để chú phải thổi còi lần nữa." }
+      {
+        "en": "Good that you owned up. Keep it calm here — warning only.",
+        "vi": "Biết nhận lỗi là tốt. Giữ trật tự quanh đây nhé — chú nhắc nhở thôi."
+      },
+      {
+        "en": "Alright. Watch the flowerbeds — Chú Hùng won't go this easy.",
+        "vi": "Được rồi. Tránh mấy bồn hoa ra — chú Hùng tới là không nhẹ tay đâu."
+      },
+      {
+        "en": "Go on then. Graduation's soon — stay out of my logbook.",
+        "vi": "Ừ, về đi. Sắp lễ trưởng thành rồi — đừng để chú phải ghi sổ nhé."
+      },
+      {
+        "en": "Fair enough, kid. Just a warning — don't make me blow this whistle.",
+        "vi": "Biết điều đấy. Chú bỏ qua — đừng để chú phải thổi còi lần nữa."
+      }
     ]
   },
   "combat_barks": {
     "rival_taunt": [
-      { "en": "Wrong block, Sapphire boy! Show me what you got!", "vi": "Nhầm địa bàn rồi ông em chung cư! Có bản lĩnh thì bước lên!" },
-      { "en": "Oh, you think you're Ip Man now? Let's test that chin!", "vi": "Ồ, tưởng mình là Diệp Vấn hả? Thử xem hàm cứng cỡ nào!" },
-      { "en": "Don't mess up my hair, bro, I got a date at Vincom!", "vi": "Đừng làm rối tóc tao nhé, lát tao có hẹn ở Vincom đấy!" },
-      { "en": "Three of us and one of you — bad math, kid!", "vi": "Ba đánh một — môn toán chắc trượt rồi em ơi!" }
+      {
+        "en": "Wrong block, BlueGem boy! Show me what you got!",
+        "vi": "Nhầm địa bàn rồi ông em chung cư! Có bản lĩnh thì bước lên!"
+      },
+      {
+        "en": "Oh, you think you're Ip Man now? Let's test that chin!",
+        "vi": "Ồ, tưởng mình là Diệp Vấn hả? Thử xem hàm cứng cỡ nào!"
+      },
+      {
+        "en": "Don't mess up my hair, bro, I got a date at VeryCommercial!",
+        "vi": "Đừng làm rối tóc tao nhé, lát tao có hẹn ở VeryCommercial đấy!"
+      },
+      {
+        "en": "Three of us and one of you — bad math, kid!",
+        "vi": "Ba đánh một — môn toán chắc trượt rồi em ơi!"
+      }
     ],
     "rival_knockout": [
-      { "en": "Okay, okay, quit swinging! My mom just bought me this shirt!", "vi": "Thôi thôi đừng đấm nữa! Áo này mẹ tao mới mua hôm qua!" },
-      { "en": "Ow—my ribs! Who taught you to punch that fast?!", "vi": "Á—sườn tao! Ai dạy mày đấm nhanh như súng máy thế?!" },
-      { "en": "Alright, I tap! Take the bench, take the whole court, I'm sitting here!", "vi": "Chịu rồi, xin hàng! Cho mày cái sân luôn đấy, tao ngồi đây thở!" },
-      { "en": "Tell Khánh he doesn't pay me enough for Wing Chun!", "vi": "Nhắn thằng Khánh tiền nó trả không đủ để ăn đòn Vịnh Xuân đâu!" }
+      {
+        "en": "Okay, okay, quit swinging! My mom just bought me this shirt!",
+        "vi": "Thôi thôi đừng đấm nữa! Áo này mẹ tao mới mua hôm qua!"
+      },
+      {
+        "en": "Ow—my ribs! Who taught you to punch that fast?!",
+        "vi": "Á—sườn tao! Ai dạy mày đấm nhanh như súng máy thế?!"
+      },
+      {
+        "en": "Alright, I tap! Take the bench, take the whole court, I'm sitting here!",
+        "vi": "Chịu rồi, xin hàng! Cho mày cái sân luôn đấy, tao ngồi đây thở!"
+      },
+      {
+        "en": "Tell Khánh he doesn't pay me enough for Wing Chun!",
+        "vi": "Nhắn thằng Khánh tiền nó trả không đủ để ăn đòn Vịnh Xuân đâu!"
+      }
     ],
     "student_react": [
-      { "en": "Whoa, chill! We're in the same math period!", "vi": "Ơ bình tĩnh! Học chung tiết Toán mà ông ơi!" },
-      { "en": "Fight! Fight by the S1 fountain! Somebody film this!", "vi": "Đánh nhau! Đánh nhau ở đài phun nước S1! Ai quay clip đi!" },
-      { "en": "I'm telling Cô Lan! Don't touch my backpack!", "vi": "Tao mách cô Lan bây giờ! Đừng động vào ba lô tao!" }
+      {
+        "en": "Whoa, chill! We're in the same math period!",
+        "vi": "Ơ bình tĩnh! Học chung tiết Toán mà ông ơi!"
+      },
+      {
+        "en": "Fight! Fight by the B1 fountain! Somebody film this!",
+        "vi": "Đánh nhau! Đánh nhau ở đài phun nước B1! Ai quay clip đi!"
+      },
+      {
+        "en": "I'm telling Cô Lan! Don't touch my backpack!",
+        "vi": "Tao mách cô Lan bây giờ! Đừng động vào ba lô tao!"
+      }
     ],
     "adult_resident_react": [
-      { "en": "Hey! What kind of manners is that?! Security! Bảo vệ ơi!!", "vi": "Ơ cái thằng ranh này! Ăn nói kiểu gì thế?! Bảo vệ! Bảo vệ ơi!!" },
-      { "en": "Watch the groceries! I just bought fresh tofu!", "vi": "Cẩn thận túi đồ ăn! Cô vừa mua bìa đậu phụ nóng xong!" },
-      { "en": "Kids these days... wait till I post this in the Sapphire residents' Zalo group!", "vi": "Thanh niên thời nay... chờ đấy cô đăng lên nhóm Zalo cư dân Sapphire!" }
+      {
+        "en": "Hey! What kind of manners is that?! Security! Bảo vệ ơi!!",
+        "vi": "Ơ cái thằng ranh này! Ăn nói kiểu gì thế?! Bảo vệ! Bảo vệ ơi!!"
+      },
+      {
+        "en": "Watch the groceries! I just bought fresh tofu!",
+        "vi": "Cẩn thận túi đồ ăn! Cô vừa mua bìa đậu phụ nóng xong!"
+      },
+      {
+        "en": "Kids these days... wait till I post this in the BlueGem residents' Zalo group!",
+        "vi": "Thanh niên thời nay... chờ đấy cô đăng lên nhóm Zalo cư dân BlueGem!"
+      }
     ],
     "vehicle_jack_owner": [
-      { "en": "Hey! That's my Evo200! I just finished charging it!", "vi": "Này! Con Evo200 của tao! Tao vừa sạc đầy pin xong!" },
-      { "en": "Get out of my VF 7! Do you know how long the service queue is?!", "vi": "Xuống khỏi con VF 7 của tôi ngay! Cậu biết chờ bảo dưỡng lâu thế nào không?!" },
-      { "en": "My milk tea is still in the cupholder!! Bring it back!", "vi": "Cốc trà sữa của tôi vẫn để trên hộc đựng nước!! Trả lại đây!" },
-      { "en": "He's taking a VinBus?! Who steals a whole VinBus?!", "vi": "Nó lái cả xe VinBus luôn á?! Ai đời đi mượn cả cái xe buýt điện thế kia?!" }
+      {
+        "en": "Hey! That's my Vibo200! I just finished charging it!",
+        "vi": "Này! Con Vibo200 của tao! Tao vừa sạc đầy pin xong!"
+      },
+      {
+        "en": "Get out of my Very 7! Do you know how long the service queue is?!",
+        "vi": "Xuống khỏi con Very 7 của tôi ngay! Cậu biết chờ bảo dưỡng lâu thế nào không?!"
+      },
+      {
+        "en": "My milk tea is still in the cupholder!! Bring it back!",
+        "vi": "Cốc trà sữa của tôi vẫn để trên hộc đựng nước!! Trả lại đây!"
+      },
+      {
+        "en": "He's taking a VeryBus?! Who steals a whole VeryBus?!",
+        "vi": "Nó lái cả xe VeryBus luôn á?! Ai đời đi mượn cả cái xe buýt điện thế kia?!"
+      }
     ],
     "vehicle_smash_bystander": [
-      { "en": "Did he just take a baseball bat to a VF 9?!", "vi": "Nó vừa vác gậy bóng chày phang con VF 9 thật kìa?!" },
-      { "en": "Bro, the alarm is waking up the whole 24th floor!", "vi": "Ông ơi còi báo động kêu rung cả tầng 24 rồi!" }
+      {
+        "en": "Did he just take a baseball bat to a Very 9?!",
+        "vi": "Nó vừa vác gậy bóng chày phang con Very 9 thật kìa?!"
+      },
+      {
+        "en": "Bro, the alarm is waking up the whole 24th floor!",
+        "vi": "Ông ơi còi báo động kêu rung cả tầng 24 rồi!"
+      }
     ]
   },
   "chu_tam_sparring": {
     "boxing": [
-      { "en": "Good snap! Now roll under the return and tag the ribs!", "vi": "Gọn lắm! Giờ lách xuống dưới đòn trả rồi bồi vào sườn!" },
-      { "en": "Hands up! Your face isn't made of VinFast bumper plastic!", "vi": "Giơ tay lên! Mặt cháu không phải bằng nhựa cản xe VinFast đâu!" }
+      {
+        "en": "Good snap! Now roll under the return and tag the ribs!",
+        "vi": "Gọn lắm! Giờ lách xuống dưới đòn trả rồi bồi vào sườn!"
+      },
+      {
+        "en": "Hands up! Your face isn't made of VeryFast bumper plastic!",
+        "vi": "Giơ tay lên! Mặt cháu không phải bằng nhựa cản xe VeryFast đâu!"
+      }
     ],
     "muay_thai": [
-      { "en": "Lock the neck, drive the hip, knee straight through!", "vi": "Khóa cổ lại, đẩy hông lên, lên gối xuyên thẳng!" },
-      { "en": "Sweep the standing leg! Watch him sit down like a sack of rice!", "vi": "Quét vào chân trụ ấy! Nhìn nó ngồi bệt như bao gạo kìa!" }
+      {
+        "en": "Lock the neck, drive the hip, knee straight through!",
+        "vi": "Khóa cổ lại, đẩy hông lên, lên gối xuyên thẳng!"
+      },
+      {
+        "en": "Sweep the standing leg! Watch him sit down like a sack of rice!",
+        "vi": "Quét vào chân trụ ấy! Nhìn nó ngồi bệt như bao gạo kìa!"
+      }
     ],
     "wing_chun": [
-      { "en": "Centerline! Don't chase his hands — punch straight through the gap!", "vi": "Trung tuyến! Đừng đuổi theo tay nó — đấm thẳng xuyên qua khe hở!" },
-      { "en": "Pak Sao, chop, step in! Five punches before his shoe hits the pavement!", "vi": "Phách thủ, chặt, bước dồn! Năm đấm trước khi giày nó kịp chạm đất!" },
-      { "en": "That's it! That One-Inch Punch nearly rattled the scooter mirrors off the wall!", "vi": "Đúng rồi! Cú Thốn Kình vừa nãy muốn rung cả gương xe máy trên tường!" }
+      {
+        "en": "Centerline! Don't chase his hands — punch straight through the gap!",
+        "vi": "Trung tuyến! Đừng đuổi theo tay nó — đấm thẳng xuyên qua khe hở!"
+      },
+      {
+        "en": "Pak Sao, chop, step in! Five punches before his shoe hits the pavement!",
+        "vi": "Phách thủ, chặt, bước dồn! Năm đấm trước khi giày nó kịp chạm đất!"
+      },
+      {
+        "en": "That's it! That One-Inch Punch nearly rattled the scooter mirrors off the wall!",
+        "vi": "Đúng rồi! Cú Thốn Kình vừa nãy muốn rung cả gương xe máy trên tường!"
+      }
     ]
   },
   "romance_jealousy": {
     "caught_two": [
       {
         "speaker": "linh",
-        "en": "Oh, so 'studying at Hải Âu' meant buying peach tea for two people at once? Smooth, {player}.",
-        "vi": "À, hóa ra 'sang Hải Âu ôn bài' nghĩa là mua trà đào cho hai người cùng lúc à? Khéo quá ha, {player}."
+        "en": "Oh, so 'studying at Bồ Nông' meant buying peach tea for two people at once? Smooth, {player}.",
+        "vi": "À, hóa ra 'sang Bồ Nông ôn bài' nghĩa là mua trà đào cho hai người cùng lúc à? Khéo quá ha, {player}."
       },
       {
         "speaker": "my",
@@ -113,9 +263,18 @@
   },
   "chu_tam_workshop": {
     "new_look": [
-      { "en": "Fresh coat's dry. Hùng's patrol won't recognize it for a week.", "vi": "Sơn khô rồi đấy. Tổ chú Hùng nhìn cả tuần cũng chẳng nhận ra." },
-      { "en": "Sharp look, kid. Try not to scrape it on a Sapphire curb today.", "vi": "Trông bảnh đấy cháu. Hôm nay cố đừng cạ vào vỉa hè Sapphire nhé." },
-      { "en": "Clean work. Best-looking Evo in the whole Old Village alley.", "vi": "Gọn mắt lắm. Con Evo đẹp nhất cả con ngõ làng cũ này luôn." }
+      {
+        "en": "Fresh coat's dry. Hùng's patrol won't recognize it for a week.",
+        "vi": "Sơn khô rồi đấy. Tổ chú Hùng nhìn cả tuần cũng chẳng nhận ra."
+      },
+      {
+        "en": "Sharp look, kid. Try not to scrape it on a BlueGem curb today.",
+        "vi": "Trông bảnh đấy cháu. Hôm nay cố đừng cạ vào vỉa hè BlueGem nhé."
+      },
+      {
+        "en": "Clean work. Best-looking Vibo in the whole Old Village alley.",
+        "vi": "Gọn mắt lắm. Con Vibo đẹp nhất cả con ngõ làng cũ này luôn."
+      }
     ]
   }
 }

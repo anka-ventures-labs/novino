@@ -26,6 +26,8 @@ const Keep := preload("res://addons/anka_world/interface/keep.gd")
 const Panel_ := preload("res://addons/anka_world/display/panel.gd")
 const Frame := preload("res://addons/anka_world/lab/frame.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
+const Rehearsal := preload("res://addons/anka_world/display/rehearsal.gd")
+const Web := preload("res://web.gd")
 const Hud := preload("place/hud.gd")
 const PARTS := ["finish", "garage", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "faces", "sound", "early"]
 const WALK := 1.35
@@ -77,8 +79,10 @@ var latest := LATEST
 # The save that is being put in, while only part of it is.
 var _incoming := {}
 var _timing := OS.get_cmdline_user_args().has("--timing")
+var _web_tour_cbs: Array = []
 const Arena := preload("res://place/arena.gd")
 const Sandbox := preload("res://place/sandbox.gd")
+const Altered := preload("res://place/altered.gd")
 
 
 # Hải Đăng's planted island is missing from the junction in the street
@@ -137,16 +141,22 @@ func _ready() -> void:
 	# Read the lanes alongside the sky, walls and footing.
 	var roads := Roads.new()
 	var grounds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Fences.BOOK))
-	var reading := WorkerThreadPool.add_task(func():
+	var reading := -1
+	if Web.threaded():
+		reading = WorkerThreadPool.add_task(func():
+			roads.open("res://data/town")
+			Fences.clearances(roads, grounds.walls))
+	else:
 		roads.open("res://data/town")
-		Fences.clearances(roads, grounds.walls))
+		Fences.clearances(roads, grounds.walls)
+	Web.progress(0.05, 0.15, "roads")
 	if title: sandbox._wardrobe.expect(["player", "nam"])
 	rig = preload("res://place/rig.gd").new()
 	drops = Rain.new()
 	town = Town.new()
 	camera = Camera3D.new()
 	# The car that the player sits in is the largest thing to read. It is read beside all that follows.
-	if not sandbox: Ride.Car.ahead("res://assets/cars/" + JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json")).car)
+	if not sandbox: Ride.Car.ahead("res://assets/cars/" + Altered.id(JSON.parse_string(FileAccess.get_file_as_string("res://data/driving.json")).car))
 	place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
 	clock = Clock.new(place.latitude.value, place.declination.value, place.hour)
 	add_child(rig)
@@ -165,7 +175,7 @@ func _ready() -> void:
 	rig.environment.glow_hdr_threshold = 1.1
 	rig.environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	# Lakes mirror the towers behind them. What the picture does not hold is mirrored as sky.
-	rig.environment.ssr_enabled = true
+	rig.environment.ssr_enabled = not Web.simple()
 	rig.environment.ssr_max_steps = 96
 	rig.environment.ssr_depth_tolerance = 1.5
 	rig.environment.ssr_fade_in = 0.05
@@ -181,13 +191,15 @@ func _ready() -> void:
 	town.block = 256.0
 	town.reach = 900.0
 	town.open("res://data/town")
+	Web.defer_town(town)
 	_mark("town")
 	# Lamp posts, benches, signs and trunks, for feet and wheels: tools/furniture.py.
 	var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
 	town.footing.furnish(solids.boxes, solids.rounds)
 	fences = Fences.new(town.footing, grounds.walls)
 	_mark("solids")
-	Threads.finish(reading)
+	if reading >= 0: Threads.finish(reading)
+	Web.progress(0.25, 0.45, "town")
 	# Newer Footing can reuse the same network to find the nearest street.
 	if town.footing.has_method("set_network"): town.footing.call("set_network", roads)
 	traffic.setup(roads, int(place.get("seed", 7)))
@@ -212,9 +224,10 @@ func _ready() -> void:
 	# Life builds its crowd and fleet off the tree. Join before attaching either.
 	var life: Node3D
 	var bringing := -1
-	if title and wanted.has("life") and ResourceLoader.exists("res://place/life.gd"):
+	if title and wanted.has("life") and ResourceLoader.exists("res://place/life.gd") and Web.threaded():
 		life = load("res://place/life.gd").new()
 		bringing = Threads.loading(life.read.bind(traffic))
+	var part_idx := 0
 	for name in PARTS:
 		if not wanted.has(name) or not ResourceLoader.exists("res://place/%s.gd" % name): continue
 		if name == "life" and bringing >= 0: Threads.finish(bringing)
@@ -224,6 +237,8 @@ func _ready() -> void:
 		add_child(part)
 		part.setup(self)
 		_mark(name)
+		part_idx += 1
+		Web.progress(0.45 + 0.35 * float(part_idx) / float(PARTS.size()), minf(0.85, 0.45 + 0.35 * float(part_idx + 1) / float(PARTS.size())), name)
 		# The ground was the last to say what the town leaves out: from here on its sections can be read.
 		if name == "ground": town.ahead(vector(preload("res://place/vista.gd").VIEWS.title.from) if title else start)
 	if sandbox: sandbox.bind_keys(hud)
@@ -237,7 +252,7 @@ func _ready() -> void:
 		var ids: String = args[at + 2] if args.size() > at + 2 and not args[at + 2].begins_with("--") else "all"
 		capture.call_deferred(args[at + 1], PackedStringArray() if ids == "all" else ids.split(","))
 		return
-	keep = Keep.new(saves)
+	keep = Web.make_keep(saves)
 	keep.every = 20.0
 	if sandbox:
 		add_child(sandbox)
@@ -251,7 +266,7 @@ func _ready() -> void:
 	_mark("sandbox")
 	var last := keep.read("auto", {} if sandbox else snapshot())
 	if keep.trouble: hud.say(hud.loc.saving(keep.trouble))
-	if last or not sandbox: restore(last if last else older())
+	if last or not sandbox: restore(Web.prepare_boot_save(last) if last else older())
 	look_out(0.0)
 	_mark("restore")
 	# The title opens at the pier. Keep the same first traffic and pedestrians, but build the street meshes only where the camera is.
@@ -267,7 +282,93 @@ func _ready() -> void:
 			sandbox.present(0.0)
 			_mark("pier")
 			if _timing: RenderingServer.frame_post_draw.connect(_mark.bind("drawn"), CONNECT_ONE_SHOT)
-	else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			if Web.in_browser(): _web_warm_up()
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if Web.in_browser(): _web_warm_up()
+	Web.on_page_hide(autosave)
+	Web.attach_harness(self)
+	if Web.in_browser(): _attach_web_tour()
+
+
+## Browser-only warming up behind #wait so street fronts, weather, night, lobby, hair and fight
+## shaders claim pre-linked programs (or compile in parallel) before the curtain lifts.
+func _web_warm_up() -> void:
+	Web.progress(0.95, 1.0)
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree(): return
+	var eye_cam := get_viewport().get_camera_3d()
+	var eye := eye_cam.global_position if eye_cam else camera.global_position
+	var basis := eye_cam.global_basis if eye_cam else camera.global_basis
+	if parts.has("finish") and parts.finish.fronts and parts.finish.fronts.has_method("rehearse"):
+		await parts.finish.fronts.rehearse(eye - basis.z * 3.0)
+		if not is_inside_tree(): return
+	var items: Array = []
+	if drops and drops.drops: items.append(drops.drops)
+	if parts.has("ground"):
+		if parts.ground.spray and parts.ground.spray.look: items.append(parts.ground.spray.look)
+		if parts.ground.beams and parts.ground.beams._look: items.append(parts.ground.beams._look)
+	if parts.has("furniture"):
+		if parts.furniture._halo: items.append(parts.furniture._halo)
+		if parts.furniture.lamps and parts.furniture.lamps._look: items.append(parts.furniture.lamps._look)
+	if parts.has("finish") and parts.finish.tufts and not parts.finish.tufts.looks.is_empty():
+		items.append(parts.finish.tufts.looks[0])
+	if ResourceLoader.exists("res://place/taught.gd"):
+		var taught := load("res://place/taught.gd")
+		if taught.flash(): items.append(taught.flash())
+		if taught.trail(): items.append(taught.trail())
+	for path: String in ["res://place/people/hair.gdshader", "res://place/people/hair_far.gdshader", "res://place/lobby.gdshader", "res://place/pane.gdshader"]:
+		if ResourceLoader.exists(path): items.append(load(path))
+	if not items.is_empty():
+		await Rehearsal.materials(self, items, eye, {"basis": basis, "spot_light": true, "omni_light": true, "frames": 3})
+		if not is_inside_tree(): return
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree(): return
+	Web.ready()
+	JavaScriptBridge.eval("window.curtain = 'open'; if (!window.atumAheadRecord) window.atumAhead?.seen?.()")
+
+
+## Opt-in ?harness=1 tour hooks used only by tools/web_programs.mjs to exercise cutscenes, touch, custom and workshop.
+func _attach_web_tour() -> void:
+	if not sandbox: return
+	var api: Variant = JavaScriptBridge.eval("window.novino || null")
+	if not api is JavaScriptObject: return
+	_web_tour_cbs.clear()
+	var reg := func(id: String, fn: Callable) -> void:
+		var cb := JavaScriptBridge.create_callback(fn)
+		_web_tour_cbs.append(cb)
+		api[id] = cb
+	reg.call("scene", func(args):
+		var id := str(args[0]) if args.size() > 0 else ""
+		var ending := str(args[1]) if args.size() > 1 else ""
+		if id.is_empty():
+			sandbox.scenes.abort()
+			api._last = "aborted"
+			return
+		if sandbox.arena.state != "": sandbox.arena.to_menu()
+		sandbox.menu.visible = false
+		sandbox.vista.leave()
+		sandbox.scenes.abort()
+		sandbox.started = true
+		sandbox._been = true
+		set_process(true)
+		set_physics_process(true)
+		for way in ["broadcast", "pier_clean", "deal"]: sandbox.story.line.facts.erase("finale." + way)
+		if not ending.is_empty(): sandbox.story.line.set_fact("finale." + ending)
+		api._last = "ok" if sandbox.scenes.play({"id": id}, {"fine": 200000}) else "missing")
+	reg.call("touch", func(args):
+		var on := bool(args[0]) if args.size() > 0 else true
+		sandbox.fingers.keys._set_device("touch" if on else "keyboard")
+		api._last = "ok")
+	reg.call("custom", func(args):
+		var on := bool(args[0]) if args.size() > 0 else true
+		sandbox.menu.open("custom" if on else "title")
+		api._last = "ok")
+	reg.call("workshop", func(args):
+		var on := bool(args[0]) if args.size() > 0 else true
+		if on: sandbox.workshop.screen.open(sandbox.workshop.saved, {})
+		else: sandbox.workshop.screen.close()
+		api._last = "ok")
 
 
 ## A Mac's window has four times the pixels that one thinks. In middle and cheap quality the town is drawn with at most so many lines and made larger, the
@@ -287,8 +388,10 @@ func lines() -> void:
 	var panel: Dictionary = window.get_meta("panel")
 	var most := 900.0 if finish.cheap else 1080.0 if finish.middle else INF
 	var share := clampf(most / maxf(window.size.y, 1.0), 0.5, 1.0)
-	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if share < panel.scale else panel.mode
+	var up_mode := Viewport.SCALING_3D_MODE_BILINEAR if Web.simple() else Viewport.SCALING_3D_MODE_FSR
+	window.scaling_3d_mode = up_mode if share < panel.scale else panel.mode
 	window.scaling_3d_scale = minf(share, panel.scale)
+	if Web.simple(): return
 	var device := RenderingServer.get_rendering_device()
 	if finish.cheap or window.scaling_3d_scale >= 1.0 or OS.get_cmdline_user_args().has("--one-picture") or not device or not device.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL): return
 	window.msaa_3d = Viewport.MSAA_DISABLED
@@ -445,17 +548,26 @@ func _load_hand(from: Dictionary) -> void:
 	if load_curtain and DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	var before := Time.get_ticks_usec()
 	if load_curtain:
+		if Web.in_browser(): JavaScriptBridge.eval("window.curtain = 'shut'")
 		await get_tree().process_frame
 		var viewport := get_viewport()
 		var disabled := viewport.disable_3d
 		viewport.disable_3d = true
+		# A browser load can still be cancelled while its files are arriving.
+		# Until then pagehide must save the game that is actually being played.
+		if not await Web.ensure_for_save(from, self):
+			viewport.disable_3d = disabled
+			if Web.in_browser(): JavaScriptBridge.eval("window.curtain = 'open'")
+			return
 		_incoming = from
+		Web.clear_pending_save()
 		await restore(from, true)
 		_incoming = {}
 		await get_tree().process_frame
 		look_out(0.0)
 		await _neighbourhood(ride.car.position if ride and ride.seated else walker.body)
 		viewport.disable_3d = disabled
+		if Web.in_browser(): JavaScriptBridge.eval("window.curtain = 'open'")
 	else:
 		restore(from)
 		arrive(ride.car.position if ride and ride.seated else walker.body)
@@ -483,6 +595,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	if load_curtain and load_curtain.busy: return
+	Web.step_volumes(dt, self)
 	if sandbox and sandbox.blocked():
 		sandbox.present(dt)
 		return
@@ -584,11 +697,13 @@ func snapshot() -> Dictionary:
 		"trip": parts.driving.trip() if parts.has("driving") else kept.get("trip", {})}, true)
 	if sandbox: save.novino = sandbox.snapshot()
 	if parts.has("shoulder"): save.first_person = parts.shoulder.first
-	return save
+	return Web.merge_pending_save(save)
 
 
 func restore(from: Dictionary, spread := false) -> void:
 	if from.is_empty(): return
+	# A game from before the parody vehicles names the engine's own.
+	from = Altered.all(from)
 	# Cancel the old scene, fall and mission parking before installing the saved
 	# clock, walker and Ride returns. Their cleanup belongs to the outgoing game.
 	if sandbox: sandbox.restore(from.get("novino", {}))

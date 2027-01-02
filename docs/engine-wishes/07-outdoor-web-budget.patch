@@ -1,0 +1,184 @@
+--- a/addons/anka_world/lagoon/lagoon.gd
++++ b/addons/anka_world/lagoon/lagoon.gd
+@@ -14,6 +14,10 @@
+ var reflections := false
+ ## Enable uneven wet-wash waterline, shining film and optional trodden dry-sand transition with foam/grit line on shores. Set before open().
+ var detailed_shore := false
++## Number of crossing wave octaves in still.gdshader (13 by default; e.g. 7 for WebGL 2). Set before open().
++var ripple_octaves := 13
++## Number of open-air reflection rays in still.gdshader when reflections is true (5 by default; e.g. 3 for WebGL 2). Set before open().
++var sky_rays := 5
+ 
+ var materials := {}
+ var _kinds := {}
+@@ -21,10 +25,12 @@
+ var _shore_shader: Shader
+ 
+ 
+-static func _worded(file: String, define: String) -> Shader:
++static func _worded(file: String, defines: PackedStringArray) -> Shader:
++	var header := "shader_type spatial;"
++	for d in defines: header += "\n#define " + d
+ 	var out := Shader.new()
+ 	out.code = FileAccess.get_file_as_string(HERE + file) \
+-		.replace("shader_type spatial;", "shader_type spatial;\n#define " + define) \
++		.replace("shader_type spatial;", header) \
+ 		.replace("#include \"../", "#include \"res://addons/anka_world/")
+ 	return out
+ 
+@@ -37,8 +43,12 @@
+ 		return false
+ 	var scene := doc.generate_scene(state)
+ 	_kinds = kinds
+-	var water_shader: Shader = _worded("still.gdshader", "ANKA_LAGOON_REFLECT") if reflections else preload("still.gdshader")
+-	var shore_shader: Shader = _worded("strand.gdshader", "ANKA_SHORE_BEACH") if detailed_shore else preload("strand.gdshader")
++	var water_defs := PackedStringArray()
++	if reflections: water_defs.append("ANKA_LAGOON_REFLECT")
++	if ripple_octaves != 13: water_defs.append("ANKA_WATER_RIPPLES %d" % clampi(ripple_octaves, 3, 13))
++	if sky_rays != 5: water_defs.append("ANKA_WATER_RAYS %d" % clampi(sky_rays, 1, 5))
++	var water_shader: Shader = _worded("still.gdshader", water_defs) if not water_defs.is_empty() else preload("still.gdshader")
++	var shore_shader: Shader = _worded("strand.gdshader", PackedStringArray(["ANKA_SHORE_BEACH"])) if detailed_shore else preload("strand.gdshader")
+ 	_water_shader = water_shader
+ 	_shore_shader = shore_shader
+ 	var read := {}
+--- a/addons/anka_world/lagoon/still.gdshader
++++ b/addons/anka_world/lagoon/still.gdshader
+@@ -58,9 +58,14 @@
+ 	float along = atan(blows.y, blows.x);
+ 	// Gusts leave smooth lanes.
+ 	float gust = mix(0.35, 1.25, anka_patch(p - blows * seconds * 0.6, 23.0, 71u) * 0.6 + anka_patch(p - blows * seconds * 0.9, 7.0, 72u) * 0.4);
+-	for (int i = 0; i < 13; i++) {
++#ifndef ANKA_WATER_RIPPLES
++#define ANKA_WATER_RIPPLES 13
++#endif
++	float ratio = pow(0.027, 1.0 / max(float(ANKA_WATER_RIPPLES - 1), 1.0));
++	float gain = 0.40 * sqrt(13.0 / float(ANKA_WATER_RIPPLES));
++	for (int i = 0; i < ANKA_WATER_RIPPLES; i++) {
+ 		float f = float(i);
+-		float wave = 1.9 * pow(0.74, f);
++		float wave = 1.9 * pow(ratio, f);
+ 		float k = 6.2832 / wave;
+ 		// Gravity for the long ones, the water's skin for the short.
+ 		float speed = sqrt(9.81 * k + 7.3e-5 * k * k * k);
+@@ -68,7 +73,7 @@
+ 		vec2 way = vec2(cos(turn), sin(turn));
+ 		float bent = 1.7 * anka_patch(p + f * 13.0, wave * 5.0, uint(80 + i));
+ 		float share = exp2(-pow(span * 2.2 / wave, 2.0));
+-		float steep = height * gust * 0.40;
++		float steep = height * gust * gain;
+ 		slope += way * cos(dot(p, way) * k - speed * seconds + f * 1.9 + bent * 3.0) * steep * share;
+ 		lost += steep * steep * 0.5 * (1.0 - share * share);
+ 	}
+@@ -92,12 +97,16 @@
+ 	vec2 w_toward = normalize(w_eye.xz + 1e-5);
+ 	vec3 w_sum = vec3(0.0);
+ 	float w_all = 0.0;
+-	for (int w_i = 0; w_i < 5; w_i++) {
+-		float w_t = (float(w_i) + 0.5) / 5.0 * 2.0 - 1.0;
++#ifndef ANKA_WATER_RAYS
++#define ANKA_WATER_RAYS 5
++#endif
++	int w_mid = ANKA_WATER_RAYS / 2;
++	for (int w_i = 0; w_i < ANKA_WATER_RAYS; w_i++) {
++		float w_t = (float(w_i) + 0.5) / float(ANKA_WATER_RAYS) * 2.0 - 1.0;
+ 		vec3 w_r = reflect(-w_eye, normalize(w_n + vec3(w_toward.x, 0.0, w_toward.y) * w_hidden * w_t * 2.2));
+ 		w_r.y = max(abs(w_r.y), 0.002);
+ 		vec3 w_c = anka_atmosphere(w_r);
+-		if (w_i == 2) w_c = anka_sky(w_r, true);
++		if (w_i == w_mid) w_c = anka_sky(w_r, true);
+ 		w_c = (w_c + anka_water_air(w_r)) * anka_water_balance;
+ 		vec2 w_there = textureLod(anka_water_skyline, vec2(atan(w_r.z, w_r.x) / 6.2831853, 0.5), 0.0).rg;
+ 		float w_up = w_r.y / max(length(w_r.xz), 1e-3);
+@@ -105,7 +114,7 @@
+ 		vec4 w_air = anka_distance(w_r, w_there.g);
+ 		vec3 w_wall = town + town_in_sun * max(-dot(normalize(w_r.xz + 1e-5), normalize(anka_sun_dir.xz + 1e-5)), 0.0);
+ 		w_c = mix(w_c, mix(w_wall, w_air.rgb * anka_water_balance, w_air.a), w_under * step(1e-4, w_there.r));
+-		float w_weight = exp(-2.4 * w_t * w_t) * (w_i == 2 ? 1.5 : 1.0);
++		float w_weight = exp(-2.4 * w_t * w_t) * (w_i == w_mid ? 1.5 : 1.0);
+ 		w_sum += w_c * w_weight;
+ 		w_all += w_weight;
+ 	}
+--- a/addons/anka_world/planting/grove.gd
++++ b/addons/anka_world/planting/grove.gd
+@@ -30,6 +30,10 @@
+ 	"mid_shadows": true,
+ 	# Metres to which plants throw the shade of their simple form, and past that of the panes. 0: as far as that form is drawn.
+ 	"shade": 0.0,
++	# Whether far billboard panes throw sun shadows past `shade`.
++	"far_shadows": true,
++	# Shortest plant height (m) that throws a sun shadow.
++	"min_shadow_height": 0.0,
+ 	# Whether far plants stand in the fog of the scene's Environment. Else in lighting/air.gdshaderinc, for which their materials have to be bound.
+ 	"scene_fog": false,
+ 	# Opt-in evening/detail foliage settings (all false by default so existing shaders compile unchanged):
+@@ -234,7 +238,9 @@
+ 				look.set_shader_parameter("span", Vector2(0.0, _shade()))
+ 				_materials.append(look)
+ 				shade.surface_set_material(s, look)
+-			made.shades.append(_many(shade, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY))
++			var sh_node := _many(shade, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
++			if float(variant.height) < float(profile.min_shadow_height): sh_node.layers = 0
++			made.shades.append(sh_node)
+ 		scene.free()
+ 	_kinds[kind] = made
+ 	return made
+@@ -290,7 +296,7 @@
+ 	look.set_shader_parameter("cells", Vector2(book.far.across * 3, book.far.down))
+ 	# Where leaves stop throwing shade the panes begin, or a ring of trees would stand without any.
+ 	var throws: ShaderMaterial
+-	if profile.shade > 0.0:
++	if profile.shade > 0.0 and bool(profile.far_shadows):
+ 		throws = _material(_shader("far.gdshader"), profile.shade, 1e7)
+ 		for key in ["map", "faces", "cells"]: throws.set_shader_parameter(key, look.get_shader_parameter(key))
+ 	for block in _far_rows:
+--- a/addons/anka_world/roadside/spread.gd
++++ b/addons/anka_world/roadside/spread.gd
+@@ -10,8 +10,9 @@
+ ## If cast_to is shorter, the near shadows use the same transforms and material, without a second visible copy.
+ ## `from_dist` sets visibility_range_begin for a far LOD copy; pass the same `block_side` for both near and far so handoff is seamless.
+ ## If `slot_map` is an Array pre-sized to `poses.size()`, each entry is set to [MultiMesh, slot_index].
+-static func lay(parent: Node3D, mesh: Mesh, poses: Array[Transform3D], look: Material, seen: float, shade := true, custom := PackedColorArray(), title := "", cast_to := INF, from_dist := 0.0, block_side := 0.0, slot_map := []) -> int:
++static func lay(parent: Node3D, mesh: Mesh, poses: Array[Transform3D], look: Material, seen: float, shade := true, custom := PackedColorArray(), title := "", cast_to := INF, from_dist := 0.0, block_side := 0.0, slot_map := [], shadow_mesh: Mesh = null, shadow_block := 0.0) -> int:
+ 	var split := shade and cast_to < seen
++	var split_cells := split and (shadow_mesh != null or shadow_block > 0.0)
+ 	var blocks := {}
+ 	var side := block_side if block_side > 0.0 else clampf(seen * 0.6, 48.0, LARGEST)
+ 	for i in poses.size():
+@@ -40,7 +41,7 @@
+ 		node.visibility_range_end = seen + side * 0.7
+ 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade and not split else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ 		parent.add_child(node)
+-		if split:
++		if split and not split_cells:
+ 			var throws := MultiMeshInstance3D.new()
+ 			if title: throws.name = title + " shade"
+ 			throws.multimesh = many
+@@ -48,4 +49,27 @@
+ 			throws.visibility_range_end = cast_to + side * 0.7
+ 			throws.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+ 			parent.add_child(throws)
+-	return blocks.size() * (2 if split else 1)
++	var extra := 0
++	if split_cells:
++		var sh_side := shadow_block if shadow_block > 0.0 else clampf(cast_to * 0.8, 32.0, 64.0)
++		var sh_blocks := {}
++		for i in poses.size():
++			var key := Vector2i(floori(poses[i].origin.x / sh_side), floori(poses[i].origin.z / sh_side))
++			if not sh_blocks.has(key): sh_blocks[key] = []
++			sh_blocks[key].append(i)
++		for key in sh_blocks:
++			var rows: Array = sh_blocks[key]
++			var many := MultiMesh.new()
++			many.transform_format = MultiMesh.TRANSFORM_3D
++			many.mesh = shadow_mesh if shadow_mesh else mesh
++			many.instance_count = rows.size()
++			for k in rows.size(): many.set_instance_transform(k, poses[rows[k]])
++			var throws := MultiMeshInstance3D.new()
++			if title: throws.name = title + " shade"
++			throws.multimesh = many
++			throws.material_override = look
++			throws.visibility_range_end = cast_to + sh_side * 0.7
++			throws.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
++			parent.add_child(throws)
++		extra = sh_blocks.size()
++	return blocks.size() * (2 if split and not split_cells else 1) + extra

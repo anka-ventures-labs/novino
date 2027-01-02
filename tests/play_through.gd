@@ -53,6 +53,8 @@ var bus := false
 var finale := false
 var leg := ""
 var rng := RandomNumberGenerator.new()
+var catching := -1
+var bound := Vector3.INF
 var reacting := 0
 var punch := 0
 var circling := 0
@@ -348,6 +350,7 @@ func run() -> void:
 			fight()
 		elif host.blocked():
 			keys([])
+			if host.bus.screen.visible and frames % 30 == 0: tap(KEY_ENTER)
 			if host.scenes.playing() and args.has("--skip") and frames % 20 == 0: tap(KEY_ESCAPE)
 			elif host.artifact.visible and frames % 120 == 0: tap(KEY_ESCAPE)
 			elif host.choice.visible and frames % 36 == 0:
@@ -372,6 +375,7 @@ func run() -> void:
 			print("FREE ", ending, " ", frames - start, " frames, films ", films)
 			quit()
 			return
+		elif host.bus.riding: keys([])
 		elif stopping():
 			keys([])
 			if args.has("--mark"):
@@ -596,6 +600,7 @@ func play(id: String) -> void:
 		if not next:
 			keys([])
 			return
+	if by_bus(): return
 	if id == "escort_van":
 		var van: String = now.get("vehicle", "")
 		if not van:
@@ -714,6 +719,56 @@ func own() -> void:
 		var offer: bool = host.hud.prompt_box.is_visible_in_tree() and host.hud._prompts.any(func(row): return row.key is String and row.key == "hud.prompt.ride")
 		tap(KEY_F if offer else KEY_R)
 	else: tap(KEY_F if ride.near(game.walker.body) else KEY_R)
+
+
+# --bus: the VinBus for every trip over 600 m on which the game lets one ride and the stops help. To the stop on the own ride if it is some way off.
+func by_bus() -> bool:
+	if not args.has("--bus") or not goal.is_finite() or host.bus.stops.is_empty() or host.bus.refusal(): return false
+	var at: Vector3 = host.position()
+	var gap: float = ((at - goal) * FLAT).length()
+	if bound.distance_to(goal) > 25: catching = -1
+	# Whoever is on the way to a stop goes on to it.
+	var from: int = catching if catching >= 0 else stop_by_road(at) if gap >= 600 else host.bus.nearest_to(at)
+	var to: int = host.bus.nearest_to(goal, from)
+	var stop: Vector3 = host.bus.stand(from)
+	var walks: float = ((at - stop) * FLAT).length()
+	if gap < 600 or catching < 0 and walks + ((host.bus.stops[to].at - goal) * FLAT).length() > gap * 0.6:
+		catching = -1
+		return false
+	if catching != from:
+		catching = from
+		bound = goal
+		parked = walks < 90
+		road = null
+		print("TO THE BUS ", host.bus.stops[from].id, " ", roundi(walks), " m, then ", host.bus.stops[to].id, " at ", frames - start)
+	if not parked:
+		if not ride.seated: own()
+		else: drive(stop)
+		if walks < 40: parked = true
+	elif ride.seated: leave()
+	elif host.hud._prompts.any(func(row): return row.key is String and row.key == "hud.prompt.bus"):
+		keys([])
+		if frames % 20 == 0: tap(KEY_E)
+		parked = true
+	else: walk(stop)
+	return true
+
+
+# The nearest stop, or the one with the shortest way among the eight nearest if it is too far to walk.
+func stop_by_road(at: Vector3) -> int:
+	var all := range(host.bus.stops.size())
+	all.sort_custom(func(a, b): return at.distance_to(host.bus.stops[a].at) < at.distance_to(host.bus.stops[b].at))
+	if at.distance_to(host.bus.stops[all[0]].at) < 90: return all[0]
+	var best: int = all[0]
+	var least := INF
+	for i in all.slice(0, 8):
+		var points = Route.between(game.traffic.net, at, host.bus.stops[i].at)
+		var metres := 0.0
+		for n in range(1, points.size()): metres += points[n].distance_to(points[n - 1])
+		if points.size() > 1 and metres < least:
+			least = metres
+			best = i
+	return best
 
 
 func offered(activity: String) -> bool:
@@ -1026,6 +1081,8 @@ func from_hud() -> void:
 	if host.hud.prompt_box.is_visible_in_tree():
 		for row in host.hud._prompts: prompts.append(row.key)
 	var marks: Array = game.hud.marks.marks if game.hud.marks.is_visible_in_tree() else []
+	# The plate over a stop is no goal.
+	marks = marks.filter(func(mark): return mark.get("key", "") != "B")
 	goal = Vector3.INF
 	if marks:
 		var mark: Dictionary = marks[-1] if args.has("--decoy") else marks[0]
@@ -1038,7 +1095,7 @@ func from_hud() -> void:
 		return
 	if id in ["escape_scooter", "lose_bql"] or (id == "getaway_vf7" and ride.seated):
 		if id == "getaway_vf7" and goal.is_finite():
-			if host.position().distance_to(goal) > 4 or not ride.folder.ends_with("vinfast_vf7"): leave()
+			if host.position().distance_to(goal) > 4 or not ride.folder.ends_with("veryfast_7"): leave()
 			else: keys([])
 			return
 		if not ride.seated: own()
@@ -1052,6 +1109,7 @@ func from_hud() -> void:
 		last_goal = goal
 		parked = false
 		road = null
+	if by_bus(): return
 	var use: String = {
 		"pe_class": "class", "spar_tam": "spar", "meet_my": "talk", "barista_shift": "job",
 		"distract_brick": "throw", "scrap_ringers": "take_bag", "swap_four": "swap_banner",

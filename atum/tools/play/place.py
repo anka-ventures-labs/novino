@@ -1,6 +1,6 @@
 """Pin place packages in a game, fetch their store.py packs, mount read-only under res://places/<id>/.
 
-    python3 place.py take PLACE_REPO COMMIT [--branch BRANCH] [--store STORE] [--engine ENGINE]
+    python3 place.py take PLACE_REPO COMMIT [--branch BRANCH] [--store STORE] [--mirror WHERE] [--cache DIR] [--offline] [--engine ENGINE]
     python3 place.py check [ID...] [--engine ENGINE]
     python3 place.py drop ID
     python3 place.py list
@@ -89,13 +89,18 @@ def _rmtree_ro(path):
     if not path.exists() and not path.is_symlink():
         return
     if path.is_symlink() or path.is_file():
+        if os.name == "nt":
+            os.chmod(path, 0o644)
         path.unlink()
         return
     os.chmod(path, 0o755)
     for item in sorted(path.rglob("*")):
         if item.is_symlink():
             continue
-        os.chmod(item, 0o755 if item.is_dir() else 0o644)
+        if item.is_dir():
+            os.chmod(item, 0o755)
+        elif os.name == "nt":
+            os.chmod(item, 0o644)
     shutil.rmtree(path)
 
 
@@ -131,6 +136,9 @@ def _read_lock(root, new=False):
     project = data.get("project", "game")
     if project != ".":
         _safe_rel(project, "project")
+    for place_id, entry in data["places"].items():
+        if not ID_RE.fullmatch(place_id) or not isinstance(entry, dict) or entry.get("mount") != _mount_rel(project, place_id):
+            raise PlaceError(f"{place_id}: invalid mount in {LOCK_NAME}")
     return data
 
 
@@ -268,9 +276,50 @@ def _verify_entry(root, place_id, entry, atum_commit, engine_repo=None):
     return mount_rel, len(expected)
 
 
-def _fetch_store_packs(git, commit, store_rel, store_where, work_dir):
-    """Read store.json from commit, fetch and verify all packs via store.py.
-    Returns (pack_records, {rel_path: (temp_file_path, sha256)})."""
+def _reusable_pack_files(name, pack, prefix, old_mount, old_entry):
+    """Return {full_rel: (old_path, sha256)} if an already-verified mounted pack matches `pack` byte-for-byte."""
+    if not old_mount or not old_entry:
+        return None
+    old_pack = (old_entry.get("packs") or {}).get(name)
+    if not isinstance(old_pack, dict):
+        return None
+    if (
+        old_pack.get("file") != pack["file"]
+        or old_pack.get("sha256") != pack["sha256"]
+        or old_pack.get("contents") != pack["contents"]
+    ):
+        return None
+    old_files = old_entry.get("files") or {}
+    matched = {}
+    sums = {}
+    total_size = 0
+    for full_rel, rec in old_files.items():
+        if prefix and not full_rel.startswith(prefix):
+            continue
+        rel = full_rel[len(prefix):]
+        if store.left(rel, pack["leave"]):
+            continue
+        if not any(rel == top or rel.startswith(top + "/") for top in pack["holds"]):
+            continue
+        src = old_mount / full_rel
+        if src.is_symlink() or not src.is_file():
+            return None
+        total_size += src.stat().st_size
+        matched[full_rel] = (src, rec["sha256"])
+        sums[rel] = rec["sha256"]
+    if len(matched) != pack["files"] or total_size != pack["size"]:
+        return None
+    if store.together(sums) != pack["contents"]:
+        return None
+    return matched
+
+
+def _fetch_store_packs(
+    git, commit, store_rel, store_where, work_dir,
+    *, mirror=None, cache=None, offline=None, old_mount=None, old_entry=None,
+):
+    """Read store.json from commit, fetch/verify changed packs via store.py, and reuse unchanged ones.
+    Returns (pack_records, {rel_path: (action, src_path, sha256)}) where action is 'move' or 'link'."""
     try:
         rows = engine.read_tree(git, commit, store_rel)
     except engine.Pin as err:
@@ -287,27 +336,46 @@ def _fetch_store_packs(git, commit, store_rel, store_where, work_dir):
     if not packs:
         return {}, {}
     where = store_where or os.environ.get("ATUM_STORE") or said.get("store")
-    if not where:
-        raise PlaceError("Which store? Name it with --store or in ATUM_STORE")
+    eff_mirror = mirror if mirror is not None else os.environ.get("ATUM_STORE_MIRROR")
+    eff_cache = cache if cache is not None else os.environ.get("ATUM_STORE_CACHE")
+    eff_offline = (os.environ.get("ATUM_OFFLINE") == "1") if offline is None else bool(offline)
     prefix = PurePosixPath(store_rel).parent.as_posix()
     prefix = "" if prefix == "." else prefix + "/"
     records = {}
     extracted = {}
     for idx, name in enumerate(sorted(packs)):
         pack = packs[name]
+        reused = _reusable_pack_files(name, pack, prefix, old_mount, old_entry)
+        if reused is not None:
+            for full_rel, (src_path, sha) in reused.items():
+                _check_package_file(full_rel)
+                if full_rel in extracted:
+                    raise PlaceError(f"pack {name}: duplicate path {full_rel!r}")
+                extracted[full_rel] = ("link", src_path, sha)
+            records[name] = {
+                "file": pack["file"],
+                "sha256": pack["sha256"],
+                "contents": pack["contents"],
+            }
+            continue
+        if not where and not eff_mirror and not eff_cache and not eff_offline:
+            raise PlaceError("Which store? Name it with --store, --mirror, or in ATUM_STORE (or pass --offline for local cache)")
         pack_work = work_dir / f"pack-{idx}"
         pack_work.mkdir()
         packed = pack_work / "archive.tar.xz"
         try:
-            store.bring(pack, where, packed)
+            store.bring(pack, where, packed, mirror=mirror, cache=cache, offline=offline)
             came, sums = store.unpack(pack, packed, pack_work)
         except (store.Trouble, OSError, tarfile.TarError, lzma.LZMAError) as err:
             raise PlaceError(f"pack {name}: {err}") from err
+        finally:
+            if packed.exists():
+                packed.unlink()
         for rel, tmp_path in came.items():
             full_rel = _check_package_file(prefix + rel)
             if full_rel in extracted:
                 raise PlaceError(f"pack {name}: duplicate path {full_rel!r}")
-            extracted[full_rel] = (tmp_path, sums[rel])
+            extracted[full_rel] = ("move", tmp_path, sums[rel])
         records[name] = {
             "file": pack["file"],
             "sha256": pack["sha256"],
@@ -316,7 +384,28 @@ def _fetch_store_packs(git, commit, store_rel, store_where, work_dir):
     return records, extracted
 
 
-def take(root, place_repo, commit, *, branch=None, store_where=None, engine_repo=None, project=None):
+def _preserve_sidecars(old_mount, old_entry, staging, files_lock):
+    """Copy Godot .import/.uid sidecars for files whose path and SHA-256 did not change."""
+    if not old_mount or not old_mount.is_dir() or not old_entry:
+        return
+    old_files = old_entry.get("files") or {}
+    for rel, rec in files_lock.items():
+        old_rec = old_files.get(rel)
+        if not isinstance(old_rec, dict) or old_rec.get("sha256") != rec["sha256"]:
+            continue
+        for suf in (".import", ".uid"):
+            src = old_mount / (rel + suf)
+            if src.is_file() and not src.is_symlink():
+                dest = staging / (rel + suf)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, dest)
+                os.chmod(dest, 0o644)
+
+
+def take(
+    root, place_repo, commit,
+    *, branch=None, store_where=None, mirror=None, cache=None, offline=None, engine_repo=None, project=None,
+):
     root = Path(root).resolve()
     atum = _read_atum_lock(root)
     atum_commit = atum["commit"]
@@ -344,7 +433,7 @@ def take(root, place_repo, commit, *, branch=None, store_where=None, engine_repo
 
     verified_engine = _check_engine(
         manifest["engine"], atum_commit, engine_repo, place_id,
-        verified=old_entry.get("engine_verified") if old_entry else None,
+        verified=old_entry.get("engine_verified") if old_entry and old_entry["engine"] == manifest["engine"] else None,
     )
 
     mount_rel = _mount_rel(proj, place_id)
@@ -400,13 +489,18 @@ def take(root, place_repo, commit, *, branch=None, store_where=None, engine_repo
     staging = Path(tempfile.mkdtemp(prefix=f".staging-{place_id}-", dir=mount.parent))
     backup = None
     moved_in = False
+    verified_mount = mount if (old_entry is not None and mount.is_dir()) else None
     try:
         pack_records = {}
         pack_files = {}
         with tempfile.TemporaryDirectory(prefix=f".placework-{place_id}-", dir=mount.parent) as work_tmp:
             work_dir = Path(work_tmp)
             if manifest["store"]:
-                pack_records, pack_files = _fetch_store_packs(git, commit, manifest["store"], store_where, work_dir)
+                pack_records, pack_files = _fetch_store_packs(
+                    git, commit, manifest["store"], store_where, work_dir,
+                    mirror=mirror, cache=cache, offline=offline,
+                    old_mount=verified_mount, old_entry=old_entry,
+                )
                 overlap = set(git_files) & set(pack_files)
                 if overlap:
                     first = sorted(overlap)[0]
@@ -426,12 +520,24 @@ def take(root, place_repo, commit, *, branch=None, store_where=None, engine_repo
                 os.chmod(dest, 0o555 if mode == "100755" else 0o444)
                 files_lock[rel] = {"sha256": engine.digest(data), "mode": mode}
 
-            for rel, (tmp_path, sha) in sorted(pack_files.items()):
+            for rel, (action, src_path, sha) in sorted(pack_files.items()):
                 dest = staging / rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(tmp_path, dest)
-                os.chmod(dest, 0o444)
+                if action == "link":
+                    try:
+                        os.link(src_path, dest)
+                    except OSError:
+                        shutil.copyfile(src_path, dest)
+                    os.chmod(dest, 0o444)
+                else:
+                    try:
+                        os.replace(src_path, dest)
+                    except OSError:
+                        shutil.copyfile(src_path, dest)
+                    os.chmod(dest, 0o444)
                 files_lock[rel] = {"sha256": sha, "mode": "100644"}
+
+            _preserve_sidecars(verified_mount, old_entry, staging, files_lock)
 
         # Ensure every directory inside staging is 0755 (writable for Godot .import/.uid sidecars).
         os.chmod(staging, 0o755)
@@ -538,6 +644,9 @@ def main(words):
     p_take.add_argument("commit", help="Full 40-hex commit SHA")
     p_take.add_argument("--branch", help="Require commit to be on origin/BRANCH")
     p_take.add_argument("--store", help="store.py folder or https:// URL (else ATUM_STORE or store.json)")
+    p_take.add_argument("--mirror", help="store.py mirror folder or https:// URL checked before --store")
+    p_take.add_argument("--cache", help="local pack cache folder (else ATUM_STORE_CACHE or ~/.cache/atum/store)")
+    p_take.add_argument("--offline", action="store_true", default=None, help="forbid network downloads; reuse mounted packs, cache, or local mirror/store")
     p_take.add_argument("--engine", type=Path, help="Atum World clone to check minimum engine ancestry")
     p_take.add_argument("--root", type=Path, default=Path("."), help="Game root holding atum.lock.json")
     p_take.add_argument("--project", help="Godot project folder relative to --root (default: game or .)")
@@ -560,7 +669,9 @@ def main(words):
     if args.cmd == "take":
         take(
             args.root, args.repo, args.commit,
-            branch=args.branch, store_where=args.store, engine_repo=engine_repo, project=args.project,
+            branch=args.branch, store_where=args.store,
+            mirror=args.mirror, cache=args.cache, offline=args.offline,
+            engine_repo=engine_repo, project=args.project,
         )
     elif args.cmd == "check":
         check(args.root, args.ids, engine_repo=engine_repo)

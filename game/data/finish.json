@@ -318,7 +318,7 @@
      "trade": "books"
     },
     {
-     "say": "NHÀ ĐẤT OCEAN PARK",
+     "say": "NHÀ ĐẤT MEGABAY PARK",
      "look": "letters",
      "trade": "books"
     },
@@ -368,7 +368,7 @@
      "trade": "bakery"
     },
     {
-     "say": "TIỆM IN SAO BIỂN",
+     "say": "TIỆM IN CUA BIỂN",
      "look": "letters",
      "trade": "books"
     },
@@ -791,7 +791,7 @@
      6
     ],
     "room": 2.5,
-    "model": "vinfast_evo200",
+    "model": "veryfast_e200",
     "paints": [
      "yellow",
      "red wine",

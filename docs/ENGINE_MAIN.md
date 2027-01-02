@@ -210,3 +210,157 @@ third round incorporates the five release-seven commits, check that
 restoring a peak above `max_stars` also carries the fix from `577f2ebb`.
 Recreate the pin if the published commit differs. Keep the current
 mission queue, UI, visual and date decisions until the respective trials.
+
+## The third round, 2 January 2027
+
+`5f5f0c42b88ec95d4b3152bb0f735514659a7316` is Atum World's third round and
+contains `577f2ebb`. It has most of what Novino used to write into the
+engine's shaders as settings that are off until a game asks for them. We
+take them over one at a time. Each step is compared with the picture of the
+release before, from the 37 cameras in `tests/switch_views.json`.
+
+### What the engine alone needs, with no setting on
+
+- `rig.gd`: the engine's light rig has a moon, a colour balance and a film
+  curve of its own now. Ours with the same names went, and ours fills the
+  engine's. All of `rig.gd` followed, see *Evening light* below.
+- `walls.gd` and `marks.gd`: names that the engine declares itself went, and
+  `_cap_wide()` takes one argument more.
+- `furniture.gd`: the engine's street lamps read `halo` too, from the same
+  table as ours, and drew a second glow round each. They were told 0 as
+  long as `halo.gdshader` was ours.
+
+### Walls and shop windows
+
+| Ours until now | The engine's, and where it is turned on |
+| --- | --- |
+| `shops.gd` (lit rooms behind clear panes, tubes, plain upper walls) | `fronts.shops`, `fronts.upper_walls`, `fronts.trading()` in `finish.gd` |
+| `shops.gd`, fields of bleached and damp paint | `fronts.weathered_paint` |
+| `shops.gd`, `DULL` (a light without gloss stays out of panes) | `fronts.dull_glass` |
+| `shops.gd`, `anka_guest()` and `anka_heads` | `fronts.living_guests`, with `assets/cast/guests/heads.json` |
+| `shops.gd`, strips of light by the size of a point | `fronts.calm_strips` |
+| `walls.gd` (only the cells that the eye sees, panes that mirror no hidden sky) | `fronts.watched`, `fronts.sparing`, `fronts.occlude_panes` |
+| `spill.gdshader` | `anka_spill_reach`, `anka_spill_lift`, `anka_spill_strength` |
+| `canyon.gdshader` and its lines in the walls | `environment/canyon.gd`, bound in `shade.gd` |
+
+`walls.gd` stays with 19 lines, because `shopfronts.gd` must speak between
+the reading of the records and the first thing drawn from them, and the
+engine has no public moment for that.
+
+### Wet streets and the mirror
+
+| Ours until now | The engine's, and where it is turned on |
+| --- | --- |
+| `mirror.gd`, `mirror.gdshaderinc` | `environment/mirror.gd`, set up in `ground.gd` with `lakes.water_places()` |
+| `turf.gd`, film, small puddles and dark wet slabs | `paving.wet_film` in `finish.gd` |
+| `mirror.gd`, lines that let a street read the mirror | `paving.mirror`, on the full level only |
+| `turf.gd`, streaks of street lamps | `paving.street_lamps()`, told by `ground.gd` |
+| `turf.gd`, streaks of cars and scooters | `paving.car_lamps()`, told by `beams.gd` |
+| `turf.gd`, `SOAKED` (wet leaves and litter) | `wet` in `roadside/ware.gdshader` |
+
+One line stays ours, and for the cheapest level a second one, see *Evening
+light*. With `wet_film` and no `mirror` the engine's pattern
+never moves (`float f_turn = 0.0;` in `paving/laid.gdshader`), and streaks
+on a wet road were a weave of dots again. Turning `mirror` on for that
+would put the mirror's lines into every road of a level that has none.
+`turf.ground()` therefore changes that line on `--middle`.
+
+### Skyline, water and shore
+
+| Ours until now | The engine's, and where it is turned on |
+| --- | --- |
+| `skyline.gd` | `environment/skyline.gd`, called with the same words. In the simple renderer, and so in a browser, `skyline_web.gd` extends it until [wish 06](engine-wishes/06-skyline-in-a-browser.md) is granted |
+| `water.gdshader` | `lakes.reflections` in `ground.gd`, `lakes.bind_skyline()`, `lakes.light()` |
+| `shore.gdshader` | `lakes.detailed_shore`, `lakes.bind_sand()` |
+| `ground.gd`, triangles of each lake for the mirror, and its light loop | `lakes.water_places()`, `lakes.set_water_layer()`, `lakes.light()` |
+
+Water mirrors the glow of the city and the blue hour that stand in the sky,
+because the engine's light rig tells both the same.
+
+### Evening light
+
+Atum World had these settings since its third round. They were switched on
+after the pin had moved to its fourth, one at a time, and compared from the
+22 cameras in `tests/evening_views.json`: day, half past six, night, and
+rain at night.
+
+| Ours until now | The engine's, and where it is turned on |
+| --- | --- |
+| `rig.gd` (white balance, table of exposures, moon, haze, film curve) | the profile of `lighting/light_rig.gd`: `grade`, `air_fog`, `moon_energy`, `night_meter`, `adaptation`, filled in `rig.gd` |
+| `sky.gdshader`, `air.gdshaderinc` | `lighting/sky.gdshader` with `city_glow`, `dusk_glow`, `city_way` |
+| `shade.gd`, text put into `field.gdshaderinc` for ground, people, cars and plants, and a line of `turf.gd` | `environment/canyon.gd`, bound with `environment/still.gd` by a `Still` of `shade.gd` |
+| `halo.gdshader`, and in `furniture.gd` the text put into `pool.gdshader`, the weaker pools in the wet and the count of lamps near the eye | `halo`, `cull_pools`, `wet_pool`, `wet_specular`, `dark_stop` in `night` of `data/furniture.json`, `lamps.damp`, `lamps.wet`, `lamps.exposure_open()` |
+| `spray.gd`, `spray.gdshader` | `weather/spray.gd` with `warmup`, set up and moved on by `ground.gd` |
+| `beams.gd`, `beams.gdshader` | `roadside/beams.gd`, `step_traffic()` called by `ground.gd` |
+| `turf.gd`, lawns and roads on the ground (`GROUND`), blades (`BLADES`), `sward`, `thin` and `rows.gdshaderinc` | `paving.detailed_lawns`, `detailed_roads`, `set_lawns()`, `set_sward()`, `set_lamplit()`, and `lush` of `planting/lawn.gd`, told by `turf.gd` and `finish.gd` |
+| `tufts.gd`, `tufts.gdshader` | `planting/tufts.gd`, set up in `finish.gd` |
+
+`lens` stays ours: a number by which a scene opens the camera on a face. The
+engine's rig has none. `last_red` is ours too, a red in the west at half past
+six that hides behind clouds: a row of `grade` knows the sun and no clouds.
+
+On `--cheap` the ground of a lawn has no worn places and no rows of tufts,
+as before. `detailed_lawns` has no switch for them alone, so `PLAIN` in
+`turf.gd` takes these lines out of the engine's text for that level.
+
+Crowns, hedges, trunks and the dots in which plants change their form stay
+ours: `turf.gd` writes them into the engine's text. They were not part of
+this work.
+
+## The fourth round, 2 January 2027
+
+`0191d3ab` is Atum World's `main` after its fourth round and contains
+`5f5f0c42`. Nothing under `assets/` differs between the two. Its fight
+host, menus, papers and far country are not used here.
+
+- **Far vehicles in paint.** `vehicles/distant.gd` gives the shared
+  picture for paint its own single copies. `_reflect()` and `_reflected`
+  went from `life.gd`. `_paint_at_speed()` in `finish.gd` stays: the
+  engine still asks for a new picture every 1.2 m.
+- **Books of blows.** `fighting/book.gd` reads every file in `forms/`, and
+  three are new. Two hold our own Wing Chun, bat and broom under the same
+  names. `forms.gd` keeps boxing and Muay Thai of that book, as before,
+  and adds ours.
+- **Hands.** `motions.gd` closes both hands round a bat by itself now,
+  before collar bones are at rest. `taught.gd` turns that off
+  (`grip: false`), because `Forms.grip()` does it after them.
+- **Turns.** A rival who misses their turn now steps aside for 0.85 s. Ours
+  try again at once: `fighter_host.gd` takes that wait back.
+- **Proof.** Every blow, hit, contact, blend time and rule, and all 146
+  clips that are baked for a man and a woman, were written out with both
+  engines. All 354 lines are equal. In the town every vehicle that the
+  picture for paint can see, 1 to 2 nearer than 25 m and 30 or more beyond
+  60 m, stands in it once, and 29 of 34 pictures of our streets are the
+  same to the last point.
+- **Left as the engine has it.** When all five ways round a player are
+  taken, a rival may now come from farther to the side than before.
+
+### What Atum World should know
+
+- `roadside/lamps.gd` reads `halo` from the same table in which a game may
+  keep its own. Ours had one, and every lamp glowed twice.
+- `paving.wet_film` without `paving.mirror` stands still (`f_turn = 0.0`).
+- `fronts.watched` and `mirror.setup()` take a `Camera3D` at its word. In a
+  cutscene another camera is looking, and walls are then chosen for the
+  wrong one. A node at the camera works, which one has to find out.
+- There is no public moment between the reading of the fronts' records and
+  the drawing of them, and none for a game's own lines in the paving, whose
+  `_shader()` is private.
+- `lakes.light()` lets a faint moon lie on the water when none is up. It
+  could not be seen in our pictures.
+- `fighting/book.gd` reads all of `forms/`. A game cannot choose, and one
+  that brings a style of the same name has to take the engine's out again.
+- `motions.teach()` closes the hands before a game can put collar bones
+  right, unless it is told `grip: false`.
+- `turns.gd` has no switch for the rivals who step aside.
+- The light rig has no factor for a scene that opens the camera on a face.
+  We multiply the exposure after `update_light()`.
+- A row of `grade` knows the height of the sun and no clouds, and `city`
+  grows under a closed sky. A red in the west has to be taken away by us.
+- `detailed_lawns` has no cheaper kind without worn places and rows of
+  tufts, and `turf` blades fall together into flat leaves from two metres
+  on, because their smaller pictures lose the gaps between them.
+- Filled holes in asphalt can be a third darker than the road, with a hard
+  edge, and nothing sets how dark.
+- `canyon.gd` tells every material by itself. Whoever calls `light()` in
+  every frame should do so only when the sun has moved.

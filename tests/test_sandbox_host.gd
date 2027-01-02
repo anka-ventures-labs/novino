@@ -6,8 +6,9 @@ const Driving := preload("res://place/driving.gd")
 const Arena := preload("res://place/arena.gd")
 const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 const Keep := preload("res://addons/anka_world/interface/keep.gd")
-const CAR := "res://assets/cars/vinfast_vf7"
-const BIKE := "res://assets/bikes/vinfast_klara_s"
+const Altered := preload("res://place/altered.gd")
+const CAR := "res://assets/cars/veryfast_7"
+const BIKE := "res://assets/bikes/veryfast_k"
 const DT := 1.0 / 60
 var failures := 0
 var game
@@ -251,7 +252,7 @@ func vehicles() -> void:
 	donor.v = 0.2
 	game.act("ride")
 	check(ride.folder == CAR and ride.seated and donor.has("gone") and host.heat.level() == 2, "witnessed car")
-	check(host.hud._lines.any(func(row): return row.line.en.begins_with("Get out of my VF 7!")), "the owner shouts")
+	check(host.hud._lines.any(func(row): return row.line.en.begins_with("Get out of my Very 7!")), "the owner shouts")
 	if ride.folder != CAR: return
 	var wrecks = drive.wrecks
 	check(wrecks.living and wrecks.blunt_stall_joules == 450, "living wrecks")
@@ -272,6 +273,17 @@ func vehicles() -> void:
 	host.heat.search.capture()
 	game.restore(game.keep.read("roundtrip"))
 	check(host.heat.search.state() == wanted and wrecks.all.own.stalled and ride.folder == CAR, "Ride then Wrecks and pursuit")
+	# tests/before_altered.save is the same round trip, written by the game of a475f52, when the vehicles still had the names of the engine.
+	var file := FileAccess.open(game.keep.file("old"), FileAccess.WRITE)
+	file.store_buffer(FileAccess.get_file_as_bytes("res://tests/before_altered.save"))
+	file.close()
+	var old: Dictionary = game.keep.read("old")
+	check(old.ride.folder == "res://assets/cars/vinfast_vf7" and "vinfast_" in var_to_str(old), "a save with the old names")
+	wrecks.heal("own")
+	game.restore(old)
+	check(ride.folder == CAR and wrecks.all.own.stalled, "the car of an old save")
+	check(not "vinfast_" in var_to_str(game.snapshot()) and not "vinfast_" in var_to_str(Altered.all(old)), "no old name is saved again")
+	check("veryfast_k" in var_to_str(game.snapshot()) and "veryfast_e200" in var_to_str(game.snapshot()), "the scooters that were left standing")
 
 
 func pursuit() -> void:

@@ -5,14 +5,16 @@ extends Node3D
 
 const Around := preload("res://addons/anka_world/streets/around.gd")
 const Buses := preload("res://addons/anka_world/streets/buses.gd")
-const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 const Parked := preload("res://addons/anka_world/streets/parked.gd")
 const Strollers := preload("res://addons/anka_world/streets/strollers.gd")
 const People := preload("res://addons/anka_world/people/people.gd")
 const Visitors := preload("res://addons/anka_world/people/visitors.gd")
 const Crowd := preload("res://addons/anka_world/people/crowd.gd")
+const Web := preload("res://web.gd")
+const WebTraffic := preload("web_traffic.gd")
 const Shopfronts := preload("shopfronts.gd")
+const Altered := preload("altered.gd")
 ## Metres to which scooters stand before the houses.
 const STANDS := 75.0
 const FOLDERS := ["res://assets/cars/", "res://assets/bikes/"]
@@ -24,7 +26,6 @@ var buses := Buses.new()
 var parked := Parked.new()
 var strollers := Strollers.new()
 var fleet := Fleet.new()
-var _reflected := {}
 var crowd := Crowd.new()
 ## Those who stand and look, data/people.json.
 var visitors := Visitors.new()
@@ -50,7 +51,7 @@ var _models: Array
 
 ## Prepare the two groups off the tree while the streets are being dressed.
 func read(traffic) -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/life.json"))
+	data = Altered.all(JSON.parse_string(FileAccess.get_file_as_string("res://data/life.json")))
 	_level = int(data.level)
 	crowd.open("res://assets/people")
 	_models = the_models()
@@ -71,7 +72,7 @@ func setup(place) -> void:
 	if humans.is_absolute_path() and FileAccess.file_exists(humans.path_join("library/looks.json")):
 		library = People.new(humans.path_join("library"))
 	var gathering: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/people.json"))
-	visitors.set_down(gathering.rows, "res://assets/people/lookout", main.town.footing, library)
+	Web.defer_visitors(visitors, gathering.rows, "res://assets/people/lookout", main.town.footing, library)
 	var models := _models
 	fleet.most = int(data.whole.at_most)
 	# A whole car has up to 170,000 triangles, drawn again for each shadow map.
@@ -93,6 +94,8 @@ func setup(place) -> void:
 		for end in [-1.0, 1.0]: parked.clear.append([Vector3(row[0], 0, row[1]) + over * end, 3.0])
 	# Nor in the way through the gate of a school.
 	for g in JSON.parse_string(FileAccess.get_file_as_string("res://data/finish/grounds.json")).gates: parked.clear.append([Vector3(g.at[0], 0, g.at[-1]), g.wide * 0.5 + 2.5])
+	# Nor where a bus stops and people wait for it.
+	for stop in JSON.parse_string(FileAccess.get_file_as_string("res://data/buses.json")).stops: parked.clear.append([Vector3(stop.at[0], 0, stop.at[1]), 7.0])
 	# Nor among tables, stalls and their guests: middle, turn, width along the wall and depth of each group.
 	var company := Shopfronts.company(main)
 	for g in company.groups:
@@ -138,6 +141,7 @@ func setup(place) -> void:
 	buses.unseen = main.unseen
 	if not buses.setup(main.traffic, kinds.filter(func(k): return k.as == "bus")[0], JSON.parse_string(FileAccess.get_file_as_string("res://data/buses.json")).stops, int(data.bus.count), data.bus.stands, int(data.seed)):
 		push_error("The town is newer than data/buses.json. Run tools/buses.gd")
+	if Web.simple(): WebTraffic.setup_life(self)
 
 
 # This isolated 6.4 m path crosses the school carriageway. Neither end has a
@@ -217,6 +221,7 @@ func _share(what: String) -> float:
 func _numbers() -> void:
 	around.count = roundi(data.levels[_level] * _share("traffic"))
 	strollers.count = roundi(data.walkers * _share("walkers"))
+	if Web.simple(): WebTraffic.scale_numbers(self)
 
 
 # data/life.json as streets/fleet.gd wants it: one model for each row that drives.
@@ -229,10 +234,10 @@ func the_models() -> Array:
 	var theirs := 0.0
 	var private: Array = data.moving.filter(func(row): return row.get("as", "car") == "car" and not row.has("use"))
 	for row in private:
-		if row.model.begins_with("vinfast_"): ours += row.share
+		if Altered.ours(row.model): ours += row.share
 		else: theirs += row.share
 	var scale: float = 0.0 if theirs <= 0.0 else ours * data.others.share / (1.0 - data.others.share) / theirs
-	for row in private: if not row.model.begins_with("vinfast_"): row.share *= scale
+	for row in private: if not Altered.ours(row.model): row.share *= scale
 	var weights := _bikes()
 	for row in data.moving + [data.bus]:
 		var sort: String = row.get("as", "car")
@@ -269,14 +274,14 @@ func _folder(id: String) -> String:
 	return at if FileAccess.file_exists(Fleet.Car.Folder.files(at, "far.glb.bin")[0]) else ""
 
 
-# Whatever two-wheelers there are, by folder: how much of all of them each kind is. `others.two_wheelers` in the data says how many are not VinFast's.
+# Whatever two-wheelers there are, by folder: how much of all of them each kind is. `others.two_wheelers` in the data says how many are not VeryFast's.
 func _bikes() -> Dictionary:
 	var how: Dictionary = data.others.two_wheelers
 	var ours := []
 	var theirs := {}
 	for name in DirAccess.get_directories_at(FOLDERS[1]):
 		if not FileAccess.file_exists(FOLDERS[1] + name + "/far.glb.bin"): continue
-		if name.begins_with("vinfast_"): ours.append(name)
+		if Altered.ours(name): ours.append(name)
 		elif how.models.has(name): theirs[name] = float(how.models[name])
 	var out := {}
 	var total: float = theirs.values().reduce(func(a, b): return a + b, 0.0)
@@ -323,7 +328,6 @@ func step(dt: float, eye: Vector3) -> void:
 	visitors.step(dt, eye)
 	fleet.eyes = main.ride.car.mirrors.eyes() if main.ride and main.ride.car.mirrors else []
 	fleet.show_at(dt, main.camera, {"daylight": main.rig.day, "rain": main.rain})
-	_reflect()
 	if crowd.people:
 		var here: Array = strollers.people.filter(func(one): return not _filmed(one.at.origin)) + _seated(dt, eye)
 		# Street fights pause the town. Keep passing walkers outside the ring
@@ -338,42 +342,6 @@ func step(dt: float, eye: Vector3) -> void:
 			faces.step(dt, eye, here, fleet)
 			here = here.filter(func(one): return not faces.has(one))
 		crowd.show_people(eye, here + (fleet.riders.filter(func(one): return not faces.has(one)) if faces else fleet.riders))
-
-
-# A street-wide MultiMesh intersects all six faces of the paint probe. Keep it for the eye and the
-# rear-view mirrors. Give the probe the same vehicles with individual bounds, so Godot culls each face.
-func _reflect() -> void:
-	var probe := fleet.mirror
-	if not probe or not fleet.distant or not main.parts.finish.finish.middle: return
-	# Once the probe has finished, the next capture will put the current fleet here again.
-	if probe.whole(): return
-	var extent := Vector3.ONE * probe.max_distance
-	var reach := AABB(probe.global_position - extent, extent * 2.0)
-	for model: Dictionary in fleet.distant.models.values():
-		var source: MultiMeshInstance3D = model.node
-		# The regular far batch and the reflection-only copy of the nearer batch use this same mesh.
-		# OTHERS as on the nearer batch: the camera that looks back while a car reverses leaves out all that is on LAYER alone.
-		source.layers = Surroundings.LAYER | Surroundings.OTHERS
-		if model.low: model.low.visible = false
-		var pool: Array = _reflected.get_or_add(source, [])
-		var box := source.multimesh.mesh.get_aabb()
-		var used := 0
-		for row in model.kept.rows + model.rows + model.kept.mids + model.mids:
-			var at: Transform3D = row[0]
-			var bounds := at * box
-			if not reach.intersects(bounds): continue
-			if used == pool.size():
-				var copy := fleet.distant._twin(source, source.multimesh.mesh)
-				copy.layers = Surroundings.PAINT
-				copy.multimesh.instance_count = 1
-				pool.append(copy)
-			var node: MultiMeshInstance3D = pool[used]
-			node.visible = true
-			node.custom_aabb = bounds
-			node.multimesh.set_instance_transform(0, at)
-			node.multimesh.set_instance_custom_data(0, Fleet.Distant.told(row))
-			used += 1
-		for i in range(used, pool.size()): pool[i].visible = false
 
 
 ## Passers-by and parked things leave this much room for a scene. Without a place all of them are back.
@@ -428,9 +396,10 @@ func _park(eye: Vector3) -> void:
 		fleet.standing.append({"id": id, "model": _bus.model, "at": at, "awake": false})
 		if at.origin.distance_to(eye) < 95.0: blocks[id] = {"at": at.origin + Vector3.UP * 1.5, "size": Vector3(_bus.width, 3.0, _bus.length), "rotation": at.basis.get_euler().y}
 	# Scooters in rows before the houses, by tools/dress.py.
+	var stands_reach: float = WebTraffic.stands_reach(STANDS) if Web.simple() else STANDS
 	for i in _stands.size():
 		var at := Transform3D(Basis(Vector3.UP, _stands[i][3]), Vector3(_stands[i][0], _stands[i][1], _stands[i][2]))
-		if at.origin.distance_to(eye) > STANDS: continue
+		if at.origin.distance_to(eye) > stands_reach: continue
 		var id := "parked scooter %d" % i
 		if main.sandbox and fleet.claimed.has(id): continue
 		fleet.standing.append({"id": id, "model": _scooters[i * 7 % _scooters.size()].model, "at": at, "awake": false, "lean": 0.14, "empty": true})
@@ -509,7 +478,6 @@ func fill(eye: Vector3) -> void:
 	# A picture shows whole cars where a player sees them, not the copies that stand there until their turn comes.
 	for i in 4: step(1.0 / 60, eye)
 	fleet.complete(main.camera, {"daylight": main.rig.day, "rain": main.rain})
-	_reflect()
 
 
 func act(id: String) -> bool:

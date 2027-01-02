@@ -27,6 +27,8 @@ const Menu := preload("res://ui/menu.gd")
 const Card := preload("res://ui/card.gd")
 const Kit := preload("res://ui/kit.gd")
 const Boom := preload("res://addons/anka_world/camera/boom.gd")
+const Passes := preload("res://addons/anka_world/people/passes.gd")
+const Web := preload("res://web.gd")
 const Actions := preload("res://place/actions.gd")
 const CROWD := "res://addons/anka_world/people/crowd.gd"
 const VOICES := "res://addons/anka_world/audio/"
@@ -109,6 +111,9 @@ var _onlookers := []
 var _voices
 var _next := INF
 var _words := {}
+var _frozen := {}
+var _sat_at := {}
+var _crowd_dt := 0.0
 
 
 ## Which room the command line asks for, or "".
@@ -181,6 +186,7 @@ func play(id: String) -> bool:
 		if id != "": push_error("No arena called " + id)
 		if not menu.visible: menu.open()
 		return false
+	if Web.curtain_arena(id, self): return true
 	var new := _opened()
 	if not new:
 		if not menu.visible: menu.open()
@@ -298,6 +304,11 @@ func _readies() -> void:
 
 ## Everything of the last fight goes. The words, the menu and the senior stay.
 func clear() -> void:
+	for rest in _frozen.values(): rest.wake()
+	_frozen.clear()
+	_sat_at.clear()
+	_crowd_dt = 0.0
+	if Web.simple(): Passes.clear()
 	state = ""
 	room = ""
 	_next = INF
@@ -540,9 +551,39 @@ func _process(dt: float) -> void:
 		_place_cues()
 		_place_strip()
 	if _voices: _voices.listener = camera.global_position
+	_freeze_seated()
 	if _crowd:
 		for one in _onlookers: one.phase += dt / one.long
-		_crowd.show_people(camera.global_position, _onlookers)
+		_crowd_dt += dt
+		if not Web.simple() or _crowd_dt >= 0.05:
+			_crowd_dt = 0.0
+			_crowd.show_people(camera.global_position, _onlookers)
+
+
+# Beaten rivals who finished sitting down on the kerb stay motionless; on WebGL 2
+# bake their posed meshes one part per frame to eliminate idle skinning passes.
+func _freeze_seated() -> void:
+	if not Web.simple() or not host: return
+	var now: float = host.now()
+	for who in host.rivals:
+		if not is_instance_valid(who) or not who.figure or not who.figure.skeleton: continue
+		if who.state == Host.Fighter.SITS:
+			if not _sat_at.has(who): _sat_at[who] = now
+			if now - float(_sat_at[who]) < 0.75: continue
+			if not _frozen.has(who):
+				if who.player: who.player.pause()
+				if who.figure.life: who.figure.life.set_process(false)
+				var parts: Array = []
+				for child in who.figure.skeleton.get_children():
+					if child is MeshInstance3D: parts.append(child)
+				_frozen[who] = Passes.new(who.figure.skeleton, parts)
+			_frozen[who].step()
+		elif _frozen.has(who):
+			_frozen[who].wake()
+			_frozen.erase(who)
+			_sat_at.erase(who)
+			if who.player: who.player.play()
+			if who.figure.life: who.figure.life.set_process(true)
 
 
 # Behind the player and a little beside, drawn towards whoever is fought, and further back the more of them there are.
@@ -762,7 +803,7 @@ func _light(how: Dictionary) -> void:
 	air.fog_light_color = Color(how.fog)
 	air.fog_density = 0.0035
 	air.fog_sky_affect = 0.0
-	air.ssao_enabled = menu.settings.quality == "full"
+	air.ssao_enabled = not preload("res://web.gd").simple() and menu.settings.quality == "full"
 	air.glow_enabled = menu.settings.quality != "cheap"
 	air.glow_intensity = 0.35
 	air.glow_hdr_threshold = 1.2
@@ -883,11 +924,13 @@ func _behind(how: Dictionary) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+static var _window_shader: Shader
+
 # Floors and windows by the metre, some of them lit in the evening.
 func _windows(night: bool) -> Material:
-	var out := ShaderMaterial.new()
-	out.shader = Shader.new()
-	out.shader.code = "
+	if _window_shader == null:
+		_window_shader = Shader.new()
+		_window_shader.code = preload("res://web.gd").adapt_shader("
 shader_type spatial;
 uniform float night;
 varying vec3 at; varying vec3 out_;
@@ -902,7 +945,9 @@ void fragment() {
 	ALBEDO = mix(vec3(0.72, 0.70, 0.66), vec3(0.16, 0.22, 0.28), mix(0.4, pane, soft));
 	EMISSION = vec3(1.0, 0.72, 0.42) * pane * lit * 0.35;
 	ROUGHNESS = mix(0.9, 0.25, pane);
-}"
+}")
+	var out := ShaderMaterial.new()
+	out.shader = _window_shader
 	out.set_shader_parameter("night", float(night))
 	return out
 
@@ -917,6 +962,9 @@ func _people() -> void:
 		crowd.queue_free()
 		return
 	_crowd = crowd
+	if Web.simple():
+		for shade in crowd._shades: shade.visible = false
+	var kinds: int = mini(4, crowd.people.size()) if Web.simple() else crowd.people.size()
 	var random := RandomNumberGenerator.new()
 	random.seed = 7
 	for i in 18:
@@ -925,8 +973,9 @@ func _people() -> void:
 		if i % 5 == 0: at = Vector3(side * (KERB.x + random.randf_range(1.6, 2.8)), 0, random.randf_range(-7, 7))
 		var clip: String = ["idle", "talk"][i % 2]
 		# They look along -Z.
-		_onlookers.append({"who": i % crowd.people.size(), "at": Transform3D(Basis(Vector3.UP, atan2(at.x, at.z) + random.randf_range(-0.3, 0.3)), at), "clip": clip,
-			"phase": random.randf(), "long": crowd.seconds(clip, i % crowd.people.size())})
+		var who := i % kinds
+		_onlookers.append({"who": who, "at": Transform3D(Basis(Vector3.UP, atan2(at.x, at.z) + random.randf_range(-0.3, 0.3)), at), "clip": clip,
+			"phase": random.randf(), "long": crowd.seconds(clip, who)})
 
 
 # Every metre along the kerb, facing the court.

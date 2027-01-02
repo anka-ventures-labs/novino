@@ -257,7 +257,7 @@ func scooters() -> void:
 	check(not guards.buggies.is_empty(), "Vincom dispatch")
 	if guards.buggies:
 		var patrol = guards.buggies[0]
-		check(patrol.rider and patrol.crew and patrol.car.sheet.id == "vinfast_evo200", "guard rides an Evo")
+		check(patrol.rider and patrol.crew and patrol.car.sheet.id == "veryfast_e200", "guard rides an Evo")
 		check(patrol.obstacle().half.x < Guards.Buggy.HALF.x, "scooter collision width")
 		for i in 600:
 			guards.tick(DT)

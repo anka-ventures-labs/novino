@@ -4,7 +4,7 @@ set -eu
 app="$HOME/Applications/Novino.app"
 base="$HOME/novino-run/base"
 test -x "/Applications/Godot 4.7.2.app/Contents/MacOS/Godot"
-test -s data/town/town.json && test -s data/finish/finish.json && test -s assets/bikes/vinfast_evo200/body.glb.bin || {
+test -s data/town/town.json && test -s data/finish/finish.json && test -s assets/bikes/veryfast_e200/body.glb.bin || {
     echo "Incomplete town. Run sh tools/mac.sh base first." >&2; exit 1
 }
 for dir in "$HOME/novino-run" "$HOME/Applications" "$app" "$app/Contents"; do
@@ -24,8 +24,17 @@ contents="$work/Contents"
 resources="$contents/Resources"
 project="$resources/game"
 mkdir -p "$contents/MacOS" "$project/assets" "$project/data" "$project/.godot"
-cp -R main.gd main.tscn project.godot place ui story addons "$project/"
+cp -R main.gd main.tscn web.gd project.godot place ui story addons "$project/"
 for file in data/* assets/*; do
+    case $file in assets/altered.txt) continue ;; assets/cars|assets/bikes)
+        # Novino's own vehicles and other makers', each a link of its own. None of the engine's that bear a real badge.
+        mkdir -p "$project/$file"
+        for one in "$file"/*; do
+            case $one in */vinfast_*|*/toyota_vios|*/hyundai_grand_i10|*/kia_morning|*/mazda_cx5|*/model_y|*/honda_wave_alpha|*/honda_vision) echo "An unaltered vehicle: $one" >&2; exit 1 ;; esac
+            ln -s "$(cd "$one" && pwd -P)" "$project/$one"
+        done
+        continue ;;
+    esac
     if [ -L "$file" ]; then
         test -e "$base/$file"
         ln -s "$base/$file" "$project/$file"
@@ -33,6 +42,8 @@ for file in data/* assets/*; do
         cp -R "$file" "$project/$file"
     fi
 done
+# The names and plates that the parody replaced do not go into the app (OR-23).
+python3 brands.py clean "$project"
 ln -s "$base/godot/imported" "$project/.godot/imported"
 # Which folder beside the base holds the private people. Only its name goes into the bundle.
 if [ -n "${ATUM_HUMANS:-}" ]; then basename "$ATUM_HUMANS" >"$resources/private"; fi

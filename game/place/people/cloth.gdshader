@@ -96,17 +96,38 @@ void vertex() {
 // answer is anything, and white dots of the emblem ran down the sides of every polo, where front and back meet.
 float inside(float x, float half_wide, float w) { w = max(w, 0.0005); return 1.0 - smoothstep(half_wide - w, half_wide + w, abs(x)); }
 
-// An open book in a ring, white threads on the cloth. p is in millimetres from its middle.
-float emblem(vec2 p, float w) {
+// A star of five points: how far outside of it p is.
+float star(vec2 p, float r, float inner) {
+	const vec2 k = vec2(0.809017, -0.587785);
+	p.x = abs(p.x);
+	p -= 2.0 * max(dot(k, p), 0.0) * k;
+	p -= 2.0 * max(dot(vec2(-k.x, k.y), p), 0.0) * vec2(-k.x, k.y);
+	p.x = abs(p.x);
+	p.y -= r;
+	vec2 side = inner * vec2(-k.y, k.x) - vec2(0.0, 1.0);
+	float h = clamp(dot(p, side) / dot(side, side), 0.0, r);
+	return length(p - side * h) * sign(p.y * side.x - p.x * side.y);
+}
+
+float stroke(vec2 p, vec2 a, vec2 b) {
+	vec2 d = b - a;
+	return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0));
+}
+
+// The crest of VeryGoodSchool (docs/PARODY_SIGNS.md), sewn on in threads: a shield, red above and blue below, and a gold star that is much too large for it, with a tick of approval.
+// p is in millimetres from its middle. The last number says how much of it is there.
+vec4 crest(vec2 p, float w) {
 	w = max(w, 0.15) * 0.6;
-	float ring = smoothstep(w, -w, abs(length(p) - 16.5) - 0.75);
-	// Two pages that sink toward the back of the book.
-	vec2 q = vec2(abs(p.x), p.y);
-	float bend = 2.2 * sin(clamp(q.x / 10.5, 0.0, 1.0) * 2.6);
-	float page = max(max(q.x - 10.5, 0.7 - q.x), max(q.y - 5.4 - bend, -6.6 + bend * 0.9 - q.y));
-	float lines = max(abs(fract((q.y - bend) / 3.2) - 0.5) * 3.2 - 1.25, max(2.6 - q.x, q.x - 8.6));
-	float back = max(abs(q.y + 7.7 - bend * 0.9) - 0.5, q.x - 10.8);
-	return max(ring, max(smoothstep(w, -w, page) * mix(0.35, 1.0, smoothstep(-w, w, lines)), smoothstep(w, -w, back)));
+	float half_ = p.y > -1.0 ? 14.5 : 14.5 * pow(max(1.0 - (-1.0 - p.y) / 17.5, 0.0), 0.6);
+	float shield = max(abs(p.x) - half_, max(p.y - 12.5, -18.5 - p.y));
+	float gold = star(p - vec2(0.0, 2.6), 16.5, 0.52);
+	float turn = fract(atan(p.x, p.y - 2.6) / TAU * 5.0 + 5.0);
+	float tick_ = min(stroke(p, vec2(-4.2, 2.6), vec2(-1.2, -0.6)), stroke(p, vec2(-1.2, -0.6), vec2(4.6, 6.4))) - 1.2;
+	vec3 c = mix(vec3(0.80), mix(vec3(0.045, 0.10, 0.52), vec3(0.56, 0.018, 0.025), smoothstep(-w, w, p.y + 1.5)), smoothstep(w, -w, shield + 1.5));
+	c = mix(c, vec3(0.80), smoothstep(w, -w, gold - 1.1));
+	c = mix(c, mix(vec3(0.90, 0.50, 0.035), vec3(0.66, 0.31, 0.014), smoothstep(0.5 - w * 0.05, 0.5 + w * 0.05, turn)), smoothstep(w, -w, gold));
+	c = mix(c, vec3(0.50, 0.014, 0.02), smoothstep(w, -w, tick_));
+	return vec4(c, smoothstep(w, -w, min(shield, gold - 1.1)));
 }
 
 float leaf(vec2 p, float turn) {
@@ -149,6 +170,8 @@ void fragment() {
 	vec2 wide = fwidth(at.xy);
 	// A white line is knitted into the ribs of collar and cuffs.
 	if (slot == 9) c = mix(c, trim_, inside(edge - 0.0062, 0.0011, edge_wide));
+	// The uniform of VeryGoodSchool has a second one in gold.
+	if (slot == 9 && badge.x > 0.0) c = mix(c, vec3(0.80, 0.42, 0.035), inside(edge - 0.0098, 0.0011, edge_wide));
 	if (slot == 0 || slot == 1) {
 		c = mix(c, trim_, pic.g);
 		if (print == 4 && slot == 0) {	// palm leaves of the lagoon, pale on teal
@@ -189,7 +212,10 @@ void fragment() {
 			c = mix(c, trim_, gem * 0.55);
 		}
 	}
-	if (badge.x > 0.0 && slot == 0 && at.z > 0.0) c = mix(c, trim, emblem((at.xy - badge) * 1000.0, (wide.x + wide.y) * 1000.0));
+	if (badge.x > 0.0 && slot == 0 && at.z > 0.0) {
+		vec4 sewn = crest((at.xy - badge) * 1000.0, (wide.x + wide.y) * 1000.0);
+		c = mix(c, sewn.rgb, sewn.a);
+	}
 	vec4 table = STUFFS[stuff];
 	vec2 uv = UV2 * table.x;
 	vec4 w = texture(weave, vec3(uv, float(stuff)));

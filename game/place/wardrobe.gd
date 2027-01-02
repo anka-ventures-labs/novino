@@ -21,6 +21,8 @@ const Swing := preload("people/swing.gd")
 const Studio := preload("people/studio.gd")
 const StudioLife := preload("people/studio_life.gd")
 const PEOPLE := "res://addons/anka_world/people/people.gd"
+const Passes := preload("res://addons/anka_world/people/passes.gd")
+const Web := preload("res://web.gd")
 
 ## Cloth and trim of the player's four are those of the portrait in the menu. `print` is what is drawn on the chest, see PRINTS. Long legs and sleeves also
 ## dye the skin that the public figure shows there.
@@ -141,7 +143,12 @@ vec3 chest(vec3 p) {
 		return mix(top, trim, max(number > 0.5 ? max(ring, bar) : ring, inside(abs(p.x) - 0.185, 0.02)));
 	}
 	if (print == 7) return mix(top, trim, max(ahead * inside(p.x, 0.007) * step(1.2, p.y), smoothstep(1.455, 1.465, p.y)));
-	if (print == 8) return mix(top, trim, max(ahead * inside(length(p.xy - vec2(0.085, 1.33)) - 0.014, 0.003), inside(p.y - 1.452, 0.003)));	// polo with an emblem
+	if (print == 8) {	// the school's polo: a white and a gold line at the collar, and the crest, red over blue with a gold star
+		vec3 c = mix(mix(top, trim, inside(p.y - 1.452, 0.003)), vec3(0.80, 0.42, 0.035), inside(p.y - 1.444, 0.003));
+		vec2 q = p.xy - vec2(0.085, 1.33);
+		c = mix(c, p.y > 1.33 ? vec3(0.56, 0.018, 0.025) : vec3(0.045, 0.10, 0.52), ahead * inside(length(q), 0.016));
+		return mix(c, vec3(0.90, 0.50, 0.035), ahead * inside(length(q), 0.010));
+	}
 	return top;
 }
 
@@ -532,6 +539,7 @@ func _public(id: String) -> Figure:
 static func forget() -> void:
 	for one in _prototypes.values(): one.free()
 	_prototypes.clear()
+	Passes.clear()
 	Stock.forget()
 
 
@@ -552,7 +560,7 @@ static func _load(file: String) -> Node3D:
 static func _paint(picture: Texture2D, cards: bool) -> ShaderMaterial:
 	if not _shader:
 		_shader = Shader.new()
-		_shader.code = LOOK
+		_shader.code = Web.adapt_shader(LOOK)
 	var out := ShaderMaterial.new()
 	out.shader = _shader
 	out.set_shader_parameter("painted", picture != null)

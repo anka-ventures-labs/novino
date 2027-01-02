@@ -13,10 +13,10 @@ const Route := preload("wheels_route.gd")
 const Ride := Driving.Ride
 const Astride := preload("astride.gd")
 const Props := preload("wheels_props.gd")
-const BUS := Driving.FOLDER + "vinfast_vinbus"
-const VAN := Driving.FOLDER + "vinfast_ecvan"
-const VF7 := Driving.FOLDER + "vinfast_vf7"
-const VF9 := Driving.FOLDER + "vinfast_vf9"
+const BUS := Driving.FOLDER + "veryfast_bus"
+const VAN := Driving.FOLDER + "veryfast_ecvan"
+const VF7 := Driving.FOLDER + "veryfast_7"
+const VF9 := Driving.FOLDER + "veryfast_9"
 const RIVAL := "wheels rival"
 
 var main
@@ -33,6 +33,8 @@ var saved_chase := {}
 var saved_van := {}
 var saved_loan := {}
 var rival: Ride.Car
+## Races that Tú has won since the player last did. Each makes him 4 % slower, up to three: nobody has to lose the same race all night.
+var beaten := 0
 var rider
 var _tread: Ride.Scooter
 var _half: Vector2
@@ -217,7 +219,7 @@ func _race(dt: float) -> void:
 	if progress > course.length - 10 and _s.n == 0: progress = 0
 	_s.progress = progress
 	var factor := clampf(1.0 + (progress - _s.metres) * 0.002, 0.92, 1.065)
-	_move(dt, minf(19.5, course.limit[int(_s.metres)] * factor))
+	_move(dt, minf(19.5, course.limit[int(_s.metres)] * factor) * (1.0 - 0.04 * mini(beaten, 3)))
 	if ride.seated and ride.bike and p.distance_to(_s.next) < 6:
 		_gates[_s.n].hide()
 		_s.n += 1
@@ -232,6 +234,7 @@ func _race(dt: float) -> void:
 
 func _finish(reason := "") -> void:
 	_s.result = reason if reason else "won"
+	if _s.id == "m8": beaten = beaten + 1 if reason else 0
 	if reason: lost.emit(_s.id, reason)
 	else: won.emit(_s.id)
 

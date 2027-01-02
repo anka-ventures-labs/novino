@@ -14,7 +14,7 @@ import stage_story
 
 VARIABLES = set(
     "player amount fine item job subject vehicle who "
-    "price style metres done of percent seconds left place pay tips from to move key n".split()
+    "price style metres done of percent seconds left place pay tips from to move key n stop".split()
 )
 EXTRA_SPEAKERS = {"coach_minh", "dispatch", "customer", "guest"}
 ACTIONS = {"use", "ride", "skip", "heavy"}

@@ -5,8 +5,8 @@ What a game needs between its world and the player. The starter uses all of it: 
 | File | Does |
 | --- | --- |
 | `keys.gd` | One list of what every key, mouse button, gamepad button, trigger and stick does, with live rebinding and last-used-device caps. The game asks it `pressed`, `released`, `held`, `strength` and `way`, and hints, legends, lesson cards, marks and spots draw caps from the same rows. Two things on one input in overlapping states are an error at the start. `code(event)` is the key itself, also in a browser, which calls Shift and 4 "$" |
-| `legend.gd` | Rows of keys and what they do as one panel. `show_rows([[["E", "Order"]], [["WASD", "Walk"]]])`. Set `columns` to minimum widths for a table, including inter-column gaps. Use `PackedFloat32Array([0])` to fit any number of columns to their contents. Only a change of rows measures the items. Long labels can make the panel wider than the window, so check `size` after `show_rows` and scale it to fit. `text` holds the same words for checks |
-| `marks.gd` | Marks over things that can be used. `show_marks(camera, [{"at": point, "key": "E", "label": "Order", "near": 1.0}])`. Below 1 a mark is a dot that fades with distance. Single-character caps stay circular; wider mouse or gamepad caps widen into a rounded pill and expand `plate_of()`. Set `edges = true` to keep off-screen or behind-camera goals at the screen edge with `←`/`→` arrows (holding their side across a two-degree dead band straight behind so they do not flicker) and vertical clamping when looking down or up while ahead; order is preserved. Set `taken` to screen-space `Rect2`s of panels to stay clear of via `plate_of()` and `Marks.beside(one, others, room)`. Leaving `edges = false` and `taken = []` keeps the original on-screen-only behaviour |
+| `legend.gd` | Rows of keys and what they do as one panel. `show_rows([[["E", "Order"]], [["WASD", "Walk"]]])`. Set `columns` to minimum widths for a table, including inter-column gaps. Use `PackedFloat32Array([0])` to fit any number of columns to their contents. Only a change of rows measures the items. Long labels can make the panel wider than the window, so check `size` after `show_rows` and scale it to fit. `text` holds the same words for checks. Sizes are points: `unit` is pixels of a point (`Screen.point()` times `Look.text_scale` in the story), and `size` and `letters()` are pixels |
+| `marks.gd` | Marks over things that can be used. `show_marks(camera, [{"at": point, "key": "E", "label": "Order", "near": 1.0}])`. Below 1 a mark is a dot that fades with distance. Single-character caps stay circular; wider mouse or gamepad caps widen into a rounded pill and expand `plate_of()`. Set `edges = true` to keep off-screen or behind-camera goals at the screen edge with `←`/`→` arrows (holding their side across a two-degree dead band straight behind so they do not flicker) and vertical clamping when looking down or up while ahead; order is preserved. Set `taken` to screen-space `Rect2`s of panels to stay clear of via `plate_of()` and `Marks.beside(one, others, room)`, and `inside` to what a notch leaves. `unit` draws them in points. Leaving `edges = false` and `taken = []` keeps the original on-screen-only behaviour |
 | `spots.gd` | What can be done where the player stands: one key, one label, one thing at a time. `offer(id, at, radius, label, does, vars, more)` accepts a `Vector3` or a `Node3D` (followed live, pruned if freed), `more.car` (`"no"`, `"only"`, `"also"`), `more.first` for priority and optional `more.action` for the prompt action id. `near(at, seated)`, `hint(at, seated, cap_of, action)` (merges `"cap"` from e.g. `keys.cap`), `use(at, seated)`, `drop(id)`, `clear(prefix)` |
 | `loc.gd` | Languages as data, with live `changed(lang)` signal. Pass config: `languages`, `tables` (path template with `%s`, folder of `<lang>.json`, or Dictionary), `variables`, `money`, `grouping` (per-language separator string or `{separator, size}` / `{separator, first, rest}`), `caps` (such as `{"[E]": "use"}`), `default_name`, `name_pattern` (tested on `value.to_lower()`), and `saving` (mapping `keep.gd` trouble strings to table keys). `t()`, `pick()`, `format_number()`, `set_language()`, `valid_name()`, `set_player_name()`, `saving()`. Tokens are resolved in one pass over the template only, so inserted text and missing variables never become key bindings |
 | `dial.gd` | A small panel for the time of day and the rain, over `lighting/clock.gd` |
@@ -124,7 +124,14 @@ with a table, and `touch.faults(true)` which words do not fit on their button in
 - **The mouse that Godot makes out of the first finger** is no mouse while the node is there: `Input` holds its left button, and without this the thumb on the stick would fire. Screens still get it. Give the rectangles of your own panels
   to `touch.taken`, or their buttons are not reached, and the plates of marks to `touch.prompts = [[rect, "use"]]`. `touch.places()` is what the controls cover, for `marks.taken`.
 - **It shows** once a finger is used and goes with the next key, mouse or gamepad. The first finger presses no button, as nobody had seen one yet.
-- **Settings**: size, how much shows through, left-handed, and a stick that stays in place, on the page of the controls and only where there is a touch screen.
+- **Settings**: size, how much shows through, left-handed, a stick that stays in place, and Move buttons, on the page of the controls and only where there is a touch screen.
+- **Arranging.** `touch.layout` says where the player has put a slot and how large it is: `{"main": {"x": 0.9, "y": 0.8, "size": 1.2}, "move": {"x": 0.2, "y": 0.75}}`. A slot is a place and its number
+  (`main`, `near.1`, `top.0`, `move` for the stick), so a slot stays where it was put in every state. `x` is a share of the width from the side of the stick, so that a left hand gets it mirrored, `y`
+  a share of the height, of what the notch leaves. `size` is 0.75 to 1.4 and never brings a button under 44 points or under what its word needs. What the player moved is placed first, the rest where it always stands, and
+  anything that would lie outside or over another moves to the nearest free place. The stick then waits at its place. `touch.arrange(done)` opens `touch_arrange.gd` over the screen on top: drag
+  with a finger or the mouse, or choose with the keys or a gamepad, press to pick up, move with the arrows or the cross, press again. Minus and plus, the wheel or the shoulders make it smaller or
+  larger, Reset goes back to the first arrangement, and Done, Escape and B keep it. `Settings.standard({"touch": touch})` has the button for it and the row `touch_layout` that saves it, as plain
+  data through JSON. The temporary screen frees itself on close. Read the saved layout from `touch.layout` or the callback. `Touch.fits_layout(value)` cleans what a save brings. A window so small that the usual places touch is settled the same way.
 - **Look.** Plates, ink and accent come from `look.gd`. However much the player lets through, the words keep a contrast of 4.5 on white and on black, as `Touch.least_solid` works it out from the colours. Targets are 46 points or more, letters 12, and
   18 at 150 %. A word that is too long does without its icon, then takes two lines, then shrinks to no less than 11.
 
@@ -136,7 +143,7 @@ in two games and four runs of seven rounds, so most of the spread is theirs: a p
 **Limits.**
 
 - No real phone and no real thumb has tried it, in no browser either. All of it was checked with synthetic touches, and the pictures were drawn on a computer.
-- The player cannot move single buttons, there is no second stick for looking, no vibration, no help with aiming and no sheet with more buttons. More than nine buttons for the thumb and three over the stick do not fit: use a wheel or a page of your own.
+- The player can move and resize buttons but not the stick's size. There is no second stick for looking, no vibration, no help with aiming and no sheet with more buttons. More than nine buttons for the thumb and three over the stick do not fit: use a wheel or a page of your own.
 - A page from `tools/play/web` that stays landscape lays itself over the game when the phone is upright. The window does not change then, so call `touch.let_go()` from `window.atumUpright` if the game goes on behind it.
 - Words are placed from left to right. Nobody has looked at it with a right-to-left script, and a screen reader is told nothing.
 
@@ -145,7 +152,8 @@ in two games and four runs of seven rounds, so most of the spread is theirs: a p
 `keys.gd` does without (see above), so a game would need that second table. The button is a `Node2D` with a picture of its own for each, without words, holding, a place in a safe area or a way to tell a cancelled touch. The joystick has
 the same three ways to stand, and knows nothing of the buttons that it must not cover or of running at its rim. Start from it if a game needs only a stick and uses `InputMap`.
 
-`tests/anka_touch.gd` plays two invented games with nothing but touches, a beach by day and a rider at night in Vietnamese with letters at 150 %, left-handed. `-- --pictures FOLDER` with a display draws every state at five sizes.
+`tests/anka_touch.gd` plays two invented games with nothing but touches, a beach by day and a rider at night in Vietnamese with letters at 150 %, left-handed. `arranged` crowds every slot onto one spot at
+five sizes with both hands, saves through JSON, resets, and moves buttons on the screen of arranging by mouse, keys and gamepad. `-- --pictures FOLDER` with a display draws every state at five sizes.
 
 ## Local photographs
 
@@ -179,14 +187,15 @@ Questions in a talk, cards, papers, the menu and the settings: one family on one
 
 | File | Is handed |
 | --- | --- |
-| `choice.gd` | `ask({"over", "ask", "note", "options": [{"id", "text", "note", "shut"}], "seconds", "otherwise", "leave", "first", "vars"})`. Two to four answers. Tells `chosen(id, by)`, where `by` is `player`, `time` or `left`, and `refused(id)` for one that is shut. `Choice.fault(question)` says what is wrong with one, for a check that reads a whole story |
-| `story_card.gd` | `show_card({"kicker", "title", "note", "accent", "rows": [[name, value]], "go_on", "vars", "short", "seconds", "grand"})`. Tells `dismissed(card)`. Held, it stops the world and waits. `short` is a strip at the top that takes neither keys nor time. `grand` fills the screen |
-| `paper.gd` | `hold({"id", "title", "vars", "pages": [{"picture", "text", "heading", "rows", "sign", "face", "ground", "ink"}]})`. Tells `turned(page)` and `put_away(id)`. A page with a `picture` shows it, one without is typed on paper. Zoom up to fourfold, and always the same words in plain type |
-| `presenting.gd` | `Presenting.new(line, {"card": card.present, "paper": paper.present, "scene": func(entry, done): ...})` shows the queue of [`journey/line.gd`](../journey/README.md) one after the other, and finishes each token once. Call `cancel()` before shutting the old screens and `go_on(true)` after restoring the queue. |
-| `menu.gd` | `menu.pages.pause = {"rows": ["resume", "save", "load", "settings", {"id": "to_title", "loses": unsaved}]}` and `menu.open("pause")`. Pages are rows, save slots of a `keep.gd`, credits, a `make` of the game's own or another `screen`. Tells `picked(page, id)`. It neither loads nor saves |
+| `choice.gd` | `ask({"over", "ask", "note", "options": [{"id", "text", "note", "shut", "picture"}], "way_out", "seconds", "otherwise", "leave", "first", "vars"})`. As many answers as it needs, in a list that scrolls under the question. `way_out` is a row that is none of them, always in sight below the list, which Escape and B take. Without it and without `leave` there is no leaving. `otherwise` is the answer that time gives, or `""` for none. Tells `chosen(id, by)`, where `by` is `player`, `time` or `left` and `id` is `""` for no answer, `second_left(n)`, and `refused(id)` for one that is shut. Or wait for it: `var told = await choice.ask_for(question)` gives `{"id", "i", "by", "left"}`, with `by` `shut` when the game closed it and `fault` when it could not be asked. `Choice.fault(question)` says what is wrong with one, for a check that reads a whole story. Numbers for the keys are left out after a finger (`fingers()`, which also asks `keys.device`), and from the tenth answer on |
+| `story_card.gd` | `show_card({"kicker", "title", "note", "accent", "rows": [[name, value]], "picture", "gains": [{"says", "icon", "vars"}], "go_on", "vars", "short", "seconds", "grand", "passes", "least", "then"})`. Tells `entered(card)` and `dismissed(card)`. Held, it stops the world and waits. `passes`, true or seconds, lets a full card go by itself, never sooner than it can be read, and [held](#time-that-runs) by a button, an arrow, the wheel or a tap. `least` are the first seconds, up to ten, in which it cannot be pressed away. `then` is the card that follows it before anybody else's, an Array of them or a Callable. `busy()` is true until the last has gone. `short` is a strip at the top that takes neither keys nor time, and goes below whatever of `keep_clear` (Rect2 in pixels, such as the buttons of `touch.gd`) lies in its way. `strip()` is where it lies. `grand` fills the screen |
+| `paper.gd` | `hold({"id", "title", "about", "thought", "vars", "at_once", "pages": [{"picture", "text", ...}]})`. Tells `opened(id)`, `turned(page)`, `arrived(n)` and `put_away(id)`. A page with a `picture` shows it, one without is a sheet of `leaf.gd`. The lines of a chat come one after another, and `add(line)` brings one that is written meanwhile. Zoom up to fourfold, and always the same words in plain type |
+| `leaf.gd` | One sheet drawn from data: `heading`, `stamp`, `badge`, `image`, `rows`, `fields`, `table`, `chat`, `text`, `sign`, and how it looks. `leaf.write(page, vars)`. A `Control` of its own, so the sheet that is held up can also lie on a desk of the world in a `SubViewport` |
+| `presenting.gd` | `Presenting.new(line, {"card": card.present, "paper": paper.present, "scene": func(entry, done): ...})` shows the queue of [`journey/line.gd`](../journey/README.md) one after the other, and finishes each token once. Or any queue with `presentation()` and `finish(token)`, or two functions. A way to show something may be `{"show", "while", "after"}`: it is over when `while` says false. `{"waits": ..., "told": [signals]}` comes third. Call `cancel()` before shutting the old screens and `go_on(true)` after restoring the queue. Let go of it with `dispose()` |
+| `menu.gd` | `menu.pages.pause = {"rows": ["resume", "save", "load", "settings", {"id": "to_title", "loses": unsaved}]}` and `menu.open("pause")`. Pages are rows, save slots of a `keep.gd`, credits, a `make` of the game's own or another `screen`. A row may hold a value: `write` a name that is checked, `pick` one of several with colours or pictures. A page may have a `figure` beside it, and the first page a `compose`. Tells `picked(page, id)`, `changed(id, value)`, `lit(page, id)` and `turned(by)`. It neither loads nor saves |
 | `journal.gd` | The book of a story: missions, people, papers, a map and lessons. See [below](#the-journal) |
 | `long_list.gd` | Any number of rows in a `roll` of `screen.gd`, of which only those near what is seen exist |
-| `settings.gd` | Rows as data. `Settings.standard({"window", "loc", "names", "buses"})` has those that every game needs. `of`, `put`, `reset`, `snapshot`, `restore`, `try_out` and `settle`. Tells `changed(id, value)` |
+| `settings.gd` | Rows as data. `Settings.standard({"window", "loc", "names", "buses", "touch"})` has those that every game needs. `of`, `put`, `reset`, `snapshot`, `restore`, `try_out` and `settle`. Tells `changed(id, value)`. A row of kind `data` holds a plain value that no control shows, checked by its `fits`, such as where the touch buttons stand. A `do` whose `does` takes an argument gets the settings |
 | `settings_screen.gd` | Draws a `settings.gd`, and the keys and buttons of a `keys.gd` with listening, swapping and resetting |
 | `words.gd` | The one table of what these screens say by themselves, in plain English. To translate or polish, put the same `ui.` keys into the game's own language tables. `tests/anka_screens_words.json` has French and Vietnamese to begin with |
 | `screen.gd` | What they share. A screen of the game's own that extends it gets all of the next section, `lay_over(other, opens)` to put another one on top, and `here(button)` for the tab that is open |
@@ -211,10 +220,43 @@ menu.pages.settings = {"screen": settings_page}
 - **Back as it was.** Screens lie on a pile. The top one hears the keys and only its clock runs. When the last closes, focus, mouse mode and `SceneTree.paused` are what they were, also if it is freed or closes out of turn.
 - **The world.** An open screen pauses the tree. Set `holds = false` for a question in the middle of a chase. Then the game asks `Screen.any_open()` before it moves somebody: keys that were pressed do not reach `_unhandled_input`, but a game that polls sees them. Shader time is not stopped.
 - **Words.** A word is a key of the loc table, a pair such as `{"en": ..., "fr": ...}`, plain text or a `func() -> String`. Everything is said anew when the language changes.
-- **Size.** Sizes are points. A point is the larger of a real one on a dense screen and a share of 1280 by 720, so buttons are 48 points high or more. `Look.text_scale` is 0.8 to 1.5. Long things scroll, and the page follows the focus. Page Up, Page Down and the right stick move long text.
+- **Size.** Sizes are points, and `Screen.point(control, room)` is the one answer for everything that lies over a game: at least the pixels that the screen has for a point (2 on a Mac with a Retina screen,
+  3 on many phones, 1 on Linux), and more in a large window, as 1280 by 720 points fill it. `Screen.density` overrides what the screen says: a test or a capture sets 2 or 3 and gets the layout of such
+  a screen on any machine (`starter/story` takes `-- --scale 2`). A screen's `unit()` is that point, and less in a window under 360 by 320 points, where type and room shrink together
+  (`Screen.compact`), never so far that the smallest kind of letters falls under 11 points. Buttons keep 44 real points there (`least()`). `Look.text_scale` is 0.8 to 1.5. Long things scroll, and
+  the page follows the focus. Page Up, Page Down and the right stick move long text.
+- **Shape.** `low()` is a phone that lies (less than 540 points high and wider than high): things stand beside each other. `narrow()` has fewer than 600 points across, as a phone that stands:
+  tools become icons, the names of the settings pages a row above them. `tight()` has fewer than 360: plates and buttons keep half of the room inside them (`Look.theme(unit, true)`), and the
+  hints of keys are left out, so that words keep theirs. `cramped()` is also true when large letters leave a phone fewer than 360 points for
+  words: pictures in lists go, and Reset this page is its sign alone. `whole_words(title, width)` makes a title smaller until its longest word fits. No layout breaks a word into letters, down to a
+  window of 195 by 422 points.
 - **Notch.** Android and iOS are asked, and in a browser `tools/play/web/shell.html` is. `Screen.insets = Vector4(left, top, right, bottom)` in pixels answers for anything else, set again with `Screen.refresh_all()` when the window changes, and `Screen.density` says how many pixels a point has where the system does not know.
 - **Motion.** A short fade when something opens, and none with `Look.calm`. The bar of a time limit still moves.
 - **A key too many.** A question, a card and a paper take no answer in their first 0.3 s (`guard`), so that the key that ended a line does not choose.
+
+### Time that runs
+
+- A question with `seconds` shows a bar and the seconds. The last five are in the colour of danger and heavier. The time is read out as it begins, at ten and at five, and not every second.
+- A card with `passes` stays at least two seconds and one more for each 18 letters, however few seconds the game gives it. Its bar, and Keep open beside Continue, show that it will go.
+- Both take longer by the setting `patience`: twice, or without an end. Neither runs under another screen or while another window has the focus. `strict` of a question is for a clock that the story itself needs.
+
+### Somebody to dress, and the first page
+
+```gdscript
+menu.pages.new = {"figure": viewport_container, "figure_says": func(): return menu.values.get("name", ""), "turns": true, "rows": [
+	{"id": "name", "write": true, "says": "hero.name", "value": "Ada", "most": 12, "check": func(text): return "" if free(text) else "hero.taken", "offers": ["Ada", "Ben"]},
+	{"id": "coat", "says": "hero.coat", "value": "red", "pick": [{"id": "red", "says": "coat.red", "colours": [Color.RED]}, {"id": "rain", "says": "coat.rain", "shut": "coat.later"}]},
+	{"id": "start", "main": true, "needs": ["name"]}]}
+menu.changed.connect(func(id, value): dress(menu.values))
+menu.pages.title.compose = {"side": "right", "stand": "bottom", "size": 76, "over": "game.studio", "note": "game.subtitle", "ground": 0.6, "plates": true}
+```
+
+- **The figure** is a `Control` of the game's own, such as a `SubViewportContainer` with its actor. It is made once and lives through every rebuilding, and is freed with the menu. `true` means somebody in the world behind the menu: nothing is darkened then, and `figure_room()` says
+  where to stand. It is beside the page, or above it where the window is upright.
+- **A name** is counted in letters as a reader sees them, and what is wrong is said in words under the line. `needs` of the main row leads back to it. The line opens without a caret, so that a phone keeps its keyboard until somebody taps. A gamepad cannot type: give `offers`, names that a button goes through.
+- **`lit`** tells what has the light, for a camera that looks at the arena that one might choose.
+- **`compose`** has `side` (left, middle, right), `stand` (top, middle, bottom), `size`, `wide`, `over`, `note`, `ground`, `shade`, `plates` and `head` (a Callable for a title of your own). Where there is little height the quiet words go first and then the name gets smaller, for the rows are what the page is for.
+- The `main` row stays below a list that scrolls, except on a lying phone and in the smallest window, where it is the last of the list.
 
 ### One theme
 
@@ -232,14 +274,17 @@ An accent may be too pale to be read. `Look.legible(colour, ground, least)` move
 ### Cost and limits
 
 - A screen is built again after a change of size, language, device or setting, and otherwise only draws. Measured on a laptop with twelve threads that other builds were using (Godot 4.7.2, headless, nine times each): a card of 30 controls 4 to 75 ms, middle 9, a question of 54 14 to 38 ms, middle 25, and the page of keys with 121 controls 25 to 94 ms, middle 37. That is a frame or two when it opens and nothing while it stands. Closed, it costs nothing. On a phone nobody has measured it.
+- Opening one of the newer kinds, in the same way in a quiet minute, twelve times each in both games: a question with six or ten answers and a way out 5 to 8 ms, a card that passes 3 to 4, a chat 3 to 5, a table 8 to 14, a page with a figure and a name 9 to 13. A `presenting.gd` without a signal asks its queue once a picture.
+- A name cannot be typed with a gamepad or read by the keyboard of a phone in any test: no real phone has shown whether its keyboard covers the line. That a clock stands still while another window has the focus needs a display and is not tested.
 - Save slots read every save in full, since a `keep.gd` has no headline. Keep them to a handful or the page opens late.
 - No deleting of saves: `keep.gd` has none.
 - A stick that walks can be seen on the keys page and not changed there. Key names (`Enter`, `Shift`) come from Godot and are not translated.
 - Right-to-left scripts follow Godot's own mirroring and nobody has looked at them. No real gamepad, phone or screen reader has been tried, only their events.
 - A browser may refuse to catch the mouse again after Escape. That is its rule, and the next click does it.
+- Considered for chats, badges and forms: Dialogic 2 and Dialogue Manager (both MIT). Not used: both are editor plugins with an autoload and a format of their own for the story, and what was missing here was only how a sheet looks. Godot's `RichTextLabel` has tables, without a fallback for a narrow screen.
 - Considered: [Maaack's Menus Template](https://github.com/Maaack/Godot-Menus-Template) (MIT). Not used: it is scenes, autoloads and an editor plugin around `InputMap` and one global settings file, which this addon does without. Its cases were taken as a list to check against: the focus after a closed window, a first press that is swallowed while listening for a key, no Quit in a browser, and a question before leaving.
 
-`tests/anka_screens.gd -- FOLDER` drives two invented games by synthetic keys, mouse, fingers and gamepad. `-- --pictures FOLDER` with a display draws every screen of both at three sizes. Look at them after a change.
+`tests/anka_screens.gd -- FOLDER` drives two invented games by synthetic keys, mouse, fingers and gamepad. `-- --pictures FOLDER` with a display draws every screen of both at six sizes, and `--only choice,paper-chat --at 1280x720` some of them. Look at them after a change.
 
 ## The journal
 
@@ -268,7 +313,11 @@ journal.closed.connect(func(): save.journal = journal.snapshot())
 | People | `name`, `note`, `picture` (a texture, or a Callable that makes one when its row is seen) or the initials, `stands` if the game wants it said, `knows` |
 | Papers | What `paper.gd` takes. It opens there, and comes back to the same row |
 | Map | `ground` and `at` as `chart.gd` takes them, north up. `pins`: `{"id", "at", "letter", "says", "colour"}`. A pin with the id of a mission or a person gets a button there that leads to it |
-| Lessons | `title`, `text`, and `action` for the cap of its key |
+| Moves | `title`, `text`, `note`, `group`, `picture`, `actions` (ids of `keys.gd` or words, drawn as caps one after another), and `shut` for one that is not learnt yet, which says why |
+| Lessons | `title`, `text`, and `action` for the cap of its key. `fingers` is the text for somebody who plays with them |
+
+**A game that keeps its own lists** needs no `line`. `Journal.taken(all, have, {"title": "name", "group": "school"}, "not.yet")` makes rows out of everything there is and a Dictionary or Array of what the player has, in the order in which it was got.
+`asks` answers the conditions in `when`. `new` of a row is the game's own memory of what was looked at, and the signal `seen(section, id)` tells it what was. A `group` puts a line over the first of its rows.
 
 - **A section with nothing in it has no tab**, whether the game left it out or nothing is known yet. A book with nothing at all says so once. The tabs are renamed by the keys `ui.journal.*` in the game's tables.
 - **No spoilers.** A mission is there once the line has started it, and a step once it was the current one or is over. `line.gd` counts every step of an ended stop as done, also a way that nobody went, and again after each `restore`. So the
@@ -320,7 +369,7 @@ like and draws only when they have changed. None knows a place, a stage or a fil
 | `tuck.gd` | Any of these, or a panel of your own: `add("map", chart, "Map", SIDE_LEFT)` once and `lay(area, dt)` after you have placed them. A small button puts a panel away to a tab on that edge, a press on the tab fetches it. `away()` is for the save, `put(names)` from it. The panel keeps its own `visible` and `modulate` and lies beside the screen while it is away. One that is hidden for another reason has neither |
 | `titles.gd` | `show_title({"kicker", "title", "body", "grand"}, 0, 3, 0.4)`: a film's title over the picture, with bars, how many follow and a button to leave. The game moves its camera by the same number |
 | `card.gd` | `show_card({"kicker", "title", "story", "photo", "credit", "focus"}, "3 / 12 visited")`. Tells `asked("next")` and `asked("back")`. The player folds it to a tab |
-| `lesson_card.gd` | A small optional key card (`292` pt wide) that wraps text and emits `dismissed` on click. `present(row, full, cap, fallback_key := "Look", hide_label := "Hide tips")` redraws only when text, key cap or dismiss text changes; `fits()` checks every wrapped line and header against the card width |
+| `lesson_card.gd` | A small optional key card (`292` pt wide, less with `width` in a narrow window) that wraps text and emits `dismissed` on click. `present(row, full, cap, fallback_key := "Look", hide_label := "Hide tips")` redraws only when text, key cap or dismiss text changes; `fits()` checks every wrapped line and header against the card width. `unit` is pixels of a point, and `size` is in pixels |
 
 `tests/anka_panels.gd -- FOLDER` draws all of them for two invented places. `tests/anka_story_shell.gd` checks `spots.gd`, `marks.gd`, `loc.gd`, `lesson_card.gd` and Vietnamese/Latin-extended glyph coverage in `look.gd` across two invented settings. Whoever shows map data writes its credit beside the map: OpenStreetMap asks for it.
 

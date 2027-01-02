@@ -9,16 +9,15 @@ const Grove := preload("res://addons/anka_world/planting/grove.gd")
 const Courts := preload("res://addons/anka_world/roadside/courts.gd")
 const Lamps := preload("res://addons/anka_world/roadside/lamps.gd")
 const Foot := preload("res://addons/anka_world/lighting/foot.gd")
-const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const DATA := "res://data/ground/"
+## The same plates in the same cells with the made-up names (tools/parody_plates.py, docs/PARODY_SIGNS.md). The sheet of the town is pinned and not packed.
+const PLATES := "res://data/novino/signs.bin"
 ## What takes the sky from the ground at its foot and is round enough, or thin enough, to pass for a post.
 const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_alley", "lamp_scroll", "lamp_park", "post", "signal", "bollard", "cable_pole", "bin", "planter", "hut", "parasol"]
 ## And what stands square on it, or on several feet.
 const STANDS := ["bench", "booth", "cabin", "gate", "shelter", "charger", "scooter_box", "lounger", "stakes"]
 ## Metres to which things throw a shadow.
 const SHADE := 70.0
-## What is left in the wet of the light that a far lamp throws on the road: the film darkens the stones by that much (turf.gd, `film`), and what it mirrors turf.gd draws itself.
-const WET_POOL := 0.12
 var book: Dictionary
 var ware := ShaderMaterial.new()
 var plates := ShaderMaterial.new()
@@ -27,12 +26,6 @@ var foot := Foot.new()
 var _signals: Array = []
 var _clock := 0.0
 var _main: Node
-var _halo := ShaderMaterial.new()
-var _halos: Array[Node3D] = []
-var heads := PackedVector3Array()
-## Lamp heads by blocks of 50 m, to count those near the eye.
-var _near := {}
-var _stood := Vector3.INF
 
 
 func setup(main) -> void:
@@ -53,7 +46,7 @@ func setup(main) -> void:
 	main.town.footing.furnish([], added)
 	ware.shader = preload("ware.gdshader")
 	plates.shader = preload("res://addons/anka_world/roadside/plate.gdshader")
-	plates.set_shader_parameter("map", Grove.picture(DATA + "signs.bin"))
+	plates.set_shader_parameter("map", Grove.picture(PLATES if FileAccess.file_exists(PLATES) else DATA + "signs.bin"))
 	for kind in plan.set:
 		var poses: Array[Transform3D] = []
 		for row in plan.set[kind]: poses.append(pose(row))
@@ -90,11 +83,10 @@ func setup(main) -> void:
 		var style: Dictionary = book.styles[kind]
 		for row in plan.set.get(kind, []):
 			for arm in int(style.get("arms", 1)): lit_.append([pose(row) * Kit.lamp_at(style, arm), style.height])
+	# `night` in data/furniture.json also says how the damp air round each lamp glows, that the pool of a lamp is not drawn where a real light does its work, and what a wet road leaves of pools.
 	lamps.setup(lit_, book.get("night", {}))
-	lamps._look.shader = pool()
-	halos(lit_, book.night)
 	if main.parts.has("finish") and "before" in main.parts.finish.fronts: main.parts.finish.fronts.before.plant(main.parts.finish.finish.grove)
-	if main.parts.has("ground") and main.parts.has("finish"): main.parts.ground.skyline.hang(heads, "res://data/finish/lies.bin", main.parts.finish.finish.book.maps.town)
+	if main.parts.has("ground") and main.parts.has("finish"): main.parts.ground.skyline.hang(lamps.heads(), "res://data/finish/lies.bin", main.parts.finish.finish.book.maps.town)
 	var walls: Array = main.parts.finish.fronts.materials() if main.parts.has("finish") else []
 	var leaves: Array = main.parts.finish.finish.grove.materials() if main.parts.has("finish") else []
 	lamps.reach([ware] + walls + leaves + ([main.parts.ground.beach] + ([main.parts.ground.spray.look] if main.parts.ground.spray else []) if main.parts.has("ground") else []))
@@ -184,50 +176,6 @@ func signal_lights() -> void:
 	spread(mesh, poses, look, 400.0, "signal lights", false, tones)
 
 
-## The engine's pool of a far lamp. Near the eye, where a real light does its work, a pool gives nothing, but its sheet of 43 m was laid over the street all the same, one for each lamp. Now it
-## is not drawn there.
-static func pool() -> Shader:
-	var shader: Shader = preload("res://addons/anka_world/roadside/pool.gdshader")
-	var line := "MODEL_MATRIX[3].xyz, eye)); }"
-	if not shader.code.contains(line):
-		push_warning("The engine's pools of light have another text now: those near the eye are drawn for nothing.")
-		return shader
-	var ours := Shader.new()
-	ours.code = shader.code.replace(line, "MODEL_MATRIX[3].xyz, eye)); if (share <= 0.0) VERTEX = vec3(0.0); }")
-	return ours
-
-
-## A glow in the damp air round each lamp, one draw for each 250 m of town.
-func halos(rows: Array, how: Dictionary) -> void:
-	_halo.shader = preload("halo.gdshader")
-	_halo.set_shader_parameter("tone", Color(how.tone))
-	for row in rows:
-		heads.append(row[0])
-		var block := Vector2i((Vector2(row[0].x, row[0].z) / 50.0).floor())
-		if not _near.has(block): _near[block] = PackedVector3Array()
-		_near[block].append(row[0])
-	var blocks := {}
-	for row in rows:
-		var key := Vector2i((Vector2(row[0].x, row[0].z) / 250.0).floor())
-		if not blocks.has(key): blocks[key] = []
-		blocks[key].append(row[0])
-	for key in blocks:
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = QuadMesh.new()
-		many.instance_count = blocks[key].size()
-		for i in blocks[key].size(): many.set_instance_transform(i, Transform3D(Basis(), blocks[key][i]))
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = many
-		node.material_override = _halo
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.extra_cull_margin = 8.0
-		node.visibility_range_end = 900.0
-		node.layers = Surroundings.SMALL
-		add_child(node)
-		_halos.append(node)
-
-
 func cables(plan: Dictionary) -> void:
 	var spans := []
 	for s in plan.cables:
@@ -250,28 +198,12 @@ func lit(sun: float) -> void:
 	ware.set_shader_parameter("lit", 6.0 * night)
 	ware.set_shader_parameter("wet", _main.wet.amount)
 	plates.set_shader_parameter("glow", 0.04 * night)
+	# The engine paints the pools of far lamps over the ground. On a wet road, which darkens and mirrors the lamps itself, they were almost white without `wet_pool`.
+	lamps.wet = _main.wet.amount
+	lamps.damp = 1.0 + 1.4 * _main.rain
 	lamps.night = night
-	# The engine paints the pools of far lamps over the ground and knows no rain: where a wet road darkens and mirrors, they were almost white (WET_POOL).
-	lamps._look.set_shader_parameter("night", night * float(book.night.pool) * lerpf(1.0, WET_POOL, smoothstep(0.0, 0.6, _main.wet.amount)))
-	# A wet street draws the lamps itself (turf.gd).
-	for light in lamps._lights: light.light_specular = lerpf(0.6, 0.3, _main.wet.amount)
-	_halo.set_shader_parameter("night", night * float(book.night.halo))
-	_halo.set_shader_parameter("damp", 1.0 + 1.4 * _main.rain)
-	for node in _halos: node.visible = night > 0.02
-	opened()
-
-
-## Where few lamps stand near, the camera opens, as a telephone does on a dark beach. Slowly, but at once when a scene cuts to another place.
-func opened() -> void:
-	var eye: Vector3 = _main.camera.get_viewport().get_camera_3d().global_position
-	var here := Vector2i((Vector2(eye.x, eye.z) / 50.0).floor())
-	var light := 0.0
-	for x in range(-1, 2):
-		for z in range(-1, 2):
-			for head in _near.get(here + Vector2i(x, z), PackedVector3Array()): light += smoothstep(50.0, 15.0, head.distance_to(eye))
-	var to := lerpf(float(book.night.dark_stop), 1.0, clampf(light / 6.0, 0.0, 1.0))
-	_main.rig.opens = to if eye.distance_to(_stood) > 30.0 else move_toward(_main.rig.opens, to, 0.04)
-	_stood = eye
+	# Where few lamps stand near, the camera opens, as a telephone does on a dark beach. Slowly, but at once when a scene cuts to another place.
+	_main.rig.opens = lamps.exposure_open(_main.camera.get_viewport().get_camera_3d().global_position)
 
 
 func step(_dt: float, eye: Vector3) -> void:

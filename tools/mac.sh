@@ -75,16 +75,20 @@ what=${1:?base, sync, app, test, play or draw}
 shift
 out=""
 if [ "$what" = draw ]; then out=$1; shift; fi
-prepare "$far/lanes/$lane/addons" "$far/lanes/$lane/data" "$far/lanes/$lane/assets" "$far/lanes/$lane/.godot" "$far/lanes/$lane/out"
+prepare "$far/altered" "$far/lanes/$lane/addons" "$far/lanes/$lane/data" "$far/lanes/$lane/assets" "$far/lanes/$lane/.godot" "$far/lanes/$lane/out"
 if [ -z "${NOVINO_SYNCED:-}" ]; then
 python3 tools/stage_story.py >/dev/null
-copy --exclude '*.uid' game/place game/ui game/story tests game/main.gd game/main.tscn game/project.godot "$at$far/lanes/$lane/"
+# Novino's own cars and scooters, made here out of the engine's (docs/ALTERED_VEHICLES.md). Each machine keeps one copy of every state, which lanes share.
+sh tools/altered/make.sh "$engine" build/altered --store build/altered/store ${NOVINO_ALTERED_ANY:+--any}
+copy build/altered/links.txt "$at$far/lanes/$lane/altered.txt"
+rsync -a -e "ssh $wire" build/altered/store/ "$at$far/altered/"
+copy --exclude '*.uid' game/place game/ui game/story tests game/main.gd game/main.tscn game/web.gd game/project.godot "$at$far/lanes/$lane/"
 copy --exclude '*.uid' "$engine/addons/anka_world" "$at$far/lanes/$lane/addons/"
 copy game/assets/cast game/assets/lobby "$at$far/lanes/$lane/assets/"
 copy game/data/ "$at$far/lanes/$lane/data/"
 fi
 case $what in
-    app) copy tools/mac_app.sh "$at$far/lanes/$lane/"; run="" ;;
+    app) copy tools/mac_app.sh tools/brands.py "$at$far/lanes/$lane/"; run="" ;;
     sync) run="--version" ;;
     test) run="--headless --audio-driver Dummy --path . --script res://$1"; shift ;;
     draw) run="--audio-driver Dummy --path . --script res://$1"; shift ;;
@@ -107,6 +111,32 @@ fi
 code=0
 there "cd $far/lanes/$lane && $humans LIMIT=$limit KIND=$what TAG=$$ sh -s -- $run $*" <<'FAR' || code=$?
 set -eu
+# The base holds the vehicles as the engine has them. A lane takes other makers' from there, and ours from beside it.
+if ! cmp -s altered.txt assets/altered.txt; then
+    for kind in cars bikes; do
+        [ ! -L assets/$kind ] || rm -f assets/$kind
+        mkdir -p assets/$kind
+        find assets/$kind -maxdepth 1 -type l -exec rm -f {} +
+        for one in ../../base/assets/$kind/*; do
+            name=${one##*/}
+            case $name in vinfast_*|veryfast_*|toyota_vios|hyundai_grand_i10|kia_morning|mazda_cx5|model_y|honda_wave_alpha|honda_vision|rollota_velo|hypeday_i10|cya_sunrise|zoomda_z5|sparkla_why|honkda_surf|honkda_blur) ;; *) ln -s "../../../../base/assets/$kind/$name" "assets/$kind/$name" ;; esac
+        done
+    done
+    while read -r to from; do ln -s "../../../../altered/$from" "assets/$to"; done <altered.txt
+    cp altered.txt assets/altered.txt
+    # The installed app and its rollback copies link straight to the store.
+    # Changing the last lane on an old design must not break those links.
+    for one in ../../altered/*; do
+        [ -d "$one" ] || continue
+        state=${one##*/}
+        cat ../*/altered.txt ../*/assets/altered.txt 2>/dev/null | grep -q " $state\$" && continue
+        for bundle in "$HOME/Applications/Novino.app" ../../previous.*; do
+            packs="$bundle/Contents/Resources/game/assets"
+            if [ "$packs/cars/${state%-*}" -ef "$one" ] || [ "$packs/bikes/${state%-*}" -ef "$one" ]; then continue 2; fi
+        done
+        find "$one" -depth -delete
+    done
+fi
 for one in ../../base/data/*; do name=${one##*/}; [ -e "data/$name" ] || ln -s "../../../base/data/$name" "data/$name"; done
 for one in ../../base/assets/*; do name=${one##*/}; [ -e "assets/$name" ] || ln -s "../../../base/assets/$name" "assets/$name"; done
 [ -e .godot/imported ] || ln -s ../../../base/godot/imported .godot/imported

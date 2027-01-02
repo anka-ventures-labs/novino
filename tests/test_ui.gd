@@ -118,7 +118,7 @@ func hud_works() -> void:
 	check(hud.flow_full(), "eight segments are full")
 	var first: Dictionary = story.missions.missions[0]
 	hud.set_mission(first, "read_probation")
-	hud.show_prompts([{"key": "hud.prompt.talk", "vars": {"who": {"en": "{player}'s friend", "vi": "bạn của {player}"}}}, {"key": "hud.prompt.ride", "vars": {"vehicle": "Evo200"}}])
+	hud.show_prompts([{"key": "hud.prompt.talk", "vars": {"who": {"en": "{player}'s friend", "vi": "bạn của {player}"}}}, {"key": "hud.prompt.ride", "vars": {"vehicle": "Vibo200"}}])
 	var line: Dictionary = story.dialogues_act1.scenes.open_eighteen[1]
 	hud.say(line, 60.0)
 	hud.show_counter(60.0)
@@ -134,7 +134,7 @@ func hud_works() -> void:
 	hud.toggle_language()
 	check(hud.wallet.text == "1.500.000 đ" and hud.heat_text.text == "2★ Xe Điện BQL Truy Đuổi" and hud.style_text.text == "Muay Thái" and hud.slot_text.text == "Cán Chổi / Gậy Tre", "state in Vietnamese at once")
 	check(hud.mission_title.text == first.title.vi and hud.mission_step.text == first.steps[1].text.vi, "mission in Vietnamese at once")
-	check(text_of(hud.prompt_box).contains("Nói chuyện với bạn của Minh Đức") and text_of(hud.prompt_box).contains("Lên Xe / Mượn Tạm Evo200"), "prompts in Vietnamese at once")
+	check(text_of(hud.prompt_box).contains("Nói chuyện với bạn của Minh Đức") and text_of(hud.prompt_box).contains("Lên Xe / Mượn Tạm Vibo200"), "prompts in Vietnamese at once")
 	check(hud.spoken_text.text.replace("\n", " ").begins_with("Chúc mừng sinh nhật, Minh Đức!"), "subtitle in Vietnamese at once")
 	check(hud._said == time_before and hud.counter.amount == ring_before, "and no timer starts again")
 	await tidy(hud, "hud-vi")
@@ -186,7 +186,7 @@ func hud_works() -> void:
 	hud.say(long, 4.0)
 	hud.bark({"who": "linh", "en": "Hey", "vi": "Này"}, 1.0)
 	var page_one: String = hud.spoken_text.text
-	check(hud.spoken_name.text == 'Tú "Theon"', "Tú speaks: " + hud.spoken_name.text)
+	check(hud.spoken_name.text == 'Tú "Throne"', "Tú speaks: " + hud.spoken_name.text)
 	hud._process(3.9)
 	check(hud.spoken_text.text != page_one and hud.spoken_text.text, "the page turns")
 	hud._process(0.2)
@@ -228,7 +228,7 @@ func menu_works() -> void:
 			loc.set_language(lang)
 			check(other != text_of(menu), "%s changes language where it stands" % panel)
 		loc.set_language("vi")
-	check(menu.buttons.new.text == "Chơi Mới" and menu.game_line.text == "Hồi Trống Cuối ở Ocean Park" and menu.game_name.text == "NOVINO", "title in Vietnamese")
+	check(menu.buttons.new.text == "Chơi Mới" and menu.game_line.text == "Hồi Trống Cuối ở MegaBay Park" and menu.game_name.text == "NOVINO", "title in Vietnamese")
 	menu.show_panel("title")
 	heard.clear()
 	menu.buttons.language.pressed.emit()

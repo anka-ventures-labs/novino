@@ -8,6 +8,7 @@ Shared cameras for walking, fighting, riding, driving, aiming and talking, with 
 | `shoulder.gd` | Original foot camera over `boom.gd` and `walking/walker.gd`, nearer indoors, rising toward eyes when backed against a wall. Existing callers keep working unchanged |
 | `sight.gd` | Analytic wall, box, ground and ceiling clearance cache for `boom.gd`, `view.gd`, `staging/cinema.gd` and `streets/ride.gd` (`fits()`, `reach()`) |
 | `view.gd` | One data-driven camera rig that changes smoothly between walking, fighting, riding, driving, aiming and talking — or game-registered modes — without cuts, swings through the person or FOV jumps |
+| `cutaway.gd` | Architectural cutaway plan (`Node3D`): lifts smoothly from eye level to an angled or top-down section cut of any single- or multi-storey building (authored meshes or `tools/interior` data), supports mouse, touch, keyboard and gamepad (`interface/keys.gd`), costs nothing while closed, and restores camera, lights, shadows and materials identically on close |
 | `face_light.gd` | Optional shadowless night fill light (`Node3D`, off by default) on an isolated render layer (`1 << 21`) that reaches only marked faces and never walls or streets |
 
 ## Using `view.gd`
@@ -32,7 +33,8 @@ func _process(dt: float) -> void:
         "clear": sight,                 # sight.gd, 1-arg clear(p)->bool, or 3-arg reach(from,ray,most)->float
         "ground_y": floor_y,            # or "ground_at": func(x, z) -> float
         "opponents": foes,              # for "fight" framing (1 or several)
-        "bystanders": nearby_people,    # never inside a person or a head filling the lens
+        "aspect": width / height,       # of the picture; narrower than 1.3, the camera stands less to the side
+    "bystanders": nearby_people,    # never inside a person or a head filling the lens
         "cinema": cinema,               # staging/cinema.gd handover & take-back
     })
     view.apply(camera)
@@ -53,19 +55,58 @@ Built-in modes: `"walk"`, `"fight"`, `"ride"`, `"drive"`, `"aim"`, `"talk"`. Cal
 - **Input, `interface/keys.gd` and comfort**: separate rates and sensitivity multipliers for mouse (`turn_mouse`), stick (`turn_stick` / `turn_from_keys`, honouring `keys.stick_deadzone` via duck-typing with no module preload) and touch (`turn_touch`), optional FOV-scaled turn gain, `invert_y`/`invert_x`, and `manual_hold` (`0.85 s`) so the player's hand always wins over automatic turns. `shake_scale`, `sway_scale` and `fov_scale` (`0.0..1.0`) turn shake/jolt/knock (including optional `fighting/eye.gd` `eye_fx` and `weapons/jolt.gd` `jolt_xform`), walk bob/turn roll, and all FOV changes down to nothing.
 - **Frame-rate independence**: closed-form critically damped/exponential updates plus sub-stepping at `MAX_SUBSTEP := 1/60 s` (interpolating subject position, eyes and heading per substep) keep 20, 60 and 144 Hz aligned.
 
+## Architectural cutaway plan (`cutaway.gd`)
+
+Lifts the camera smoothly from eye level to an architectural cutaway above any single- or multi-storey building (authored `Node3D` meshes, `tools/interior` / `interior/furnished.gd` buildings, or custom `ShaderMaterial` rooms), and returns cleanly to eye level or to any tapped/selected room.
+
+```gdscript
+const Cutaway := preload("res://addons/anka_world/camera/cutaway.gd")
+
+var cutaway := Cutaway.new()
+add_child(cutaway)
+cutaway.setup({
+    "camera": camera,
+    "building": house_root,
+    "environment": env,
+    "sun": sun,
+    "storeys": [ground_storey, upper_storey],  # or flat floors/walls/ceiling_height for 1 floor
+    "keys": keys,                              # optional duck-typed interface/keys.gd
+    "keys_state": "cutaway",
+    "on_refine": ladder.refine,                # optional supersampling via display/ladder.gd
+})
+cutaway.room_selected.connect(func(id, pos, yaw, storey): move_player(pos, yaw, storey))
+
+func _input(event: InputEvent) -> void:
+    if cutaway.handle_input(event): get_viewport().set_input_as_handled()
+
+func _process(dt: float) -> void:
+    if cutaway.step(dt): return                # returns false immediately when closed
+```
+
+- **Zero cost while closed**: `step(dt)` exits on its first check; table, section cap, fill light and sliced shaders are created lazily on first `lift()` and restored bit-for-bit on `lower()` / `cut_short()` (including mid-transition cancellation).
+- **Multi-storey**: `set_storey(index)` / `step_storey(delta)` moves the single active cut plane, wall section cap, room picking and hanging-fixture culling cleanly between floors.
+- **Shaders & Compatibility**: `Cutaway.sliced_code()` adds **0 texture samplers** to existing shaders; `BaseMaterial3D` stand-ins use at most **4 samplers** (albedo, normal, roughness, AO), staying well within Compatibility's 11-sampler cap. Solid cut walls get both backface section ink (`cull_disabled`) and an optional crisp wall-cap ribbon (`cut_cap_walls = true`), auto-detected or explicit ceiling-hung fixtures dissolve cleanly so nothing floats, and an optional smoothly ramped shadowless `overhead_fill` keeps unbaked rooms readable from above without a jump of light.
+- **Input**: mouse drag/wheel/click, 1-finger touch orbit, 2-finger pinch zoom & slide, tap-to-room, and keyboard/gamepad actions via duck-typed `interface/keys.gd` (`toggle`, `close`, `orbit`, `pan`, `zoom_in`, `zoom_out`, `select`, `next_room`, `prev_room`, `storey_up`, `storey_down`).
+- **Helpers**: `Cutaway.spec_from_furnished(place, camera)` builds a spec from `interior/furnished.gd`; `show_still(t, plan_view, storey)` places deterministic still frames for capture/tests.
+
 ## Night face light (`face_light.gd`)
 
-Opt-in `Node3D` (`enabled := false` by default). Marks chosen character meshes onto an isolated light layer (`DEFAULT_LAYER := 1 << 21`, above Godot's 20 camera layers and `Surroundings.PAINT`) and places one weak, shadowless, short-throw `OmniLight3D` (`throw_range := 3.2 m`, `max_energy := 0.48`) beside the lens at night, fading out in daylight or when `active` is false (e.g. during a staged scene with its own portrait rig).
+Opt-in `Node3D` (`enabled := false` by default). Marks chosen character meshes onto an isolated light layer (`DEFAULT_LAYER := 1 << 21`, above Godot's 20 camera layers and `Surroundings.PAINT`) so walls and streets never receive it. Supports two modes:
+
+1. **Close portrait fill (default, `wide = false`)**: one weak, shadowless, short-throw `OmniLight3D` (`throw_range := 3.2 m`, `max_energy := 0.48`) beside a single speaker face.
+2. **Wide 60 m warm-key + cool-rim street/crowd fill (`use_street()` / `wide = true`, `rim_enabled = true`)**: warm key (`#ffe9d6`, `key_offset = (1.6, 1.1, 0.3)`) + cool back rim (`#b9cbe8`, `rim_offset = (-7.0, 3.5, -12.0)`, `rim_ratio = 0.5`), `throw_range = 60.0 m`, `attenuation = 0.55`, following nearby street lamps (`lerpf(lit_energy, dark_energy, unlit)` with `unlit` from `roadside/lamps.gd` `unlit_share()`). `start_watching()` / `add_crowd()` automatically mark meshes under any `Skeleton3D` or registered crowd node. A staged scene lighting its own faces passes `active = false` (or sets `enabled = false`).
 
 ```gdscript
 const FaceLight := preload("res://addons/anka_world/camera/face_light.gd")
 
 var face_light := FaceLight.new()
 add_child(face_light)
+face_light.use_street([crowd_node])       # 60 m warm key + cool rim, auto-watching Skeleton3D & crowds
 face_light.enabled = true
-face_light.mark(speaker)
-face_light.update(view.transform, speaker.eyes(), darkness, dt, not view.in_cinema())
+face_light.update_street(camera.global_transform, night, lamps.unlit_share(eye), dt, not in_cinema)
 ```
+
+The light resumes watching on tree re-entry unless you call `stop_watching()`. Registering a crowd drops references to freed roots.
 
 ## Existing `boom.gd`, `shoulder.gd` and `sight.gd`
 

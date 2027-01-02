@@ -9,6 +9,7 @@ extends Node3D
 ## Tests: tests/look_first.gd, and `--cold` there for the game without this.
 
 const Taught := preload("taught.gd")
+const Web := preload("res://web.gd")
 ## With light thrown from the screen (Environment.ssil_enabled) as by day, or without as in a dry night. That one switch was 22 programs in one street. Mirrors out of the screen, shade in corners
 ## and the moon were none: `--flip` in tests/look_first.gd. Each of them twice, for a thing that has moved is drawn in yet another way.
 const WAYS := [false, false, true, true]
@@ -49,7 +50,7 @@ func setup(main: Node) -> void:
 	_main = main
 	process_mode = PROCESS_MODE_ALWAYS
 	set_process(false)
-	if main.sandbox == null or DisplayServer.get_name() == "headless": return
+	if main.sandbox == null or DisplayServer.get_name() == "headless" or Web.simple(): return
 	opening = true
 	for node in get_tree().root.find_children("*", "GeometryInstance3D", true, false): _new.append(node.get_instance_id())
 	get_tree().node_added.connect(_came)

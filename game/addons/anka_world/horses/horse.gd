@@ -26,6 +26,7 @@ signal hoof(foot: int, at: Vector3, hard: float)
 
 const Stride := preload("stride.gd")
 const Coats := preload("coats.gd")
+const Harness := preload("harness.gd")
 const COAT_SHADER := preload("coat.gdshader")
 const HAIR_SHADER := preload("hair.gdshader")
 const TACK_SHADER := preload("tack.gdshader")
@@ -123,6 +124,9 @@ var _slope := 0.0
 var _raised := 0.0
 var _spine := PackedInt32Array()
 var _tails := PackedInt32Array()
+var _harnessed := false
+var _harness_pair := false
+var _own_reins_on := true
 
 
 ## One leg: what it is made of, in the plane it walks in (x ahead, y up), and where it is.
@@ -224,10 +228,52 @@ func detail(level: int) -> void:
 
 func tack(on: bool) -> void: _meshes.tack.visible = on
 func tacked() -> bool: return _meshes.tack.visible
+## True while wearing driving harness (riding saddle and stirrups hidden on horses/ponies/mules;
+## yoke with mounted guide rings worn on oxen).
+func harnessed() -> bool: return _harnessed
+## Switches between driving harness (hitched to a cart) and riding tack.
+## Optional `colors` dictionary tints the harness material: {"leather": Color, "cloth": Color, "metal": Color}.
+## Set `pair = true` when hitched abreast on a central pole (omits empty single-horse shaft tugs).
+func set_harness(on: bool, colors := {}, pair := false) -> void:
+	_harnessed = on
+	_harness_pair = on and pair
+	_refresh_tack()
+	if not colors.is_empty():
+		set_harness_colors(colors)
+
+
+## Tints the tack/harness shader (`tack.gdshader`) per-instance without extra draws.
+## Pass Color values for any of "leather", "cloth", "metal", or null to clear a tint.
+func set_harness_colors(colors: Dictionary) -> void:
+	if not _meshes.has("tack"): return
+	var m: GeometryInstance3D = _meshes.tack
+	for key: String in ["leather", "cloth", "metal"]:
+		if not colors.has(key): continue
+		var v: Variant = colors[key]
+		if v == null:
+			Coats.tint(m, key, Color(1.0, 1.0, 1.0, 0.0))
+		else:
+			var c: Color = v if v is Color else Color(String(v))
+			Coats.tint(m, key, Color(c.r, c.g, c.b, 1.0))
+
+
+func _refresh_tack() -> void:
+	var of := _tack_parts()
+	if _harnessed:
+		if _harness_pair and kind != "ox":
+			if not of.has("harness_pair"):
+				of["harness_pair"] = Harness.build(kind, _meshes.hide.mesh, _meshes.hide.skin, of.whole, _meshes.tack.skin, _bones, _me, true)
+			_meshes.tack.mesh = of.harness_pair.mesh
+		else:
+			_meshes.tack.mesh = of.harness.mesh
+	else:
+		_meshes.tack.mesh = of.whole if _own_reins_on else of.bare
+
+
 ## The reins of the model itself, lying on the neck. `reins.gd` puts them away while it draws live ones.
 func own_reins(on: bool) -> void:
-	var of := _tack_parts()
-	_meshes.tack.mesh = of.whole if on else of.bare
+	_own_reins_on = on
+	_refresh_tack()
 ## Where the rein of this side lies along the neck now, from the bit to the hand. Empty without a bridle.
 func rein_line(side: Variant) -> PackedVector3Array:
 	var out := PackedVector3Array()
@@ -246,7 +292,20 @@ func _tack_parts() -> Dictionary:
 	if not of.has("bare"):
 		of["whole"] = _meshes.tack.mesh
 		of.merge(_part_reins(of.whole, _me.rein, _me.bit))
+	if not of.has("harness"):
+		of["harness"] = Harness.build(kind, _meshes.hide.mesh, _meshes.hide.skin, of.whole, _meshes.tack.skin, _bones, _me)
 	return of
+
+
+func _skin_fast(entries: Array) -> Vector3:
+	var at := Vector3.ZERO
+	for row in entries:
+		at += _bones.get_bone_global_pose(int(row[0])) * (row[1] as Vector3) * float(row[2])
+	return _bones.global_transform * at
+
+
+func _side_idx(side: Variant) -> int:
+	return 0 if (side is String and side == "L") or (not side is String and float(side) < 0.0) else 1
 
 
 func wear(coat_: String) -> void:
@@ -263,8 +322,42 @@ func saddle() -> Transform3D:
 
 func stirrup(side: Variant) -> Vector3: return _bone("Body") * (_sided(_me.stirrup, side) - _rest[_id.Body])
 func rein(side: Variant) -> Vector3: return _bone("Chest") * (_sided(_me.rein, side) - _rest[_id.Chest])
+## World centre of the harness terret ring on the driving pad (or wooden yoke for an ox),
+## derived from the exact same definition that draws the pad/yoke and ring.
+func terret(side: Variant) -> Vector3:
+	var h: Dictionary = _tack_parts().harness
+	return _skin_fast(h.terret_center_fast[_side_idx(side)])
+## World position where the terret ring foot meets the drawn pad or yoke surface.
+func terret_foot(side: Variant) -> Vector3:
+	var h: Dictionary = _tack_parts().harness
+	return _skin_fast(h.terret_foot_fast[_side_idx(side)])
+## World centre of the left/right shaft tug loop on the driving pad.
+func tug(side: Variant) -> Vector3:
+	var h: Dictionary = _tack_parts().harness
+	return _skin_fast(h.tug_fast[_side_idx(side)])
+## World position of the trace buckle on the breast collar (or yoke end for an ox).
+func trace_anchor(side: Variant) -> Vector3:
+	var h: Dictionary = _tack_parts().harness
+	return _skin_fast(h.trace_fast[_side_idx(side)])
+## Live posed dorsal spine profile [{"at": Vector3, "hw": float}, ...] from withers to rump,
+## sampled from the actual hide mesh at rest and skinned with its bone weights.
+func spine_profile() -> Array:
+	var h: Dictionary = _tack_parts().harness
+	var out := []
+	for row: Dictionary in h.spine:
+		out.append({"at": _skin_fast(row.fast), "hw": float(row.hw)})
+	return out
 func bit(side: Variant) -> Vector3: return _bone("Head") * (_sided(_me.bit, side) - _rest[_id.Head])
 func mouth() -> Vector3: return _bone("Head") * (_vec(_me.mouth) - _rest[_id.Head])
+## Live posed spine/neck points in world space for rein clearance checks.
+func body_clearance() -> Dictionary:
+	var prof := spine_profile()
+	return {
+		"profile": prof,
+		"neck": [_bone("Neck1").origin, _bone("Neck2").origin, _bone("Neck3").origin],
+		"width": float(_me.width),
+		"withers": _tall,
+	}
 ## Where a hoof is: the middle of the sole. 0 right fore, 1 left fore, 2 right hind, 3 left hind.
 func sole(foot: int) -> Vector3: return _bone(FEET[foot] + "Hoof") * (_legs[foot].sole - _rest[_id[FEET[foot] + "Hoof"]])
 func planted(foot: int) -> bool: return _legs[foot].down

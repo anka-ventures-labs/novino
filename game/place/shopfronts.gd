@@ -13,6 +13,7 @@ const Threads := preload("res://addons/anka_world/threads.gd")
 const Wares := preload("wares.gd")
 const Named := preload("named.gd")
 const Meal := preload("meal.gd")
+const Web := preload("res://web.gd")
 const DATA := "res://data/shopfronts"
 ## Squares of 0.4 m before a shop: so many along the wall and away from it. The first row begins 0.1 m from the wall.
 const ACROSS := 13
@@ -109,14 +110,17 @@ func begin(finish, fronts, words: Array) -> void:
 	finish.how.things.low_table = {"style": {"wide": Meal.TABLE.x, "high": Meal.TABLE.y, "deep": Meal.TABLE.z}}
 	_worn = Named.wear(fronts, words)
 	_spill = finish._things.get("spill", [])
-	_task = WorkerThreadPool.add_task(_reckon.bind(fronts, words))
+	if Web.threaded(): _task = WorkerThreadPool.add_task(_reckon.bind(fronts, words))
+	else: _reckon(fronts, words)
 
 
 ## Puts it out, in place of what the town was dressed with.
 func fit(finish) -> void:
-	if _task < 0: return
-	Threads.finish(_task)
-	_task = -1
+	if _task >= 0:
+		Threads.finish(_task)
+		_task = -1
+	elif Web.threaded(): return
+	if _things.is_empty() and people.is_empty() and groups.is_empty(): return
 	for kind in KINDS + OWN: finish._things[kind] = _things.get(kind, [])
 	for kind in _things: if kind not in KINDS + OWN: finish._things[kind] = finish._things.get(kind, []) + _things[kind]
 	for kind in OWN: finish.near.add(Wares.make(kind), finish.poses(kind), true, finish._tints(kind, ["ffffff"]))

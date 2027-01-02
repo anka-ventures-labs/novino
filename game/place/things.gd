@@ -4,7 +4,7 @@ extends Node3D
 ##
 ##   var cake := Things.make("cupcake")
 ##   var notice := Things.make("sheet", {"artifact": "probation_notice", "reader": sandbox.artifact})
-##   var vf8 := Things.car("res://assets/cars/vinfast_vf8")
+##   var vf8 := Things.car("res://assets/cars/veryfast_8")
 
 const Prop := preload("res://place/prop.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
@@ -430,7 +430,7 @@ func _sheet(more: Dictionary) -> void:
 	if more.has("artifact") and more.get("reader") and DisplayServer.get_name() != "headless":
 		var view := SubViewport.new()
 		view.transparent_bg = true
-		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		var page: Control = more.reader._sheet(more.reader.entries[more.artifact])
 		view.add_child(page)
 		add_child(view)
@@ -447,6 +447,7 @@ func _sheet(more: Dictionary) -> void:
 		var fit := func():
 			var size := page.size.max(Vector2(64, 64))
 			view.size = Vector2i((size * page.scale).ceil())
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
 			plane.size = Vector2(wide, wide * size.y / size.x)
 			set_meta("size", plane.size)
 		page.resized.connect(fit)
@@ -639,7 +640,7 @@ func _bag_hung(_more: Dictionary) -> void:
 func _bulb(_more: Dictionary) -> void:
 	solid(round_(0.006, 0.006, 0.7), paint(Color("17181b"), 0.8), Vector3(0, 0.4, 0))
 	solid(ball(0.045, 1.2), paint(Color("ffd9a0"), 0.4, 0.0, 9.0))
-	lamp(Color("ffc27a"), 2.6, 9.0, Vector3(0, -0.12, 0)).shadow_enabled = true
+	lamp(Color("ffc27a"), 2.6, 9.0, Vector3(0, -0.12, 0)).shadow_enabled = not preload("res://web.gd").simple()
 
 
 ## A string of warm lamps over `wide` metres.

@@ -28,6 +28,8 @@ const Look := preload("look.gd")
 const Keys := preload("keys.gd")
 const Screen := preload("screen.gd")
 const Words := preload("words.gd")
+const Marks := preload("marks.gd")
+const Arrange := preload("touch_arrange.gd")
 
 ## Degrees from level, seen from the large button. The first ones are the easiest to reach.
 const AROUND := {"near": [0.0, 90.0, 45.0], "far": [0.0, 90.0, 45.0, 22.5, 67.5]}
@@ -49,6 +51,8 @@ const LETTERS := 12.0
 const SMALLEST := 11.0
 ## Nothing that is pressed gets smaller than this, whatever is set.
 const LEAST := 44.0
+## How much smaller and larger the player may make one button.
+const SIZES := Vector2(0.75, 1.4)
 ## Of the ring: where the stick begins, where it runs, and where it stops running.
 const DEAD := 0.12
 const RUNS := 1.16
@@ -72,6 +76,18 @@ var left_handed := false:
 	set(to): if to != left_handed: left_handed = to; refresh()
 var fixed := false:
 	set(to): if to != fixed: fixed = to; refresh()
+## Where the player has put buttons, and how large they are: {"main": {"x": 0.9, "y": 0.8, "size": 1.2}, "move": {"x": 0.2, "y": 0.75}}. A slot is a place and its number ("main", "near.1", "top.0",
+## "move" for the stick), so it is the same place in every state. `x` is the middle of it as a share of the width from the side of the stick, so that a left hand gets it mirrored, `y` as a share of
+## the height, both of what the notch leaves. `size` is 0.75 to 1.4, not for the stick. What is not in it stands where it always stands. `arrange()` lets the player change it, and the settings keep it.
+## Nothing is ever put outside what the notch leaves or over another button: what the player moves goes first, and the rest makes way.
+var layout := {}:
+	set(to):
+		var clean = fits_layout(to)
+		clean = clean if clean != null else {}
+		if clean == layout: return
+		layout = clean
+		_plan = clean
+		refresh()
 ## Parts of the screen, as Rect2, whose fingers belong to somebody else, such as the game's own panels with buttons.
 var taken := []
 ## What else can be pressed: [[Rect2, "use"]], such as the plate of a mark. It is drawn by whoever owns it.
@@ -123,6 +139,8 @@ var _caps := {}
 var _ink := Color.WHITE
 var _upon := Color.BLACK
 var _told: JavaScriptObject
+# The layout that the buttons are placed by: `layout`, or another one that the screen of arranging shows.
+var _plan := {}
 
 
 func _init() -> void:
@@ -618,7 +636,8 @@ func _arrange(tells := true) -> void:
 				at = Vector2.ONE * (MAIN + 2.0)
 				if seat != "main": at += Vector2.from_angle(deg_to_rad(AROUND[seat][i])) * (NEAR if seat == "near" else FAR)
 				at = _corner(false, at * _px)
-			_add(rows[seat][i], seat, Rect2(at, Vector2.ZERO).grow(r))
+			_add(rows[seat][i], seat, Rect2(at, Vector2.ZERO).grow(r), true, seat if seat == "main" else "%s.%d" % [seat, i])
+	_settle(used.has("move"))
 	_stand_again()
 	if tells: _name()
 	_face.queue_redraw()
@@ -640,9 +659,118 @@ func _stand_again() -> void:
 	for one in [_ring, _knob]: one.visible = _shown and _does.has("move")
 
 
-func _add(row: Dictionary, seat: String, rect: Rect2, with_icon := true) -> void:
+# What the player moved goes where the player put it, then the rest where it always stands, each inside what the notch leaves and clear of all that came before it. Without a layout of the
+# player's this changes nothing, unless a window is so small that the places where things always stand touch each other.
+func _settle(stick: bool) -> void:
+	var items := []
+	if stick: items.append({"slot": "move", "rect": Rect2(_home, Vector2.ZERO).grow(RING * _px)})
+	items.append_array(buttons)
+	var gap := GAP * 0.5 * _unit
+	if _plan.is_empty():
+		var crowded := false
+		for i in items.size():
+			for k in i: if items[i].rect.grow(gap * 0.5).intersects(items[k].rect.grow(gap * 0.5)): crowded = true
+		if not crowded: return
+	var done := []
+	for one in items.filter(func(it): return _plan.has(it.slot)) + items.filter(func(it): return not _plan.has(it.slot)):
+		var r: Rect2 = one.rect
+		if _plan.has(one.slot):
+			var first_size := r.size
+			var k := 1.0 if one.slot == "move" else maxf(float(_plan[one.slot].size), LEAST * _unit / minf(r.size.x, r.size.y))
+			r = Rect2(_at_share(_plan[one.slot]) - r.size * k * 0.5, r.size * k)
+			# No smaller than its word can be read on it, however small the player asked for it.
+			if k < 1.0:
+				one.rect = r
+				_write(one)
+				while not one.fits and r.size.x < first_size.x:
+					r = r.grow(r.size.x * 0.03)
+					one.rect = r
+					_write(one)
+		r.position = r.position.clamp(_room.position, (_room.end - r.size).max(_room.position))
+		if done.any(func(o: Rect2) -> bool: return o.grow(gap).intersects(r)):
+			r.position = Marks.beside(r, done.map(func(o: Rect2) -> Rect2: return o.grow(gap)), _room)
+		done.append(r)
+		if one.slot == "move":
+			_home = r.get_center()
+			continue
+		one.rect = r
+		_write(one)
+	if stick:
+		# Once the player has arranged anything, the stick waits at its place, so that it never comes over a button that was put near it, and a thumb finds it close by.
+		_reach = Rect2(_home, Vector2.ZERO)
+		_lands = Rect2(_home, Vector2.ZERO).grow(RING * _px * 1.8).intersection(_room)
+
+
+func _at_share(want: Dictionary) -> Vector2:
+	var x: float = want.x * _room.size.x
+	return Vector2(_room.position.x + x if _stick_left() else _room.end.x - x, _room.position.y + want.y * _room.size.y)
+
+
+## The entry of `layout` that puts a slot with its middle at `at`, in pixels, `size` times as large as it is at first.
+func share(at: Vector2, size := 1.0) -> Dictionary:
+	var x := at.x - _room.position.x if _stick_left() else _room.end.x - at.x
+	return fits_layout({"main": {"x": x / maxf(1.0, _room.size.x), "y": (at.y - _room.position.y) / maxf(1.0, _room.size.y), "size": size}}).main
+
+
+## How much smaller and larger one button may be made, as `SIZES`, for whoever holds only an instance.
+func sizes() -> Vector2: return SIZES
+
+
+## A layout as it can be used, from whatever was saved, or null if it is none at all. Unknown slots and values that are not numbers are left out.
+static func fits_layout(value) -> Variant:
+	if not value is Dictionary: return null
+	var out := {}
+	for slot in value:
+		var one = value[slot]
+		if not slot is String or not one is Dictionary: continue
+		var seat: String = slot.get_slice(".", 0)
+		var many: String = slot.get_slice(".", 1) if "." in slot else ""
+		if not (slot in ["main", "move"] or MOST.has(seat) and seat != "main" and many.is_valid_int() and int(many) >= 0 and int(many) < MOST[seat]): continue
+		var numbers := [one.get("x"), one.get("y"), one.get("size", 1.0)]
+		if not numbers.all(func(n): return (n is float or n is int) and is_finite(n)): continue
+		# Rounded, so that it is the same after it was written down and read again.
+		out[slot] = {"x": snappedf(clampf(numbers[0], 0.0, 1.0), 0.0001), "y": snappedf(clampf(numbers[1], 0.0, 1.0), 0.0001), "size": snappedf(clampf(numbers[2], SIZES.x, SIZES.y), 0.01)}
+	return out
+
+
+## Every slot that has a button in any state, or the stick, as the player can arrange them: [{"slot", "word", "icon", "rect"}], in pixels, laid out by `with` or by `layout`.
+func slots(with = null) -> Array:
+	if keys == null or not is_inside_tree(): return []
+	var was := [state, _now]
+	var plan = fits_layout(with) if with != null else layout
+	_plan = plan if plan != null else {}
+	var out := {}
+	for at in _states(keys.rows):
+		state = at
+		_now = {}
+		_arrange(false)
+		if _does.has("move") and not out.has("move"): out.move = {"slot": "move", "word": Words.say(loc, "ui.touch.stick"), "icon": "", "rect": Rect2(_home, Vector2.ZERO).grow(RING * _px)}
+		for b in buttons: if not out.has(b.slot): out[b.slot] = {"slot": b.slot, "word": b.word, "icon": b.icon, "rect": b.rect}
+	_plan = layout
+	state = was[0]
+	_now = was[1]
+	_arrange(false)
+	return out.values()
+
+
+## Opens a screen over the one on top, or over the game, where the player moves these buttons, makes them larger or smaller, and can go back to the first arrangement. When it closes the new
+## `layout` is in use and `done` is called with it, to be saved: the row of `Settings.standard` does that.
+func arrange(done := Callable()) -> Control:
+	var made := Arrange.new()
+	made.closed.connect(made.queue_free, CONNECT_ONE_SHOT)
+	var over := Screen.top()
+	if over: over.lay_over(made, made.hold.bind(self, done))
+	else:
+		get_parent().add_child(made)
+		made.loc = loc
+		made.keys = keys
+		made.hold(self, done)
+	return made
+
+
+func _add(row: Dictionary, seat: String, rect: Rect2, with_icon := true, slot := "") -> void:
 	if row.id in _now.get("away", []): return
-	var b := {"id": row.id, "seat": seat, "rect": rect, "word": _word_of(row), "icon": str(_now.get("shows", {}).get(row.id, {}).get("icon", row.get("icon", ""))) if with_icon else "", "lines": [], "points": 0, "fits": true}
+	var b := {"id": row.id, "seat": seat, "slot": slot if slot else seat, "rect": rect, "word": _word_of(row), "icon": str(_now.get("shows", {}).get(row.id, {}).get("icon", row.get("icon", ""))) if with_icon else "", "lines": [], "points": 0, "fits": true}
 	_write(b)
 	buttons.append(b)
 
@@ -662,7 +790,7 @@ func _top(rows: Array) -> void:
 				boxes.append(Rect2(_room.end.x - at - wide if _stick_left() else _room.position.x + at, _room.position.y, wide, high))
 				at += wide + GAP * _unit
 			if at - GAP * _unit > _room.size.x and (with_icon or most > roundi(LETTERS * _unit)): continue
-			for i in boxes.size(): _add(rows[i], "top", boxes[i], with_icon or not _word_of(rows[i]))
+			for i in boxes.size(): _add(rows[i], "top", boxes[i], with_icon or not _word_of(rows[i]), "top.%d" % i)
 			return
 
 
@@ -683,6 +811,7 @@ func _measure(b: Dictionary) -> void:
 	var most := Look.points(LETTERS, _unit)
 	var least := mini(most, roundi(SMALLEST * _unit))
 	b.points = most
+	b.fits = true
 	if not b.word: return
 	if b.seat == "top":
 		b.lines = [b.word]
