@@ -84,6 +84,7 @@ func setup(to: Node) -> void:
 	Garage.opened(finish.how.walls.kinds)
 	_beside()
 	finish.dress(main.town)
+	if finish.middle and DisplayServer.get_name() != "headless": _occlude()
 	carve(1.0)
 	_guests()
 	turf.lay(finish.paving)
@@ -95,6 +96,36 @@ func setup(to: Node) -> void:
 	pits.setup(finish)
 	add_child(shade)
 	shade.setup(main, finish.still)
+
+
+# The sun already has a low-detail wall half a metre inside each front. Let Godot use it to hide what stands behind the house too.
+# Leave out the sections with an open garage or the lobby. Their shadow walls would close the openings when seen from either side.
+func _occlude() -> void:
+	var open: Array[AABB] = []
+	var kinds: Array = fronts.index.kinds
+	var gaps := [kinds.find("techno shop"), kinds.find("techno foot"), kinds.find("g open"), kinds.find("g band")]
+	var records: PackedFloat32Array = fronts._records
+	for section in fronts.index.sections:
+		for i in range(int(section.strips[0]), int(section.strips[0] + section.strips[1])):
+			if int(records[i * fronts.FIELDS + 12]) in gaps:
+				open.append(AABB(main.vector(section.low), Vector3.ZERO).expand(main.vector(section.high)))
+				break
+	for wall: MeshInstance3D in fronts._boxes:
+		var arrays := wall.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for room in open:
+			if not room.intersects(wall.get_aabb()): continue
+			for i in range(faces.size() - 6, -1, -6):
+				if room.intersects_segment(points[faces[i]], points[faces[i + 2]]) != null:
+					for j in 6: faces.remove_at(i)
+		if faces.is_empty(): continue
+		var shape := ArrayOccluder3D.new()
+		shape.set_arrays(points, faces)
+		var node := OccluderInstance3D.new()
+		node.occluder = shape
+		wall.add_child(node)
+	get_viewport().use_occlusion_culling = true
 
 
 # White paint outdoors gives back six to seven tenths of the light. At the nine tenths of a colour card every sunlit front was as light as the picture goes, and neither an edge nor the next

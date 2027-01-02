@@ -463,6 +463,68 @@ On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflection
 
 ## Frame times
 
+### Hidden streets, 2 January 2027
+
+MacBook Air M2, Metal Forward+, Godot 4.7.2, Atum World `577f2ebb`, public cast. The 2560 × 1440 window draws 1280 × 720 before MetalFX Temporal. With `--middle` the camera now uses Godot's occlusion culling. The occluders come from the existing shadow meshes in [fronts.gd](../game/addons/anka_world/fronts/fronts.gd) (`_lay_boxes`, `_stand_boxes`), already half a metre inside the fronts. Sections with the open parking decks or the TechnoPark entrance stay out. These are real rooms. The sun's boxes would close them. This leaves 53,262 triangles for Godot in 79 static pieces. No change to lights, shadows, reflections, weather, drawing distance, meshes shown to the player or simulation.
+
+**Counting frames matters.** With `RenderingServer.force_draw(false)` even 30 more pictures left `Engine.get_frames_drawn()` at 3. Godot's [occlusion timer](https://github.com/godotengine/godot/blob/master/servers/rendering/renderer_scene_occlusion_cull.h) gives a visible object nine frames of grace. In an initial paired run the cafés still drew everything and saved nothing. With the regular render loop for 16 frames before measurement, the same café view went from 1,179 draws to 718. The study viewports now take the window's culling setting and settle with the regular loop when needed.
+
+**Before and after.** Eight rounds for each view with `--middle --turn --tight`, old and new in turn under one drawing lock. Each took two ten-frame samples per round, with five lead-in draws per sample. The table gives the median of each round's average, the median paired saving and the middle half of those savings. The repeats of the same picture are the noise control. Times are ms per frame. The separate step column gives the median interval over 35 moving steps including scripts in the brief warm-up, one sample each. These study viewport times exclude display pacing.
+
+| View | Before | After | Saved (middle half) | Visible draws | Step before → after |
+|---|---:|---:|---:|---:|---:|
+| Hải Âu cafés, 16:00 | 27.59 | 24.32 | 3.28 (3.23–3.32) | 1179 → 718 | 29.62 → 26.26 |
+| S1 plaza, 07:20 | 24.99 | 23.29 | 1.76 (1.57–1.80) | 864 → 605 | 26.73 → 25.23 |
+| S1 plaza, rain, 20:30 | 26.25 | 24.44 | 1.83 (1.80–1.85) | 1030 → 675 | 28.16 → 26.54 |
+| Vincom, rain, 20:00 | 24.13 | 23.76 | 0.39 (0.34–0.42) | 530 → 350 | 26.44 → 26.13 |
+| Hải Âu, rain, 20:00 | 27.75 | 26.69 | 1.04 (1.02–1.09) | 759 → 556 | 29.89 → 28.91 |
+| Live title after warm-up | 25.71 | 25.63 | 0.05 (0.03–0.21) | 832 → 828 | 26.65 → 26.72 |
+
+The same-picture controls differed by up to 0.07 ms in the median. The title looks over open water and gained nothing measurable. The two live cameras were about 3 cm apart by the time they were held. This was the real `--play` menu after 95 warm-up pictures, with the title actor and menus. The street views use the cameras of `shop_views.json`, `place_views.json` and `wet_views.json`. The two daylight views still submit 347 and 393 shadow draws, the title 316. The wet views report zero shadow draws in the held frame.
+
+Four street views beat 25 ms in the tight comparison. With scripts running the intervals still exceed 25 ms. The wet Hải Âu redraw needs another 1.69 ms, and the title 3.63 ms to reach 22. Dropping the reflections from the wet road or the indirect light from the title saved about 3.7 or 3.9 ms in isolation but changes the picture. Those tests give upper bounds. The largest remaining drawing costs include the fronts and the water. Their shaders are unchanged.
+
+**What pays for what.** Separate runs of `tests/cost_place.gd`, with each group hidden in turn on the unchanged game. The scratch copy froze the view across switches so the next step could not turn rain reflections back on. Median savings in ms, rounded. These overlap and cannot be added. Grove includes cut-out leaves, wood and their shadows. The leaves use alpha scissoring in the opaque pass. The wet views have no sun shadows. The paint probe is distinct from screen-space reflections (SSR) and wet roads at this level have no planar mirror. Daylight uses screen-space indirect light (SSIL).
+
+| View | Sun shadows | Walls | Grove | Crowd | Fleet | Furniture | Paint probe | Street lamps | SSIL or SSR | Ground with water |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hải Âu cafés | 1.8 | 5.7 | 2.5 | 1.0 | 3.7 | 1.0 | 0.8 | 0.1 | 3.6 | 0.4 |
+| S1 07:20 | 2.4 | 5.6 | 2.7 | 0.7 | 2.3 | 0.6 | 0.3 | 0.2 | 3.2 | 0.3 |
+| S1 wet | 0 | 5.6 | 2.0 | 0.8 | 2.1 | 0.4 | 0.2 | 1.4 | 3.9 | 0.4 |
+| Vincom wet | 0 | 3.0 | 0.6 | 0.7 | 2.5 | 0.1 | 0.4 | 1.3 | 2.9 | 0.2 |
+| Hải Âu wet | 0 | 3.3 | 2.6 | 0.7 | 3.3 | 1.3 | 0.5 | 2.8 | 3.7 | 0.3 |
+| Title | 2.0 | 5.1 | 2.5 | 0.4 | ≈0 | 1.4 | ≈0 | 0.1 | 3.9 | 3.3 |
+
+Metal reports zero for every GPU timestamp, including with `--gpu-profile`. CPU timestamps around each rendering phase show the cost to submit work. They do not tell how long the GPU spent on the pass. These are medians in ms on the original game, with the scripts moving. The title ran out of timestamp slots during startup, before measuring the settled frame. Setup and submission can overlap the preceding picture. The CPU usually finishes its own work well before the card can accept another frame. Repeated draws of the same view without simulation still take almost the whole frame.
+
+| View | Script step | CPU viewport | Depth | Shadows | Opaque | Motion | Transparent | Frame interval |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hải Âu cafés | 3.06 | 1.45 | .37 | .14 | .23 | .02 | .03 | 29.85 |
+| S1 07:20 | 3.16 | 1.58 | .37 | .21 | .24 | .03 | .03 | 26.88 |
+| S1 wet | 3.13 | 1.24 | .33 | — | .21 | .03 | .10 | 28.44 |
+| Vincom wet | 3.85 | .95 | .18 | .06 | .12 | .02 | .07 | 25.70 |
+| Hải Âu wet | 3.77 | 1.10 | .31 | — | .19 | .03 | .08 | 29.88 |
+| Title | 3.58 | 1.29 | .23 | .09 | .14 | .02 | .02 | 26.04 |
+
+`--script` put Life on the streets at 1.70–2.65 ms, including 1.08–1.61 for the fleet and 0.29–0.40 for the crowd. On the title Life took 1.81 ms including 0.50 for the fleet. Taking the mesh LOD threshold to 4 saved 0.0–0.1 ms by day. SSIL already runs at half size. Dropping one quality level saved only 0.1 ms. Removing it loses light reflected between buildings. Removing SSR loses wet reflections. At Vincom the porch lights cost another 0.9 ms.
+
+**Engine follow-up.** [vehicles/distant.gd](../game/addons/anka_world/vehicles/distant.gd) gives each visible MultiMesh a huge box and computes tight bounds only for shadow copies (lines 109–122 and 511–570). Letting Godot bound the whole street-life batches saved 0.2–0.4 ms. A temporary test kept only the vehicles whose transformed bounds intersected the camera frustum. It saved 1.3 ms at the cafés, 1.4 at S1 and 1.2 at Vincom, before any cost of maintaining the selection in motion. Doing this in the engine would need stable instance slots for motion vectors, all mirror cameras, and separate shadows and paint copies. The game does not filter traffic.
+
+**Riding past the fronts.** The camera follows the straight sections of Hải Âu 2 lane 2262 and S1 lane 1559, 1.65 m up, 16:00 and 07:20. Each leg has 60 warm frames, then 240 timed frames with traffic and pedestrians, regular render loop, vsync off and a fixed 1/30 s simulation step. The two builds take turns by leg. This tests the street as the camera moves, without player input or the menu. Percentiles use nearest rank. All numbers are milliseconds, before → after.
+
+| Ride | Median | p95 | p99 | Longest |
+|---|---:|---:|---:|---:|
+| Hải Âu | 29.44 → 26.93 | 30.73 → 58.75 | 54.90 → 98.84 | 55.29 → 182.85 |
+| S1 | 28.07 → 26.34 | 29.27 → 27.70 | 49.25 → 48.40 | 50.86 → 50.30 |
+| Hải Âu, repeat | 29.54 → 26.95 | 30.55 → 28.22 | 54.74 → 52.23 | 55.12 → 53.15 |
+| S1, repeat | 28.15 → 26.49 | 29.46 → 28.10 | 49.02 → 48.06 | 51.39 → 50.48 |
+
+On the first Hải Âu run the new build had 17 intervals over 45 ms in the first 20 frames. The MacBook's one-minute load rose from about 4 to over 17. The repeat at load 3–4 did not reproduce that burst. The other long frames in the first run fell on exactly the same frames in both builds (78, 101, 118, 127, 173 and 211 at Hải Âu, 79, 110 and 169 at S1, counting from zero). Hitches around 50 ms remain. The repeat shows steady riding. The cause of the first spike is unconfirmed.
+
+**Picture checks.** All 43 `--played` views of `tour_views.json`, `thirteen_views.json` and `near_views.json` were compared by eye and by absolute RGB difference. The first comparison averaged 0.562 per channel out of 255, with the largest view mean 1.285. The old forced warm-up and the new regular warm-up give different animation and temporal samples, particularly on leaves, the tower lights and moving people. Both sides of the garage street are still open to view. The fixed-step title's mean difference was 0.063. A separate ride saved every sixth frame at 960 × 540, 40 pairs each street. The mean was 0.108 and the worst pair 0.184. The same trees, parked vehicles and buildings passed in the same order with no new pop visible in those samples. The pixels differ as described above.
+
+### Previous measurements
+
 Pass thirteen (2 January 2027), `--middle`, window 2560 × 1440, against `9e84165`. Two programs in turns, `--tight`, 12 rounds, the same picture twice in each round. New less old in ms, in brackets half of the rounds. The limit was about 0.5.
 
 | View | Old | New less old | Control |

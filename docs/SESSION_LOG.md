@@ -2205,3 +2205,15 @@ Game code b11a9ff with engine 577f2ebb passed all requested scenarios across ful
 - For the Atum World thread: `0f2334c` and `c99523f` change `shops.gd`; `walls.gd`, `mirror.gd`, `skyline.gd` and the water are as they were.
 - **The join (`445a1a4`, engine `577f2ebb`) is tested, 06:27 ICT, on the MacBook:** shops and story places with the public cast, the lobby, missions 9 to 12 and the early start with the private cast: all pass. Ten views and the crowns were drawn with the new engine: no replacement in a shader failed, and they look like the lane's own pictures. Told the Atum World thread. The lane's thread is archived, its worktree removed.
 - **Started 06:29 ICT:** *smooth streets* (Astra, `novino-smooth-streets-astra-r1`): the heaviest streets and the title in less time a picture, with the same picture. The next lane for people seen close up (hair, mouths in the crowd; Opus) waits for Claude's reset at 08:00 ICT.
+
+## 2027-01-02 06:55:14 ICT · Skip street geometry hidden by buildings on the middle setting
+
+Godot now uses Atum World’s inset shadow walls as static occluders. Sections with garage openings or the TechnoPark lobby stay open. Study cameras take the window’s culling setting and advance the real frame counter before timing. Forced redraws alone left the nine-frame visibility delay running indefinitely.
+
+The public cast on MacBook Air M2 and engine 577f2ebb passed the visual comparison of 43 views and 80 riding samples. Eight alternating rounds took the Hải Âu cafés from 27.59 to 24.32 ms and wet S1 from 26.25 to 24.44. Wet Hải Âu and the title remain above target. PLACE_LIGHT.md records pass costs, both ride runs including the 183 ms spike, and the vehicle work left to Atum World. Static workflow checks passed. The headless suite follows on this commit. No engine change or publication.
+
+## 2027-01-02 07:08 ICT: smooth streets is merged (coordinator)
+
+- **Merged** `f17f505` (Astra) after reading it: 31 lines in `finish.gd`, Godot's own occlusion culling with the walls that the houses already have for their shade. Two tests of timing and pictures count frames properly now. The 44 pairs of pictures look the same.
+- **Left for the engine:** cars that are not before the camera still cost 1.2 to 1.4 ms (`vehicles/distant.gd`). Told to the Atum World thread with the next message.
+- *Robot seven* (`e8f8357`) has come to the last choice on the pier in M16 without a failed mission. *Films in motion* (`3e85927`) has filmed the scenes in cuts.

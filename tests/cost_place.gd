@@ -61,6 +61,7 @@ func run() -> void:
 	main.hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	target = Capture.attach(root)
+	target.use_occlusion_culling = root.use_occlusion_culling
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	target.size = root.size
 	target.scaling_3d_mode = root.scaling_3d_mode
@@ -82,10 +83,14 @@ func run() -> void:
 		var view: Dictionary = views.filter(func(v): return v.id == id)[0]
 		if said("--hour"): view.hour = float(said("--hour"))
 		main.show_view(view)
+		# Only regular frames advance Godot's nine-frame wait before hiding an occluded object.
+		RenderingServer.render_loop_enabled = target.use_occlusion_culling
 		for i in 30:
 			# Grass, litter and plants come round the eye over some frames.
 			step()
-			await Capture.draw(self)
+			if RenderingServer.render_loop_enabled: await process_frame
+			else: await Capture.draw(self)
+		RenderingServer.render_loop_enabled = false
 		group()
 		print("cost %s, window %s drawn at %.2f" % [id, root.size, target.scaling_3d_scale])
 		if OS.get_cmdline_user_args().has("--list"): await listed()
