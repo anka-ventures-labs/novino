@@ -686,6 +686,7 @@ func questions() -> void:
 	host.choice.ask("hud.prompt.date", ["milk_tea", "coffee", "x"].map(func(_i): return {"text": "hud.prompt.gift", "vars": {"item": "prop.stick", "who": "Linh"}}), func(i): got[0] = i, {"vars": {"who": "Linh"}, "leave": "hud.prompt.leave"})
 	await laid()
 	check(touch.places().is_empty(), "buttons over a question")
+	check(not "[" in host.choice._ask.text and host.choice._ask.text.contains("Linh"), "a letter in a question: " + host.choice._ask.text)
 	var ways: Array = host.choice.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())
 	check(ways.size() == 4, "answers that can be tapped: %d" % ways.size())
 	if ways.size() == 4:
@@ -750,10 +751,13 @@ func screens() -> void:
 	if there("artifacts"): await tap(middle("artifacts"))
 	await frames(3)
 	check(host.artifact.visible, "the papers do not open")
+	check(not host.hud.mission_title.is_visible_in_tree(), "the mission shines through a paper")
 	var ways: Array = host.artifact.find_children("*", "BaseButton", true, false).filter(func(b): return b.is_visible_in_tree())
 	check(not ways.is_empty(), "no way to close a paper")
 	if ways: await tap(ways[0].get_global_rect().get_center())
 	check(not host.artifact.visible, "a paper stays open")
+	await frames(2)
+	check(host.hud.root.visible, "nothing stands on the screen after a paper")
 	# Saving and loading, which are F5 and F9 on a desk.
 	await laid()
 	host.menu.plays = true

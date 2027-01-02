@@ -151,12 +151,12 @@ func _redraw() -> void:
 	else: _grid.free()
 	_over.visible = _now.more.has("over")
 	if _over.visible: _over.text = Kit.words(loc, _now.more.over, _now.more.get("vars", {}))
-	_ask.text = Kit.words(loc, _now.ask, _now.more.get("vars", {}))
+	_ask.text = Kit.bare(Kit.words(loc, _now.ask, _now.more.get("vars", {})))
 	_bar.visible = is_finite(_left)
 	var first: Button
 	for i in _now.answers.size():
 		var row: Dictionary = _now.answers[i]
-		var button := _button("%d   %s" % [i + 1, Kit.words(loc, row.text, row.get("vars", {}))], row.get("note"), row.get("vars", {}), two)
+		var button := _button("%d   %s" % [i + 1, Kit.bare(Kit.words(loc, row.text, row.get("vars", {})))], row.get("note"), row.get("vars", {}), two)
 		button.disabled = not row.get("on", true)
 		button.pressed.connect(_by_finger.bind(i))
 		if not first and not button.disabled: first = button

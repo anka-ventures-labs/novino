@@ -174,7 +174,6 @@ func _offer(rows: Array) -> void:
 	_choices.visible = not rows.is_empty()
 	for row in rows:
 		var button := Kit.button(18, Vector2(190, Kit.hand.least() + 4.0))
-		var words := Kit.words(loc, row[0])
-		button.text = words.substr(words.find("] ") + 2) if words.begins_with("[") else words
+		button.text = Kit.bare(Kit.words(loc, row[0]))
 		button.pressed.connect(row[1])
 		_choices.add_child(button)

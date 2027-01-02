@@ -277,7 +277,7 @@ func _left() -> void:
 
 
 func layout() -> void:
-	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "ask" if choice.visible or Kit.hand.low and card.visible else "walk")
+	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "ask" if choice.visible else "walk")
 	# Hanoi recalculates these positions whenever the gear or viewport changes.
 	hud.visible = not main.hud.guide.visible
 	if not Kit.hand.on:

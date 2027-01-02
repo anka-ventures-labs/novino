@@ -144,6 +144,10 @@ static func sign(id: String, side: float) -> TextureRect:
 static func roll() -> ScrollContainer: return load("res://ui/roll.gd").new()
 
 
+## Words of a prompt without the cap of its key, for where a finger reads them.
+static func bare(text: String) -> String: return text.substr(text.find("] ") + 2) if hand.on and text.begins_with("[") and "] " in text else text
+
+
 ## Puts a picture into a button, in its middle or `left` from its left edge. Said in offsets, for outside of the tree nothing knows its size yet.
 static func into(button: Button, picture: Picture, left := -1.0) -> void:
 	var half := picture.custom_minimum_size * 0.5

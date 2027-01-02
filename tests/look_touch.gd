@@ -17,6 +17,11 @@ var out := OS.get_environment("OUT")
 var drawn := 0
 
 
+
+class Nowhere extends "res://addons/anka_world/interface/keep.gd":
+	func write(_slot: String, _data: Dictionary) -> bool: return true
+
+
 func _initialize() -> void: run.call_deferred()
 
 
@@ -40,7 +45,8 @@ func run() -> void:
 	# The title as it stands before anybody has played.
 	if not only or "title" in only: await everywhere("title", said("--hour", "9.5,21.5").slice(0, 1))
 	host.menu.start_new_game.emit({"player_name": "Nguyễn Hoàng Phong", "outfit": "uniform", "hair": "crop"})
-	game.keep = null
+	# Nothing of this is saved.
+	game.keep = Nowhere.new("user://look-touch")
 	if not only or "scene" in only: await everywhere("scene", said("--hour", "9.5,21.5"))
 	host.scenes.skip()
 	host.story.pending.clear()
@@ -65,7 +71,7 @@ func everywhere(state: String, hours: PackedStringArray) -> void:
 		if state not in ["title", "scene"]: host.story.trip.hour = float(hour)
 		game.light()
 		begin(state)
-		await beat(20 if state != "fight" else 70)
+		await beat({"fight": 70, "scene": 150, "talk": 150}.get(state, 20))
 		for name in said("--on", "phone,notch,tablet"):
 			on = name
 			fit(GLASS[name], state == "upright")
@@ -95,7 +101,7 @@ func beat(many: int) -> void:
 			if not host.blocked(): host.tick(DT)
 			host.present(DT if not host.scenes.playing() or i < 2 else 0.0)
 			if not host.street.state and not host.scenes.playing(): game.look_out(DT)
-			host.layout()
+			if not host.blocked() or host.street.state: host.layout()
 			game.hud._since = 1.0
 			game.hud.show_now(DT)
 		await process_frame
@@ -153,7 +159,9 @@ func end(state: String) -> void:
 	host.spots.drop("x")
 	host.hud.hush()
 	match state:
-		"car": if game.state() == "car": game.parts.driving.view({})
+		"car":
+			game.act("leave")
+			if game.state() == "car": push_error("does not get off")
 		"fight": host.street.stop()
 		"talk": host.scenes.skip()
 		"card", "lost", "busted": while host.card.showing(): host.card.dismiss()

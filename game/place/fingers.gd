@@ -38,6 +38,7 @@ const ICONS := {
 	"grab": "M3.500 20.500l6-6 M8.500 13.500L17 4q3-2 4 1 .5 1.500-1 3L10.500 15.500z",
 	"finish": "M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z",
 	"style": "M4 9a8 8 0 0 1 14-3l2 2.500 M20 4v4.500h-4.500 M20 15a8 8 0 0 1-14 3l-2-2.500 M4 20v-4.500h4.500",
+	"sheer": "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16 M12 4v16 M12 8h7 M12 12h8 M12 16h7",
 	"papers": "M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6",
 	"skip": "M4 5l7 7-7 7z M11.500 5l7 7-7 7z M21 5v14",
 	"view": "M3 7h4l2-3h6l2 3h4v13H3z M15.500 13.500a3.500 3.500 0 1 1-1-2.500 M15.200 8.800v2.600h-2.600",
@@ -226,7 +227,10 @@ func _process(dt: float) -> void:
 	if not keys.using_touch():
 		if touch.state: touch.show_state("")
 		Kit.hand.places = []
+		host.hud.root.visible = true
 		return
+	# What a whole screen covers would only shine through its title.
+	host.hud.root.visible = not (host.artifact.visible or host.menu.visible or host.workshop.screen.visible or Kit.hand.low and host.card.visible)
 	var cut := Screen.cut_off(touch, Kit.hand.room)
 	if cut != Kit.hand.cut: Kit.hand.take(true, Kit.hand.room, cut, Kit.hand.px)
 	var fights: bool = host.street.state == "fight" or host.arena.state == "fight"

@@ -28,7 +28,7 @@ const FEEL := {"combat_camera": "camera", "slow_motion": "slow", "shockwave": "s
 const LONGEST := 12
 const Words := preload("res://addons/anka_world/interface/words.gd")
 ## How the thumbs' buttons are: the engine's words, a picture, the smallest and the largest value of a slider.
-const TOUCH := {"large": ["ui.set.touch_size", "more", 85, 130], "clear": ["ui.set.touch_clear", "dot", 0, 100], "left": ["ui.set.touch_left", "hand"], "fixed": ["ui.set.touch_fixed", "lock"]}
+const TOUCH := {"large": ["ui.set.touch_size", "more", 85, 130], "clear": ["ui.set.touch_clear", "sheer", 0, 100], "left": ["ui.set.touch_left", "hand"], "fixed": ["ui.set.touch_fixed", "lock"]}
 
 ## Hair and clothes that are being tried on.
 signal worn(hair: String, outfit: String)
@@ -447,7 +447,7 @@ func _fit_title(low: bool) -> void:
 		buttons.quit.visible = true
 		for id in ["save", "load"]: buttons[id].visible = false
 	if low == (_grid != null): return
-	var order := ["new", "continue", "practice", "settings", "language", "quit", "save", "load"]
+	var order := ["new", "continue", "save", "load", "practice", "settings", "language", "quit"]
 	if low:
 		_grid = GridContainer.new()
 		_grid.columns = 2
@@ -496,6 +496,7 @@ func _build_touch() -> void:
 		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		(_grid if _grid else _title).add_child(button)
+		if not _grid: _title.move_child(button, buttons.practice.get_index())
 	for id in TOUCH:
 		var how: Array = TOUCH[id]
 		if how.size() > 2:

@@ -25,6 +25,8 @@ FAULTS = [
     ("the view turns the town and not the fight", "every,together", "place/fingers.gd", "who.yaw -= by.x", "main.yaw -= by.x"),
     ("the picture keeps the size of a desk", "wakes", "place/fingers.gd", "\twindow.content_scale_size = Vector2i((points * px).round())\n", ""),
     ("the picture keeps the size of a phone", "after", "place/fingers.gd", "\twindow.content_scale_size = was.size\n", ""),
+    ("a letter in a question", "questions", "ui/kit.gd", 'if hand.on and text.begins_with("[")', 'if false and text.begins_with("[")'),
+    ("the mission shines through a paper", "screens", "place/fingers.gd", "not (host.artifact.visible or host.menu.visible", "not (host.menu.visible"),
     ("practice is drawn in points", "wakes", "place/sandbox.gd", "_stage.size = get_window().size", "_stage.size = Vector2i(Kit.hand.room)"),
     ("an upright phone plays on", "stands", "place/fingers.gd", "upright = points.y > points.x", "upright = false"),
     ("turning starts a game that was stopped", "stands", "place/fingers.gd", "_paused = not get_tree().paused", "_paused = true"),
