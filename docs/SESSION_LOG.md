@@ -2245,3 +2245,14 @@ The public cast on MacBook Air M2 and engine 577f2ebb passed the visual comparis
 - **Merged** `69b0a8c` (Astra) after reading all of it. The robot played release seven from New Game through 42 objectives, all three endings and into free roam in 117.6 minutes of play without losing a mission. Its mends: the fights of M2 and M9 stay in their places, the floor of VinUni, the marker through the lobby, Long's VF 9 after Continue.
 - **Open:** in one practice fight Chú Tám lay 1.62 m beyond the kerb. It did not come back in 14 replays and a full run. The review of release eight looks at it.
 - (The entry "started 07:14 ICT" above was written at 07:11.)
+
+## 2027-01-02 07:45 ICT / 00:45 UTC: sweep (due 07:44 ICT)
+
+- **Playbook** unchanged (same checksum as at 06:15, when it was read in full in this session); ledger, log and plan read. Routing followed it.
+- **Merged since the last sweep:** *picture pass thirteen* (Opus, `b896452`), *smooth streets* (Astra, `f17f505`), *robot seven* (Astra, `69b0a8c`). Head `d182cc8`, CI green, no pull request open.
+- **Two lanes run, neither is stalled or asks for anything:** *films in motion* (Opus, `novino-films-in-motion-opus-r1`, `e0cedcb`; its last tests run) and *no stutter on a ride* (Astra, `novino-no-stutter-astra-r1`, `22cdcff`; cause found, reflections in the paint of cars; its last tests run; memory does not grow in ten minutes).
+- **The joined state `d182cc8` with the private cast** on the MacBook: missions 0 to 16, 9 to 12 from a save of release six, lobby, hosts and guards pass. Arena and the loading inside the lobby still run.
+- **Quota:** Codex weekly 65 % used (reset 2027-01-08 08:34 ICT, no banked reset), Claude weekly 97 % at 06:33, Fable 100 % (both reset at 08:00 ICT today), Gemini weekly 43 % at 00:35 (reset 2027-01-03 04:51 ICT), Antigravity's Claude and GPT five hours used up until 08:01. Codex Resets: none announced.
+- **Machines:** mini 8.2 GB free, MacBook 4.1 GB, NovinoBuild 41 GB, My Book 1.4 TB, acer-aspire 83 GB and 3.6 GB of memory available. No paid machine runs.
+- **Starts at 08:01 ICT, when Claude's week begins anew:** *people seen close up* (Opus: hair, mouths in the crowd, cups) and the review of what Astra built for release eight (Opus). Waiting: shops, walls, mirrors and water and the move of feet to the engine (Atum World's third round), faces and gestures to the engine (after *films in motion*).
+- **Next sweep:** 09:14 ICT / 02:14 UTC.
