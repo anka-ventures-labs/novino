@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import unicodedata
 
 ROOT = Path(__file__).resolve().parents[1]
 STORY = ROOT / "story"
@@ -205,10 +206,108 @@ def pattern(text):
     return re.compile(re.sub(r"\\\[(\d+)\\\]", r"[\1]", out) + r"\Z")
 
 
+def fold(text):
+    """Lowercase and strip Vietnamese tone/vowel marks for accent-insensitive checks."""
+    text = text.replace("đ", "d").replace("Đ", "D")
+    return "".join(ch for ch in unicodedata.normalize("NFD", text) if unicodedata.category(ch) != "Mn").lower()
+
+
+# Ordinary accented phrases whose unaccented form collides with a real estate/street name.
+ORDINARY_PHRASES = (
+    re.compile(r"\btrắng\s+ngọc\s+trai\b", re.I),  # Pearl White paint colour
+    re.compile(r"\bbiện\s+hộ\b", re.I),             # "plead / defend" (unaccented collides with Biển Hồ)
+)
+
+
+def real_name_patterns():
+    """Compile word-boundary regexes from game/data/novino/names.json for every forbidden real name."""
+    table = data("novino/names")
+    terms = set()
+    for key in table.get("entries", {}):
+        # Skip multi-word ALL-CAPS shop/building sign strings that are already covered by their brand/zone root.
+        if "\n" in key:
+            continue
+        folded = fold(key).strip()
+        if not folded or '"' in folded:
+            continue
+        terms.add(folded)
+    for zone in table.get("street_rule", {}).get("zones", []):
+        terms.add(fold(zone["real"]))
+        terms.add(fold(zone["ascii"]))
+    for row in table.get("vehicles_by_id", {}).values():
+        terms.add(fold(row["real"]))
+    # Also catch plurals of vehicle nicknames (e.g. "Theons") and numbered Sapphire tower codes (S1.02, S2.15).
+    patterns = [re.compile(r"(?<![a-z0-9_])s[12](?:\.\d+)?(?![a-z0-9_])")]
+    patterns.append(re.compile(r"(?<![a-z0-9_])theons(?![a-z0-9_])"))
+    for term in sorted(terms, key=len, reverse=True):
+        if re.fullmatch(r"s[12](?:\.\d+)?", term):
+            continue
+        escaped = r"\s+".join(re.escape(part) for part in term.split())
+        patterns.append(re.compile(rf"(?<![a-z0-9_]){escaped}(?![a-z0-9_])"))
+    return patterns
+
+
+def find_real_names(text, patterns):
+    """Return any real brand/place/vehicle name found in a player-facing string, with or without accents."""
+    cleaned = text
+    for ordinary in ORDINARY_PHRASES:
+        cleaned = ordinary.sub(" ", cleaned)
+    folded = fold(cleaned)
+    hits = []
+    for pat in patterns:
+        match = pat.search(folded)
+        if match:
+            hits.append(match.group(0))
+    return hits
+
+
+def check_real_names(story, ui_en, ui_vi, shown):
+    """Fail if any player-visible text in EN or VI contains a forbidden real name (accented or unaccented)."""
+    patterns = real_name_patterns()
+    bad = []
+
+    def inspect(where, text):
+        hits = find_real_names(text, patterns)
+        if hits:
+            bad.append(f"real name {hits[0]!r} in {where}: {text!r}")
+
+    for lang, table in (("en", ui_en), ("vi", ui_vi)):
+        for key, text in table.items():
+            if f"ui.{key}" in shown:
+                inspect(f"ui_{lang}.{key}", text)
+
+    def walk(value, path):
+        if isinstance(value, dict):
+            if "en" in value and "vi" in value:
+                if path in shown:
+                    for lang in ("en", "vi"):
+                        one = value[lang]
+                        if isinstance(one, str):
+                            inspect(f"{path}.{lang}", one)
+                        elif isinstance(one, list):
+                            for i, item in enumerate(one):
+                                if isinstance(item, str):
+                                    inspect(f"{path}.{lang}[{i}]", item)
+            else:
+                if path.endswith(".boss") and isinstance(value.get("name"), str):
+                    inspect(f"{path}.name", value["name"])
+                for key, one in value.items():
+                    if isinstance(one, (dict, list)):
+                        walk(one, f"{path}.{key}")
+        elif isinstance(value, list):
+            for i, one in enumerate(value):
+                walk(one, f"{path}.{i}")
+
+    for name, doc in story.items():
+        walk(doc, name)
+    return bad
+
+
 def check(show=False):
     names = ["activities", "artifacts", "barks", "cutscenes", "dialogues_act1", "dialogues_acts2_to_4", "missions", "moves", "regards"]
     story = {name: read(name) for name in names}
     ui = read("loc/ui_en")
+    ui_vi = read("loc/ui_vi")
     steps = {step["id"] for mission in story["missions"]["missions"] for step in mission["steps"]}
     code = living_code(steps)
     shown, wrong = {}, []
@@ -269,6 +368,7 @@ def check(show=False):
         if show:
             print(f"{path:90} {shown.get(path, '-- ' + ALLOWED[excuse[0]] if excuse else '-- NEVER')}")
     wrong += [f"nothing left that {place} excuses" for place in allowed if place not in used]
+    wrong += check_real_names(story, ui, ui_vi, shown)
     if wrong:
         raise ValueError("\n  ".join(["texts:", *wrong]))
     return len(everything), len(everything) - len(shown)
