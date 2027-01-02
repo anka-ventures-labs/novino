@@ -2219,3 +2219,7 @@ The public cast on MacBook Air M2 and engine 577f2ebb passed the visual comparis
 - *Robot seven* (`e8f8357`) has come to the last choice on the pier in M16 without a failed mission. *Films in motion* (`3e85927`) has filmed the scenes in cuts.
 - **The colonnade of M9 and the lobby of M10** drawn with occlusion culling and counted frames (`look_places_story.gd` counts them now): 22 pictures, looked at, nothing is missing.
 - **Started 07:14 ICT:** *no stutter on a ride* (Astra, `novino-no-stutter-astra-r1`): the single long pictures of 48 to 52 ms on rides, and the title.
+
+## 2027-01-02 07:26:39 ICT · Locate the long pictures on the scooter
+
+Added tests/ride_frames.gd with the regular draw loop, the play scooter and chase camera, traffic, walkers, gameplay steps and four fixed lane starts. It records slow frames and can take strips separately. The MacBook baseline with Atum 577f2ebb took 71.82 s for 2,340 frames. Of 119 frames over 35 ms, 117 landed exactly two frames after the shared vehicle reflection moved. A static camera with repeated reflection updates reproduced that delay. The other two were single draw intervals at the lagoon. The next comparison uses individual bounds for the vehicles seen by the reflection probe. Raw timings are in the no-stutter scratch directory on the build volume.
