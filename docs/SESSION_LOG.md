@@ -2597,3 +2597,15 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ## 2027-01-02 14:50 ICT: Atum World's fifth round is out (coordinator)
 - Its thread sent the commit `34d9923d`. Release nine stays on the fourth round; the fifth or sixth comes with release ten (ledger). Nothing was started on it.
 - The measuring of Atum World's settings on the MacBook waits for a quiet minute there. A first try gave 31 to 139 ms for the same view, because others drew at the same time, so it says nothing.
+
+## 2027-01-02 15:16 ICT: 90-minute sweep (began 15:14 ICT / 08:14 UTC, coordinator)
+- **Read:** the playbook in full (unchanged, md5 `f482ae4a`), the ledger, the log since 12:14 and the outline of the architecture plan (unchanged since 2026-12-31).
+- **Done since 13:44:** release eight (PR #9, `66de190`, live on `main` and in the app on the mini), Atum World's settings (`2ed078d`, local).
+- **Five workers on acer-aspire, none stalled, no question or approval open:** the base of release nine (Opus, both merges committed as `72e80f3` and `e9167d2`, tests nearly done), the missing walls in Chrome (Fable), and parts D, A and E of the performance pass (Neon; A and E were stopped at 13:57 and run again since 15:18, now that 3.3 GB are available). No process was stopped for memory since 14:00.
+- **Base of release nine:** the short proof of the browser version passes, but its start takes 174 s and not 71, and the first picture 109 s and not 22. The lane looks for the reason: the machine or the new engine.
+- **Queue for Chrome and drawing on acer-aspire:** it is what slows the lanes now, above all Fable. A and E were told to do most of their work without it.
+- **Quota (15:13 ICT):** Codex weekly 83 % (reset 2027-01-08 08:34 ICT, no banked reset, no reset announced), Claude weekly 9 %, Fable 8 % (2027-01-09 08:00 ICT), Gemini weekly 23 % (2027-01-03 04:51 ICT) and five hours 42 % (16:56 ICT), Antigravity's Claude and GPT weekly 59 %. Codex is kept for the review of release nine. Routing followed the split. Models unchanged.
+- **Machines:** Mac mini 16 GB free, NovinoBuild 38 GB, My Book 1.4 TB, MacBook 3.8 GB, acer-aspire 80 GB on its system disk. Nothing had to be pruned. No pull request open, CI green on `19d36d9`, no finished top-level thread to archive, no paid machine.
+- **MacBook:** the times of Atum World's settings are measured in turns since 15:19 (before: `755df12`, after: `2ed078d`).
+- **Not started, and why:** parts B, C and F wait for the tests of the base of release nine, which has their files. One-person work (feet, wrists, faces on the engine's code) waits for the same. A whole playthrough of release eight by the robot waits for the measuring, since both need the MacBook. The bus as fast travel waits for the owner's view after playing.
+- **Next:** the verdict on the times, the base of release nine pushed as its own branch, then B, C and F; the robot's playthrough of release eight. Next sweep 16:44 ICT / 09:44 UTC.
