@@ -69,6 +69,7 @@ def families(story):
     renamed = {"pearl": "ngoc_trai", "techno": "technopark"}
     speakers = set(data("novino/cast")) | {"coach_minh", "dispatch", "customer", "guest"}
     engine_keys = {row for path in (ROOT / "game").rglob("*.gd") if "addons" not in path.parts for row in re.findall(r'"id": "(\w+)"', path.read_text(encoding="utf-8"))}
+    touch_keys = set(re.findall(r'"id": "(\w+)"[^\n]*"touch":', (ROOT / "game/place/actions.gd").read_text(encoding="utf-8")))
     menu = (ROOT / "game/ui/menu.gd").read_text(encoding="utf-8")
     return [
         ("place.", '_ask("place." + place', {"haiau_cafe", "vincom_plaza", "saobien_shop"}),
@@ -91,6 +92,8 @@ def families(story):
         ("arena.", '"arena." + ', {"sapphire4", "vincom6", "lagoon16", "chutam"}),
         ("prop.", '"prop." + ', {"hands", "bat", "stick", "brick"}),
         ("key.", 'loc.t(row.get("word", "key." + row.id))', engine_keys),
+        ("touch.", 'var key: String = "touch." + row.id', touch_keys),
+        ("ui.touch.", "touch.arrange(", {"smaller", "larger", "reset", "done"}),
         ("group.", 'loc.t("group." + row.under)', {"move", "car", "world", "picture", "fight"}),
         ("world.", '"world." + id', {"time", "clear", "rain"}),
         ("help.", '_pair("help." + id', TIPS),

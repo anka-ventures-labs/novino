@@ -2510,3 +2510,8 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Words:** five rows of the settings are in English in the Vietnamese game until Neon has written them (`docs/TOUCH_WORDS_WANTED.md`); Neon writes them now.
 - **`test_arena` in full, both casts, on the merge of the first review** (`37a6e18`, MacBook at a load of 4 to 8): ARENA OK twice, every fight within 31.1 ms for 99 in 100 ticks (limit 40). The six printed errors are the test's broken books.
 - The touch lane saw bricks from 5 m miss on `5f64246`. The first review had found and mended the same fault in parallel (`_lead()`); its check with `--fixed-fps 60` is repeated on this merge.
+
+## 2027-01-02 12:50 ICT: bilingual touch words written (Gemini Neon)
+- Added all 24 touch UI keys (`touch.turn`, five `ui.set.touch_*` settings rows, four `ui.touch.*` arrange buttons, and 14 short `touch.*` button labels from `touch.use` to `touch.skip`) to `story/loc/ui_en.json` and `story/loc/ui_vi.json`, staged them into `game/story/loc/`, and updated `docs/TOUCH_WORDS_WANTED.md` with the final table.
+- Added the two missing built-key tables (`touch.*` from `Actions.short_word` in `game/place/actions.gd`, and `ui.touch.{smaller,larger,reset,done}` from `touch.arrange(` in `game/place/fingers.gd`) to `families()` in `tests/check_texts.py` without loosening any check.
+- Checked locally (no Godot run on this machine): `tools/stage_story.py`, `tools/stage_story.py --check`, `tests/check_story.py --staged`, and `tests/check_texts.py` all pass.
