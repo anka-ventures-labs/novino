@@ -249,6 +249,9 @@ func _light(now: Dictionary, eye: Vector3) -> void:
 	var way := (eye - middle).slide(Vector3.UP)
 	var far := clampf(way.length(), 1.2, 4.5)
 	way = way.normalized()
+	# A talk in the street is held at any hour and looks any way. Where the sun is in that face already, little is added, or the skin burns out.
+	if on.get("safe", false) and not night and not on.has("light") and scenes.sandbox.main.rig:
+		much *= lerpf(1.0, 0.35, clampf(scenes.sandbox.main.rig.sun.global_basis.z.slide(Vector3.UP).normalized().dot(way), 0.0, 1.0))
 	var towards: Vector3 = at.get("towards", way)
 	var side := signf(Vector3.UP.cross(way).dot(towards))
 	if side == 0.0: side = 1.0

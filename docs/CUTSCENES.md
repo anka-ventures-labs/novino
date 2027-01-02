@@ -100,7 +100,7 @@ Written down while watching all 28 shots from the first to the last picture on 2
 | `alley_hand_wrap_dolly` | Five in a row, Tám wraps his own hand | Tám wraps Phong's fist, and everybody who came has a picture |
 | `ally_sendoff` | The row again | One face for each goodbye |
 | `pier_standoff_a`, `hdmi_projector_fireworks` | All of them small before the screen for 30 s, the rip of the notice invisible | Faces, the plug, the big screen, the rip, the fireworks |
-| `pier_standoff_b`, `pull_up_and_open_gates` | Phong hangs on a bar, which "pull up" does not mean | He holds out a hand and pulls Long to his feet |
+| `pier_standoff_b`, `pull_up_and_open_gates` | Phong hangs on a bar, which "pull up" does not mean | He holds out a hand and pulls Khánh to his feet |
 | `backstage_deal_and_chi` | One far picture | The envelope, Chi who has seen it, and his face |
 | `graduation_polaroid` | Trang at the edge, a pole behind his head | The photographer, then what her camera sees, and the photograph is that picture |
 | `township_vignettes` | Three people before the same dark shack, Cô Lan wipes the air | Each at home: she polishes her car at the school, Hùng drinks his tea beside the buggy, Tám looks at the gloves and the class photo |
