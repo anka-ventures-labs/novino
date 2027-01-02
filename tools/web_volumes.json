@@ -3,7 +3,7 @@
   "strip": [
     "^data/pictures/",
     "^assets/cars/model_y/",
-    "^assets/cars/vinfast_vf[358]/(?:cabin\\.glb\\.bin|scans/)",
+    "^assets/cars/veryfast_[358]/(?:cabin\\.glb\\.bin|scans/)",
     "^assets/finish/tropical_city/",
     "^assets/people/lookout/(?:f03|f13|f17|m09|m16)/",
     "^data/ground/(?:near|drifts|plants)\\.bin$",
@@ -13,7 +13,7 @@
     "^assets/goods/shops/rooms/"
   ],
   "keep": [
-    "^assets/bikes/vinfast_evo200/",
+    "^assets/bikes/veryfast_e200/",
     "^assets/bikes/stand_scooter/",
     "^assets/cars/[^/]+/(?:sheet\\.json|far\\.glb\\.bin)$",
     "^assets/bikes/[^/]+/(?:sheet\\.json|far\\.glb\\.bin)$",
@@ -49,20 +49,20 @@
     {
       "id": "bikes",
       "match": [
-        "^assets/bikes/(?!vinfast_evo200/|stand_scooter/)[^/]+/(?:body|mid)\\.glb\\.bin$"
+        "^assets/bikes/(?!veryfast_e200/|stand_scooter/)[^/]+/(?:body|mid)\\.glb\\.bin$"
       ]
     },
     {
       "id": "cars_story",
       "match": [
-        "^assets/cars/(?:vinfast_vf7|vinfast_vf9|vinfast_ecvan|vinfast_vinbus)/(?:body|mid|cabin)\\.glb\\.bin$",
-        "^assets/cars/vinfast_vf7/scans/"
+        "^assets/cars/(?:veryfast_7|veryfast_9|veryfast_ecvan|veryfast_bus)/(?:body|mid|cabin)\\.glb\\.bin$",
+        "^assets/cars/veryfast_7/scans/"
       ]
     },
     {
-      "id": "cars_vinfast",
+      "id": "cars_veryfast",
       "match": [
-        "^assets/cars/vinfast_(?:vf3|vf5|vf6|vf8|vfe34|vfe34_taxi|herio|limo|limo_taxi|minio|minio_taxi)/(?:body|mid|extra)\\.glb\\.bin$"
+        "^assets/cars/veryfast_(?:3|5|6|8|34|34_taxi|herio|limo|limo_taxi|minio|minio_taxi)/(?:body|mid|extra)\\.glb\\.bin$"
       ]
     },
     {

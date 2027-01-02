@@ -13,10 +13,10 @@ const Route := preload("wheels_route.gd")
 const Ride := Driving.Ride
 const Astride := preload("astride.gd")
 const Props := preload("wheels_props.gd")
-const BUS := Driving.FOLDER + "vinfast_vinbus"
-const VAN := Driving.FOLDER + "vinfast_ecvan"
-const VF7 := Driving.FOLDER + "vinfast_vf7"
-const VF9 := Driving.FOLDER + "vinfast_vf9"
+const BUS := Driving.FOLDER + "veryfast_bus"
+const VAN := Driving.FOLDER + "veryfast_ecvan"
+const VF7 := Driving.FOLDER + "veryfast_7"
+const VF9 := Driving.FOLDER + "veryfast_9"
 const RIVAL := "wheels rival"
 
 var main

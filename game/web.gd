@@ -19,7 +19,7 @@ const _DEFAULT_ORDER := [
 	"bikes",
 	"cast_act2",
 	"cast_act3",
-	"cars_vinfast",
+	"cars_veryfast",
 	"cars_other",
 ]
 const _VOL_ROLES := {
@@ -28,31 +28,31 @@ const _VOL_ROLES := {
 	"cast_act3": ["trang", "long"],
 }
 const _VEHICLE_VOLUMES := {
-	"vinfast_vf7": "cars_story",
-	"vinfast_vf9": "cars_story",
-	"vinfast_ecvan": "cars_story",
-	"vinfast_vinbus": "cars_story",
-	"vinfast_vf3": "cars_vinfast",
-	"vinfast_vf5": "cars_vinfast",
-	"vinfast_vf6": "cars_vinfast",
-	"vinfast_vf8": "cars_vinfast",
-	"vinfast_vfe34": "cars_vinfast",
-	"vinfast_vfe34_taxi": "cars_vinfast",
-	"vinfast_herio": "cars_vinfast",
-	"vinfast_limo": "cars_vinfast",
-	"vinfast_limo_taxi": "cars_vinfast",
-	"vinfast_minio": "cars_vinfast",
-	"vinfast_minio_taxi": "cars_vinfast",
+	"veryfast_7": "cars_story",
+	"veryfast_9": "cars_story",
+	"veryfast_ecvan": "cars_story",
+	"veryfast_bus": "cars_story",
+	"veryfast_3": "cars_veryfast",
+	"veryfast_5": "cars_veryfast",
+	"veryfast_6": "cars_veryfast",
+	"veryfast_8": "cars_veryfast",
+	"veryfast_34": "cars_veryfast",
+	"veryfast_34_taxi": "cars_veryfast",
+	"veryfast_herio": "cars_veryfast",
+	"veryfast_limo": "cars_veryfast",
+	"veryfast_limo_taxi": "cars_veryfast",
+	"veryfast_minio": "cars_veryfast",
+	"veryfast_minio_taxi": "cars_veryfast",
 	"hyundai_grand_i10": "cars_other",
 	"kia_morning": "cars_other",
 	"mazda_cx5": "cars_other",
 	"toyota_vios": "cars_other",
 	"honda_vision": "bikes",
 	"honda_wave_alpha": "bikes",
-	"vinfast_evo_grand": "bikes",
-	"vinfast_klara_s": "bikes",
-	"vinfast_theon_s": "bikes",
-	"vinfast_vento_s": "bikes",
+	"veryfast_grand": "bikes",
+	"veryfast_k": "bikes",
+	"veryfast_t": "bikes",
+	"veryfast_v": "bikes",
 }
 const _ACT_VOLUMES := {
 	1: ["cast_act1"],
@@ -805,9 +805,9 @@ static func _on_volume_mounted(id: String, main: Node) -> void:
 		if is_instance_valid(v):
 			_finish_deferred_visitors(v, _deferred_visitors.rows, _deferred_visitors.folder, _deferred_visitors.footing, _deferred_visitors.library)
 	# 3. Refresh traffic fleet (and BQL buggy model cache) when a vehicle volume mounts.
-	if id in ["bikes", "cars_story", "cars_vinfast", "cars_other"] and main and main.parts.has("life"):
+	if id in ["bikes", "cars_story", "cars_veryfast", "cars_other"] and main and main.parts.has("life"):
 		_refresh_fleet(main.parts.life.fleet)
-	if id == "cars_vinfast" and main and main.parts.has("guards") and main.parts.guards._model == null:
+	if id == "cars_veryfast" and main and main.parts.has("guards") and main.parts.guards._model == null:
 		main.parts.guards._model = main.parts.guards.Buggy.Car.kept(main.parts.guards.Buggy.MODEL)
 	# 4. Warm up newly arrived cast roles gently in the background.
 	if _VOL_ROLES.has(id) and main and main.get("sandbox") and main.sandbox._wardrobe:
@@ -1216,7 +1216,7 @@ static func _goto(json_str: String) -> String:
 			m.ride._door = 9.0
 			m.ride._out = 1.0
 		elif kind in ["scooter", "car"]:
-			var folder := "res://assets/bikes/vinfast_evo200" if kind == "scooter" else "res://assets/cars/vinfast_vf7"
+			var folder := "res://assets/bikes/veryfast_e200" if kind == "scooter" else "res://assets/cars/veryfast_7"
 			var way := Vector3.FORWARD.rotated(Vector3.UP, float(m.yaw))
 			if m.ride:
 				if m.ride.folder != folder:

@@ -28,9 +28,14 @@ jobs:
           python3 tests/check_story.py --staged
       - name: No real brand on a sign, and none of the old plates in the app
         run: python3 tests/check_brands.py
+      - name: Check the altered vehicles
+        run: |
+          python3 tools/altered/build.py --check
+          python3 tests/check_altered.py
       - name: Parse shell guards
         run: |
           bash -n tools/disk.sh tools/godot.sh
           bash -n tools/godot.sh
           sh -n tools/try.sh
           sh -n tools/all.sh
+          sh -n tools/altered/make.sh

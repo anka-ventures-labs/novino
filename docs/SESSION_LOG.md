@@ -2632,8 +2632,6 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - Inspected all 10 matched Forward+ vs WebGL 2 pairs (`~/novino-web/matched/forward_plus/` vs `~/novino-web/matched/web/views/`) and wrote the complete measurement table (with host load/swap beside every number), open `fronts._solid` surface 0 WebGL 2 bisection, and 6-worker zero-collision ranked cut list into `docs/WEB.md`. Fixed same-timestamp `rAF` merging in `tools/web_bench.mjs` for future MacBook runs.
 - Passed all `.github/workflows/ci.yml` static checks and all 5 public-cast headless Godot suites (`test_story_runtime.gd`, `test_screen.gd`, `test_touch.gd` 1,615 checks, `test_scenes.gd` 16/16, `play_missions.gd --from 0 --to 4` 0 failures / 0 unsaid lines).
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 ## 2027-01-02 09:51 ICT: the game runs on Atum World's third round (Opus, first step of release nine)
 
 - **Engine:** `5f5f0c42` in place of `577f2ebb`, tried here with `NOVINO_ATUM_LOCAL`. The pin in `engine.py` and `docs/BOOTSTRAP.md` are not changed; the coordinator does that. No setting of the new engine is switched on in this step.
@@ -2815,10 +2813,8 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Merged** `f2204f9` (Opus: Atum World's fourth round with all its settings, release eight and the browser version in one) into `feat/living-town-8` after reading its changes of the game. The code is the same as the one tested there; only the ledger and the log were joined by hand. The engine is `0191d3ab`, in Atum World's public `main`.
 - **Two faults of the browser version go to lanes:** "Continue" was grey once after a reload two seconds after saving, so a save can be lost when the page closes soon (Neon, now); the first start of a new build takes 174 s, because the graphics driver has never seen its programs (part D of the performance pass, in work).
 - **The missing walls in Chrome have a cause** (Fable, `ac51b33`, local): the programs that write the depth and the shadow of near walls draw nothing there. The mend is in work.
-<<<<<<< HEAD
 - **Two more workers at 15:51** (Gemini Neon, acer-aspire): part C of the performance pass (plants, shadows of the sun, water, and the lawn by day) and safe saves in the browser. Both start from `1a7201f`.
 
-<<<<<<< HEAD
 ## 2027-01-02 16:05 ICT: the marker on the lobby's stair in M10 (coordinator)
 - **The robot's campaign of release eight passed stages 0 to 10 and stopped in stage 11** ("no way on foot"), three times out of three, on the first step of the stair in the TechnoPark lobby. **The stair holds nobody:** from every place on its first steps a walker can go on, and straight up from the robot's own spot to 3.03 m.
 - **The cause is the marker.** `missions.gd`, `lobby_marker()` led back to the foot of the stair right of x = -9.85 and up the stair left of it. Who walks up a little to the right crossed that line again, so the marker, and the robot behind it, went up and down for ever. A person sees the marker jump and climbs on.
@@ -2996,7 +2992,6 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - Added DPR 2 (`1280x720 @ dpr=2`, triggering `renderer.js` `RGBA16F` HDR render targets) across `world`, `fight`, and `scenes` in `tools/web_programs.json`: 1,010 programs (460 early, 550 play; 990 both DPR 1 & 2, 4 DPR 1-only, 16 DPR 2-only), 1,987 shaders, 8,321 unique lines, 1,866 pipelines across 676 programs, 0 exact duplicate programs, 0 console errors (186 KiB Brotli).
 - Fixed vehicle headlight (`KeyB`) and camera-view (`KeyC`) keys in `tools/web_programs.mjs`, added `aheadBeforeReload` logging to `tools/web_bench.mjs`, and repacked `~/novino-web-d/site` (`v-970a543d33ab`).
 
-<<<<<<< HEAD
 ### 2027-01-02 15:19 ICT · Browser performance lane A: web volumes config, stage stripping, and shared piece pool
 - Fast-forward merged worker D (`dc7c591`) so `game/main.gd` and `tools/web.sh` start from the latest shader warm-up & catalog work.
 - Added `tools/web_volumes.json` (10 browser-strip rules removing 192 duplicate/unused/desktop-only files = 156.61 MB raw from `$STAGE`, plus 12 demand-loaded volumes leaving 169.42 MB raw in `index`), extended `tools/web_preset.py` with `--volumes`/`--stage` stripping, and updated `tools/web.sh` to run Godot via `~/tools/heavy.sh`, split packs with `pack.mjs --volumes`, and publish desktop & mobile builds with `publish.mjs --shared`.
@@ -3074,6 +3069,46 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ### 2027-01-02 · 18:38 ICT · Atum World seventh round landed (`f59263d9`, PR #157)
 - Atum World coordinator reported `main` is at `f59263d9` (PR #157): WebGL2 `skyline.gd` `FORMAT_RGH` + `parts = 8` (supersedes our `game/place/skyline_web.gd`), scanned turf 25–37% GPU time on M2, `rig.lens` + `behind` clouds, cheap per-frame `canyon.light()`, `worn_lawns = false` + `set_mends()`, and `acoustics.gd` web streaming audio occlusion.
 - Release nine stays pinned on `0191d3ab`; release ten will take `f59263d9` and retire `skyline_web.gd` alongside the 5th/6th-round stand-ins. Will send Atum World our Chrome near-walls fix and wishes 07/08/10/11 (already pushed at `84be393`) once Fable's walls lane finishes.
+## 2027-01-02 17:27 ICT: Novino drives its own vehicles (Claude Opus, OR-23, cars)
+- **The mechanism:** `tools/altered/build.py` makes altered copies of the 15 cars and 5 scooters out of the pinned engine, with fixed bytes and a lock. They aren't in Git; `engine.py fill`, `mac.sh`, `mac_app.sh`, `web.sh` and `try.sh` make them. All ids in game, tests and tools are `veryfast_*` now. How it works: `docs/ALTERED_VEHICLES.md`.
+- **State of the designs:** the Very 8 has its first altered body. All others go through as they are, under new names, until their recipe is written. The five scooters wait for `tools/altered/bikes.py`.
+- **Old saves:** `place/altered.gd` maps the old ids in one place, for pinned data and for saves. A save written by the version before (`tests/before_altered.save`) keeps its car and its two scooters.
+- **Three test files** that were pinned to the town's repository name vehicles, so they are ours now (`SEEDS` in `tools/ocp1.py`): `vehicle_pass.gd`, `vehicle_route.gd`, `vehicles.md`.
+- **Checked** on the MacBook with Atum World `0191d3ab`, public cast: `test_sandbox_host`, `test_wheels` (nine parts), `test_bus_ride`, `test_story_runtime`, zero failures. `ocp1.py check`, `engine.py`, `build.py --check`, `check_altered.py`. Not yet tried: the app and the web page with the new folders.
+
+## 2027-01-02 · Every VeryFast car has a design of its own (OR-23, `17:55 ICT`, Opus)
+
+- `tools/altered/cars.py` has a recipe for each of the ten car and van models; the taxis and the Herio take the recipe of the model they are made from. Every one
+  got the new mark (nose, tail, wheel caps, and the steering wheel where the car has an inside), level lines or short brows of light that end before the mark in
+  place of the V that ran into it, a tick of light in each lamp, its new name in raised letters, and one to three changes of shape. The doors of three taxis say
+  VERYGREEN where a blank white stripe was.
+- `tools/altered/mesh.py` bends with a check against folds and cuts big hidden faces first, so that nothing below pokes through the paint. `solids.py` lays badges
+  and bars over grooves as one smooth piece.
+- Triangles: no body, mid or far file grew by more than 3 %. Wheels, seats, door pivots, glass and the sheet with all sizes are as they were.
+- Looked at with a small drawing program on the mini (no Godot): every model from the front, the rear and the side, both light copies, lamps by night, and the four
+  cabins. `tests/check_altered.py` and `build.py --check` pass. Still to come: the bus, and pictures out of the game.
+
+## 2027-01-02 · The VeryBus drawn anew (OR-23, `17:59 ICT`, Opus)
+
+- `tools/altered/cars.py`, `very_bus`: the same lime and black in another drawing (a combed wedge, three lines of wind between the wheels, no blue zigzag), VERYBUS
+  on the edge of the roof and behind, the mark on nose, tail and both flanks, level lines of light and ticks, and a bumper with lifted corners. The old bus's hotline
+  number is gone. Body +1.3 %, light copies +2.2 % triangles. Both light copies show the same drawing; the farthest leaves out the word on the roof.
+- Looked at from all sides with the drawing program on the mini. Next: pictures and tests in the game.
+
+## 2027-01-02 · The new vehicles seen in the game (OR-23, `18:39 ICT`, Opus)
+
+- `tests/look_altered.gd` draws every model in the town, before and after, by day and by night, with its light copies, and a bus and taxis in traffic. Drawn on the
+  MacBook, all looked at: no cracks, no floating or mirrored marks, lamps shine by day and night, light copies agree with the whole cars. Three contact sheets lie in
+  `docs/pictures/parody/`.
+- The bus's route sign said OCP1 OCEAN PARK. It is MBP1 MEGABAY 01 now: a picture of ours, `game/data/routes/mbp1.bin`, through the same table as the vehicles.
+- The names of paints in the sheets no longer hold a real brand.
+
+## 2027-01-02 · Joined with living-town-8 (OR-23, `18:40 ICT`, Opus)
+
+- `feat/living-town-8` is merged into the vehicles' branch. The browser's tables of volumes (`game/web.gd`, `tools/web_volumes.json`) named the engine's vehicles;
+  they name ours now, and the volume `cars_vinfast` is `cars_veryfast`. Without that the page would never have asked for a car's full model.
+- `tools/brands.py clean` also takes the old route sign of the bus out of a packed copy.
+- Four lines left over from an older merge conflict in this log are gone.
 
 ### 2027-01-02 · 18:45 ICT · Chrome missing-walls fix joined (Fable `802afaa`, OR-18) & Browser perf B unblocked
 - Integrated Claude Fable's Chrome near-walls fix (`802afaa`) onto `feat/living-town-8` (Atum World `0191d3ab`):
@@ -3081,6 +3116,16 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
   - Added `Web.mend_fronts()` and `Web.bills_as_calls()` in `game/web.gd`, wired cleanly into `game/place/walls.gd:_worded()` (under `Web.simple()` only; Forward+ desktop untouched), added `limits/opengl/max_lights_per_object.web=16` (fixing the dark road patch before VeryCommercial) and `lights_and_shadows/directional_shadow/size.web=2048` in `game/project.godot`, added `tests/test_web_mend.gd`, `tools/web_probe/`, and Engine Wish `09-bills-loop.{md,patch}`.
   - Verified all 6 static CI checks + `tests/test_web_mend.gd` on MacBook. Archived Fable's finished `mcp:launch:31479084...` thread on `acer-aspire`.
   - Pushed to `origin/feat/living-town-8`, unblocked and launched Browser performance B (walls & buildings budget) on `acer-aspire`, and sent the Atum World coordinator our Chrome near-walls fix (`09-bills-loop.patch`) plus wishes 07, 08, 09, 10, 11 for their round eight.
+
+## 2027-01-02 18:51 · Altered vehicles: the base branch once more (OR-23)
+- `feat/living-town-8` is merged again (head ef64695). Its state from before carried the constant `Web` twice in `arena.gd`, so that the game did not load at all; the base branch has mended that.
+- Checked: the static checks. The full game tests follow in the next entry.
+
+## 2027-01-02 19:15 · Altered vehicles: full tests, frame times and packing (OR-23)
+- **Changed:** the marks on wheels without chrome (VERY 6, VERY e34, BRAVIO, TINYO, EZ VAN) use a finish the wheel has already, so those cars are not drawn in four more pieces. On TINYO and EZ VAN the mark is now as small as the cap. The light copies of VERY 3 no longer get a finish of their own. The taxis of LONGIO and TINYO no longer carry the model's name twice. New hashes in `cars.lock.json`. The contact sheets were drawn before this; at their size nothing of it can be seen.
+- **Tests on the MacBook with these files:** `test_sandbox_host` (with the old save), `test_wheels` (all parts), `test_bus_ride`, and `play_missions` 0 to 17, all without a failure. With the state just before: also `test_story_runtime`, `test_load`, `test_ui`, `test_brands`, and `play_missions` 4 to 8 `--by-bus`, all without a failure.
+- **Frame times:** the same before and after, with the same number of draw calls (table in docs/ALTERED_VEHICLES.md).
+- **Packing tried:** the staging part of `tools/web.sh` (then `check_brands.py --packed`: OK, and every rule of `web_volumes.json` for vehicles finds files), `tools/mac_app.sh` into a trial home on the MacBook (installs, holds no `vinfast_` folder, opens without an error), and the step after `engine.py fill`. Not tried: the Web export itself, a page in a browser, `tools/try.sh`.
 
 ### 2027-01-02 16:39 ICT · Measure and enable winning page settings in `tools/web_head.js`
 - Ran alternating A/B/B/A measurements via `heavy.sh` for five page settings: `glCache`, `parallelShaders` (empty-`programs.json` fallback), `steady.concurrency` (12 vs 6, cold + warm Cache Storage reload), `ahead.bootBudgetMs` (2500 vs 180), and eager play-program linking (`eagerPlayShaders` vs default `ahead.js` and `urgentDrive`).
@@ -3096,3 +3141,7 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 
 ### 2027-01-02 · 18:55 ICT · Browser performance D (`0d2a938`) joined on `feat/living-town-8`
 - Merged Browser performance D (`0d2a938`: `tools/web_head.js`, `tools/web_programs.json`, `tools/web_programs.mjs`) cleanly with zero code conflicts; archived its finished `mcp:launch:5656d748...` thread on `acer-aspire`. Shared Lane D's exact main-thread profiler findings directly with active Lanes B (shop-sign atlas readbacks & MultiMesh rebuilds) and F (`finish.gd` `_paint_at_speed` 6-face `ReflectionProbe` spikes & interior mirrors). Four of six browser performance parts (A, C, D, E) are now joined.
+
+## 2027-01-02 19:15 · Altered vehicles: base branch taken in (OR-23)
+- `feat/living-town-8` is merged (head 81d6212): only the browser's list of programs, its head script and notes. Nothing of the game changed, so the game tests of the entry above still hold; the static checks were run again.
+- **Next:** the coordinator joins the scooter designs (`tools/altered/bikes.py` and `bikes.lock.json` of the other branch).

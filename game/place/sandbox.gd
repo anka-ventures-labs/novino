@@ -792,14 +792,14 @@ func offence(event: String, at: Vector3, occupied: bool, folder := "") -> void:
 	var model := folder.get_file()
 	if occupied and event in ["jack_scooter", "jack_car"]:
 		# A cup holder is no part of a scooter.
-		var mine: int = {"vinfast_evo200": 0, "vinfast_vf7": 1}.get(model, 2 if event == "jack_car" else -1)
+		var mine: int = {"veryfast_e200": 0, "veryfast_7": 1}.get(model, 2 if event == "jack_car" else -1)
 		var whose := strangers.owner(at)
 		if mine >= 0: hud.bark(_guard_lines.combat_barks.vehicle_jack_owner[mine].merged({"who": "adult_resident", "from": whose}))
 	if not witnessed and main.parts.has("life"):
 		for person in main.parts.life.strollers.people:
 			if person.body.distance_to(at) < 15.0 and main.town.footing.hit(at, person.body, 0.01) < 0:
 				witnessed = true
-				if event in ["smash_car", "wreck_car"]: hud.bark(_guard_lines.combat_barks.vehicle_smash_bystander[0 if model == "vinfast_vf9" else 1].merged({"who": "adult_resident", "from": strangers.speaks(person)}))
+				if event in ["smash_car", "wreck_car"]: hud.bark(_guard_lines.combat_barks.vehicle_smash_bystander[0 if model == "veryfast_9" else 1].merged({"who": "adult_resident", "from": strangers.speaks(person)}))
 				break
 	heat.report_offence("vehicles." + event, at, witnessed, story.outfit, now_s)
 	hud.set_heat(heat.level())

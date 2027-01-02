@@ -37,7 +37,7 @@ func run() -> void:
 	world.add_child(camera)
 	camera.make_current()
 	var closet := Wardrobe.new()
-	for row in [["vinfast_evo200", "player", 0.0, 0.0], ["vinfast_evo200", "nam", 9.0, 0.35], ["vinfast_theon_s", "tu", 9.0, -0.2], ["vinfast_evo200", "player", 0.0, 0.0, "linh"]]:
+	for row in [["veryfast_e200", "player", 0.0, 0.0], ["veryfast_e200", "nam", 9.0, 0.35], ["veryfast_t", "tu", 9.0, -0.2], ["veryfast_e200", "player", 0.0, 0.0, "linh"]]:
 		var car = Ride.Car.new()
 		world.add_child(car)
 		car.open("res://assets/bikes/" + row[0], {"probe": false, "pigment": "#d9a21e"})

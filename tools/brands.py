@@ -24,6 +24,8 @@ HERE = Path(__file__).resolve().parent.parent
 NAMES = HERE / "game/data/novino/names.json"
 OLD_PLATES = "data/ground/signs.bin"
 NEW_PLATES = "data/novino/signs.bin"
+# The bus's old lit route sign; place/altered.gd shows data/routes/mbp1.bin in its place.
+OLD_ROUTE = "data/routes/ocp1.bin"
 ## The keys of a file whose texts are drawn on something.
 DRAWN = {"data/landmarks.json": {"words", "text"}, "data/finish/grounds.json": {"lines"}, "data/finish/finish.json": {"lines", "say"}, "data/finish.json": {"lines", "say"}}
 
@@ -108,10 +110,11 @@ def clean(folder):
         own(folder, name)
         put(folder / name, json.dumps(after, ensure_ascii=False, separators=(",", ":")))
         print(f"New names in {name}")
-    if (folder / OLD_PLATES).exists():
-        own(folder, OLD_PLATES)
-        (folder / OLD_PLATES).unlink()
-        print(f"Took out {OLD_PLATES}")
+    for old in (OLD_PLATES, OLD_ROUTE):
+        if not (folder / old).exists(): continue
+        own(folder, old)
+        (folder / old).unlink()
+        print(f"Took out {old}")
 
 
 def main():

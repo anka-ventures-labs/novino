@@ -155,7 +155,7 @@ func walking() -> void:
 	await look("nothing to do", ["1/10"])
 	speak()
 	host.spots.offer("x", host.position(), 3.0, "hud.prompt.class", func(): pass, {"subject": longest(host.activities.words.classes.values().map(func(c): return c.title))})
-	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "VinFast Evo200 Lite"}}
+	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "VeryFast Vibo200 Lite"}}
 	host.missions._progress = [{"key": "hud.goal.banners", "vars": {"done": 3, "of": 4}}]
 	host._prompts()
 	host._target = "sapphire_court"
@@ -164,7 +164,7 @@ func walking() -> void:
 		var steps: Array = missions[i].steps
 		host.hud.set_mission(missions[i], steps[i % steps.size()].id)
 		aim(goal, sin(i * 1.7) * 0.62, cos(i * 2.3) * 0.36)
-		await look("mission %d" % i, [ui[host.loc.language]["hud.conduct"], "Evo200"])
+		await look("mission %d" % i, [ui[host.loc.language]["hud.conduct"], "Vibo200"])
 	aim(goal, PI, 0.0)
 	await look("mission behind the player")
 	check(game.hud.marks.marks.size() == 1 and game.hud.marks.marks[0].key in ["←", "→"], where + ": no bearing behind the player")
@@ -236,7 +236,7 @@ func fight() -> void:
 	street._tips = street._new_keys()
 	check(street._tips.size() == 5, where + ": the lessons")
 	# Whoever rode a moment ago may still have the words for it.
-	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "Evo200"}}
+	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "Vibo200"}}
 	speak()
 	var fighters = street.host
 	for i in 5:
@@ -266,7 +266,7 @@ func fight() -> void:
 			var him: Rect2 = street.seen(rival)
 			var ring: Rect2 = (host.hud.dodge if k % 2 else host.hud.counter).get_global_rect()
 			check(not him.has_area() or not ring.intersects(him), "%s: the ring %s lies on the one who strikes %s" % [where, ring, him])
-			check(not seen.any(func(p): return p[0].contains("Evo200") or p[0].contains("km/h")), where + ": riding in a fight")
+			check(not seen.any(func(p): return p[0].contains("Vibo200") or p[0].contains("km/h")), where + ": riding in a fight")
 			host.hud.hide_counter()
 			host.hud.hide_dodge()
 	check(host.hud.prompt_box.get_child_count() <= 2 and not game.hud.hint.visible and not game.hud.gauge.visible, where + ": more than a lesson")
@@ -291,7 +291,7 @@ func date() -> void:
 	on(false)
 	var life = host.activities
 	host.hud.set_mission(Kit_story("missions").missions[5], 1)
-	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "Evo200"}}
+	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "Vibo200"}}
 	host._prompts()
 	speak()
 	for friend in host.story.regards if host.story.get("regards") else Kit_story("regards"):
@@ -307,7 +307,7 @@ func date() -> void:
 		choices.append({"text": "hud.prompt.gift", "vars": {"item": "item." + item if ui.en.has("item." + item) else "prop.stick", "who": "Linh"}})
 	host.choice.ask("hud.prompt.date", choices, func(_i): pass, {"vars": {"who": "Linh"}, "over": "train.title", "leave": "hud.prompt.leave"})
 	var seen: Array = await look("six answers")
-	check(not seen.any(func(p): return p[0].contains("Evo200")), where + ": riding before a question")
+	check(not seen.any(func(p): return p[0].contains("Vibo200")), where + ": riding before a question")
 	var said: float = host.hud._said
 	host.hud._process(5.0)
 	check(host.hud._said == said, where + ": words run out behind a question")

@@ -3,7 +3,7 @@ extends Node3D
 ## at the first obstruction, even if a route changed after dispatch.
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Astride := preload("astride.gd")
-const MODEL := "res://assets/cars/vinfast_vf3"
+const MODEL := "res://assets/cars/veryfast_3"
 const HALF := Vector2(0.87, 1.65)
 const WIDTH := 2.2 # clearance with mirrors, wider than the village alley
 var net
@@ -32,7 +32,7 @@ func setup(guards, pose: Transform3D, scooter := false) -> void:
 	global_transform = pose
 	add_child(car)
 	if scooter:
-		car.open("res://assets/bikes/vinfast_evo200", {"pigment": "#305da3", "throws": false})
+		car.open("res://assets/bikes/veryfast_e200", {"pigment": "#305da3", "throws": false})
 		car.put(0)
 		half = Vector2(car.sheet.size[1], car.sheet.size[0]) * 0.5
 		rider = Astride.new()

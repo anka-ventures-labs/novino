@@ -1,0 +1,29 @@
+{
+  "about": "Which altered vehicle stands in the place of each vehicle of the engine (OR-23, docs/ALTERED_VEHICLES.md). tools/altered/build.py makes them under the new ids, place/altered.gd gives every old id in pinned data and in saved games its new one. What they are called is in names.json under vehicles_by_id: the old id without `vinfast_` and `_taxi`.",
+  "cars": {
+    "vinfast_vf3": "veryfast_3",
+    "vinfast_vf5": "veryfast_5",
+    "vinfast_vf6": "veryfast_6",
+    "vinfast_vf7": "veryfast_7",
+    "vinfast_vf8": "veryfast_8",
+    "vinfast_vf9": "veryfast_9",
+    "vinfast_vfe34": "veryfast_34",
+    "vinfast_vfe34_taxi": "veryfast_34_taxi",
+    "vinfast_herio": "veryfast_herio",
+    "vinfast_limo": "veryfast_limo",
+    "vinfast_limo_taxi": "veryfast_limo_taxi",
+    "vinfast_minio": "veryfast_minio",
+    "vinfast_minio_taxi": "veryfast_minio_taxi",
+    "vinfast_ecvan": "veryfast_ecvan",
+    "vinfast_vinbus": "veryfast_bus"
+  },
+  "bikes": {
+    "vinfast_evo200": "veryfast_e200",
+    "vinfast_evo_grand": "veryfast_grand",
+    "vinfast_klara_s": "veryfast_k",
+    "vinfast_theon_s": "veryfast_t",
+    "vinfast_vento_s": "veryfast_v"
+  },
+  "signs_about": "The lit sign in front of the bus: MBP1 MEGABAY 01, drawn with Atum World's tools/vehicles/shows.py \"*MBP1* MEGABAY *01*\" --size 1.45 0.271.",
+  "signs": {"ocp1.bin": "mbp1.bin"}
+}

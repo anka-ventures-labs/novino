@@ -1,5 +1,5 @@
 extends CanvasLayer
-## The stops of the VinBus: a list beside a small map of the town, for mouse and keys, a gamepad or fingers. The words are Neon's, in story/loc.
+## The stops of the VeryBus: a list beside a small map of the town, for mouse and keys, a gamepad or fingers. The words are Neon's, in story/loc.
 ##
 ##   screen.setup(loc)
 ##   screen.draws(net, places, credit)      # once: streets for the map, and where every stop lies

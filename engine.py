@@ -24,6 +24,9 @@ def main(args):
                   f"{len(pin['files']) - len(tracked)} assets deferred (use fill, then --full)")
             return
     engine.main([] if args == ["--full"] else args)
+    if args and args[0] == "fill":
+        # Novino's own vehicles, made out of those that have just been filled in (docs/ALTERED_VEHICLES.md).
+        subprocess.run(["sh", ROOT / "tools/altered/make.sh", ROOT / "game", ROOT / "game/assets"], check=True)
 
 
 if __name__ == "__main__":

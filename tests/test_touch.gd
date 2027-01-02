@@ -510,7 +510,7 @@ func language() -> void:
 	check(words == [ui.vi["key.horn"]], "the horn is called %s" % [words])
 	for i in 2: finger(i, Vector2.ZERO, false)
 	on(false)
-	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "Evo200"}}
+	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "Vibo200"}}
 	host._prompts()
 	await laid()
 	check(host.hud.tappable().size() == 1 and not parts(host.hud).any(func(p): return "[" in p[0]), "a letter on a prompt in Vietnamese: %s" % [parts(host.hud)])
@@ -523,7 +523,7 @@ func prompts() -> void:
 	var used := [0]
 	var before: Vector3 = host.position() + Vector3(0, 0, -3)
 	host.spots.offer("x", before, 6.0, "hud.prompt.talk", func(): used[0] += 1, {"who": "Linh"})
-	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "Evo200"}}
+	host._to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": "Vibo200"}}
 	host._prompts()
 	await laid()
 	await frames(2)

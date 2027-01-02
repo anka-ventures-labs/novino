@@ -147,7 +147,7 @@ Total first-visit payload (desktop WebGL 2 build, public cast only, single monol
 1. **129 raw source texture files (32.91 MB)** remain in `index.pck` even though their pre-packed BPTC copies are already in `data/pictures/` (99.72 MB).
 2. **`data/finish/near.bin` and `data/ground/near.bin` are byte-identical (3.74 MB duplicated).**
 3. **21.10 MB of `assets/cars/*/cabin.glb.bin` + 4.98 MB interior `scans/`** are bundled for all vehicles, even though AI traffic cars never render interiors.
-4. **Top single files:** `data/finish/fronts/records.bin` (21.08 MB), `vinfast_vf7/body.glb.bin` (12.31 MB), `data/pictures/efea19f6...bin` (10.70 MB, 8×1024² BPTC array), `model_y/body.glb.bin` (10.48 MB), `vinfast_vf8/body.glb.bin` (8.71 MB), `data/pictures/2c92daa9...bin` (8.23 MB), `data/pictures/c6a28bd1...bin` (8.02 MB), `vinfast_vf9/body.glb.bin` (7.73 MB), `data/pictures/11056f42...bin` (7.39 MB), `assets/sounds/everyday/sounds.bin` (7.36 MB).
+4. **Top single files:** `data/finish/fronts/records.bin` (21.08 MB), `veryfast_7/body.glb.bin` (12.31 MB), `data/pictures/efea19f6...bin` (10.70 MB, 8×1024² BPTC array), `model_y/body.glb.bin` (10.48 MB), `veryfast_8/body.glb.bin` (8.71 MB), `data/pictures/2c92daa9...bin` (8.23 MB), `data/pictures/c6a28bd1...bin` (8.02 MB), `veryfast_9/body.glb.bin` (7.73 MB), `data/pictures/11056f42...bin` (7.39 MB), `assets/sounds/everyday/sounds.bin` (7.36 MB).
 
 ### What the Title and Prologue Actually Need (~140 MB unpacked / ~95 MB compressed)
 
@@ -156,7 +156,7 @@ Total first-visit payload (desktop WebGL 2 build, public cast only, single monol
   - Core town metadata + pier/S1–S2 town sections (`~30%` of `data/town` + `data/finish` + `data/ground` without duplicate `near.bin`, ~55 MB)
   - Shared ground/wall/plant `data/pictures/` without raw duplicates (~50 MB)
   - 5 prologue cast members (`player`, `nam`, `khanh`, `duc`, `chu_hung`: 10.12 MB) + uniform clothing (~3 MB)
-  - 1 scooter (`vinfast_evo200`, 3.64 MB) + at most 1–2 traffic cars (~12 MB)
+  - 1 scooter (`veryfast_e200`, 3.64 MB) + at most 1–2 traffic cars (~12 MB)
 - **Deferrable to lazy `parts/` volumes (~355 MB unpacked / ~255 MB Brotli saved on first visit):**
   - 19–20 non-prologue cars (`~125 MB`, including `21.1 MB` cabins)
   - 7 non-prologue bikes (`~21.4 MB`)
