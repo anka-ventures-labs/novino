@@ -362,6 +362,61 @@ Measured in Chrome 159 WebGL 2 on NVIDIA GeForce GTX 1650 (`--use-angle=gl-egl`,
   - **Dropped:** `far_bodies_sh` (batched bodies with shadows ON added `+40K..+60K` shTris), `mirrors = 0` (`0` draws/tris/`0.0 ms` saved), `carved = 0` (`0` draws saved, flattened wall relief), `sparing = false` (`+4` draws, `+1.12M` tris, `+1.40 ms` regression on `s1-plaza`), `apart = false` (combined wall+pane shader caused a GLSL compiler RAM spike under ANGLE).
 - **Matched 7-view visual check:** All 7 views (`s1-plaza`, `s1-dusk`, `s1-street`, `vincom-dusk`, `rain-haiau`, `vinuni-arches`, `title-pier`) were inspected side-by-side (`old1` vs `new1`). `title-pier` and `vinuni-arches` are pixel-identical (`mean = 0.00/255`), and the other 5 views stay within `0.17–2.55/255` mean diff with every near wall, garage band, sunlit interior, dusk shop-spill glow, shop interior, and `640×80` Vietnamese shop sign crisp and intact.
 
+---
+
+### Combined Release Nine Web Build Verification (OR-18 + OR-20 A–F + OR-22 + OR-23, 2027-01-02)
+
+Assembled from `70dbb00` (Atum World `0191d3ab`, public cast only, desktop Forward+ untouched), refreshed `tools/web_programs.json` across DPR `1,2` × `world,fight,scenes` (**937 programs / 413 early, 1,850 shaders, 1,786 pipelines**, `13.76 MB` unpacked / `184 KiB` Brotli, `0` errors), and verified end-to-end in Chrome 159 WebGL 2 on NVIDIA GeForce GTX 1650 (`~/novino-web-r9/site`, `v-f23d7de87755`).
+
+#### Pre-pass Baseline vs Combined Release Nine Web Build
+
+| Metric | Pre-Pass Baseline (`v-ddf3b8ba60c5`) | Combined Release Nine (`v-f23d7de87755`) | Change |
+| --- | ---: | ---: | ---: |
+| **First-visit wire transfer (Brotli)** | 356.17 MB (published 373 MB, 45 reqs) | **122.45 MB** (116.79 MiB, 25 reqs) | **-65.6 %** |
+| **Warm reload wire transfer** | cached pieces (45 reqs) | **0 bytes** (14 cached reqs) | **0 B** |
+| **Cold boot to title** | 70.93 s | **45.83–47.94 s** (`play`: 47.94 s, `views`: 46.17 s, `measure`: 45.83 s) | **-32 to -35 %** |
+| **Warm reload to title** | 53.13 s | **44.29–47.92 s** | **-10 to -17 %** |
+| **Title JS heap used / total** | 571.2 / 596.8 MiB | **254.1 / 272.2 MiB** (`views`: 233.0 MiB) | **-55.5 %** |
+| **Title VRAM / Steady street VRAM / Fight peak VRAM** | 1,234.9 / 1,583 / 1,947.8 MiB | **1,053.3 / 1,058.8 / 1,780.9 MiB** | **-182 / -524 / -167 MiB** |
+| **Runtime `linkProgram` during play (max pause)** | 427–476 links (**45.9 ms max**, 8 pauses ≥ 5 ms) | **41 pre-reload / 1 post-reload (0.1 ms max, 0 pauses ≥ 5 ms)** | **-90 to -99.8 %**, **0 stalls** |
+| **Console errors / exceptions / failed reqs / `glErr` / `strange`** | 0 / 0 / 0 / 0 / 0 (280 warnings) | **0 / 0 / 0 / 0 / 0** (0–22 warnings in `views`/`play`) | **All 0** |
+| **`street-day` WebGL 2 draws / sun tris / p50** | 1,953 (`1,704+239+10`) / 450 K / 25.05 ms | **947** (`854+83+10`) / **163.9 K** / **10.7 ms** (probe 11.8 ms) | **-51.5 % draws, -63.6 % shTris** |
+| **`street-night` WebGL 2 draws / p50** | 1,864 (`1,854+0+10`) / 20.87 ms | **1,014** (`1,004+0+10`) / **10.0 ms** (p99 11.2 ms) | **-45.6 % draws** |
+| **`lake-shore` WebGL 2 draws / sun tris / p50** | 1,105 (`945+150+10`) / 900.5 K / 30.21 ms | **644** (`578+56+10`) / **161.0 K** / **9.0 ms** (p99 9.9 ms) | **-41.7 % draws, -82.1 % shTris** |
+| **`traffic-ride` WebGL 2 draws / sun tris / p50** | 1,562 (`1,142+307+113`) / 500 K / 240.2 ms* | **1,058** (`860+117+81`) / **235.4 K** / **27.8 ms** (probe median) | **-32.3 % draws, -52.9 % shTris** |
+| **`fight` (`sapphire4`) WebGL 2 draws / sun tris / p50** | 2,134 (`1,524+411+199`) / 670 K / 32.55 ms | **249** (`103+40+106`) / **89.5 K** / **5.5 ms** (probe 4.6 ms) | **-88.3 % draws, -86.6 % shTris** |
+| **`cutscene` (`open_eighteen`) WebGL 2 draws / sun tris / p50** | 1,157 (`846+267+44`) / 544 K / 43.03 ms | **43** (`24+0+19`) / **0** / **2.8 ms** (sample; 17.4 ms probe) | **-96.3 % draws, -100 % shTris** |
+
+#### Per-Volume Audit (All 27 Altered Vehicles, 0 Real-Brand Folders)
+
+`~/novino-web-r9/stage/assets/{cars,bikes}` verified zero real-brand folders (`vinfast_*`, `toyota_vios`, `hyundai_grand_i10`, `kia_morning`, `mazda_cx5`, `model_y`, `honda_wave_alpha`, `honda_vision`) and all 27 altered vehicles accounted for (19 altered cars + `stand_bus`, with `sparkla_why` stripped by `tools/web_volumes.json`; 7 altered bikes + `stand_scooter`). Every volume populated cleanly:
+
+| Volume | Pieces | Unpacked Size | Wire Size (Brotli) |
+| --- | ---: | ---: | ---: |
+| `index` | 11 | 161.92 MiB (169.79 MB) | 108.06 MiB (113.31 MB) |
+| `lobby` | 1 | 5.21 MiB (5.47 MB) | 4.73 MiB (4.96 MB) |
+| `guests` | 1 | 6.75 MiB (7.08 MB) | 3.55 MiB (3.72 MB) |
+| `town_south` | 1 | 3.18 MiB (3.33 MB) | 3.08 MiB (3.23 MB) |
+| `town_north` | 1 | 4.20 MiB (4.41 MB) | 4.05 MiB (4.24 MB) |
+| `bikes` | 2 | 19.74 MiB (20.70 MB) | 8.86 MiB (9.29 MB) |
+| `cars_story` | 3 | 33.96 MiB (35.61 MB) | 16.50 MiB (17.31 MB) |
+| `cars_veryfast` | 3 | 45.52 MiB (47.73 MB) | 23.42 MiB (24.56 MB) |
+| `cars_other` | 2 | 18.68 MiB (19.59 MB) | 9.87 MiB (10.35 MB) |
+| `cast_act1` | 2 | 16.12 MiB (16.90 MB) | 14.46 MiB (15.17 MB) |
+| `cast_act2` | 1 | 4.42 MiB (4.63 MB) | 3.97 MiB (4.16 MB) |
+| `cast_act3` | 1 | 4.07 MiB (4.26 MB) | 3.80 MiB (3.98 MB) |
+| `cast_street` | 2 | 16.60 MiB (17.41 MB) | 14.88 MiB (15.60 MB) |
+| **All 13 packs** | **31** | **340.37 MiB (356.91 MB)** | **219.23 MiB (229.88 MB)** |
+| **First-visit total (`index` + wasm + scripts + icons + `programs.json`)** | — | **214.46 MiB (224.87 MB)** | **116.79 MiB (122.47 MB)** |
+
+#### Visual, Save-Reload & Integration Fixes Verified
+- **Visual inspection (`~/novino-web-r9/bench-views/views/`, `~/novino-web-r9/bench-play-final/`):** Near building walls, garage colour bands, mullions, and shop signs are 100% intact across `s1-plaza`, `s1-dusk`, `vincom-dusk`, and `rain-haiau`; parody landmarks (`VERYCOMMERCIAL MEGA MALL`, `VERYUNI`, `GIZMOPARK TOWER`, `QUÁN CÀ PHÊ BỒ NÔNG 2`, `VeryGoodSchool Main Gate`) and altered vehicles render cleanly with crisp reflections and shadows; `play_00_loading.png` shows `Last Bell at MegaBay Park` / `Loading VeryBigHomes MegaBay Park…`.
+- **Save/reload (`tests/web_saves.mjs --mode game --page ~/novino-web-r9/site`):** Passed both **0 ms** (GizmoPark Lobby `[-610, 0.14, 621]`, `distM: 0.0`, `hourDiff: 0.002`) and **50 ms** (Hải Âu `[752.5, 0.125, 240]` + F5 hand save, `distM: 0.0`, `hourDiff: 0.004`) reload trials with **0 console errors and 0 exceptions**.
+- **Integration fixes landed & re-verified (`37752fd`, `8f777ad`):**
+  1. **Deferred-vehicle `Continue` position (`game/web.gd`, `game/main.gd`, `game/place/sandbox.gd`, `game/place/driving.gd`):** Part A's `fff1a6e` passed `copy["ride"] = {"seated": false}` without a `Transform3D` `pose`, which `ride.gd:restore()` ignored on its first guard, leaving `ride.seated == true` and dropping `Continue` at Sapphire start `[-430, 0.1, 120]`. Passing an explicit unseated empty-folder `pose` + `copy["trip"] = {}`, guarding `if ride.folder:` in `driving.gd:_safe_car()`, handling `parked` vehicles, preserving pending ride across Title autosave, and clearing it on New Game / hand load restored exact `[-610, 0.1, 621]` inside **GizmoPark Lobby** in `play_13_continued.png` with **0 console errors**.
+  2. **OR-23 browser loading copy (`tools/web_head.js`):** Replaced remaining `Ocean Park` / `Vinhomes Ocean Park` strings with `MegaBay Park` / `VeryBigHomes MegaBay Park` (EN & VI).
+  3. **Linux altered-vehicle flag & volume-aware save test (`tools/web.sh`, `tests/web_saves.mjs`):** Forwarded `${NOVINO_ALTERED_ANY:+--any}` in `tools/web.sh` (matching `tools/mac.sh`; x86_64 Linux matched 27/27 sources and 22/27 macOS lock hashes byte-for-byte, with 5 models differing only by cross-arch float rounding at identical triangle counts), and updated `tests/web_saves.mjs --mode game` to await lazy-volume `goto` completion before saving.
+
 ## Ranked "What to Cut Next" (6-Worker Parallel Plan)
 
 > Written for release eight. Since release nine `shops.gd`, `mirror.gd`, `water.gdshader`, `tufts.gd` and `skyline.gd` of `game/place` no longer exist. What they did is set in `finish.gd`, `ground.gd`, `turf.gd` and `rig.gd` as settings of the engine, so a cut in them is now a setting there.
