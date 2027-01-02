@@ -3069,3 +3069,7 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ### 2027-01-02 · 18:34 ICT · Browser performance C (`0fdc5f2`) and E (`ed5be7f`) joined on `feat/living-town-8`
 - Merged Browser performance C (`c15093f`) and E (`ed5be7f`) with zero behavioral regressions (only 1-line merges in `game/web.gd` and `game/place/sandbox.gd` preserving `bus.screen.visible`). Archived finished `mcp:launch:c9f44fc8...` and `mcp:launch:cbf8124a...` threads on `acer-aspire`.
 - Three of six browser performance lanes (A, C, E) plus safe saves are now joined on `feat/living-town-8`. Only 2 workers remain on `acer-aspire` (Missing walls — almost done — and Perf D — final benchmark turn). Ready to push this clean batch to `origin/feat/living-town-8` and launch Browser performance F (traffic, distant vehicles, car reflections) on `acer-aspire`.
+
+### 2027-01-02 · 18:38 ICT · Atum World seventh round landed (`f59263d9`, PR #157)
+- Atum World coordinator reported `main` is at `f59263d9` (PR #157): WebGL2 `skyline.gd` `FORMAT_RGH` + `parts = 8` (supersedes our `game/place/skyline_web.gd`), scanned turf 25–37% GPU time on M2, `rig.lens` + `behind` clouds, cheap per-frame `canyon.light()`, `worn_lawns = false` + `set_mends()`, and `acoustics.gd` web streaming audio occlusion.
+- Release nine stays pinned on `0191d3ab`; release ten will take `f59263d9` and retire `skyline_web.gd` alongside the 5th/6th-round stand-ins. Will send Atum World our Chrome near-walls fix and wishes 07/08/10/11 (already pushed at `84be393`) once Fable's walls lane finishes.
