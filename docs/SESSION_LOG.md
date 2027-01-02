@@ -2827,3 +2827,10 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Three faults mended for release nine:** the marker on the lobby's stair (entry above); Tú rides 4 % slower after each lost race of M8 (the robot needed four tries); a road has a direction past its end, so the chase in M11 no longer reports an error.
 - **Checked** on the MacBook with Atum World `0191d3ab`: `test_wheels` (all parts, zero failures, with the new checks) and `test_lobby -- --play`.
 - **Not a fault of the game:** the robot's ride to Brighton in M3 took 13 minutes because it kept missing one corner.
+
+## 2027-01-02 16:25 ICT: bilingual VinBus ride copy and 39 stops for OR-22 (Gemini Neon)
+- **Added 53 EN/VI UI keys** to `story/loc/ui_en.json` and `story/loc/ui_vi.json` (and staged to `game/story/loc/` via `tools/stage_story.py`): the 14 VinBus prompt, list, arrival, tip, marker, and refusal keys (`hud.prompt.bus`, `hud.bus.*`) plus all 39 `stop.<slug>` names (max 29 chars EN, 31 chars VI, all unique in each language).
+- **Named stop 7 (`[-661.2, 67.3]`)** `Sapphire S1.02` / `Tòa nhà S1.02` (`s1_02`), after `sapphire S1.02` standing 40 m east in `game/data/landmarks.json`.
+- **Wrote `game/data/novino/bus_stops.json`** with all 39 stops in the requested order and exact coordinates, and added `stop` to `VARIABLES` in `tests/check_story.py`.
+- **Checked:** `python3 tools/stage_story.py` matches all 11 staged files; `python3 tests/check_story.py --staged` passes every check except `tests/check_texts.py` reporting only the 53 new keys as not yet shown by code (left untouched for the Opus worker).
+
