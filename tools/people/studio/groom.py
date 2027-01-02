@@ -51,6 +51,29 @@ class Scalp(Head):
         return out.reshape(at.shape)
 
 
+    def off_ears(self, at, many, room=0.0015):
+        """Hair that falls over an ear does not let it through. What is combed behind the ear stays there: of each hair the greater part decides."""
+        out = at.copy()
+        n, steps = at.shape[:2]
+        q = self.pool[0]
+        for side in (-1, 1):
+            ear = q[(q[:, 0] * side > 0.066) & (abs(q[:, 1] - self.eye[1] + 0.012) < 0.045) & (q[:, 2] < self.eye[2] - 0.05) & (q[:, 2] > self.eye[2] - 0.13)]
+            if len(ear) < 50: continue
+            tree = cKDTree(ear[:, 1:])
+            lie = np.arange(steps)[None] < many[:, None]
+            far = at[..., 0] * side
+            row, col = np.nonzero(lie & (far > 0.055) & (abs(at[..., 1] - self.eye[1] + 0.012) < 0.05))
+            if not len(row): continue
+            d, i = tree.query(at[row, col, 1:], 12, distance_upper_bound=0.006)
+            hit = np.isfinite(d).sum(1) > 5
+            row, col, i, d = row[hit], col[hit], i[hit], d[hit]
+            high = np.where(np.isfinite(d), np.r_[ear[:, 0] * side, 0][i], 0).max(1) + room
+            over = np.bincount(row, far[row, col] > high, n) / np.bincount(row, minlength=n).clip(1)
+            push = (over[row] > 0.4) & (far[row, col] < high) & (far[row, col] > high - 0.016)
+            out[row[push], col[push], 0] = high[push] * side
+        return out
+
+
 def area(s):
     """How much all the hairs would cover laid side by side, for each twentieth of the way from root to tip."""
     long = np.linalg.norm(np.diff(s.at, axis=1), axis=2) * (np.arange(1, s.at.shape[1])[None] < s.many[:, None])
@@ -81,6 +104,7 @@ def own(app, path, h, placed, dye=None, level=2):
     # Fewer hairs than the studio's have to hide as much of the skin and the shirt behind them.
     s.wide *= np.interp(s.arc, np.arange(20) / 20 + 0.025, np.clip(area(whole) / np.maximum(area(s), 1e-9), 1, 2.5))
     at = h.off_clothes(rounder(s, placed(s.at)))
+    at = h.off_ears(at, s.many)
     n, steps = at.shape[:2]
     lie = np.arange(steps)[None] < s.many[:, None]
     # Long hair keeps its width to the end: the studio's ends are so fine that a white shirt shines through them. The shader lets each hair on the strip end for itself.
@@ -90,7 +114,7 @@ def own(app, path, h, placed, dye=None, level=2):
     # A hair thinner than a tenth of a millimetre all along is not worth its faces.
     lie &= (s.wide.max(1) > 0.0001)[:, None]
     err = np.where(lie, needed(at, s.many), 0)
-    fine = err > np.clip(0.002 * np.median(long), 0.0003, 0.00065)
+    fine = err > np.clip(0.0022 * np.median(long), 0.0004, 0.0007)
     # Farther off fewer hairs that are wider, and fewer bends in each. First those that show most, but some of all.
     size = s.wide.max(1) * long * (np.where(lie, s.open, 0).sum(1) / lie.sum(1).clip(1)) ** 1.5
     order = np.argsort(-size * np.random.default_rng(3).uniform(0.3, 1, n))

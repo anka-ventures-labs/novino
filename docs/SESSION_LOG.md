@@ -2288,6 +2288,14 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 ## 2027-01-02 08:36 ICT: the crowd talks and drinks (Opus, same branch)
 
 - `game/place/chatter.gd` changes the text of the engine's crowd shader: whoever talks opens the mouth and moves the head, those who face each other take turns, and whoever listens nods. The engine is untouched. Whoever drinks within 30 m holds a glass, all in one draw call. Half of those who only sat at a café table now drink (`life.gd`, two lines).
-- **The change to the near figure:** the crowd no longer has the prints, tattoos, bracelets and dyed arms that no near figure has.
+- **The change to the near figure:** the crowd no longer has what no near figure has: two prints, two tattoos, a bracelet, a watch, and arms dyed with the clothes. Its skin has the hue of whoever will take the place.
 - **Decided:** no chopsticks for the crowd, for 4 mm are a fifth of a pixel at 15 m. Guests behind panes stay as they are, because `shops.gd` belongs to another lane; docs/PEOPLE.md says what it would need.
 - **Verified:** `test_speech.gd` with the public cast checks that every changed line of the engine's shader is still there, the turns and where glasses go. `look_near.gd -- --only talk` shows a pair who talks and one who drinks.
+
+## 2027-01-02 09:19 ICT: what changes when somebody of the crowd comes near (Opus, same branch)
+
+- **Hair that hangs or is tied** goes to where whoever takes the place has it: `Stock.loose` measures it from the pack, `chatter.gd` moves the points of the crowd's meshes once. Nothing about a performer is written down in the code.
+- **Skin and prints:** the crowd's skin has the hue of whoever takes the place, and red letters no longer show beside the patch on the dark shirt.
+- **Hair from near, second part:** the shader does less where hairs are smaller than a pixel, skin between roots lies in shade, hair that falls over an ear covers it (`off_ears` in `groom.py`), and packs have fewer points than this morning. All 37 in `/Volumes/NovinoBuild/cast32/closer` are made anew.
+- **Cost of the crowd**, in turns with the engine's own program within one run (`cost_place.gd -- --off "crowd_talks,nothing_too"`, MacBook, `--middle`): 0.5 ms while every point of everybody was asked whether it talks. Now only those within 26 m are, and it is 0.0 ms at the plaza and at Vincom, good to 0.1 ms.
+- **Verified:** `look_near.gd -- --only pairs` and `come` with both casts, `test_speech.gd` with the public cast.

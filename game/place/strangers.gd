@@ -485,6 +485,7 @@ func _prepare() -> bool:
 			wardrobe.wear(member.actor.figure, {"outfit": worn[posmod(-1 - member.done, worn.size())]})
 			member.actor.shod()
 			member.done += 1
+			if member.ready(): _match(member)
 		_waits(member.actor)
 		return true
 	return false
@@ -593,8 +594,32 @@ func _dye(figure: Wardrobe.Figure, one: Dictionary) -> void:
 	_tans(figure, _person(one))
 
 
+# The crowd's own pages are more orange than whoever takes their place. So the hue of both is between them already from far off: that of the one who is most like them. And what hangs or is tied
+# of their hair is where that one has it.
+func _match(member: Member) -> void:
+	if not main.parts.has("life") or not member.figure.shape: return
+	var people: Array = main.parts.life.crowd.people
+	for who in people.size():
+		var person: String = people[who].person
+		if not LIKE.has(person) or LIKE[person][0] != member.id: continue
+		var near_: Vector3 = _skin(member.figure, person)[1]
+		var hair: String = member.figure.shape + "_hair"
+		var goal := Color(SKIN[person]).srgb_to_linear()
+		var far := Vector3(goal.r, goal.g, goal.b)
+		chatter.takes_after(who, near_ / far * goal.get_luminance() / Color(near_.x, near_.y, near_.z).get_luminance(),
+				Wardrobe.Stock.loose(hair) if Wardrobe.Stock.has(hair) else null)
+
+
 func _tans(figure: Wardrobe.Figure, person: String) -> void:
 	if not figure.shape: return
+	var skin := _skin(figure, person)
+	figure.paints[1].set_shader_parameter("complexion", skin[0])
+	figure.paints[0].set_shader_parameter("skin", Color(skin[1].x, skin[1].y, skin[1].z).linear_to_srgb())
+	for paint in figure.paints: paint.set_shader_parameter("grey", minf(Wardrobe.Stock.facts(figure.shape).grey, GREY))
+
+
+# What the skin of a head is multiplied with to stand for this figure of the crowd, and how it looks then.
+func _skin(figure: Wardrobe.Figure, person: String) -> Array:
 	var facts := Wardrobe.Stock.facts(figure.shape)
 	var own := Color8(facts.tone[0], facts.tone[1], facts.tone[2])
 	var goal := Color(SKIN[person]).srgb_to_linear()
@@ -603,6 +628,4 @@ func _tans(figure: Wardrobe.Figure, person: String) -> void:
 	var way := 0.8 if figure.source == "studio" else 1.0
 	var much := Vector3.ONE
 	for i in 3: much[i] = pow(light * sqrt(goal[i] / from[i] / light), way)
-	figure.paints[1].set_shader_parameter("complexion", much)
-	figure.paints[0].set_shader_parameter("skin", Color(from.r * much.x, from.g * much.y, from.b * much.z).linear_to_srgb())
-	for paint in figure.paints: paint.set_shader_parameter("grey", minf(facts.grey, GREY))
+	return [much, Vector3(from.r, from.g, from.b) * much]

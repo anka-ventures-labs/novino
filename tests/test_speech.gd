@@ -2,6 +2,7 @@ extends "res://tests/test_sandbox_host.gd"
 ## Who moves whose mouth: scenes, people met on the way, guards who shout, fights. On the one-lane street of test_sandbox_host.gd.
 ##   sh tools/mac.sh test tests/test_speech.gd
 const Words := preload("res://place/people/words.gd")
+const Stock := preload("res://place/people/stock.gd")
 const Meal := preload("res://place/meal.gd")
 const Chatter := preload("res://place/chatter.gd")
 const Crowd := preload("res://addons/anka_world/people/crowd.gd")
@@ -172,6 +173,8 @@ func crowd() -> void:
 	game.add_child(chatter)
 	chatter.setup(all, host.strangers.CLOTHES)
 	check(chatter._looks.size() == all.people.size(), "the changes to the engine's crowd fit: %d of %d" % [chatter._looks.size(), all.people.size()])
+	var shapes := ["street_f1", "street_f2", "street_m1", "street_f4"].map(func(name): return Stock.loose(name + "_hair"))
+	check(shapes[0].size.x > 0.14 and shapes[1].size.x < 0.12 and shapes[1].end.z < -0.1 and shapes[2].has_volume() and not shapes[3].has_volume(), "where hair hangs, is tied, and does neither: %s" % [shapes])
 	var here := Transform3D(Basis(Vector3.UP, 0.4), Vector3(3, 0, 5))
 	var pair := [{"id": -1, "who": 0, "at": here, "clip": "sit_eat", "phase": 0.0}, {"id": -2, "who": 6, "at": Transform3D(Basis(Vector3.UP, 0.4 + PI), here * Vector3(0, 0, -1.1)), "clip": "sit_eat", "phase": 0.0}]
 	var both := 0

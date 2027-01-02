@@ -145,7 +145,10 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
 - **Mouth and head.** Whoever stands or sits and talks (`talk`, `low_talk`, `sit`) lowers the jaw about four times a second, with pauses between words, and the gap between the lips is painted dark. The head nods and turns with the words. Whoever listens nods now and then, and whoever sells calls out. `LIPS` says where the mouth is on each of the eight.
 - **Turns.** The time and the way somebody faces decide whether they talk, so two who face each other alternate. The near figures ask `turn()` and keep to the same turns, also with somebody of the crowd.
 - **Glasses.** Whoever drinks within 30 m holds a glass, drawn in one call for all. Its place comes from the same table of bones as the hand. Drink and level are those that `meal.gd` would give. At the tables of cafés half of those who only sat there drink now too (`_seated` in `life.gd`). Chopsticks are too thin to be seen from 15 m and are left to the near figures.
-- **No more writing, tattoos and bracelets** (`MENDS`). The pages of the crowd had a face and letters on two shirts, squares on a third, tattoos on two people and bracelets on five, and all of it went at the change. Now the crowd does without, and has the same patch and squares as `print` 20 and 21 near by. Arms are on the half of the page that is dyed with the clothes, so somebody in a green shirt had greenish arms until they came near. They keep their own colour now.
+- **The same shirts and skin as near by** (`MENDS`, `_match` in `strangers.gd`). The pages of the crowd had a face with letters on one shirt and large squares on another, tattoos on two people and a bracelet and a watch on two, and all of it went at the change. Now the crowd does without, and has the same patch and squares as `print` 20 and 21 near by. What near figures have too, such as the
+  emblem on the grey shirt and the other bracelets, stays. Arms and legs are on the half of the page that is dyed with the clothes, so somebody in a green shirt had greenish arms until they came near. They keep their own colour now, and all skin of a figure has the hue of the one who most often takes the place. 
+- **Tied and long hair** (`_ties`). Five of the crowd have hair that hangs or is tied at the back. Whoever takes the place may have it as a tail, a knot, a plait or longer and wider. `Stock.loose` measures from the pack where hair stands off a head, and the points of the crowd's two meshes move there once, when that figure is ready. So it costs nothing later, and no haircut is written down in the code.
+- **Only as far as it is seen.** The changes to points run for those within 26 m, the crowd's nearer form. For everybody they cost 0.4 ms.
 
 `tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
 `--meal` shows a whole pause, `--riders` and `--ride` people on scooters beside the eye and past it, `--walk` goes up to people and past them and shows every change in six pictures, `--beat` lays the steps of both over each other, and `--pace` and `--stutter` time it. `tests/test_speech.gd` checks the rest.
@@ -345,7 +348,9 @@ turn each strip to the eye, to keep it at least a pixel wide, to paint the singl
 - **From near every strip is the hairs it stands for.** A strip of the story's people is 1.4 mm wide and one of the crowd's up to 3.5 mm, and as long as each had one tone they looked like strips of paper from half a metre. Where a pixel is smaller than about half a millimetre, the shader paints single hairs 0.42 mm apart
   on them. Each has a tone, a gloss, a root and a tip of its own. Between them there are gaps at the edge of a strip, at its end and along the outline of the head. `mean`, which `stock.gd` reads from the hair, is the middle colour of a head: a light strip stands for some light hairs among dark ones, so grey hair is grey hair by hair and not in stripes.
 - Strips lean to either side by chance, so that two of them cross on a long slant. When all faced the eye squarely they changed places in square steps.
-- The studio's hairs have a corner every 10 to 30 mm. `rounder` lays a curve through them, and bends are kept to 0.3 to 0.65 mm. That is a third more points than before.
+- The studio's hairs have a corner every 10 to 30 mm. `rounder` lays a curve through them, and bends are kept to 0.4 to 0.7 mm. That is a quarter more points than before.
+- Hair that falls over an ear is laid over it (`off_ears`), so no skin looks through. What is combed behind the ear stays there.
+- Skin between the roots is darker and greyer the closer the hairs stand, as it lies in their shade. It was as bright as a forehead and shone through where hair is parted.
 - The dark roots on the scalp follow the hairline that the studio tells its own scalp shader, with the same thin places at shaved sides (`hairline` in `fit.py`).
 - Long hair moves in the wind as much as that of the public cast. Short hair stands still.
 
@@ -399,8 +404,8 @@ twice the lines draws the finer levels twice as far away.
 
 ### Not good enough yet
 
-- The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
-- The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. p034 has a small dark line under the nose, which `mend` could take out.
+- The outer edge of hair is a little rougher than the studio's. MetalFX gathers it over a few pictures, so it is finest when nobody moves.
+- The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. One pack (p034) has a small dark line that `mend` could take out.
 - Hands are ours, in the colour of the performer and without their own veins and lines.
 
 ## What they cost
@@ -477,7 +482,7 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
 - People behind shop windows turn and lean but move no mouth and lift no glass, for they are pictures (`anka_guest` in `shops.gd`). A mouth needs no new picture: in `anka_guest`, for `head.z > 0.0`, the strip from 20 to 60 mm under the head's middle moves down by 6 mm times a syllable, and a dark line is laid where it parts. A lifted glass needs a second picture of each room with the hand at the mouth (`make_guests.gd`, gesture `chair_eat` at 0.36), and a mix of both within 0.3 m of that guest.
 - Voices on the radio have nobody who moves a mouth.
-- At the change from the crowd's figure to the near one the haircut is the nearest that one of the company has.
+- At the change from the crowd's figure to the near one the haircut is the nearest that one of the company has. When several with the same haircut are near at once, the last of them gets another one.
 - Only the near figures empty their bowl or glass sip by sip; whoever drinks farther off has one that stays as full as it is. The tables of a café keep glasses that nobody drinks from, and knees of whoever sits at the corner of a low table go through its top.
 - Behind shop windows everybody sits still, all shops of a trade have the same guests, turned or shifted, and who stands at the counter in the back is still one of the engine's coarse crowd.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
