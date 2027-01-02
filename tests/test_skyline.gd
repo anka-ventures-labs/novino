@@ -1,8 +1,7 @@
 extends SceneTree
-# What place/skyline_web.gd reckons part by part for a browser is what the engine reckons at once, and no part takes as long as the whole.
+# Native Atum World environment/skyline.gd computes the same horizon and lamp rings in parts (single-threaded Web) as in one pass.
 
-const Whole := preload("res://addons/anka_world/environment/skyline.gd")
-const Parts := preload("res://place/skyline_web.gd")
+const Skyline := preload("res://addons/anka_world/environment/skyline.gd")
 const PLACES := [Vector3(-640, 1.7, 44), Vector3(752, 1.7, 240), Vector3(835, 1.7, 177), Vector3(300, 1.7, 300)]
 
 var wrong := 0
@@ -24,26 +23,26 @@ func run() -> void:
 	var lies := Image.create(3200, 3200, false, Image.FORMAT_R8)
 	lies.fill_rect(Rect2i(1900, 1700, 500, 300), Color8(9, 0, 0))
 	lies.fill_rect(Rect2i(2000, 1500, 60, 40), Color8(10, 0, 0))
-	var whole := Whole.new()
-	var parts := Parts.new()
+	var whole := Skyline.new()
+	var parts := Skyline.new()
+	whole.parts = 1
+	parts.parts = 8
 	for one in [whole, parts]:
 		one.open("res://data/town/buildings.json")
 		one.hang(heads, lies, map)
 		one.streets = true
-	want(parts.picture.get_image().get_format() == Image.FORMAT_RGH, "the picture of the roofs can be blended in WebGL 2")
-	want(whole._heads.size() > 20, "%d of %d lamps stand by water" % [whole._heads.size(), heads.size()])
+	want(whole._land.heads.size() > 20, "%d of %d lamps stand by water" % [whole._land.heads.size(), heads.size()])
 	for at: Vector3 in PLACES:
 		whole.step(at, true)
 		parts.step(at, true)
 		_same(whole, parts, "at once, %s" % at)
-	# Part by part, while the eye walks on. Then it stands until all is done.
 	var pictures := 0
 	var at: Vector3 = PLACES[1]
 	for i in 30:
 		at.x += 0.4
 		parts.step(at)
-	while parts._from >= 0 or not parts._turns.is_empty() or parts._hung != at or parts._stood.distance_to(at) >= parts.step_distance:
-		if parts._from < 0 and parts._turns.is_empty(): parts._hung = Vector3.INF
+	while parts._from >= 0 or parts._pass != null or parts._hung != at or parts._stood.distance_to(at) >= parts.step_distance:
+		if parts._from < 0 and parts._pass == null: parts._hung = Vector3.INF
 		parts.step(at)
 		pictures += 1
 		if pictures > 200: break
@@ -59,7 +58,7 @@ func run() -> void:
 	quit(int(wrong > 0))
 
 
-func _same(a: Whole, b: Whole, when: String) -> void:
+func _same(a: Skyline, b: Skyline, when: String) -> void:
 	want(a.rim() == b.rim(), "the same roofs " + when)
 	want(a._hides == b._hides, "the same houses in the way " + when)
 	want(a.lamps_image().get_data() == b.lamps_image().get_data(), "the same lamps by the water " + when)

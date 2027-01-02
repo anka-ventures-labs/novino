@@ -116,12 +116,12 @@ By night a cabin gets the town's light from the rig, and the street lamps' if th
 | --- | --- |
 | `car.gd` | All of the below for one folder |
 | `folder.gd` | What a folder holds, and what it takes from another car's |
-| `distant.gd` | Any number of vehicles some way off at one draw a folder, each with its own paint, lamps and number, from the light copies that `tools/vehicles/far.py` makes |
+| `distant.gd` | Any number of vehicles some way off at [one draw for each folder and stretch of street](#stretches-of-street-in-distantgd), each with its own paint, lamps and number, from the light copies that `tools/vehicles/far.py` makes |
 | `../streets/fleet.gd` | Such cars for everything that `streets/traffic.gd` moves |
 | `../dressing/` | Finishes by name, from the sheet: paint, trim, glass, lamps, seats. `bodywork.gd` here only leads there |
 | `cabin.gd` | The light that comes in through the glass, seats, steering wheel, screen |
 | `lights.gd` | Daytime lamps, low beam with its cut-off, brake lamps, indicators and their light on the road |
-| `distant.gd`, `distant_plate` | All cars of a folder that are some way off in one draw, with paint, lamps and number. `fleet.gd` uses it |
+| `distant.gd`, `distant_plate` | All cars of a folder that are some way off in one draw for each stretch of street, with paint, lamps and number. `fleet.gd` uses it |
 | `car.under` | The dark under and beside a whole car, `lighting/foot.gd`, which light copies have too. `Car.shaded(sheet)` has its numbers |
 | `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
 | `rear_camera.gd` | The picture behind the car for its screen, mirrored, with lines at one, two and three metres that turn with the wheels |
@@ -389,3 +389,21 @@ in the distant traffic protocol.
 Compatibility uses four float channels for the finish instead of four bytes and a white instance
 colour. This costs twelve more bytes per vertex and one colour per instance. The paint is converted
 to display space on that renderer. Mobile keeps the packed surface and linear instance paint.
+
+### Stretches of street in `distant.gd`
+
+Copies of a folder, richer copies, their shadows and those of hulls share a draw for every `stretch` metres of street (80, a square on the map; set it before `add()`). Each draw has a box of its own, so the
+engine leaves out what is behind the eye, and in every shadow map what no light reaches. A low sun behind the eye still throws the shadow of a bus that one does not see. Whoever crosses into the next stretch is
+the only one written. A stretch that everybody has left gives its node to the next. Number plates and the dark under a vehicle stay one draw each: they are a handful of triangles.
+
+| M2, 1280×720, `tests/far_vehicles_bench.gd`, three turns | one draw a folder | 80 m |
+| --- | --- | --- |
+| 200 standing and 60 moving, triangles from the middle of the street / looking out of it / from above | 944 k / 633 k / 653 k | 589 k / 406 k / 263 k |
+| the same, draws looking along it with shadows | 50 | 120 |
+| the same, script a frame | 0.27 ms | 0.54 ms |
+| the same, whole frame | 8.2 to 11.4 ms | 8.0 to 10.0 ms, near the 8.3 that the screen allows |
+| six times as many, whole frame from the middle / looking out of it / from above | 21 to 36 / 20 to 34 / 12 to 21 ms | 15 to 21 / 12 to 17 / 9 to 11 ms |
+| the same, script a frame | 1.4 ms | 2.3 ms |
+
+It pays where the graphics card is what a frame waits for. Where it is the processor, `stretch = 1e9` gives one draw a folder again. Looking along a whole street nothing is left out, and only the draws are more.
+The pictures are the same but for 14 to 311 of 921,600 pixels, where two vehicles touch and the order of the draws decides; with `1e9` they are equal to the last one.

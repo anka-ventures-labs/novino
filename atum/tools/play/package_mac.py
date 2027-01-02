@@ -1,4 +1,4 @@
-"""Make a signed Mac app from a built project, and refuse one that would lack its files.
+"""Make a signed Mac app from a built project, and refuse one that would lack its files or start with Godot's picture.
 
     GODOT=... python3 package_mac.py PROJECT OUT --version 0.1.0 [--template macos.zip]
     python3 package_mac.py PROJECT --check Web [--notices EXPORT/NOTICES.txt]
@@ -76,6 +76,23 @@ def left_out(project, preset, preset_name=None):
     return lost
 
 
+def borrowed(project, block=""):
+    """What of Godot's own face a player would still see: its picture while the game starts, and its icon."""
+    said = dict(re.findall(r'(?m)^([\w./]+)=(.*)$', (project / "project.godot").read_text().partition("[application]")[2].partition("\n[")[0]))
+    def there(key): return said.get(key, '""').strip('"') != ""
+    splash = said.get("boot_splash/show_image", "true") != "false" and not there("boot_splash/image")
+    return splash, not there("config/icon") and not re.search(r'(?m)^application/icon="[^"]+"$', block)
+
+
+def own_face(project, preset, name):
+    splash, icon = borrowed(project, _preset_block(preset, name))
+    if splash:
+        sys.exit("The game would start with Godot's picture. In project.godot, under [application], set boot_splash/show_image=false, or boot_splash/image to a picture of your own")
+    if not re.search(r'(?m)^boot_splash/image="[^"]+"', (project / "project.godot").read_text()):
+        print("Note: the window stays empty until the first frame. start_picture.gd puts the name of the game there")
+    if icon: print("Note: no config/icon in project.godot, so the game wears Godot's icon")
+
+
 def notices(project):
     """Whose work is in the game: the place's own list of sources beside the project, then each credit and licence inside it."""
     credits_files = _place_credits(project)
@@ -111,6 +128,7 @@ def main():
             lost = left_out(project, preset, args.check)
         except ValueError as err:
             sys.exit(str(err))
+        own_face(project, preset, args.check)
         if lost:
             sys.exit(f"Not in the {args.check} export, add them to include_filter: " + ", ".join(lost[:12]))
         if args.notices:
@@ -141,6 +159,7 @@ def main():
         return text
     if "Mac display OK" not in run("--quit-after", "2", "--script", str(HERE / "mac_display.gd"), seconds=60): sys.exit("Display check did not run")
     run("--import")
+    own_face(copy, preset, "macOS")
     lost = left_out(copy, preset, "macOS")
     if lost: sys.exit("Not in the app, add them to include_filter: " + ", ".join(lost[:12]))
     archive, notice = out / "app.zip", out / "NOTICES.txt"

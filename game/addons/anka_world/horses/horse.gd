@@ -275,18 +275,75 @@ func own_reins(on: bool) -> void:
 	_own_reins_on = on
 	_refresh_tack()
 ## Where the rein of this side lies along the neck now, from the bit to the hand. Empty without a bridle.
-func rein_line(side: Variant) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	var skin: Skin = _meshes.tack.skin
-	for row: Dictionary in _tack_parts().lines[0 if _sided([1.0, 0.0, 0.0], side).x < 0.0 else 1]:
-		var at := Vector3.ZERO
-		for k in row.bones.size():
-			var bind: int = row.bones[k]
-			var bone := skin.get_bind_bone(bind)
-			if bone < 0: bone = _bones.find_bone(skin.get_bind_name(bind))
-			at += _bones.get_bone_global_pose(bone) * skin.get_bind_pose(bind) * (row.at as Vector3) * float(row.weights[k])
-		out.append(_bones.global_transform * at)
+func rein_line(side: Variant) -> PackedVector3Array: return rein_points(false).lines[_side_idx(side)]
+## Everything that live reins ask of the animal, in world space and with each bone read once:
+## {"bits": [l, r], "lines": [l, r]}, and for driving also "rings": [l, r], "neck": 3 points, "spine" and its half widths "hw".
+func rein_points(driving: bool) -> Dictionary:
+	var of := _tack_parts()
+	var key := "driving_points" if driving else "riding_points"
+	if not of.has(key): of[key] = _bake_points(of, driving)
+	var table: Dictionary = of[key]
+	var at := _pose_points(table)
+	var n: int = table.first
+	var along: int = table.along
+	var out := {"bits": [at[0], at[1]], "lines": [at.slice(n, n + along), at.slice(n + along)]}
+	if driving: out.merge({"rings": [at[2], at[3]], "neck": at.slice(4, 7), "spine": at.slice(7, n), "hw": table.hw})
 	return out
+
+
+## Points that hang on the bones, laid flat: point i adds up the rows before ends[i], and a row names one of `bones`.
+func _bake_points(of: Dictionary, driving: bool) -> Dictionary:
+	var rows := []
+	var hw := PackedFloat32Array()
+	for s: float in [-1.0, 1.0]: rows.append([[_id.Head, _sided(_me.bit, s) - _rest[_id.Head], 1.0]])
+	if driving:
+		rows.append_array(of.harness.terret_center_fast)
+		for bone: String in ["Neck1", "Neck2", "Neck3"]: rows.append([[_id[bone], Vector3.ZERO, 1.0]])
+		for row: Dictionary in of.harness.spine:
+			rows.append(row.fast)
+			hw.append(row.hw)
+	var first := rows.size()
+	for line: Array in of.lines:
+		for row: Dictionary in line:
+			var bw := []
+			for k in row.bones.size(): bw.append([row.bones[k], row.weights[k]])
+			rows.append(Harness._bake_skin(row.at, bw, _meshes.tack.skin, _bones))
+	var bones := PackedInt32Array()
+	var bone := PackedInt32Array()
+	var at := PackedVector3Array()
+	var weight := PackedFloat32Array()
+	var ends := PackedInt32Array()
+	for row: Array in rows:
+		for part: Array in row:
+			if not bones.has(part[0]): bones.append(part[0])
+			bone.append(bones.find(part[0]))
+			at.append(part[1])
+			weight.append(part[2])
+		ends.append(at.size())
+	return {"bones": bones, "bone": bone, "at": at, "weight": weight, "ends": ends, "first": first, "along": of.lines[0].size(), "hw": hw}
+
+
+func _pose_points(table: Dictionary) -> PackedVector3Array:
+	var here := _bones.global_transform
+	var poses: Array[Transform3D] = []
+	for b: int in table.bones: poses.append(_bones.get_bone_global_pose(b))
+	var bone: PackedInt32Array = table.bone
+	var at: PackedVector3Array = table.at
+	var weight: PackedFloat32Array = table.weight
+	var ends: PackedInt32Array = table.ends
+	var out := PackedVector3Array()
+	out.resize(ends.size())
+	var k := 0
+	for i in ends.size():
+		var p := Vector3.ZERO
+		var end := ends[i]
+		while k < end:
+			p += poses[bone[k]] * at[k] * weight[k]
+			k += 1
+		out[i] = here * p
+	return out
+
+
 func _tack_parts() -> Dictionary:
 	var of := _shared(kind, assets_dir)
 	if not of.has("bare"):

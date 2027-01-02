@@ -48,6 +48,7 @@ const Saves := preload("saves.gd")
 
 const WALK := 1.45
 const RUN := 3.1
+const BUILTIN_MECHANICS := ["climb", "drive", "horse", "fight", "stealth"]
 
 var data_dir := "res://data"
 var saves := "user://story"
@@ -70,6 +71,7 @@ var schedule_data := {}
 var rig := Rig.new()
 var clock: Clock
 var ground := Ground.new()
+var mounted: Node3D         # place/mounted.gd, loaded only when place.json names a mounted "place"
 var walker := Walker.new()
 var view := View.new()
 var sight: Sight
@@ -95,6 +97,7 @@ var loc: Loc
 var keys: Keys
 var settings: Settings
 var keep: Keep
+var _settings_keep: Keep
 var spots: Spots
 var marks: Marks
 var hint: Legend
@@ -124,14 +127,24 @@ var _met := {}
 var _shown_notices := {}
 var _custom_steps := {}
 var _custom_book: People
+var _mechanics := {}          # name -> adapter (loaded only when named in data or registered)
+var _mechanic_order := []     # insertion order
+var _active_mechanic = null   # single mechanic currently owning player movement, or null for walker
+var _last_safe_pos := Vector3.INF
+var buildings := {}           # id -> interior/rooms.gd node (loaded only when place.json declares "buildings")
+var _building_order := []
+var _initial_buildings := {}
+var _place_sounds := []       # audio/place_sound.gd nodes for building "heard" tables (only when declared)
 
 
 func _ready() -> void:
+	spots = ui.spots
 	load_data()
 	build_place()
 	_setup_cast_and_player()
 	build_camera()
 	build_audio()
+	_setup_mechanics()
 	_setup_story()
 	before_ui()
 	_setup_ui()
@@ -142,6 +155,14 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	release_player("leave")
+	for mname in _mechanic_order:
+		var m = _mechanics.get(mname)
+		if m != null and m.has_method("dispose"): m.dispose()
+	_mechanics.clear()
+	_mechanic_order.clear()
+	if mounted != null: mounted.teardown()
+	if acoustics: acoustics.dispose()
 	if host: host.dispose()
 	cast_host.dispose()
 	if line: line.pending.clear()
@@ -206,12 +227,34 @@ func _load_dialogues() -> Dictionary:
 	return merged
 
 
-## Builds clock, sun/sky and simple ground boxes from place.json. Override for a real place.
+## Builds clock, sun/sky and simple ground boxes from place.json. When `place.json` names
+## `"place": "ID"`, stands that mounted place package via `place/mounted.gd`. Override for a custom place.
 func build_place() -> void:
+	var mounted_id := str(place.get("place", ""))
+	if not mounted_id.is_empty():
+		# By its name put together here, so that a game without one need not carry it (tools/play/engine.py knows).
+		mounted = (load(_addon_dir().path_join("place").path_join("mounted" + ".gd")) as GDScript).new()
+		add_child(mounted)
+		var opts := {"camera": camera, "quality": "auto", "immediate": true}
+		var extra_opts: Variant = place.get("mounted", {})
+		if extra_opts is Dictionary: opts.merge(extra_opts, true)
+		var over_facts: Variant = place.get("facts", {})
+		if over_facts is Dictionary and not over_facts.is_empty(): opts["facts"] = over_facts
+		if mounted.stand(mounted_id, opts):
+			if rig != null and rig.get_parent() == null: rig.free()
+			rig = mounted.rig
+			clock = mounted.clock
+			ground = mounted.ground()
+			sync_light(true)
+			_setup_buildings()
+			return
+		mounted.queue_free()
+		mounted = null
 	var lat := float(_num_field(place.get("latitude", 0.0), 0.0))
 	var decl := float(_num_field(place.get("declination", 0.0), 0.0))
 	var start_hour := float(place.get("hour", 12.0))
 	clock = Clock.new(lat, decl, start_hour)
+	if rig == null: rig = Rig.new()
 	add_child(rig)
 	var aero := float(_num_field(place.get("aerosol_depth", 0.14), 0.14))
 	rig.setup({"distance": 1.0, "even_sky": true, "atmosphere": {"aerosol_depth": aero}})
@@ -219,6 +262,7 @@ func build_place() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = rig.environment
 	add_child(world)
+	ground.indoor = bool(place.get("indoor", false))
 	ground.floors = place.get("floors", [])
 	for f in ground.floors:
 		if not f is Dictionary: continue
@@ -238,6 +282,96 @@ func build_place() -> void:
 		var bbox := make_box(entry.at, entry.size, Color(str(b.get("color", "#b8a890"))))
 		if entry.has("rotation"): bbox.rotation.y = float(entry.rotation)
 	sync_light(true)
+	_setup_buildings()
+
+
+func _addon_dir() -> String:
+	return (save_host.get_script() as Script).resource_path.get_base_dir().get_base_dir()
+
+
+## Mounts data-driven buildings declared in `place.json` `"buildings"` (loaded lazily: zero cost when omitted).
+func _setup_buildings() -> void:
+	var raw_list: Variant = place.get("buildings", [])
+	if not raw_list is Array or raw_list.is_empty():
+		return
+	var rpath := _addon_dir().path_join("interior").path_join("rooms" + ".gd")
+	var rscript: Variant = ResourceLoader.load(rpath)
+	if not rscript is GDScript:
+		push_error("StoryGame: could not load building loader at %s" % rpath)
+		return
+	if not place.has("places") or not place.places is Dictionary:
+		place["places"] = {}
+	for i in raw_list.size():
+		var item: Variant = raw_list[i]
+		if not item is Dictionary:
+			continue
+		var b: Node3D = rscript.new()
+		var opts := {"base_dir": _data_root}
+		if item.has("id"): opts["id"] = str(item.id)
+		if item.has("at"): opts["at"] = item.at
+		if item.has("yaw"): opts["yaw"] = float(item.yaw)
+		if item.has("reach"): opts["reach"] = float(item.reach)
+		var spec_arg: Variant = _data_path(str(item.path)) if item.has("path") else (_data_path(str(item.data)) if item.has("data") and item.data is String else item)
+		add_child(b)
+		if not b.open(spec_arg, opts):
+			b.queue_free()
+			continue
+		b.attach_to(ground)
+		var bid := str(b.venue_id)
+		buildings[bid] = b
+		_building_order.append(bid)
+		_initial_buildings[bid] = b.snapshot()
+		for aname in b.anchors:
+			var pt: Vector3 = b.anchors[aname]
+			var yaw: float = b.anchor_yaw(str(aname))
+			var rec := {"at": [pt.x, pt.y, pt.z], "yaw": yaw}
+			place.places["%s/%s" % [bid, str(aname)]] = rec
+			if not place.places.has(str(aname)):
+				place.places[str(aname)] = rec
+		if rig != null: b.sync_light(rig.sun_direction.y, rig.sun.visible)
+
+
+func _toggle_building_door(bid: String, did: String) -> void:
+	if not buildings.has(bid):
+		return
+	var b = buildings[bid]
+	if not is_instance_valid(b): return
+	b.scene_running = cinema.playing()
+	if not b.doors.has(did):
+		return
+	var want := not bool(b.doors[did].open)
+	if not b.set_door_open(did, want, ground, false, player_position()):
+		if bool(b.doors[did].get("locked", false)):
+			notice(ui.say("hud.door_locked"))
+
+
+func _sync_buildings(dt: float) -> void:
+	if _building_order.is_empty():
+		return
+	var in_scene := cinema.playing()
+	var blocked_ui := in_scene or line.blocked()
+	var eye := camera.global_position if camera.is_inside_tree() else player_eyes()
+	var actor := player_position()
+	var day_val := rig.day if rig != null else 1.0
+	if blocked_ui:
+		spots.clear("building.door.")
+	for bid in _building_order:
+		var b = buildings[bid]
+		if not is_instance_valid(b):
+			continue
+		b.scene_running = in_scene
+		b.step(dt, eye, actor, day_val)
+		if blocked_ui:
+			continue
+		for did in b.doors:
+			var d: Dictionary = b.doors[did]
+			if bool(d.get("auto", false)):
+				continue
+			var skey := "building.door.%s.%s" % [bid, str(did)]
+			var lbl := str(d.get("label", ""))
+			if lbl == "":
+				lbl = "spot.close_door" if bool(d.open) else "spot.open_door"
+			spots.offer(skey, d.world_at, float(d.get("radius", 2.0)), lbl, _toggle_building_door.bind(bid, str(did)), {}, {"action": "use"})
 
 
 static func _num_field(raw: Variant, fallback: float) -> float:
@@ -289,10 +423,16 @@ func build_player() -> void:
 
 
 func reset_player(at: Vector3, yaw: float) -> void:
+	release_player("reset")
+	for mname in _mechanic_order:
+		var m = _mechanics[mname]
+		if m.has_method("let_go"): m.let_go("reset")
 	walker.place(at)
+	_last_safe_pos = walker.body
 	if player != null:
 		player.position = walker.body
 		player.rotation.y = yaw
+		player.visible = true
 		player.reset()
 
 
@@ -310,23 +450,34 @@ func step_player(dt: float) -> void:
 		player.step(dt)
 
 
-func player_position() -> Vector3: return walker.body
+func player_position() -> Vector3:
+	return _active_mechanic.player_position() if _active_mechanic != null else walker.body
 
 
 func player_eyes() -> Vector3:
+	if _active_mechanic != null and _active_mechanic.has_method("player_eyes"):
+		return _active_mechanic.player_eyes()
 	return player.eyes() if player != null else player_position() + Vector3.UP * 1.5
 
 
-func player_velocity() -> Vector3: return walker.stride.velocity
+func player_velocity() -> Vector3:
+	return _active_mechanic.player_velocity() if _active_mechanic != null else walker.stride.velocity
 
 
-func player_yaw() -> float: return player.rotation.y if player != null else view.yaw
+func player_yaw() -> float:
+	if _active_mechanic != null: return _active_mechanic.player_yaw()
+	return player.rotation.y if player != null else view.yaw
 
 
-func player_subject() -> Node3D: return player
+func player_subject() -> Node3D:
+	if _active_mechanic != null:
+		var s: Node3D = _active_mechanic.player_subject()
+		if is_instance_valid(s): return s
+	return player
 
 
-func player_seated() -> bool: return false
+func player_seated() -> bool:
+	return _active_mechanic.player_seated() if _active_mechanic != null else false
 
 
 func snapshot_player() -> Dictionary:
@@ -349,7 +500,7 @@ func ground_height_at(at: Vector3) -> float:
 func build_camera() -> void:
 	camera.fov = 60.0
 	camera.near = 0.05
-	camera.far = 2000.0
+	camera.far = maxf(camera.far, 2000.0) if mounted != null else 2000.0
 	add_child(camera)
 	camera.make_current()
 	view.set_mode("walk")
@@ -361,9 +512,18 @@ func step_camera(dt: float) -> void:
 	var subj := player_subject()
 	if subj != null:
 		var picture := get_viewport().get_visible_rect().size
-		view.step(dt, {"subject": subj, "aspect": picture.x / maxf(1.0, picture.y), "velocity": player_velocity(), "clear": sight,
-			"ground_y": ground_height_at(pos), "cinema": cinema if cinema.playing() else null})
+		var cam_state := {"subject": subj, "aspect": picture.x / maxf(1.0, picture.y), "velocity": player_velocity(), "clear": sight,
+			"ground_y": ground_height_at(pos), "cinema": cinema if cinema.playing() else null}
+		if _active_mechanic != null and _active_mechanic.has_method("camera_state"):
+			var extra_cam: Dictionary = _active_mechanic.camera_state()
+			if not extra_cam.is_empty(): cam_state.merge(extra_cam, true)
+		view.step(dt, cam_state)
 	if not cinema.playing(): view.apply(camera)
+	var close_now := not cinema.playing() and view.close()
+	if subj != null and is_instance_valid(subj) and "visible_only_as_shadow" in subj:
+		subj.visible_only_as_shadow = close_now
+	if player != null and is_instance_valid(player) and player != subj:
+		player.visible_only_as_shadow = false
 
 
 func build_audio() -> void:
@@ -371,12 +531,153 @@ func build_audio() -> void:
 	var sound_base := str(place.get("sound_bank", "res://assets/sounds/story"))
 	if FileAccess.file_exists(sound_base + ".json") and FileAccess.file_exists(sound_base + ".bin"):
 		voices.bank = Bank.open(sound_base + ".json", sound_base + ".bin")
-	if bool(place.get("acoustics", false)):
+	var need_rooms := false
+	for bid in _building_order:
+		var b = buildings[bid]
+		if is_instance_valid(b) and not b.rooms.is_empty():
+			need_rooms = true
+			break
+	if bool(place.get("acoustics", false)) or need_rooms:
 		acoustics = Acoustics.new()
-		acoustics.ray = func(a: Vector3, b: Vector3) -> bool:
-			return sight != null and sight.reach(a, (b - a).normalized(), a.distance_to(b)) < a.distance_to(b) - 0.05
+		if bool(place.get("acoustics", false)):
+			acoustics.ray = func(a: Vector3, b: Vector3) -> bool:
+				return sight != null and sight.reach(a, (b - a).normalized(), a.distance_to(b)) < a.distance_to(b) - 0.05
+		else:
+			acoustics.probe_reverb = false
 		acoustics.setup()
 		voices.acoustics = acoustics
+		for bid in _building_order:
+			var b = buildings[bid]
+			if is_instance_valid(b) and not b.rooms.is_empty():
+				acoustics.add_building(b)
+				b.tree_exiting.connect(acoustics.remove_rooms.bind(bid))
+	if voices.bank != null:
+		var ps_script: GDScript = null
+		for bid in _building_order:
+			var b = buildings[bid]
+			if not is_instance_valid(b) or not b.data.has("heard"):
+				continue
+			if ps_script == null:
+				ps_script = ResourceLoader.load(_addon_dir().path_join("audio").path_join("place_sound" + ".gd")) as GDScript
+			if ps_script == null:
+				break
+			var ps: Node3D = ps_script.new()
+			add_child(ps)
+			ps.setup_venue(b.data, b.frame, b.anchors, voices.bank, voices)
+			_place_sounds.append(ps)
+
+
+## Reads the `mechanics` table from manifest.json / place.json and loads ONLY named adapters.
+## Games naming no mechanics load zero files from `story/mechanics/`.
+func _collect_mechanic_table() -> Dictionary:
+	var out := {}
+	for src in [manifest.get("mechanics"), place.get("mechanics")]:
+		_merge_mechanics_spec(out, src)
+	var files: Variant = manifest.get("files", {})
+	if files is Dictionary and files.has("mechanics"):
+		var paths: Array = files.mechanics if files.mechanics is Array else [files.mechanics]
+		for name in paths:
+			var path := _data_path(str(name))
+			if not FileAccess.file_exists(path): continue
+			var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			_merge_mechanics_spec(out, doc.get("mechanics", doc) if doc is Dictionary else doc)
+	return out
+
+
+static func _merge_mechanics_spec(into: Dictionary, spec: Variant) -> void:
+	if spec is Array:
+		for item in spec:
+			if item is String and item != "" and not into.has(item):
+				into[item] = {}
+	elif spec is Dictionary:
+		for k in spec:
+			var name := str(k)
+			var val: Variant = spec[k]
+			if val is bool:
+				if val:
+					if not into.has(name): into[name] = {}
+				else:
+					into.erase(name)
+			elif val is Dictionary:
+				var prev: Dictionary = into.get(name, {})
+				into[name] = prev.merged(val, true)
+
+
+func _setup_mechanics() -> void:
+	var table := _collect_mechanic_table()
+	if not table.is_empty():
+		var story_dir: String = (save_host.get_script() as Script).resource_path.get_base_dir()
+		for mname in table:
+			if _mechanics.has(mname): continue
+			if not BUILTIN_MECHANICS.has(mname):
+				push_error("StoryGame: unknown mechanic '%s'" % mname)
+				continue
+			var mpath := story_dir.path_join("mechanics").path_join(mname + ".gd")
+			var script: Variant = ResourceLoader.load(mpath)
+			if not script is GDScript:
+				push_error("StoryGame: could not load mechanic '%s' at %s" % [mname, mpath])
+				continue
+			var adapter = script.new()
+			adapter.id = mname
+			_mechanics[mname] = adapter
+			_mechanic_order.append(mname)
+	build_mechanics()
+	for mname in _mechanic_order:
+		var adapter = _mechanics[mname]
+		var cfg: Dictionary = table.get(mname, {}) if table.get(mname) is Dictionary else {}
+		adapter.setup(self, cfg, place)
+
+
+## Override to register custom game mechanics via `register_mechanic(name, adapter)`.
+func build_mechanics() -> void: pass
+
+
+## Registers a custom mechanic adapter (following `story/mechanics/mechanic.gd`).
+func register_mechanic(mname: String, adapter) -> void:
+	if mname == "" or adapter == null: return
+	adapter.id = mname
+	if not _mechanics.has(mname): _mechanic_order.append(mname)
+	_mechanics[mname] = adapter
+
+
+func mechanic(mname: String):
+	return _mechanics.get(mname, null)
+
+
+func active_mechanic():
+	return _active_mechanic
+
+
+## Single ownership handover: claims player movement for `mech`, smoothly releasing any prior owner.
+func claim_player(mech) -> bool:
+	if mech == null or cinema.playing(): return false
+	if _active_mechanic == mech: return true
+	if _active_mechanic != null:
+		release_player("handover")
+		if _active_mechanic != null: return false
+	_active_mechanic = mech
+	var mode_name: String = str(mech.camera_mode()) if mech.has_method("camera_mode") else "walk"
+	if view.has_mode(mode_name): view.set_mode(mode_name)
+	return true
+
+
+## Single ownership handover back to walking: zero gap frames, no camera jump, guaranteed footing.
+func release_player(reason := "leave", snap_pos := Vector3.INF, snap_yaw := NAN) -> void:
+	if _active_mechanic == null: return
+	var prev = _active_mechanic
+	var pos: Vector3 = snap_pos if snap_pos.is_finite() else prev.player_position()
+	var yaw: float = snap_yaw if is_finite(snap_yaw) else prev.player_yaw()
+	_active_mechanic = null
+	if prev.has_method("let_go"): prev.let_go(reason)
+	if not pos.is_finite() or pos.y < -40.0:
+		pos = _last_safe_pos if _last_safe_pos.is_finite() else _start_position()
+	walker.place(pos)
+	_last_safe_pos = walker.body
+	if player != null and is_instance_valid(player):
+		player.position = walker.body
+		player.rotation.y = yaw
+		player.visible = true
+	if view.has_mode("walk"): view.set_mode("walk")
 
 
 func _setup_story() -> void:
@@ -390,6 +691,8 @@ func _setup_story() -> void:
 		if w.size() == 1 and w[0] == "moved": return moved
 		if w.size() == 1 and w[0] == "closed": return not line.is_open()
 		if regard.ask(w) or schedule.ask(w): return true
+		for mname in _mechanic_order:
+			if _mechanics[mname].ask(w): return true
 		if on_ask.is_valid() and bool(on_ask.call(w)): return true
 		return ask_extra(w)
 	line.perform = func(w: PackedStringArray) -> void:
@@ -397,6 +700,8 @@ func _setup_story() -> void:
 			if w.size() >= 2: mark_met(str(w[1]))
 			return
 		if schedule.perform(w): return
+		for mname in _mechanic_order:
+			if _mechanics[mname].perform(w): return
 		if on_perform.is_valid() and bool(on_perform.call(w)): return
 		perform_extra(w)
 	host = StepHost.new(line, {
@@ -407,6 +712,9 @@ func _setup_story() -> void:
 	host.register("kind:talk", _run_spot)
 	host.register("kind:use", _run_spot)
 	host.register("kind:choice", _run_choice)
+	for mname in _mechanic_order:
+		var msteps: Dictionary = _mechanics[mname].steps()
+		for skey in msteps: host.register(str(skey), msteps[skey])
 	for key in _custom_steps: host.register(key, _custom_steps[key])
 	register_steps()
 	sync_cast(0.0)
@@ -428,22 +736,67 @@ func extra_menu_pages() -> Dictionary: return {}
 func customize_menu(_pages: Dictionary) -> void: pass
 func on_menu_action(_page: String, _id: String) -> bool: return false
 func on_action(_action: String) -> bool: return false
-func can_save() -> bool: return started and not cinema.playing()
+func action_available(action: String) -> bool:
+	if action == "wait":
+		return started and not line.blocked() and not line.current_stop().is_empty() and not line.is_open() and line.opens_in() > 0.0
+	for mname in _mechanic_order:
+		if not _mechanics[mname].action_available(action): return false
+	return true
+func action_calls() -> Array:
+	var out := []
+	for mname in _mechanic_order:
+		for c in _mechanics[mname].action_calls():
+			if not out.has(c): out.append(c)
+	return out
+func action_shows() -> Dictionary:
+	var out := {}
+	for mname in _mechanic_order:
+		out.merge(_mechanics[mname].action_shows(), true)
+	return out
+func can_save() -> bool:
+	if not started or cinema.playing(): return false
+	for mname in _mechanic_order:
+		if not _mechanics[mname].can_save(): return false
+	return true
 func save_extra() -> Dictionary: return {}
 func restore_extra(_data: Dictionary) -> void: pass
 func upgrade_save(_from_version: int, data: Dictionary) -> Dictionary: return data
+func register_save_steps() -> void: pass
+func register_save_step(to_version: int, fn: Callable) -> void: save_host.register_step(to_version, fn)
 func step_extra(_dt: float) -> void: pass
 
 
 func _setup_ui() -> void:
+	register_save_steps()
 	save_host.setup(saves, save_version, upgrade_save)
 	keep = save_host.keep
+	_settings_keep = Keep.new(saves, save_host.version)
+	var all_extra_keys: Array = []
+	var shared_states := {}
+	var mech_words := {}
+	if not _building_order.is_empty():
+		var first_b = buildings[_building_order[0]]
+		if is_instance_valid(first_b) and first_b.get_script().has_method("words"):
+			mech_words.merge(first_b.get_script().words(), true)
+	for mname in _mechanic_order:
+		var m = _mechanics[mname]
+		all_extra_keys.append_array(m.keys())
+		var ss: Dictionary = m.shared_key_states()
+		for kid in ss:
+			if not shared_states.has(kid): shared_states[kid] = []
+			for st in ss[kid]:
+				if not shared_states[kid].has(st): shared_states[kid].append(st)
+		mech_words.merge(m.words(), true)
+	all_extra_keys.append_array(extra_keys())
 	ui.build(self, {
 		"manifest": manifest,
 		"data_root": _data_root,
 		"keep": keep,
+		"settings_keep": _settings_keep,
 		"line": line,
-		"extra_keys": extra_keys(),
+		"extra_keys": all_extra_keys,
+		"shared_key_states": shared_states,
+		"extra_words": mech_words,
 		"extra_settings": extra_settings(),
 		"extra_menu_pages": extra_menu_pages(),
 		"customize_menu": customize_menu,
@@ -497,7 +850,11 @@ func place_point(id: Variant) -> Vector3:
 	if id is Vector3: return id
 	var places: Dictionary = place.get("places", {})
 	var row: Dictionary = places.get(str(id), {})
-	return vec3(row.at, Vector3.INF) if row.has("at") else Vector3.INF
+	if row.has("at"): return vec3(row.at, Vector3.INF)
+	if mounted != null:
+		var mrow: Dictionary = mounted.place_at(str(id))
+		if mrow.has("at"): return vec3(mrow.at, Vector3.INF)
+	return Vector3.INF
 
 
 func place_frame(id: String) -> Transform3D:
@@ -584,7 +941,10 @@ func start_new() -> void:
 	_clear_overlays()
 	clock.day = 0
 	clock.hour = float(place.get("hour", 12.0))
+	_restore_buildings({})
 	reset_player(_start_position(), _start_yaw())
+	for mname in _mechanic_order:
+		_mechanics[mname].restore({})
 	moved = false
 	finished = false
 	_met.clear()
@@ -612,7 +972,11 @@ func _clear_overlays() -> void:
 	ui.clear_screens()
 
 
-func _state() -> String: return "scene" if cinema.playing() else "play"
+func _state() -> String:
+	if cinema.playing(): return "scene"
+	if _active_mechanic != null and _active_mechanic.has_method("input_state"):
+		return str(_active_mechanic.input_state())
+	return "play"
 
 
 func _open_hour_text() -> String:
@@ -686,6 +1050,9 @@ func _on_choice_picked(id: String, by: String) -> void:
 
 
 func _present_scene(entry: Dictionary, done: Callable) -> void:
+	release_player("scene")
+	for mname in _mechanic_order:
+		if _mechanics[mname].has_method("let_go"): _mechanics[mname].let_go("scene")
 	var rows: Variant = dialogues.get(str(entry.get("id", "")), [])
 	if not rows is Array or rows.is_empty():
 		done.call()
@@ -762,7 +1129,7 @@ func _on_menu_picked(page: String, id: String) -> void:
 
 
 func _on_setting_changed(_id: String, _value: Variant) -> void:
-	keep.write("settings", settings.snapshot())
+	_settings_keep.write("settings", settings.snapshot())
 	_apply_camera_settings()
 	ui.clear_subtitle()
 
@@ -801,7 +1168,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			if cinema.asks(): cinema.skip()
 			else: cinema.request_skip()
 		_:
-			if action != "": on_action(action)
+			if action != "":
+				var handled := false
+				if _active_mechanic != null:
+					handled = _active_mechanic.on_action(action)
+				if not handled:
+					for mname in _mechanic_order:
+						var m = _mechanics[mname]
+						if m == _active_mechanic: continue
+						if m.on_action(action):
+							handled = true
+							break
+				if not handled: on_action(action)
 
 
 func _process(dt: float) -> void:
@@ -810,40 +1188,74 @@ func _process(dt: float) -> void:
 
 func step_world(dt: float) -> void:
 	if not started:
+		if mounted != null: mounted.step(0.0, camera.global_position)
 		sync_light(false)
 		step_camera(dt)
 		return
-	clock.step(dt)
-	_sky += dt
-	if rig.is_inside_tree():
-		rig.time += dt
-		rig.toward = -camera.global_basis.z
-		sync_light(_sky > 0.25)
-	if _sky > 0.25: _sky = 0.0
+	if mounted != null:
+		mounted.step(dt, camera.global_position)
+	else:
+		clock.step(dt)
+		_sky += dt
+		if rig.is_inside_tree():
+			rig.time += dt
+			rig.toward = -camera.global_basis.z
+			sync_light(_sky > 0.25)
+		if _sky > 0.25: _sky = 0.0
 	if cinema.playing():
+		if _active_mechanic != null: release_player("scene")
 		cast_host.step_cinema(dt)
 	else:
 		if not cast_host._cinema_actors.is_empty(): cast_host.step_cinema(0.0)
-		step_player(dt)
+		if _active_mechanic != null:
+			var owner = _active_mechanic
+			owner.step(dt)
+			if _active_mechanic == owner and not owner.has_player():
+				release_player("leave", owner.player_position(), owner.player_yaw())
+			for mname in _mechanic_order:
+				var m = _mechanics[mname]
+				if m != owner: m.step(dt)
+		else:
+			step_player(dt)
+			if walker.body.is_finite() and walker.body.y > -35.0:
+				_last_safe_pos = walker.body
+			for mname in _mechanic_order:
+				_mechanics[mname].step(dt)
+		var live_pos := player_position()
+		if not live_pos.is_finite() or live_pos.y < -40.0:
+			reset_player(_last_safe_pos if _last_safe_pos.is_finite() else _start_position(), _start_yaw())
 	sync_cast(dt)
 	step_camera(dt)
 	voices.listener = camera.global_position
 	if acoustics: acoustics.sync(dt, camera.global_position)
+	for ps in _place_sounds:
+		if is_instance_valid(ps): ps.sync(dt, camera.global_position)
 	regard.advance()
 	line.tick(dt)
 	host.tick(dt)
 	_check_notices()
 	_sync_wait_spot()
+	_sync_buildings(dt)
+	for mname in _mechanic_order:
+		_mechanics[mname].sync_spots()
 	step_extra(dt)
 	world_stepped.emit(dt)
 	_sync_hud(dt)
 
 
 func sync_light(sky: bool) -> void:
-	if not rig.is_inside_tree() or clock == null: return
-	rig.sun_direction = clock.sun()
-	rig.update_light()
-	if sky: rig.update_sky()
+	if mounted != null:
+		mounted.light(sky)
+		if rig == null: return
+	else:
+		if not rig.is_inside_tree() or clock == null: return
+		rig.sun_direction = clock.sun()
+		rig.update_light()
+		if sky: rig.update_sky()
+	for bid in _building_order:
+		var b = buildings[bid]
+		if is_instance_valid(b):
+			b.sync_light(rig.sun_direction.y, rig.sun.visible)
 
 
 func sync_cast(dt: float) -> void:
@@ -884,10 +1296,62 @@ func _sync_wait_spot() -> void:
 		spots.drop("story.wait")
 
 
+func _resolve_mark_target(mk: Dictionary) -> Vector3:
+	if mk.has("who") and cast_nodes.has(mk.who):
+		return cast_nodes[mk.who].global_position + Vector3.UP * 1.85
+	if mk.has("place"):
+		var pt := place_point(mk.get("place", ""))
+		return pt + Vector3.UP * 1.5 if pt.is_finite() else Vector3.INF
+	if mk.has("at"):
+		return vec3(mk.at, Vector3.INF) + Vector3.UP * 1.5
+	return Vector3.INF
+
+
+func _step_goal_mark(step: Dictionary) -> Dictionary:
+	for mname in _mechanic_order:
+		var mm: Dictionary = _mechanics[mname].goal_mark(step)
+		if not mm.is_empty():
+			return {} if bool(mm.get("hide", false)) else mm
+	var raw_way: Variant = step.get("way", step.get("via"))
+	var ways: Array = raw_way if raw_way is Array else ([raw_way] if raw_way is Dictionary else [])
+	for wp in ways:
+		if not wp is Dictionary: continue
+		if wp.has("when"):
+			var wc: Array = wp.when if wp.when is Array else [wp.when]
+			if not line.holds(wc): continue
+		if wp.has("until"):
+			var uc: Array = wp.until if wp.until is Array else [wp.until]
+			if line.holds(uc): continue
+		var wt := _resolve_mark_target(wp)
+		if not wt.is_finite(): continue
+		if not wp.has("when") and not wp.has("until"):
+			var r := float(wp.get("radius", 2.0))
+			if (Vector2(player_position().x - wt.x, player_position().z - wt.z)).length() <= r: continue
+		var wact := str(wp.get("action", step.get("action", "use")))
+		return {
+			"at": wt,
+			"key": "" if wact in ["", "none"] else keys.cap(wact),
+			"label": ui.say(wp.get("label", step.get("label", step.get("text", "")))),
+			"near": 1.0 if player_position().distance_to(wt) < 12.0 else 0.5,
+		}
+	if step.has("mark") and step.mark is Dictionary:
+		var mk: Dictionary = step.mark
+		var at := _resolve_mark_target(mk)
+		if at.is_finite():
+			var act := str(mk.get("action", step.get("action", "use")))
+			return {
+				"at": at,
+				"key": "" if act in ["", "none"] else keys.cap(act),
+				"label": ui.say(mk.get("label", step.get("label", step.get("text", "")))),
+				"near": 1.0 if player_position().distance_to(at) < 12.0 else 0.5,
+			}
+	return {}
+
+
 func _sync_hud(dt: float) -> void:
 	var goal_marks := []
 	var step := line.current_step()
-	var can_wait := started and not line.blocked() and not line.current_stop().is_empty() and not line.is_open() and line.opens_in() > 0.0
+	var can_wait := action_available("wait")
 	if not cinema.playing() and not line.blocked() and not step.is_empty():
 		var w := _wait_spec()
 		if not line.is_open() and not w.is_empty():
@@ -895,13 +1359,9 @@ func _sync_hud(dt: float) -> void:
 			if wt.is_finite():
 				goal_marks.append({"at": wt + Vector3.UP * 1.4, "key": keys.cap("use"),
 					"label": ui.say(w.get("label", "key.wait"), {"hour": _open_hour_text()}), "near": 1.0})
-		elif step.has("mark"):
-			var mk: Dictionary = step.mark
-			var at: Vector3 = cast_nodes[mk.who].global_position + Vector3.UP * 1.85 if mk.has("who") and cast_nodes.has(mk.who) else place_point(mk.get("place", "")) + Vector3.UP * 1.5
-			if at.is_finite():
-				goal_marks.append({"at": at, "key": keys.cap("use"),
-					"label": ui.say(step.get("label", step.get("text", ""))),
-					"near": 1.0 if player_position().distance_to(at) < 12.0 else 0.5})
+		else:
+			var gm := _step_goal_mark(step)
+			if not gm.is_empty(): goal_marks.append(gm)
 	ui.sync_hud(dt, {
 		"started": started,
 		"in_scene": cinema.playing(),
@@ -915,22 +1375,58 @@ func _sync_hud(dt: float) -> void:
 		"asks_skip": cinema.asks(),
 		"lesson": line.current_lesson(),
 		"can_wait": can_wait,
+		"hide_empty_use": _active_mechanic != null,
+		"touch_state": _state(),
+		"action_available": action_available,
+		"calls": action_calls(),
+		"shows": action_shows(),
+		"hint_items": _active_hint_items(),
 		"goal_marks": goal_marks,
 	})
 
 
+func _active_hint_items() -> Array:
+	if _active_mechanic == null: return []
+	var st := _state()
+	var shows: Dictionary = action_shows()
+	var out := []
+	for row in _active_mechanic.keys():
+		if not row is Dictionary: continue
+		var rid := str(row.get("id", ""))
+		if rid == "": continue
+		var states: Array = row.get("in", [])
+		if not states.is_empty() and not states.has(st): continue
+		if not action_available(rid): continue
+		var lbl_key := str(shows.get(rid, {}).get("short", row.get("short", row.get("says", rid))))
+		out.append([keys.cap(rid), ui.say(lbl_key), 0.9])
+		if out.size() >= 4: break
+	return out
+
+
 func _start_position() -> Vector3:
-	return vec3(place.get("start", {}).get("at"), Vector3.ZERO)
+	if place.get("start") is Dictionary and place.start.has("at"):
+		return vec3(place.start.at, Vector3.ZERO)
+	if mounted != null:
+		return mounted.start_pose().at
+	return Vector3.ZERO
 
 
 func _start_yaw() -> float:
-	return float(place.get("start", {}).get("yaw", 0.0))
+	if place.get("start") is Dictionary and place.start.has("yaw"):
+		return float(place.start.yaw)
+	if mounted != null:
+		return float(mounted.start_pose().yaw)
+	return 0.0
 
 
 func snapshot() -> Dictionary:
 	var cur := line.current_stop()
 	var fallback_stop := str(manifest.get("end_title", manifest.get("title", "game.title")))
-	return {
+	var mech_snap := {}
+	for mname in _mechanic_order:
+		var ms: Dictionary = _mechanics[mname].snapshot()
+		if not ms.is_empty(): mech_snap[mname] = ms
+	var snap := {
 		"version": save_version,
 		"line": line.snapshot(),
 		"regard": regard_state.duplicate(true),
@@ -944,8 +1440,25 @@ func snapshot() -> Dictionary:
 		"finished": finished,
 		"met": _met.keys(),
 		"notices": _shown_notices.keys(),
+		"mechanics": mech_snap,
 		"extra": save_extra(),
 	}
+	if not _building_order.is_empty():
+		var bsnap := {}
+		for bid in _building_order:
+			var b = buildings[bid]
+			if is_instance_valid(b):
+				bsnap[bid] = b.snapshot()
+		snap["buildings"] = bsnap
+	return snap
+
+
+func _restore_buildings(saved: Variant) -> void:
+	for bid in _building_order:
+		var b = buildings[bid]
+		if not is_instance_valid(b): continue
+		var state: Variant = saved.get(bid) if saved is Dictionary else null
+		b.restore(state if state is Dictionary else _initial_buildings[bid], ground)
 
 
 func restore(data: Dictionary) -> void:
@@ -957,6 +1470,7 @@ func restore(data: Dictionary) -> void:
 	var clean := Saves.sanitize(data, hpd, default_hour, def_player)
 	clock.day = int(clean.clock.day)
 	clock.hour = float(clean.clock.hour)
+	_restore_buildings(data.get("buildings"))
 	restore_player(clean.player)
 	moved = bool(clean.moved)
 	finished = bool(clean.finished)
@@ -972,6 +1486,10 @@ func restore(data: Dictionary) -> void:
 	line.restore(clean.line)
 	journal.restore(clean.journal)
 	if bool(data.get("_legacy_journal", false)): journal.see_all()
+	var mech_data: Dictionary = clean.get("mechanics", {})
+	for mname in _mechanic_order:
+		var md: Variant = mech_data.get(mname, {})
+		_mechanics[mname].restore(md if md is Dictionary else {})
 	restore_extra(clean.extra)
 	started = true
 	sync_light(true)

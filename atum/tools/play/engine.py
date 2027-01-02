@@ -427,7 +427,7 @@ def _extract_refs(file_path, project_root, addon_root, *, inside_addon=False):
                 if addon_root in target.parents:
                     if target.is_file():
                         targets.add(target)
-                    else:
+                    elif val.endswith((".gd", ".gdshader", ".gdshaderinc")):
                         missing.append(f"{rel_src}:{line_no}: missing {val}")
             elif inside_addon and val.startswith("../") and (
                 val.endswith("/") or "%" in val or after.startswith(("+", "%", ".format(", ".path_join("))
@@ -471,6 +471,89 @@ def addon_inventory(addon_root):
         and f.name not in ("README.md", "LICENSE")
     ]
     return modules, loose
+
+
+def _story_mechanics_in(project_root, skip):
+    """Collect built-in mechanic names declared in story data (manifest.json / place.json)."""
+    found = set()
+    extras = set()
+    allowed = {"climb", "drive", "horse", "fight", "stealth"}
+
+    def ingest(found, spec):
+        if isinstance(spec, list):
+            for item in spec:
+                if isinstance(item, str) and item in allowed:
+                    found.add(item)
+        elif isinstance(spec, dict):
+            for k, v in spec.items():
+                if k in allowed:
+                    if v is False:
+                        found.discard(k)
+                    elif v is True or isinstance(v, dict):
+                        found.add(k)
+
+    def read(path):
+        try:
+            return json.loads(path.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, ValueError):
+            return {}
+
+    def resolve(base, name):
+        return (project_root / name[6:] if name.startswith("res://") else base / name).resolve()
+
+    def place(enabled, doc):
+        if not isinstance(doc, dict):
+            return
+        ingest(enabled, doc.get("mechanics"))
+        if isinstance(doc.get("buildings"), list) and doc["buildings"]:
+            extras.add("interior/rooms.gd")
+        if isinstance(doc.get("place"), str) and doc["place"]:
+            extras.add("place/mounted.gd")
+
+    paths = {p for p in project_root.rglob("*.json")
+             if p.name in ("manifest.json", "place.json", "mechanics.json")
+             and not skip.intersection(p.relative_to(project_root).parts)}
+    referenced = set()
+    for path in paths:
+        if path.name != "manifest.json":
+            continue
+        doc = read(path)
+        if not isinstance(doc, dict):
+            continue
+        # Match StoryGame's override order within each story, then keep the union.
+        enabled = set()
+        ingest(enabled, doc.get("mechanics"))
+        files = doc.get("files", {})
+        if isinstance(files, dict):
+            base = resolve(path.parent, str(doc.get("root", ".")))
+            name = files.get("place") or "place.json"
+            if isinstance(name, list):
+                name = name[0]
+            if isinstance(name, str):
+                source = resolve(base, name)
+                referenced.add(source)
+                place(enabled, read(source))
+            mechanics = files.get("mechanics", [])
+            for name in mechanics if isinstance(mechanics, list) else [mechanics]:
+                if not isinstance(name, str):
+                    continue
+                source = resolve(base, name)
+                referenced.add(source)
+                extra = read(source)
+                ingest(enabled, extra.get("mechanics", extra) if isinstance(extra, dict) else extra)
+        found.update(enabled)
+    for path in paths - referenced:
+        if path.name == "place.json":
+            enabled = set()
+            place(enabled, read(path))
+            found.update(enabled)
+        elif path.name == "mechanics.json":
+            doc = read(path)
+            if isinstance(doc, dict):
+                enabled = set()
+                ingest(enabled, doc.get("mechanics"))
+                found.update(enabled)
+    return found, extras
 
 
 def trace_modules(project_root, addon_root=None, *, include_tests=False, extra_modules=()):
@@ -537,10 +620,25 @@ def trace_modules(project_root, addon_root=None, *, include_tests=False, extra_m
                     seen_files.add(target)
                     queue.append(target)
 
+    # Story mechanics and optional data-driven features declared in JSON (manifest.json / place.json).
+    story_mechs, story_extras = _story_mechanics_in(project_root, skip)
+    for mname in sorted(story_mechs):
+        mfile = (addon_root / "story/mechanics" / f"{mname}.gd").resolve()
+        if mfile.is_file() and mfile not in seen_files:
+            seen_files.add(mfile)
+            queue.append(mfile)
+    for rel_extra in sorted(story_extras):
+        efile = (addon_root / rel_extra).resolve()
+        if efile.is_file() and efile not in seen_files:
+            seen_files.add(efile)
+            queue.append(efile)
+
     # Any folder/extra module pulls in all its code/shader/scene files so transitive dependencies are followed.
     def enqueue_module(mod):
         mod_dir = addon_root / mod
         for f in sorted(mod_dir.rglob("*")):
+            if mod == "story" and "mechanics" in f.relative_to(mod_dir).parts:
+                continue
             if f.is_file() and f.suffix in scan_exts:
                 rf = f.resolve()
                 if rf not in seen_files:
@@ -593,6 +691,24 @@ def trace_modules(project_root, addon_root=None, *, include_tests=False, extra_m
     exclude_entries += [f"addons/anka_world/{f}" for f in unused_loose_sorted]
     exclude_entries += ["addons/anka_world/README.md", "addons/anka_world/*/README.md"]
 
+    # Exclude unused story/mechanics/*.gd adapters and opt-in leaf scripts (rooms, wayside, corridor)
+    # when their module folder was pulled in only by an unrelated shader or sibling file.
+    excluded_optional_files = set()
+    if "story" in used_modules:
+        mech_dir = addon_root / "story/mechanics"
+        if mech_dir.is_dir():
+            for mf in sorted(mech_dir.glob("*.gd")):
+                if mf.resolve() not in seen_files:
+                    excluded_optional_files.add(mf.resolve())
+                    exclude_entries.append(f"addons/anka_world/story/mechanics/{mf.name}")
+    for opt_rel in ("interior/rooms.gd", "streets/wayside.gd", "onward/corridor.gd"):
+        opt_mod = opt_rel.split("/", 1)[0]
+        if opt_mod in used_modules:
+            opt_path = (addon_root / opt_rel).resolve()
+            if opt_path.is_file() and opt_path not in seen_files:
+                excluded_optional_files.add(opt_path)
+                exclude_entries.append(f"addons/anka_world/{opt_rel}")
+
     # Count exportable files in full addon vs kept subset.
     total_files = sum(
         1 for f in addon_root.rglob("*")
@@ -602,6 +718,7 @@ def trace_modules(project_root, addon_root=None, *, include_tests=False, extra_m
         1 for f in addon_root.rglob("*")
         if f.is_file() and f.suffix not in SIDECAR_EXTS and not f.name.startswith(".")
         and f.name != "README.md"
+        and f.resolve() not in excluded_optional_files
         and (
             (len(f.relative_to(addon_root).parts) > 1 and f.relative_to(addon_root).parts[0] in used_modules)
             or (len(f.relative_to(addon_root).parts) == 1 and (f.name in used_loose or f.name == "LICENSE"))
@@ -784,7 +901,8 @@ def main(args):
     elif args[:1] == ["add"] and len(args) == 4 and not args[3].startswith("assets/"):
         add(args[1], [(args[2], args[3].strip("/"))])
     elif args[:1] == ["add"] and len(args) > 2:
-        add(args[1], [(a, "game/" + a.strip("/")) for a in args[2:]])
+        front = verify()["trees"].get("addons/anka_world", "game/addons/anka_world").removesuffix("addons/anka_world")
+        add(args[1], [(a, front + a.strip("/")) for a in args[2:]])
     elif args[:1] == ["fill"] and len(args) == 2:
         fill(args[1])
     elif args[:1] == ["drop"] and len(args) == 2:

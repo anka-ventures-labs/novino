@@ -997,6 +997,19 @@ func _finish(was_cancelled: bool) -> void:
 		finished.emit(position, ended_crouched)
 
 
+## Immediately stops climbing and releases `person.seat` (for reset, scene handover or load).
+func abort() -> void:
+	if state == IDLE: return
+	if is_instance_valid(person) and "air" in person:
+		person.air = false
+	var near := _near_blocks(position)
+	var sp := _space()
+	var safe := _safe_drop_pos(position, _hold_out, near, sp)
+	var gy := _floor_below(safe, near, sp)
+	if is_finite(gy): position = Vector3(safe.x, gy, safe.z)
+	_finish(true)
+
+
 func _finish_drop() -> void:
 	_release_claim()
 	_release_rope_grip()

@@ -200,7 +200,7 @@ func _look() -> void:
 func _back() -> void:
 	# Out of a near look first.
 	if _zoom > 1.0: zoom(1.0)
-	elif _age >= guard: shut()
+	elif not early(): shut()
 
 
 func _words_of(of: Dictionary) -> String:

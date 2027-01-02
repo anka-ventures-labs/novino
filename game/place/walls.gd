@@ -21,18 +21,6 @@ var _mesh_sigs := {}
 var _flat_sig := PackedInt32Array()
 
 
-# Under WebGL 2 / Compatibility, unroll the 2-round loop in anka_bills() (docs/engine-wishes/09-bills-loop.md)
-# before Godot compiles wall shaders so Chrome over NVIDIA OpenGL ES does not drop the depth and shadow passes.
-func _worded(name: String, part := "") -> Shader:
-	var out: Shader = super._worded(name, part)
-	if Web.simple():
-		var inc := "#include \"" + HERE + "front.gdshaderinc\""
-		if out.code.contains(inc):
-			var mended: String = Web.mend_fronts(FileAccess.get_file_as_string(HERE + "front.gdshaderinc"))
-			out.code = out.code.replace(inc, mended.replace("#include \"../", "#include \"res://addons/anka_world/"))
-	return out
-
-
 func reset_web_cache() -> void:
 	_mesh_sigs.clear()
 	_flat_sig = PackedInt32Array()

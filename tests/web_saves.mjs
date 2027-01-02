@@ -200,18 +200,11 @@ function buildProbe(mode, outDir) {
   mkdirSync(join(projDir, 'addons/anka_world/interface'), { recursive: true })
   mkdirSync(webDir, { recursive: true })
 
-  // Always use the exact unmodified engine keep.gd.
+  // Always use the exact unmodified engine keep.gd (native browser localStorage mirror + IDBFS flush since round 8).
   copyFileSync(
     join(ROOT, 'game/addons/anka_world/interface/keep.gd'),
     join(projDir, 'addons/anka_world/interface/keep.gd'),
   )
-  const useFixed = mode === 'fixed'
-  if (useFixed) {
-    const keepWebPath = join(ROOT, 'game/place/keep_web.gd')
-    if (!existsSync(keepWebPath)) throw new Error(`Missing ${keepWebPath} for --mode fixed`)
-    mkdirSync(join(projDir, 'place'), { recursive: true })
-    copyFileSync(keepWebPath, join(projDir, 'place/keep_web.gd'))
-  }
 
   const projectGodot = `; Engine configuration file.
 config_version=5
@@ -261,9 +254,7 @@ script = ExtResource("1")
 `
   writeFileSync(join(projDir, 'main.tscn'), mainTscn)
 
-  const keepLoadLine = useFixed
-    ? 'const KeepImpl := preload("res://place/keep_web.gd")'
-    : 'const KeepImpl := preload("res://addons/anka_world/interface/keep.gd")'
+  const keepLoadLine = 'const KeepImpl := preload("res://addons/anka_world/interface/keep.gd")'
 
   const mainGd = `extends Node
 
@@ -850,7 +841,7 @@ async function runRealGameCheck() {
       await b.ev(`window.novino.saveNow()`)
       const lsSizes = await b.ev(`(() => {
         const out = {};
-        for (const k of Object.keys(localStorage)) if (k.startsWith('novino-keep:')) out[k] = (localStorage.getItem(k) || '').length;
+        for (const k of Object.keys(localStorage)) if (k.startsWith('atum-keep:')) out[k] = (localStorage.getItem(k) || '').length;
         return out;
       })()`)
       if (sp.delayMs > 0) await new Promise((r) => setTimeout(r, sp.delayMs))
@@ -899,11 +890,42 @@ async function runRealGameCheck() {
         ok: Boolean(titleSt.started && titleSt.hasSave && !after.menuVisible && dist < 3.0 && hourDiff < 0.05),
       })
     }
+
+    // Legacy novino-keep: -> atum-keep: one-time browser migration trial.
+    const migSeed = await b.ev(`(() => {
+      const moved = [];
+      for (const k of Object.keys(localStorage)) {
+        if (!k.startsWith('atum-keep:')) continue;
+        const v = localStorage.getItem(k);
+        const oldK = 'novino-keep:' + k.slice('atum-keep:'.length);
+        localStorage.setItem(oldK, v);
+        localStorage.removeItem(k);
+        moved.push(oldK);
+      }
+      return moved;
+    })()`)
+    await b.ev(`window.__gameStale = true`, { quiet: true }).catch(() => {})
+    await b.send('Page.reload', { ignoreCache: false })
+    const migBootS = await waitGame()
+    await new Promise((r) => setTimeout(r, 500))
+    const migSt = await getState()
+    const migAfter = await b.ev(`(() => {
+      const out = {};
+      for (const k of Object.keys(localStorage)) if (k.startsWith('atum-keep:')) out[k] = (localStorage.getItem(k) || '').length;
+      return out;
+    })()`)
+    report.migration = {
+      seededOldKeys: migSeed,
+      warmBootS: migBootS,
+      hasSave: migSt.hasSave,
+      migratedKeys: migAfter,
+      ok: Boolean(migSeed.length > 0 && Object.keys(migAfter).length > 0 && migSt.hasSave),
+    }
     report.consoleErrors = b.logs.error
     report.exceptions = b.logs.exception
     writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2) + '\n')
     console.log(JSON.stringify(report, null, 2))
-    process.exitCode = report.trials.every((t) => t.ok) ? 0 : 1
+    process.exitCode = report.trials.every((t) => t.ok) && report.migration.ok ? 0 : 1
   } finally {
     if (b) await b.close()
     server.close()

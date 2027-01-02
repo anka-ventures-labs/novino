@@ -355,15 +355,19 @@ static func info(main: Node) -> Dictionary:
 		var single_vis := 0
 		if d:
 			for m: Dictionary in d.models.values():
-				var nc: int = m.node.multimesh.visible_instance_count
-				if nc > 0: node_draws += 1; node_inst += nc
-				if m.mid:
-					var mc: int = m.mid.multimesh.visible_instance_count
+				var parts: Dictionary = m.get("parts", {})
+				for p in parts.get("rows", {}).values():
+					var nc: int = p.node.multimesh.visible_instance_count if p.node.visible else 0
+					if nc > 0: node_draws += 1; node_inst += nc
+				for p in parts.get("mids", {}).values():
+					var mc: int = p.node.multimesh.visible_instance_count if p.node.visible else 0
 					if mc > 0: mid_draws += 1; mid_inst += mc
-				var sc: int = m.shade.multimesh.visible_instance_count
-				if sc > 0: shade_draws += 1; shade_inst += sc
-				var pc: int = m.plain.multimesh.visible_instance_count
-				if pc > 0: plain_draws += 1; plain_inst += pc
+				for p in parts.get("thrown", {}).values():
+					var sc: int = p.node.multimesh.visible_instance_count if p.node.visible else 0
+					if sc > 0: shade_draws += 1; shade_inst += sc
+				for p in parts.get("hulls", {}).values():
+					var pc: int = p.node.multimesh.visible_instance_count if p.node.visible else 0
+					if pc > 0: plain_draws += 1; plain_inst += pc
 				for s: MultiMeshInstance3D in m.single:
 					if s.visible: single_vis += 1
 		out["fleet"] = {

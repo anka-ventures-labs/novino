@@ -140,8 +140,19 @@ static func sign(id: String, side: float) -> TextureRect:
 	return out
 
 
+# Upstream interface/pulled.gd with vertical-only scrolling and focus-out release so a lost touch never snaps a slider.
+class _Roll extends "res://addons/anka_world/interface/pulled.gd":
+	func _init() -> void: horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	func _notification(what: int) -> void:
+		if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_VISIBILITY_CHANGED, NOTIFICATION_RESIZED]:
+			if _finger >= 0 and _means == "pull": propagate_notification(NOTIFICATION_SCROLL_END)
+			_speed = 0.0
+			_finger = -1
+			_slider = null
+
+
 ## A list that a finger pulls. Put what it holds into it, and say with custom_minimum_size how high it is at most.
-static func roll() -> ScrollContainer: return load("res://ui/roll.gd").new()
+static func roll() -> ScrollContainer: return _Roll.new()
 
 
 ## Words of a prompt without the cap of its key, for where a finger reads them.

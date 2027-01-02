@@ -642,3 +642,11 @@ static func cabin(style := {}) -> ArrayMesh:
 		_box(s, Vector3(2.1, y + 1.12, z.z * 0.5 + 0.01), Vector3(0.85, 2.0, 0.03), tone("8f979b", 0.45), Basis.IDENTITY, 0.0)
 		if k: _box(s, Vector3(0, y + 0.05, z.z * 0.5 + 0.5), Vector3(z.x, 0.08, 1.0), tone("6a6e70", 0.45), Basis.IDENTITY, 0.0)
 	return _done(s)
+
+
+## One metre of a high bevelled cast-stone kerb (symmetric in +Z/-Z).
+static func kerb_high(style := {}) -> ArrayMesh:
+	var p := {"high": 0.26, "wide": 0.22, "tone": "b6b2a9"}.merged(style, true)
+	var s := Shapes.new()
+	s.bar(Transform3D(Basis(), Vector3(0.0, float(p.high) * 0.5 - 0.03, 0.0)), Vector3(1.0, float(p.high) + 0.06, float(p.wide)), tone(str(p.tone), 0.9), 0.02)
+	return _done(s)

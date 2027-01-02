@@ -44,6 +44,11 @@ class Trouble(Exception):
     pass
 
 
+class Missing(Trouble):
+    """A pack was absent or unreachable (not corrupt or invalid)."""
+    pass
+
+
 def digest(path):
     sum_ = hashlib.sha256()
     with open(path, "rb") as f:
@@ -262,8 +267,12 @@ def bring(pack, where, to, *, mirror=None, cache=None, offline=None):
 
     # Fast path preserving exact legacy behaviour for a plain local --store with no mirror/cache/offline.
     if where and not where.startswith(("https://", "http://")) and not mirror and not offline and not explicit_cache:
-        at = folder(where) / pack["file"]
-        if not at.is_file(): raise Trouble(f"The store has no {pack['file']}")
+        at_dir = Path(where).expanduser()
+        if not at_dir.is_dir():
+            raise Missing("The store is not there. Is the disk or the drive connected?")
+        at = at_dir / pack["file"]
+        if not at.is_file():
+            raise Missing(f"The store has no {pack['file']}")
         shutil.copyfile(at, to)
         if to.stat().st_size != pack["bytes"] or digest(to) != pack["sha256"]:
             raise Trouble(f"{pack['file']} is not the file of the list. Nothing was taken from it")
@@ -311,8 +320,8 @@ def bring(pack, where, to, *, mirror=None, cache=None, offline=None):
 
     where_tried = "; ".join(checked) if checked else "no sources configured"
     if offline:
-        raise Trouble(f"{pack['file']} is not on this machine ({where_tried}) and --offline forbids network downloads")
-    raise Trouble(f"{pack['file']} was not found ({where_tried})")
+        raise Missing(f"{pack['file']} is not on this machine ({where_tried}) and --offline forbids network downloads")
+    raise Missing(f"{pack['file']} was not found ({where_tried})")
 
 
 def unpack(pack, packed, work):

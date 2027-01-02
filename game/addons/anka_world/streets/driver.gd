@@ -16,6 +16,7 @@ signal stuck
 signal pulled_in(stop: Dictionary)
 signal rejoined
 signal pull_in_aborted(reason: String)
+signal cruise_changed(speed_mps: float, holding: bool)
 signal manoeuvre_finished(ok: bool, reason: String)
 ## How hard something was touched, in metres a second, and from which side.
 signal bumped(closing: float, normal: Vector3)
@@ -61,7 +62,19 @@ var goal := Vector3.INF
 var cruise := 0.0:
 	set(to):
 		cruise = maxf(to, 0.0)
+		if cruise <= 0.0:
+			cruise_hold = false
 		_hold()
+## True while player-nudged cruise holds speed during manual steering; braking or handbrake turns it off at once.
+var cruise_hold := false
+## Step, minimum and maximum speed in metres a second for nudge_cruise() / set_cruise(). Pure SI; games pass their own units.
+var cruise_step := 2.5
+var cruise_min := 5.0
+var cruise_max := 36.0
+## Seconds blinking in wait_gap before showing a gentle nose-out merge intent to approaching traffic (<= 0 disables).
+var gap_courtesy_after := Parking.GAP_COURTESY_AFTER
+## Seconds waiting in wait_gap with zero gap before settling back to parked and emitting pull_in_aborted("no_gap") (<= 0 waits indefinitely).
+var gap_wait_max := Parking.GAP_MAX_WAIT
 var _half := Vector2.ONE
 var _hit := {}
 var _rubs := false
@@ -155,6 +168,76 @@ func _hold() -> void:
 	if me.is_empty(): return
 	if cruise > 0.0: me.cruise = cruise
 	else: me.erase("cruise")
+
+
+## Nudges cruise speed up or down by `steps` increments of `cruise_step` (m/s).
+## When cruise is off or not holding during manual driving, starts from the current speed snapped to `cruise_step`
+## (after braking, nudging up restores the previous setpoint). Returns the resulting cruise speed in m/s (0 = off).
+func nudge_cruise(steps: int) -> float:
+	if steps == 0:
+		return cruise
+	var step_mps := maxf(cruise_step, 0.5)
+	var base := cruise
+	if cruise <= 0.0 or (not cruise_hold and not driving_itself()):
+		var cur := snappedf(absf(drive.speed) if drive != null else 0.0, step_mps)
+		if cruise > cur and steps > 0:
+			base = cruise - step_mps
+		else:
+			base = cur
+	var target := base + float(steps) * step_mps
+	if steps > 0 and target < cruise_min:
+		target = cruise_min
+	return set_cruise(target, true)
+
+
+## Sets cruise speed in m/s, clamping to [0, cruise_max] and snapping to `cruise_step`.
+## Values below `cruise_min` turn cruise off (0). Emits `cruise_changed`.
+func set_cruise(speed_mps: float, hold := true) -> float:
+	var step_mps := maxf(cruise_step, 0.5)
+	var next := clampf(snappedf(speed_mps, step_mps), 0.0, maxf(cruise_max, cruise_min))
+	if next < cruise_min - 1e-3:
+		next = 0.0
+	cruise = next
+	cruise_hold = hold and cruise > 0.0
+	cruise_changed.emit(cruise, cruise_hold)
+	return cruise
+
+
+## Turns cruise control off without braking the car.
+func clear_cruise() -> void:
+	var was := cruise > 0.0 or cruise_hold
+	cruise = 0.0
+	cruise_hold = false
+	if was:
+		cruise_changed.emit(0.0, false)
+
+
+## Throttle [0..0.75] that maintains `want_mps` while the player steers manually.
+func pedal_for(want_mps: float) -> float:
+	if drive == null or want_mps <= 0.0:
+		return 0.0
+	var v := drive.speed
+	if v > want_mps + 0.3:
+		return 0.0
+	var c: Dictionary = drive.car
+	var pull := minf(float(c.pull), float(c.power) / maxf(float(c.mass), 1.0) / maxf(v, 1.0))
+	return clampf((float(c.roll) + float(c.drag) * v * v + (want_mps - v) * 0.9) / maxf(pull, 0.1), 0.0, 0.75)
+
+
+## True when stopped clear of traffic lanes (either parked by pull_in or manually pulled over).
+## When `near_point` is finite, also requires horizontal distance <= `radius`.
+func is_pulled_over(near_point := Vector3.INF, radius := INF) -> bool:
+	if near_point.is_finite():
+		var d := Vector2(pose.origin.x - near_point.x, pose.origin.z - near_point.z).length()
+		if d > radius:
+			return false
+	if _park_state == "parked":
+		return true
+	if absf(speed()) > 0.5:
+		return false
+	if traffic != null and traffic.net != null:
+		return not Parking._overlaps_any_lane(traffic.net, pose, _half)
+	return true
 
 
 # Its place in the traffic gets the way to its goal, without stopping for it.
@@ -374,7 +457,10 @@ func pull_in(target, opts := {}) -> Dictionary:
 	if target is Dictionary:
 		stop = Parking.validate(target, traffic.net, ground, traffic, _half, info)
 	elif target is Vector3:
-		stop = Parking.turnout(traffic.net, ground, traffic, kind, _half, target, info)
+		if info.has("radii") or info.has("max_bay_distance") or bool(info.get("progressive", false)):
+			stop = Parking.turnout_progressive(traffic.net, ground, traffic, kind, _half, target, info)
+		else:
+			stop = Parking.turnout(traffic.net, ground, traffic, kind, _half, target, info)
 	else:
 		return {"ok": false, "reason": "invalid_target"}
 	if not stop.get("ok", false):
@@ -521,6 +607,16 @@ func seen() -> Array:
 	if not me.is_empty() and not me.has("gone"):
 		return []
 	var out: Array = [{"pose": _on_ground(), "half": _half, "velocity": velocity()}]
+	# After blinking patiently at the kerb, advertise a gentle nose-out merge intent near the lane edge
+	# so approaching traffic yields and opens a gap instead of stranding the car forever.
+	if _park_state == "wait_gap" and gap_courtesy_after > 0.0 and _park_t >= gap_courtesy_after and not _park_stop.is_empty() and traffic != null and traffic.net != null:
+		var lane := int(_park_stop.lane)
+		var bay_s := float(_park_stop.bay_s)
+		var off := float(_park_stop.offset)
+		var intent_pose := Parking.pose_at_offset(traffic.net, lane, minf(traffic.net.length(lane), bay_s + 2.5), off * 0.25)
+		intent_pose.origin = Underfoot.set_down(ground, intent_pose.origin)
+		if traffic.touched(intent_pose, _half + Vector2(0.15, 1.2)).is_empty():
+			out.append({"pose": intent_pose, "half": Vector2(_half.x * 0.8, _half.y), "velocity": Vector3.ZERO})
 	if manoeuvre != null and manoeuvre.active():
 		for ahead in manoeuvre.corridor(4.5, 1.5):
 			out.append({"pose": ahead, "half": _half, "velocity": Vector3.ZERO})
@@ -548,8 +644,15 @@ func step(dt: float, pedal := 0.0, wheel := 0.0, hand := false, wet := 0.0) -> v
 		drive.speed = move_toward(drive.speed, 0.0, worn.drag * dt)
 	if _park_state != "":
 		if pedal != 0.0 or wheel != 0.0 or hand:
+			var keep_v := velocity()
+			var was_park := _park_state
 			release()
+			_take_velocity(keep_v)
+			if hand or pedal < -0.05:
+				cruise_hold = false
 			_calm()
+			if was_park != "parked":
+				pull_in_aborted.emit("player")
 		else:
 			_step_parking(dt)
 			return
@@ -577,7 +680,15 @@ func step(dt: float, pedal := 0.0, wheel := 0.0, hand := false, wet := 0.0) -> v
 			_ride_along(dt)
 			return
 		release()
+		if hand or pedal < -0.05:
+			cruise_hold = false
 		_calm()
+	if cruise_hold and cruise > 0.0:
+		if hand or pedal < -0.05:
+			cruise_hold = false
+			cruise_changed.emit(cruise, false)
+		elif absf(pedal) <= 0.01:
+			pedal = pedal_for(cruise)
 	var next := _skid(dt, pedal, hand, wet) if hard and drive.skidding else drive.step(pose, pedal, wheel, hand, dt, wet, worn.get("top", INF))
 	if hard: next = _collide(next, dt)
 	if (not hard and not _make_way(next)) or not ground.body_clear(next, _half):
@@ -611,6 +722,8 @@ func _ride_along(dt: float) -> void:
 	if _waits > 0.0 and me.to_s - me.s < (2.5 if _waits < 6.0 else 8.0):
 		release()
 		drive.stop()
+		# It has come to where it was sent. The held speed is for a hand on the wheel, not for nobody.
+		cruise_hold = false
 		arrived.emit()
 		return
 	_watch(dt, true, queued)
@@ -638,6 +751,19 @@ func _step_parking(dt: float) -> void:
 				# Re-check clearance right before leaving the lane.
 				var fast: bool = me.v > Parking.MAX_ENTRY_SPEED + 3.0
 				if fast or not Parking.bay_clear(net, ground, traffic, _park_stop.bay, _half, int(_park_stop.lane), float(_park_stop.bay_s), bool(_park_stop.clear_of_lane), me):
+					# If the bay became blocked while approaching, try an alternate clear bay further along the same lane before aborting.
+					if not fast:
+						var alt_pt := net.point(int(_park_stop.lane), minf(net.length(int(_park_stop.lane)) - _half.y - 6.0, float(_park_stop.bay_s) + 18.0))
+						var alt := Parking.turnout(net, ground, traffic, kind, _half, alt_pt, {
+							"from_lane": me.lane, "from_s": me.s, "heading": -pose.basis.z, "search_radius": 32.0,
+							"allow_kerb_fallback": false,
+						})
+						if alt.get("ok", false) and int(alt.lane) == int(_park_stop.lane) and float(alt.leave_s) > float(me.s) + 1.0:
+							_park_stop = alt
+							me.to = alt.lane
+							me.to_s = minf(net.length(alt.lane) - _half.y - 0.4, float(alt.bay_s) + 2.0)
+							_finds()
+							return
 					var next_g := _park_next_goal
 					_clear_parking()
 					pull_in_aborted.emit("too_fast" if fast else "blocked")
@@ -698,6 +824,11 @@ func _step_parking(dt: float) -> void:
 				_park_prev_v = Vector3.ZERO
 				_park_prev_lat_a = 0.0
 				_park_state = "rejoin"
+			elif gap_wait_max > 0.0 and _park_t >= gap_wait_max:
+				# Continuous traffic with no gap: return cleanly to parked rather than waiting forever.
+				_park_t = 0.0
+				_park_state = "parked"
+				pull_in_aborted.emit("no_gap")
 		"rejoin":
 			_park_t = minf(_park_t + dt, _park_dur)
 			var u := _park_t / maxf(_park_dur, 0.001)

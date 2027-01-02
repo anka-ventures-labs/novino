@@ -15,6 +15,7 @@ var material := ShaderMaterial.new()
 ## How high the ground lies, and how far it goes up or down from there.
 var level := 0.0
 var rise := 0.0
+var _has_area := false
 var _tiles: Array[MultiMeshInstance3D] = []
 
 
@@ -35,8 +36,7 @@ func setup(map: Texture2D, town: Vector4, more := {}) -> void:
 		material.set_shader_parameter("strip", Vector4(told.across, told.down, told.wide, told.high))
 		material.set_shader_parameter("means", PackedColorArray(told.means.map(func(m): return Color(m[0], m[1], m[2]))))
 		material.set_shader_parameter("worn", p.worn)
-	material.set_shader_parameter("lawn", map)
-	material.set_shader_parameter("town", town)
+	_map(map, town)
 	for key in ["spacing", "radius", "tall", "ground", "low", "high"]: material.set_shader_parameter(key, p[key])
 	material.set_shader_parameter("tinge", p.drift)
 	if p.drifts:
@@ -74,7 +74,7 @@ func setup(map: Texture2D, town: Vector4, more := {}) -> void:
 static func _card() -> ArrayMesh:
 	var at := PackedVector3Array()
 	var uv := PackedVector2Array()
-	for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+	for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 		at.append(Vector3(c.x - 0.5, 1.0 - c.y, 0))
 		uv.append(c)
 	var up := PackedVector3Array()
@@ -85,6 +85,7 @@ static func _card() -> ArrayMesh:
 	data[Mesh.ARRAY_VERTEX] = at
 	data[Mesh.ARRAY_NORMAL] = up
 	data[Mesh.ARRAY_TEX_UV] = uv
+	data[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
 	return mesh
@@ -114,8 +115,18 @@ static func _tuft(blades: int) -> ArrayMesh:
 	return mesh
 
 
+func _map(map: Texture2D, town: Vector4) -> void:
+	# Both dimensions divide the texture coordinates and the slope.
+	var shorter := minf(town.z, town.w)
+	_has_area = town.is_finite() and shorter > 0.0 and not is_zero_approx(shorter)
+	if not _has_area: visible = false
+	material.set_shader_parameter("lawn", map)
+	material.set_shader_parameter("town", town)
+
+
 func update(eye: Vector3) -> void:
-	visible = eye.y - level < 9.0
+	# Over the highest ground, for from the brow of a hill the middle of its square is far below.
+	visible = _has_area and eye.y - level - rise < 9.0
 	if not visible: return
 	material.set_shader_parameter("eye", eye)
 	# The grid stands still at the origin and its parts are looked for around the eye.
@@ -124,13 +135,12 @@ func update(eye: Vector3) -> void:
 
 ## Another map, and the height of the ground in it: metres over `from`, as a picture of one half-precision number over the same square. `most`: how far it goes up or down.
 func lay(map: Texture2D, town: Vector4, heights: Texture2D, from: float, most: float) -> void:
-	material.set_shader_parameter("lawn", map)
-	material.set_shader_parameter("town", town)
+	_map(map, town)
 	material.set_shader_parameter("uneven", true)
 	material.set_shader_parameter("heights", heights)
 	material.set_shader_parameter("level", from)
 	level = from
-	rise = most
+	rise = absf(most)
 
 
 ## Set street-lamp green preservation factor (0 by day, up to 1 at night; active when `lush` is true).

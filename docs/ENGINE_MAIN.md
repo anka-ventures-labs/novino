@@ -364,3 +364,42 @@ host, menus, papers and far country are not used here.
   edge, and nothing sets how dark.
 - `canyon.gd` tells every material by itself. Whoever calls `light()` in
   every frame should do so only when the sun has moved.
+
+## Rounds five through ten (`5561e3a2`), 2 January 2027 (Release Ten)
+
+`5561e3a20358a0b94e2ce9ecef2de5e13e4a67ff` is Atum World's `main` after
+rounds five through ten (PRs #153–#160). Zero asset files under `assets/`
+changed from `0191d3ab`, so all 27 altered-vehicle source hashes in
+`tools/altered/{cars,bikes}.lock.json` remain unchanged and verified.
+
+### Retired Novino stand-ins (net −954 LOC in `game/`, −932 LOC total)
+
+| Retired stand-in | Native upstream replacement | Notes |
+| --- | --- | --- |
+| `game/place/body.gd` (deleted, −13 LOC) | `reacting/body.gd` `rise()` (round 5, `34d9923d`) | `fighter_host.gd` and `knocks.gd` now preload `addons/anka_world/reacting/body.gd` directly. |
+| `game/ui/roll.gd` (deleted, −102 LOC) | `interface/pulled.gd` (round 6, `c9161146`) | `Kit.roll()` uses a 9-line `_Roll` subclass of `interface/pulled.gd` for vertical-only scroll and focus-out release (upstream `pulled.gd` does not yet handle `NOTIFICATION_APPLICATION_FOCUS_OUT`). |
+| `game/place/fingers.gd` `COMES`, `CALMS`, `_stretch`/`_unstretch()`, `WIDE`/`LOW` (−24 net LOC) | `touch.show_state(to, {"settles": ...})` & `Screen.fit_points()` / `Screen.unfit()` / `Screen.units()` (round 6, `c9161146`) | `ui/choice.gd` and `ui/bus.gd` remain `CanvasLayer` screens (not `Screen` subclasses), so their local `SETTLES` guards stay. |
+| `Web.patch_shader()` `textureQueryLod` & `turf.gd` `BLADES` | `planting/lawn.gdshaderinc` `ANKA_SMALLER` (round 6, `c9161146`) | Removed from `game/web.gd` and `game/place/turf.gd`. |
+| `game/place/skyline_web.gd` (deleted, −91 LOC) | `environment/skyline.gd` WebGL 2 `FORMAT_RGH` + `parts = 8` (round 7, `f59263d9`) | `ground.gd` uses `Skyline.new()` directly; `tests/test_skyline.gd` now compares native `parts = 1` vs `parts = 8`. |
+| `game/place/rig.gd` duplicate `lens` & `last_red` hack (−12 LOC) | `lighting/light_rig.gd` native `lens` & `behind` clouds (round 7, `f59263d9`) | Moved `last_red` onto `"behind"` of the `sun: -14` row in `game/data/look.json`. |
+| `game/place/shade.gd` `_said` dirty-check (−6 net LOC) | `environment/canyon.gd` cheap per-frame `light()` (round 7, `f59263d9`) | Calls `canyon.light(_main.rig)` directly. |
+| `game/place/turf.gd` `PLAIN` shader patch (−17 net LOC) | `paving.worn_lawns = false` on `--cheap` (round 7, `f59263d9`) | `STIR` (`f_turn`) remains for `--middle` where `paving.mirror` is false. |
+| `Web.mend_fronts()`, `Web.bills_as_calls()`, `walls.gd` `_worded()` | `fronts/front.gdshaderinc` unrolled `anka_bills()` (round 8, `b35a4242`, Wish 09) | `tests/test_web_mend.gd` now verifies upstream `front.gdshaderinc` stays unrolled. |
+| `game/place/keep_web.gd` (deleted, −344 LOC) | `interface/keep.gd` native `localStorage` mirror (`atum-keep:`), `window.atumSyncFS`, `erase()`, `sync_status()`, `STORAGE_BLOCKED` (round 8, `b35a4242`, Wish 08) | `game/web.gd` keeps a 15-line 1-time `migrate_keep_storage()` helper copying any pre-Release-10 `novino-keep:` entries to `atum-keep:` without overwriting newer saves. |
+| `game/place/web_trim.gd` `WATER_PATCH`, `water()`, `furniture_shadows()`, `grove()`, `lawn_and_tufts()`, `toggle()` (−368 net LOC, 412 → 44 LOC) | Native `lagoon.ripple_octaves` / `sky_rays`, `Spread.lay(..., shadow_mesh, shadow_block)`, `Grove` `variants` / `far_shadows` / `min_shadow_height`, and `lawn.setup()` `radius`/`spacing` + `tufts.setup()` rings (round 8, `b35a4242`, Wish 10) | `web_trim.gd` retains only the 13-line `WebGrove` subclass (used on `Web.simple()` only) and the two low-poly shadow proxy mesh builders (`hut_shadow_mesh`, `lounger_shadow_mesh`). |
+
+### Enabled native features & kept stand-ins
+
+- **Water mirror occlusion:** `ground.gd` now wires `mirror.sight = skyline.sight` right after `mirror.setup(...)` (round 5/6) so the live `--full` planar mirror rests when houses hide the lake.
+- **Far vehicles by stretch:** `vehicles/distant.gd` now defaults to `stretch = 80.0` (round 6); `web_traffic.gd:info()` updated to tally active instances across `m.parts`.
+- **Web tooling & planting compatibility:** Round 8 `pictures.gd` `packed.json` MD5 fallback, `shelf.js` desktop opt-in (`window.atumWeb = { shelf: true }`, desktop remains on `steady.js` + lazy volumes, mobile uses `shelf.js`), Round 9 `lighten.mjs`, and Round 10 `planting/` sloped-terrain uniforms & `turf.gd` narrow-verge detection all verified compatible with Ocean Park 1's flat lawns (`uneven = false`). Novino does not instantiate `audio/acoustics.gd`.
+- **Kept until upstreamed:** `game/place/web_traffic.gd` (Wish 12) and `game/place/web_walls.gd` (Wish 13).
+
+### Verification on `acer-aspire` (Linux, GTX 1650, public cast)
+
+- **Static CI checks (11/11 PASS):** `build.py --check`, `check_altered.py`, `ocp1.py check`, `engine.py` (`5561e3a2`), `stage_story.py --check`, `check_story.py --staged`, `check_texts.py`, `check_brands.py`, shell syntax, JS syntax, and `node tests/web_recovery.mjs` (quota recovery + `novino-keep:` → `atum-keep:` migration + multi-volume retry).
+- **Headless desktop suites (14/14 PASS via `~/tools/heavy.sh`, `NOVINO_MAC=here`):** `start.gd`, `shops.gd` (5,530 shops, 90/90 signs), `shops.gd -- --cheap`, `test_brands.gd`, `test_story_runtime.gd`, `test_ui.gd`, `test_scenes.gd` (16 shots), `test_bus_ride.gd`, `test_wheels.gd`, `test_sandbox_host.gd -- --spar --court --finish`, `test_touch.gd` (1,635 checks), `test_web_restore.gd`, `test_web_mend.gd`, `test_skyline.gd`.
+- **Combined Web build & Chrome WebGL 2 (`~/novino-web-r10/site`, `v-305dc4910128`):**
+  - `web_bench.mjs --mode play`: **0 console errors, 0 exceptions, 0 failed requests, `glErr = 0`, `strange = 0`**, `122.74 MB` first visit / `0 B` warm, `258.4 MiB` Title JS heap, `1,046.5 MiB` Title VRAM, `1,680 MiB` fight VRAM, `0.2 ms` max play shader link (`0` pauses ≥ 5 ms), visual inspection clean across all 14 captures.
+  - `tests/web_saves.mjs --mode game`: passed 0 ms and 50 ms reloads (`distM: 0`, `hourDiff <= 0.004`, native `atum-keep:`) plus `novino-keep:` → `atum-keep:` one-time migration trial (`ok: true`, 0 errors).
+- **Caveats for MacBook M2 verification:** Forward+ Metal visual/frame-time parity (`--full` `mirror.sight` savings, `vehicles/distant.gd` `stretch` 80 vs 160 vs 1e9, private studio cast suites, and macOS `cars.lock.json`/`bikes.lock.json` exact-hash build without `--any`) must still be verified on Minh's MacBook Air M2.

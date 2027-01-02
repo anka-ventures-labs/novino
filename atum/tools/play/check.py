@@ -207,7 +207,7 @@ def run(godot, project, folder, row, seconds):
     out, code = ended(command, timeout_s, env=env)
     if code is None:
         return out, "ran out of time"
-    if is_godot and "ERROR:" in out:
+    if (is_godot and "ERROR:" in out) or re.search(r"SCRIPT ERROR|SHADER ERROR|Parse Error|Failed to load script", out):
         return out, "printed an error"
     if code:
         return out, f"left with {code}"

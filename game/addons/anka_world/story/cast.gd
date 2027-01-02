@@ -69,7 +69,7 @@ func sync_cast(dt: float, schedule, places: Dictionary, look_target: Vector3, lo
 	if schedule: schedule.tick()
 	for cid in cast_nodes:
 		var node: Person = cast_nodes[cid]
-		if not is_instance_valid(node): continue
+		if not is_instance_valid(node) or node.get_parent() != _owner: continue
 		if schedule:
 			var pid := str(schedule.where(cid).get("place", ""))
 			if pid != "" and places.has(pid):
