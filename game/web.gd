@@ -1048,6 +1048,8 @@ static func attach_harness(main: Node) -> void:
 		if ids is Array: _ensure_harness_volumes(ids, Callable())
 		api._last = "ok")
 	reg.call("cut", func(args): api._last = load("res://place/web_trim.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
+	reg.call("wallCut", func(args): api._last = load("res://place/web_walls.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", args[1] if args.size() > 1 else null))
+	reg.call("wallBreakdown", func(_a): api._walls = JSON.stringify(load("res://place/web_walls.gd").breakdown(_main)))
 	reg.call("saveNow", func(_a):
 		if _main: _main.autosave()
 		api._last = "ok")
@@ -1352,4 +1354,48 @@ static func outdoor_budget() -> Dictionary:
 		],
 		"water_ripples": 7,
 		"water_rays": 3,
+	}
+
+
+## Performance budget for building fronts, far tiles, shopfronts, sign atlas and sports courts in the simple renderer (WebGL 2 / Compatibility).
+## Empty on Forward+ desktop so desktop appearance and counts stay untouched.
+static func walls_budget() -> Dictionary:
+	if not _simple: return {}
+	return {
+		"fronts_near": 48.0,
+		"fronts_shade": 0.0,
+		"tall": 14.0,
+		"apart": true,
+		"fitted": true,
+		"lived": true,
+		"sparing": true,
+		"carved": 1.0,
+		"dressed": 1.0,
+		"mirrors": 1.0,
+		"far_decks": true,
+		"far_bodies": true,
+		"body_shadows": false,
+		"far_strips": true,
+		"deck_cell": 1400.0,
+		"body_cell": 1280.0,
+		"strip_cell": 640.0,
+		"courts": true,
+		"court_surface_cell": 240.0,
+		"court_prop_cell": 160.0,
+		"court_shadow_cell": 80.0,
+		"court_surface_reach": 520.0,
+		"court_prop_reach": 220.0,
+		"court_wire_reach": 200.0,
+		"court_net_reach": 120.0,
+		"court_shadow_reach": 60.0,
+		"shop_reach": 44.0,
+		"shop_shade": 24.0,
+		"shop_glows": true,
+		"glow_cell": 180.0,
+		"wire_reach": 140.0,
+		"finish_shadows": true,
+		"finish_shadow_reach": 60.0,
+		"bars_reach": 75.0,
+		"hysteresis": true,
+		"fast_signs": true,
 	}

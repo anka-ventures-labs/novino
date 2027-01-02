@@ -13,6 +13,7 @@ const Tufts := preload("res://addons/anka_world/planting/tufts.gd")
 const Shade := preload("shade.gd")
 const Pits := preload("pits.gd")
 const Web := preload("res://web.gd")
+const WebWalls := preload("web_walls.gd")
 ## Share of shops that are open, by the hour, and how strong their lamps are by day against the light in the shade outside.
 const TRADING := [[0, 0.0], [6, 0.1], [7, 0.6], [8.5, 0.9], [21, 0.9], [22, 0.5], [23, 0.1], [24, 0.0]]
 const SHOP_LAMP := 0.8
@@ -103,9 +104,11 @@ func setup(to: Node) -> void:
 	for name: String in finish.how.walls.kinds: if name.contains("shop") or name.contains("storefront"): finish.how.walls.kinds[name].lit = maxf(finish.how.walls.kinds[name].get("lit", 0.0), 1.4)
 	Garage.opened(finish.how.walls.kinds)
 	_beside()
+	if Web.simple(): WebWalls.prepare_fronts(fronts)
 	finish.dress(main.town)
 	if finish.middle and DisplayServer.get_name() != "headless" and not Web.in_browser(): _occlude()
 	carve(1.0)
+	if Web.simple(): WebWalls.trim_finish(self)
 	_guests()
 	turf.lay()
 	# In an alley without lamps the shops are the only light there is, and its paving lies higher than their door sills.
@@ -324,6 +327,7 @@ func fill(eye: Vector3) -> void:
 
 func lit(sun: float) -> void:
 	if finish.how.is_empty(): return
+	if Web.simple(): WebWalls.trim_late(main)
 	finish.light(main.rig, main.hour)
 	# Under a warm lamp all grass turned to mustard. As furniture.gd turns the lamps on, it keeps its green.
 	var lamps := smoothstep(0.03, -0.06, sun)
