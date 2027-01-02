@@ -3073,3 +3073,10 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ### 2027-01-02 · 18:38 ICT · Atum World seventh round landed (`f59263d9`, PR #157)
 - Atum World coordinator reported `main` is at `f59263d9` (PR #157): WebGL2 `skyline.gd` `FORMAT_RGH` + `parts = 8` (supersedes our `game/place/skyline_web.gd`), scanned turf 25–37% GPU time on M2, `rig.lens` + `behind` clouds, cheap per-frame `canyon.light()`, `worn_lawns = false` + `set_mends()`, and `acoustics.gd` web streaming audio occlusion.
 - Release nine stays pinned on `0191d3ab`; release ten will take `f59263d9` and retire `skyline_web.gd` alongside the 5th/6th-round stand-ins. Will send Atum World our Chrome near-walls fix and wishes 07/08/10/11 (already pushed at `84be393`) once Fable's walls lane finishes.
+
+### 2027-01-02 · 18:45 ICT · Chrome missing-walls fix joined (Fable `802afaa`, OR-18) & Browser perf B unblocked
+- Integrated Claude Fable's Chrome near-walls fix (`802afaa`) onto `feat/living-town-8` (Atum World `0191d3ab`):
+  - Root cause: `for (int i = 0; i < 2; i++)` in `anka_bills` (`fronts/front.gdshaderinc`) silently caused the depth and shadow programs to draw nothing on Chrome over NVIDIA OpenGL ES (`--use-angle=gl-egl`).
+  - Added `Web.mend_fronts()` and `Web.bills_as_calls()` in `game/web.gd`, wired cleanly into `game/place/walls.gd:_worded()` (under `Web.simple()` only; Forward+ desktop untouched), added `limits/opengl/max_lights_per_object.web=16` (fixing the dark road patch before VeryCommercial) and `lights_and_shadows/directional_shadow/size.web=2048` in `game/project.godot`, added `tests/test_web_mend.gd`, `tools/web_probe/`, and Engine Wish `09-bills-loop.{md,patch}`.
+  - Verified all 6 static CI checks + `tests/test_web_mend.gd` on MacBook. Archived Fable's finished `mcp:launch:31479084...` thread on `acer-aspire`.
+  - Pushed to `origin/feat/living-town-8`, unblocked and launched Browser performance B (walls & buildings budget) on `acer-aspire`, and sent the Atum World coordinator our Chrome near-walls fix (`09-bills-loop.patch`) plus wishes 07, 08, 09, 10, 11 for their round eight.

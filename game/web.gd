@@ -207,6 +207,32 @@ static func patch_shader(code: String, pairs: Array) -> String:
 	return code
 
 
+## Workaround for engine wish 09 (docs/engine-wishes/09-bills-loop.md): the engine's `anka_bills` in
+## fronts/front.gdshaderinc is a loop of two rounds. With that loop in the text, the depth-only and the shadow
+## program of a wall link in Chrome (ANGLE over an NVIDIA driver) and then draw nothing, without an error, so
+## near walls stand in no depth and are painted over by what lies behind them. The same two rounds as two calls
+## draw rightly and give the same picture. Forward+ keeps the engine's text; so does an engine that is mended.
+static func mend_fronts(code: String) -> String:
+	return bills_as_calls(code) if _simple else code
+
+
+## The text of fronts/front.gdshaderinc with the two rounds of `anka_bills` as two calls of one function; unchanged where the loop is not found as it was.
+static func bills_as_calls(code: String) -> String:
+	var head := "void anka_bills(inout vec3 color, vec2 along, float high, float pixel) {"
+	var loop := "\tfor (int i = 0; i < 2; i++) {\n"
+	var from := code.find(head)
+	var to := code.find("\n}\n", from) if from >= 0 else -1
+	var at := code.find(loop, from) if from >= 0 else -1
+	if to < 0 or at < 0 or at > to: return code
+	var first := code.substr(from + head.length(), at - from - head.length())
+	var body := code.substr(at + loop.length(), to - at - loop.length()).trim_suffix("\t}")
+	if body.contains("\tfor (") or body.contains("break;"): return code
+	body = body.replace("continue;", "return;").replace("float(i)", "nth")
+	if RegEx.create_from_string("\\bi\\b").search(body) != null: return code
+	return (code.substr(0, from) + "void anka_bill(inout vec3 color, vec2 along, float high, float pixel, float nth) {\n" + body + "}\n\n"
+			+ head + first + "\tanka_bill(color, along, high, pixel, 0.0);\n\tanka_bill(color, along, high, pixel, 1.0);" + code.substr(to))
+
+
 static func _adapt_snippet(snippet: String, pictures: Array, colours: Array) -> String:
 	var out := snippet
 	for name: String in pictures:
