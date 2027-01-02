@@ -265,6 +265,16 @@ func _advance_hour(delta_hours: float) -> void:
 	hour = fposmod(total, hpd)
 
 
+## Total elapsed hours across days, suitable as a `Line.clock` callable.
+func total_hours() -> float:
+	return float(day - 1) * maxf(1.0, float(rules.clock.get("hours_per_day", 24.0))) + hour
+
+
+## Advances the clock by `delta_hours` without draining needs.
+func advance_hours(delta_hours: float) -> void:
+	_advance_hour(delta_hours)
+
+
 func _apply_road_pay(prev_m: float, next_m: float) -> int:
 	var wal: Dictionary = rules.wallet
 	var every := float(wal.get("road_pay_every_m", 0.0))

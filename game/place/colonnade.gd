@@ -18,6 +18,8 @@ const STONE := Color("b9b4a8")
 const JOINT := Color("7d796f")
 
 var main
+var _bays := []
+var _near := Vector3.INF
 
 
 static func row() -> Dictionary:
@@ -58,9 +60,21 @@ func setup(place) -> void:
 	main = place
 	name = "Colonnade"
 	var one := row()
-	if DisplayServer.get_name() == "headless" or one.is_empty() or not main.parts.has("landmarks"): return
-	var marks: Node3D = main.parts.landmarks
+	if one.is_empty(): return
 	var f := _place(one)
+	for arc: Array in one.arcs:
+		var ends := _ends(one, arc)
+		var half: float = one.deep * 0.5 + OVER
+		var step: float = (ends.y - ends.x) / one.columns
+		# Overlap slightly at the outer edge so there is no crack between bays.
+		var wide: float = (one.radius + half) * tan(step * 0.5)
+		for i in int(one.columns):
+			var a := ends.x + step * (i + 0.5)
+			var p: Vector3 = f * (Vector3(sin(a), 0, cos(a)) * one.radius)
+			_bays.append({"at": p, "min_x": p.x - wide, "max_x": p.x + wide, "min_z": p.z - half, "max_z": p.z + half,
+				"rotation": a + deg_to_rad(one.turn), "y": main.town.footing.kerb + PROUD, "ceiling": one.high - 1.2})
+	if DisplayServer.get_name() == "headless" or not main.parts.has("landmarks"): return
+	var marks: Node3D = main.parts.landmarks
 	for arc: Array in one.arcs:
 		var s := Shapes.new()
 		_floor(s, one, f, _ends(one, arc))
@@ -72,6 +86,19 @@ func setup(place) -> void:
 		node.visibility_range_end = 420.0
 		add_child(node)
 		_lamps(marks, one, f, arc)
+
+
+# The painted slabs stand a kerb above the lawn in the map. Share their
+# height with walkers and the fight mesh, only near the player.
+func think(_dt: float, _eye: Vector3) -> void:
+	var at: Vector3 = main.walker.body
+	if at.distance_squared_to(_near) < 25.0: return
+	_near = at
+	var floors: Array = main.town.footing.floors
+	for bay: Dictionary in _bays:
+		var near: bool = at.distance_squared_to(bay.at) < 400.0
+		if near and not floors.has(bay): floors.append(bay)
+		elif not near: floors.erase(bay)
 
 
 # Slabs in rings round the middle of the court, a hand's breadth of darker stone at the edge. No two are quite one colour.

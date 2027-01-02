@@ -10,17 +10,6 @@ const FRIEND := {"hung.friend": true}
 var failures := 0
 
 
-# Allows the same tests to run with neither Journey nor Pursuit in P0.
-class Student:
-	var trip := {"cash": 0, "hour": 0.0}
-	var conduct := 100
-	var heat := 0
-
-	func perform(words: PackedStringArray) -> void:
-		if words[0] == "hours":
-			trip.hour += float(words[1])
-
-
 func check(ok: bool, label: String) -> void:
 	if not ok:
 		failures += 1
@@ -33,20 +22,21 @@ func report(heat, event: String, now := 0.0, seen := true, pos := STREET) -> int
 
 func _init() -> void:
 	quit(1)
-	var native := ResourceLoader.exists(Heat.PURSUIT)
 	var probe := Heat.new()
-	check((probe.search is Heat.LocalSearch) != native, "correct Pursuit binding")
-	var story = Story.new() if ResourceLoader.exists(Story.TRIP) else Student.new()
+	var story := Story.new()
 	probe.search.alert(3, 119.9, COAT)
 	check(probe.level() == 3, "a full fractional timer cannot create a fourth patrol level")
 	report(probe, "vehicles.jack_car")
 	check(probe.snapshot().peak == 3 and probe.level() == 3, "another offence cannot save a fourth star")
+	var older := probe.snapshot()
+	older.peak = 4
+	probe.restore(older)
+	check(probe.level() == 3 and probe.snapshot().peak == 3, "an old save cannot exceed the last patrol")
 	ladder(story)
 	chase()
 	busted(story)
 	if not failures:
-		print("OK: %s pursuit, witnessed ladder, zones, cooling, snapshots and capture" % (
-				"native" if native else "standalone"))
+		print("OK: native pursuit, witnessed ladder, zones, cooling, snapshots and capture")
 	quit(int(failures > 0))
 
 

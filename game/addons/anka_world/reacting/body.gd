@@ -2,7 +2,8 @@ extends Node
 # Somebody who can be hit: rocks, steps to catch the fall, falls, gets up the way they lie, limps, dies. Stands on a pinned copy of
 # godot-active-ragdoll in `ragdoll/`. Nothing is random and nobody is hurt here: the game says who limps, who dies and who stays down.
 #
-#   var body := Body.new(who, skeleton, load(".../clips.res"))     who: a CharacterBody3D with the skeleton somewhere under it, facing +Z
+#   var body := Body.new(who, skeleton, load(".../clips.res"))     who: a CharacterBody3D with the skeleton somewhere under it, facing +Z.
+#                                                                 If it faces elsewhere, say so: Body.new(who, skeleton, clips, {}, Vector3.FORWARD)
 #   who.add_child(body)
 #   func _physics_process(dt): body.go(want, dt)                   want: metres a second. It walks, stumbles and plays the clips
 #   body.hit(place, way, newton_seconds)                           a bullet 3 to 12, a punch 10 to 30, a shove 60 to 200
@@ -28,6 +29,7 @@ enum {STANDS, LIES, RISES, DEAD}
 static var _fitted := {} # library and skeleton's name -> the clips
 var state := STANDS
 var who: CharacterBody3D
+var front := Vector3.BACK # where the character looks, in its own space. The skeleton under it has to look there too
 var skeleton: Skeleton3D
 var ragdoll: Ragdoll
 var player := AnimationPlayer.new()
@@ -65,8 +67,9 @@ var _roll := {} # get-up clip -> how the pelvis lies when it starts
 
 
 # `radii`: metres of the capsules by bone, where the body is not of common build.
-func _init(of: CharacterBody3D, on: Skeleton3D, clips: AnimationLibrary, radii := {}) -> void:
+func _init(of: CharacterBody3D, on: Skeleton3D, clips: AnimationLibrary, radii := {}, looks := Vector3.BACK) -> void:
 	who = of
+	front = looks
 	skeleton = on
 	skeleton.motion_scale = skeleton.get_bone_global_rest(skeleton.find_bone("Hips")).origin.y
 	player.add_animation_library("", fitted(clips, String(skeleton.name)))
@@ -357,7 +360,7 @@ func go(want: Vector3, dt: float) -> void:
 	_going = flat + _step
 	who.velocity -= _step
 	if want.length() > 0.1 and not ragdoll.stumbling():
-		who.rotation.y = lerp_angle(who.rotation.y, atan2(want.x, want.z), 1.0 - exp(-10.0 * dt))
+		who.rotation.y = lerp_angle(who.rotation.y, atan2(want.x, want.z) - atan2(front.x, front.z), 1.0 - exp(-10.0 * dt))
 	_walk()
 	if ragdoll.is_puppet() and _calm > CALM and not ragdoll.stumbling() and ragdoll.drift().length() < 0.03: _rest(dt)
 
@@ -370,7 +373,7 @@ func _walk() -> void:
 		return
 	var clip := limp if limp and player.has_animation(limp) else "Run" if speed > 2.2 else "Walk"
 	play(clip)
-	var ahead := _going.dot(who.global_basis.z) >= -0.05
+	var ahead := _going.dot(who.global_basis * front) >= -0.05
 	player.speed_scale = clampf(speed / maxf(player.get_animation(clip).get_meta("speed", 1.4), 0.1), 0.4, 2.0) * (1.0 if ahead else -1.0)
 
 

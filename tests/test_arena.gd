@@ -592,6 +592,7 @@ func edge() -> void:
 	var out := 0
 	var n := 0
 	var begins := -INF
+	var leaps := 0.0
 	var stands := -INF
 	var longest := 0
 	var stood := 0
@@ -614,10 +615,14 @@ func edge() -> void:
 			check(host.tally.falls == 4, "all four fall")
 			# Right at the kerb every third loses the balance at the end of a rise and does it again, which is up to Atum's reacting/. Lying there for good is not.
 			var rose := [-1, -1, -1, -1]
+			var lay := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 			for t in 600:
 				await physics_frame
 				for i in 4:
 					var g: Host.Fighter = host.rivals[i]
+					var hips: Vector3 = g.body.ragdoll.bones.Hips.global_position
+					if g.body.state == g.body.RISES and lay[i].is_finite(): leaps = maxf(leaps, hips.distance_to(lay[i]))
+					lay[i] = hips
 					if g.body.state != g.body.RISES: continue
 					if rose[i] < 0: rose[i] = t
 					begins = maxf(begins, g.global_position.dot(sides[i]) - kerb.dot(sides[i].abs()))
@@ -635,6 +640,7 @@ func edge() -> void:
 			out += far.filter(func(x): return x > 0.45).size()
 	print("  flung at the edge %d times: hips lie %.2f m past the kerb at most, %d in or behind the wall. For a tick %.2f m" % [n, lies, out, deepest])
 	print("  they begin to rise after %.1f s at the latest, %.2f m past the kerb at most. %d stand within 11 s, %.2f m past it at most" % [1.2 + longest / 60.0, begins, stood, stands])
+	check(leaps < 0.3, "nobody is seen on their feet beside the place where they lie: %.2f m in a tick" % leaps)
 	check(stood >= n / 2, "most stand soon, %d of %d" % [stood, n])
 	check(stands < 0.4, "they stand on this side of the edge: %.2f m" % stands)
 	check(out == 0, "nobody is flung into the edge or through it: %d of %d, %.2f m" % [out, n, lies])
@@ -683,6 +689,14 @@ func play_out(id: String, longest := 240.0) -> Dictionary:
 			if fell and at.y > highest[0]: highest = [at.y, host.history.filter(func(row): return row.on == who).back()]
 			if not at.is_finite() or at.y < -0.5 or at.y > (2.0 if fell else 0.5) or absf(at.x) > 12.6 or absf(at.z) > 9.6:
 				check(false, "%s left the ground at %s, %s" % [who.name, at, "fallen" if fell else "standing"])
+				# The signal comes before the host resolves this physics tick.
+				# Keep the failure, but show whether the body comes back inside.
+				if fell and at.is_finite():
+					for tick in 6:
+						print("  edge +", tick, " hips ", who.body.ragdoll.bones.Hips.global_position,
+							" root ", who.global_position, " last inside ", who._within,
+							" state ", who.body.state, " influence ", who.body.ragdoll.simulator.influence, " held ", host.tally.held)
+						await physics_frame
 				return theirs
 	if highest[1]: print("  hips fly %.2f m high at most, by %s, %.0f J" % [highest[0], highest[1].form, highest[1].energy])
 	check(arena.state == "won", "%s was won: '%s', %d stand, wind %.0f" % [id, arena.state, host.standing().size(), host.player.wind])
@@ -993,6 +1007,20 @@ func brick() -> void:
 	print("a brick brings, and should bring, %s J" % [energies])
 	check(energies.size() == 4 and energies.all(func(e): return absf(e[0] / e[1] - 1.0) < 0.05), "half its mass by the square of its speed, and three tenths more after Physics: %s" % [energies])
 	check(energies.all(func(e): return e[0] > 55.0 and e[0] < 130.0), "about what a heavy bat brings")
+	# From one end of the ring to the other at somebody who stands still. It used to come down before their feet.
+	host.impact = 1.0
+	foe.wind = 1000.0
+	for i in 1200: if foe.state != Host.Fighter.FIGHTS: await physics_frame
+	host.equip("brick")
+	host.player.global_position = Vector3(0, 0, 7.0)
+	put(foe, Vector3(0, 0, -12.0))
+	host.player.look_at_point(foe.global_position)
+	await tick(0.4)
+	var across := host.history.size()
+	await tick(2.5, "strike")
+	check(forms(across) == ["brick"] and host.history[across].energy < 110.0 and not foe.beaten, "it reaches the other end of the ring: %s" % [forms(across)])
+	for i in 1200: if foe.state != Host.Fighter.FIGHTS: await physics_frame
+	host.impact = 1.3
 	# At somebody who is getting up right before the player it goes down steeply, and no harder than any other. It used to be three times as hard and ended the fight.
 	foe.wind = 1000.0
 	foe.drop(Vector3.ZERO)

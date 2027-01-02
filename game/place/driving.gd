@@ -57,8 +57,9 @@ func setup(place) -> void:
 		with.driver = data.driver.folder
 		with.driver_wheel = main.vector(data.driver.wheel)
 	var setup_options := {"own": folder, "with": with, "drive": data.drive, "traffic": main.traffic, "models": [], "mirror": main.parts.finish.finish.mirror if main.parts.has("finish") else null}
+	# Traffic already uses this fleet's model indices, even outside the campaign.
+	if main.parts.has("life"): setup_options.fleet = main.parts.life.fleet
 	if main.sandbox and ride.has_method("take"):
-		if main.parts.has("life"): setup_options.fleet = main.parts.life.fleet
 		if FileAccess.file_exists(EVO + "/body.glb.bin"):
 			setup_options.own = EVO
 			setup_options.drive = {}
@@ -237,8 +238,8 @@ func trip() -> Dictionary:
 
 func resume(from: Dictionary) -> void:
 	# main.restore has already selected the saved model and parked returns.
+	_dashboard()
 	if wrecks:
-		_dashboard()
 		wrecks.restore(from.get("damage", {}), ride.folder)
 		main.sandbox.workshop.sync()
 		_safe_car()

@@ -29,6 +29,8 @@ func run() -> void:
 	var views := {}
 	for list in ["place", "near", "day", "far"]: for view in JSON.parse_string(FileAccess.get_file_as_string("res://tests/%s_views.json" % list)).views: views[view.id] = view
 	main = load("res://main.tscn").instantiate()
+	# Not the game that somebody has saved on this machine: it would open with their car, place and hour.
+	main.saves = "user://test-nobody"
 	root.add_child(main)
 	await process_frame
 	main.set_process(false)
@@ -37,6 +39,7 @@ func run() -> void:
 	main.hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	target = Capture.attach(root)
+	target.use_occlusion_culling = root.use_occlusion_culling
 	target.size = root.size
 	target.scaling_3d_mode = root.scaling_3d_mode
 	target.scaling_3d_scale = root.scaling_3d_scale
@@ -56,22 +59,23 @@ func run() -> void:
 		main.show_view(view)
 		var eye: Camera3D = main.camera
 		eye.global_rotation.y += deg_to_rad(move.first)
-		for i in 90:
-			main.seen_from(1 / 60.0, eye)
-			if i % 3 == 0: await Capture.draw(self)
+		await settle()
 		var ahead := Vector3(-eye.global_basis.z.x, 0, -eye.global_basis.z.z).normalized()
 		var row := int(said("--row", "3"))
 		var moving := maxi(MOVING, row + 4)
 		var grove = main.parts.finish.finish.grove
+		RenderingServer.render_loop_enabled = target.use_occlusion_culling
 		for i in moving:
 			eye.global_position += ahead * move.go * STEP
 			eye.global_rotation.y += deg_to_rad(move.turn) * STEP
 			main.seen_from(STEP, eye)
 			if OS.get_cmdline_user_args().has("--mix") and i == moving - row + 5: mix(grove)
-			await Capture.draw(self)
+			if RenderingServer.render_loop_enabled: await process_frame
+			else: await Capture.draw(self)
 			if i < moving - row: continue
 			save(out.path_join("%s.%d.png" % [shown, i - moving + row]))
 			if row > 3: print("picture %d, sorting %s, sorted at %s" % [i - moving + row, grove._sorts >= 0, grove._sorted])
+		RenderingServer.render_loop_enabled = false
 		main.parts.finish.turf.rides(0.0)
 		for i in 24:
 			await Capture.draw(self)

@@ -8,6 +8,8 @@ const Walking := preload("../walking/ground.gd")
 const Contact := preload("../vehicles/contact.gd")
 const Bits := preload("../display/bits.gd")
 const RoadLook := preload("profile_road.gdshader")
+const WornLook := preload("profile_worn.gdshader")
+const Worn := preload("worn.gd")
 const HouseLook := preload("profile_house.gdshader")
 const Detail := preload("profile_detail.gd")
 const DetailLook := preload("profile_detail.gdshader")
@@ -25,11 +27,15 @@ var sea_level := 0.0
 var ready := false
 var _bits := Bits.new()
 var _terrain: Terrain
+## Only the section's own sampled ground accepts a photographic overlay.
+## A caller-supplied terrain material can be shared between sections.
+var sampled_ground: ShaderMaterial
 var _road := Surface.new()
 var _concrete := Surface.new()
 var _wall := Surface.new()
 var _roof := Surface.new()
 var _detail: Detail
+var _yard := {}
 var _apron: Apron
 var _occupied := {}
 var _places := {}
@@ -83,6 +89,10 @@ func begin(source: Survey, options := {}) -> bool:
 	if growth:
 		var fixed: Array = options.growth.get("fixed",{}).get(source.id,[])
 		for i in range(0,fixed.size(),16): _bits.add(_fixed.bind(fixed.slice(i,i+16)))
+	# What people have planted around their houses. Every lot is known by then.
+	_yard = options.get("growth",{}).get("yards",{})
+	if growth and not _yard.is_empty():
+		for i in range(0, profile.buildings.size(), 6 * 8): _bits.add(_yards.bind(i))
 	if not _trees.is_empty():
 		for i in range(0, terrain.cover.size(), 64): _bits.add(_plant.bind(i))
 	# Keep the original observations until any species selection is done.
@@ -298,6 +308,43 @@ func _fixed(rows: Array) -> void:
 		growth.fix(row[0],p,row[3],row[4],row[5])
 
 
+# Trees and shrubs at the walls of a house, `near` to `far` metres out, one for every `every` metres of wall: {trees, shrubs: kinds, height, breadth, low, low_breadth,
+# share: of the places that are planted, shrubby: of those with a shrub, reach: metres from the road}. None stands on a road, a pavement or in another house.
+func _yards(start: int) -> void:
+	if not _terrain.valid: return
+	var lots := profile.buildings
+	var reach: float = _yard.get("reach",200.)
+	for i in range(start,mini(start+48,lots.size()),6):
+		var middle := Vector3(lots[i],0.,lots[i+1])
+		if _detail == null or _detail._towards(middle).length() > reach: continue
+		var axis := Basis(Vector3.UP,-deg_to_rad(lots[i+4]))
+		var half := Vector2(lots[i+3],lots[i+2])*.5
+		for j in 4:
+			var out: Vector3 = [-axis.z,axis.x,axis.z,-axis.x][j]
+			var along: Vector3 = [axis.x,axis.z,-axis.x,-axis.z][j]
+			var wall := half.x if j%2 == 0 else half.y
+			var away := half.y if j%2 == 0 else half.x
+			var many := clampi(roundi(2.*wall/float(_yard.get("every",9.))),1,6)
+			for k in many:
+				var seed := hash(Vector4i(roundi(lots[i]*10),roundi(lots[i+1]*10),j,k))
+				var turn := hash(Vector2i(seed,7))
+				if float(seed & 1023)/1024. >= float(_yard.get("share",.6)): continue
+				var shrub := float((seed >> 10) & 1023)/1024. < float(_yard.get("shrubby",.5))
+				var off := lerpf(_yard.get("near",1.6),_yard.get("far",5.5),float(turn & 1023)/1024.) * (.55 if shrub else 1.)
+				var p := middle + out*(away+off) + along*(wall*((k+.2+.6*float((turn >> 10) & 1023)/1024.)/many*2.-1.))
+				p.y = _walkable(p.x,p.z)
+				if not is_finite(p.y) or _paved(p.x,p.z) or not _off_road(p,2. if shrub else 4.): continue
+				if not body_clear(Transform3D(Basis.IDENTITY,p),Vector2.ONE*.6): continue
+				growth.garden(_yard,shrub,p,seed)
+
+
+func _off_road(p: Vector3, gap: float) -> bool:
+	if _road.empty_cell(Vector2(p.x,p.z),gap): return true
+	for by: Vector2 in [Vector2.ZERO,Vector2(gap,0),Vector2(-gap,0),Vector2(0,gap),Vector2(0,-gap)]:
+		if is_finite(_road.sample(p.x+by.x,p.z+by.y).x): return false
+	return true
+
+
 func _paved(x: float, z: float) -> bool:
 	return _apron != null and (is_finite(_apron.paving.sample(x,z).x) or is_finite(_apron.walks.sample(x,z).x))
 
@@ -414,6 +461,10 @@ func _ground_finish(look: Dictionary) -> Material:
 	if look.has_all(["scans", "ground"]) and look.scans and look.ground.has_all(["plants", "soil", "rock", "cliff"]):
 		var finish := Ground.surface(look.scans, null, Rect2(0,0,1,1), look.ground)
 		finish.set_shader_parameter("sampled_colours", true)
+		var scrub = look.ground.get("scrub")
+		if scrub is Array and scrub.size() == 2 and scrub[0] > 0 and scrub[1] > 0:
+			finish.set_shader_parameter("scrub", Vector2(scrub[0],scrub[1]))
+		sampled_ground = finish
 		if has_sea(): finish.set_shader_parameter("water", sea_level)
 		return finish
 	var plain := _plain("ffffff")
@@ -435,7 +486,16 @@ func _road_finish(look: Dictionary) -> Material:
 	var finishes: Dictionary = look.get("finishes", {})
 	var scan: Material = finishes.get("road")
 	var mat := ShaderMaterial.new()
-	mat.shader = RoadLook
+	var wear: Worn = look.get("road_wear")
+	if wear and wear.sheet and float(wear.facts.long) > 0.0:
+		mat.shader = WornLook
+		wear.bind(mat,clampf(look.get("wear_strength",1.0),0.,2.))
+		# Keep the large subtraction in doubles. A float at the far end
+		# of a 700 km road would round the detail in 6 cm steps.
+		var phase := fposmod(_station - float(look.get("wear_start",0.)),2. * float(wear.facts.long))
+		mat.set_shader_parameter("wear_shift",phase)
+	else:
+		mat.shader = RoadLook
 	mat.set_shader_parameter("colour", _tint(scan, Color("5e5e5c")))
 	mat.set_shader_parameter("centre_tint", _tint(finishes.get("line_centre"), Color("dbd9d1")))
 	mat.set_shader_parameter("edge_tint", _tint(finishes.get("line_edge"), Color("dbd9d1")))
@@ -462,6 +522,15 @@ func _road_finish(look: Dictionary) -> Material:
 		mat.set_shader_parameter("metres", 1.0 / maxf(repeats, .01))
 	if normal: mat.set_shader_parameter("relief", normal)
 	else: mat.set_shader_parameter("depth", 0.0)
+	# The years, by aged.gdshaderinc: {age, rough, marks, bleach, dust}.
+	var aged: Dictionary = look.get("road_age", {})
+	if aged:
+		mat.set_shader_parameter("anka_age", aged.get("age", 1.0))
+		# Every 30 km it starts again, a whole number of the lengths in aged.gdshaderinc: larger numbers would leave a crack no precision.
+		mat.set_shader_parameter("anka_age_shift", fposmod(_station, 30272.0))
+		mat.set_shader_parameter("rough", aged.get("rough", 0.72))
+		for word: String in ["marks", "bleach", "dust"]:
+			if aged.has(word): mat.set_shader_parameter("anka_age_" + word, aged[word])
 	return mat
 
 
@@ -476,6 +545,7 @@ func _wall_finish(look: Dictionary) -> Material:
 	else:
 		mat.shader = HouseLook
 		mat.set_shader_parameter("albedo", _tint(scan, Color("c9c3b8")))
+	mat.set_shader_parameter("window_light", maxf(0.0, float(_options.get("window_light", 0.0))))
 	mat.set_shader_parameter("puddles", 0.0)
 	if scan is ShaderMaterial:
 		mat.set_shader_parameter("cladding", scan.get_shader_parameter("texture_albedo"))

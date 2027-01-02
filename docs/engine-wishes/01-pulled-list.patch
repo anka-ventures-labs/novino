@@ -1,0 +1,162 @@
+diff --git a/addons/anka_world/interface/pulled.gd b/addons/anka_world/interface/pulled.gd
+new file mode 100644
+index 00000000..ba809484
+--- /dev/null
++++ b/addons/anka_world/interface/pulled.gd
+@@ -0,0 +1,84 @@
++extends ScrollContainer
++## The window of `Screen.roll()`: a list that a finger pulls. Godot pulls one only where the system reports a touch screen, and a slider in it takes every finger that lands on it, so that
++## whoever wanted to see what stands further down in the settings has changed them. Here the finger decides with its first few points: up and down moves the list, across moves the slider under
++## it, and a tap is a tap. Mouse, wheel, keys and a gamepad do what they always did.
++
++const Self := preload("screen.gd")
++## Points that a finger moves before it means to pull.
++const SLOP := 9.0
++## What is left of its speed a second after the finger has gone.
++const GLIDES := 0.06
++
++var _finger := -1
++var _from := Vector2.ZERO
++var _at := Vector2.ZERO
++var _means := ""
++var _slider: Slider
++var _was := 0.0
++var _speed := 0.0
++var _exact := 0.0
++
++
++# The mouse that Godot makes out of a finger must not pull a second time.
++func _gui_input(event: InputEvent) -> void:
++	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION: accept_event()
++
++
++func _input(event: InputEvent) -> void:
++	# That mouse comes before the finger, and a slider jumps to where it is pressed.
++	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
++		if is_visible_in_tree() and _slider_at(make_input_local(event).position): get_viewport().set_input_as_handled()
++		return
++	if not (event is InputEventScreenTouch or event is InputEventScreenDrag) or not is_visible_in_tree(): return
++	var at: Vector2 = make_input_local(event).position
++	if event is InputEventScreenTouch and event.pressed:
++		if _finger >= 0 or not Rect2(Vector2.ZERO, size).has_point(at): return
++		_finger = event.index
++		_from = at
++		_at = at
++		_means = ""
++		_speed = 0.0
++		_exact = scroll_vertical
++		_slider = _slider_at(at)
++		if _slider: _was = _slider.value
++	elif event.index != _finger: return
++	elif event is InputEventScreenDrag:
++		if _means == "":
++			var by := at - _from
++			if by.length() < SLOP * Self.point(self, get_viewport_rect().size): return
++			_means = "slide" if _slider and absf(by.x) > absf(by.y) else "pull"
++			# A button under the finger is not pressed any more.
++			if _means == "pull": propagate_notification(NOTIFICATION_SCROLL_BEGIN)
++		if _means == "slide": _slider.value = _was + (at.x - _from.x) / maxf(1.0, _slider.size.x) * (_slider.max_value - _slider.min_value)
++		else:
++			_speed = lerpf(_speed, (_at.y - at.y) / maxf(get_process_delta_time(), 0.004), 0.4)
++			_pull(_at.y - at.y)
++		_at = at
++	else:
++		if _means == "" and _slider and not event.canceled:
++			_slider.value = _slider.min_value + clampf((at.x - _slider.global_position.x + global_position.x) / maxf(1.0, _slider.size.x), 0.0, 1.0) * (_slider.max_value - _slider.min_value)
++		if _means == "pull": propagate_notification(NOTIFICATION_SCROLL_END)
++		else: _speed = 0.0
++		_finger = -1
++		_slider = null
++
++
++func _process(dt: float) -> void:
++	if _finger >= 0 or absf(_speed) < 8.0: return
++	# Whoever scrolls it in another way meanwhile has the last word.
++	if roundi(_exact) != scroll_vertical:
++		_speed = 0.0
++		return
++	_pull(_speed * dt)
++	_speed *= pow(GLIDES, dt)
++
++
++func _pull(by: float) -> void:
++	_exact = clampf(_exact + by, 0.0, maxf(0.0, get_v_scroll_bar().max_value - get_v_scroll_bar().page))
++	scroll_vertical = roundi(_exact)
++
++
++func _slider_at(at: Vector2) -> Slider:
++	if not Rect2(Vector2.ZERO, size).has_point(at): return null
++	for one: Slider in find_children("*", "Slider", true, false): if one.is_visible_in_tree() and one.editable and one.get_global_rect().has_point(at + global_position): return one
++	return null
+diff --git a/addons/anka_world/interface/screen.gd b/addons/anka_world/interface/screen.gd
+index ef951589..d149e0c8 100644
+--- a/addons/anka_world/interface/screen.gd
++++ b/addons/anka_world/interface/screen.gd
+@@ -224,7 +224,7 @@ func attend(control: Control) -> Control:
+ 
+ ## Something that may be longer than the screen, in a window of its own. `fit` says how high that is. With a meta "id" it stays where it was when the screen is built anew.
+ func roll(inside: Control) -> ScrollContainer:
+-	var made := ScrollContainer.new()
++	var made: ScrollContainer = load("res://addons/anka_world/interface/pulled.gd").new()
+ 	made.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ 	made.follow_focus = true
+ 	made.size_flags_horizontal = SIZE_EXPAND_FILL
+diff --git a/tests/anka_touch.gd b/tests/anka_touch.gd
+index 9c2ccbe3..8b306f7c 100644
+--- a/tests/anka_touch.gd
++++ b/tests/anka_touch.gd
+@@ -158,7 +158,7 @@ func run(args: PackedStringArray) -> void:
+ 		quit(mini(failed, 1))
+ 		return
+ 	for which in ["shore", "night"]:
+-		for part in ["table", "first", "every", "stick", "gestures", "lost", "places", "arranged", "others", "cost"]:
++		for part in ["table", "first", "every", "stick", "gestures", "lost", "places", "arranged", "others", "pulled", "cost"]:
+ 			if args and part not in args: continue
+ 			begin(which)
+ 			of = which + ", " + part
+@@ -873,6 +873,45 @@ static func apart(a: Rect2, b: Rect2) -> float:
+ 	return Vector2(dx, a.get_center().y - b.get_center().y).length() - ra - rb
+ 
+ 
++# A list of sliders on a phone that is pulled by a finger which lands on one of them. Without `interface/pulled.gd` the slider jumps and the list stays.
++func pulled() -> void:
++	now("")
++	var rows := VBoxContainer.new()
++	var sliders := []
++	for i in 12:
++		var one := HSlider.new()
++		one.custom_minimum_size = Vector2(300, 48)
++		one.mouse_filter = Control.MOUSE_FILTER_PASS
++		one.value = 20.0
++		rows.add_child(one)
++		sliders.append(one)
++	var list: ScrollContainer = page.roll(rows)
++	list.position = Vector2(300, 20)
++	list.size = Vector2(320, 200)
++	page.add_child(list)
++	page.visible = true
++	await frames(3)
++	var at: Vector2 = list.global_position + Vector2(200, 130)
++	finger(0, at)
++	for i in 10:
++		drag(0, at - Vector2(0, 10 * (i + 1)), Vector2(0, -10))
++		await frames(1)
++	finger(0, at - Vector2(0, 100), false)
++	await frames(2)
++	check(sliders.all(func(one): return one.value == 20.0), "pulling a list moved a slider under the finger", sliders.map(func(one): return one.value))
++	check(list.scroll_vertical >= 80, "a finger does not pull a list", list.scroll_vertical)
++	list.scroll_vertical = 0
++	await frames(30)
++	list.scroll_vertical = 0
++	await frames(1)
++	at = sliders[1].get_global_rect().get_center()
++	finger(0, at)
++	for i in 5: drag(0, at + Vector2(15 * (i + 1), 0), Vector2(15, 0))
++	finger(0, at + Vector2(75, 0), false)
++	await frames(2)
++	check(sliders[1].value > 35.0 and sliders[0].value == 20.0 and list.scroll_vertical == 0, "a finger across a slider does not move it", sliders[1].value)
++
++
+ # Panels of the game's own, and what else can be pressed.
+ func others() -> void:
+ 	now("foot")

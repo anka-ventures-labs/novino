@@ -40,6 +40,8 @@ func run() -> void:
 		await opening(lobby, "Continue")
 		for i in 5: await physics_frame
 		check(host.spots.near(game.walker.body).get("id") == "m.usb", "can plug the USB in")
+		var below: Vector3 = lobby.spot(-3.9, -9.8)
+		check(game.town.footing.room(below) and host.spots.near(below).get("id") != "m.usb", "cannot plug the USB in from below the gallery")
 		game.act("use")
 		for i in 30:
 			await physics_frame

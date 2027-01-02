@@ -2,6 +2,7 @@
 
     python3 tools/people/studio/fit.py /Volumes/NovinoBuild/cast32 linh p078 ...      a role stands for its performers; none means everybody
     python3 tools/people/studio/fit.py /Volumes/NovinoBuild/cast32 --hair linh ...        only the hair, on the head that is there
+    python3 tools/people/studio/fit.py /Volumes/NovinoBuild/cast32 --face linh ...        only the pictures of the face
 
 It reads WORK/dump (dump.gd.in) and the pictures of the restored studio, and writes WORK/novino/p078/... in the format of tools/people/pack.py. Nothing it
 writes may lie in this repository. Head size and place are those of Veil's tools/workshop/cast32/fit.gd.in, same owner, whose figure has the same head bone.
@@ -169,6 +170,12 @@ def thinned(at, index, share, attributes=None, weights=None, lock=None, fault=0.
     return keep, new.reshape(-1, 3)
 
 
+# In every photograph hair hung or was held back before the ears, and its shade is left there as streaks from temple to jaw, at the same place on each sheet. The cheek goes on there instead.
+LOCKS = [{"at": [(0.03, 0.22), (0.13, 0.22), (0.165, 0.30), (0.178, 0.42), (0.178, 0.50), (0.03, 0.50)], "from": [0.15, 0.30]},
+         {"at": [(0.03, 0.50), (0.178, 0.50), (0.178, 0.60), (0.150, 0.72), (0.09, 0.78), (0.03, 0.78)], "from": [0.15, 0.0]}]
+LOCKS += [{"at": [(1 - x, y) for x, y in lock["at"]], "from": [-lock["from"][0], lock["from"][1]]} for lock in LOCKS]
+
+
 def mended(a, spots):
     """Takes what the camera saw and does not belong to the face, such as a loose lock on the forehead, out of a picture. Each spot has an outline `at` and,
     both in shares of the picture, how far off (`from`) the fine grain comes from. Without `from` the other half of the face takes its place."""
@@ -180,15 +187,21 @@ def mended(a, spots):
         soft = np.clip(gaussian_filter(hard.astype(float), size[0] * 0.006) * 2, 0, 1)[..., None]
         if "from" in spot:
             # The large tones are those round the spot, spread into it from coarse to fine.
-            low = a.copy()
+            at = np.array(spot["at"], float)
+            (x0, y0), (x1, y1) = (np.clip(at.min(0) - 0.12, 0, 1) * size).astype(int), (np.clip(at.max(0) + 0.12, 0, 1) * size).astype(int)
+            low, hard = a[y0:y1, x0:x1].copy(), hard[y0:y1, x0:x1]
             for wide in (0.05, 0.025, 0.012, 0.006, 0.004):
                 for _ in range(12 if wide < 0.05 else 1):
                     near = ~hard if wide == 0.05 else np.ones_like(hard)
                     weight = gaussian_filter(near.astype(float), size[0] * wide)[..., None] + 1e-6
                     low[hard] = (gaussian_filter(low * near[..., None], (size[0] * wide,) * 2 + (0,)) / weight)[hard]
             grain = a - gaussian_filter(a, (size[0] * 0.006,) * 2 + (0,))
+            # A mole stays where it is.
+            most = np.quantile(np.abs(grain), 0.96, axis=(0, 1))
+            grain = np.clip(grain, -most, most)
             x, y = (np.array(spot["from"]) * size).astype(int)
-            new = low + np.roll(grain, (-y, -x), (0, 1))
+            new = np.roll(grain, (-y, -x), (0, 1))
+            new[y0:y1, x0:x1] += low
         else: new = a[:, ::-1]
         a = a * (1 - soft) + new * soft
     return a
@@ -475,19 +488,8 @@ def pack(work, id):
     hair, _ = opened(work / f"dump/{id}.hair")
     a = head(who, app, hair)
     skin = a["kind"] == SKIN
-    face = who.parts[("Head", 0)]
-    p, uv = placed(who.where(face), sex), face.uv
-    e = face.index
-    # How long the sheet of the face is, across and down.
-    q, s = p[e[:, 1:]] - p[e[:, :1]], uv[e[:, 1:]] - uv[e[:, :1]]
-    front = (np.abs(p[e[:, 0], 0]) < 0.05) & (p[e[:, 0], 2] > np.quantile(p[:, 2], 0.8)) & (np.abs(np.linalg.det(s)) > 1e-9)
-    jac = np.linalg.norm(np.linalg.solve(s[front], q[front]), axis=2)
-    metres = np.median(jac, 0)
-    colour, relief = picture(app, who, metres, said.get("mend", []))
     folder = work / "novino" / id
-    folder.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(colour).save(folder / f"{id}_face.webp.bin", "WEBP", quality=93, method=6, exact=True)
-    Image.fromarray(relief).save(folder / f"{id}_face_relief.webp.bin", "WEBP", quality=96, method=6)
+    metres = photograph(app, who, said, folder)
     tone = np.clip(np.array(who.facts["colour"]) * who.facts["gain"], 0, 255)
     dye = np.array(who.facts["dye"] or [70, 48, 34]) / 255
     line = lambda c: [round(float(v), 5) for v in np.where(np.asarray(c) <= 0.04045, np.asarray(c) / 12.92, ((np.asarray(c) + 0.055) / 1.055) ** 2.4)]
@@ -514,6 +516,31 @@ def pack(work, id):
     print(id, len(a["at"]), "points", len(a["index"]), "faces, skin", int(skin.sum()), "eye balls", [round(a["eyes"][s]["radius"] * 1000, 2) for s in SIDES], "off", [round(float(np.quantile(a["eyes"][s]["off"], 0.5) * 1000), 2) for s in SIDES],
           "sheet", metres.round(3), [v // 1024 for v in size], "KB", flush=True)
     (folder / "done").touch()
+
+
+def photograph(app, who, said, folder):
+    """The pictures of the face. Returns how long a unit of the sheet is across and down."""
+    id, sex = who.id, who.spec["sex"][0]
+    face = who.parts[("Head", 0)]
+    p, uv = placed(who.where(face), sex), face.uv
+    e = face.index
+    # How long the sheet of the face is, across and down.
+    q, s = p[e[:, 1:]] - p[e[:, :1]], uv[e[:, 1:]] - uv[e[:, :1]]
+    front = (np.abs(p[e[:, 0], 0]) < 0.05) & (p[e[:, 0], 2] > np.quantile(p[:, 2], 0.8)) & (np.abs(np.linalg.det(s)) > 1e-9)
+    jac = np.linalg.norm(np.linalg.solve(s[front], q[front]), axis=2)
+    metres = np.median(jac, 0)
+    colour, relief = picture(app, who, metres, LOCKS + said.get("mend", []))
+    folder.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(colour).save(folder / f"{id}_face.webp.bin", "WEBP", quality=93, method=6, exact=True)
+    Image.fromarray(relief).save(folder / f"{id}_face_relief.webp.bin", "WEBP", quality=96, method=6)
+    return metres
+
+
+def face_again(work, id):
+    """Only the pictures of the face."""
+    looks = work / "novino/looks.json"
+    app = work / "studio/restored/v34/app"
+    photograph(app, Performer(work / f"dump/{id}.studio"), json.loads(looks.read_text()).get(id, {}) if looks.is_file() else {}, work / "novino" / id)
 
 
 def worn(id, sex):
@@ -546,13 +573,14 @@ def main():
     if ROOT in [work, *work.parents]: sys.exit("The packs are private and must lie outside this repository.")
     cast = casting()
     again = "--hair" in sys.argv
-    asked = [a for a in sys.argv[2:] if a != "--hair"] or list(cast)
+    pictures = "--face" in sys.argv
+    asked = [a for a in sys.argv[2:] if a[:2] != "--"] or list(cast)
     ids = list(dict.fromkeys(i for a in asked for i in cast.get(a, [a])))
     for id in ids:
         if not all((work / f"dump/{id}.{kind}").is_file() for kind in ("studio", "hair")):
             print("No dump of", id, "yet. tools/people/studio/bake.sh makes it.")
             continue
-        (hair_again if again else pack)(work, id)
+        (hair_again if again else face_again if pictures else pack)(work, id)
     # The list is made anew from what lies there, so that several of these may run at once.
     there = {d.name: {} for d in sorted((work / "novino").iterdir()) if (d / f"{d.name}.cast.bin").is_file() and (d / "done").is_file()}
     index = work / f"novino/people.{os.getpid()}"

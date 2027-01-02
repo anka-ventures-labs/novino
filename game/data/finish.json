@@ -1108,6 +1108,7 @@
     }
    },
    "looks": {
+    "garden": {"gate": {"accent": "3d332a"}, "from": "the lock plates of villa gates, dark bronze: the paler brass of data/gardens.json read as two lengths of pipe. Estimate"},
     "vinschool": {
      "base": 0.6,
      "tone": "#f1f0ec",

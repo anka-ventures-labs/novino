@@ -9,6 +9,7 @@ extends CanvasLayer
 
 const Kit := preload("res://ui/kit.gd")
 const Picture := preload("res://ui/picture.gd")
+const Actions := preload("res://place/actions.gd")
 const STYLES := {"boxing": Color("ff6b57"), "muay_thai": Color("b48cff"), "wing_chun": Color("35d6bb")}
 const SLOTS := ["hands", "bat", "stick", "brick"]
 const FLOW := 8
@@ -16,6 +17,12 @@ const EDGE := 20
 ## The makers of the map stand in one small line under everything at the bottom.
 const FOOT := 30
 const SPOKEN_WIDTH := 570.0
+## How wide the mission stands on a low screen.
+const MISSION := 236.0
+## The line of the map's makers under what is said, where fingers play.
+const CREDIT := 17.0
+## The keys as the story writes them at the beginning of a prompt, and what a finger does in place of each.
+const CAPS := {"E": "use", "F": "ride", "J": "artifacts", "Enter": "again", "Esc": "skip"}
 const SPOKEN_SIZE := 18
 const QUEUE := 3
 
@@ -45,6 +52,13 @@ var spoken_name := Kit.label(14, Kit.GOLD)
 var spoken_text := Kit.label(SPOKEN_SIZE)
 
 var _corners := {}
+# Where every corner stands without fingers.
+var _stood := {}
+var _beside := false
+# The pills of both upper corners in rows that break, for a low screen.
+var _strip := HFlowContainer.new()
+var _pills := []
+var _wide := SPOKEN_WIDTH
 var _mode := ""
 var _hour := 7.0
 var _day := 1
@@ -72,6 +86,13 @@ func _init() -> void:
 	_build_mission()
 	_build_fight()
 	_build_middle()
+	for id in _corners: _stood[id] = _place_of(_corners[id])
+	# Clock, money and stars of the one corner, conduct of the other.
+	_pills = _corners.state.get_children().slice(0, 3) + [_corners.mission.get_child(1)]
+	_strip.alignment = FlowContainer.ALIGNMENT_END
+	_strip.add_theme_constant_override("h_separation", 6)
+	_strip.add_theme_constant_override("v_separation", 6)
+	Kit.hand.changed.connect(_fit)
 
 
 func setup(for_loc, cap_of := Callable()) -> void:
@@ -79,6 +100,7 @@ func setup(for_loc, cap_of := Callable()) -> void:
 	caps = cap_of
 	_names = Kit.names()
 	loc.changed.connect(func(_lang): _redraw())
+	_fit()
 	_redraw()
 
 
@@ -89,11 +111,11 @@ func setup(for_loc, cap_of := Callable()) -> void:
 func mode(id: String) -> void:
 	if id == _mode: return
 	_mode = id
-	_corners.state.visible = id != "film"
+	_corners.state.visible = id != "film" and not (Kit.hand.low and id in ["fight", "ask"])
 	_corners.mission.visible = id not in ["film", "fight", "ask"]
 	_corners.fight.visible = id not in ["film", "walk", "ask"]
 	_corners.middle.visible = id != "ask"
-	heat_text.visible = id != "ask"
+	heat_text.visible = id != "ask" and not Kit.hand.low
 	# A film has no plates: white words with a dark edge, on the black under the picture.
 	_corners.middle.offset_bottom = -3.0 if id == "film" else -float(FOOT)
 	if id == "film": spoken.add_theme_stylebox_override("panel", Kit.plate(Color(0, 0, 0, 0)))
@@ -101,10 +123,14 @@ func mode(id: String) -> void:
 	for label in [spoken_name, spoken_text]:
 		label.add_theme_constant_override("outline_size", 7 if id == "film" else 0)
 		label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.9))
+	if Kit.hand.on: _fit()
 
 
 ## In a fight the keys stand on the right, and the middle belongs to the fighters.
 func aside(on: bool) -> void:
+	_beside = on
+	# The thumb's buttons are there.
+	on = on and not Kit.hand.on
 	var to: Control = _corners.side if on else _corners.middle
 	if prompt_box.get_parent() == to: return
 	prompt_box.reparent(to, false)
@@ -119,8 +145,16 @@ func taken() -> Array:
 	for id in _corners:
 		if not _corners[id].visible: continue
 		for part in _corners[id].get_children():
-			for plate in part.get_children() if part == prompt_box else [part]:
+			for plate in part.get_children() if part in [prompt_box, _strip] else [part]:
 				if plate.is_visible_in_tree() and plate.size.x > 0.0: out.append(plate.get_global_rect())
+	return out
+
+
+## What can be pressed by its plate: [[Rect2, "use"]], for the fingers.
+func tappable() -> Array:
+	if not visible or not prompt_box.is_visible_in_tree(): return []
+	var out := []
+	for plate in prompt_box.get_children(): if plate.has_meta("does"): out.append([plate.get_global_rect(), plate.get_meta("does")])
 	return out
 
 
@@ -275,6 +309,98 @@ func toggle_language() -> void:
 	loc.set_language("vi" if loc.language == "en" else "en")
 
 
+# --- under fingers
+
+static func _place_of(at: Control) -> Dictionary:
+	return {"anchors": [at.anchor_left, at.anchor_top, at.anchor_right, at.anchor_bottom], "offsets": [at.offset_left, at.offset_top, at.offset_right, at.offset_bottom], "down": at.grow_vertical}
+
+
+static func _stand(at: Control, how: Dictionary) -> void:
+	for i in 4:
+		at.set_anchor(i, how.anchors[i], false, false)
+		at.set_offset(i, how.offsets[i])
+	at.grow_vertical = how.down
+
+
+# The thumbs have the lower corners and the buttons the upper right one. What is said and what can be done stands between the thumbs, how a fight stands at the top, and nothing under a notch.
+func _fit() -> void:
+	var hand := Kit.hand
+	for id in _corners: _stand(_corners[id], _stood[id])
+	var low: bool = hand.low
+	_corners.state.visible = _mode != "film" and not (low and _mode in ["fight", "ask"])
+	for one in [[counter, 76.0, 60.0], [dodge, 92.0, 72.0]]: one[0].custom_minimum_size = Vector2.ONE * (one[2] if low else one[1])
+	for label in [mission_title, mission_step]:
+		label.custom_minimum_size.x = mission_wide() if low else 330.0
+		label.add_theme_font_size_override("font_size", 14 if low and label == mission_title else 15 if low or label == mission_title else 18)
+	spoken_text.add_theme_font_size_override("font_size", _letters())
+	_in_rows(low)
+	flow_bar.custom_minimum_size.x = 190.0 if low else 286.0
+	slots[0].get_parent().visible = not low
+	tongues.en.get_parent().get_parent().visible = not hand.on
+	_wide = SPOKEN_WIDTH
+	if hand.on:
+		var safe: Rect2 = hand.safe()
+		var right: float = safe.end.x - hand.room.x
+		var beside: bool = _mode == "fight"
+		_put(_corners.state, [1, 0], Vector2(right - (hand.top.x if beside else 0.0), safe.position.y + (0.0 if beside or hand.top.y == 0.0 else hand.top.y + 8.0)))
+		_put(_corners.mission, [0, 0], safe.position)
+		_put(_corners.fight, [0, 0], safe.position)
+		_corners.fight.grow_vertical = Control.GROW_DIRECTION_END
+		_strip.custom_minimum_size.x = safe.size.x - (mission_wide() + 50.0 if not beside else hand.top.x + 230.0)
+		var thumbs: Vector2 = hand.thumbs if _mode != "film" else Vector2.ZERO
+		var from := safe.position.x + thumbs.x
+		var to := safe.end.x - thumbs.y
+		_put(_corners.middle, [0.5, 1], Vector2((from + to) * 0.5 - hand.room.x * 0.5, -maxf(hand.cut.w, 2.0) - (2.0 if _mode == "film" else CREDIT)))
+		_wide = minf(SPOKEN_WIDTH, to - from - 48.0)
+	aside(_beside)
+	_redraw()
+
+
+# A low screen has the pills beside each other under its buttons, for nothing is left under them.
+func _in_rows(low: bool) -> void:
+	if low == (_strip.get_parent() != null): return
+	if low: _corners.state.add_child(_strip)
+	for i in [2, 3, 1, 0] if low else [0, 1, 2, 3]:
+		_pills[i].reparent(_strip if low else _corners.state if i < 3 else _corners.mission, false)
+	if low: return
+	for i in 3: _corners.state.move_child(_pills[i], i)
+	_corners.state.remove_child(_strip)
+
+
+func pills_end() -> float: return _corners.state.get_global_rect().end.y if _corners.state.visible else 0.0
+
+
+func _exit_tree() -> void: if not _strip.get_parent(): _strip.queue_free()
+
+
+## How wide the words of the mission are on a low screen. An old small phone has less.
+static func mission_wide() -> float: return MISSION if Kit.hand.safe().size.x >= 700.0 else 196.0
+
+
+func _letters() -> int: return 16 if Kit.hand.low else SPOKEN_SIZE
+
+
+# What is said and offered goes before what is to be done, where a low screen has no room for both: the name of the mission stays, and its step comes back.
+func _makes_room() -> void:
+	var step: bool = _step != null
+	if Kit.hand.low and step and _corners.mission.visible and _corners.middle.visible:
+		var left: float = _corners.middle.get_combined_minimum_size().x * 0.5
+		var middle: Control = _corners.middle
+		mission_step.visible = true
+		var wants: Vector2 = objective.get_combined_minimum_size()
+		var free: float = Kit.hand.safe().size.y - 16.0 - middle.get_combined_minimum_size().y
+		step = wants.y <= free or middle.offset_left + Kit.hand.room.x * 0.5 - left > Kit.hand.safe().position.x + wants.x + 8.0
+	if mission_step.visible != step:
+		mission_step.visible = step
+		objective.reset_size()
+
+
+static func _put(at: Control, anchor: Array, by: Vector2) -> void:
+	for i in 4:
+		at.set_anchor(i, anchor[i % 2], false, false)
+		at.set_offset(i, by[i % 2])
+
+
 # --- how it is built
 
 func _corner(preset: int, across: int, down: int, gap := 8) -> BoxContainer:
@@ -397,6 +523,10 @@ func _cue_picture(size: Vector2, letters: int, shapes: Callable) -> Picture:
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	out.add_child(Kit.full(cap))
+	var drawn := CenterContainer.new()
+	drawn.name = "Sign"
+	drawn.visible = false
+	out.add_child(Kit.full(drawn))
 	out.visible = false
 	return out
 
@@ -416,6 +546,7 @@ func _flash(label: Label, color: Color) -> void:
 # --- what moves by itself
 
 func _process(dt: float) -> void:
+	if Kit.hand.low: _makes_room()
 	for cue in [counter, dodge]:
 		if not cue.visible: continue
 		cue.amount = maxf(0.0, cue.amount - dt / cue.get_meta("seconds"))
@@ -453,7 +584,11 @@ func _redraw() -> void:
 		mission_title.text = Kit.words(loc, _mission.title)
 		mission_step.visible = _step != null
 		if _step: mission_step.text = Kit.words(loc, _step.text, {}, caps)
-	conduct_text.text = "%s  %d" % [loc.t("hud.conduct"), _conduct]
+	# An old small phone has no room for the conduct.
+	conduct_text.get_parent().get_parent().visible = not (Kit.hand.low and Kit.hand.safe().size.x < 700.0)
+	conduct_text.text = "%s  %d" % [loc.t("hud.conduct"), _conduct] if not Kit.hand.low else str(_conduct)
+	heat_text.visible = _mode != "ask" and not Kit.hand.low
+	stars[0].get_parent().get_parent().visible = _heat > 0 or not Kit.hand.low
 	style_text.text = loc.t("hud.style." + _style)
 	style_icon.queue_redraw()
 	slot_text.text = loc.t("prop." + SLOTS[_slot - 1])
@@ -461,8 +596,10 @@ func _redraw() -> void:
 		var held := i == _slot - 1
 		slots[i].add_theme_stylebox_override("panel", Kit.plate(Color("3d3520") if held else Color(1, 1, 1, 0.07), 8, Vector2(6, 4), Kit.GOLD if held else Color.TRANSPARENT, 2 if held else 0))
 		slots[i].get_child(0).get_child(1).queue_redraw()
-	counter.get_node("Cap").text = Kit.cap(caps, "counter", "C")
-	dodge.get_node("Cap").text = Kit.cap(caps, "dodge", "Space")
+	for one in [[counter, "counter", "C"], [dodge, "dodge", "Space"]]:
+		one[0].get_node("Cap").text = "" if Kit.hand.on else Kit.cap(caps, one[1], one[2])
+		one[0].get_node("Sign").visible = Kit.hand.on
+		if Kit.hand.on and not one[0].get_node("Sign").get_child_count(): one[0].get_node("Sign").add_child(Kit.sign(Actions.icon_of(one[1]), 34))
 	_draw_prompts()
 	_draw_spoken()
 
@@ -471,28 +608,58 @@ func _redraw() -> void:
 func _draw_prompts() -> void:
 	if not loc: return
 	Kit.empty(prompt_box)
-	for prompt in _prompts:
+	# While somebody speaks a low screen has room for two.
+	for prompt in _prompts.slice(0, 2) if Kit.hand.low and not _lines.is_empty() else _prompts:
 		var text := Kit.words(loc, prompt.key, prompt.get("vars", {}), caps)
 		var plate := Kit.panel(Kit.plate(Kit.PLATE, 10, Vector2(10, 6)))
 		plate.size_flags_horizontal = Control.SIZE_SHRINK_END if prompt_box.get_parent() == _corners.side else Control.SIZE_SHRINK_CENTER
 		var row := Kit.box(true, 10)
 		plate.add_child(row)
 		var end := text.find("] ")
-		if text.begins_with("[") and end > 0:
+		var does: String = _does(prompt) if Kit.hand.on else ""
+		if does:
+			# The card has buttons for these.
+			if does in ["again", "skip"]:
+				plate.free()
+				continue
+			var bare := Kit.words(loc, prompt.key, prompt.get("vars", {}))
+			text = bare.substr(bare.find("] ") + 2)
+			var button := Kit.panel(Kit.plate(Kit.INK, 15, Vector2(5, 5)))
+			var drawn := Kit.sign(Actions.icon_of(does), 22)
+			drawn.modulate = Kit.NIGHT
+			button.add_child(drawn)
+			row.add_child(button)
+			plate.set_meta("does", does)
+			plate.custom_minimum_size.y = Kit.hand.least()
+		elif text.begins_with("[") and end > 0:
 			var cap := Kit.label(17, Kit.NIGHT)
 			cap.text = text.substr(1, end - 1)
 			var key := Kit.panel(Kit.plate(Kit.INK, 6, Vector2(9, 1)))
 			key.add_child(cap)
 			row.add_child(key)
 			text = text.substr(end + 2)
-		var does := Kit.label(18)
-		does.text = text
-		row.add_child(does)
+		var says := Kit.label(16 if Kit.hand.low else 18)
+		says.text = text
+		# A long one goes on two lines between the thumbs.
+		if Kit.hand.on and says.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > _wide - 30.0:
+			says.add_theme_font_size_override("font_size", 16)
+			says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			says.custom_minimum_size.x = minf(_wide - 30.0, says.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 2.0)
+		row.add_child(says)
 		prompt_box.add_child(plate)
+
+
+# What a finger on this prompt does: the action that its key stands for, or nothing if it only tells something.
+func _does(prompt: Dictionary) -> String:
+	if prompt.has("id"): return prompt.id
+	var bare := Kit.words(loc, prompt.key, prompt.get("vars", {}))
+	return CAPS.get(bare.substr(1, bare.find("]") - 1), "") if bare.begins_with("[") else ""
+
 
 
 func _draw_spoken() -> void:
 	if not loc: return
+	if Kit.hand.low and spoken.visible == _lines.is_empty(): _draw_prompts()
 	spoken.visible = not _lines.is_empty()
 	if _lines.is_empty(): return
 	var now: Dictionary = _lines[0]
@@ -515,7 +682,7 @@ func _turn_page() -> void:
 ## Two lines at a time. A longer line is shown in turns, each for its share of the time. It is parted where the sentence breathes, and into turns that are
 ## about as long as each other, so that no word is left alone.
 func pages_of(text: String) -> PackedStringArray:
-	var many := ceili(_broken(text, SPOKEN_WIDTH).size() / 2.0)
+	var many := ceili(_broken(text, _wide).size() / 2.0)
 	var out := PackedStringArray()
 	var rest := text.strip_edges()
 	while many > 1:
@@ -526,7 +693,7 @@ func pages_of(text: String) -> PackedStringArray:
 		var head := ""
 		for i in words.size() - 1:
 			head = (head + " " + words[i]).strip_edges()
-			if _broken(head, SPOKEN_WIDTH).size() > 2: break
+			if _broken(head, _wide).size() > 2: break
 			var off := absf(head.length() - share) / share
 			if words[i][-1] in [".", "!", "?", "…"] or words[i] == "—": off -= 0.34
 			elif words[i][-1] in [",", ":", ";"]: off -= 0.24
@@ -536,16 +703,16 @@ func pages_of(text: String) -> PackedStringArray:
 		if best < 0: break
 		out.append(_even(rest.substr(0, best)))
 		rest = rest.substr(best).strip_edges()
-		many = maxi(many - 1, ceili(_broken(rest, SPOKEN_WIDTH).size() / 2.0))
+		many = maxi(many - 1, ceili(_broken(rest, _wide).size() / 2.0))
 	out.append(_even(rest))
 	return out
 
 
 # Two lines of about the same length.
 func _even(text: String) -> String:
-	var lines := _broken(text, SPOKEN_WIDTH)
+	var lines := _broken(text, _wide)
 	if lines.size() != 2: return "\n".join(lines)
-	var wide := float(SPOKEN_WIDTH)
+	var wide := float(_wide)
 	while wide > 120.0:
 		var closer := _broken(text, wide - 12.0)
 		if closer.size() > 2: break
@@ -559,6 +726,6 @@ func _broken(text: String, wide: float) -> PackedStringArray:
 	var lines := PackedStringArray([""])
 	for word in text.split(" ", false):
 		var longer := (lines[-1] + " " + word).strip_edges()
-		if lines[-1] and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, SPOKEN_SIZE).x > wide: lines.append(word)
+		if lines[-1] and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters()).x > wide: lines.append(word)
 		else: lines[-1] = longer
 	return lines

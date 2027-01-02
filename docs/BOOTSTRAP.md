@@ -27,15 +27,31 @@ The unmodified [Atum tool](../atum/tools/play/engine.py) expects every file
 in its v2 lock. The root launcher delegates to it and accepts one additional
 offline state, where **all** ignored assets are absent and every other file
 matches. A partial fill fails. Use `python3 engine.py --full` to require all
-files. Since 2 January 2027 the pin is `36a6cab4` on the public branch
-`integrate/ocean-park` of Atum World, no longer Hanoi's `b4833ce`. To move it,
-search each new engine commit for private content and push it to that branch
-(the owner allowed this for every later *Novino* engine change on 1 January 2027; only
-this branch, only forward, never `main`),
-then run in a filled checkout on the build volume
-`python3 engine.py candidate CLONE SHA integrate/ocean-park`.
+files. The post-release-seven candidate is Atum World `577f2ebb` on local
+`feat/novino-on-main`. It joins `main` at `5766681f` with release seven's
+`36a6cab4` and applies the pursuit limit when loading a save. Until that
+commit is published, use the engine checkout containing it for `fill` and
+set `NOVINO_ATUM_LOCAL` to that same checkout for `tools/mac.sh`. The
+offline check works without the assets. A fresh clone of the public engine
+cannot supply a local candidate.
 
-Only the nine JSON inputs enter `game/story/`. Staging rewrites stale files
+For a local trial, run these in a separate copy on the build volume with
+`ENGINE` at the candidate. The empty branch argument on the candidate
+command skips the remote ancestry check for this local trial only.
+
+```sh
+python3 engine.py fill "$ENGINE"
+python3 engine.py candidate "$ENGINE" "$(git -C "$ENGINE" rev-parse HEAD)" ''
+python3 engine.py --full
+```
+
+For a published candidate, name its remote branch in the last argument.
+Check the new engine commits for private content before publishing. The prior
+authorization for forward updates to `integrate/ocean-park` does not cover
+other branches or `main`. After the engine lands, verify ancestry with
+`python3 engine.py landed "$ENGINE"` in a filled checkout.
+
+Only the eleven JSON inputs enter `game/story/`. Staging rewrites stale files
 and refuses unexpected paths. Inspect extras before removing them. The checker
 covers authored contracts. The live loader, gameplay anchors and packaged
 cold load still require runtime verification.
@@ -367,6 +383,7 @@ New in the fleet since 2027-01-01 (owner: *"Decently strong performance with ple
 - **What it cannot say:** it has no MetalFX. Frame times, and the last look of edges, leaves and anything that MetalFX gathers, are judged on the MacBook. `app` and `play` stay on Macs.
 - **Memory is the limit, not the processor.** Other projects test there too. At most two headless runs of ours and one that draws, and none while `free -m` shows less than 1500 MB available.
 - **A lane that starts there** gets a worktree of `main`, not of our working branch. Its brief has to name the branch (`feat/...`) when it needs more than that.
+- **One heavy program at a time:** `~/tools/heavy.sh COMMAND` (`tools/heavy.sh` here) starts a drawing or exporting Godot, or a Chrome. It waits for the shared lock `~/novino-web/heavy.lock` and for 1,500 MB, tells the kernel to stop this program before any other, and stops it itself with exit code 137 when less than 450 MB are left for three seconds. Every lane of ours there uses it.
 - **Waiting for memory:** `~/tools/wait-memory.sh COMMAND` of the Atum World thread starts a command once 1,500 MB are free, and gives up after 30 minutes. `~/tools/atum-check.sh COMMIT [parts]` runs Atum World's own tests, one run at a time. Use them, do not change them.
 - **Roles of the machines** (owner's playbook, 2027-01-01): the Acer first for everything that is not for Macs only, the MacBook for what needs a Mac, the Mac mini only as a hub with light work.
 - **The private cast is there** since 2027-01-02 (owner: *"yes on private cast"*), in `~/novino-run/private-studio`, a folder that only the user of the machine can open. `NOVINO_PRIVATE=1` works there as on the MacBook, from the Mac mini and, with `NOVINO_MAC=here`, from a checkout on the Acer. The rules are the same as on the Macs: never into a repository, never uploaded, never described.

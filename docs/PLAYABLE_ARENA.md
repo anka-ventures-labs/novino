@@ -160,6 +160,8 @@ A brick of 1.6 kg leaves the hand 0.30 s into `throw` at 9 m/s over the ground (
 hips to chest. After Physics it brings 1.3 times that, which is more than the 80 J nobody stays standing after. One lies in the fight at the Brighton gate and in every fight that the player starts in the town.
 Nobody throws at the player. A brick does nothing to cars, and outside of a fight there is none to pick up. The stone of `distract_brick` is thrown by `wheels.gd` and only makes a noise.
 
+Until a tenth of a second before it lands it goes on to where the other one is now (`_lead()`), unless it has met something on the way. Aimed once and left alone it lost speed to the air and came down before the feet of somebody 10 to 14 m off, and it passed over or under whoever was just getting up. Somebody who stands still is now hit from everywhere in the ring: 96 throws from 1.2 to 13.5 m, at 60 and at 8 pictures a second, none missed.
+
 ## The body after a fall
 
 Two things about Jolt that cost a fight:
@@ -171,7 +173,7 @@ Two things about Jolt that cost a fight:
 
 Whoever is propped against a kerb twitches and was never still enough to get up. After five seconds they try it all the same, and roll towards the middle if there is no room (`_struggle`).
 
-As they begin to rise, `body.gd` puts the character where the recording fits the body, which can be 1.3 m past the kerb, and brings them back while they rise. Until they stand, the body says where they are, not the character.
+As they begin to rise, `body.gd` puts the character where the recording fits the body, which can be 1.3 m past the kerb, and brings them back while they rise. Until they stand, the body says where they are, not the character. The engine's ragdoll then followed the pose of the picture before for one tick and stood upright up to 1.5 m beside where it lay, which was seen in about every second rise. `game/place/body.gd` lets it wait for the next pose. Delete that file once the engine's `rise()` does it.
 
 `reacting/body.gd` leaves a man physical after he gets up and only lets go of him inside `go()`, which this host does not call while he
 fights or walks. His limbs then caught on the kerb: an arm or the whole man was missing in the window, while his animated bones read right.
@@ -217,6 +219,14 @@ Until 1 January 2027 a first fight held one picture for 0.7 to 1.8 s. Three quar
 Four people who wait take 2 MB, and 5 MB of the graphics card.
 
 **How to compare two versions of a fight.** The MacBook draws the same fight of the same version in 35 ms or in 50 to 60, from one run to the next. And after everything has stood still for a second it draws quickly for two to four seconds: with `--long --pause` the same code took 36 ms at first and 48 later. The old code always stood still before its fight, so its first 90 pictures looked 5 to 10 ms quicker than those of the new one. Compare the later half of `--long`, in the order old, new, new, old.
+
+## Narrow places in the street
+
+In `game/data/novino/stages.json` a fight normally gives x, z and radius. The café and the colonnade add a half depth and yaw in radians. The radius then measures half the long axis. Two straight stretches join the rounded ends. The same twenty physics boxes as before keep throws and dodges inside. During a walking step the fighter eases off in the last metre towards the edge and keeps the whole sideways component of the step.
+
+At My’s the 8.4 by 4.1 m ground runs along a 4.5 m deep patio. The tables and their guests stay in the end bays. The menu easel stands next to them. Traffic already waits during a street fight and the parking exclusion stays in force. At VinUni the 9.2 by 5.8 m ground runs along the row of columns. Both waves face the player along the long axis. The bench, weights and pillars keep their own collisions. The ring has no effect on ordinary travel.
+
+Run `sh tools/mac.sh test tests/test_lobby.gd -- --play` for the physics survey of both places, including the starting positions.
 
 ## A jump across the town
 

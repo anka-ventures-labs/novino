@@ -43,9 +43,9 @@ def chosen(tests, shard="1/1", only=None):
     return [row for row in tests if names.index(row["name"]) % parts == part - 1]
 
 
-def ended(command, seconds):
+def ended(command, seconds, env=None):
     """Its words and its exit code. Whoever runs out of time goes with everything it started: GODOT may be a script around Godot."""
-    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True) as one:
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True, env=env) as one:
         try:
             out, _ = one.communicate(timeout=seconds)
         except BaseException as why:
@@ -60,9 +60,31 @@ def run(godot, project, folder, row, seconds):
     # The place's own test, or one that every place may name.
     shared = Path(__file__).resolve().parent / "checks" / f"{row['name']}.gd"
     script = f"res://tests/{row['name']}.gd" if (folder / f"{row['name']}.gd").exists() or not shared.exists() else str(shared)
-    command = [godot, "--headless", "--path", str(project), "--script", script,
-               "--", *row.get("args", [])]
-    out, code = ended(command, row.get("seconds", seconds))
+    env = None
+    if row.get("draw"):
+        draw_tool = Path(__file__).resolve().parent / "draw.py"
+        draw_opts = []
+        if row.get("screen"):
+            draw_opts += ["--draw-screen", str(row["screen"])]
+        if row.get("pictures"):
+            pic = Path(row["pictures"])
+            if not pic.is_absolute():
+                pic = (folder / pic).resolve()
+            draw_opts += ["--draw-pictures", str(pic)]
+        if row.get("views"):
+            vw = Path(row["views"])
+            if not vw.is_absolute():
+                vw = (folder / vw).resolve()
+            draw_opts += ["--draw-views", str(vw)]
+        for req in row.get("require", []):
+            draw_opts += ["--draw-require", str(req)]
+        command = [sys.executable, str(draw_tool), *draw_opts, "--path", str(project), "--script", script,
+                   "--", *row.get("args", [])]
+        env = {**os.environ, "GODOT": godot}
+    else:
+        command = [godot, "--headless", "--path", str(project), "--script", script,
+                   "--", *row.get("args", [])]
+    out, code = ended(command, row.get("seconds", seconds), env=env)
     if code is None:
         return out, "ran out of time"
     if "ERROR:" in out:

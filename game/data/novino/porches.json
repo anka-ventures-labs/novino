@@ -2,9 +2,11 @@
  "about": "Light under roofs and before tall windows, for place/porch.gd. `throws`: how strongly the lamps of a row of data/landmarks.json light what stands below them. `instead`: other numbers for a row of it. That file belongs to the Hanoi project (ocp1.lock.json) and stays as it is. `rows` are made like the rows there.",
  "throws": {"techno canopy avenue": 1.0, "techno canopy lake": 1.0, "techno canopy entry": 1.0, "mall parasol": 1.0},
  "instead": {
-  "techno fins fold west": {"low": [[0, 10.2], [10.6, 10.2], [10.7, 5.0], [25.2, 5.0]], "source": "The first ten metres stand behind the front of the entrance and begin over its roof, for the lobby is under them"}
+  "techno fins fold west": {"low": [[0, 10.2], [10.6, 10.2], [10.7, 5.0], [25.2, 5.0]], "source": "The first ten metres stand behind the front of the entrance and begin over its roof, for the lobby is under them"},
+  "techno star lake": {"light": "ff2a18", "source": "Gold on the photograph. Red here, because the script of act 3 is played under the red LED star of TechnoPark (docs/CUTSCENE_SCRIPTS.md)"}
  },
  "rows": [
+  {"id": "techno star lake", "make": "points", "show": "", "point": 1.9, "light": "ff1c10", "bright": 6.0, "light_off": "40444a", "seen": 3000.0, "source": "The star of the holidays on every evening, because Long's car breaks down under it in act 3 and the script calls it the red LED star of TechnoPark. Larger points than on the photograph, for the blue ones of every evening burn between them. `show` empty: on holidays the row of data/landmarks.json stands there"},
   {"id": "mall window wing", "make": "window", "from": [1165.6, 45.3], "to": [1229.8, 82.0], "out": -1.9, "low": 0.2, "high": 6.8, "light": "ffe6c4", "throws": 13.0, "source": "Its glass stands two metres behind the columns (fronts.json, mall foot). How strong: by eye beside the shops of S1"},
   {"id": "mall window east", "make": "window", "from": [1229.8, 82.0], "to": [1242.0, 104.9], "out": -1.9, "low": 0.2, "high": 6.8, "light": "e9efe6", "throws": 11.5, "source": "As the wing. Its direction was read off a picture of the game, good to a metre or two, which is enough for so wide a light"},
   {"id": "mall street", "make": "facing", "from": [1201.0, 1.3, 115.0], "to": [1216.0, 1.6, 89.0], "reach": 42.0, "light": "ffd9ae", "throws": 1.6, "source": "What the lamps of the road and its pale paving throw back at cars before the roof on a trunk: without it their fronts were black. By eye"},

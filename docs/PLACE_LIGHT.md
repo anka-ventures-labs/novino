@@ -120,6 +120,10 @@ sh tools/mac.sh draw OUT tests/look_spray.gd -- --middle --hour 16.5,20 --kinds 
 
 This is the engine's `fronts/spill.gdshader`, reaching a little more than twice as far. In the Old Village the open shops give the alley most of its light. A shop that is open by `TRADING` (see the next part) throws light, whatever the share of lit flats is.
 
+## Light fins and strips of the towers: `game/place/fin.gdshader`, `shops.gd`
+
+The TechnoPark tower has fins of light up its front and strips along its floors. They shine across the lake, where each is thinner than a point of the picture, and for that they need seven times the light of a white wall. From the plaza that strength made white bars with a wide glow, which hid the tower. Now the strength goes with the distance. The fins of `landmarks.json` (`bars`) have a program of their own: 1.9 from the plaza to their full value from 260 m, and near by one sees a milky tube in lengths of 2.4 m with a joint between them, bright in its middle and darker at its edges. The strips that the engine draws on the walls do the same by the metres that a point covers (two lines in `CHANGES` and `PANES.cell`). `tests/thirteen_views.json` has the tower from its door, from the plaza, from across the street and across the lake.
+
 ## Walls seen from afar: `game/place/walls.gd`, `fronts.lived` in the engine
 
 Within 62 m a window or balcony is built, with its pots, washing, blind, bars and air conditioner. Beyond that a strip of wall is one flat piece, and its shader drew the opening, the glass and the room behind, but nothing that people had put there. So every tower was a grid of even squares.
@@ -139,6 +143,7 @@ The engine draws the room behind each pane in the shader of the pane. By day all
 - The pane is clear glass. Rows of tubes run along the ceiling and the tiles of the floor mirror them, which shows how deep the room is.
 - Bookshops and clothes shops have plain white upper walls. Brick with pictures is left to places where people eat.
 - **Guests.** Cafés, restaurants, salons and clinics have two rows of people and furniture, 1.5 and 3.2 m behind the pane. The engine's are drawn from its coarse crowd at 160 points a metre: from the footway a head was thirty points high and a hand a mitten. `finish.gd` (`_guests`) gives it ours, `assets/cast/guests`: the public company of the street at 320 points a metre, who eat, drink, type and wait with things in their hands. `docs/PEOPLE.md` says how they are made. An engine without `fronts.guests()` and `--cheap` keep the coarse ones.
+- **They move a little.** They lean by three centimetres, bow or turn their head, and their hands are busy, each for themselves and at no regular time; chairs, tables and plants stay. Nothing is drawn in addition: `anka_guest()` in `shops.gd` shifts the spot at which the picture is read, round the head and above the seat of whoever sits there. `anka_heads` says where heads are in the sixteen pictures, so **new pictures of guests need new numbers there**. Farther off than some forty metres they sit still. `tests/look_guests.gd -- --live 6` draws them one after the other.
 - **Neighbours have other guests.** Each of the four trades has a second company (`KIND.near.2.bin`, `KIND.mid.2.bin`). Every shop has a number in its row, and its two lowest bits say which company sits in the front row and which in the one behind it, so two shops of a trade next to each other never show the same people, and four in a row are four different rooms. An engine that knows only one company passes over the other files.
 - **Whoever stands at the counter** on the back wall was part of the coarse picture of that wall. They are taken out of it, and twelve people of ours (`counter.bin`, three a trade) stand there, chosen by the same number. `counter.json` says where in which wall.
 - A kind of front counts as a shop if its `lit` is over 1.35. `finish.gd` raises it to 1.4 for every kind with "shop" or "storefront" in its name. Offices stay below.
@@ -157,7 +162,9 @@ The road at the foot of S1 had no lamp within 54 m, and the Old Village none wit
 - Lamps on two or three sides of a ring light a face from any side of the fight camera. One alone makes black shapes before a bright ground.
 - More lamps close the camera: `opened()` counts heads within 50 m, so what has no lamp gets darker when its neighbour gets one.
 
-The TechnoPark fountain has three, the forecourt of Vincom three, and the back lot of Vincom, the Sao Biển promenade and the edge of the old village one each. `tests/look_fight.gd` draws every night fight from its own camera, from four sides and close to a face, and the steps round it; `tests/night_views.json` has cameras for cost.
+The way to a fight needs light as much as the ring. In M12 one comes to the fountain on the lane west of the TechnoPark, 110 m under trees without one lamp, and the road side of the ring before Vincom was black. Eight `lamp_low` now stand along that lane, every 26 m on the kerb of its west side where nothing is parked, and between them on its east pavement, and two `lamp` stand at the kerb of the forecourt with their arms over the road. None is within a ring. Lamps of 6 m stay below the crowns; the 9 m kind would stand in them.
+
+The TechnoPark fountain has three, the forecourt of Vincom five, and the back lot of Vincom, the Sao Biển promenade and the edge of the old village one each. `tests/look_fight.gd` draws every night fight from its own camera, from four sides and close to a face, and the steps round it; `tests/night_views.json` has cameras for cost.
 
 The concrete of village lanes has poured fields of 3 m, cracks, stains and grain now (`concrete` in `data/finish.json`). `finish.gd` lays the ground rows and the front kinds and palettes of `data/finish.json` over the built town at the start, so such a change needs no new build.
 
@@ -191,6 +198,16 @@ The concrete of village lanes has poured fields of 3 m, cracks, stains and grain
 - **Hedges** (`HEDGES` in `turf.gd`). A hedge is a box with a picture of leaves on it and twigs on top. Where no twig covered it, its edge was ruled, and its upper side mirrored the sky like glass. The whole hedge now waves by some centimetres from metre to metre, the box mirrors a fifth of the sky it did and is as dark as its sides, and where it is seen along its side, the dark between the leaves is a gap that one looks through.
 - **Blades of grass in shade** mirrored the sky more than the ground of the lawn does and lay on it grey and blue. They now mirror half as much.
 - **More than one green.** Trees along a street differ from yellow and young to dark and old. The change flows over some metres, so that trees in a row differ and the bushes of one hedge do not. Leaves no longer mirror a street lamp beside them, which had made whole palm fronds white at night.
+
+**Green at night.** Leaves and lawns beside a lamp were the brightest and purest green of every night view, as if they shone themselves. Eye and camera see little colour in the dark. So with the lamps up, leaves keep about half of their colour (`DULL`) and let less light through (`SUNLIT`), and lawns keep seven tenths (`GROUND`, `BLADES`). By day nothing changes, for all of it goes with `anka_lamp_tone` and `lamplit`.
+
+**Crowns beyond 75 m** (`ROUND` in `turf.gd`, over `planting/far.gdshaderinc` of the engine). A far tree is one upright pane with one of two pictures of the plant, taken at right angles. Past the diagonal it jumped from one to the other, its light turned with the eye, and the sun's shade cut it along a straight line. Now each point knows how far the crown bulges towards the eye there. A very small copy of the picture says so, for that is full where the crown is thick and nearly empty at the trunk and the rim. Three things follow from it:
+
+- Going round a tree, bunches in the middle of the crown pass before those at the rim. Each bunch of about a metre moves as one piece, for a shift from leaf to leaf drew leaves out into streaks.
+- Near the diagonal one bunch after the other takes its leaves from the next picture, over some thirty degrees, in place of all at once.
+- Light falls on leaves as they stand in the world, and shade as on something round (`LIGHT_VERTEX`).
+
+It is drawn with the same two triangles; each point reads two more small copies. `--cheap` keeps the flat picture, and `--flat-crowns` shows it at any level. `tests/look_crowns.gd` draws one tree of each kind from ten sides, as a mesh and as a pane. What the pane still lacks beside the mesh are sharp single leaves against the sky.
 
 ## Rain on the ground and in the air
 
@@ -318,7 +335,7 @@ Names and trades are dealt out over ten thousand shops by one number each, and t
 
 | Place | What the story calls it | What one sees now |
 | --- | --- | --- |
-| `haiau_cafe`, `haiau_closing_shift` | Quán Cà Phê Hải Âu 2; Sân Trước Quán Hải Âu | **Changed.** Three bays with a café behind the panes, one long green board with the name, striped awnings, a lit sign across the pavement at each end, tables with guests and plants on both sides, a menu. The middle is free for the story. The fight is on the pavement before it and on the near lane: the patio is 4.5 m deep and a fight needs more |
+| `haiau_cafe`, `haiau_closing_shift` | Quán Cà Phê Hải Âu 2; Sân Trước Quán Hải Âu | **Changed.** Three bays with a café behind the panes, one long green board with the name, striped awnings, a lit sign across the pavement at each end, tables with guests and plants on both sides, a menu. The middle is free for the story. The fight follows the shopfront between the two sets of tables. The menu easel stands beside the east set |
 | `haiau_scooter_cruise` | Đoạn Phố Hải Âu 2 | **Changed.** The pavement east of the café, with its awnings and palms behind. The camera had stood in a shop |
 | `haiau_2` | Phố Hải Âu 2 | The street with its row of shops, and the café across it |
 | `haiau_start` | Vạch Xuất Phát Hải Âu 2 | Open road. Gates and a line come with the race; before it nothing shows a start. Left, see below |
@@ -363,16 +380,18 @@ M10 says that Phong walks past the guard into the lobby and up to a projector. B
 - **What is in it.** A glass front with a sliding door that opens by itself. A floor of stone plates, a white ceiling of 4.9 m behind the glass and 6.4 m over the hall, with lines of light. A reception desk before a wall of wooden slats with the name of the tower. Four gates with glass flaps, and a glass fence on both sides of them, so that nobody gets past. Lifts, seats, plants, a stair of 17 steps, and a gallery with a low stage, a screen, chairs and the projector. The only words are ones that the game already had: the name of the tower, the title of the gala, and the sheet that the USB drive shows.
 - **Town data stays as it was generated.** The town has walls inside the building, 5 m apart and seen by nobody. They are records in memory. `named.gd` takes away those that stand in the hall, and the lowest storeys of those that go on above it, before the first front is drawn. `hollow` in `story_places.json` names them by number and says where they have to be. If the town is built anew and the numbers mean other walls, nothing is taken away and a warning says so.
 - **Light.** `tools/lobby.py` draws the room and bakes two lights for it with the baker of Atum World (`tools/roomlight`): that of the sky through the glass, and that of the lamps. `lit()` mixes them for the hour. The sun comes in as the real light with real shadows. The gloss of floor and stone mirrors a simple copy of the room and the plaza (`lobby.gdshaderinc`). Four lamps fall only on people.
+- **The gallery was almost black,** by day as well, for its back wall, carpet and ceiling were all dark and its lamps shone only on the carpet. It is a pitch room with the lights down now, not a cave. Grey felt lies round the screen and oak slats on both sides of it, washed by a hidden slot of light. A pale raft hangs under the ceiling over the chairs, with four lines in it and light from its upper edge on the ceiling. Small spots stand along the end wall. In the hall below, the lines hang half a metre under the ceiling and light it as well. All of that is baked. The screen lights floor, stage, wall and chairs in `lobby.gdshader` (`from_screen`, four points, no shadows), and the faces that look at it by one real light which falls on people only. Its colour goes with the slide: blue for the title, pale for the invoice (`_shines()`).
 - **The moon** throws shadows only at the full level of detail, so at the others it shone through the walls and made white stone blue. The room is on a render layer of its own (`INDOORS`) that the moon does not light. The sun always has its shadows.
 - **The light fins of the tower** (`techno fins fold west` in `data/landmarks.json`) began at 5 m and hung into the hall. The first ten metres of that row now begin over the roof of the entrance. The file belongs to the Hanoi project and stays as it is; the other numbers stand under `instead` in `data/novino/porches.json`.
 - **Walls.** `data/novino/lobby.json` has floors, walls and furniture, and the same tool writes it. Feet, guards and the camera ask `footing` for them. They are in its list only while somebody is within 70 m, because everybody in town goes through that list with every step.
+- **Finding the gallery.** In M10 the existing goal plate points through the entrance, the wide gate, around the foot of the stair, then to the projector. It leads back out through the same openings. The walker’s position and the guard’s decision are enough to recover the next turn after Continue. The projector is 1.36 m beyond the wall downstairs. The 1.35 m offer cannot reach through that wall.
 - **A save in the hall.** The first picture can come before the first step. After the story is read, `main.restore` asks the lobby to put the steps and walls in place and set the doors and screen before placing the walker. The title and the hand load both call `fill`, which shows the completed room while the curtain still covers it. The test below writes its own two saves, continues on the gallery and loads the stair from across town.
 - **The story.** The gates stay shut until the guard has seen the badge (`m10.lobby`). Then the wide one opens for the player. Long and his investors are upstairs as long as `swap_usb` or `exit_plaza` lasts. Once the drive is in (`m10.deck_swapped`), the projector cycles through Nam's first slide, the invoice and his other two slides. The words come from `missions.m10.slides` in the activities file. The drawn save test checks their order and the return to the first slide.
 - **Far away** there is one sheet with a picture of the hall behind the glass, from 130 m on. The file is read 240 m before the door, in a thread, and put up one piece a picture. `tests/cost_lobby.gd` measures what the place costs with and without it. On a GTX 1650 at 1280×720 and the middle level, the graphics card needed this much more with it: nothing from 500 m and 200 m, 0.4 ms at 60 m (of 14), 0.1 ms at 15 m. In the hall and on the gallery it needed about 1 ms less, for the walls hide the town.
 - **The people in it** were the dear part: to move one costs a millisecond or more. Those further off move every second, fourth or eighth picture and not all in the same one. That brought the gallery with its 13 people from 15 ms a picture to 2.6, and the hall to 0.5.
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --light draft --rays 48    # room and light, with numpy, Pillow and embreex
+PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --light draft --rays 96    # room and light, with numpy, Pillow and embreex; ten minutes on acer-aspire. 48 rays leave spots beside hidden lamps
 PYTHONDONTWRITEBYTECODE=1 python3 tools/lobby.py WORK --walls        # only walls and floors
 sh tools/mac.sh test tests/test_lobby.gd -- --play
 sh tools/mac.sh test tests/test_lobby_load.gd -- --play --prepare
@@ -385,7 +404,7 @@ sh tools/mac.sh draw OUT tests/look_places_story.gd -- --play --middle --views r
 
 The text of M9 puts the gym crew into the colonnade. It is the pair of arcs beside the gate, and the crew stands in the south-eastern one, between the columns. The arcs got a floor of stone plates in the lawn, and round lamps in the beam over every bay, half of which are real. During M9 there are rubber mats, a bench with a bar, weights, bags and bottles. What is heavy is known to feet and camera.
 
-The fight has a ring of 7.5 m across the columns and the lawn inside the arc. A ring with columns in it is new: a stage whose row in `missions.gd` has `pillars` gets round solid columns, nobody comes on in one, and the camera goes neither into a column nor behind one (`street.gd`).
+The slabs stand 0.137 m above the lawn. Nearby bays register that height with the town for walkers and for the mesh of the fight, including in headless play. A bay leaves the floor index when the player moves away. The fight follows the paving along the arc, centred at radius 39 m. The playable ground measures 9.2 by 5.8 m, including the rounded ends. A ring with columns in it is new: a stage whose row in `missions.gd` has `pillars` gets round solid columns, nobody comes on in one, and the camera goes neither into a column nor behind one (`street.gd`).
 
 ## People at night: `game/place/faces.gd`
 
@@ -444,6 +463,151 @@ What is left on full, each left out by itself: half the lines 8.3 ms, all walls 
 On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflections looked dear. On a quiet one all scripts together take 3 ms, and leaving them out saves nothing. The reach of the walls on `--middle` and that of the richer cars were tried shorter and saved nothing, so both stayed.
 
 ## Frame times
+
+### First car sounds, 2 January 2027
+
+The sound step in S1 frame 24 took 25.06 and 26.41 ms on two public rides. Timing each part separately on a warm machine showed two passing-car recordings read in that step. The whole sound step took 0.576 ms on the warm replay, including 0.343 in the pass update. [Sound](../game/place/sound.gd) now asks the existing bank for all seven clips at setup. They occupy 1,092,400 bytes in the bank. The same step then took 0.220 ms including 0.021 in the pass update, with no first reads. The first 50 random choices were identical. This removes synchronous clip reads from the road. The warm comparison cannot attribute the entire earlier stall to those reads.
+
+The public run after raising the probe, before moving these reads, took 64.71 s after warm-up at a load of 4.67 → 5.25. Median 29.59, p95 32.86, p99 38.91, maximum 47.26 ms. There were 19 frames above 40 ms. This illustrates the remaining variation on a shared computer. A run with concurrent compilation is recorded separately in the build-volume study.
+
+### Fewer reflection updates while riding, 2 January 2027
+
+On `--middle` the shared vehicle probe now stays at the last capture point for up to 150 drawn frames or 40 m of travel, whichever comes first. This is for scooters and the view from inside a car above 4 m/s. Slowing to 3.5 m/s, leaving the vehicle, a camera cut or a jump brings a new request. The two speeds keep small changes at 4 m/s from continually restarting it. [Finish](../game/place/finish.gd) lets Atum collect and clear the roof offers each step and holds the update until then. Godot would redraw on moving the probe itself. The horizontal box widens from 28 to 96 m while held, so the player stays inside the 5 m blend border. [Life](../game/place/life.gd) stops updating reflection-only copies while the probe is complete. The renderer still takes all six views together when it updates.
+
+**Where to take the picture.** The scooter sheet puts the top of the vehicle at 1.127 m. Adding 15 cm as for a car put the shared probe at torso height. At S1 frame 168 the silver car on the right and several parked vehicles turned almost black. The moving scooter now takes the picture at 2.1 m, clear of the helmet, with a box 16 m high. The roof, paint and window reflections returned in the same frame. The different origin changes highlights on nearby cars. Positions, lights, draw distances and vehicle models are unchanged.
+
+**A car seen from outside needs a shorter interval.** At 8 m/s a 135-frame hold carried the bright sky of Vincom onto a shaded roof 36 m away. In the comparison strip the roof went dark over frames 137–139. The outside view now asks again after 8 m, or earlier when the existing sun visibility test changes. The large jump was gone in the same strip. Reflections still change in steps, and an exterior car view can still hitch more often than the scooter. No rear-view camera was slowed. The three mirrors have their own viewports. The comparisons include the Vincom canopy and S1 in daylight and at night, a turn of the eye towards the driver's mirror and the first pictures at a stop. The earlier interval of 135 frames was used for the cabin comparison.
+
+**Scooter measurements.** Repeat the four-leg test below with the same 2,340 moving frames. It now checks the update count, that the scooter stays within the probe, and the response to a camera cut, jump and slowing. Each new request toggles Atum's `max_distance`, even at the same position. The count dropped from 117 to 16 (0.68%). All four legs requested at frames 0, 150, 300 and 450. Frame times below exclude the first five seconds of the first leg, in ms. The before build is `fdaad4f`. The 150-frame run used `8d84263`, before the correction to capture height. Each load pair is taken at the request and return of the shared MacBook window.
+
+| Public run | Load | Seconds after warm-up | Median | p95 | p99 | Maximum | Over 40 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Before | 5.65 → 3.48 | 65.56 | 29.58 | 36.85 | 43.52 | 48.64 | 65 |
+| First trial, 135 frames, busy host | 20.44 → 7.90 | 77.50 | 34.02 | 50.20 | 59.11 | 85.06 | 439 |
+| Final, 150 frames | 4.23 → 2.82 | 67.60 | 30.56 | 35.43 | 38.18 | 51.74 | 14 |
+
+The final run came within 7.62 ms of its median at p99. It missed the 40 ms maximum. Ten of the remaining 14 long intervals followed a probe request. The others were at Hải Âu 459, 465 and 479 (traffic and street activity) and lagoon 100 (including 13.98 ms between post-draw and the next step). The peak on the first trial coincided with a spell of heavy host load. Metal compilation used several cores. That run does not establish a speed change. The drop in refresh count repeated even there. The long frame is still possible because Godot draws all six faces in the same step.
+
+**People.** A separate diagnostic on two held views alternated the whole picture with one group hidden at a time while continuing the poses. Four rounds, ten settled frames per sample, regular draw loop. S1 had four nearby actors plus two riders. The lagoon had eight plus two. On the public run hiding all those figures saved 0.74 and 1.24 ms. Hair alone saved 0.26 and 0.75, clothes 0.10 and 0.27, remaining body meshes 0.08 and 0.23, shadows 0.01 and 0.34. The repeated control differed by 0.12 and 0.09. These overlap. The normal pose step took 2.37 and 4.34 ms of CPU time and expressions another 0.10 and 0.26. None explains a repeatable 100 ms stall. No reduction in nearby people, animation, hair, clothing or shadows. The full timings, frames over 35 ms, diagnostic scripts and public strips are under `/Volumes/NovinoBuild/scratch/no-stutter/second`.
+
+### The single long pictures, 2 January 2027
+
+Godot 4.7.2, Metal Forward+ on the MacBook Air M2, Atum World `577f2ebb`, public cast. Use `sh tools/mac.sh draw OUT tests/ride_frames.gd -- --middle`. The test gives the game's scooter a repeatable path on the lane centre line at 8 m/s, with its rider, chase camera, gameplay, moving traffic and pedestrians. It supplies the steering and position directly, so this is a rendering test and cannot check driving or collisions. The window is 2560 × 1440, half scale before MetalFX Temporal. Vsync is off. One step of 1/30 s per ordinary rendered frame. No forced draws.
+
+Each run has four legs of 585 consecutive moving frames, 156 m each. Hải Âu 2 goes west on 2262. At S1 take 1559, 5867 and 1561. Pass Vincom on 2610 and ride along the lagoon on 1767. S1 is at 07:20, the others at 16:00. There is one untimed title and an untimed fill and 60 stationary frames at the start of each leg. All moving frames count, including the first five seconds. This measures riding on each street, not the jumps between districts. The table uses nearest rank, milliseconds and the MacBook's one-minute load at request and return, including any wait for the shared window.
+
+| Run | Load | Seconds | Median | p95 | p99 | Longest | Over 40 | Longest after 5 s | Over 40 after 5 s |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Before A | 6.68 → 4.34 | 71.82 | 29.62 | 41.95 | 54.26 | 58.10 | 118 | 58.10 | 110 |
+| After A | 4.34 → 4.16 | 70.58 | 29.53 | 36.92 | 43.38 | 46.36 | 73 | 46.36 | 65 |
+| Before B | 4.16 → 5.40 | 77.55 | 32.32 | 46.52 | 57.12 | 60.14 | 119 | 60.14 | 111 |
+| After B | 5.40 → 4.77 | 76.54 | 32.79 | 40.03 | 46.59 | 64.93 | 118 | 49.15 | 106 |
+
+The p99 improvement was 10.88 and 10.53 ms. The median did not improve consistently. After the first five seconds the two changed runs still had p99 43.50 and 46.59 ms against medians of 29.64 and 32.91. Both miss the 8 ms spread and 40 ms maximum goals.
+
+**Why it happens.** The original camera-only test had six recurring hitches on Hải Âu at frames 78, 101, 118, 127, 173 and 211, and three at S1 at 79, 110 and 169. Vehicle paint and glass share a reflection probe. Its position changed exactly two frames earlier in every case. On the scooter, when the nearest vehicle remains the scooter, 5 m between refreshes means every 19 steps. The spike is inside the render interval. The work is submitted earlier than the wait for it. The [renderer in this Godot build](https://github.com/godotengine/godot/blob/ed1daf0bf/servers/rendering/renderer_scene_cull.cpp#L3777-L3848) draws **all six faces in step zero** and spreads the filtering over later pictures. The comment about one face per frame in Atum's `surroundings.gd` predates that behaviour.
+
+**Isolating the cost.** At the stationary cafés a deliberate refresh every 16 frames produced a 51.7 and 51.9 ms third frame against about 25.7 otherwise. With the same probe looking at no geometry the third frame took 28.9 both times. A 16 m limit still took 49.6, a mesh LOD threshold of 36 took 51.8, and a 96 pixel face instead of 256 took 49.1. Those switches change the picture and were discarded. Removing distant traffic from the reflection alone saved about 11 ms, plants 3, walls 3.5 and street furniture 1.5. These costs overlap. The earlier 183 ms interval has no per-frame trace. A separate run saw delays over a second while a Metal compiler used several cores and load climbed above 20. That shows how contention can look. It does not identify the cause of the earlier outlier.
+
+**What changed.** [Life](../game/place/life.gd) keeps Atum's batches for the main camera and rear-view mirrors. The renderer used to submit an entire batch on each of six faces because its bounding box covered the world. On middle quality the shared reflection gets reusable instances of the same far meshes, material, pose, paint and lights. Only bounds intersecting the probe's cube are candidates. Godot can then reject each vehicle separately on each face. At the cafés 97 of 348 vehicles intersected that cube. Two alternating stationary trials went from 50.9 to 40.6 and 51.5 to 41.1 ms. There is extra CPU work to update these bounds. No change to distance, occlusion, shadow copies, reflection resolution or refresh interval.
+
+**Reading the trace.** Each `slow` line over 35 ms records the frame number, interval, script time, remaining work to pre-draw, render call and time to the next step in microseconds, then the script breakdown, events, counter changes and shadow draws. `since_probe` counts frames since the probe moved. The stranger update is part of Life. A section arrival, background task or hull creation on the same frame is not proof it blocked drawing. Node and resource counts, additions and removals and net live graphics bytes do not measure disk wait, garbage collection or upload bandwidth. The renderer reports zero GPU timestamps here.
+
+All four runs have the same 117 delayed refreshes over 35 ms. Compare each to the mean of its two neighbours to allow for a whole street running slower. Here is the median extra time per refresh in ms.
+
+| Street | Refresh frames | Before A → after A | Before B → after B |
+|---|---:|---:|---:|
+| Hải Âu | 31 | 22.22 → 11.76 | 24.26 → 11.50 |
+| S1 | 26 | 19.79 → 10.97 | 23.40 → 12.07 |
+| Vincom | 29 | 17.87 → 9.32 | 20.18 → 10.62 |
+| Lagoon | 31 | 22.95 → 11.94 | 23.67 → 12.71 |
+
+Outside those refreshes, before A had two long draws at the lagoon. After A had one slow step at Vincom 85, including 14.36 ms on strangers. In B many ordinary frames crossed 35 ms as the machine slowed. Before B the two other frames over 40 were Hải Âu 316 (7.45 ms after drawing) and S1 583 (bodies and Life). After B, Hải Âu 13 and 16 were still loading the fleet. Frame 16 made 62 geometry nodes, removed 78 nodes and took 49.52 ms in Life. Hải Âu 30, 39 and 180 and S1 498 and 580 had slower script steps across several parts. S1 24 spent 24.95 ms in sound. Those outliers did not repeat consistently. The different frame numbers give no case for delaying any of those things. Use `--strip 24` for an untimed comparison of 25 pictures per leg. The complete slow-frame ledger, pictures and trial patches are under `/Volumes/NovinoBuild/scratch/no-stutter` on the build host.
+
+**Engine work.** Atum World can own this selection in `vehicles/distant.gd:513–540` beside the existing low copy and reuse `_twin` at line 157. Then Life can stop reaching into the batches. The remaining six-face burst belongs to Godot. A trial would spread the faces of the single update-once probe over frames before filtering and extend Atum's completion and refresh counters (`surroundings.gd:27–30,132–137`). Multiple probes sharing a scratch cube and moving objects crossing a face boundary need testing. The game and its pinned engine use the stock renderer. There is no measured saving for that proposed renderer change. The title moves less than two metres over the pier. This repair cannot remove the steady cost of its indirect light and water, which are unchanged.
+
+### Hidden streets, 2 January 2027
+
+MacBook Air M2, Metal Forward+, Godot 4.7.2, Atum World `577f2ebb`, public cast. The 2560 × 1440 window draws 1280 × 720 before MetalFX Temporal. With `--middle` the camera now uses Godot's occlusion culling. The occluders come from the existing shadow meshes in [fronts.gd](../game/addons/anka_world/fronts/fronts.gd) (`_lay_boxes`, `_stand_boxes`), already half a metre inside the fronts. Sections with the open parking decks or the TechnoPark entrance stay out. These are real rooms. The sun's boxes would close them. This leaves 53,262 triangles for Godot in 79 static pieces. No change to lights, shadows, reflections, weather, drawing distance, meshes shown to the player or simulation.
+
+**Counting frames matters.** With `RenderingServer.force_draw(false)` even 30 more pictures left `Engine.get_frames_drawn()` at 3. Godot's [occlusion timer](https://github.com/godotengine/godot/blob/master/servers/rendering/renderer_scene_occlusion_cull.h) gives a visible object nine frames of grace. In an initial paired run the cafés still drew everything and saved nothing. With the regular render loop for 16 frames before measurement, the same café view went from 1,179 draws to 718. The study viewports now take the window's culling setting and settle with the regular loop when needed.
+
+**Before and after.** Eight rounds for each view with `--middle --turn --tight`, old and new in turn under one drawing lock. Each took two ten-frame samples per round, with five lead-in draws per sample. The table gives the median of each round's average, the median paired saving and the middle half of those savings. The repeats of the same picture are the noise control. Times are ms per frame. The separate step column gives the median interval over 35 moving steps including scripts in the brief warm-up, one sample each. These study viewport times exclude display pacing.
+
+| View | Before | After | Saved (middle half) | Visible draws | Step before → after |
+|---|---:|---:|---:|---:|---:|
+| Hải Âu cafés, 16:00 | 27.59 | 24.32 | 3.28 (3.23–3.32) | 1179 → 718 | 29.62 → 26.26 |
+| S1 plaza, 07:20 | 24.99 | 23.29 | 1.76 (1.57–1.80) | 864 → 605 | 26.73 → 25.23 |
+| S1 plaza, rain, 20:30 | 26.25 | 24.44 | 1.83 (1.80–1.85) | 1030 → 675 | 28.16 → 26.54 |
+| Vincom, rain, 20:00 | 24.13 | 23.76 | 0.39 (0.34–0.42) | 530 → 350 | 26.44 → 26.13 |
+| Hải Âu, rain, 20:00 | 27.75 | 26.69 | 1.04 (1.02–1.09) | 759 → 556 | 29.89 → 28.91 |
+| Live title after warm-up | 25.71 | 25.63 | 0.05 (0.03–0.21) | 832 → 828 | 26.65 → 26.72 |
+
+The same-picture controls differed by up to 0.07 ms in the median. The title looks over open water and gained nothing measurable. The two live cameras were about 3 cm apart by the time they were held. This was the real `--play` menu after 95 warm-up pictures, with the title actor and menus. The street views use the cameras of `shop_views.json`, `place_views.json` and `wet_views.json`. The two daylight views still submit 347 and 393 shadow draws, the title 316. The wet views report zero shadow draws in the held frame.
+
+Four street views beat 25 ms in the tight comparison. With scripts running the intervals still exceed 25 ms. The wet Hải Âu redraw needs another 1.69 ms, and the title 3.63 ms to reach 22. Dropping the reflections from the wet road or the indirect light from the title saved about 3.7 or 3.9 ms in isolation but changes the picture. Those tests give upper bounds. The largest remaining drawing costs include the fronts and the water. Their shaders are unchanged.
+
+**What pays for what.** Separate runs of `tests/cost_place.gd`, with each group hidden in turn on the unchanged game. The scratch copy froze the view across switches so the next step could not turn rain reflections back on. Median savings in ms, rounded. These overlap and cannot be added. Grove includes cut-out leaves, wood and their shadows. The leaves use alpha scissoring in the opaque pass. The wet views have no sun shadows. The paint probe is distinct from screen-space reflections (SSR) and wet roads at this level have no planar mirror. Daylight uses screen-space indirect light (SSIL).
+
+| View | Sun shadows | Walls | Grove | Crowd | Fleet | Furniture | Paint probe | Street lamps | SSIL or SSR | Ground with water |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hải Âu cafés | 1.8 | 5.7 | 2.5 | 1.0 | 3.7 | 1.0 | 0.8 | 0.1 | 3.6 | 0.4 |
+| S1 07:20 | 2.4 | 5.6 | 2.7 | 0.7 | 2.3 | 0.6 | 0.3 | 0.2 | 3.2 | 0.3 |
+| S1 wet | 0 | 5.6 | 2.0 | 0.8 | 2.1 | 0.4 | 0.2 | 1.4 | 3.9 | 0.4 |
+| Vincom wet | 0 | 3.0 | 0.6 | 0.7 | 2.5 | 0.1 | 0.4 | 1.3 | 2.9 | 0.2 |
+| Hải Âu wet | 0 | 3.3 | 2.6 | 0.7 | 3.3 | 1.3 | 0.5 | 2.8 | 3.7 | 0.3 |
+| Title | 2.0 | 5.1 | 2.5 | 0.4 | ≈0 | 1.4 | ≈0 | 0.1 | 3.9 | 3.3 |
+
+Metal reports zero for every GPU timestamp, including with `--gpu-profile`. CPU timestamps around each rendering phase show the cost to submit work. They do not tell how long the GPU spent on the pass. These are medians in ms on the original game, with the scripts moving. The title ran out of timestamp slots during startup, before measuring the settled frame. Setup and submission can overlap the preceding picture. The CPU usually finishes its own work well before the card can accept another frame. Repeated draws of the same view without simulation still take almost the whole frame.
+
+| View | Script step | CPU viewport | Depth | Shadows | Opaque | Motion | Transparent | Frame interval |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hải Âu cafés | 3.06 | 1.45 | .37 | .14 | .23 | .02 | .03 | 29.85 |
+| S1 07:20 | 3.16 | 1.58 | .37 | .21 | .24 | .03 | .03 | 26.88 |
+| S1 wet | 3.13 | 1.24 | .33 | — | .21 | .03 | .10 | 28.44 |
+| Vincom wet | 3.85 | .95 | .18 | .06 | .12 | .02 | .07 | 25.70 |
+| Hải Âu wet | 3.77 | 1.10 | .31 | — | .19 | .03 | .08 | 29.88 |
+| Title | 3.58 | 1.29 | .23 | .09 | .14 | .02 | .02 | 26.04 |
+
+`--script` put Life on the streets at 1.70–2.65 ms, including 1.08–1.61 for the fleet and 0.29–0.40 for the crowd. On the title Life took 1.81 ms including 0.50 for the fleet. Taking the mesh LOD threshold to 4 saved 0.0–0.1 ms by day. SSIL already runs at half size. Dropping one quality level saved only 0.1 ms. Removing it loses light reflected between buildings. Removing SSR loses wet reflections. At Vincom the porch lights cost another 0.9 ms.
+
+**Engine follow-up.** [vehicles/distant.gd](../game/addons/anka_world/vehicles/distant.gd) gives each visible MultiMesh a huge box and computes tight bounds only for shadow copies (lines 109–122 and 511–570). Letting Godot bound the whole street-life batches saved 0.2–0.4 ms. A temporary test kept only the vehicles whose transformed bounds intersected the camera frustum. It saved 1.3 ms at the cafés, 1.4 at S1 and 1.2 at Vincom, before any cost of maintaining the selection in motion. Doing this in the engine would need stable instance slots for motion vectors, all mirror cameras, and separate shadows and paint copies. The game does not filter traffic.
+
+**Riding past the fronts.** The camera follows the straight sections of Hải Âu 2 lane 2262 and S1 lane 1559, 1.65 m up, 16:00 and 07:20. Each leg has 60 warm frames, then 240 timed frames with traffic and pedestrians, regular render loop, vsync off and a fixed 1/30 s simulation step. The two builds take turns by leg. This tests the street as the camera moves, without player input or the menu. Percentiles use nearest rank. All numbers are milliseconds, before → after.
+
+| Ride | Median | p95 | p99 | Longest |
+|---|---:|---:|---:|---:|
+| Hải Âu | 29.44 → 26.93 | 30.73 → 58.75 | 54.90 → 98.84 | 55.29 → 182.85 |
+| S1 | 28.07 → 26.34 | 29.27 → 27.70 | 49.25 → 48.40 | 50.86 → 50.30 |
+| Hải Âu, repeat | 29.54 → 26.95 | 30.55 → 28.22 | 54.74 → 52.23 | 55.12 → 53.15 |
+| S1, repeat | 28.15 → 26.49 | 29.46 → 28.10 | 49.02 → 48.06 | 51.39 → 50.48 |
+
+On the first Hải Âu run the new build had 17 intervals over 45 ms in the first 20 frames. The MacBook's one-minute load rose from about 4 to over 17. The repeat at load 3–4 did not reproduce that burst. The other long frames in the first run fell on exactly the same frames in both builds (78, 101, 118, 127, 173 and 211 at Hải Âu, 79, 110 and 169 at S1, counting from zero). Hitches around 50 ms remain. The repeat shows steady riding. The cause of the first spike is unconfirmed.
+
+**Picture checks.** All 43 `--played` views of `tour_views.json`, `thirteen_views.json` and `near_views.json` were compared by eye and by absolute RGB difference. The first comparison averaged 0.562 per channel out of 255, with the largest view mean 1.285. The old forced warm-up and the new regular warm-up give different animation and temporal samples, particularly on leaves, the tower lights and moving people. Both sides of the garage street are still open to view. The fixed-step title's mean difference was 0.063. A separate ride saved every sixth frame at 960 × 540, 40 pairs each street. The mean was 0.108 and the worst pair 0.184. The same trees, parked vehicles and buildings passed in the same order with no new pop visible in those samples. The pixels differ as described above.
+
+### Previous measurements
+
+Pass thirteen (2 January 2027), `--middle`, window 2560 × 1440, against `9e84165`. Two programs in turns, `--tight`, 12 rounds, the same picture twice in each round. New less old in ms, in brackets half of the rounds. The limit was about 0.5.
+
+| View | Old | New less old | Control |
+|---|---|---|---|
+| `tree-road` | 22.8 | 0.44 (0.36 to 0.56) | 0.05 |
+| `haiau-cafes-day` | 26.7 | 0.44 (0.33 to 0.52) | -0.06 |
+| `gate-row` | 23.2 | 0.47 (0.36 to 0.56) | 0.04 |
+| `plaza-noon` | 24.6 | 0.44 (0.38 to 0.53) | -0.02 |
+| `mall-road` | 18.0 | 0.18 (0.12 to 0.26) | 0.00 |
+| `fountain-night` | 20.4 | 0.55 (0.53 to 0.61) | 0.10 |
+| `forecourt-night` | 16.2 | 0.33 (0.32 to 0.43) | -0.03 |
+| `lane-north` | 21.4 | 0.19 (0.15 to 0.32) | -0.02 |
+| `leaf-lane-night` | 16.8 | 0.21 (0.16 to 0.31) | 0.00 |
+| `lob_hall` at 21 | 19.5 | 0.83 (0.80 to 0.84) | 0.00 |
+| `lob_up` at 21 (gallery) | 16.5 | 0.66 (0.62 to 0.74) | -0.01 |
+| `lob_over` at 21 | 17.1 | 0.41 (0.39 to 0.57) | 0.02 |
+
+The hall and the gallery take more than half a millisecond for their lamps and things, but they are far cheaper than any street by day, so that stayed. `tests/cost_lobby.gd` says 0.00 for the card on the MacBook, which gives no such times there; measure the lobby with `cost_place.gd` and the views of `story_rooms_views.json`.
+
+The first version took 1.34 at `tree-road` and 0.96 at `haiau-cafes-day`, on a busier machine. Far crowns asked for their picture by slopes (`textureGrad`), and looked for bunches in the shadow pass too, where nobody sees them. Now they ask for one numbered copy (`textureLod`), which for a pane that faces the eye is the same picture: the mean difference is 1.3 of 255 or less.
 
 Night fights (2 January 2027), `--middle`, window 2560 × 1440, cameras of `tests/night_views.json`, against `46f6d74`. Two programs in turns, `--tight`, 16 rounds, the same picture twice in each round. New less old in ms, in brackets half of the rounds. The limit was 0.3.
 

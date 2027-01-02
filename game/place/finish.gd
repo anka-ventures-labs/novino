@@ -30,6 +30,8 @@ var tufts: Tufts
 ## What the trees of a street stand in.
 var pits := Pits.new()
 var _eye := Vector3.INF
+var _paint_frame := -1
+var _parked_size := Vector3.ZERO
 
 
 func setup(to: Node) -> void:
@@ -73,6 +75,7 @@ func setup(to: Node) -> void:
 		var paint: Dictionary = finish.how.walls.palettes[name]
 		if paint.has("age") or not paint.has("like"): paint.age = minf(paint.get("age", 0.15) + said.over.walls.years, 1.0)
 	_paint(finish.how.walls.palettes, said.over.walls.paint)
+	if finish.how.has("grounds"): _over(finish.how.grounds.looks, said.over.grounds.looks)
 	for look: Dictionary in finish.how.get("grounds", {}).get("looks", {}).values():
 		for part: Dictionary in [look, look.get("panel", {})]:
 			for key in ["tone", "cap"]: if part.get(key) is String: part[key] = _white(Color(part[key]), said.over.walls.paint.white)
@@ -83,6 +86,7 @@ func setup(to: Node) -> void:
 	Garage.opened(finish.how.walls.kinds)
 	_beside()
 	finish.dress(main.town)
+	if finish.middle and DisplayServer.get_name() != "headless": _occlude()
 	carve(1.0)
 	_guests()
 	turf.lay(finish.paving)
@@ -94,6 +98,36 @@ func setup(to: Node) -> void:
 	pits.setup(finish)
 	add_child(shade)
 	shade.setup(main, finish.still)
+
+
+# The sun already has a low-detail wall half a metre inside each front. Let Godot use it to hide what stands behind the house too.
+# Leave out the sections with an open garage or the lobby. Their shadow walls would close the openings when seen from either side.
+func _occlude() -> void:
+	var open: Array[AABB] = []
+	var kinds: Array = fronts.index.kinds
+	var gaps := [kinds.find("techno shop"), kinds.find("techno foot"), kinds.find("g open"), kinds.find("g band")]
+	var records: PackedFloat32Array = fronts._records
+	for section in fronts.index.sections:
+		for i in range(int(section.strips[0]), int(section.strips[0] + section.strips[1])):
+			if int(records[i * fronts.FIELDS + 12]) in gaps:
+				open.append(AABB(main.vector(section.low), Vector3.ZERO).expand(main.vector(section.high)))
+				break
+	for wall: MeshInstance3D in fronts._boxes:
+		var arrays := wall.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for room in open:
+			if not room.intersects(wall.get_aabb()): continue
+			for i in range(faces.size() - 6, -1, -6):
+				if room.intersects_segment(points[faces[i]], points[faces[i + 2]]) != null:
+					for j in 6: faces.remove_at(i)
+		if faces.is_empty(): continue
+		var shape := ArrayOccluder3D.new()
+		shape.set_arrays(points, faces)
+		var node := OccluderInstance3D.new()
+		node.occluder = shape
+		wall.add_child(node)
+	get_viewport().use_occlusion_culling = true
 
 
 # White paint outdoors gives back six to seven tenths of the light. At the nine tenths of a colour card every sunlit front was as light as the picture goes, and neither an edge nor the next
@@ -211,10 +245,47 @@ func trading() -> float: return Finish.between(TRADING, main.hour)
 func step(dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	if dt > 0.0: turf.rides(eye.distance_to(_eye) / dt)
+	if finish.middle and finish.mirror: _paint_at_speed(eye)
 	_eye = eye
 	_soak()
 	finish.follow(eye)
 	if tufts: tufts.update(eye)
+
+
+# Moving a ReflectionProbe, even without asking for an update, makes Godot draw all six faces.
+# Keep the rider inside the blend boundary until the next picture. Rear-view cameras run independently.
+func _paint_at_speed(eye: Vector3) -> void:
+	var probe = finish.mirror
+	var ride = main.ride
+	var riding := _paint_frame >= 0
+	var driven: bool = ride and ride.seated and main.camera.current and not main.capturing
+	var fast: bool = driven and absf(ride.driver.speed()) > (3.5 if riding else 4.0)
+	if not fast and not riding: return
+	var frame := Engine.get_frames_drawn()
+	# A whole roof shows a change of street clearly. Refresh sooner there, especially at a sun boundary.
+	var roof: bool = fast and not ride.bike and ride.outside
+	var limit := 8.0 if roof else 40.0
+	var cut: bool = driven and (ride._cut or eye.distance_to(_eye) >= 8.0)
+	# ground._shaded marks the light stale in the shade of buildings.
+	if roof and probe._light < 0.0: cut = true
+	if fast and riding and not cut and frame - _paint_frame < 150 and ride.car.global_position.distance_to(probe.global_position) < limit:
+		# about() still consumes the offers. It decrements _rest before checking it.
+		probe._rest = maxi(probe._rest, 2)
+		return
+	if fast and not riding: _parked_size = probe.size
+	var area := Vector3(96.0, 16.0, 96.0) if fast and not roof else _parked_size
+	if probe.size != area:
+		probe.size = area
+		probe._there.aabb = AABB(-probe.size * 0.5, probe.size)
+	_paint_frame = frame if fast else -1
+	# The offers belong to the preceding frame, possibly on the other side of town.
+	probe._spots.clear()
+	if driven:
+		# A scooter’s roof height puts the capture inside the rider. Clear the helmet as well.
+		var height: float = 2.1 if ride.bike else ride.car.sheet.size[2] + 0.15
+		probe.offer(ride.car.global_position + Vector3.UP * height)
+	probe._rest = 0
+	probe._at = Vector3.INF
 
 
 func _soak() -> void:

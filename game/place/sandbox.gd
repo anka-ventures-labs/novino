@@ -11,19 +11,8 @@ const Knocks := preload("knocks.gd")
 const Strangers := preload("strangers.gd")
 const Missions := preload("missions.gd")
 const CLIPS := "res://assets/walkers/rocketbox/clips.res"
-const Keys := preload("res://addons/anka_world/interface/keys.gd")
-const BINDINGS := [
-	{"id": "use", "keys": [KEY_E], "in": ["foot"], "says": "Use"},
-	{"id": "ride", "keys": [KEY_F], "in": ["foot"], "says": "Hop on / borrow"},
-	{"id": "skip", "keys": [KEY_ESCAPE], "in": ["scene"], "says": "Skip"},
-	{"id": "counter", "keys": [KEY_C], "in": ["fight"], "says": "Counter"},
-	{"id": "dodge", "keys": [KEY_SPACE], "in": ["fight"], "says": "Dodge"},
-	{"id": "heavy", "keys": [KEY_R], "in": ["fight"], "says": "Heavy"},
-	{"id": "lang", "keys": [KEY_F8], "says": "EN / VI"},
-	{"id": "menu", "keys": [KEY_ESCAPE], "in": ["foot", "car"], "says": "Menu"},
-	{"id": "artifacts", "keys": [KEY_J], "says": "Artifacts"},
-	{"id": "arena", "keys": [KEY_B], "in": ["foot"], "says": "Practice"},
-]
+const Actions := preload("actions.gd")
+const Kit := preload("res://ui/kit.gd")
 
 var main
 var loc := preload("loc.gd").new()
@@ -40,7 +29,7 @@ var arena := Arena.new()
 ## Neon's scenes, and any talk that is filmed like one.
 var scenes := Scenes.new()
 var cinema
-var spots := preload("spots.gd").new()
+var spots := preload("res://addons/anka_world/interface/spots.gd").new()
 var choice := preload("res://ui/choice.gd").new()
 var street := Street.new()
 var knocks := Knocks.new()
@@ -51,6 +40,8 @@ var speech := preload("speech.gd").new()
 var wheels
 var activities
 var workshop := preload("workshop.gd").new()
+## Everything that is different under fingers.
+var fingers := preload("fingers.gd").new()
 var now_s := 0.0
 var started := false
 var _initial := {}
@@ -88,13 +79,7 @@ static func available() -> bool:
 	return ResourceLoader.exists(Story.LINE) and ResourceLoader.exists(Story.TRIP) and FileAccess.file_exists("res://story/missions.json")
 
 
-static func bind_keys(old) -> void:
-	var rows: Array = old.keys.rows.duplicate(true)
-	# Hanoi's hint still asks for the cap of enter. Only ride handles F on foot.
-	for row in rows:
-		if row.id == "enter": row["in"] = ["legacy"]
-	for binding in BINDINGS: rows.append(binding.merged({"group": "Fight" if binding.get("in") == ["fight"] else "World"}))
-	old.keys = Keys.new(rows)
+static func bind_keys(old) -> void: old.keys = Actions.keys()
 
 
 func setup(place) -> void:
@@ -121,6 +106,7 @@ func setup(place) -> void:
 	for screen in [hud, menu, card, artifact, choice]: add_child(screen)
 	hud.setup(loc, main.hud.keys.cap)
 	for screen in [menu, card, artifact, choice]: screen.setup(loc)
+	choice.keys = main.hud.keys
 	choice.closed.connect(func(): _ui(false))
 	# A separate world keeps the practice lights, floor and fighters out of
 	# Ocean Park. Arena.setup owns the menu's launch and customization signals.
@@ -132,7 +118,7 @@ func setup(place) -> void:
 	_stage.own_world_3d = true
 	_practice.add_child(_stage)
 	_stage.add_child(arena)
-	arena.setup({"loc": loc, "hud": hud, "menu": menu, "card": card})
+	arena.setup({"loc": loc, "hud": hud, "menu": menu, "card": card, "keys": main.hud.keys})
 	arena.entered.connect(_entered)
 	arena.left.connect(_left)
 	arena.start_new_game.connect(start_new_game)
@@ -185,12 +171,16 @@ func setup(place) -> void:
 	main.hud.loc = loc
 	main.hud.speak()
 	menu.settings_changed.connect(func(settings): main.keep.write("settings", settings))
+	menu.settings_changed.connect(func(settings): fingers.settle(settings.get("touch", {})))
+	menu.asked.connect(_asked_by_finger)
 	vista = load("res://place/vista.gd").new()
 	add_child(vista)
 	vista.setup(self)
 	menu.live = true
 	menu.worn.connect(vista.wear)
 	vista.wear(menu.config().hair, menu.config().outfit)
+	add_child(fingers)
+	fingers.setup(self)
 	_initial = main.snapshot().duplicate(true)
 	layout()
 
@@ -199,9 +189,28 @@ func title(saved: bool) -> void:
 	started = saved
 	menu.set_has_save(saved)
 	menu.dim = 0.32 if _been else 0.0
+	menu.plays = _been and saved
 	hud.visible = false
 	menu.open()
 	_ui(true)
+
+
+# Under fingers a unit of every screen is a point of the glass, and a point is two or three pixels. The stage is drawn with all of them, and counts in points.
+func practice_sharp() -> void:
+	_practice.stretch = not Kit.hand.on
+	if Kit.hand.on: _stage.size = get_window().size
+	_stage.size_2d_override = Vector2i(Kit.hand.room) if Kit.hand.on else Vector2i.ZERO
+	_stage.size_2d_override_stretch = Kit.hand.on
+	_practice.scale = Kit.hand.room / Vector2(_stage.size) if Kit.hand.on else Vector2.ONE
+
+
+# Saving, loading and the page for the buttons stand in the menu, for a finger has no F5 and F9.
+func _asked_by_finger(what: String) -> void:
+	if what == "arrange":
+		fingers.arrange()
+		return
+	menu.close()
+	main.act(what)
 
 
 func start_new_game(config: Dictionary) -> void:
@@ -250,7 +259,7 @@ func _ui(open: bool) -> void:
 	main.hud.visible = not open
 	main.hud.set_process_unhandled_key_input(not open)
 	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or Kit.hand.on else Input.MOUSE_MODE_CAPTURED
 
 
 func _entered(_id: String) -> void:
@@ -259,7 +268,7 @@ func _entered(_id: String) -> void:
 	hud.visible = true
 	_practice.show()
 	_ui(true)
-	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if DisplayServer.get_name() != "headless" and not Kit.hand.on: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _left() -> void:
@@ -271,17 +280,24 @@ func layout() -> void:
 	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "ask" if choice.visible else "walk")
 	# Hanoi recalculates these positions whenever the gear or viewport changes.
 	hud.visible = not main.hud.guide.visible
-	main.hud.gauge.position.y = 200
-	main.hud.dial.position.y = 280
+	if not Kit.hand.on:
+		main.hud.gauge.position.y = 200
+		main.hud.dial.position.y = 280
+	if activities: activities.ticket.offset_top = 75 if not Kit.hand.low else Kit.hand.top.y + 2.0 * Kit.hand.safe().position.y + 42.0
 	# Nobody on foot has a speed to read, and nobody in a fight or before a question can get on anything.
 	if street.state or main.state() != "car": main.hud.gauge.visible = false
 	if street.state: _to_borrow = {}
 	if choice.visible: hud.clear_prompts()
-	main.hud.hint.visible = not street.state and not choice.visible and not main.hud.hint.rows.is_empty() and not hud.spoken.visible and not hud.prompt_box.get_child_count()
+	main.hud.hint.visible = not street.state and not choice.visible and not main.hud.hint.rows.is_empty() and (_apart(main.hud.hint) if Kit.hand.on else not hud.spoken.visible and not hud.prompt_box.get_child_count())
+	# On a small screen what is told goes under the pills instead.
+	if Kit.hand.low and main.hud.hint.rows and not main.hud.hint.visible and not street.state and not choice.visible:
+		main.hud.hint.position.y = hud.pills_end() + 6.0
+		main.hud.hint.visible = _apart(main.hud.hint)
 	var marks := []
 	var goal: Vector3 = missions.goal() if started and missions._key.get_slice("/", 1) == _mission else Vector3.INF
 	if not goal.is_finite() and _target: goal = _frame(_target).origin
 	if goal.is_finite() and not blocked():
+		if _mission in ["swap_usb", "exit_plaza"]: goal = missions.lobby_marker(goal)
 		var label := "%d m" % roundi(position().distance_to(goal))
 		var name_on_map := _goal_name(goal)
 		if name_on_map: label = name_on_map + "  ·  " + label
@@ -293,6 +309,12 @@ func layout() -> void:
 			marks.append({"at": tu + Vector3.UP * 2.0, "label": loc.t("speaker.tu") + "  ·  %d m" % roundi(position().distance_to(tu)), "key": "•", "near": 1.0})
 	main.hud.marks.taken = taken() + (activities.marks.marks.map(activities.marks.plate_of) if activities and activities.marks.visible else [])
 	main.hud.marks.show_marks(main.camera, marks)
+
+
+# Nothing else of the screen lies there. Under fingers what is told waits only then.
+func _apart(what: Control) -> bool:
+	var at := Rect2(what.position, what.size)
+	return not hud.taken().any(func(other: Rect2) -> bool: return other.intersects(at))
 
 
 # Prefer the person or vehicle being sought. An adjacent landmark can
@@ -327,7 +349,7 @@ func taken() -> Array:
 	var out: Array = hud.taken()
 	for part in [main.hud.gauge, main.hud.dial, main.hud.hint, main.hud.credit]: if part.is_visible_in_tree(): out.append(part.get_global_rect())
 	if activities and activities.marks.visible and activities.ticket.visible: out.append(activities.ticket.get_global_rect())
-	return out
+	return out + fingers.covered()
 
 
 func blocked() -> bool:
@@ -337,23 +359,29 @@ func blocked() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and main.hud.keys.pressed(event, "scene") == "lang":
+	var keys = main.hud.keys
+	if event is InputEventKey and keys.pressed(event, "scene") == "lang":
 		hud.toggle_language()
 		get_viewport().set_input_as_handled()
 	elif arena.state and not menu.visible:
+		# The result buttons belong to this viewport. Only the fight lives in the practice viewport.
+		if card.visible and (event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag): return
 		_stage.push_input(event, true)
 		get_viewport().set_input_as_handled()
 	elif street.state and not menu.visible:
 		street._unhandled_input(event)
-		if event is InputEventKey: get_viewport().set_input_as_handled()
+		if event is InputEventKey or event is InputEventAction: get_viewport().set_input_as_handled()
 	elif choice.visible or workshop.screen.visible: pass
-	elif cinema and cinema.playing() and main.hud.keys.pressed(event, "scene") == "skip":
+	elif cinema and cinema.playing() and keys.pressed(event, "scene") == "skip":
 		cinema.request_skip()
 		get_viewport().set_input_as_handled()
-	elif card.visible and event.is_action_pressed("ui_cancel"):
+	elif cinema and cinema.playing() and keys.pressed(event, "scene") == "go_on":
+		cinema.hurry()
+		get_viewport().set_input_as_handled()
+	elif card.visible and (event.is_action_pressed("ui_cancel") or keys.pressed(event, "card") == "dismiss"):
 		if card.showing() != "busted": card.dismiss()
 		get_viewport().set_input_as_handled()
-	elif not menu.visible and not artifact.visible and blocked() and event is InputEventKey:
+	elif not menu.visible and not artifact.visible and blocked() and (event is InputEventKey or event is InputEventAction):
 		get_viewport().set_input_as_handled()
 
 
@@ -410,7 +438,10 @@ func _read(objective_only := false, collected := false) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"story": story.snapshot(), "snitch": missions.snitch, "chase": wheels.chase_state() if wheels else {}, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
+	var data := {"story": story.snapshot(), "snitch": missions.snitch, "chase": wheels.chase_state() if wheels else {}, "loan": wheels.loan_state() if wheels else {}, "van": wheels.van_state() if wheels else {}, "heat": heat.snapshot(), "now_s": now_s, "grab": _grab, "excuse": _excuse, "last_pair": _last_pair, "scooter": workshop.saved.duplicate()}
+	if missions.parked_vf9 != Transform3D.IDENTITY and story.current_step().get("id") in ["brawl_fountain", "wreck_vf9"]:
+		data.parked_vf9 = missions.parked_vf9
+	return data
 
 
 func restore(data: Dictionary) -> void:
@@ -433,6 +464,7 @@ func restore(data: Dictionary) -> void:
 	while card.showing(): card.dismiss()
 	story.restore(data.story)
 	missions.snitch = data.get("snitch", {})
+	missions.parked_vf9 = data.get("parked_vf9", Transform3D.IDENTITY)
 	if wheels:
 		wheels.saved_van = data.get("van", {})
 		wheels.saved_chase = data.get("chase", {})
@@ -783,7 +815,7 @@ func present(dt: float) -> void:
 		main.hud.hide()
 		hud.say(line.merged({"who": ""}), _orbit.long)
 		return
-	if scenes.play(event) or scenes.talk(story.dialogue(event.id), _where(event)): _filmed()
+	if scenes.play(event) or scenes.talk(story.dialogue(event.id), _where(event), {}, {}, event.id): _filmed()
 	else: _finished(false)
 
 
@@ -817,6 +849,8 @@ func _circle(dt: float) -> void:
 func _filmed() -> void:
 	main.hud.hide()
 	hud.mode("film")
+	# Whatever was being said on the street does not stand under the first picture. The first line of the scene takes its place.
+	hud.spoken.hide()
 	_spoken = ""
 	_subtitles()
 

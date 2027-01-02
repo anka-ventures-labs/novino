@@ -26,12 +26,14 @@ var root := Control.new()
 var title := Kit.label(24)
 var about := Kit.label(15, Kit.MUTE, 760)
 var exit := Kit.button(16, Vector2(44, 40))
-var scroll := ScrollContainer.new()
+var scroll := Kit.roll()
 var middle := CenterContainer.new()
 var note := Kit.panel(Kit.plate(Color("ffe27a"), 4, Vector2(18, 11)))
 var reaction := Kit.label(17, Color("33290a"), 720)
 var _open := ""
 var _slant := FontVariation.new()
+var _rows: BoxContainer
+var _pulled := Kit.box(false, 10)
 
 
 func _init() -> void:
@@ -46,6 +48,7 @@ func _init() -> void:
 	# What lies behind must not be clicked through the page.
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	var rows := Kit.box(false, 12)
+	_rows = rows
 	root.add_child(Kit.full(rows))
 	for side in [[SIDE_LEFT, 40], [SIDE_TOP, 22], [SIDE_RIGHT, -40], [SIDE_BOTTOM, -22]]: rows.set_offset(side[0], side[1])
 	var top := Kit.box(true, 16)
@@ -60,7 +63,6 @@ func _init() -> void:
 	exit.pressed.connect(close)
 	top.add_child(exit)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rows.add_child(scroll)
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -76,6 +78,8 @@ func setup(for_loc) -> void:
 	loc = for_loc
 	entries = Kit.by_id(Kit.story("artifacts"))
 	loc.changed.connect(func(_lang): _redraw())
+	Kit.hand.changed.connect(_fit)
+	_fit()
 
 
 ## False when there is no such thing.
@@ -85,7 +89,7 @@ func open(id: String) -> bool:
 	visible = true
 	_redraw()
 	scroll.scroll_vertical = 0
-	if is_inside_tree(): exit.grab_focus()
+	if is_inside_tree() and not Kit.hand.on: exit.grab_focus()
 	inspected.emit(id)
 	return true
 
@@ -96,6 +100,38 @@ func close() -> void:
 	_open = ""
 	visible = false
 	closed.emit(id)
+
+
+# On a phone the paper needs all of the height: what it is about and what one thinks of it are pulled along with it.
+func _fit() -> void:
+	var hand := Kit.hand
+	var safe: Rect2 = hand.safe()
+	var inset := [safe.position.x, safe.position.y, safe.end.x - hand.room.x, safe.end.y - hand.room.y] if hand.on else [40, 22, -40, -22]
+	for side in 4: _rows.set_offset(side, inset[side])
+	title.add_theme_font_size_override("font_size", 19 if hand.low else 24)
+	exit.custom_minimum_size = Vector2.ONE * (hand.least() + 4.0) if hand.on else Vector2(44, 40)
+	about.custom_minimum_size.x = minf(760.0, safe.size.x - 80.0) if hand.on else 760.0
+	reaction.custom_minimum_size.x = minf(720.0, safe.size.x - 80.0) if hand.on else 720.0
+	var low: bool = hand.low
+	if low == (middle.get_parent() == scroll):
+		if low:
+			scroll.remove_child(middle)
+			scroll.add_child(_pulled)
+			_pulled.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			about.reparent(_pulled, false)
+			_pulled.add_child(middle)
+			note.reparent(_pulled, false)
+		else:
+			about.reparent(title.get_parent(), false)
+			note.reparent(_rows, false)
+			_pulled.remove_child(middle)
+			scroll.remove_child(_pulled)
+			scroll.add_child(middle)
+	about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if low else HORIZONTAL_ALIGNMENT_LEFT
+	_redraw()
+
+
+func _exit_tree() -> void: if not _pulled.get_parent(): _pulled.queue_free()
 
 
 func showing() -> String:
@@ -123,7 +159,7 @@ func _sheet(it: Dictionary) -> Control:
 	var ink: Color = look[1]
 	var accent: Color = look[2]
 	var pad := Vector2(26, 20)
-	var width: float = look[3] - pad.x * 2
+	var width: float = (minf(look[3], Kit.hand.safe().size.x - 24.0) if Kit.hand.on else float(look[3])) - pad.x * 2
 	var paper := Kit.plate(look[0], 22 if it.kind in ["chat_print", "pass"] else 4, pad, accent, 3 if it.kind in ["flyer", "pass", "chat_print"] else 0)
 	if it.kind in ["memo", "ledger", "keepsake"]:
 		paper.border_color = accent

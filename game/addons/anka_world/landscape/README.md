@@ -3,6 +3,7 @@
 - `lot.gdshaderinc` and `worn.gdshaderinc` give the country road, town roads and car parks the same scanned surface. The old includes in `streets` forward to these files.
 
 - `land.gd`: ground from a grid of heights, drawn to the horizon in pieces that other threads make, and walked on. Cells that somebody else draws, such as roads, stay open.
+  `farther = [[420.0, 0.6], [1300.0, 2.0]]`, set before `take()` together with `incremental`, draws pieces coarser in the distance: past 420 m the mesh may leave the heights by 0.6 m, past 1,300 m by 2 m, and by up to twice that where a large cell meets finer ones. Edges between pieces and cells that somebody else draws keep every corner, so nothing gapes, and walking asks the heights as before (`far_piece.gd`). Empty, which is the default, changes nothing. A stretch takes it as `look.far_land`.
 - `heights.gd`: the heights alone, `land.heights`. Whoever asks on another thread asks these, since they outlast the land.
 - `ground.gd`, `ground.gdshader`: its surface. The colour comes from an aerial photograph, the grain near the eye from four scans that change with slope and green. `scrub` lets domes stand in for bushes too far off to be drawn.
   `below()` gives it `floor.webp` of `tools/landscape/growth.py`: under trees that are drawn, the ground has the colour of the open ground around and not that of their crowns.
@@ -97,3 +98,91 @@ var options := {
 See the [profile road](../onward/README.md#plants-on-a-profile-road) for vegetation, and `tests/anka_profile_land.gd` for fixtures on a hillside and an estuary.
 
 In a five-section headless check with Godot 4.7.2, retained static memory after building and drawing one section ranged from 3.3 to 8.8 MB with the optional appearance and 3.3 to 7.7 MB with the earlier simple finish. The busiest section had 1,692 buildings. Its geometry grew from 40,443 triangles to 69,779. That measurement excludes graphics memory for scans, cars and the shared Thicket. An 880 × 496 comparison from a car with 187 adjacent buildings and a parking survey used 112.7 MB in textures with a GPU-packed atlas, against 104.2 MB without planting. Actual frame times depend on the renderer and hardware.
+
+### Photographed asphalt on a profile
+
+A profile can use the same `landscape/worn.gd` survey as a car park or town. Existing users of `streets/worn.gd` keep the same API. The existing profile lane shader still supplies the anti-aliased markings. One optional texture array supplies the variations in the asphalt beneath the paint. Load it once per road, outside the section loop.
+
+```gdscript
+var wear := preload("res://addons/anka_world/landscape/worn.gd").new()
+if wear.open(surface_survey):
+    road.look.road_wear = wear
+    road.look.wear_start = 13000.0
+    road.look.wear_strength = 0.7
+```
+
+`wear_start` is the station in profile metres corresponding to station zero of the photograph. It defaults to zero. If the sheet's `from` is 100 and `wear_start` is 13000, the first photographed pixel starts at metre 13100. The sheet extends by reflection outside its measured interval. Lateral metres on the right of the road are negative in the photo. Align the centre of the survey to the road and document the difference in widths.
+
+A section begins its own dash coordinates. The material receives the corresponding offset into the reflected pair of sheet lengths, computed before conversion to GPU floats. No road geometry or extra draw is needed. The photographed shader adds one array sampler and one filtered texture read. A plain profile keeps its old shader. A caller's `look.asphalt` still takes precedence. The same wear field can be reused in a second place as an explicitly labelled estimate.
+
+### A road that has been driven on
+
+Scanned asphalt alone is one clean material, equally dull everywhere, and reads as flat from a car. `road_age` in the look lays twenty years of use over it: two wheel tracks worn smoother than the rest, so that a low sun catches them, an oil line between, repairs, sealed and open cracks, dust at the edge, paint worn where tyres cross it. Everything is reckoned from the metres along the road and across it, so it needs no picture. It goes on from section to section and starts again after 30 km.
+
+```gdscript
+land.look.road_age = {"age": 1.0, "rough": 0.72, "marks": Vector4(0.75, 0.7, 0.3, 0.2), "dust": Color(0.56, 0.49, 0.39)}
+```
+
+Without `road_age` a road is new, and `age` 0 is the same. `marks` are four shares: lengths of 11 m with a crack across, cracks that are sealed, lengths of 43 m with a repair, and how strongly dust lies along the edge. `dust` is the colour of that dust. `rough` is the roughness of the open surface. `bleach` is the colour that sun gives old asphalt, as a factor. Everything is drawn, not surveyed: say so where a place has no photograph of its road. `worn.gd` above lays a real one. A road made of a network's meshes takes `age`, `marks`, `bleach` and `dust` too, through [streets/middle.gd](../streets/README.md). There `half_width` is half the asphalt in metres, `lines` names the finishes that are paint with the colour of the asphalt below them, and `wet` is the place's `weather/wet.gd`, without which the worn road stays dry in the rain. Each network begins at 0 m.
+
+### A town from a few styles
+
+With `fronts` in the look, a style may hold more than one of everything, and each building takes its own by its place, the same on every visit.
+
+| Key of a style | Meaning |
+|---|---|
+| `walls`, `roofs`, `accents` | Lists of tones in place of the single `wall`, `roof`, `accent` |
+| `spread` | How much lighter or darker one house may be than the next, up to 0.5 |
+| `unit` | Metres of one tenant. A long block is cut into several, each with its paint, door and awning. 4 or more |
+| `board` | A painted board over a shop window, without a name on it |
+| `form: "hip"`, `tiles`, `arch` | A hipped roof, which may take a third of the height, courses of tile, windows that end in an arch |
+| `tall` | `[low, high]`: what to draw where the survey has only its stand-in |
+
+Beside `styles` and `rules`, `unknown` is the height in metres that the survey writes where it knows none, `sets` holds lists of rules by name, and `sections` says which set a section follows. A height from `tall` is an estimate and also what a walker meets. `growth.yards` puts trees and shrubs beside the houses: `trees`, `shrubs` by kind, `every` metres, `share` of the places used, `near` and `far` from the wall, `reach` from the road. None stands on a road, in a house or in the crown of a surveyed tree.
+
+### Windows at dusk
+
+Pass `window_light` in the land options to give the built-in wall materials light behind the glass. A profile road forwards its options to each section. Zero is the default. Start around 1 and judge at night with the place's exposure. Bind the daylight rig to the wall shader as usual. The falling sun controls the transition. Without that binding the default sky stays bright.
+
+The tint, face and bay give each room a stable lamp when the world origin moves. Shopfronts have a higher estimated share of lit panes. The detailed model respects its recess, frame, mullions and blinds. The simpler model uses its pane mask. Foundations, roofs and solid doors stay dark. This costs shader arithmetic on the existing surfaces, with no extra geometry, lights, picture downloads or per-room state. An occupied room here is a visual estimate. A place with real interior lighting can keep its own facade.
+
+### Ground colour streamed over the vertex survey
+
+A profile section can carry one optional orthophoto. The road keeps its measured ground colours and heights. It opens as soon as its two survey packets are ready. When the picture arrives the shader fades it over the original colours in 0.65 s. A missing picture or mismatched digest leaves the original ground visible. Each section should have a distinct filename. A picture waits behind the driving data, tries once and never counts against the connection health. A custom terrain material supplied by a game is left alone.
+
+Add four fields to a section in the profile index. `photo` is a simple filename beside the two packets, `photo_bytes` the positive length up to the same packet limit, `photo_sha256` its lowercase digest, and `photo_frame` the local corner X and Z followed by positive width and depth in metres. Use the frame of that section, before rebasing. The first texel lies half a pixel inside the corner. East runs to the right and south down. RGB is sRGB reflectance with alpha as coverage over the ground. For a straight overlay use 255 alpha. Fade out painted roads and image borders in the source so they do not appear twice. The original survey still supplies green cover for the scanned surface and all contacts.
+
+Set `ProfileRoad.options.photo_strength` from 0 (skip the request) to 1 (full coverage, the default). The section owns its texture and cancels any outstanding request on retirement. The existing ground sampler is reused. Account for the decoded cost, about 21.3 MiB for an RGBA8 square of 2,048 pixels with mipmaps. Only residents need textures. `look.ground.scrub` can set the existing ground shader's distance and expected scrub diameter in metres as two positive numbers. Keep both off if the mapper has no cover data.
+
+The local hairpin and streamed estuary in `tests/anka_profile_drive.gd` exercise both paths, a shift of origin, early retirement, bad data, bad metadata and the opt-out.
+
+## Fields and villages to the horizon
+
+`far_country.gd` fills the countryside beyond the mapped town or road out to the horizon in **at most 4 draw calls**: crops in warped parcels with farm tracks and water ditches (`fields.gdshader`), far villages with coloured roofs, window rows and night glow (`villages.gdshader`), far tree lines and village shelterbelts (`far_trees.gdshader`), and an eye-following horizon haze band (`horizon_rim.gdshader`). All four bind to `lighting/light_rig.gd` for shared clear and overcast aerial perspective.
+
+```gdscript
+const FarCountry := preload("res://addons/anka_world/landscape/far_country.gd")
+
+var country := FarCountry.new()
+add_child(country)
+var stats := country.setup(rig, {
+    "ground_y": 0.0,                                 # base plain elevation (metres); or pass height_fn(x, z)
+    "extent": 40000.0,                               # width of the surrounding field plane (metres)
+    "exclude": [Rect2(-1600, -1300, 3200, 2600)],    # areas kept clear of far villages and tree lines
+    "hole": Rect2(-1500, -1200, 3000, 2400),          # no fields here: the ground that the place draws itself
+    "fields": {"block": [330, 250], "widths": [0.5, 6.0, 3.0]},  # border, track and water-ditch widths (0 = dry)
+    "villages": {"count": 40, "density": 0.55},      # rules and/or open-data `centres` / `records`
+    "trees": {"along_fields": 30, "spacing": 18.0},  # rules and/or open-data `lines` / `points`
+})
+# Each frame:
+country.follow(camera.global_position)
+country.set_night(1.0 - rig.day)
+```
+
+- **Open data or rules.** `villages` accepts explicit building `records` (`at`, `size`, `yaw`, `wall`, `roof_pick`), village `centres` (`at`, `radius`, `density`, `yaw`), and/or golden-angle rule clusters (`count`, `inner_radius`, `outer_radius`, `storeys`, `wall_tones`, `roof_tones`). `trees` accepts explicit `lines` (polylines for hedgerows/windbreaks), `points`, village-rim groves (`village_rim: true`) and field-border rows (`along_fields`).
+- **Sloped and elevated ground.** Pass `ground_y` for flat plains below or above sea level, or supply `height_fn: Callable(x, z) -> float` to displace the field plane (with analytic slope normals) and seat every far house and tree on it. They stand on the plane as it is drawn, whose cells are hundreds of metres wide (`extent / subdivisions`), and a house on a slope goes down to its lowest corner. `follow(eye)` anchors the horizon rim from `ground_y` up to `eye.y`.
+- **Town-plan pass-through.** Set `fields.town_rect`, `fields.finish` (calls `tell_lies`), `fields.land`, `fields.drifts`, `fields.tones`, `fields.drift` and `fields.row_of` so unloaded sections of a mapped town show their real land plan while surrounding parcels begin outside `town_rect`. Leave `town_rect` unset for pure open country.
+- **Cost.** At most 4 draw calls (`fields`, `villages`, `trees`, `horizon_rim`), zero cast shadows, 4–7 samplers per shader (4 actual samplers on `fields.gdshader` and 1 on the others with `ANKA_SKY_NO_CLOUDS`), works in Forward+ and Compatibility (WebGL 2). Measured on shared Linux (Godot 4.7.2): 72 villages (18,361 houses + 3,436 trees) build in 55.7–105.3 ms one-time setup and render in 4 draw calls; `follow()` updates one node transform per frame.
+- **Limits.** Designed for views beyond ~300 m (no collision, no near doors/details, no per-tree wind sway). Villages are plain boxes with flat roofs and procedural window grids; trees are round crowns of 30 triangles without a trunk, for rows and groves beyond ~300 m. On hilly `height_fn` terrain, set `ground_y` to the minimum hill elevation and `camera.far` to at least half `extent` (e.g. 20,000 m) so far crests do not peek above the horizon rim.
+
+Checked by `tests/anka_far_country.gd` (flat low river plain vs rolling elevated upland, exclusion rects, `height_fn` normals, outward crown winding, thousands-of-items stress, `Simple.turned()` compatibility), `tests/shader_places.py` (`anka_finite` / `anka_bounded`), and `tests/anka_far_country_views.gd` (Forward+ and Compatibility stills).

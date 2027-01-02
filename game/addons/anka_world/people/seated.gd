@@ -10,62 +10,95 @@ extends MeshInstance3D
 ##
 ## Somebody who walks, or is seen from close by, needs person.gd.
 
+const Simple := preload("../display/simple.gd")
+const Pictures := preload("../pictures.gd")
 const Painted := preload("seated.gdshader")
 const Bodywork := preload("../dressing/bodywork.gd")
 
-# Folder -> mesh, look, seat and optionally the person alone. One of each, however many drive.
+# Folder -> weakref(mesh), weakref(look), weakref(chair), weakref(mesh without the wheel). Shared while anyone holds them, then released.
 static var _seen := {}
+## The folder they came from.
 var who := ""
+## Whether this one sits in a cabin that has a steering wheel of its own.
+var furnished := false
 var _turned := 0.0
+var _whole: Mesh
+var _chair_mesh: Mesh
+var _skin: ShaderMaterial
 
 
 ## Reads somebody beforehand, so that the first car with them in it does not wait for that: 20 ms.
-static func know(folder: String) -> void:
-	if _seen.has(folder): return
+## Mesh, look and chair stay as long as somebody keeps what this returns.
+static func know(folder: String) -> Array:
+	var cached: Array = _seen.get(folder, [])
+	if not cached.is_empty():
+		var kept := cached.slice(0, 3).map(func(one): return one.get_ref() if one else null)
+		if kept[0] and kept[1] and (kept[2] or not cached[2]): return kept
 	var from := Bodywork.read(folder.path_join("person.glb.bin"))
-	var image := Image.new()
-	image.load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join("person.webp.bin")))
-	image.generate_mipmaps()
+	var tex := Pictures.load_texture(folder.path_join("person.webp.bin"))
 	var skin := ShaderMaterial.new()
 	skin.shader = Painted
-	skin.set_shader_parameter("map", ImageTexture.create_from_image(image))
+	skin.set_shader_parameter("map", tex)
 	# Body, head and hair stand side by side in squares, over a strip of 16 for the seat and the wheel.
-	if image.get_width() > (image.get_height() - 16) * 2: skin.set_shader_parameter("hair", 2.0 / 3.0)
+	if tex.get_width() > (tex.get_height() - 16) * 2: skin.set_shader_parameter("hair", 2.0 / 3.0)
 	skin.set_shader_parameter("neck", Vector3(0, -0.17, 0.09))
-	var chair := from.find_child("chair*", true, false)
-	_seen[folder] = [from.find_child("person*", true, false).mesh, skin, chair.mesh if chair else null]
+	var person: Mesh = from.find_child("person*", true, false).mesh
+	var node := from.find_child("chair*", true, false)
+	var seat: Mesh = node.mesh if node else null
+	_seen[folder] = [weakref(person), weakref(skin), weakref(seat) if seat else null, null]
 	from.free()
+	return [person, skin, seat]
 
 
-func open(folder: String, furnished := false) -> void:
+func open(folder: String, in_cabin := false) -> void:
 	who = folder
-	know(folder)
-	var saved: Array = _seen[folder]
-	if furnished and saved.size() == 3:
-		# seat.py maps the steering wheel to the last sixteen rows. A detailed
-		# cabin already has one. Keep the mesh of the other drivers intact.
-		var page: Texture2D = saved[1].get_shader_parameter("map")
-		var edge := 1.0 - 16.0 / page.get_height()
-		var arrays: Array = saved[0].surface_get_arrays(0)
-		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-		var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var kept := PackedInt32Array()
-		for i in range(0, all.size(), 3):
-			if uv[all[i]].y < edge: kept.append_array(all.slice(i, i + 3))
-		arrays[Mesh.ARRAY_INDEX] = kept
-		var figure := ArrayMesh.new()
-		figure.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		saved.append(figure)
-	mesh = saved[3 if furnished else 0]
-	material_override = saved[1]
+	furnished = in_cabin
+	var parts := know(folder)
+	_whole = parts[0]
+	# Simple.tell gives each head and chair a private copy for shading.
+	# The source in the weak cache still needs an owner until they leave.
+	_skin = parts[1]
+	_chair_mesh = parts[2]
+	mesh = _without_wheel(folder, _whole, _skin) if furnished else _whole
+	material_override = _skin
+
+
+# seat.py maps the steering wheel to the last sixteen rows. A detailed
+# cabin already has one. The mesh of the other drivers stays intact.
+static func _without_wheel(folder: String, whole: Mesh, skin: ShaderMaterial) -> Mesh:
+	var cached: WeakRef = _seen[folder][3]
+	var kept: Mesh = cached.get_ref() if cached else null
+	if kept: return kept
+	var page: Texture2D = skin.get_shader_parameter("map")
+	var edge := 1.0 - 16.0 / page.get_height()
+	var arrays: Array = whole.surface_get_arrays(0)
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var stays := PackedInt32Array()
+	for i in range(0, all.size(), 3):
+		if uv[all[i]].y < edge: stays.append_array(all.slice(i, i + 3))
+	arrays[Mesh.ARRAY_INDEX] = stays
+	var figure := ArrayMesh.new()
+	figure.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_seen[folder][3] = weakref(figure)
+	return figure
+
+
+## Enough for a fleet to keep the model reusable after this car is gone.
+func shared_parts() -> Array:
+	return [_whole, _skin, _chair_mesh, mesh]
 
 
 ## The seat alone, for the place beside them. Null if the person came without one.
 static func chair(folder: String) -> MeshInstance3D:
-	if not _seen.has(folder) or not _seen[folder][2]: return null
+	var cached: Array = _seen.get(folder, [])
+	if cached.is_empty() or cached[2] == null: return null
+	var kept_chair: Mesh = cached[2].get_ref()
+	var kept_skin: Material = cached[1].get_ref()
+	if kept_chair == null or kept_skin == null: return null
 	var out := MeshInstance3D.new()
-	out.mesh = _seen[folder][2]
-	out.material_override = _seen[folder][1]
+	out.mesh = kept_chair
+	out.material_override = kept_skin
 	return out
 
 
@@ -73,4 +106,4 @@ static func chair(folder: String) -> MeshInstance3D:
 func look(turn: float) -> void:
 	if is_equal_approx(turn, _turned): return
 	_turned = turn
-	set_instance_shader_parameter("turn", turn)
+	Simple.tell(self, "turn", turn)

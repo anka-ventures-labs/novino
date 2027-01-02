@@ -1,0 +1,212 @@
+# Atum World after release seven
+
+The candidate is `577f2ebbbdbea24e322c1539ca37ac3f90792762`. Its parent
+`2feeb7e3` joins `main` at `5766681f` and the five engine commits through
+`36a6cab4`. [Bootstrap](BOOTSTRAP.md) describes how to fill a local trial.
+Publish the engine before relying on the pin from another computer.
+
+## Required changes
+
+- The merge had no textual conflicts. Git combined the change log, asset
+  guide, asset test and front shader include. The shader keeps the shared
+  window tones and the far wall details. The test covers horses and the
+  90,000 triangle ceiling for every scooter.
+- Driving outside the campaign used to pass no models alongside existing
+  traffic. Ride now sets its fleet up even for an empty list, which left a
+  bus looking up model 26 in that list. Both modes now share Life's fleet.
+  Life supplies the driver folders. Fleet already calls `Seated.know(folder)`
+  and retains the parts. No place code read Fleet's `_known`. The start test
+  checks every driver's mesh and material through the public call.
+- Heat uses Pursuit for the level, recognition, state and restore. The
+  standalone implementation and access to private fields are gone. An
+  additive offence needs the explicit `max_stars` setting in the heat table.
+  The engine also enforces it for a saved peak, so loading cannot produce a
+  level with no fine or patrol. The old save fields still work.
+- Marks had to change with the pin. Both scripts declared `taken`, so the
+  HUD could not load. The engine now places the marks and keeps their
+  bearing. The small subclass enables edges and preserves circular badges
+  for arrows as well as letters.
+- Run `tests/shops.gd` through `tools/mac.sh` twice, once without options and
+  once with `-- --cheap`. The test fails on a startup warning, including
+  the fallback used when a shader fragment disappears. The full check
+  still requires every shop's own room. Plain walls use shelves instead,
+  with café shelves for restaurants and pharmacy shelves for salons and
+  clinics. Both checks cover all 90 signs.
+
+A temporary instrumented run printed each search string after the match
+check and before replacement. Metal matched 156 substitutions at full
+detail and 141 on plain walls, covering 91 module and string combinations.
+Two strings occur in two modules each, leaving 89 distinct strings. There were 27 in shops and walls together, 54 in turf, five in the paving mirror,
+four in shade and one in furniture. Life does no shader text replacement at
+this revision. Both runs passed the shop test. No shader edits were needed.
+
+## Campaign and save compatibility
+
+- `journey/line.gd` already owns stop and step progress, conditions, facts
+  and lessons. Keep the game's presentation queue. It pauses progression
+  for talks, commits the payout as a stinger is dismissed and consumes the
+  next mission's begin token after the card. Moving the queue inside Line
+  would require migrating the top-level `pending` and `once` fields and
+  preserving those transitions. It would add an adapter for little gain.
+- In the `--release-six` mission fixture the nested Line record contains
+  only the seven fields that releases six and seven wrote. New queued
+  tokens and stop-entry state must be reconstructed without disturbing
+  the game's separate presentations.
+- `lab/walker.gd` can simulate a Line given callbacks for actions, time and
+  saves. The campaign fixture already drives the sandbox, choices, rides,
+  combat results, spoken lines and loads during a step. Providing those
+  callbacks and the separate queue would retain the existing driver.
+- `tools/story/check.py` expects a manifest of stops and constraints.
+  The game's checks bind the authored mission schema to map anchors,
+  combat inputs, both languages, staged files and the use of each line.
+  Translating to a second schema would leave those checks in place.
+
+## Further candidates for the picture and interface team
+
+These are source comparisons against the pinned engine. No screen, gesture,
+camera or landscape below was switched or judged in motion. The filenames
+on the left are relative to `addons/anka_world`.
+
+| Engine file | What would change | What a trial would touch |
+| --- | --- | --- |
+| `interface/choice.gd` | It adds gamepad, touch and reasons for locked answers. It rejects more than four choices and requires Leave to be one of them. The café already has four drinks plus Leave. Our six-key picker returns −1 on cancel or timeout. The new panel also lays out the answers differently. | Compare `ui/choice.gd`, the timed questions and training in `place/activities.gd`, dates, mission choices and the bindings in `place/sandbox.gd`. The engine needs to accommodate five or six choices and the cancellation result before a switch. |
+| `interface/story_card.gd` | It queues cards and supports a short strip or a full-screen act. A normal card waits for input. Only the nonblocking strip times itself out. Novino times its full cards too, composes rewards and pictures and queues the act after a mission. Both appearance and when control returns would change. | Compare `ui/card.gd`, `ui/picture.gd` and the card, stinger, arrest and bout callbacks in `place/sandbox.gd`. Verify every ending and the reward on reload. |
+| `interface/paper.gd` | Zoom, pages and a plain-text alternative would help reading. A picture or typeset page does not reproduce the live chat bubbles, stamps, fields, tables and badge in `ui/artifact.gd`. Putting paper away is different from the current inspection event. | Revisit all nine artifacts in both languages, `ui/picture.gd`, the inspection grant in Story, the reader in `place/things.gd` and sandbox close and load handling. |
+| `interface/menu.gd` | Data-driven pages, confirmations and save slots would simplify navigation. They do not supply the live senior preview, name validation, clothing, practice selection or the same title composition. The existing menu emits separate signals for these actions. | Compare `ui/menu.gd`, the title vista, wardrobe, arena launch and settings handlers in the sandbox, plus the cut from the title in `main.gd`. |
+| `interface/presenting.gd` | It draws nothing. It rejects stale callbacks after a reload, which is useful. It listens for `presentation_queued` and advances immediately on completion. Our Story does not emit that signal. The sandbox waits for the orbit, film and any second card. Attaching it to Line would miss the game's queue. | Inspect Story's finish and skip tokens, the sandbox presentation loop, scene teardown and Continue. Test a load during every presentation before changing ownership. |
+| `interface/journal.gd` | A book, map, new-item flags and history would be a new player feature. Its default paper list reads finished paper beats, and lessons come from Line. Our artifacts and moves live in Story's acquired, inspected and learned dictionaries, so those pages would miss existing progress. | Needs a product decision, localized entries, map and controls, save rules for read status and tests for unseen branches. There is no local journal to delete. |
+| `gestures/pair.gd` | A shared clock and a live contact point could improve handshakes and transfers across heights. It requires two engine people controllers and paired gesture rows. Our actors use their own feet, wrists, clips and prop attachment order. Approach steps and hand timing would change. | Compare `place/actor.gd`, `gestures.gd`, `wrists.gd`, the scene beats and prop ownership. Check hands on slopes and during interruption before replacing a shot. |
+| `camera/view.gd` | Its springs, comfort controls and continuous mode transitions could smooth changes of view. Its automatic framing, shoulder, zoom and clearance decisions would change the view at a fence, a column or a vehicle handoff. | Compare camera ownership in `main.gd`, shoulder, driving, street fights, cinematic cuts and the lobby. Repeat the gate, column and stair views while moving. |
+| `camera/face_light.gd` | This is separate from View. It offers one marked, shadowless fill with a default 3.2 m range. `place/faces.gd` uses two 60 m lights, warm key and cool rim, on skeletons and crowds. Their energy follows nearby street lamps. One close fill would lose the rim and the people farther away. | Check crowd and attachment layers, the night rig, scene suppression and multiple speakers in the same shot. |
+| `landscape/far_country.gd` | It offers configurable crops, settlements, tree lines and haze with a rectangular hole. The local 40 km plane also shows the town's own roads, water, land classes and surface tones wherever sections are unloaded. The seeded delta villages have different silhouettes. Replacing the plane loses that continuity. | Compare `place/ground.gd` around and villages, `delta.gdshader`, `village.gdshader`, finish maps and the far clip. Check from the air and near the map boundary by day and at dusk. |
+
+## Dates and regard
+
+Keep `place/dates.gd`. The four friends use flat `regard.<id>` counters
+capped at four, a day number under `date.<id>`, gift and Civic Ed bonuses,
+and a jealous reaction that costs no points. The engine's `regard/regard.gd`
+keeps per-person state and can track many scales and reasons. Mapping the
+counters back to the current saves and scene checks would cost more than
+the existing increment. `regard/schedule.gd` adds repeating hours, claims
+and timed meetings. Here the chosen date overrides the shift, has no late
+penalty, can move to a scooter seat, and yields to a mission immediately.
+The actor, route and cancellation code would remain. No new relationship
+rules or save fields are needed.
+
+## Shared interactions
+
+The sandbox now creates `interface/spots.gd` directly. Its nearest choice
+uses the same horizontal distance, first-offer preference and seat rules.
+It also removes a dead callback along with a freed target. All offers here
+supply a real callback and nobody consumes the additional action key.
+The rows are rebuilt in play and never written to a slot.
+
+## Shared language handling
+
+The local Loc class now configures `interface/loc.gd`. It keeps the
+Vietnamese letter rule shared with the menu, the default name, the same
+variables, key labels, save messages and digit separators. The engine
+reads the existing tables, renders templates, validates names and emits
+the change signal. The wallet still calls `format_vnd`. The tables remain
+available to the bilingual dialogue and activity code. No text moved.
+
+## Stealth
+
+Pursuit compiles the seven district polygons in the supplied order and
+returns the matching row, including the village's alley and buggy rules.
+The game now passes the friendship multiplier to each tick. This removes
+the second set of polygons and the copy of the cooling table that used to
+be rewritten when a friendship changed.
+
+Keep the local offence adapter and patrol. The local table has separate
+wreck and guard escalation rows, counters in the existing save and school
+conduct and warning effects. The shared offence lookup picks one row and
+expects escalation inside that row. Guard and Hunt would also change how
+the Brighton diversion, foot pursuit through the village, dispatch and
+buggy roadblocks work. They do not replace the town's actor, footing,
+vehicle and mission logic without changing those rules.
+
+## Verification on 2 January 2027
+
+Game code `b11a9ff`, Godot 4.7.2, public assets. A clean archive passed
+the tracked check, then filled 468 assets and passed `--full`. All 1,675
+files matched the engine. The offline workflow's path check, Hanoi pin,
+story staging, EN/VI validator and shell syntax checks passed. No authored
+text or UI file changed.
+
+The engine's affected `things` cases ran through a temporary engine mode
+in a separate copy of the Mac runner. The local candidate could not be
+fetched from a public branch. The engine copy used the Acer's memory gate
+and shared engine lock. The first stream fixture changed its home directory,
+so the temporary runner needed absolute executable paths. Stream then
+passed. Both the bike and the front checks passed, as did the asset inventory,
+gameplay and guards. The bow fixture exceeded its wall timing threshold
+twice on the Acer. Its 169 checks passed unchanged on the MacBook, with
+278 and 587 microseconds per step without and with 4,000 walls. The Acer
+worker resumed at the next case and finished with no skips. This was a
+split run of the affected part, not a run of all engine modules.
+
+| Game checks | Result |
+| --- | --- |
+| Sandbox in the street and with `--spar --court --finish`, story runtime | Both host modes and all six story walks passed. |
+| `play_missions` 0–4, 5–8, 9–12 and 13–16, current and `--release-six` | All eight groups finished with zero failures. No current-save dialogue was missing. These are simulated journeys and fights. The old-save mode checks resumption and allows a load to cut off speech. |
+| Arena, wheels, guards, guard pairs, heat, activities, bears | All scenarios passed across runs. See timing details below. |
+| UI, screen, speech, swing, words, loc, workshop | Passed, including 1,368 layouts and 56,325 word checks. The built-in font test still notes two absent glyphs. |
+| Actor 1/4, 2/4, 3/4, 4/4 | Every quarter passed. |
+| Shops, early, pavement, start | Passed. Both detail levels covered 5,530 shops and all 90 names. |
+| Fences, courier, load, lobby, lobby save preparation and restore, story places, Continue | Passed. The place survey covered 18 places, 14 shops and 102 objects. |
+
+The Acer was the first test host. With other projects active it often
+fell below the 1,500 MB threshold. Headless work waited or ran on the
+MacBook. No timeout or cost limit in a test was changed. Two guard timing
+assertions failed on the Acer. The same game code on the MacBook passed
+all eleven scenarios with quiet stretches of 0.51, 0.54 and 0.48 ms.
+
+The full arena run reported three failures under load. The court and
+stick-fight 99th percentiles exceeded 40 ms, and the style test missed
+the 65 ms interval before the one-inch strike. The first recheck
+recovered the court and pause but still missed the stick timing. With
+unchanged code the isolated stick fight passed at 22.5 ms and the joint
+court and styles run passed at 22.8 ms for the court. The six errors
+prefixed `Forms:` in the full run are deliberate invalid-input fixtures.
+
+At shutdown the guard-pair fixture logged a resource and two renderer
+allocations. Its release-seven log was identical. Load, lobby restore,
+courier and fences reported four resources still in use after passing.
+The Metal runs reported seven texture handles at exit on both versions.
+
+### Matched images
+
+`tests/look_place.gd -- --only s1-plaza,vincom-dusk,haiau-midnight,lagoon-pier`
+on the MacBook, Metal Forward+, 1600 × 900, public assets, same cameras and
+hours. Sapphire and Vincom were pixel-identical. At Hải Âu 147 pixels
+differed, by at most 10 of 255 per channel. At the lagoon 34 differed by
+at most one. No visible change in the four pairs or the additional title,
+distant title, customization and opening shots from `look_menu.gd`.
+These stills do not establish motion parity.
+
+### Frame sampling
+
+MacBook, `look_place.gd -- --pace --middle`, 2560 × 1440 window at 0.50
+scale. Each entry is the median and p95 in milliseconds. The first two
+candidate passes were slower than the release-seven samples. The last
+candidate pass was faster at all three cameras. The machine was shared
+and its one-minute load fell from 8.26 to 4.86 over the last baseline and
+candidate pair. This does not establish a change in performance.
+
+| Run in order | Sapphire plaza | Vincom dusk | Lagoon pier |
+| --- | --- | --- | --- |
+| Release seven | 32.2 / 42.2 | 23.8 / 45.5 | 22.4 / 45.7 |
+| Candidate | 34.0 / 92.6 | 26.9 / 78.7 | 35.4 / 53.7 |
+| Candidate | 49.8 / 62.2 | 48.4 / 63.9 | 52.4 / 63.2 |
+| Release seven | 35.2 / 42.3 | 31.4 / 33.5 | 30.4 / 32.9 |
+| Candidate | 26.0 / 26.6 | 21.9 / 22.5 | 21.2 / 21.8 |
+| Draw calls in every run | 1,310 | 660 | 817 |
+
+### Handoff
+
+The engine still needs publication by the coordinating team. When its
+third round incorporates the five release-seven commits, check that
+restoring a peak above `max_stars` also carries the fix from `577f2ebb`.
+Recreate the pin if the published commit differs. Keep the current
+mission queue, UI, visual and date decisions until the respective trials.

@@ -3,6 +3,7 @@ extends "res://tests/look_place.gd"
 #   sh tools/mac.sh draw OUT tests/look_guests.gd                     by day and by night, TRADE-day.jpg and TRADE-night.jpg with three pictures each
 #   ... --near 1182x340 --only cafe,salon --skip 1                    another place, some trades, and not the nearest shop but the one after it
 #   ... --aside 1.5                                                   the eye stands so many metres to the side and looks along the room
+#   ... --live 6                                                      as many pictures from 3 m, one every 1.3 s, for what moves in there: TRADE-live.jpg
 #   ... --coarse                                                      the engine's own crowd in place of our guests, as it was before them
 
 const Shopfronts := preload("res://place/shopfronts.gd")
@@ -41,6 +42,9 @@ func run() -> void:
 		if shop == null:
 			print("nobody sells as ", trade)
 			continue
+		if said("--live"):
+			await live(trade, shop, int(said("--live")), out)
+			continue
 		for hour: Array in [["day", 10.0], ["night", 19.5]]:
 			var sheet := Image.create(1280 * FAR.size(), 960, false, Image.FORMAT_RGB8)
 			for n in FAR.size():
@@ -58,6 +62,25 @@ func run() -> void:
 			sheet.save_jpg(out.path_join("%s-%s.jpg" % [trade, hour[0]]), 0.92)
 		print("drew %s at %s" % [trade, shop.origin])
 	quit()
+
+
+func live(trade: String, shop: Transform3D, many: int, out: String) -> void:
+	var eye: Vector3 = shop * Vector3(0, 0, 3.0)
+	eye.y = main.town.footing.floor_height_at(eye + Vector3.UP * 2.0) + 1.65
+	var look: Vector3 = shop * Vector3(0, 0, -1.5)
+	main.show_view({"id": trade, "at": [eye.x, eye.y, eye.z], "look": [look.x, eye.y - 0.45, look.z], "hour": 19.5, "fov": 50})
+	for i in 12:
+		again()
+		await Capture.draw(self)
+	var sheet := Image.create(1280 * (many / 2), 1920, false, Image.FORMAT_RGB8)
+	for n in many:
+		await create_timer(1.3).timeout
+		await Capture.draw(self)
+		var one: Image = target.get_texture().get_image()
+		one.convert(Image.FORMAT_RGB8)
+		sheet.blit_rect(one, Rect2i(0, 0, 1280, 960), Vector2i(1280 * (n / 2), 960 * (n % 2)))
+	sheet.save_jpg(out.path_join(trade + "-live.jpg"), 0.92)
+	print("drew ", trade)
 
 
 # A pane on the ground with nothing of the shop's before it.

@@ -1,9 +1,11 @@
 extends SceneTree
 # Whoever reads a sign looks into that shop: for every front of the town the trade on the board is the trade behind the pane, near and from afar,
-# and none of them is only somebody who stands in. The shaders draw both by one number, which this works out as the graphics card does, in 32 bits.
+# with full rooms by default and the three shelf substitutes on --cheap. The shaders draw both by one number, which this works out as the graphics card does, in 32 bits.
 # And what stands on the paving goes with the name above it: nobody drinks coffee before a pharmacy. `-- --old` looks at what the dressing of the town set there.
 
 const Shopfronts := preload("res://place/shopfronts.gd")
+const Watch := preload("res://tests/test_sandbox_host.gd").Watch
+const SHELVES := {"restaurant": "cafe", "salon": "pharmacy", "clinic": "pharmacy"}
 const FOOD := ["cafe", "restaurant", "bakery"]
 const SEATS := ["table", "chair", "stool", "coffee_table", "low_table"]
 const EATING := SEATS + ["sunshade", "cart", "easel"]
@@ -37,17 +39,22 @@ static func programs(fronts) -> Array:
 	for mat: ShaderMaterial in fronts.materials():
 		var of: String = ["_solid", "_panes", "_blind", "_shell", "_flat"].filter(func(name): return fronts.get(name) == mat)[0]
 		for word in ["anka_shop_tube(", "anka_shop_glass(", "novino_back("]: if not word in mat.shader.code: wrong.append("%s has lost %s" % [of, word])
-		for name in ["anka_front_rooms", "anka_front_guests"]:
+		for name in (["anka_front_goods"] if fronts.plain else ["anka_front_rooms", "anka_front_guests"]):
 			if not mat.shader.get_shader_uniform_list().any(func(one): return one.name == name) or mat.get_shader_parameter(name) == null: wrong.append("%s is without %s" % [of, name])
 	return wrong
 
 
 func run() -> void:
+	# Run both with and without --cheap. A missing shader fragment in shade,
+	# turf, furniture, mirrors or walls otherwise only warns and falls back.
+	var watch := Watch.new()
+	OS.add_logger(watch)
 	Shopfronts.idle = OS.get_cmdline_user_args().has("--old")
 	var main: Node3D = load("res://main.tscn").instantiate()
 	main.saves = "user://test-shops"
 	root.add_child(main)
 	await process_frame
+	OS.remove_logger(watch)
 	var fronts = main.parts.finish.finish.fronts
 	var words: Array = main.parts.finish.finish.how.walls.signs
 	var shader: ShaderMaterial = fronts._solid
@@ -55,10 +62,16 @@ func run() -> void:
 	var scenes = shader.get_shader_parameter("anka_front_scene")
 	var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/goods/shops/rooms/rooms.json"))
 	var wrong := []
-	# Every trade that a sign names has pictures of its own.
+	if watch.errors: wrong.append("%d warnings or errors while building the town" % watch.errors)
+	var cheap := OS.get_cmdline_user_args().has("--cheap")
+	if fronts.plain != cheap: wrong.append("Wrong wall detail for this run")
+	# Plain fronts deliberately load only shelves, never the room and guest atlases.
 	for i in words.size():
 		var trade: String = words[i].get("trade", "")
 		var got: String = fronts._trades[shown[i]] if shown[i] >= 0 else "whatever the lot gives"
+		if cheap:
+			if got != SHELVES.get(trade, trade): wrong.append("%s has the wrong shelves" % words[i].say)
+			continue
 		if got != trade: wrong.append("%s should sell as a %s and shows %s" % [words[i].say, trade, got])
 		var room: int = scenes[shown[i]] if scenes and shown[i] >= 0 else -1
 		if (book.kinds[room] if room >= 0 else "") != (trade if trade in book.kinds else ""): wrong.append("%s has the wrong room" % words[i].say)

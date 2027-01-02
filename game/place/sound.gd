@@ -37,6 +37,9 @@ func setup(place) -> void:
 	voices.setup(bank)
 	air.setup(bank)
 	passes.setup(bank, Outdoors.setup())
+	# Two cars can ask for their first recordings in the same frame. Cache the seven short
+	# clips here, without calling take(), which would change the order in which they play.
+	for i in bank.clips[passes.clip].size(): bank.stream(passes.clip, i)
 	if FileAccess.file_exists(SHORE):
 		coast = CoastSound.new()
 		add_child(coast)
@@ -60,7 +63,7 @@ func step(dt: float, eye: Vector3) -> void:
 	if dt <= 0.0 or not bank or main.capturing: return
 	voices.listener = eye
 	if main.ride:
-		car.sync(dt, eye, {"inside": inside(), "awake": main.ride.seated or main.ride.signals == 2, "rain": main.rain, "horn": main.hud.keys.held("horn", "car") and main.state() == "car", "load": maxf(0.0, main.hud.keys.way("move", "car").y)})
+		car.sync(dt, eye, {"inside": inside(), "awake": main.ride.seated or main.ride.signals == 2, "rain": main.rain, "horn": main.hud.keys.held("horn", "car") and main.state() == "car", "load": maxf(0.0, main.hud.keys.drives(main.hud.keys.way("move", "car")).y)})
 	# Who passes is asked twenty times a second: with a hundred vehicles about, asking is what takes the time.
 	_late += dt
 	if _late >= 0.05:
