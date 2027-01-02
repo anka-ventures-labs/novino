@@ -110,7 +110,7 @@ function startServer(folder) {
   })
 }
 
-async function launchChrome(profile) {
+async function launchChrome(profile, windowSize = '640,360') {
   const bin = findChrome()
   const env = { ...process.env }
   const chromeArgs = [
@@ -119,7 +119,7 @@ async function launchChrome(profile) {
     '--no-first-run',
     '--ignore-gpu-blocklist',
     '--enable-webgl',
-    '--window-size=640,360',
+    `--window-size=${windowSize}`,
     '--remote-debugging-port=0',
     `--user-data-dir=${profile}`,
   ]
@@ -807,7 +807,7 @@ async function runRealGameCheck() {
 
   let b
   try {
-    b = await launchChrome(profile)
+    b = await launchChrome(profile, '1280,720')
     const waitGame = async (timeoutS = 360) => {
       const t0 = Date.now()
       while ((Date.now() - t0) / 1000 < timeoutS) {
@@ -825,21 +825,31 @@ async function runRealGameCheck() {
     await b.send('Page.navigate', { url })
     report.coldBootS = await waitGame()
 
-    // Test 2 immediate reloads in the real game: 0 ms and 50 ms after saveNow()
+    // Test 2 immediate reloads in the real game: 0 ms (fresh save) and 50 ms (overwrite + F5 hand save)
     const spots = [
-      { delayMs: 0, x: -610.0, z: 621.0, hour: 14.25 },
-      { delayMs: 50, x: 752.0, z: 240.0, hour: 17.5 },
+      { delayMs: 0, x: -610.0, z: 621.0, hour: 14.25, alsoF5: false },
+      { delayMs: 50, x: 752.0, z: 240.0, hour: 17.5, alsoF5: true },
     ]
     for (const sp of spots) {
       await b.ev(`window.novino.goto(${JSON.stringify(JSON.stringify({ x: sp.x, z: sp.z, hour: sp.hour, rain: 0.0 }))})`)
       await new Promise((r) => setTimeout(r, 1200))
       const before = await getState()
+      if (sp.alsoF5) {
+        await b.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'F5', key: 'F5', windowsVirtualKeyCode: 116, nativeVirtualKeyCode: 116 })
+        await new Promise((r) => setTimeout(r, 60))
+        await b.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'F5', key: 'F5', windowsVirtualKeyCode: 116, nativeVirtualKeyCode: 116 })
+      }
       await b.ev(`window.novino.saveNow()`)
+      const lsSizes = await b.ev(`(() => {
+        const out = {};
+        for (const k of Object.keys(localStorage)) if (k.startsWith('novino-keep:')) out[k] = (localStorage.getItem(k) || '').length;
+        return out;
+      })()`)
       if (sp.delayMs > 0) await new Promise((r) => setTimeout(r, sp.delayMs))
       await b.ev(`window.__gameStale = true`, { quiet: true }).catch(() => {})
       await b.send('Page.reload', { ignoreCache: false })
       const warmS = await waitGame()
-      await new Promise((r) => setTimeout(r, 400))
+      await new Promise((r) => setTimeout(r, 500))
       const titleSt = await getState()
       const hasContinue = await b.ev(`(() => {
         if (!window.novino || !window.novino.hasSave) return null;
@@ -847,24 +857,30 @@ async function runRealGameCheck() {
         return window.novino._last;
       })()`)
       // Press Continue via ArrowDown + Enter on canvas
-      await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 580, y: 180, button: 'left', clickCount: 1 })
-      await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 580, y: 180, button: 'left', clickCount: 1 })
-      await new Promise((r) => setTimeout(r, 150))
+      await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1050, y: 360, button: 'left', clickCount: 1 })
+      await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 1050, y: 360, button: 'left', clickCount: 1 })
+      await new Promise((r) => setTimeout(r, 200))
       for (const [code, key, kc] of [['ArrowDown', 'ArrowDown', 40], ['Enter', 'Enter', 13]]) {
         await b.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key, windowsVirtualKeyCode: kc, nativeVirtualKeyCode: kc })
-        await new Promise((r) => setTimeout(r, 60))
+        await new Promise((r) => setTimeout(r, 80))
         await b.send('Input.dispatchKeyEvent', { type: 'keyUp', code, key, windowsVirtualKeyCode: kc, nativeVirtualKeyCode: kc })
-        await new Promise((r) => setTimeout(r, 150))
+        await new Promise((r) => setTimeout(r, 200))
       }
-      await new Promise((r) => setTimeout(r, 2500))
-      const after = await getState()
+      let after = await getState()
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 400))
+        after = await getState()
+        if (!after.menuVisible && !after.curtainBusy) break
+      }
       const dist = Math.hypot((after.pos?.[0] ?? 0) - (before.pos?.[0] ?? 0), (after.pos?.[2] ?? 0) - (before.pos?.[2] ?? 0))
       const hourDiff = Math.abs((after.hour ?? -99) - (before.hour ?? 0))
       report.trials.push({
         delayMs: sp.delayMs,
         warmBootS: warmS,
         titleStarted: titleSt.started,
+        hasSave: titleSt.hasSave,
         hasContinue,
+        lsSizes,
         menuClosed: !after.menuVisible,
         savedPos: before.pos,
         loadedPos: after.pos,
@@ -872,7 +888,7 @@ async function runRealGameCheck() {
         savedHour: before.hour,
         loadedHour: after.hour,
         hourDiff: +hourDiff.toFixed(3),
-        ok: Boolean(titleSt.started && !after.menuVisible && dist < 3.0 && hourDiff < 0.05),
+        ok: Boolean(titleSt.started && titleSt.hasSave && !after.menuVisible && dist < 3.0 && hourDiff < 0.05),
       })
     }
     report.consoleErrors = b.logs.error

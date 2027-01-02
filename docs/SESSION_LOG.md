@@ -2826,3 +2826,9 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Added engine wish** `docs/engine-wishes/08-browser-saves.md` + `08-browser-saves.patch` (verified `git apply --check` on Atum World `0191d3ab` and verified target match on Godot 4.7.2 `index.js`).
 - **Proved with `tests/web_saves.mjs --mode fixed`** in Chrome via `heavy.sh`: **51/51 reloads ok (0 missing, 0 older)** across idle/busy 0–2000 ms, rapid back-to-back writes, and `pagehide`-only saves; **6/6 busy deletes kept (0 resurrected)**; corrupt/stale/newer-version/pure-localStorage/sync-completion/blocked-storage checks all passed; write time 3.3 ms median (4 KB, +1.1 ms) and 12.6 ms median (220 KB, +6.0 ms); 0 JS exceptions.
 - **Static checks & headless tests:** `ocp1.py`, `engine.py`, `check_story.py --staged`, `check_texts.py`, `tests/test_story_runtime.gd`, and `tests/test_load.gd` all pass.
+
+## 2027-01-02 18:14 ICT: verified browser save fix in the full Novino Web build (browser saves)
+- **Built full Novino Web export** into `~/novino-web-saves` (`NOVINO_ATUM_LOCAL=~/Projects/novino-engine-fourth`, `0191d3ab`) and verified with `tests/web_saves.mjs --mode game --page ~/novino-web-saves/export --out ~/novino-web-saves/game-check` in Chrome (NVIDIA EGL/X11) through `~/tools/heavy.sh`:
+  - **0 ms immediate reload** after `saveNow()` (`14.25 h`): Continue enabled (`hasSave: true`), restored exact position (`distM: 0.0`) and hour (`14.254`, `hourDiff: 0.003`), `localStorage` mirror size `3,856 B` (`novino-keep:user://novino.auto`).
+  - **50 ms reload** after F5 manual save (`hand`) + `saveNow()` (`auto`, `17.50 h`): Continue enabled (`hasSave: true`), restored exact position (`distM: 0.0`) and hour (`17.504`, `hourDiff: 0.004`), both `auto` and `hand` mirrored (`3,856 B` each).
+  - **0 console errors, 0 JS exceptions.**
