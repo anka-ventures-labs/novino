@@ -91,7 +91,7 @@ Written down while watching all 28 shots from the first to the last picture on 2
 | `duc_confession` | Đức stands up while he surrenders, Nam never seen | He stays down with both hands up, and Nam shakes his head at the end, alone in the picture |
 | `purple_stamp_and_buggy` | Đức up and down and up, no Hùng, no buggy | The stamp on the flyer, then Hùng with the radio beside his buggy |
 | `scooter_crescent_roll` | Two people cover what happens, the poster a blank board | The kick, the rip across a poster with Long's picture on it, Nam's face |
-| `visor_flip_challenge` | Phong's answer outside the picture | Chi and Phong in turn. There is no visor to flip, see below |
+| `visor_flip_challenge` | Phong's answer outside the picture | Tú and Phong in turn. There is no visor to flip, see below |
 | `keys_and_fistbump` | Keys, throw and bump too small to see | The keys held up, in the air, caught, and the bump of the two fists |
 | `technopark_skyline_push` | Three black backs | Their faces, then the towers they look at |
 | `colonnade_confrontation`, `arches_reverse_shots` | One far picture, backs, no glasses on Long | Long takes his glasses off, and each line has its face |
