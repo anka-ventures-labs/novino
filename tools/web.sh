@@ -131,6 +131,9 @@ copy_base() {
 }
 copy_base "$BASE/data" "$STAGE/data"
 copy_base "$BASE/assets" "$STAGE/assets"
+# The names and plates that the parody replaced do not go into the page (OR-23).
+python3 "$ROOT/tools/brands.py" clean "$STAGE"
+python3 "$ROOT/tests/check_brands.py" --packed "$STAGE"
 # Copy imported cache so Godot can update imports without touching $BASE.
 rsync -a "$BASE/godot/imported/" "$STAGE/.godot/imported/"
 

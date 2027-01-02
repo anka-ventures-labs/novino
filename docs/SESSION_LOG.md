@@ -2919,3 +2919,11 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - The uniform keeps its navy polo and khaki. Its crest is now ours, with a gold star too large for the shield, and the collar has a gold line beside the white one.
 - `game/place/finish.gd` belongs to another lane. Three lines in `setup()` put our own `grounds.gd` in, which renames the gate boards.
 - Drawn on the MacBook by day and by night without script errors. The tests and the inventory come in the next commits.
+
+### 2027-01-02 17:50 ICT · Parody signs: inventory, checks, tests and the packed app (OR-23)
+
+- `docs/PARODY_SIGNS.md` says what bore a real name, what stands there now, how the layer works and what it costs. Thirteen pairs of pictures are under `docs/pictures/parody/`.
+- New: `tests/check_brands.py` (CI runs it) and `tests/test_brands.gd`. `tools/brands.py clean` takes the old plates and words out of the copy that `tools/web.sh` and `tools/mac_app.sh` pack. Tried here on a copy made of links: the base kept its hashes. Neither app was built.
+- The school's letter in the game has the crest. The lobby's slide says Gala Vịnh Muối, as the names table does.
+- Passed on the MacBook: shops, start, story_places, test_pavement, test_sandbox_host, test_screen, test_ui, test_brands, play_missions 0 to 4. `test_sandbox_host.gd` waited for "Get out of my VF 7!", which the names lane had turned into "Very 7", so the test says that now.
+- `tests/ocean_landmarks.gd` and `tests/technopark.gd` are pinned and still look for the old letters. They fail on those, and `test_brands.gd` measures the same things on the new ones.

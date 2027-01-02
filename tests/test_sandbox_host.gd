@@ -251,7 +251,7 @@ func vehicles() -> void:
 	donor.v = 0.2
 	game.act("ride")
 	check(ride.folder == CAR and ride.seated and donor.has("gone") and host.heat.level() == 2, "witnessed car")
-	check(host.hud._lines.any(func(row): return row.line.en.begins_with("Get out of my VF 7!")), "the owner shouts")
+	check(host.hud._lines.any(func(row): return row.line.en.begins_with("Get out of my Very 7!")), "the owner shouts")
 	if ride.folder != CAR: return
 	var wrecks = drive.wrecks
 	check(wrecks.living and wrecks.blunt_stall_joules == 450, "living wrecks")

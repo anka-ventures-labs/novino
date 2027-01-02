@@ -26,6 +26,8 @@ jobs:
           python3 tools/stage_story.py
           python3 tools/stage_story.py --check
           python3 tests/check_story.py --staged
+      - name: No real brand on a sign, and none of the old plates in the app
+        run: python3 tests/check_brands.py
       - name: Parse shell guards
         run: |
           bash -n tools/disk.sh tools/godot.sh

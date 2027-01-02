@@ -33,6 +33,8 @@ for file in data/* assets/*; do
         cp -R "$file" "$project/$file"
     fi
 done
+# The names and plates that the parody replaced do not go into the app (OR-23).
+python3 brands.py clean "$project"
 ln -s "$base/godot/imported" "$project/.godot/imported"
 # Which folder beside the base holds the private people. Only its name goes into the bundle.
 if [ -n "${ATUM_HUMANS:-}" ]; then basename "$ATUM_HUMANS" >"$resources/private"; fi

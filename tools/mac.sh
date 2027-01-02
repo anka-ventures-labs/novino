@@ -84,7 +84,7 @@ copy game/assets/cast game/assets/lobby "$at$far/lanes/$lane/assets/"
 copy game/data/ "$at$far/lanes/$lane/data/"
 fi
 case $what in
-    app) copy tools/mac_app.sh "$at$far/lanes/$lane/"; run="" ;;
+    app) copy tools/mac_app.sh tools/brands.py "$at$far/lanes/$lane/"; run="" ;;
     sync) run="--version" ;;
     test) run="--headless --audio-driver Dummy --path . --script res://$1"; shift ;;
     draw) run="--audio-driver Dummy --path . --script res://$1"; shift ;;
