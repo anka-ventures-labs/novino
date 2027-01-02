@@ -1,5 +1,8 @@
 # Sources
 
+> **EN:** Work of fiction and parody — not affiliated with any real company, school, or estate.
+> **VI:** Tác phẩm hư cấu và châm biếm — không liên kết với bất kỳ công ty, trường học hay khu đô thị nào.
+
 One row for each source, before its first use. "Use" is measured, stand-in, estimated or reference only.
 
 | What | Maker | Address | Date | Licence | Use | SHA-256 |

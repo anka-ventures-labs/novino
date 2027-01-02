@@ -77,7 +77,10 @@
     "OCP 2–3": {"en": "MBP 2–3", "vi": "MBP 2–3", "short": "MBP 2-3", "kind": "estate"},
 
     "Crystal Salt Lagoon": {"en": "Sparkle Salt Cove", "vi": "Vịnh Muối Lấp Lánh", "short": "SALT COVE", "kind": "landmark"},
+    "Crystal Lagoon": {"en": "Sparkle Salt Cove", "vi": "Vịnh Muối Lấp Lánh", "short": "SALT COVE", "kind": "landmark"},
     "Salt Lagoon": {"en": "Salt Cove", "vi": "Vịnh Muối", "short": "SALT COVE", "kind": "landmark"},
+    "Royal Wave Park": {"en": "Mega Splash Park", "vi": "Công viên Sóng Lớn", "short": "MEGA SPLASH", "kind": "landmark"},
+    "Grand World": {"en": "VeryGrand World", "vi": "VeryGrand World", "short": "VERYGRAND", "kind": "landmark"},
     "Biển Hồ Nước Mặn": {"en": "Sparkle Salt Cove", "vi": "Vịnh Muối Lấp Lánh", "short": "VỊNH MUỐI", "kind": "landmark"},
     "Hồ Biển Mặn": {"en": "Salt Cove", "vi": "Vịnh Muối", "short": "VỊNH MUỐI", "kind": "landmark"},
     "Biển Hồ": {"en": "Vịnh Muối", "vi": "Vịnh Muối", "short": "VỊNH MUỐI", "kind": "street_zone"},
