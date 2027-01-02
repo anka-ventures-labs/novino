@@ -142,7 +142,7 @@ static func table() -> Dictionary:
 	# The same with a hand that explains, and with both of them up before the next blow.
 	var weighs := func(y: float, more: Dictionary) -> Dictionary: return sits.merged({"R": v.call(-0.235, y, 0.20), "Rp": v.call(0.45, 0.85, 0.0), "Re": v.call(-0.8, -1, -0.2), "Rh": "open", "lean": 0.34}, true).merged(more, true)
 	t.sit_talk = {"to": "knees", "seat": true, "hold": [0.9, 4.1], "lasts": 6.0, "keys": [[0.0, {}], [0.9, sits], [1.35, weighs.call(0.82, {"nod": -0.16})], [1.8, weighs.call(0.76, {"nod": -0.06})], [2.3, weighs.call(0.83, {"nod": -0.14, "turn": 0.06})], [3.1, sits], [4.1, sits], [4.9, {}]]}
-	var spares := sits.merged({"R": v.call(-0.25, 1.06, 0.17), "L": v.call(0.25, 1.06, 0.17), "Rp": v.call(0.15, 0.1, 1), "Lp": v.call(-0.15, 0.1, 1), "Re": v.call(-1, -0.9, -0.1), "Le": v.call(1, -0.9, -0.1), "Rh": "open", "Lh": "open", "lean": 0.16, "nod": -0.08, "sh": 0.10}, true)
+	var spares := sits.merged({"R": v.call(-0.31, 0.99, 0.15), "L": v.call(0.31, 0.99, 0.15), "Rp": v.call(0.15, 0.1, 1), "Lp": v.call(-0.15, 0.1, 1), "Re": v.call(-1, -0.9, -0.1), "Le": v.call(1, -0.9, -0.1), "Rh": "open", "Lh": "open", "lean": 0.16, "nod": -0.08, "sh": 0.10}, true)
 	t.sit_hands_up = {"to": "knees", "seat": true, "hold": [0.5, 2.3], "lasts": 2.5, "keys": [[0.0, sits], [0.5, spares], [1.4, spares.merged({"lean": 0.12}, true)], [2.3, spares], [2.9, sits]]}
 	# The people at the stalls sit as the crowd does: on a low stool or a chair, with the hands on the knees, over a bowl or in talk. Their round is the crowd's,
 	# see poses in its crowd.json. A second to sit down comes before it.
@@ -289,6 +289,10 @@ class Play:
 	var sat := false
 	## Comes after something done sitting, and so takes as long as it takes to stand up.
 	var rises := false
+	## Something newer is on its way from nothing to its first pose, and until it is there this one stays as it is.
+	var waits := false
+	## Somebody stands up from this, so the hands leave the knees with the hips.
+	var leaves := false
 	## Seconds that it goes round for, INF until told otherwise.
 	func step(dt: float) -> void:
 		left -= dt
@@ -302,9 +306,18 @@ class Play:
 			t += dt
 			if t >= one.keys[-1][0]: ends = true
 		var to := 0.0 if ends else 1.0
-		weight = move_toward(weight, to, dt / (RISE if (ends and one.has("seat")) or (rises and not ends) else EASE_OUT if ends else EASE_IN))
+		if not (ends and waits): weight = move_toward(weight, to, dt / (RISE if (ends and one.has("seat")) or (rises and not ends) else EASE_OUT if ends else EASE_IN))
 
 	func share() -> float: return minf(smoothstep(0.0, 1.0, weight) * much, most)
+
+	## How much the hands follow it. A newer one lays its own hands over these.
+	func hands() -> float: return share() if leaves else smoothstep(0.0, 1.0, weight) * much
+
+	## How far it has come from standing at rest to what it is about.
+	func there() -> float:
+		var first: Dictionary = one.keys[0][1]
+		if first.get("Rw", 0.0) > 0.0 or first.get("Lw", 0.0) > 0.0 or first.has("hip"): return 1.0
+		return smoothstep(0.0, 1.0, t / one.keys[1][0])
 
 
 static func play(id: String, seconds := 0.0) -> Play:
