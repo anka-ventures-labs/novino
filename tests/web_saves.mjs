@@ -611,18 +611,20 @@ async function runProbeSuite() {
       report.pagehideOnly = stats
     }
 
-    // 5. Delete then reload at 0, 50, 500 ms
+    // 5. Delete then reload at 0, 50, 500 ms (while page is busy so IDBFS cannot finish before 0/50 ms reload)
     {
       const stats = { trials: 0, deleted: 0, resurrected: 0 }
       for (const delay of [0, 50, 500]) {
         for (let r = 0; r < 2; r++) {
           seq++
+          await probeCall(b, 'setBusy', 0)
           await probeCall(b, 'write', 'auto', seq, 2048)
           // Wait for save to settle in IndexedDB first so delete must genuinely remove persisted data.
           await new Promise((res) => setTimeout(res, 600))
           await reloadProbe(b)
           const beforeDel = await probeCall(b, 'read', 'auto')
           if (!beforeDel.has) continue
+          await probeCall(b, 'setBusy', 80)
           await probeCall(b, 'remove', 'auto')
           if (delay > 0) await new Promise((res) => setTimeout(res, delay))
           await reloadProbe(b)
@@ -676,19 +678,64 @@ async function runProbeSuite() {
       const wrOverFuture = await probeCall(b, 'write', 'auto', ++seq, 512)
       report.integrity.newerVersionProtected = (!rdFuture.has && rdFuture.trouble.includes('newer version') && !wrOverFuture.ok)
 
-      // 6d) Storage refused (localStorage throws QuotaExceededError / SecurityError): game continues without crashing
+      // 6d) Pure localStorage recovery when IndexedDB is wiped
+      await clearOriginStorage(b)
+      await reloadProbe(b)
+      const lsOnlySeq = ++seq
+      await probeCall(b, 'write', 'auto', lsOnlySeq, 4096)
+      await b.ev(`(async () => {
+        if (indexedDB.databases) {
+          for (const db of await indexedDB.databases()) {
+            if (db.name) await new Promise((r) => { const q = indexedDB.deleteDatabase(db.name); q.onsuccess = q.onerror = q.onblocked = r })
+          }
+        } else {
+          await new Promise((r) => { const q = indexedDB.deleteDatabase('/userfs'); q.onsuccess = q.onerror = q.onblocked = r })
+        }
+      })()`)
+      await reloadProbe(b)
+      const rdLsRecover = await probeCall(b, 'read', 'auto')
+      report.integrity.localStorageRecovery = Boolean(rdLsRecover.has && rdLsRecover.seq === lsOnlySeq && rdLsRecover.fileExists)
+
+      // 6e) Sync completion status reports synced === true once IDBFS finishes
+      await clearOriginStorage(b)
+      await reloadProbe(b)
+      await probeCall(b, 'write', 'auto', ++seq, 4096)
+      let syncDone = null
+      for (let i = 0; i < 40; i++) {
+        await new Promise((res) => setTimeout(res, 50))
+        const st = await probeCall(b, 'syncStatus')
+        if (st && st.completed >= 1 && st.synced) { syncDone = st; break }
+      }
+      report.integrity.syncCompletionKnown = Boolean(syncDone && syncDone.synced && !syncDone.lastError)
+
+      // 6e) Storage refused:
+      //  (i) Only localStorage throws QuotaExceededError while IDBFS works -> succeeds via IDBFS
       await clearOriginStorage(b)
       await reloadProbe(b)
       await b.ev(`(() => {
-        const fail = () => { throw new DOMException('Quota exceeded', 'QuotaExceededError'); };
-        Storage.prototype.setItem = fail;
+        Storage.prototype.setItem = () => { throw new DOMException('Quota exceeded', 'QuotaExceededError'); };
       })()`)
-      const wrBlocked = await probeCall(b, 'write', 'auto', ++seq, 2048)
-      const rdMem = await probeCall(b, 'read', 'auto')
+      const wrLsOnly = await probeCall(b, 'write', 'auto', ++seq, 2048)
+      const rdMem1 = await probeCall(b, 'read', 'auto')
+
+      //  (ii) Both localStorage AND IDBFS refuse writes -> returns false with STORAGE_BLOCKED, game goes on
+      await b.ev(`(() => {
+        IDBObjectStore.prototype.put = function() {
+          try { this.transaction.abort(); } catch {}
+          throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        };
+      })()`)
+      // Trigger one sync failure so IDBFS refusal is observed, then verify honest false + trouble
+      await probeCall(b, 'write', 'auto', ++seq, 2048)
+      await new Promise((res) => setTimeout(res, 250))
+      const wrBoth = await probeCall(b, 'write', 'auto', ++seq, 2048)
+      const rdMem2 = await probeCall(b, 'read', 'auto')
       report.storageBlocked = {
-        writeReturned: wrBlocked.ok,
-        trouble: wrBlocked.trouble,
-        readableInSession: rdMem.has && rdMem.seq === seq,
+        lsOnlyWriteOk: wrLsOnly.ok,
+        lsOnlyReadableInSession: rdMem1.has,
+        bothBlockedWriteOk: wrBoth.ok,
+        bothBlockedTrouble: wrBoth.trouble,
+        bothBlockedReadableInSession: rdMem2.has && rdMem2.seq === seq,
       }
     }
 
@@ -734,7 +781,12 @@ async function runProbeSuite() {
         && report.integrity.corruptBackupIgnored
         && report.integrity.staleBackupIgnored
         && report.integrity.newerVersionProtected
-        && report.storageBlocked.readableInSession
+        && report.integrity.localStorageRecovery
+        && report.integrity.syncCompletionKnown
+        && report.storageBlocked.lsOnlyWriteOk
+        && !report.storageBlocked.bothBlockedWriteOk
+        && report.storageBlocked.bothBlockedTrouble === 'This browser blocked saving'
+        && report.storageBlocked.bothBlockedReadableInSession
         && report.exceptions.length === 0
       process.exitCode = ok ? 0 : 1
     }

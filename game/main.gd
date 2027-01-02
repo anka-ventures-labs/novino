@@ -248,7 +248,7 @@ func _ready() -> void:
 		var ids: String = args[at + 2] if args.size() > at + 2 and not args[at + 2].begins_with("--") else "all"
 		capture.call_deferred(args[at + 1], PackedStringArray() if ids == "all" else ids.split(","))
 		return
-	keep = Keep.new(saves)
+	keep = Web.make_keep(saves)
 	keep.every = 20.0
 	if sandbox:
 		add_child(sandbox)

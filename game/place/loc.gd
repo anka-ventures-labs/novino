@@ -5,7 +5,7 @@ const Keep := preload("res://addons/anka_world/interface/keep.gd")
 const Web := preload("res://web.gd")
 const CAPS := {"[E]": "use", "[F]": "ride", "[Esc]": "skip"}
 const SAVING := {"Could not save": "car.save_failed", "The last save was damaged": "car.save_damaged", "Part of the last save could not be read": "car.save_partial",
-	Keep.SHUT: "car.save_locked", Keep.NEWER: "car.save_newer"}
+	Keep.SHUT: "car.save_locked", Keep.NEWER: "car.save_newer", "This browser blocked saving": "car.save_browser_blocked"}
 const VARIABLES := ["player", "amount", "fine", "item", "job", "subject", "vehicle", "who",
 	"price", "pay", "tips", "style", "move", "place", "metres", "seconds", "percent", "done", "of", "left", "from", "to", "n", "key"]
 # One Vietnamese letter per cluster, including decomposed tone and vowel marks.

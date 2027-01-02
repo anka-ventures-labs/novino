@@ -3,11 +3,15 @@ extends RefCounted
 ## Keep every browser or simple-renderer decision behind this file so Forward+ stays untouched.
 
 const Simple := preload("res://addons/anka_world/display/simple.gd")
+const Keep := preload("res://addons/anka_world/interface/keep.gd")
+const KeepWeb := preload("res://place/keep_web.gd")
 const _GLYPH_FALLBACKS := {"◀": "<", "▶": ">", "↔": "—", "★": "*"}
 
 static var _browser := OS.has_feature("web")
 static var _simple := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 static var _hide_cb: Variant = null
+static var _vis_cb: Variant = null
+static var _last_hide_ms := -10000
 static var _boot_marks := {}
 static var _harness_cbs: Array = []
 static var _main: Node = null
@@ -140,15 +144,29 @@ static func default_language() -> String:
 	return "vi" if chosen == "vi" else "en"
 
 
-## Flush autosaves when a browser tab is hidden or unloaded.
+## Return browser-safe Keep on Web and unmodified engine Keep on desktop.
+static func make_keep(path: String, version := 1, upgrade := Callable()) -> Keep:
+	return KeepWeb.new(path, version, upgrade) if _browser else Keep.new(path, version, upgrade)
+
+
+## Flush autosaves once when a browser tab is hidden, reloaded, or unloaded.
 static func on_page_hide(callback: Callable) -> void:
 	if not _browser or _hide_cb != null: return
-	_hide_cb = JavaScriptBridge.create_callback(func(_args):
-		if callback.is_valid(): callback.call())
+	var run := func() -> void:
+		var now := Time.get_ticks_msec()
+		if now - _last_hide_ms < 1000: return
+		_last_hide_ms = now
+		if callback.is_valid(): callback.call()
+	_hide_cb = JavaScriptBridge.create_callback(func(_args): run.call())
+	_vis_cb = JavaScriptBridge.create_callback(func(_args):
+		if str(JavaScriptBridge.eval("document.visibilityState || ''")) == "hidden": run.call())
 	var win: JavaScriptObject = JavaScriptBridge.get_interface("window")
 	if win:
 		win.addEventListener("pagehide", _hide_cb)
 		win.addEventListener("beforeunload", _hide_cb)
+	var doc: JavaScriptObject = JavaScriptBridge.get_interface("document")
+	if doc:
+		doc.addEventListener("visibilitychange", _vis_cb)
 
 
 ## Optional inspection/camera/probe bridge for automated verification and benchmarks.
@@ -175,6 +193,9 @@ static func attach_harness(main: Node) -> void:
 	reg.call("saveNow", func(_a):
 		if _main: _main.autosave()
 		api._last = "ok")
+	reg.call("hasSave", func(_a):
+		var enabled := bool(_main and _main.sandbox and not _main.sandbox.menu.buttons.continue.disabled)
+		api._last = "true" if enabled else "false")
 	reg.call("newGame", func(_a):
 		if _main and _main.sandbox:
 			_main.sandbox.start_new_game(_main.sandbox.menu.config())
@@ -201,6 +222,7 @@ static func _state() -> Dictionary:
 	var cam_pos := cam.global_position if cam else Vector3.ZERO
 	return {
 		"started": bool(m.sandbox.started) if m.sandbox else true,
+		"hasSave": bool(not m.sandbox.menu.buttons.continue.disabled) if m.sandbox else false,
 		"menuVisible": bool(m.sandbox.menu.visible) if m.sandbox else false,
 		"menuPanel": str(m.sandbox.menu.showing()) if m.sandbox else "",
 		"lang": str(m.sandbox.loc.language) if m.sandbox else "en",

@@ -1,0 +1,36 @@
+diff --git a/tools/play/web/pack.mjs b/tools/play/web/pack.mjs
+index 7f7e514..42492ff 100644
+--- a/tools/play/web/pack.mjs
++++ b/tools/play/web/pack.mjs
+@@ -25,6 +25,10 @@ const PROGRESS = '\n\t\t\t\tonloadprogress(reader, controller).then('
+ const PROGRESS_FIXED = '\n\t\t\t\treturn onloadprogress(reader, controller).then('
+ const AUDIO = 'GodotAudio.ctx=ctx;'
+ const AUDIO_HOOK = 'window.atumAudio?.(ctx);'
++const SYNC = 'sync:function(){if(GodotFS._syncing){GodotRuntime.error("Already syncing!");return Promise.resolve()}GodotFS._syncing=true;return new Promise(function(resolve,reject){FS.syncfs(false,function(error){if(error){GodotRuntime.error(`Failed to save IDB file system: ${error.message}`)}GodotFS._syncing=false;resolve(error)})})}'
++const SYNC_FIXED = 'sync:function(){if(GodotFS._syncing){GodotFS._again=true;return GodotFS._pending||Promise.resolve()}GodotFS._syncing=true;const run=()=>new Promise(function(resolve){FS.syncfs(false,function(error){if(error){GodotRuntime.error(`Failed to save IDB file system: ${error.message}`)}if(GodotFS._again){GodotFS._again=false;run().then(resolve)}else{GodotFS._syncing=false;GodotFS._pending=null;resolve(error)}})});GodotFS._pending=run();return GodotFS._pending}'
++const COPY_FS = 'Module["copyToFS"]=GodotFS.copy_to_fs;'
++const COPY_FS_FIXED = 'Module["copyToFS"]=GodotFS.copy_to_fs;if(typeof window!=="undefined")window.atumSyncFS=()=>GodotFS.sync();'
+ 
+ // shelf.js reads a piece synchronously as x-user-defined text. Browsers take a leading
+ // UTF-16 or UTF-8 BOM for another encoding regardless of MIME type and corrupt the piece.
+@@ -63,8 +67,20 @@ export function connectAudio(js) {
+   return js.replace(AUDIO, AUDIO + AUDIO_HOOK)
+ }
+ 
++export const syncedFS = (js) => js.includes('window.atumSyncFS=')
++
++// Godot 4.7.2 drops a second GodotFS.sync() while one is running ("Already syncing!")
++// and hides GodotFS inside its closure. Queue one follow-up sync and expose window.atumSyncFS.
++export function serializeSync(js) {
++  if (js.split(SYNC).length !== 2) throw new Error('Check GodotFS.sync for this Web template')
++  js = js.replace(SYNC, SYNC_FIXED)
++  if (js.split(COPY_FS).length !== 2) throw new Error('Check Module["copyToFS"] for this Web template')
++  return js.replace(COPY_FS, COPY_FS_FIXED)
++}
++
+ export function patchEngine(js, { names = ['index.pck', 'boot.pck'], temporary = null } = {}) {
+   if (js.includes('GodotFS') && !owned(js)) js = own(js, names, temporary)
++  if (js.includes('GodotFS') && !syncedFS(js)) js = serializeSync(js)
+   if (js.includes('onloadprogress(') && !tracked(js)) js = trackFailures(js)
+   if (js.includes('GodotAudio') && !connectedAudio(js)) js = connectAudio(js)
+   if (js.includes('_emscripten_resize_heap') && !js.includes(NEW_HEAP_STEP)) js = patchHeap(js)
