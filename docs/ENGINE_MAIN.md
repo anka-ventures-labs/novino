@@ -217,7 +217,7 @@ mission queue, UI, visual and date decisions until the respective trials.
 contains `577f2ebb`. It has most of what Novino used to write into the
 engine's shaders as settings that are off until a game asks for them. We
 take them over one at a time. Each step is compared with the picture of the
-release before, from the 34 cameras in `tests/switch_views.json`.
+release before, from the 37 cameras in `tests/switch_views.json`.
 
 ### What the engine alone needs, with no setting on
 
@@ -264,3 +264,17 @@ never moves (`float f_turn = 0.0;` in `paving/laid.gdshader`), and streaks
 on a wet road were a weave of dots again. Turning `mirror` on for that
 would put the mirror's lines into every road of a level that has none.
 `turf.ground()` therefore changes that line on `--middle`.
+
+### Skyline, water and shore
+
+| Ours until now | The engine's, and where it is turned on |
+| --- | --- |
+| `skyline.gd` | `environment/skyline.gd`, called with the same words |
+| `water.gdshader` | `lakes.reflections` in `ground.gd`, `lakes.bind_skyline()`, `lakes.light()` |
+| `shore.gdshader` | `lakes.detailed_shore`, `lakes.bind_sand()` |
+| `ground.gd`, triangles of each lake for the mirror, and its light loop | `lakes.water_places()`, `lakes.set_water_layer()`, `lakes.light()` |
+
+`air.gdshaderinc` stays, because our own sky reads it. So `rig.gd` tells the
+engine's light rig the same glow of the city and the same blue hour
+(`city_glow`, `dusk_glow`, `city_way`), for water to mirror what stands in
+the sky.

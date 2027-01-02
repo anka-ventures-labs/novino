@@ -4,6 +4,8 @@ extends "res://addons/anka_world/lighting/light_rig.gd"
 
 const DATA := "res://data/look.json"
 const FINE := 256
+## Where Hanoi lies, west by north-west. place/air.gdshaderinc says the same.
+const CITY := Vector2(-0.94, -0.34)
 ## The moon is the engine's light, and so are `now`, `balance`, `opens` and `closed_white`: this only fills them from data/look.json. ground.gd gives the moon shadows on the full level. They cost
 ## what those of the sun cost, and both never shine together.
 var look := {}
@@ -14,7 +16,7 @@ var lens := 1.0
 func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	look = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	var more: Dictionary = look.rig
-	super.setup(overrides.merged({"night_meter": more.twilight_meter, "adaptation": more.adaptation, "gain_range": Vector2(0.85, 9000.0)}, true), sky_shader if sky_shader else preload("sky.gdshader"))
+	super.setup(overrides.merged({"night_meter": more.twilight_meter, "adaptation": more.adaptation, "gain_range": Vector2(0.85, 9000.0), "city_way": CITY}, true), sky_shader if sky_shader else preload("sky.gdshader"))
 	moon.light_color = Color(more.moon_tone[0], more.moon_tone[1], more.moon_tone[2])
 	environment.adjustment_enabled = true
 	# The air of a street is in the shade of its houses and short: what lies in it throws no light at the eye. Haze begins behind it, and houses a few streets on stand in it.
@@ -76,6 +78,9 @@ func update_light() -> void:
 	var up := smoothstep(0.35, 0.0, day) * (1.0 - cover * 0.9)
 	moon.visible = up > 0.01 and sun_energy < 0.01
 	moon.light_energy = float(look.rig.moon) * up
+	# The light of the city and the blue hour, for the sky (tell_air() below) and for the engine's water, which mirrors both.
+	city_glow = (now.city as Vector3) * lerpf(1.0, 1.7, cover)
+	dusk_glow = (now.dusk as Vector3) * (1.0 - 0.75 * cover)
 	_develop()
 
 
@@ -84,11 +89,11 @@ func update_sky() -> void:
 	tell_air(sky_material)
 
 
-## What place/air.gdshaderinc adds to the engine's sky, for the sky itself and for what mirrors it. A material that asks for this has to be bound too: bind().
+## What place/air.gdshaderinc adds to the engine's sky, for the sky itself. A material that asks for this has to be bound too: bind().
 func tell_air(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("balance", balance)
-	material.set_shader_parameter("city", (now.city as Vector3) * lerpf(1.0, 1.7, cover))
-	material.set_shader_parameter("dusk", (now.dusk as Vector3) * (1.0 - 0.75 * cover))
+	material.set_shader_parameter("city", city_glow)
+	material.set_shader_parameter("dusk", dusk_glow)
 
 
 # The last curve, for each colour its own, made anew when the hour has moved on.

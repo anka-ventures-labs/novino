@@ -2367,3 +2367,12 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Pictures, `--middle`:** 34 cameras against the engine and game of release eight. The largest mean difference is 0.07 of 255, in the Old Village in rain at night, where the clock of the guests runs on. Every other wet street is within 0.006, and the shore within 0.03, as since the first step.
 - **Pictures, full level, with the mirror:** 17 cameras with water or a wet street. The Old Village 0.07 again, the shore and the lagoon 0.02 to 0.03, and all others within 0.005. Hải Âu and Vincom in rain at night are the same to the last point.
 - **Tests on acer-aspire, public cast:** start, shops, story places, lobby, loading in the lobby (both runs) and missions 9 to 12 pass. `tests/start.gd` also asks now whether walls and mirror follow the camera that is looking, as in a cutscene, and not only the player's. What it costs has to be measured on the MacBook.
+
+## 2027-01-02 10:59 ICT: skyline, water and shore are Atum World's own (Opus, fourth step of release nine)
+
+- **Switched on in `ground.gd`:** `lakes.reflections` and `lakes.detailed_shore`, with `bind_rig()`, `bind_skyline()`, `bind_sand()`, `set_water_layer()` and `light()`, and the engine's `environment/skyline.gd` for everybody who asked ours. `rig.gd` tells the engine the glow of Hanoi and the blue hour (`city_glow`, `dusk_glow`, `city_way`), so that water mirrors the sky that stands over it.
+- **Deleted:** `skyline.gd` (207 lines), `water.gdshader` (171), `shore.gdshader` (68) and 34 lines of `ground.gd`, among them `_faces()` and the loop that told the water its light.
+- **Pictures, `--middle`:** 34 cameras against the engine and game of release eight. The lagoon and its shore differ by 0.02 to 0.03 of 255 in the mean, as since the first step, the lakes of VinUni and the TechnoPark by 0.001 at most.
+- **Pictures, full level:** 17 cameras. This step draws every one of them like the step before, but for guests and lights that run by the clock.
+- **Closed sky and dusk on the lakes,** which no camera of the list has: the lagoon after sunset 0.02, the lagoon and the lake of the TechnoPark in rain at night 0.007 and less. The engine lets a faint moon lie on the water when none is up, which was looked for there and cannot be seen. The three cameras are in `tests/switch_views.json` now.
+- **Tests on acer-aspire, public cast:** start, shops, story places, lobby, loading in the lobby (both runs) and missions 13 to 16 pass. What it costs has to be measured on the MacBook.

@@ -22,9 +22,9 @@ This page explains how a picture of Ocean Park gets its light, where the numbers
 
 The town is drawn a second time from under the water, at half of the lines, and water reads that picture where a ripple throws the eye. It runs only on the full level, and only while water or a wet street is before the camera. The nearest water within 60 m has it. When it rains, the streets have it. Ours was taken over by Atum World in its third round, and `ground.gd` sets the engine's up. It is given `finish.seat` and not the camera, for the reason told under *Walls near the eye*.
 
-- `water.gdshader` replaces the engine's `lagoon/still.gdshader`. It adds the mirror, the path of the sun and the moon on the ripples, and shows no net of sunlight on the bed at night.
+- `lakes.reflections` in `ground.gd` gives the water the mirror, the path of the sun and the moon on the ripples, and no net of sunlight on the bed at night. It was our `water.gdshader` until Atum World's third round.
 - Water without the mirror, and all water on the lighter levels, shows the colour of the sky over the horizon and overhead instead. Street lamps are added to it one by one, see below.
-- `shore.gdshader` replaces `lagoon/strand.gdshader`: trodden sand that becomes washed, wet sand with a thin film and a line of shells.
+- `lakes.detailed_shore`: trodden sand that becomes washed, wet sand with a thin film and a line of shells. It was our `shore.gdshader`. `lakes.bind_sand()` gives it the colours and the relief of our sand.
 - Wet streets read it with `paving.mirror`, which `finish.gd` turns on for the full level alone: even unused, its lines make the program of every road larger.
 
 ## Lamps: `game/place/halo.gdshader`
@@ -150,7 +150,7 @@ The engine draws the room behind each pane in the shader of the pane. By day all
 
 ## Paint and glass of cars in a shaded street: `_shaded()` in `ground.gd`
 
-All cars mirror one shared picture of the street. It is taken without shadows, because these are dear. So walls that lie in the shade were lit by the orange morning sun there, and windows and wheels of cars looked like copper. `skyline.gd` now says whether the houses round the eye hide the sun (`open_to()`). Where they do, that one picture is taken without the sun. The main picture, car mirrors and the mirror of the water are not touched.
+All cars mirror one shared picture of the street. It is taken without shadows, because these are dear. So walls that lie in the shade were lit by the orange morning sun there, and windows and wheels of cars looked like copper. The engine's `environment/skyline.gd` says whether the houses round the eye hide the sun (`open_to()`). Where they do, that one picture is taken without the sun. The main picture, car mirrors and the mirror of the water are not touched.
 
 ## More street lamps: `tools/more_lamps.py`, `data/lamps.json`
 
@@ -216,7 +216,7 @@ Without more the engine wets the ground in puddles and leaves the rest of the st
 On `full` a wet street has a real mirror. `--middle` and `--cheap` have none, and until 1 January 2027 their wet roads looked nearly dry at night. Now they show lamps, signs and cars by four things together:
 
 - **The film.** It is broken where the stones look out of it (`f_lies` in `paving/laid.gdshader`), darkens the road by about half and leaves puddles as clear mirrors. Pale slabs of a pavement are three times as light as asphalt when dry and lose nearly four fifths of it, because their pores fill. Small puddles stand where slabs have sunk, and shop windows lie in the film.
-- **Streaks of street lamps.** `skyline.gd` keeps a picture of 256 points for streets (`over_streets`), as it does for water: for each direction, the nearest lamp within 320 m that no house hides. The engine is told of it by `paving.street_lamps()` and draws the light of five such points, long toward the eye and narrow to the side. This is done only while the street is wet.
+- **Streaks of street lamps.** The engine's `skyline.gd` keeps a picture of 256 points for streets (`over_streets`), as it does for water: for each direction, the nearest lamp within 320 m that no house hides. The engine is told of it by `paving.street_lamps()` and draws the light of five such points, long toward the eye and narrow to the side. This is done only while the street is wet.
 - **What stands beside the road** comes from the mirroring on the screen (SSR). With MetalFX Temporal each point leans a little otherwise in each frame, never more than the look allows at a low angle, and MetalFX makes one long smear of it. Without that it was a clear picture, and with more of it the lamps had a weave of dots. Some twenty metres ahead a leaning ray finds nothing on the screen any more, and that drew a weave of dots too. So the lean fades out between 8 and 20 m, and squares of two by two points lean alike, because the screen is mirrored at half of its lines.
 - **Lamps of the traffic:** see the next section.
 
@@ -230,7 +230,7 @@ On `full` the mirror smears its picture with another pattern in every frame (`pa
 
 ## Lamps of the traffic: `game/place/beams.gd`, `beams.gdshader`
 
-The engine lights the lamps on a car but not what they throw, except for the player's. At night each moving vehicle within 130 m now has a glow round its lamps and the light of its low beams on the road, all in one draw. The twelve nearest that no house hides are told to the wet street, which draws them as white and red streaks. `skyline.gd` answers whether a house hides one: by the outline of the high houses, which is reckoned every ten metres, and by a walk through `data/finish/lies.bin` from the lamp to the eye in steps of 1.5 m, which also knows the low houses of the villages. Each vehicle is asked again every seventh frame, and only in the wet. Parked cars have no light.
+The engine lights the lamps on a car but not what they throw, except for the player's. At night each moving vehicle within 130 m now has a glow round its lamps and the light of its low beams on the road, all in one draw. The twelve nearest that no house hides are told to the wet street, which draws them as white and red streaks. The engine's `skyline.gd` answers whether a house hides one: by the outline of the high houses, which is reckoned every ten metres, and by a walk through `data/finish/lies.bin` from the lamp to the eye in steps of 1.5 m, which also knows the low houses of the villages. Each vehicle is asked again every seventh frame, and only in the wet. Parked cars have no light.
 
 On `full` pictures of wet roads showed no streak under the lamps of cars. Why the mirror hardly shows them was not traced. The streaks of the same twelve lamps are now added there too (`paving.car_lamps()`, told by `beams.gd`). Street lamps stay with the mirror.
 
@@ -267,11 +267,11 @@ The fronts of Atum World used to send every window and balcony of each section o
 - **Walls and panes have a program each** (`fronts.apart`, set in `finish.gd`; `-- --whole-walls` leaves them in one, to compare). Pass ten had put relief, curtains and mirrored houses into the one large program of the walls, and the street of villas took 2.5 to 4 ms a picture more. Turning them off won nothing back, because a graphics card keeps room in every pixel for the longest way through a program, also in a pixel of bare wall. Now bare wall runs a program without rooms. Far strips without an opening do the same. `_shell` and `_flat` share a shader, and only the second has `anka_front_flat` set: it keeps the other side of the distance limit, casts no shadows and leaves out both the balcony details and the long stains.
 - **`walls.gd` is still here, with 19 lines.** It gives `shopfronts.gd` the two moments it needs: after the records of the shops are read and before anything is drawn from them, and before the engine sets tables before the shops.
 
-## Water without a mirror: `air.gdshaderinc`, `skyline.gd`
+## Water without a mirror: `environment/skyline.gd` and `lagoon/` in the engine
 
-On `--middle` and `--cheap` the lagoon used one colour from the horizon and one from above, which was far too pink in the evening. It now asks the same functions as the sky itself (`air.gdshaderinc`) for five rays, and puts the town under them as a band. `skyline.gd` keeps the outline of the houses round the eye in a picture of 256 points, reckoned on another thread every ten metres. The colours of that band (`TOWN`, `WINDOWS` in `ground.gd`) were set by eye beside the mirror of the full level. Single houses are not in it.
+On `--middle` and `--cheap` the lagoon used one colour from the horizon and one from above, which was far too pink in the evening. It now asks the same functions as the sky itself for five rays, and puts the town under them as a band. The engine's `skyline.gd`, which was ours until its third round, keeps the outline of the houses round the eye in a picture of 256 points, reckoned on another thread every ten metres. The colours of that band (`TOWN`, `WINDOWS` in `ground.gd`, handed over with `lakes.light()`) were set by eye beside the mirror of the full level. The sky that water asks has the glow of Hanoi and the blue hour in it. The sky itself draws them by our `air.gdshaderinc`, the water by the engine's own `lighting/sky.gdshaderinc`; `rig.gd` gives both the same numbers (`city_glow`, `dusk_glow`, and where Hanoi lies, which stands in both places). Single houses are not in it.
 
-**Streaks of lamps.** `skyline.gd` keeps a second picture of 512 points: for each direction round the eye, the nearest street lamp within 600 m that stands within 70 m of water. `streaks()` in `water.gdshader` draws the light of five such points on the ripples, by the same law as the path of the sun and the moon. The picture is reckoned on another thread after every metre. `LAMP` sets the strength. Palms and parasols hide some lamps from the water in life. Nobody reckons that, so each lamp has a fixed share between 12 and 100 percent. A lamp behind a house of 7.5 m or more draws none. Where the houses stand is reckoned every ten metres, so the choice may be some metres late.
+**Streaks of lamps.** `skyline.gd` keeps a second picture of 512 points: for each direction round the eye, the nearest street lamp within 600 m that stands within 70 m of water. The water's shader draws the light of five such points on the ripples, by the same law as the path of the sun and the moon. The picture is reckoned on another thread after every metre. `LAMP` sets the strength. Palms and parasols hide some lamps from the water in life. Nobody reckons that, so each lamp has a fixed share between 12 and 100 percent. A lamp behind a house of 7.5 m or more draws none. Where the houses stand is reckoned every ten metres, so the choice may be some metres late.
 
 ## Finer lines on a dense screen: `lines()` in `main.gd`
 
@@ -433,7 +433,7 @@ The slow start, the number of names and the accents were changed in Atum World i
 2. **Twilight.** Between 6 and 14 degrees under the horizon the model's sky is much darker than on a photograph. `dusk` in `look.json` covers that up, a better model would remove the need.
 3. **The level mirror** and the film on wet streets are in the engine since its third round and are used from there.
 4. **Moonlight as a real light with shadows.** The engine has a moon in the sky but nothing it shines on.
-5. **The ripples' path of sun and moon** in `lagoon/still.gdshader`, and no net of sunlight on the bed at night.
+5. **The ripples' path of sun and moon** and no net of sunlight on the bed at night are in the engine since its third round and are used from there.
 6. and 7. **The reach of the light of shops** and **only the walls that the eye can see** are in the engine since its third round and are used from there.
 8. **The dark at the foot of things** (`lighting/foot.gdshader`) should take no light from an `AreaLight3D`. Its own `light()` is not asked about those, so every car, post and trunk within reach of one stands in a pale box. Nothing here uses such lights now.
 

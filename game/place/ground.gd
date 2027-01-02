@@ -6,7 +6,7 @@ const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const Lagoon := preload("res://addons/anka_world/lagoon/lagoon.gd")
 const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
 const Mirror := preload("res://addons/anka_world/environment/mirror.gd")
-const Skyline := preload("skyline.gd")
+const Skyline := preload("res://addons/anka_world/environment/skyline.gd")
 const Beams := preload("beams.gd")
 const Spray := preload("spray.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
@@ -53,6 +53,9 @@ func setup(main) -> void:
 	laid()
 	floors()
 	add_child(lakes)
+	# The town lies in the water, as the full level's mirror has it or reckoned from its outline, and the last metres of sand are washed by it.
+	lakes.reflections = true
+	lakes.detailed_shore = true
 	lakes.open(DATA + "shores.glb.bin", surfaces.water, SCANS)
 	sand(finish)
 	waters(finish)
@@ -99,26 +102,17 @@ func on_grass(at: Vector3) -> bool:
 	return _lawn.get_pixelv(Vector2i(uv * Vector2(_lawn.get_size()))).r8 >= 25
 
 
-## Water and shore of this place in place of the engine's: place/water.gdshader and place/shore.gdshader read the same numbers and some more.
+## What the lakes mirror, and the sand that runs out into them.
 func waters(finish: Node3D) -> void:
 	skyline.open("res://data/town/buildings.json")
-	for key: String in surfaces.water:
-		lakes.materials[key].shader = preload("water.gdshader")
-		lakes.materials[key].set_shader_parameter("skyline", skyline.picture)
-		lakes.materials[key].set_shader_parameter("lamps", skyline.lamps)
-		_main.rig.bind(lakes.materials[key])
-		var shore: ShaderMaterial = lakes.materials[key + " shore"]
-		shore.shader = preload("shore.gdshader")
-		if surfaces.water[key].shore.scan != "sand": continue
-		shore.set_shader_parameter("beach", 1.0)
-		shore.set_shader_parameter("beach_low", Paving.linear(surfaces.rows.sand.low))
-		shore.set_shader_parameter("beach_high", Paving.linear(surfaces.rows.sand.high))
-		relief.bind(shore)
+	lakes.bind_rig(_main.rig)
+	lakes.bind_skyline(skyline)
+	lakes.bind_sand(relief, colour(surfaces.rows.sand.low), colour(surfaces.rows.sand.high))
 	if not paving.mirror: return
 	_main.rig.moon.shadow_enabled = true
 	# The mirror does without the moon and so without a second round of its shadows: its camera leaves this layer out.
 	_main.rig.moon.layers = Surroundings.SMALL
-	for node: MeshInstance3D in lakes.find_children("*", "MeshInstance3D", true, false): node.layers = Mirror.SELF
+	lakes.set_water_layer(Mirror.SELF)
 	mirror = Mirror.new()
 	add_child(mirror)
 	mirror.setup(_main.parts.finish.seat, _main.rig.environment, lakes.water_places())
@@ -137,28 +131,11 @@ func lit(_sun: float) -> void:
 	lamps = smoothstep(0.03, -0.06, _sun)
 	var rig = _main.rig
 	beach.set_shader_parameter("sun", rig.sun_direction)
-	var by_moon: bool = rig.moon.visible
-	var shines: Vector3 = rig.sun_light() if not by_moon else Vector3(rig.moon.light_color.r, rig.moon.light_color.g, rig.moon.light_color.b) * rig.moon.light_energy
-	# What the walls of the town send back: half of the sky's light and what the street throws up, the sun where it reaches them, and by night their windows.
-	var sky: Vector3 = rig.sky_light() * rig.balance
-	var walls: Vector3 = TOWN * (sky * 0.62 + rig.sun_light() * 0.08) + WINDOWS * (1.0 - rig.day)
-	var in_sun: Vector3 = TOWN * rig.sun_light() * 0.55 * sqrt(maxf(1.0 - rig.sun_direction.y * rig.sun_direction.y, 0.0))
-	for key: String in surfaces.water:
-		if not lakes.materials.has(key): continue
-		lakes.materials[key].set_shader_parameter("shines_from", rig.sun_direction if not by_moon else (rig.profile.moon_direction as Vector3).normalized())
-		lakes.materials[key].set_shader_parameter("shines", shines)
-		lakes.materials[key].set_shader_parameter("day", rig.day * (1.0 - rig.cover))
-		rig.tell_air(lakes.materials[key])
-		lakes.materials[key].set_shader_parameter("town", walls)
-		lakes.materials[key].set_shader_parameter("town_in_sun", in_sun)
-		lakes.materials[key].set_shader_parameter("night", 1.0 - rig.day)
-		lakes.materials[key + " shore"].set_shader_parameter("sun", rig.sun_direction)
+	# The wind drops in the evening, and the lakes draw the towers out into long lights.
+	lakes.light(rig, TOWN, WINDOWS, surfaces.evening.wind)
 	if mirror == null and paving:
 		var tone: Color = Color(LAMP_TONE).srgb_to_linear() * lamps
 		paving.street_lamps(skyline.over_streets, Vector3(tone.r, tone.g, tone.b))
-	# The wind drops in the evening, and the lakes draw the towers out into long lights.
-	var calm: float = lerpf(1.0, surfaces.evening.wind, smoothstep(0.0, -0.12, _sun))
-	for key in surfaces.water: if lakes.materials.has(key): lakes.materials[key].set_shader_parameter("wind", surfaces.water[key].wind * calm)
 
 
 ## Stripes at the crossings that the map names, as pieces laid a centimetre over the road.

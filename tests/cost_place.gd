@@ -541,13 +541,12 @@ func one_picture() -> Callable:
 
 # Water without a mirror sends one plain colour instead of the sky and the town.
 func sky_in_water() -> Callable:
-	var looks: Array = main.parts.ground.lakes.materials.values().filter(func(m): return m.shader.code.contains("vec3 open_air("))
+	var looks: Array = main.parts.ground.lakes.materials.values().filter(func(m): return m.shader.code.contains("vec3 anka_water_open_air("))
 	var was: Array = looks.map(func(m): return m.shader)
 	if _plain == null:
 		_plain = Shader.new()
-		var code: String = was[0].code.replace("seen = open_air(n, eye, wave.z + 0.006);", "seen = vec3(0.1);")
-		if code == was[0].code: push_error("The water has changed.")
-		_plain.code = code.replace("#include \"mirror", "#include \"res://place/mirror").replace("#include \"air", "#include \"res://place/air")
+		_plain.code = was[0].code.replace("w_seen = anka_water_open_air(n, eye, wave.z + 0.006);", "w_seen = vec3(0.1);")
+		if _plain.code == was[0].code: push_error("The water has changed.")
 	for m in looks: m.shader = _plain
 	return func(): for i in looks.size(): looks[i].shader = was[i]
 
