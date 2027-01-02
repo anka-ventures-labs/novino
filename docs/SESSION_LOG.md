@@ -3438,3 +3438,45 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
   - **Headless desktop (14/14 PASS via `~/tools/heavy.sh`, `NOVINO_MAC=here`):** `start.gd`, `shops.gd` (full & `--cheap`), `test_brands.gd`, `test_story_runtime.gd`, `test_ui.gd`, `test_scenes.gd` (16), `test_bus_ride.gd`, `test_wheels.gd`, `test_sandbox_host.gd -- --spar --court --finish`, `test_touch.gd` (1,635 checks), `test_web_restore.gd`, `test_web_mend.gd`, `test_skyline.gd`.
   - **Chrome WebGL 2 (`~/novino-web-r10/site`, `v-53492f55e09f`):** `web_bench.mjs --mode play` (`0` errors/exceptions/failed reqs/`glErr`/`strange`, `122.73 MB` first visit / `0 B` warm, `48.30 s` cold / `49.18 s` warm, `234.9 MiB` Title JS heap, `1,023.7 MiB` Title VRAM, `1,675.3 MiB` fight VRAM, `914/914` precompiled, `0.1 ms` max play shader link / `0` pauses ≥ 5 ms — no `web_programs.json` refresh needed, visuals verified clean) and `tests/web_saves.mjs --mode game` (0 ms & 50 ms reloads `distM: 0`, `hourDiff <= 0.004` + `novino-keep:` → `atum-keep:` migration `ok: true`, `0` errors).
 - Cleaned up disposable `~/novino-web-r10/{stage,export}`; kept `site`, `bench-play`, and `bench-saves`. Merged `e0a4ea2` onto `feat/living-town-10` and archived `mcp:launch:53f219d2...`. Ready for MacBook M2 Forward+ Metal & private-cast verification.
+
+---
+
+## 2027-01-03 · 90-Minute Coordination Sweep (`00:14 ICT` / `2027-01-02 17:14 UTC`)
+
+### Telemetry, Quota, Disk & Cost Snapshot (`2027-01-03 00:15 ICT` / `2027-01-02 17:15 UTC`)
+- **Provider Quota (`~/.t3/caches/{codex,claudeAgent,antigravity}.json`):**
+  - **Codex (`codex`):** Weekly **99% used (1% remaining — at the 1% switch-over threshold)**, resets `2027-01-08 08:34 ICT` (`2027-01-08T01:34:57Z`), `resetCredits: 0`. `codex-resets.com/api/v1/status` (credit: Codex Resets): `scheduled_reset: null`, `active_watch: null`, last regular reset `2027-01-01T01:10:43Z`. Holding new Codex subscription dispatches until Jan 8 reset; never redeem banked resets.
+  - **Claude (`claudeAgent`):** Weekly **18% used** (82% remaining), Fable **17% used** (83% remaining), both reset `2027-01-09 08:00 ICT` (`2027-01-09T01:00:00Z`).
+  - **Antigravity (`antigravity`):** `gemini-5h` **31.5% used** (resets `2027-01-03 02:56 ICT` / `19:56:05Z`), `gemini-weekly` **46.7% used** (resets `2027-01-03 04:51 ICT` / `21:51:39Z`); separate 3P pool `3p-5h` **0% used**, `3p-weekly` **59.1% used** (resets `2027-01-08 22:41 ICT` / `15:41:00Z`).
+  - *Routing audit:* 100% compliant (Fable = complex Veil combat architecture spec `14-veil-combat-engine.md` + Release Ten single-pass cross-family checkpoint review-and-fix; Neon = Release Ten Atum World `cbe50e90` upgrade & browser verification).
+- **Disk & Host Health:**
+  - **Mac mini (`nms-mac-mini`, hub — 0 Godot runs):** `/` **6.4 GiB free** (pruned merged Fable spec worktree `t3-fa21d1c9`; only 1 active worktree `t3-72400a61`), `/Volumes/NovinoBuild` **37 GiB free**, `/Volumes/My Book` **1.4 TiB free**.
+  - **MacBook Air M2 (`nm-macbook`):** `/` **4.5 GiB free** (running Release Ten M2 verification via `tools/mac.sh`).
+  - **Acer (`acer-aspire`):** `/` **67 GiB free**; `3.6 GiB` avail RAM.
+  - **Asus (`ubuntu-asus` / `anka-asus-ci`):** `/` **300 GiB free**; Caddy + `tailscale serve` active (`https://ubuntu-asus.tail349cbf.ts.net:<port>`).
+- **PRs, Threads & Cost:** `anka-ventures-labs/novino` has **0 open PRs** (`feat/living-town-10` at `c2d89c8`, awaiting Fable checkpoint review verdict before PR #11). **0 unarchived finished `mcp:*` top-level threads** (`mcp:launch:53f219d2...` archived). **$0 paid/idle cloud resources**.
+
+### Completed & Integrated Since `22:44 ICT` Sweep
+- **Logged owner playtest feedback & directives:**
+  - **`OR-24`:** Diagnosed Novino vs Veil combat gap (M0 skipped Veil's `people/v25/` solver + `fight.gd` + `view.gd`/`v25/camera.gd` + combat HUD/foley). Owner chose **Option 1** (extract Veil's real combat engine into Atum World `fighting/` first, then adopt in Novino) and set two standing directives: **(1) No Self-Imposed Caution** (never water down/skip working systems) and **(2) Browser & Mobile First-and-Foremost** (follow combat adoption with a ruthless Gemini Neon browser & mobile perf pass).
+  - **`OR-25`:** Deploy finished browser build to `ubuntu-asus` with a clickable Tailnet link for browser playtesting.
+- **OR-24 Spec Delivered (`984ddc5`, merged) & Combat Round 1 Started:** Claude Fable authored 640-line `docs/engine-wishes/14-veil-combat-engine.md` against Veil `5be6290` & Atum `cbe50e90`, staged on `nm-macbook` & `acer-aspire`, handed off to Atum World (`9544fc4a`). Owner approved all 3 faithful defaults (`response.gd`, credit 3 CC-BY-3.0 combat cues, procedural R1 → CMU 14_03 R2 rhythm). Codex Astra reviewed the spec in Atum World (catching 6 R1 + 1 R3 blockers up front), and Atum World started **Combat Round 1 (`feat/combat-round-1`)** with Claude Fable on `acer-aspire`. Atum World also opened **PR #163** (Round 13 Compatibility/WebGL 2 sky sRGB fix — Opus PASS + Astra SHIP).
+- **Release Ten `cbe50e90` (Round 11, Wishes 12 & 13) Integrated (`e0a4ea2` → merge `c2d89c8`):** Revived Release Ten Neon worker after silent server-restart exit, verified **−2,027 net LOC deleted in `game/`** across rounds 5–11, 11/11 static CI + macOS strict `build.py --check` + 14/14 desktop + Chrome WebGL 2 `play`/`web_saves` green (`0` errors, `122.73 MB` first / `0 B` warm, `1,023.7 MiB` Title VRAM, `0.1 ms` max shader link), archived remote thread `mcp:launch:53f219d2...`, and dispatched Claude Fable for single-pass cross-family checkpoint review-and-fix + MacBook M2 verification.
+
+### Active Lanes (1 Novino + 1 Atum World, 0 stalled)
+1. **Novino:** `novino-r10-checkpoint-review-fable-r1` (`claude-fable-5-2`, running on Mac mini + MacBook M2 via `tools/mac.sh`, `itemCount: 51`, updated `17:14:56Z`): single-pass cross-family checkpoint review-and-fix + MacBook M2 public/private studio cast verification of Release Ten (`c2d89c8`).
+2. **Atum World (coordinated):** `9544fc4a` (`nm-macbook` / `acer-aspire`): actively running **Combat Round 1 (`feat/combat-round-1`, Claude Fable on `acer-aspire`)** for OR-24 and watching Atum World PR #163 (Round 13 WebGL 2 sky sRGB fix).
+
+### Idle Eligible Work & Concrete Constraints
+- **Release Ten PR #11, merge to `main`, and Mac mini `Novino.app` install:** waits on active `novino-r10-checkpoint-review-fable-r1` verdict.
+- **OR-24 Round 4 (Novino adoption of Veil combat engine + Wing Chun/prop wiring):** waits on Atum World Combat Rounds 1–3 (`feat/combat-round-1` actively building).
+- **OR-24 Round 5 (ruthless Gemini Neon browser & mobile perf pass) & OR-25 (Asus Tailnet browser deploy):** wait on OR-24 Round 4 completion (Gemini weekly resets to 0% at `04:51 ICT` in ~4.5h).
+
+### Sweep Schedule & Next 90-Minute Queue
+- **Last Sweep:** `2027-01-03 00:14 ICT` (`2027-01-02T17:14:42Z`)
+- **Next Sweep:** `2027-01-03 01:44 ICT` (`2027-01-02T18:44:39Z`)
+- **Next 90-Min Queue:**
+  1. Adjudicate Fable's Release Ten `VERDICT: SHIP` (integrate any P0/P1 fix commit), open PR #11, merge to `main` on green CI, and install Release Ten `Novino.app` on Mac mini.
+  2. Track Atum World Combat Round 1 (`feat/combat-round-1`) completion → Round 2 (full repertoire, pairs, Veil `fight.gd`, hitstop) → Round 3 (camera/stage, key light, foley, batched HUD, practice, touch), plus PR #163 (WebGL 2 sky sRGB fix).
+  3. Prepare Round 4 Novino combat adoption brief for Claude Opus (deleting `fighter_host.gd` & 21-LOC `_look()`, wiring `fighting/host.gd` + `camera/view.gd` + Boxing/Muay Thai/Wing Chun + non-lethal props) so Opus starts the moment Atum World Rounds 1–3 land.
+  4. Follow Round 4 immediately with Round 5 ruthless Gemini Neon browser & mobile perf pass and deploy the finished browser build to `ubuntu-asus` (`OR-25`) with a clickable Tailnet HTTPS link.
