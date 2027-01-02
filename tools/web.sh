@@ -142,10 +142,13 @@ copy_base "$BASE/data" "$STAGE/data"
 sh "$ROOT/tools/altered/make.sh" "$ENGINE" "$ROOT/build/altered"
 for kind in cars bikes; do
     mkdir -p "$STAGE/assets/$kind"
-    find "$STAGE/assets/$kind" -mindepth 1 -maxdepth 1 -name 'vinfast_*' -exec sh -c 'find "$1" -depth -delete' _ {} \;
+    for old in "$STAGE/assets/$kind"/*; do
+        [ -e "$old" ] || continue
+        case ${old##*/} in vinfast_*|toyota_vios|hyundai_grand_i10|kia_morning|mazda_cx5|model_y|honda_wave_alpha|honda_vision) find "$old" -depth -delete ;; esac
+    done
     for one in "$BASE/assets/$kind"/*; do
         name=${one##*/}
-        case $name in vinfast_*|veryfast_*) continue ;; esac
+        case $name in vinfast_*|veryfast_*|toyota_vios|hyundai_grand_i10|kia_morning|mazda_cx5|model_y|honda_wave_alpha|honda_vision|rollota_velo|hypeday_i10|cya_sunrise|zoomda_z5|sparkla_why|honkda_surf|honkda_blur) continue ;; esac
         [ -e "$STAGE/assets/$kind/$name" ] || cp -al "$one" "$STAGE/assets/$kind/$name" 2>/dev/null || cp -R "$one" "$STAGE/assets/$kind/$name"
     done
     rsync -a "$ROOT/build/altered/$kind/" "$STAGE/assets/$kind/"

@@ -1,6 +1,10 @@
 {
  "about": "Written by tools/altered/build.py --lock: a number for the files of each source in the engine and of each vehicle made from it",
  "made": {
+  "cya_sunrise": "d9ff18b8768747a8acc1bee25f061578d2801eb8fd191fb37dfe902a0993fc2f",
+  "hypeday_i10": "ba534de4c1f71efd551fd0b06ea89b60c88b69787e73a544bd1276e7e8417872",
+  "rollota_velo": "5cbf1a90f9dd43e95061d78c7150020dd6f19d7a4efacbc01775ef56b7f899a8",
+  "sparkla_why": "715219b5cb56ab9c112cff2c713a23c96f2ed331ef0815e4050745e13d5a62d4",
   "veryfast_3": "41702ddc473d4e21e632c0051f82d84b4b6e3748bb727b63267be0641af94be4",
   "veryfast_34": "83a7a93fe89bbedaeed5623e4bd13553e98c52ee517d75b4915a9d9706efc349",
   "veryfast_34_taxi": "bae730d80ed3a923f950a8757e4d6176341c1201693acbf3e0e7f96c70c1708b",
@@ -15,9 +19,15 @@
   "veryfast_limo": "4fee65a609a4582ed060f0c87833dd7daed03e85e7d6d74b1b6ab502d26a20e8",
   "veryfast_limo_taxi": "35273814d6d8cbe0718efd7dec8b53aceb84fb7d96d713b8d6bf176dd09715b8",
   "veryfast_minio": "8c43cea60d7926804e41776ce0d778b7b23836f301d051dc31ad67905ff7db06",
-  "veryfast_minio_taxi": "bbfbb78d803228d9b1a6222df7e054d0fc90e574b5613009ce246690ee65e376"
+  "veryfast_minio_taxi": "bbfbb78d803228d9b1a6222df7e054d0fc90e574b5613009ce246690ee65e376",
+  "zoomda_z5": "6d1c63dc2b9c5a18508e48f3d893eefb37205ab356f1f228588580b1a99fe185"
  },
  "sources": {
+  "hyundai_grand_i10": "62baacefbe76c39d268694479a19fcf28af2bc1a7e151ffd0e1b1b78d14e4d8e",
+  "kia_morning": "990255384f47c763e3596f2f1fc0f3273a7ac41305c13eabe60dd904eb41750d",
+  "mazda_cx5": "fdb065d3b5dd60e76735fb51c78f73299f01ba6ddcf8cb1561f35ddc4444ced1",
+  "model_y": "8d0729e37596db68a0110cd3e2bbef6d0f01a0cef6871218164a03ac2fa11e6e",
+  "toyota_vios": "d50b5885ad206f24badbcc11f7e7307865cddc5274a7029ef29910314c45e86a",
   "vinfast_ecvan": "d3e0595739cc34b790d863977dda8474037c32b80e6494e16f727811c3d94dc3",
   "vinfast_herio": "203360fbad4769b40695ddb5f9ed27ea1e08c59003e7f6eac4fc2a91d2cb29ae",
   "vinfast_limo": "b84a218bcde541ead7c64c82de4b557abd3f3c3d1299fb2fa5507a579dc81466",

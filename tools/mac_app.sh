@@ -30,7 +30,7 @@ for file in data/* assets/*; do
         # Novino's own vehicles and other makers', each a link of its own. None of the engine's that bear a real badge.
         mkdir -p "$project/$file"
         for one in "$file"/*; do
-            case $one in */vinfast_*) echo "An unaltered vehicle: $one" >&2; exit 1 ;; esac
+            case $one in */vinfast_*|*/toyota_vios|*/hyundai_grand_i10|*/kia_morning|*/mazda_cx5|*/model_y|*/honda_wave_alpha|*/honda_vision) echo "An unaltered vehicle: $one" >&2; exit 1 ;; esac
             ln -s "$(cd "$one" && pwd -P)" "$project/$one"
         done
         continue ;;

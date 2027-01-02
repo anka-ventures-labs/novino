@@ -76,14 +76,18 @@ def build(engine, out, only=(), write_lock=False, store=None):
     source = next((p for p in (engine / "assets", engine / "game/assets") if (p / "cars").is_dir()), None)
     if source is None: raise SystemExit(f"No assets/cars in {engine}")
     sys.path.insert(0, str(HERE))
+    other = __import__("other_makes")
+    other_tools = sha("".join(sha((HERE / n).read_bytes()) for n in SHARED + ["other_makes.py", "draw_letters.py"]).encode() + NAMES.read_bytes())
     wrong, links = [], []
     for kind in KINDS:
-        maker = __import__(kind)
+        base_maker = __import__(kind)
         rows, lock = table()[kind], locked(kind)
         new_lock = {"about": "Written by tools/altered/build.py --lock: a number for the files of each source in the engine and of each vehicle made from it", "sources": {}, "made": {}}
-        tools = sha("".join(sha((HERE / n).read_bytes()) for n in SHARED + [f"{kind}.py"] + getattr(maker, "NEEDS", [])).encode() + NAMES.read_bytes())
+        kind_tools = sha("".join(sha((HERE / n).read_bytes()) for n in SHARED + [f"{kind}.py"] + getattr(base_maker, "NEEDS", [])).encode() + NAMES.read_bytes())
         sources = {old: digest(source / kind / old) for old in rows}
         for old, new in rows.items():
+            maker = other if old in other.RECIPES else base_maker
+            tools = other_tools if maker is other else kind_tools
             to = out / kind / new
             stamp = out / f".{new}.json"
             if only and new not in only:

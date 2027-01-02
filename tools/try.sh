@@ -43,7 +43,7 @@ draft() (
     for kind in cars bikes; do
         mkdir -p "$temp/assets/$kind"
         for one in "$play/game/assets/$kind"/* "$PWD/build/altered/$kind"/*; do
-            case ${one##*/} in vinfast_*) continue ;; esac
+            case ${one##*/} in vinfast_*|toyota_vios|hyundai_grand_i10|kia_morning|mazda_cx5|model_y|honda_wave_alpha|honda_vision) continue ;; esac
             [ -e "$temp/assets/$kind/${one##*/}" ] || ln -s "$one" "$temp/assets/$kind/${one##*/}"
         done
     done

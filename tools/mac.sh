@@ -119,13 +119,13 @@ if ! cmp -s altered.txt assets/altered.txt; then
         find assets/$kind -maxdepth 1 -type l -exec rm -f {} +
         for one in ../../base/assets/$kind/*; do
             name=${one##*/}
-            case $name in vinfast_*|veryfast_*) ;; *) ln -s "../../../../base/assets/$kind/$name" "assets/$kind/$name" ;; esac
+            case $name in vinfast_*|veryfast_*|toyota_vios|hyundai_grand_i10|kia_morning|mazda_cx5|model_y|honda_wave_alpha|honda_vision|rollota_velo|hypeday_i10|cya_sunrise|zoomda_z5|sparkla_why|honkda_surf|honkda_blur) ;; *) ln -s "../../../../base/assets/$kind/$name" "assets/$kind/$name" ;; esac
         done
     done
     while read -r to from; do ln -s "../../../../altered/$from" "assets/$to"; done <altered.txt
     cp altered.txt assets/altered.txt
     # What no lane names any more goes.
-    for one in ../../altered/veryfast_*; do cat ../*/altered.txt ../*/assets/altered.txt 2>/dev/null | grep -q " ${one##*/}\$" || find "$one" -depth -delete; done
+    for one in ../../altered/*; do [ -d "$one" ] || continue; cat ../*/altered.txt ../*/assets/altered.txt 2>/dev/null | grep -q " ${one##*/}\$" || find "$one" -depth -delete; done
 fi
 for one in ../../base/data/*; do name=${one##*/}; [ -e "data/$name" ] || ln -s "../../../base/data/$name" "data/$name"; done
 for one in ../../base/assets/*; do name=${one##*/}; [ -e "assets/$name" ] || ln -s "../../../base/assets/$name" "assets/$name"; done

@@ -2,7 +2,7 @@
   "volumePrefix": "/tmp/atum-",
   "strip": [
     "^data/pictures/",
-    "^assets/cars/model_y/",
+    "^assets/cars/sparkla_why/",
     "^assets/cars/veryfast_[358]/(?:cabin\\.glb\\.bin|scans/)",
     "^assets/finish/tropical_city/",
     "^assets/people/lookout/(?:f03|f13|f17|m09|m16)/",
@@ -68,7 +68,7 @@
     {
       "id": "cars_other",
       "match": [
-        "^assets/cars/(?:hyundai_grand_i10|kia_morning|mazda_cx5|toyota_vios)/(?:body|mid)\\.glb\\.bin$"
+        "^assets/cars/(?:hypeday_i10|cya_sunrise|zoomda_z5|rollota_velo)/(?:body|mid)\\.glb\\.bin$"
       ]
     },
     {

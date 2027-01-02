@@ -1,6 +1,8 @@
 {
  "about": "Written by tools/altered/build.py --lock: a number for the files of each source in the engine and of each vehicle made from it",
  "made": {
+  "honkda_blur": "44b6cf5f9e5c8d5e62187903d385bb59561b3779b8e2756930e604db7510b0df",
+  "honkda_surf": "0d0effabc365794c469fd510eb4ee193b257968dbdb147243d20bb1a51d0cc9f",
   "veryfast_e200": "91342d311aaeebcdababb2cbb6887b06a29d3353be920d61a25413cb59da3a0b",
   "veryfast_grand": "bc10995805520718c95e0d77807c2adaf2e9d791b267263abd518f970df25b71",
   "veryfast_k": "aa93146779ea8092e772922a58cba7a9f456494cf743010d5534b9789afadda6",
@@ -8,6 +10,8 @@
   "veryfast_v": "0405aca942754ba532722534d27809f2c36e8cc2b2033401b36ccf6cdbae15a6"
  },
  "sources": {
+  "honda_vision": "b3a9690457278314da5cda7fbaf0680728eb7c060e9eab388d73d10a4395a3bd",
+  "honda_wave_alpha": "8b0198758056c375ae0bc143fafc5780cdc951baf728dbe1c7ba2d4dd71a0f48",
   "vinfast_evo200": "9d164b69ee6b83400772b97dfd48b0c23763c313788eb62bbdaaa77e1432887d",
   "vinfast_evo_grand": "24d281fdcdb152f7483ee1894fb9b6705752fbaa84633a622e13208239ec5d68",
   "vinfast_klara_s": "eb8f78678a327bf488d2bbda2090d08d34e99f0084862834ad54e15082fa20b1",

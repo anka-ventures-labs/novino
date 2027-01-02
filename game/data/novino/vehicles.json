@@ -15,14 +15,21 @@
     "vinfast_minio": "veryfast_minio",
     "vinfast_minio_taxi": "veryfast_minio_taxi",
     "vinfast_ecvan": "veryfast_ecvan",
-    "vinfast_vinbus": "veryfast_bus"
+    "vinfast_vinbus": "veryfast_bus",
+    "toyota_vios": "rollota_velo",
+    "hyundai_grand_i10": "hypeday_i10",
+    "kia_morning": "cya_sunrise",
+    "mazda_cx5": "zoomda_z5",
+    "model_y": "sparkla_why"
   },
   "bikes": {
     "vinfast_evo200": "veryfast_e200",
     "vinfast_evo_grand": "veryfast_grand",
     "vinfast_klara_s": "veryfast_k",
     "vinfast_theon_s": "veryfast_t",
-    "vinfast_vento_s": "veryfast_v"
+    "vinfast_vento_s": "veryfast_v",
+    "honda_wave_alpha": "honkda_surf",
+    "honda_vision": "honkda_blur"
   },
   "signs_about": "The lit sign in front of the bus: MBP1 MEGABAY 01, drawn with Atum World's tools/vehicles/shows.py \"*MBP1* MEGABAY *01*\" --size 1.45 0.271.",
   "signs": {"ocp1.bin": "mbp1.bin"}

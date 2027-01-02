@@ -16,14 +16,18 @@ KINDS = {".gd", ".json", ".sh", ".py", ".mjs", ".tscn", ".godot"}
 
 def main():
     import json
+    table = json.loads((ROOT / "game/data/novino/vehicles.json").read_text())
+    olds = sorted(set(table["cars"]) | set(table["bikes"]))
+    pattern = re.compile(r"(?:vinfast_|\b(?:" + "|".join(re.escape(k) for k in olds if not k.startswith("vinfast_")) + r")\b)")
     pinned = set(json.loads((ROOT / "ocp1.lock.json").read_text())["files"]) | set(json.loads((ROOT / "atum.lock.json").read_text())["files"])
     bad = []
     for name in subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", "game", "tests", "tools"], cwd=ROOT, text=True).splitlines():
         path = ROOT / name
         if name in MAY or name in pinned or name.removeprefix("game/") in pinned or name.startswith(("game/addons/", "tools/altered/", "game/story/")): continue
+        if name == "game/data/novino/names.json": continue
         if path.suffix not in KINDS or not path.is_file(): continue
         for number, line in enumerate(path.read_text(encoding="utf8", errors="replace").splitlines(), 1):
-            if re.search(r"vinfast_", line): bad.append(f"{name}:{number}: {line.strip()[:120]}")
+            if pattern.search(line): bad.append(f"{name}:{number}: {line.strip()[:120]}")
     print("\n".join(bad) or "no unaltered vehicle is named")
     return bool(bad)
 
