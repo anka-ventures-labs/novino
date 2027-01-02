@@ -135,7 +135,7 @@ static func on_page_hide(callback: Callable) -> void:
 	if not _browser or _hide_cb != null: return
 	_hide_cb = JavaScriptBridge.create_callback(func(_args):
 		if callback.is_valid(): callback.call())
-	var win := JavaScriptBridge.get_interface("window")
+	var win: JavaScriptObject = JavaScriptBridge.get_interface("window")
 	if win:
 		win.addEventListener("pagehide", _hide_cb)
 		win.addEventListener("beforeunload", _hide_cb)
@@ -149,32 +149,34 @@ static func attach_harness(main: Node) -> void:
 	if not want: return
 	_main = main
 	_harness_cbs.clear()
-	var win := JavaScriptBridge.get_interface("window")
+	var win: JavaScriptObject = JavaScriptBridge.get_interface("window")
 	if not win: return
-	var api := JavaScriptBridge.create_object("Object")
+	var api: Variant = JavaScriptBridge.create_object("Object")
 	var reg := func(name: String, fn: Callable) -> void:
 		var cb := JavaScriptBridge.create_callback(fn)
 		_harness_cbs.append(cb)
 		api[name] = cb
-	reg.call("state", func(_a): return JSON.stringify(_state()))
-	reg.call("view", func(args): return _set_view(str(args[0]) if args.size() > 0 else "{}"))
-	reg.call("resumePlay", func(_a): return _resume_play())
-	reg.call("goto", func(args): return _goto(str(args[0]) if args.size() > 0 else "{}"))
-	reg.call("hide", func(args): return _hide_part(str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
+	reg.call("state", func(_a): api._state = JSON.stringify(_state()))
+	reg.call("view", func(args): api._last = _set_view(str(args[0]) if args.size() > 0 else "{}"))
+	reg.call("resumePlay", func(_a): api._last = _resume_play())
+	reg.call("goto", func(args): api._last = _goto(str(args[0]) if args.size() > 0 else "{}"))
+	reg.call("hide", func(args): api._last = _hide_part(str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
 	reg.call("saveNow", func(_a):
 		if _main: _main.autosave()
-		return "ok")
+		api._last = "ok")
 	reg.call("newGame", func(_a):
 		if _main and _main.sandbox:
 			_main.sandbox.start_new_game(_main.sandbox.menu.config())
-			return "ok"
-		return "no_sandbox")
+			api._last = "ok"
+		else:
+			api._last = "no_sandbox")
 	reg.call("practice", func(args):
 		if _main and _main.sandbox:
 			var id := str(args[0]) if args.size() > 0 else "sapphire4"
 			_main.sandbox.arena.play(id)
-			return "ok"
-		return "no_sandbox")
+			api._last = "ok"
+		else:
+			api._last = "no_sandbox")
 	win.novino = api
 
 
@@ -200,6 +202,7 @@ static func _state() -> Dictionary:
 		"pitch": float(m.pitch),
 		"mode": str(m.state()),
 		"scenePlaying": bool(m.sandbox.scenes.playing()) if m.sandbox else false,
+		"curtainBusy": bool(m.load_curtain and m.load_curtain.busy),
 		"fightState": str(m.sandbox.street.state) if m.sandbox else "",
 		"arenaState": str(m.sandbox.arena.state) if m.sandbox else "",
 		"mission": str(m.sandbox.story.current_step().get("id", "")) if m.sandbox else "",
@@ -283,7 +286,7 @@ static func _goto(json_str: String) -> String:
 			m.parts.driving.act("leave")
 		elif kind in ["scooter", "car"]:
 			var folder := "res://assets/bikes/vinfast_evo200" if kind == "scooter" else "res://assets/cars/vinfast_vf7"
-			var at := m.walker.body + Vector3.FORWARD.rotated(Vector3.UP, m.yaw) * 2.5
+			var at: Vector3 = m.walker.body + Vector3.FORWARD.rotated(Vector3.UP, float(m.yaw)) * 2.5
 			if m.ride:
 				m.ride.set_down(Transform3D(Basis(Vector3.UP, m.yaw), at), folder)
 				if not m.ride.seated: m.parts.driving.act("enter")

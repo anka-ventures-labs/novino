@@ -183,7 +183,7 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
     const m = s.match(/DevTools listening on (ws:\/\/[^\s]+)/)
     if (m) wsUrl = m[1]
   })
-  for (let i = 0; i < 250 && !wsUrl; i++) await new Promise((r) => setTimeout(r, 100))
+  for (let i = 0; i < 600 && !wsUrl; i++) await new Promise((r) => setTimeout(r, 100))
   if (!wsUrl) { proc.kill('SIGTERM'); throw new Error('Chrome DevTools failed:\n' + errLog.slice(-1500)) }
   const port = new URL(wsUrl).port
   const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
@@ -192,13 +192,16 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
 
   let nextId = 1
   const pending = new Map()
-  const logs = { error: [], warn: [], exception: [], failedReq: [] }
+  const logs = { error: [], warn: [], exception: [], failedReq: [], crashed: false }
   ws.addEventListener('message', (ev) => {
     const m = JSON.parse(ev.data)
     if (m.id && pending.has(m.id)) {
       const { res, rej } = pending.get(m.id)
       pending.delete(m.id)
       m.error ? rej(new Error(m.error.message)) : res(m.result)
+    } else if (m.method === 'Inspector.targetCrashed') {
+      logs.crashed = true
+      logs.error.push('[cdp] Inspector.targetCrashed')
     } else if (m.method === 'Runtime.consoleAPICalled') {
       const txt = (m.params.args || []).map((a) => a.value ?? a.description ?? '').join(' ')
       if (m.params.type === 'error') logs.error.push(txt)
@@ -218,7 +221,14 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
     pending.set(id, { res, rej })
     ws.send(JSON.stringify({ id, method, params }))
   })
-  const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.value
+  const ev = async (expr) => {
+    const res = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
+    if (res?.exceptionDetails) {
+      logs.exception.push(res.exceptionDetails.exception?.description || res.exceptionDetails.text || expr.slice(0, 80))
+      return undefined
+    }
+    return res?.result?.value
+  }
   const shot = async (relName) => {
     const full = join(OUT, relName)
     mkdirSync(resolve(full, '..'), { recursive: true })
@@ -379,8 +389,8 @@ async function waitReady(b, url, timeoutSec = 420, { captureLoading = false } = 
 }
 
 async function getState(b) {
-  const raw = await b.ev(`window.novino ? window.novino.state() : '{}'`)
-  return JSON.parse(raw || '{}')
+  const raw = await b.ev(`(() => { if (!window.novino) return '{}'; const r = window.novino.state(); return (typeof r === 'string' && r) ? r : (window.novino._state || '{}') })()`)
+  try { return JSON.parse(raw || '{}') } catch { return {} }
 }
 
 async function getMem(b) {
@@ -401,6 +411,7 @@ async function sampleScene(b, seconds = 3.0) {
   await b.ev(`window.__sampleFrames = { dt: [], cpu: [] }`)
   await new Promise((r) => setTimeout(r, seconds * 1000))
   const got = await b.ev(`(() => { const d = window.__sampleFrames; window.__sampleFrames = null; return d })()`)
+  const probeLast = await b.ev(`window.atumProbe?.last || null`)
   const st = await getState(b)
   return {
     n: got.dt.length,
@@ -413,6 +424,7 @@ async function sampleScene(b, seconds = 3.0) {
     tris: st.tris,
     shadowDraws: st.shadowDraws,
     shadowTris: st.shadowTris,
+    probeLast,
     vramMiB: +(st.vramBytes / 1048576).toFixed(1),
     staticMemMiB: +(st.staticMemBytes / 1048576).toFixed(1),
     host: hostStats(),
@@ -485,9 +497,14 @@ try {
     await b.key('F8', 'F8', 119)
     await new Promise((r) => setTimeout(r, 500))
 
-    // b) New game -> prologue cutscene
+    // b) New game -> prologue cutscene (wait for load curtain to lift & cutscene frames to settle)
     await b.ev(`window.novino.newGame()`)
-    await new Promise((r) => setTimeout(r, 3500))
+    for (let i = 0; i < 80; i++) {
+      await new Promise((r) => setTimeout(r, 500))
+      const st = await getState(b)
+      if (!st.curtainBusy && st.scenePlaying && i >= 6) break
+    }
+    await new Promise((r) => setTimeout(r, 1500))
     play.prologueState = await getState(b)
     await b.shot('play_03_prologue.png')
     // Skip cutscene via real Escape twice
@@ -498,13 +515,13 @@ try {
 
     // c) Walk street by day & at 18:30 with real WASD + mouse
     await goto({ x: -640, z: 44, yaw: -0.9, hour: 9.5, rain: 0.0 })
-    await new Promise((r) => setTimeout(r, 1200))
-    const beforeWalk = (await getState(b)).pos
+    await new Promise((r) => setTimeout(r, 1500))
+    const beforeWalk = (await getState(b)).pos || [0, 0, 0]
     await b.click(640, 360)
     await b.key('KeyW', 'w', 87, 900)
     await b.drag(640, 360, 120, 0)
     await new Promise((r) => setTimeout(r, 400))
-    const afterWalk = (await getState(b)).pos
+    const afterWalk = (await getState(b)).pos || beforeWalk
     play.walkDayDeltaM = +Math.hypot(afterWalk[0] - beforeWalk[0], afterWalk[2] - beforeWalk[2]).toFixed(2)
     await b.shot('play_04_street_day.png')
 
@@ -533,21 +550,21 @@ try {
     // e) Scooter and car through traffic
     await goto({ x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'scooter' })
     await new Promise((r) => setTimeout(r, 1500))
-    const beforeScooter = (await getState(b)).pos
+    const beforeScooter = (await getState(b)).pos || [0, 0, 0]
     await b.key('KeyW', 'w', 87, 1400)
     await new Promise((r) => setTimeout(r, 400))
-    const afterScooter = (await getState(b)).pos
-    play.scooterMode = (await getState(b)).mode
+    const afterScooter = (await getState(b)).pos || beforeScooter
+    play.scooterMode = (await getState(b)).mode || ''
     play.scooterDeltaM = +Math.hypot(afterScooter[0] - beforeScooter[0], afterScooter[2] - beforeScooter[2]).toFixed(2)
     await b.shot('play_07_scooter.png')
 
     await goto({ x: 755, z: 245, yaw: -1.55, hour: 16.0, rain: 0.0, vehicle: 'car' })
     await new Promise((r) => setTimeout(r, 1500))
-    const beforeCar = (await getState(b)).pos
+    const beforeCar = (await getState(b)).pos || [0, 0, 0]
     await b.key('KeyW', 'w', 87, 1400)
     await new Promise((r) => setTimeout(r, 400))
-    const afterCar = (await getState(b)).pos
-    play.carMode = (await getState(b)).mode
+    const afterCar = (await getState(b)).pos || beforeCar
+    play.carMode = (await getState(b)).mode || ''
     play.carDeltaM = +Math.hypot(afterCar[0] - beforeCar[0], afterCar[2] - beforeCar[2]).toFixed(2)
     await b.shot('play_08_car.png')
     await goto({ vehicle: 'foot' })
@@ -570,14 +587,16 @@ try {
     await b.shot('play_12_lobby.png')
 
     // g) Save, reload page (warm load), click Continue, verify persistence
-    const savedPos = (await getState(b)).pos
-    const savedHour = (await getState(b)).hour
+    play.shadersBeforeReload = await b.ev(`window.__novinoShaders || null`)
+    const savedPos = (await getState(b)).pos || [0, 0, 0]
+    const savedHour = (await getState(b)).hour ?? 0
     await b.key('F5', 'F5', 116)
     await b.ev(`window.novino.saveNow()`)
     await new Promise((r) => setTimeout(r, 2000))
 
     const warm = await waitReady(b, url)
     report.warmBoot = warm
+    await b.ev(`window.__novinoInPlay = true`)
     await new Promise((r) => setTimeout(r, 800))
     // Continue button is second button on title (focus starts on New Story; press ArrowDown then Enter)
     await b.key('ArrowDown', 'ArrowDown', 40)
@@ -648,6 +667,10 @@ try {
       }
       measured[sc.id] = { base, probe, extra }
       console.log(`Measured ${sc.id}: p50=${base.p50Ms}ms p95=${base.p95Ms}ms worst=${base.worstMs}ms cpu=${base.cpuP50Ms}ms draws=${base.draws}+${base.shadowDraws} tris=${(base.tris/1e6).toFixed(2)}M+${(base.shadowTris/1e6).toFixed(2)}M`)
+      if (sc.kind === 'practice') {
+        await b.key('Escape', 'Escape', 27)
+        await new Promise((r) => setTimeout(r, 600))
+      }
     }
     report.measure = measured
   }
@@ -691,6 +714,25 @@ try {
     coldBootS: report.coldBoot?.elapsedS,
     warmBootS: report.warmBoot?.elapsedS,
   }))
+} catch (err) {
+  report.fatalError = String(err?.stack || err)
+  if (b) {
+    report.console = {
+      crashed: b.logs.crashed,
+      errors: b.logs.error.length,
+      exceptions: b.logs.exception.length,
+      warnings: b.logs.warn.length,
+      failedReq: b.logs.failedReq.length,
+      errorSamples: b.logs.error.slice(0, 30),
+      warnSamples: b.logs.warn.slice(0, 30),
+      exceptionSamples: b.logs.exception.slice(0, 20),
+    }
+  }
+  report.hostEnd = hostStats()
+  writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2))
+  console.error('FATAL:', report.fatalError)
+  console.error('CONSOLE:', JSON.stringify(report.console, null, 2))
+  process.exitCode = 1
 } finally {
   if (b) await b.close()
   server.close()
