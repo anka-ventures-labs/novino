@@ -2582,3 +2582,6 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 ### 2027-01-02 15:29 ICT · Lane E: fix sandbox typing, drop unused stage shadow atlas, cap Web shadow atlases
 - Added explicit types (`Viewport`, `ViewportTexture`, `Image`) in `game/place/sandbox.gd:_snap_town()`, deferred `_still_layer`/`_still_rect` creation into `setup()` to prevent unmounted `CanvasItem` leaks, set `_stage.positional_shadow_atlas_size = 0`, and capped WebGL 2 shadow atlases (`directional_shadow_atlas_set_size(2048, true)`, `positional_shadow_atlas_size = 1024`) on `Web.simple()`.
 - Verified headless public-cast suites: `tests/test_story_runtime.gd`, `tests/test_screen.gd`, `tests/test_sandbox_host.gd -- --spar --court --finish`, and `tests/test_speech.gd` all pass.
+
+### 2027-01-02 15:33 ICT · Lane E: add browser texture coverage priority table
+- Added `tools/web_coverage.json` for `pack.mjs --coverage --vram-budget`, prioritizing overhead cloud decks (`assets/skies/decks/high.webp`, `low.webp`) for early shrinking while keeping UI (`ui/pier.png`, `ui/icon.png`) and main-cast faces/hands sharp, alongside runtime VRAM policy notes.

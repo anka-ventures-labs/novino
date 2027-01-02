@@ -1,0 +1,61 @@
+{
+  "about": "Screen-coverage priority map for Novino browser texture budgets (pack.mjs --coverage --vram-budget). Lower area values are shrunk first; main-cast faces, hands, and UI stay sharpest.",
+  "maps": {
+    "assets/skies/decks/high.webp": {
+      "area": 0.12,
+      "note": "High cirrus deck (2048x1024, 16 MiB); soft overhead clouds tolerate halving to 1024x512 without visible loss."
+    },
+    "assets/skies/decks/low.webp": {
+      "area": 0.15,
+      "note": "Low cloud deck (2048x1024, 16 MiB); soft cloud layer tolerates halving to 1024x512."
+    },
+    "ui/pier.png": {
+      "area": 0.9,
+      "note": "Full-screen boot splash; keep sharp."
+    },
+    "ui/icon.png": {
+      "area": 1.0,
+      "note": "Application icon (256x256, 0.25 MiB); keep sharp."
+    }
+  },
+  "runtime_policy": {
+    "main_cast_faces": {
+      "area": 1.0,
+      "target_px": 1024,
+      "note": "20 main-cast face_*.webp.bin and face_*_relief.webp.bin kept at full 1024x1024 for close-up cutscenes and fights."
+    },
+    "main_cast_garments_and_hands": {
+      "area": 0.55,
+      "target_px": 1024,
+      "note": "16 story garments (2048x2048 RG8 = 10.67 MiB each) halved to 1024x1024 (2.67 MiB) in Stock._small() on WebGL 2; hands and SDF cloth prints remain sharp."
+    },
+    "garment_reliefs": {
+      "area": 0.22,
+      "target_px": 512,
+      "note": "24 garment *_relief.webp.bin halved to 512x512 RG8 + 256x256 R8 gloss in Stock._small(); micro-texture comes from weave."
+    },
+    "street_stranger_faces": {
+      "area": 0.18,
+      "target_px": 512,
+      "note": "face_street_*.webp.bin and reliefs halved to 512x512 on WebGL 2; company capped to 6 members (4 active within 16 m)."
+    },
+    "cloth_weave_array": {
+      "area": 0.25,
+      "target_px": 256,
+      "note": "13x512x512 RGBA8 weave Texture2DArray (17.33 MiB) halved to 13x256x256 (4.33 MiB) in Stock._weave() on WebGL 2."
+    },
+    "hair_strands_card": {
+      "area": 0.75,
+      "target_px": 1024,
+      "note": "Shared strands.webp.bin (5.33 MiB); kept sharp. Short/street hair geometry compacted to lod0 on WebGL 2 (-60% verts/VRAM)."
+    },
+    "shadow_atlases": {
+      "area": 0.3,
+      "note": "Directional shadow atlas 4096 -> 2048 16-bit, root positional shadow atlas 4096 -> 1024, practice stage positional atlas -> 0 on WebGL 2."
+    },
+    "shop_guests": {
+      "area": 0.0,
+      "note": "17x 1536x768 guest arrays (102 MiB) skipped on gl_compatibility by fronts.gd:_rooms."
+    }
+  }
+}
