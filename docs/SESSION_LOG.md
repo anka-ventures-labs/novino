@@ -2387,7 +2387,7 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 
 ### 2027-01-02 11:32 ICT · Touch controls: what the first pictures showed
 - `tests/look_touch.gd` drew 168 pictures of 20 states on a phone, one with a notch and a tablet, by day and night, in both languages. Looked at, and mended: the mission shone through the titles of papers, menus and cards; a question could show "[E]" to somebody without keys; on a tablet saving and loading stood under "Quit"; one row of the settings had a dot for a picture.
-- A question on a phone kept growing out of the glass was the worst fault so far and was found by the test, not by the pictures.
+- The question that grew out of the glass of a phone was the worst fault so far and was found by the test, not by the pictures.
 - The picture script itself ended a ride with the cutscenes' `view({})`, which hides the scooter, and photographed cutscenes while they were still dark. Both are mended there; the game was right.
 - `test_screen.gd`: one pixel of allowance between the ring of a blow and whoever strikes, for they move on for three pictures after the ring is placed. It failed once by 0.2 pixels in a run on the tablet.
 - The sixteen cutscenes of `test_scenes` in four parts: all OK. In one run they do not finish on this machine within ten minutes, with or without these changes.
