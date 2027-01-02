@@ -266,6 +266,18 @@ func wakes() -> void:
 	await laid()
 	check(Kit.hand.on and root.content_scale_size == PHONE, "a unit is not a point: %s" % root.content_scale_size)
 	check(there("use") and there("menu"), "no buttons after the first finger")
+	# On a glass with two pixels for a point practice is drawn with both, and counts in points as everything does.
+	fingers.density = 2.0
+	root.size = PHONE * 2
+	fingers._fit()
+	await frames(2)
+	check(Kit.hand.room == Vector2(PHONE), "points of a sharp glass: %s" % Kit.hand.room)
+	check(host._stage.size == PHONE * 2 and host._stage.get_visible_rect().size == Vector2(PHONE), "practice is drawn with %s pixels and counts %s" % [host._stage.size, host._stage.get_visible_rect().size])
+	check((host._practice.get_global_transform() * Vector2(host._stage.size)).is_equal_approx(Vector2(PHONE)), "practice does not fill the glass")
+	fingers.density = 0.0
+	root.size = PHONE
+	fingers._fit()
+	await frames(2)
 	check(game.did.is_empty() and ear.heard.filter(func(one): return not one.contains("run")).is_empty(), "the first finger did something: %s" % [ear.heard])
 	# Sharp glass: three pixels to a point.
 	root.size = PHONE * 3
@@ -277,6 +289,11 @@ func wakes() -> void:
 
 # --- every action once
 
+## What has a button in each state, by hand and not out of the table: a row that loses its place must be noticed.
+const BUTTONS := {"foot": ["use", "ride", "strike", "menu", "artifacts", "view", "back_to_car"], "car": ["gas", "slow", "brake", "horn", "menu", "leave", "self", "view", "rescue"],
+	"fight": ["strike", "counter", "dodge", "heavy", "grab", "finish", "style", "settings", "skip"]}
+
+
 func every() -> void:
 	# Everything has its button here, whether it makes sense now or not, and the town only writes down what it is told.
 	for state in ["foot", "car", "fight"]:
@@ -287,6 +304,11 @@ func every() -> void:
 		game.deaf = true
 		touch.show_state(state, {})
 		await process_frame
+		var are: Array = touch.buttons.map(func(b): return b.id)
+		var should: Array = BUTTONS[state].duplicate()
+		are.sort()
+		should.sort()
+		check(are == should, "buttons when %s are %s and not %s" % [state, are, should])
 		for b in touch.buttons.duplicate():
 			if state == "fight" and b.id in ["settings", "skip"]: continue
 			clean()
@@ -605,7 +627,7 @@ func aims() -> void:
 	check(fighters.steer() == fighters.wish, "a thumb that points away from everybody means somebody")
 	fighters.wish = Vector3(0.7, 0, -0.7)
 	# No blow: where one walks and dodges is where the thumb points. And keys are taken at their word.
-	fighters.step(DT, {"dodge": true}, {})
+	fighters.step(DT, {"dodge": true, "strike": true}, {})
 	check(not fighters._blow and fighters.steer() == fighters.wish, "a dodge goes elsewhere")
 	fighters.thumb = false
 	fighters.step(DT, {"strike": true}, {})
@@ -703,6 +725,22 @@ func screens() -> void:
 		await frames(3)
 		check(list.scroll_vertical > 60, "a finger pulled the settings by %d" % list.scroll_vertical)
 		check(host.menu.settings == of, "pulling the list changed a setting")
+		# The same from a button that turns something on, and from every slider that is in sight.
+		for one in list.find_children("*", "BaseButton", true, false) + list.find_children("*", "Slider", true, false):
+			list.scroll_vertical = 0
+			list.ensure_control_visible(one)
+			await frames(2)
+			from = one.get_global_rect().get_center()
+			if not one.is_visible_in_tree() or not list.get_global_rect().has_point(from): continue
+			var way := 1.0 if list.scroll_vertical < 60 else -1.0
+			finger(0, from)
+			for i in 6:
+				drag(0, from - Vector2(0, 10 * (i + 1) * way))
+				await process_frame
+			finger(0, from - Vector2(0, 60 * way), false)
+			await frames(2)
+			check(host.menu.settings == of, "pulling the list from %s changed a setting" % one.name)
+			host.menu.settings = of.duplicate(true)
 	host.menu.close()
 	host._ui(false)
 	# Papers.
@@ -809,4 +847,5 @@ func after() -> void:
 	await laid()
 	check(not keys.using_touch() and touch.places().is_empty() and not touch._face.visible, "buttons after a key")
 	check(root.content_scale_size == kept.size and root.content_scale_aspect == kept.aspect and Screen.density == 0.0, "the picture keeps the size of a phone")
+	check(host._practice.stretch and host._practice.scale == Vector2.ONE and host._stage.size_2d_override == Vector2i.ZERO, "practice stays as it was for the glass")
 	check(host.hud.tongues.en.is_visible_in_tree() and host.hud._corners.state.offset_top == 20.0, "the corners of the screen stay moved")

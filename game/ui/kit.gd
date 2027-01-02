@@ -144,11 +144,6 @@ static func sign(id: String, side: float) -> TextureRect:
 static func roll() -> ScrollContainer: return load("res://ui/roll.gd").new()
 
 
-## Lets a finger that lands on any of these buttons still pull the list around them.
-static func pulls(from: Node, on: bool) -> void:
-	for one in from.find_children("*", "BaseButton", true, false): one.mouse_filter = Control.MOUSE_FILTER_PASS if on else Control.MOUSE_FILTER_STOP
-
-
 ## Puts a picture into a button, in its middle or `left` from its left edge. Said in offsets, for outside of the tree nothing knows its size yet.
 static func into(button: Button, picture: Picture, left := -1.0) -> void:
 	var half := picture.custom_minimum_size * 0.5

@@ -195,6 +195,15 @@ func title(saved: bool) -> void:
 	_ui(true)
 
 
+# Under fingers a unit of every screen is a point of the glass, and a point is two or three pixels. The stage is drawn with all of them, and counts in points.
+func practice_sharp() -> void:
+	_practice.stretch = not Kit.hand.on
+	if Kit.hand.on: _stage.size = get_window().size
+	_stage.size_2d_override = Vector2i(Kit.hand.room) if Kit.hand.on else Vector2i.ZERO
+	_stage.size_2d_override_stretch = Kit.hand.on
+	_practice.scale = Kit.hand.room / Vector2(_stage.size) if Kit.hand.on else Vector2.ONE
+
+
 # Saving, loading and the page for the buttons stand in the menu, for a finger has no F5 and F9.
 func _asked_by_finger(what: String) -> void:
 	if what == "arrange":

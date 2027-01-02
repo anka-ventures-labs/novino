@@ -481,7 +481,6 @@ func _fit_roll(id: String, low: bool) -> void:
 		around.move_child(inner, at)
 		gone.queue_free()
 		_rolls.erase(id)
-	Kit.pulls(inner, low)
 	if not low: return
 	# What is above and below it: the head of the page, and the button that begins the game.
 	var rest: float = Kit.hand.least() + 2.0 + 8.0 + 24.0 + (Kit.hand.least() + 11.0 if id == "custom" else 0.0)
@@ -519,7 +518,7 @@ func _build_touch() -> void:
 		_inner.settings.add_child(_setting_row("touch_" + id, "", button, how[1]))
 	if arranges:
 		# The words of this page are the engine's: see docs/TOUCH_WORDS_WANTED.md.
-		var button := Kit.button(18, Vector2(0, 46))
+		var button := Kit.button(18, Vector2(58, 46))
 		buttons.arrange = button
 		button.pressed.connect(func(): asked.emit("arrange"))
 		_inner.settings.add_child(_setting_row("touch_arrange", "", button, "hand"))

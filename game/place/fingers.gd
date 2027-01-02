@@ -130,6 +130,7 @@ func _fit() -> void:
 		_upright()
 		_unstretch()
 		Kit.hand.take(false, Vector2(1280, 720), Vector4.ZERO, 1.0)
+		host.practice_sharp()
 		return
 	var real := density if density > 0.0 else maxf(1.0, DisplayServer.screen_get_scale()) if DisplayServer.get_name() != "headless" else 1.0
 	var points := Vector2(window.size) / real
@@ -142,6 +143,7 @@ func _fit() -> void:
 	window.content_scale_size = Vector2i((points * px).round())
 	Screen.density = px
 	Kit.hand.take(true, points * px, Screen.cut_off(touch, points * px), px)
+	host.practice_sharp()
 	_upright()
 	touch.refresh()
 

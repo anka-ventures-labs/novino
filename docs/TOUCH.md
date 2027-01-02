@@ -47,6 +47,7 @@ Under fingers one unit of every screen is one point of the glass, so a letter of
 
 - **Phones** (less than 540 points high) get their own arrangement: money, clock and stars in one row under the buttons, no language plate, no words beside the stars and the conduct. Lists that are too long are pulled. While somebody speaks there are at most two prompts, and the step of the mission gives way if there is no room for both. Its title stays.
 - **Tablets** keep the arrangement of the desk with the corners free for the thumbs.
+- **Practice** has a stage of its own. It is drawn with every pixel of the glass and counts in points like the rest.
 - **Notch and home bar:** nothing that is pressed or read lies under them. The picture itself does.
 - **An old small phone** (667 x 375) works, without the plate for the conduct. With everything on the screen at once the sign over a far goal can lie on a prompt there.
 

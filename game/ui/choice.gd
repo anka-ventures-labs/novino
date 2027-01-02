@@ -130,7 +130,6 @@ func _fit() -> void:
 # As high as it is, or as the picture leaves.
 func _height() -> void:
 	if not Kit.hand.on: return
-	Kit.pulls(_list, true)
 	var rest := 0.0
 	for part in [_over, _ask, _bar]: if part.visible: rest += part.get_combined_minimum_size().y + _rows.get_theme_constant("separation")
 	# Out of what the glass leaves and not out of the size of the container: that grows with what it holds, and the plate grew with it at every question.

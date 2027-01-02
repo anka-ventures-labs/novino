@@ -2,7 +2,7 @@
 """Puts faults into the touch controls by hand, one after the other, and sees that tests/test_touch.gd finds each of them.
 
     NOVINO_MAC=here sh tools/mac.sh sync
-    python3 tests/touch_faults.py ~/novino-run/lanes/LANE GODOT [PART OF A NAME]
+    python3 tests/touch_faults.py ~/novino-run/lanes/LANE GODOT [PART OF A NAME or FROM-TO]
 
 It changes the copy in the run folder only and puts every file back. A fault that nobody notices is printed, and the exit code is 1.
 """
@@ -24,7 +24,8 @@ FAULTS = [
     ("the view does not turn", "every", "place/fingers.gd", "\ttouch.looked.connect(turn)\n", ""),
     ("the view turns the town and not the fight", "every,together", "place/fingers.gd", "who.yaw -= by.x", "main.yaw -= by.x"),
     ("the picture keeps the size of a desk", "wakes", "place/fingers.gd", "\twindow.content_scale_size = Vector2i((points * px).round())\n", ""),
-    ("the picture keeps the size of a phone", "after", "place/fingers.gd", "\twindow.content_scale_size = _stretch.size\n", ""),
+    ("the picture keeps the size of a phone", "after", "place/fingers.gd", "\twindow.content_scale_size = was.size\n", ""),
+    ("practice is drawn in points", "wakes", "place/sandbox.gd", "_stage.size = get_window().size", "_stage.size = Vector2i(Kit.hand.room)"),
     ("an upright phone plays on", "stands", "place/fingers.gd", "upright = points.y > points.x", "upright = false"),
     ("turning starts a game that was stopped", "stands", "place/fingers.gd", "_paused = not get_tree().paused", "_paused = true"),
     ("the end of a fight uses something", "changes", "place/fingers.gd", 'if _calm > 0.0: away.append("use")', "pass"),
@@ -38,7 +39,9 @@ FAULTS = [
     ("letters stay on the prompts", "prompts,language", "ui/hud.gd", "_does(prompt) if Kit.hand.on", "_does(prompt) if false"),
     ("buttons of the fight over the menu", "fights,screens", "place/fingers.gd", "if host.menu.visible or", "if"),
     ("an answer under a thumb that still taps", "questions", "ui/choice.gd", "_since >= SETTLES", "true"),
-    ("lists do not move", "screens", "ui/kit.gd", "Control.MOUSE_FILTER_PASS if on else", "Control.MOUSE_FILTER_STOP if on else"),
+    ("lists do not move", "screens", "ui/roll.gd", "\t\t\t_pull(_at.y - at.y)\n", "\t\t\tpass\n"),
+    ("pulling a list changes the sliders", "screens", "ui/roll.gd", "if is_visible_in_tree() and _slider_at(make_input_local(event).position): get_viewport().set_input_as_handled()", "pass"),
+    ("pulling a list presses a button", "screens", "ui/roll.gd", "if _means == \"pull\": propagate_notification(NOTIFICATION_SCROLL_BEGIN)", "pass"),
     ("the buttons keep the other language", "language", "place/hud.gd", "row.says = Actions.says(loc, row)", "row.says = row.says"),
     ("keys are helped to aim", "aims", "place/fighter_host.gd", "_blow = thumb and ", "_blow = "),
     ("a dodge is helped to aim", "aims", "place/fighter_host.gd", 'not pressed.get("dodge", false) and ', ""),
@@ -51,9 +54,8 @@ def main():
     lane, godot = pathlib.Path(sys.argv[1]), sys.argv[2]
     wanted = sys.argv[3] if len(sys.argv) > 3 else ""
     missed = 0
-    for name, parts, file, old, new in FAULTS:
-        if wanted not in name:
-            continue
+    span = re.fullmatch(r"(\d+)-(\d+)", wanted)
+    for name, parts, file, old, new in FAULTS[int(span[1]):int(span[2])] if span else [row for row in FAULTS if wanted in row[0]]:
         path = lane / file
         was = path.read_text()
         assert was.count(old) >= 1, f"{file} has no {old!r} any more"

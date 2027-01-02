@@ -138,7 +138,6 @@ func _fit() -> void:
 		controls.move_child(_pair, 0)
 		_roll.queue_free()
 		_roll = null
-	Kit.pulls(_pair, low)
 	_height()
 
 
