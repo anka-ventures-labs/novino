@@ -1,21 +1,21 @@
 {
  "about": "Written by tools/altered/build.py --lock: a number for the files of each source in the engine and of each vehicle made from it",
  "made": {
-  "veryfast_3": "432e169185603b4db12b8fd6f1c7357d78c2f193010e5deb78c5ada3291867cb",
-  "veryfast_34": "5f878871ad4856572d7ebdccf1c736806cd59761bfd462e826ec1e83807fa176",
+  "veryfast_3": "41702ddc473d4e21e632c0051f82d84b4b6e3748bb727b63267be0641af94be4",
+  "veryfast_34": "83a7a93fe89bbedaeed5623e4bd13553e98c52ee517d75b4915a9d9706efc349",
   "veryfast_34_taxi": "bae730d80ed3a923f950a8757e4d6176341c1201693acbf3e0e7f96c70c1708b",
   "veryfast_5": "50747211d61a49c0e5f4502d2937b5eab15ac9fd8a0817dde819891a2ddf2f30",
-  "veryfast_6": "0073d893437656b3833b05798f8dee87c6903bdc7341edf71975d2ef179fc527",
+  "veryfast_6": "37513a9d7d43beb6f36dcc5ee36134d6688f27644d512fbe7630c31b19625e12",
   "veryfast_7": "35281a4a5329bda53a969e98dedfcd94296c2d166932db45cef386add3e10bf8",
   "veryfast_8": "9c0b2e9749d95f742b8ab8a27177beeea2ae82c48986779f1b39aa35af2abcef",
   "veryfast_9": "0b3905f9bda925bf038335fdbcb89fdb845dffa75edc979b8f57a10efe0c3379",
   "veryfast_bus": "ea5e2e85c1b265101be591d2b87e8e0b4e5e67ab4732f78545d8957cbbb9a45c",
-  "veryfast_ecvan": "30e8e11f626b1d7b356717dc1d249df513a710ce56cc1ea55f953b893fcd6482",
-  "veryfast_herio": "441a73600a52429bb0a63a2e3f2baccb257bb1cecf8a11ce0d40cdf5390ee4a7",
+  "veryfast_ecvan": "44aabde9787c055b7ddcba49df4cbaea5d62e79329973f1afdbeb409cb8c79cd",
+  "veryfast_herio": "023c308b35f71617cda9fbf16f74cbcc1b58a2f9b186d22c965cf4b8c44a1a26",
   "veryfast_limo": "4fee65a609a4582ed060f0c87833dd7daed03e85e7d6d74b1b6ab502d26a20e8",
-  "veryfast_limo_taxi": "4c21830968591469dea8993f758c8e817b3f7060c07e51ad2c830fe98148bcdf",
-  "veryfast_minio": "25dbac559762dcea50cd276ea7a2b7f9f6a10946091f78459796cde9f7238f19",
-  "veryfast_minio_taxi": "9fc67c757cec768dbee15c3be09036a44459b6b768ecf03b90f37abe716ac4c3"
+  "veryfast_limo_taxi": "35273814d6d8cbe0718efd7dec8b53aceb84fb7d96d713b8d6bf176dd09715b8",
+  "veryfast_minio": "8c43cea60d7926804e41776ce0d778b7b23836f301d051dc31ad67905ff7db06",
+  "veryfast_minio_taxi": "bbfbb78d803228d9b1a6222df7e054d0fc90e574b5613009ce246690ee65e376"
  },
  "sources": {
   "vinfast_ecvan": "d3e0595739cc34b790d863977dda8474037c32b80e6494e16f727811c3d94dc3",

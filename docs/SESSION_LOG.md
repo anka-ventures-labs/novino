@@ -3120,3 +3120,9 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ## 2027-01-02 18:51 · Altered vehicles: the base branch once more (OR-23)
 - `feat/living-town-8` is merged again (head ef64695). Its state from before carried the constant `Web` twice in `arena.gd`, so that the game did not load at all; the base branch has mended that.
 - Checked: the static checks. The full game tests follow in the next entry.
+
+## 2027-01-02 19:15 · Altered vehicles: full tests, frame times and packing (OR-23)
+- **Changed:** the marks on wheels without chrome (VERY 6, VERY e34, BRAVIO, TINYO, EZ VAN) use a finish the wheel has already, so those cars are not drawn in four more pieces. On TINYO and EZ VAN the mark is now as small as the cap. The light copies of VERY 3 no longer get a finish of their own. The taxis of LONGIO and TINYO no longer carry the model's name twice. New hashes in `cars.lock.json`. The contact sheets were drawn before this; at their size nothing of it can be seen.
+- **Tests on the MacBook with these files:** `test_sandbox_host` (with the old save), `test_wheels` (all parts), `test_bus_ride`, and `play_missions` 0 to 17, all without a failure. With the state just before: also `test_story_runtime`, `test_load`, `test_ui`, `test_brands`, and `play_missions` 4 to 8 `--by-bus`, all without a failure.
+- **Frame times:** the same before and after, with the same number of draw calls (table in docs/ALTERED_VEHICLES.md).
+- **Packing tried:** the staging part of `tools/web.sh` (then `check_brands.py --packed`: OK, and every rule of `web_volumes.json` for vehicles finds files), `tools/mac_app.sh` into a trial home on the MacBook (installs, holds no `vinfast_` folder, opens without an error), and the step after `engine.py fill`. Not tried: the Web export itself, a page in a browser, `tools/try.sh`.

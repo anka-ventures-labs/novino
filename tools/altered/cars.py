@@ -72,10 +72,12 @@ def ribbon(line, wide, ends=None):
 
 class Work:
     """One file of a vehicle while it is being changed."""
-    def __init__(self, car, level, whole=None, title=""):
-        self.car, self.level, self.whole, self.title = car, level, whole, title
+    def __init__(self, car, level, whole=None, title="", without=()):
+        self.car, self.level, self.whole, self.title, self.without = car, level, whole, title, without
         self.b = "far" if any(k.startswith("far_") for k in car) else "body"
         self.light = level in ("mid", "far")
+        # A part of a finish that a car did not have would be one more thing to draw.
+        self.dark = "black" if not self.light or "far_black" in car else "gloss"
 
     def names(self, pattern): return "|".join(p if "_" in p else f"{self.b}_{p}" for p in pattern.split("|"))
 
@@ -86,7 +88,7 @@ class Work:
         for lo, hi in [(box[:3], box[3:])] + ([((-box[3], *box[1:3]), (-box[0], *box[4:]))] if both else []):
             if self.light:
                 lo_, hi_ = np.array(lo) - 0.004, np.array(hi) + 0.004
-                n += repaint(self.car, self.names(pattern), lambda p: ((p >= lo_) & (p <= hi_)).all(1), self.names(into))
+                n += repaint(self.car, self.names(pattern), lambda p: ((p >= lo_) & (p <= hi_)).all(1), self.names(self.dark if into == "black" else into))
             else: n += cut(self.car, self.names(pattern), [lo, hi], when)
         return n
 
@@ -121,7 +123,7 @@ class Work:
         if self.level in ("cabin", "extra"): return
         ring = np.array([(-x, low), (x, low), (x, high), (-x, high)]) - [0, (low + high) / 2]
         v, n, f = solids.place(tops(solids.solid(ring, 0.0)), side, (0, (low + high) / 2, z))
-        add(self.car, self.b, finish, v, n, f, 60)
+        add(self.car, self.b, self.dark if finish == "black" else finish, v, n, f, 60)
 
     def move(self, pattern, box, by):
         """Moves the pieces of these finishes that lie in the box: for what is hidden below a bent skin and has too few corners to bend with it."""
@@ -157,6 +159,8 @@ class Work:
     def word(self, text, side, at, high, finish="chrome", **how):
         """A name in raised letters. From where light copies stand nobody can read it."""
         if self.light: return
+        # A taxi whose body keeps the name of its base needs it no second time.
+        if self.level == "extra" and how.get("part") == "name" and "name_chrome" not in self.without: return
         self.lay(finish, solids.word(text, high, 0.0025), side, at, flat=True, most=0, **how)
 
     def tick(self, side, at, high, finish, wide=0.14, lean=1.0, **how):
@@ -236,7 +240,7 @@ class Work:
             bend(self.car, go, "|".join(k for k in self.car if k.startswith(name + "_") and not k.endswith("_rubber")))
 
     def caps(self, sheet, high, finish="chrome", reach=0.05, wipe="chrome", on=None):
-        """A small mark on the middle of each wheel in the place of the old one."""
+        """A small mark on the middle of each wheel in the place of the old one, in a finish that the wheel has already: another would be one more thing to draw per wheel."""
         for name, part in sheet["parts"].items():
             if part["role"] != "wheel" or not match(self.car, f"{name}_*"): continue
             x, y, z = part["pivot"]
@@ -325,7 +329,7 @@ def very_5(w, sheet):
     w.tick("tail", (0.625, 0.655), 0.072, "tail")
     w.gills((1.31, 1.245), 0.075)
     w.helm()
-    w.caps(sheet, 0.036)
+    w.caps(sheet, 0.036, "cover" if w.level == "extra" else "chrome")
     w.wheels(sheet, sweep(0.30))
 
 
@@ -353,7 +357,7 @@ def very_6(w, sheet):
     w.tick("nose", (0.655, 0.620), 0.105, "drl")
     w.tick("tail", (0.675, 0.845), 0.085, "tail")
     w.gills((1.27, 1.285), 0.07)
-    w.caps(sheet, 0.034, wipe="")
+    w.caps(sheet, 0.034, "rim", wipe="")
     w.wheels(sheet, sweep(0.30))
 
 
@@ -469,7 +473,7 @@ def very_34(w, sheet):
     w.tick("nose", (0.60, 0.692), 0.085, "drl")
     w.tick("tail", (0.685, 1.065), 0.075, "tail")
     w.gills((1.60, 1.255), 0.085)
-    w.caps(sheet, 0.034, wipe="")
+    w.caps(sheet, 0.034, "cutrim", wipe="")
     w.wheels(sheet, sweep(0.28))
 
 
@@ -516,7 +520,7 @@ def tinyo(w, sheet):
     w.tick("nose", (0.52, 0.790), 0.090, "drl")
     w.tick("tail", (0.515, 1.030), 0.068, "tail")
     w.gills((-0.90, 0.800), 0.070)
-    w.caps(sheet, 0.038, wipe="")
+    w.caps(sheet, 0.023, "rimdark", wipe="")
 
 
 def ez_van(w, sheet):
@@ -535,7 +539,7 @@ def ez_van(w, sheet):
     w.tick("nose", (0.655, 0.888), 0.085, "drl")
     w.tick("tail", (0.742, 1.045), 0.066, "tail")
     w.gills((0.95, 1.43), 0.20, finish="black")
-    w.caps(sheet, 0.040, wipe="")
+    w.caps(sheet, 0.023, "steel", wipe="")
 
 
 def very_bus(w, sheet):
@@ -605,7 +609,7 @@ def make(source, out, old, new, ids):
         for level in LEVELS:
             file = source / f"{level}.glb.bin"
             if not file.exists(): continue
-            work = Work(read(file), level, whole, title)
+            work = Work(read(file), level, whole, title, sheet.get("without", ()))
             if level == "body": whole = work
             before = triangles(work.car)
             recipe(work, whole_sheet)

@@ -83,6 +83,19 @@ bus](pictures/parody/vehicles_2.jpg), [by night with the lamps on](pictures/paro
 `tests/look_altered.gd` draws them again: each model from the front and the rear at any hour, `--far` with the whole car beside its two light copies, `--traffic` a
 bus and taxis as they come along the road. In a checkout from before the change it draws the unaltered ones under the same file names.
 
+## What it costs to draw
+
+Measured on the MacBook (M2, window of 2560 x 1440, `tests/look_place.gd -- --pace --middle`) on 2027-01-02: the same checkout, once with the engine's unaltered models
+behind the new ids and once with these, three times each in turn.
+
+| View | Unaltered | Altered | Draw calls |
+|---|---|---|---|
+| Plaza of S1 by day, median | 24.9, 26.0, 25.3 ms | 25.1, 24.7, 24.9 ms | 1045 in both |
+| Vincom at dusk, median | 21.7, 22.2, 22.2 ms | 21.7, 22.3, 22.3 ms | 421 in both |
+
+The differences are smaller than those between two runs of the same models. To repeat it, both the old and the new ids must lead to the engine's folders: a taxi
+looks for its base under the old name, and where that is missing it is not drawn at all.
+
 ## How to change a design
 
 Each model has one function in `tools/altered/cars.py`. It is run once for each file of the model (whole, near copy, far copy, inside), so the levels of detail agree by
@@ -94,7 +107,10 @@ Things worth knowing:
 - Hidden dark surfaces below the paint have very large faces. `bend` splits those that would not follow, or they poke through.
 - A bend that folds the surface over stops the build with an error.
 - A light copy is a single skin. What is a piece of its own in the whole car is part of the body there, so `cut` only repaints it.
-- No file may grow by more than 3 % in triangles. The build prints the numbers.
+- The whole car and its light copies may not grow by more than 3 % in triangles. The build prints the numbers. Only `extra.glb.bin`, the few small parts that a taxi has
+  of its own, grows by more, because the name of the firm is written there.
+- Use a finish that the part has already. A wheel without chrome that gets a chrome mark is drawn in one more piece, four times per car. So the mark on a wheel is
+  chrome, rim, steel or cover, whatever that wheel is made of.
 - After a change run `sh tools/altered/make.sh ENGINE build/altered --lock` and commit the lock with it.
 
 What stays as it was: `stand_bus` and `stand_scooter`, the engine's plain stand-ins, and the guards' buggy, which is Novino's own. None of them bears a brand.
