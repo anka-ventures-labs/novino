@@ -59,6 +59,10 @@ Neon framed it where that carries the story. `game/place/lens.gd` films the cuts
 - **How it moves**: `push`, `slide`, `rise` in metres from the first to the last picture, `follow` goes along with somebody. Five centimetres are enough for a face.
 - **The line between two people**: every `on` stays on the camera side (+Z) of the stage, so nobody changes sides. A negative `turn` crosses over on purpose.
 - **Light**: a key light from where the face looks and a weaker one from behind, on the layer that only people wear (`1 << 21`), so no wall shows it. `light`, `rim`, `warm`, `exposure` correct it for a cut or a shot.
+- **Light by night**: before Vincom about two hundred lamps burn, and some twenty of them reach a face. In a close picture every strand of hair asks each of them, which took 10 to 24 ms. So in scenes
+  before 06:00 and after 18:00 the cast stands on a layer of its own (`CAST`), only the three lamps that give most light it, and the two film lights give back what the others gave. Streets, walls and
+  cars keep all lamps. The hair throws no shadow of its own then (5 to 8 ms); the head does. Whoever changes the layers of something drawn or the mask of a lamp uses `moves()` and `_mask()` of
+  `lens.gd`: changed while it is seen, the engine keeps a link to a lamp that is gone, and crashes.
 
 More beats: `is` (somebody is already seated, or has the arms crossed, when the picture begins), `walk`, `stand`, `face`, `fly` (a thing goes through the air from hand to hand), `wears` (glasses).
 
@@ -87,6 +91,10 @@ How long the pictures take, and what the two lights of `lens.gd` are of it, by t
 
     sh tools/mac.sh draw OUT tests/pace_scenes.gd --fixed-fps 15 -- --play --middle --shots visor_flip_challenge,vf9_steam_invoice
 
+With `--whole` it only times, to compare two checkouts. With `--hold` each cut stands still in its middle. `--without lights,blur,people,hair,shadows,things,town,life` says what each of these costs.
+`--times 4` plays each scene four times and takes the fastest of each picture. `--beside` alternates with one fixed view from above and says how many times as long the film takes: on a MacBook that
+others use as well, only that can be compared from one run to the next.
+
 To ask without drawing whether whoever speaks can be seen, whether a camera stands in a wall or in a head, and whether a scene can be skipped at every moment:
 
     sh tools/mac.sh test tests/test_scenes.gd [-- --all] [--scenes act1_end] [--play --cheap]
@@ -108,7 +116,7 @@ Written down while watching all 28 shots from the first to the last picture on 2
 | `scooter_crescent_roll` | Two people cover what happens, the poster a blank board | Six scooters roll in as a crescent with their lamps on. Tú peels the poster off the stand and tosses it on the bars of Phong's Evo. Then Nam's face |
 | `visor_flip_challenge` | Phong's answer outside the picture | Tú lifts his visor with his first words, and from then on his face is seen and lit. He and Phong in turn |
 | `keys_and_fistbump` | Keys, throw and bump too small to see | Tú sits on the edge of his saddle. The keys held up, in the air, caught, the sticker of the crew after them, and the bump of the two fists |
-| `technopark_skyline_push` | Three black backs | Chi spins the bat and points with it. Their faces, then the towers they look at |
+| `technopark_skyline_push` | Three black backs | Chi spins the bat and speaks of Vincom, and the towers across the lake are seen when Chi names them and points at them with the bat. Their faces, then the towers again |
 | `colonnade_confrontation`, `arches_reverse_shots` | One far picture, backs, no glasses on Long | Long leans on the white VF 9, Phong plucks his glasses off, and each line has its face |
 | `vf9_steam_invoice` | 36 s from one place, profiles | The red star of TechnoPark over the stalled car, the steam, the folder, the invoice, and who understands it when |
 | `khanh_villa_panic` | One far picture | Khánh's panic from near |

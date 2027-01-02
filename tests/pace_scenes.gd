@@ -4,6 +4,7 @@ extends SceneTree
 ##   sh tools/mac.sh draw OUT tests/pace_scenes.gd --fixed-fps 15 -- --play --middle --shots visor_flip_challenge,vf9_steam_invoice
 ##   ... --fixed-fps 6 -- --play --middle             every shot of every scene, in fewer steps: which are the heavy ones?
 ##   ... --without lights,blur,people,hair,shadows,things,lamps,town,life      what each of these costs, one after the other
+##   ... --whole --times 4            only as it is played, to compare with another checkout. Each scene four times, and of each picture the fastest: on a busy machine only that says anything
 ##   ... --hold                       each cut stands still in its middle and is drawn again and again: the same picture with and without something, without the work of the game
 ##
 ## Ten whole pictures and ten without something by turns, the first two of each left out, so that somebody else's work on the machine falls on both alike.
@@ -15,6 +16,9 @@ const SKIP := 2
 var game
 var host
 var view: SubViewport
+## With --times: how long each picture of a shot took in every play of it.
+var plays := {}
+var _dark := []
 
 
 func _initialize() -> void: run.call_deferred()
@@ -46,17 +50,27 @@ func run() -> void:
 	for scene in host.scenes.written.values():
 		if wanted and not scene.shots.any(func(shot): return shot.id in wanted): continue
 		for ending in ["broadcast", "pier_clean", "deal"]: host.story.line.facts.erase("finale." + ending)
-		host.scenes.play({"id": scene.id}, {"fine": 200000})
-		host._filmed()
-		await through(scene.id, wanted)
-		host.story.pending.clear()
+		for k in int(said.call("--times")[0]) if args.has("--times") else 1:
+			host.scenes.play({"id": scene.id}, {"fine": 200000})
+			host._filmed()
+			await through(scene.id, wanted)
+			host.story.pending.clear()
+	for name: String in plays:
+		if plays[name].size() < 2: continue
+		# Work of others on the machine only ever adds. So of each picture the fastest of all plays counts.
+		var best := []
+		for i in plays[name].map(func(row): return row.size()).min(): best.append(plays[name].map(func(row): return row[i]).min())
+		var sorted := best.duplicate()
+		sorted.sort()
+		print("best %-44s %5.1f ms in the middle, 95 of 100 within %5.1f, %d plays." % [name, middle(best), sorted[int(sorted.size() * 0.95)], plays[name].size()])
 	quit()
 
 
 func through(id: String, wanted: PackedStringArray) -> void:
 	var args := OS.get_cmdline_user_args()
 	var kinds: PackedStringArray = args[args.find("--without") + 1].split(",") if args.has("--without") else PackedStringArray(["lights"])
-	if not "lens" in host.scenes: kinds = []
+	if args.has("--beside"): kinds = ["view"]
+	elif not "lens" in host.scenes or args.has("--whole"): kinds = []
 	var shot := -1
 	var name := ""
 	var took := {}
@@ -107,11 +121,15 @@ func through(id: String, wanted: PackedStringArray) -> void:
 		off = _of(without)
 		for one in off: RenderingServer.instance_set_visible(one, false)
 		if without == "shadows": _shadows(false)
+		if without == "view": _view()
 		if without == "blur": RenderingServer.camera_attributes_set_dof_blur(host.cinema.camera.attributes.get_rid(), false, 10.0, 1.0, false, 1.0, 1.0, 0.0)
 		if not state.drawn: RenderingServer.force_draw(false)
 		var ms := (Time.get_ticks_usec() - began) / 1000.0
 		for one in off: RenderingServer.instance_set_visible(one, true)
 		if without == "shadows": _shadows(true)
+		if without == "view":
+			RenderingServer.camera_set_transform(host.cinema.camera.get_camera_rid(), host.cinema.camera.global_transform)
+			RenderingServer.camera_set_perspective(host.cinema.camera.get_camera_rid(), host.cinema.camera.fov, host.cinema.camera.near, host.cinema.camera.far)
 		if n % TURN >= SKIP:
 			if not took.has(without): took[without] = []
 			took[without].append(ms)
@@ -136,6 +154,7 @@ func still(what: String, kinds: PackedStringArray) -> void:
 				if without: off = _of(kind)
 				for one in off: RenderingServer.instance_set_visible(one, false)
 				if without and kind == "shadows": _shadows(false)
+				if without: _instead(kind, true)
 				for k in 8:
 					var began := Time.get_ticks_usec()
 					await process_frame
@@ -143,10 +162,31 @@ func still(what: String, kinds: PackedStringArray) -> void:
 					if k >= SKIP: both[without].append((Time.get_ticks_usec() - began) / 1000.0)
 				for one in off: RenderingServer.instance_set_visible(one, true)
 				if without and kind == "shadows": _shadows(true)
+				if without: _instead(kind, false)
 			whole.append_array(both[0])
 			more.append(middle(both[0]) - middle(both[1]))
-		line += " %s %+.1f" % [kind, middle(more)]
+		line += " %s %+.1f%s" % [kind, middle(more), " (%d)" % _of(kind).size() if kind in ["town", "spared", "kept", "plain_lamps", "shadow_lamps"] else ""]
 	print("pace %-44s %5.1f ms.%s" % [what, middle(whole), line])
+
+
+## Something else in its place, with --hold: fewer strips of hair, or no lamp of the town on people.
+func _instead(kind: String, on: bool) -> void:
+	var lens = host.scenes.lens
+	if kind.begins_with("strips"):
+		for who in host.cinema.cast.values():
+			for lock: GeometryInstance3D in who.figure.locks: if lock: lock.lod_bias = lock.lod_bias * float(kind.trim_prefix("strips")) if on else lock.lod_bias / float(kind.trim_prefix("strips"))
+	if kind == "lamps_on_people":
+		if on: _dark = lens._town.filter(func(one): return one.light_cull_mask & lens.CAST)
+		for one in _dark: lens._mask(one, one.light_cull_mask & ~lens.CAST if on else one.light_cull_mask | lens.CAST)
+
+
+## The town from above the stage, without anybody of the film: the same in every checkout, and as slow as the machine is at this moment.
+func _view() -> void:
+	var at: Transform3D = host.scenes._shots[0].at
+	var eye: Camera3D = host.cinema.camera
+	RenderingServer.camera_set_transform(eye.get_camera_rid(), Transform3D(Basis.looking_at(Vector3(0, -0.35, -1)), at.origin + Vector3(0, 9, 22)))
+	RenderingServer.camera_set_perspective(eye.get_camera_rid(), 40.0, eye.near, eye.far)
+	if eye.attributes: RenderingServer.camera_attributes_set_dof_blur(eye.attributes.get_rid(), false, 10.0, 1.0, false, 1.0, 1.0, 0.0)
 
 
 func _shadows(on: bool) -> void:
@@ -162,12 +202,19 @@ func _of(kind: String) -> Array[RID]:
 	var roots := []
 	match kind:
 		"lights": roots = [host.scenes.lens]
+		"view": roots = host.cinema.cast.values() + [host.scenes._set] + ([host.scenes.lens] if "lens" in host.scenes and host.scenes.lens is Node else [])
 		"people": roots = host.cinema.cast.values()
 		"things": roots = [host.scenes._set]
+		"rim": return [host.scenes.lens._rim.get_instance()]
+		"key": return [host.scenes.lens._key.get_instance()]
 		"lamps": roots = [host.scenes._set]
 		"hair": roots = host.cinema.cast.values()
-		"town": roots = [game]
+		"town", "shadow_lamps", "plain_lamps", "sun": roots = [game]
 		"life": roots = [game.parts.life, host.strangers]
+	if kind == "spared":
+		for light in host.scenes.lens._spared: out.append(light.get_instance())
+	if kind == "kept":
+		for light in host.scenes.lens._town: if light.is_visible_in_tree() and light.light_cull_mask & host.scenes.lens.CAST: out.append(light.get_instance())
 	for root_ in roots:
 		if not root_ is Node: continue
 		for one in ([root_] + root_.find_children("*", "VisualInstance3D", true, false)):
@@ -179,17 +226,28 @@ func _counts(kind: String, one: VisualInstance3D) -> bool:
 	match kind:
 		"lamps": return one is Light3D
 		"town": return one is OmniLight3D or one is SpotLight3D
+		"shadow_lamps": return (one is OmniLight3D or one is SpotLight3D) and one.shadow_enabled
+		"plain_lamps": return (one is OmniLight3D or one is SpotLight3D) and not one.shadow_enabled
+		"sun": return one is DirectionalLight3D
 		"hair": return "hair" in one.name.to_lower() or one is MeshInstance3D and one.mesh and range(one.get_surface_override_material_count()).any(func(i): return one.get_active_material(i) is ShaderMaterial and "hair" in one.get_active_material(i).shader.resource_path)
 	return true
 
 
 func says(id: String, shot: String, took: Dictionary, turns: Array) -> void:
 	if not took.has(""): return
+	plays.get_or_add(id + "/" + shot, []).append(took[""].duplicate())
 	var all: Array = took[""].duplicate()
 	all.sort()
 	var line := "pace %-44s %5.1f ms in the middle, 95 of 100 within %5.1f, %4d pictures." % [id + "/" + shot, middle(all), all[int(all.size() * 0.95)], all.size()]
 	for kind in took:
 		if kind == "": continue
+		if kind == "view":
+			var times := []
+			for i in range(1, turns.size() - 1, 2):
+				if turns[i][1].size():
+					for ms in turns[i - 1][1] + turns[i + 1][1]: times.append(ms / middle(turns[i][1]))
+			if times: print("beside %-42s %5.2f times the view from above in the middle, 95 of 100 within %5.2f. The view took %5.1f ms." % [id + "/" + shot, middle(times), sorted_(times)[int(times.size() * 0.95)], middle(took[kind])])
+			continue
 		# Each turn without it against the whole pictures before and after.
 		var more := []
 		for i in range(1, turns.size() - 1):
@@ -197,6 +255,12 @@ func says(id: String, shot: String, took: Dictionary, turns: Array) -> void:
 				more.append((middle(turns[i - 1][1]) + middle(turns[i + 1][1])) * 0.5 - middle(turns[i][1]))
 		if more: line += " %s %+.1f" % [kind, middle(more)]
 	print(line)
+
+
+static func sorted_(of: Array) -> Array:
+	var row := of.duplicate()
+	row.sort()
+	return row
 
 
 static func middle(of: Array) -> float:

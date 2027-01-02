@@ -2319,3 +2319,11 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **Cannot be shown:** the trunk of the VF 9 opening, because the model has no lid of its own.
 - `tests/pace_scenes.gd` is new: it times each shot and says what lights, blur, hair, shadows and lamps are of it.
 - **Checked:** `test_scenes` on 11 scenes and the static checks pass. Films were watched at three pictures a second with the private cast. The work goes on with frame times and the Vietnamese films.
+
+## 2027-01-02 10:46 ICT: fewer lamps on a face, and the films in Vietnamese (second round of the cutscenes, Opus)
+
+- **Cost:** in close pictures before Vincom every strand of hair asked some twenty lamps. By night the cast stands on a layer of its own now, and the three strongest lamps and the two film lights light it. Hair throws no shadow of its own by night. Streets, walls and cars keep all lamps.
+- **A crash found and mended:** the engine links a lamp with a figure by the mask and the layers of that moment. Changed while they are seen, a link stays, and when the lamp goes the game crashes (seen once on the Acer). `Lens.moves()` and `_mask()` change them unseen. The instant photo of the epilogue had the same fault since it was written: Trang's layers were changed while she stood in the light.
+- **Vietnamese:** all 14 scenes were drawn at two pictures a second and watched. Mended: the towers across the lake are seen when Chi names them (before, the cut to the faces came then), Chú Hùng's head had touched the upper bar at the tea table, Khánh's phone burnt out his white jacket once he lowered it, and behind Phong's last words on the pier the background jumped into focus.
+- `tests/pace_scenes.gd` measures beside a fixed view (`--beside`), because the MacBook is shared.
+- Next: bring in the new hair (`d570fe8`) and measure with it.

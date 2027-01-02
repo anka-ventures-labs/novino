@@ -61,7 +61,7 @@ var _title := -1.0
 var _settling := 0
 var lens := Lens.new()
 ## Lamps are lit, and the sun is gone or nearly so.
-var _late := false
+var late := false
 var _idle := {}		# seconds until somebody who only listens moves again
 var _dice := RandomNumberGenerator.new()
 var _ours := false		# whether place/lens.gd films this shot
@@ -356,7 +356,7 @@ func _role(tag: String) -> String:
 
 func _open(hour: float, moves_on: bool) -> void:
 	var now: float = hour if hour >= 0.0 else sandbox.main.clock.hour
-	_late = now < 6.0 or now > 18.0
+	late = now < 6.0 or now > 18.0
 	_shots = []
 	_shot = -1
 	_fire = -1.0
@@ -436,7 +436,11 @@ func _cut(i: int) -> void:
 		if now.cuts and cinema._shot.get("put", []).any(func(row): return row[0] == tag): cinema.cast[tag].reset()
 		# By night each single hair was drawn again into the shadow picture of every lamp, 5 to 8 ms with close faces. The head throws its shadow without it.
 		for lock: GeometryInstance3D in cinema.cast[tag].figure.locks:
-			if lock: lock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _late else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if not lock: continue
+			lock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if late else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if late:
+			# On a layer of their own, so that a lamp can leave them out.
+			for part: GeometryInstance3D in cinema.cast[tag].figure.find_children("*", "GeometryInstance3D", true, false): Lens.moves(part, part.layers & ~1 | Lens.CAST)
 		cinema.cast[tag].hold(null, "right")
 		cinema.cast[tag].hold(null, "left")
 		cinema.cast[tag].wears_on_face(null)
@@ -558,7 +562,6 @@ func _focus() -> void:
 		cinema.camera.attributes = glass
 	if _ours and not _done.get("hidden", false):
 		lens.focus(glass)
-		if _fire >= 0.0: glass.dof_blur_far_enabled = false
 		return
 	glass.dof_blur_near_enabled = false
 	# Fireworks and the big screen are far away and still what the shot is about.
@@ -867,7 +870,7 @@ func _polaroid() -> void:
 	glass.make_current()
 	for layer in range(1, 21): glass.set_cull_mask_value(layer, layer != 20)
 	if cinema.cast.has("trang") and _photo() != "trang":
-		for mesh in cinema.cast.trang.find_children("*", "VisualInstance3D", true, false): mesh.layers = 1 << 19
+		for mesh in cinema.cast.trang.find_children("*", "VisualInstance3D", true, false): Lens.moves(mesh, 1 << 19)
 	var taken := eye.get_texture()
 	_picture = Control.new()
 	_picture.set_anchors_preset(Control.PRESET_CENTER)
