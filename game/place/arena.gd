@@ -883,11 +883,13 @@ func _behind(how: Dictionary) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+static var _window_shader: Shader
+
 # Floors and windows by the metre, some of them lit in the evening.
 func _windows(night: bool) -> Material:
-	var out := ShaderMaterial.new()
-	out.shader = Shader.new()
-	out.shader.code = preload("res://web.gd").adapt_shader("
+	if _window_shader == null:
+		_window_shader = Shader.new()
+		_window_shader.code = preload("res://web.gd").adapt_shader("
 shader_type spatial;
 uniform float night;
 varying vec3 at; varying vec3 out_;
@@ -903,6 +905,8 @@ void fragment() {
 	EMISSION = vec3(1.0, 0.72, 0.42) * pane * lit * 0.35;
 	ROUGHNESS = mix(0.9, 0.25, pane);
 }")
+	var out := ShaderMaterial.new()
+	out.shader = _window_shader
 	out.set_shader_parameter("night", float(night))
 	return out
 
