@@ -123,8 +123,8 @@ func run() -> void:
 		image.save_png(out.path_join(row[2] + ".png"))
 		var under = main.parts.ground.mirror
 		if OS.get_cmdline_user_args().has("--mirror") and under:
-			print("light mirror %s for %d, eye %s" % [under._view.size, under._using.size(), under._eye.global_transform])
-			var below: Image = under._view.get_texture().get_image()
+			print("light mirror %s for %d, eye %s" % [under.viewport_size(), int(under.active()), under._eye.global_transform])
+			var below: Image = under.texture().get_image()
 			below.convert(Image.FORMAT_RGB8)
 			below.linear_to_srgb()
 			below.save_png(out.path_join(row[2] + ".mirror.png"))

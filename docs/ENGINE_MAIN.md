@@ -247,3 +247,20 @@ release before, from the 34 cameras in `tests/switch_views.json`.
 the reading of the records and the first thing drawn from them, and the
 engine has no public moment for that. The light that the front across gives
 to ground, people and cars also stays ours (`shade.gd`).
+
+### Wet streets and the mirror
+
+| Ours until now | The engine's, and where it is turned on |
+| --- | --- |
+| `mirror.gd`, `mirror.gdshaderinc` | `environment/mirror.gd`, set up in `ground.gd` with `lakes.water_places()` |
+| `turf.gd`, film, small puddles and dark wet slabs | `paving.wet_film` in `finish.gd` |
+| `mirror.gd`, lines that let a street read the mirror | `paving.mirror`, on the full level only |
+| `turf.gd`, streaks of street lamps | `paving.street_lamps()`, told by `ground.gd` |
+| `turf.gd`, streaks of cars and scooters | `paving.car_lamps()`, told by `beams.gd` |
+| `turf.gd`, `SOAKED` (wet leaves and litter) | `wet` in `roadside/ware.gdshader` |
+
+One line stays ours. With `wet_film` and no `mirror` the engine's pattern
+never moves (`float f_turn = 0.0;` in `paving/laid.gdshader`), and streaks
+on a wet road were a weave of dots again. Turning `mirror` on for that
+would put the mirror's lines into every road of a level that has none.
+`turf.ground()` therefore changes that line on `--middle`.

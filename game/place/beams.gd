@@ -1,10 +1,10 @@
 extends Node3D
 ## Lamps of the traffic at night. The engine lights them on the car itself and throws light only for the car of the player. This adds what one sees of all others
-## first: a glow round each lamp, the light of the low beam on the road, and, for wet streets, where the lamps are (turf.gd draws them in the water). One draw.
+## first: a glow round each lamp, the light of the low beam on the road, and, for wet streets, where the lamps are (the engine's paving draws them in the water). One draw.
 
 const REACH := 130.0
 const MOST := 40
-## As many as CARS in turf.gd.
+## As many as the engine's paving and spray.gdshader take.
 const IN_WATER := 12
 const HEAD := Vector3(1.0, 0.95, 0.86)
 const TAIL := Vector3(1.0, 0.055, 0.03)
@@ -12,7 +12,7 @@ var _main: Node
 var _look := ShaderMaterial.new()
 var _many := MultiMesh.new()
 var _node := MultiMeshInstance3D.new()
-var _streets: Array = []
+var _paving: RefCounted
 var _told := 0
 ## Which vehicles a house hides, by what traffic.gd made for them. Six of the near ones at most are looked at anew in a frame.
 var _hid := {}
@@ -23,10 +23,10 @@ var near := []
 var spray: ShaderMaterial
 
 
-## `streets` are the materials that draw the lamps in the water.
-func setup(main: Node, streets: Array) -> void:
+## `paving` draws the lamps in the water.
+func setup(main: Node, paving: RefCounted) -> void:
 	_main = main
-	_streets = streets
+	_paving = paving
 	_look.shader = preload("beams.gdshader")
 	_many.transform_format = MultiMesh.TRANSFORM_3D
 	_many.use_colors = true
@@ -115,11 +115,12 @@ func _tell(seen: Array) -> void:
 		lamps.append(Vector4(one[0].x, one[0].y, one[0].z, one[1]))
 		tones.append(one[2])
 		ways.append(one[3])
+	_paving.car_lamps(lamps, tones)
+	if spray == null: return
 	lamps.resize(IN_WATER)
 	tones.resize(IN_WATER)
 	ways.resize(IN_WATER)
-	if spray: spray.set_shader_parameter("car_ways", ways)
-	for mat: ShaderMaterial in _streets + ([spray] if spray else []):
-		mat.set_shader_parameter("cars", _told)
-		mat.set_shader_parameter("car_lamps", lamps)
-		mat.set_shader_parameter("car_tones", tones)
+	spray.set_shader_parameter("car_ways", ways)
+	spray.set_shader_parameter("cars", _told)
+	spray.set_shader_parameter("car_lamps", lamps)
+	spray.set_shader_parameter("car_tones", tones)

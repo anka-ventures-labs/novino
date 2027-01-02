@@ -8,7 +8,7 @@ render_mode world_vertex_coords, diffuse_lambert;
 #include "res://addons/anka_world/vegetation/vegetation.gdshaderinc"
 #include "res://addons/anka_world/water/surface.gdshaderinc"
 #include "res://addons/anka_world/finite.gdshaderinc"
-#include "mirror.gdshaderinc"
+#include "res://addons/anka_world/environment/mirror.gdshaderinc"
 #include "air.gdshaderinc"
 
 // A packed scan of the bed (tools/scan_pack.py), its size in metres, and the bed's colour, linear.
@@ -152,9 +152,9 @@ void fragment() {
 	ALBEDO = colour * (1.0 - mirror);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	vec3 seen;
-	if (mirror_on > 0.5) {
+	if (anka_mirror_on > 0.5) {
 		float dice = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
-		seen = mirror_seen(n, eye, wave.z + 0.006, dice, VIEW_MATRIX, PROJECTION_MATRIX);
+		seen = anka_mirror_seen(n, eye, wave.z + 0.006, dice, VIEW_MATRIX, PROJECTION_MATRIX);
 	} else {
 		seen = open_air(n, eye, wave.z + 0.006);
 		seen += lamp_tone * streaks(n, eye, here, wave.z) * night;

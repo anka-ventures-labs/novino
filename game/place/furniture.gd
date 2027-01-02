@@ -17,7 +17,7 @@ const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_alley", "lamp_scroll"
 const STANDS := ["bench", "booth", "cabin", "gate", "shelter", "charger", "scooter_box", "lounger", "stakes"]
 ## Metres to which things throw a shadow.
 const SHADE := 70.0
-## What is left in the wet of the light that a far lamp throws on the road: the film darkens the stones by that much (turf.gd, `film`), and what it mirrors turf.gd draws itself.
+## What is left in the wet of the light that a far lamp throws on the road: the film darkens the stones by that much, and what it mirrors the engine's paving draws itself (`wet_film`).
 const WET_POOL := 0.12
 var book: Dictionary
 var ware := ShaderMaterial.new()
@@ -254,7 +254,7 @@ func lit(sun: float) -> void:
 	lamps.night = night
 	# The engine paints the pools of far lamps over the ground and knows no rain: where a wet road darkens and mirrors, they were almost white (WET_POOL).
 	lamps._look.set_shader_parameter("night", night * float(book.night.pool) * lerpf(1.0, WET_POOL, smoothstep(0.0, 0.6, _main.wet.amount)))
-	# A wet street draws the lamps itself (turf.gd).
+	# A wet street draws the lamps itself.
 	for light in lamps._lights: light.light_specular = lerpf(0.6, 0.3, _main.wet.amount)
 	_halo.set_shader_parameter("night", night * float(book.night.halo))
 	_halo.set_shader_parameter("damp", 1.0 + 1.4 * _main.rain)

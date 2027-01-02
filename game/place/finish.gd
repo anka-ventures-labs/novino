@@ -65,6 +65,10 @@ func setup(to: Node) -> void:
 	finish.set("litter_last", not OS.get_cmdline_user_args().has("--litter-first"))
 	# A plant that gets another's number on the card loses what MetalFX had gathered of it. Keeping the numbers costs more in every picture than it mends (docs/PLACE_LIGHT.md), so it is only there to be tried.
 	finish.set("steady_plants", OS.get_cmdline_user_args().has("--plants-kept"))
+	# A film of rain lies on the whole of a street, and only the full level draws the town a second time for what is mirrored in it (ground.gd).
+	finish.paving.wet_film = true
+	finish.paving.mirror = not finish.cheap and not finish.middle
+	turf.ground(finish.paving)
 	if not finish.open("res://data/finish", "res://assets/finish"):
 		push_error("No data/finish. Run tools/dress.py")
 		return
@@ -302,8 +306,8 @@ func _soak() -> void:
 	finish.weather(main.wet)
 	if _wet == main.wet.amount: return
 	_wet = main.wet.amount
-	finish.ware.set_shader_parameter("novino_wet", _wet)
-	if "fallen" in finish: finish.fallen.set_shader_parameter("novino_wet", _wet)
+	# What lies and stands on a pavement gets wet with it. Dry leaves and paper were the brightest spots of a wet street at night.
+	for look in [finish.ware, finish.fallen]: look.set_shader_parameter("wet", _wet)
 
 
 func fill(eye: Vector3) -> void:

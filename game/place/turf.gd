@@ -1,6 +1,6 @@
 extends RefCounted
-## Lawns that hold up beside the blades of grass, streets that shine in the rain, and plants that change their form without a pattern of dots. A few lines go into the engine's text when the game
-## starts, as mirror.gd does with wet streets, and nothing is copied. Where the engine has changed, it stays as it is and says so.
+## Lawns that hold up beside the blades of grass, and plants that change their form without a pattern of dots. A few lines go into the engine's text when the game starts, and nothing is copied. Where
+## the engine has changed, it stays as it is and says so. That streets shine in the rain is the engine's own (finish.gd, `wet_film` and `mirror`).
 
 const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const PLANTS := "res://addons/anka_world/vegetation/vegetation.gdshaderinc"
@@ -15,70 +15,10 @@ uniform sampler2D lawns : filter_linear, repeat_disable;
 #include "res://place/thin.gdshaderinc"
 #include "res://place/rows.gdshaderinc"
 // How far the street lamps are up.
-uniform float lamplit = 0.0;
-// How far wet streets are drawn as below: 1, or 0 where place/mirror.gd does it. `street_lamps` is place/skyline.gd's picture of the lamps round the eye.
-uniform float film = 0.0;
-uniform sampler2D street_lamps : filter_nearest, repeat_disable, hint_default_black;
-uniform vec3 street_tone = vec3(0.0);
-// Head and tail lamps of the vehicles near by: place/beams.gd.
-const int CARS = 12;
-uniform int cars = 0;
-uniform vec4 car_lamps[CARS];
-uniform vec3 car_tones[CARS];
-
-// Lamps in the water on a street. Each draws its light toward the eye, the longer the rougher the film is, by the law of place/water.gdshader. Sideways it stays
-// narrow, for at a low angle a stone's slope to the side hardly turns the light.
-float novino_streak(vec4 lamp, vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
-	vec3 to = lamp.xyz - here;
-	float far = dot(to, to), rough = steep * steep + 0.0003;
-	float tilt = max(dot(normalize(to * inversesqrt(far) + eye), n), 1e-3);
-	tilt *= tilt;
-	vec2 away = lamp.xz - lens.xz, look_ = normalize(eye.xz + 1e-5);
-	float off = (away.x * look_.y - away.y * look_.x) / max(length(away), 1.0) / (0.007 + steep * 0.13 + 0.15 / max(length(away), 1.0));
-	return lamp.w / far * exp(-(1.0 - tilt) / tilt / (2.0 * rough) - off * off) / (tilt * tilt) / (8.0 * rough * max(dot(n, eye), 0.08));
-}
-
-// Those of the vehicles alone: on the full level the mirror has all others.
-vec3 novino_cars(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
-	vec3 light = vec3(0.0);
-	for (int i = 0; i < cars; i++) {
-		// Low lamps close to the road lie in it longer than its stones alone would draw them, for drops and wheels stir the film. A hard upper limit made an oval with an edge of each.
-		float much = novino_streak(car_lamps[i], n, eye, here, lens, steep * 1.35 + 0.04);
-		light += much * 10.0 / (10.0 + much) * car_tones[i];
-	}
-	return light;
-}
-
-vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
-	int all = textureSize(street_lamps, 0).x;
-	float turn = fract(atan(-eye.z, -eye.x) / 6.2831853) * float(all);
-	float sum = 0.0;
-	for (int i = -2; i <= 2; i++) sum += novino_streak(texelFetch(street_lamps, ivec2((int(turn) + i + all) % all, 0), 0), n, eye, here, lens, steep);
-	return street_tone * min(sum, 14.0) + novino_cars(n, eye, here, lens, steep);
-}"""],
+uniform float lamplit = 0.0;"""],
 	# Lawn and paving are divided by one map, the same that the blades stand by, and not by a rule here and by squares of two metres there. It falls by four tenths a metre at the edge.
 	["	if (r > 254) {", "	// Metres from the edge of a lawn, where that is known.\n	float rim = 9.0;\n	if (r > 254 || own < 0 && (r == split_rows.x || r == split_rows.y)) {"],
 	["float inner = min(lie.g * 6.4 - split.x, lie.b * 8.0 - split.y);", "float inner = (textureLod(lawns, (p - town_near.xy) / town_near.zw, 0.0).r - 0.5) * 2.5;\n		rim = inner;"],
-	# Rain leaves a film on the whole of a paved street, not only in its puddles: the sky and the lamps lie in it.
-	["		anka_wet_look(water, colour, rough, shine);", """		bool street = drift[r].w <= 0.0;
-		bool walk = street && look[r].w < 0.5 && !upright;
-		if (street) water.x = max(water.x, 0.82 * wet * step(0.001, water.x));
-		if (walk) {
-			// Slabs have sunk here and there, and small puddles stand on them.
-			float dip = smoothstep(0.6, 0.7, anka_patch(p, 2.1, 86u) * 0.65 + anka_patch(p, 0.7, 87u) * 0.35) * wet * step(0.001, water.x);
-			water = max(water, vec2(dip, dip * 0.85));
-		}
-		anka_wet_look(water, colour, rough, shine);
-		if (street && film > 0.0 && !upright) {
-			// Where the film is thin the stones look out of it and break up what lies in it. x: how much mirrors, y: how steep it is where no pixel shows it.
-			float thin = anka_patch(p, 1.9, 84u) * 0.55 + anka_patch(p, 0.43, 85u) * 0.45;
-			lies = vec2(water.x * mix(mix(0.45, 1.0, smoothstep(0.3, 0.62, thin)), 1.0, water.y), mix(mix(0.17, 0.09, thin), 0.018, water.y));
-			// Pale stone darkens most: its pores fill, and the light that falls in stays there.
-			colour *= mix(1.0, walk ? 0.22 : 0.6, min(water.x * 1.4, 1.0));
-			if (walk) lies = vec2(max(lies.x, water.x * 0.75), min(lies.y, 0.12));
-			rough = mix(rough, mix(0.2, 0.03, water.y), min(water.x * 1.5, 1.0));
-			shine = 0.5;
-		}"""],
 	# The coloured rows of a pavement follow the edge of the road by a map with squares of a metre, and wound like snakes beside a straight kerb. Its mean along the street is straight.
 	["	float bearing = texture(land, where).g * PI;", """	float bearing = texture(land, where).g * PI;
 	if (!upright && !lean && lie.g < 0.95) {
@@ -90,22 +30,10 @@ vec3 novino_streaks(vec3 n, vec3 eye, vec3 here, vec3 lens, float steep) {
 				+ textureLod(near_, here - along * 2.1, 0.0).g + textureLod(near_, here + along * 3.6, 0.0).g + textureLod(near_, here - along * 3.6, 0.0).g) / 7.0;
 		}
 	}"""],
-	["	float shine = 0.35;", "	vec2 lies = vec2(0.0);\n	float shine = 0.35;"],
 	["	vec2 slope;\n", "	vec2 slope, lumps = vec2(0.0);\n"],
 	# Sunlit fronts throw some of it onto the ground before them: shade.gd.
 	["AO = anka_field(at).x;", "{\n			AO = anka_field(at).x;\n			EMISSION += ALBEDO * novino_thrown * length(novino_shade.zw) * 0.5 * (1.0 - AO);\n		}"],
-	["		vec3 n = normalize(vec3(slope.x * show, 1.0, slope.y * show));", """		vec3 n = normalize(vec3(slope.x * show + lumps.x, 1.0, slope.y * show + lumps.y));
-		if (lies.x > 0.0) {
-			vec3 way = normalize(CAMERA_POSITION_WORLD - at);
-			n = normalize(vec3(slope.x * show * 0.25, 1.0, slope.y * show * 0.25));
-			EMISSION = novino_streaks(n, way, at, CAMERA_POSITION_WORLD, lies.y) * (0.02 + 0.98 * pow(1.0 - clamp(dot(n, way), 0.0, 1.0), 5.0)) * lies.x;
-			// What is mirrored on the screen is a clear picture. Leaning a little otherwise at each point and in each frame, it is drawn out as well, and MetalFX makes it smooth. Where nothing gathers, it stays clear.
-			// The screen is mirrored in squares of two points, so these lean alike. Far ahead, where a ray that leans meets nothing any more, there is less of it: that drew a weave of dots.
-			// The pattern itself moves on too: where it stood still and only its numbers turned, lamps left a fine weave of it in the road.
-			vec2 square = floor(FRAGCOORD.xy * 0.5) + floor(novino_turn * vec2(61.0, 37.0));
-			float t = fract(52.9829189 * fract(dot(square, vec2(0.06711056, 0.00583715))) + novino_turn) * 2.0 - 1.0;
-			n = normalize(n + vec3(way.x, 0.0, way.z) * t * abs(t) * step(1e-6, novino_turn) * min(lies.y * 0.6, dot(n, way) * 0.45) * smoothstep(0.08, 0.2, way.y));
-		}"""],
+	["		vec3 n = normalize(vec3(slope.x * show, 1.0, slope.y * show));", "		vec3 n = normalize(vec3(slope.x * show + lumps.x, 1.0, slope.y * show + lumps.y));"],
 	# A scan of a lawn is one flat green from some metres on. What an eye sees there are tufts that stand up before each other, the dark between them, and soft worn places. Two
 	# looks into the same scan, at the height of the tips and half as high, make them stand. Nearer by, the blades themselves do, and need the even ground whose colour they have.
 	["	float rough = mix(look[r].x, look[r].y, t);", """	if (!upright && drift[r].w > 0.0) {
@@ -333,12 +261,6 @@ const BARK := [["	vec3 colour = tone * (0.35 + 1.3 * got.b);", """	float worn = 
 	["colour *= 1.0 - 0.38 * near *", "colour *= 1.0 - 0.55 * near *"]]
 const STEM := "res://addons/anka_world/planting/stem.gdshader"
 const LAWN := "res://addons/anka_world/planting/lawn.gdshaderinc"
-## What lies and stands on a pavement gets wet with it. Dry leaves and paper were the brightest spots of a wet street at night.
-const THINGS := "res://addons/anka_world/roadside/ware.gdshader"
-const SOAKED := [
-	["varying vec3 at;", "// How wet the town is, 0 to 1.\nuniform float novino_wet = 0.0;\nvarying vec3 at;"],
-	["	if (a < 0.02) {\n		ALBEDO = vec3(0.6);", "	colour *= 1.0 - novino_wet * mix(0.15, 0.55, up);\n	if (a < 0.02) {\n		ALBEDO = vec3(0.6);"],
-	["		ROUGHNESS = clamp(a + 0.15 * low, 0.2, 1.0);", "		ROUGHNESS = mix(clamp(a + 0.15 * low, 0.2, 1.0), 0.4, 0.7 * novino_wet * step(0.3, a));"]]
 ## The cheap level has no time for worn places and rows of tufts in far lawns, nor for bunches in far crowns (BUNCHES). It keeps the lawns and trees it had.
 const PLAIN := [["""		if (!lean) {
 			float thin = novino_thin(place, clump, crumb, rim), stands = smoothstep(12.0, 20.0, far) * smoothstep(95.0, 55.0, far);
@@ -346,17 +268,21 @@ const PLAIN := [["""		if (!lean) {
 			if (stands > 0.0) colour *= mix(1.0, novino_rows(scans, lay[r].x, p, way, mix(0.075, 0.045, thin), length(dFdx(p))), stands);
 		}
 """, ""]]
+## Each point of a wet street leans a little otherwise in each picture, and MetalFX makes that a smooth stretch of light. The engine moves that pattern only together with its mirror, and a street that
+## has the film alone stands still. The mirror's lines in the program of every road are work for a level that never draws one.
+const STIR := [["float f_turn = 0.0;", "float f_turn = novino_turn;"]]
 const LEAVES := ["res://addons/anka_world/planting/leaf.gdshader", "res://addons/anka_world/planting/far.gdshaderinc"]
 
+var _paving: Paving
 var _plants: ShaderInclude
 var _sway: ShaderInclude
 var _leaves := []
 var _bark: Resource
 var _calm := 1.0
+var _turned := 0.0
 ## What is left of the bars at full speed.
 var still := 0.15
 var _blades: ShaderInclude
-var _things: Shader
 var _map: Image           # until the blades are cut
 var _count := 0
 var _green: Array[ShaderMaterial] = []
@@ -366,9 +292,7 @@ var _trodden: Array[ShaderMaterial] = []
 
 func setup() -> void:
 	RenderingServer.frame_pre_draw.connect(_turn)
-	_change(Paving.SHADER, GROUND, "lawns stay flat and wet streets dull")
 	var cheap := OS.get_cmdline_user_args().has("--cheap")
-	if cheap: _change(Paving.SHADER, PLAIN, "far lawns cost more")
 	_plants = load(PLANTS)
 	_change(_plants, DOTS, "plants change form in dots")
 	_sway = load(SWAY)
@@ -392,8 +316,15 @@ func setup() -> void:
 	_change(_bark, BARK, "trunks are smooth")
 	_blades = load(LAWN)
 	_change(_blades, BLADES, "blades of grass are one flat green")
-	_things = load(THINGS)
-	_change(_things, SOAKED, "leaves on a wet pavement stay dry")
+
+
+## The ground that `paving` will lay. Once it has been told what it is to draw, and before it has laid anything: the engine writes this text by what it was told.
+func ground(paving: Paving) -> void:
+	_paving = paving
+	var text := paving._shader()
+	_change(text, GROUND, "lawns stay flat")
+	if OS.get_cmdline_user_args().has("--cheap"): _change(text, PLAIN, "far lawns cost more")
+	if not paving.mirror: _change(text, STIR, "what lies in a wet street is a weave of dots")
 
 
 static func _change(text: Resource, pairs: Array, else_: String) -> void:
@@ -476,4 +407,7 @@ func _turn() -> void:
 	_count += 1
 	var window: Window = Engine.get_main_loop().root
 	var gathers := window.scaling_3d_mode == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
-	RenderingServer.global_shader_parameter_set("novino_turn", fposmod(_count * 0.61803399, 1.0) if gathers else 0.0)
+	var turn := fposmod(_count * 0.61803399, 1.0) if gathers else 0.0
+	RenderingServer.global_shader_parameter_set("novino_turn", turn)
+	if _paving and _paving.mirror and turn + _turned > 0.0: _paving.mirror_turn(turn)
+	_turned = turn

@@ -375,10 +375,17 @@ func old_fences() -> Callable:
 		for n in _fences[1]: n.layers = 0
 
 
+# The engine's ground with what finish.gd asks of it, and without the lines of turf.gd.
+func plain_ground() -> Shader:
+	var paving: RefCounted = main.parts.finish.finish.paving
+	var fresh: RefCounted = paving.get_script().new()
+	for what in ["mirror", "wet_film", "detailed_lawns", "detailed_roads"]: fresh.set(what, paving.get(what))
+	return fresh._shader()
+
+
 func engine_ground() -> Callable:
 	if _ground == null:
-		_ground = Shader.new()
-		_ground.code = FileAccess.get_file_as_string("res://addons/anka_world/paving/laid.gdshader").replace("#include \"../", "#include \"res://addons/anka_world/").replace("#include \"wear", "#include \"res://addons/anka_world/paving/wear")
+		_ground = plain_ground()
 	var back := []
 	for mat in main.parts.finish.finish.paving.materials(): back.append(put(mat, "shader", _ground))
 	return func(): for one in back: one.call()
@@ -592,16 +599,16 @@ func walls_by(name: String) -> Callable:
 	return func(): for back in backs: back.call()
 
 
-# Roads, pavements and lawns as the turf.gd in that folder writes them.
+# Roads, pavements and lawns as the turf.gd in that folder writes them. One from before the engine laid the film on wet streets does not fit any more.
 func ground_by(name: String) -> Callable:
 	var key := "ground " + name
 	if not _programs.has(key):
-		var code: String = FileAccess.get_file_as_string("res://addons/anka_world/paving/laid.gdshader")
+		_programs[key] = plain_ground()
+		var code: String = _programs[key].code
 		for pair in load("res://tests/programs/%s/turf.gd" % name).GROUND:
 			if not code.contains(pair[0]): push_error("The lines of that turf.gd do not fit the ground.")
 			code = code.replace(pair[0], pair[1])
-		_programs[key] = Shader.new()
-		_programs[key].code = code.replace("#include \"../", "#include \"res://addons/anka_world/").replace("#include \"wear", "#include \"res://addons/anka_world/paving/wear")
+		_programs[key].code = code
 	var backs: Array = main.parts.finish.finish.paving.materials().map(func(mat): return put(mat, "shader", _programs[key]))
 	return func(): for back in backs: back.call()
 

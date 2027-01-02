@@ -5,7 +5,7 @@ extends Node3D
 const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const Lagoon := preload("res://addons/anka_world/lagoon/lagoon.gd")
 const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
-const Mirror := preload("mirror.gd")
+const Mirror := preload("res://addons/anka_world/environment/mirror.gd")
 const Skyline := preload("skyline.gd")
 const Beams := preload("beams.gd")
 const Spray := preload("spray.gd")
@@ -57,7 +57,7 @@ func setup(main) -> void:
 	sand(finish)
 	waters(finish)
 	add_child(beams)
-	beams.setup(main, paving.materials())
+	beams.setup(main, paving)
 	if not finish.cheap:
 		spray = Spray.new()
 		add_child(spray)
@@ -114,35 +114,15 @@ func waters(finish: Node3D) -> void:
 		shore.set_shader_parameter("beach_low", Paving.linear(surfaces.rows.sand.low))
 		shore.set_shader_parameter("beach_high", Paving.linear(surfaces.rows.sand.high))
 		relief.bind(shore)
-	if finish.cheap or finish.middle:
-		for mat in paving.materials():
-			mat.set_shader_parameter("film", 1.0)
-			mat.set_shader_parameter("street_lamps", skyline.over_streets)
-		return
+	if not paving.mirror: return
 	_main.rig.moon.shadow_enabled = true
 	# The mirror does without the moon and so without a second round of its shadows: its camera leaves this layer out.
 	_main.rig.moon.layers = Surroundings.SMALL
-	var places := []
-	for node: MeshInstance3D in lakes.find_children("*", "MeshInstance3D", true, false):
-		node.layers = Mirror.SELF
-		for i in node.mesh.get_surface_count():
-			var look: Material = node.mesh.surface_get_material(i)
-			for key: String in surfaces.water:
-				if look == lakes.materials[key]: places.append({"faces": node.global_transform * _faces(node.mesh, i), "level": float(surfaces.water[key].level), "look": look})
+	for node: MeshInstance3D in lakes.find_children("*", "MeshInstance3D", true, false): node.layers = Mirror.SELF
 	mirror = Mirror.new()
 	add_child(mirror)
-	mirror.setup(_main, places)
+	mirror.setup(_main.parts.finish.seat, _main.rig.environment, lakes.water_places())
 	mirror.street(paving.materials())
-
-
-# The triangles of one surface.
-static func _faces(mesh: Mesh, surface: int) -> PackedVector3Array:
-	var data := mesh.surface_get_arrays(surface)
-	var corners: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
-	if data[Mesh.ARRAY_INDEX] == null: return corners
-	var out := PackedVector3Array()
-	for i: int in data[Mesh.ARRAY_INDEX]: out.append(corners[i])
-	return out
 
 
 # Its squares are drawn once by the graphics card and then read back. Only a picture that was really drawn counts, whoever asked for it: a window, a
@@ -175,7 +155,7 @@ func lit(_sun: float) -> void:
 		lakes.materials[key + " shore"].set_shader_parameter("sun", rig.sun_direction)
 	if mirror == null and paving:
 		var tone: Color = Color(LAMP_TONE).srgb_to_linear() * lamps
-		for mat in paving.materials(): mat.set_shader_parameter("street_tone", Vector3(tone.r, tone.g, tone.b))
+		paving.street_lamps(skyline.over_streets, Vector3(tone.r, tone.g, tone.b))
 	# The wind drops in the evening, and the lakes draw the towers out into long lights.
 	var calm: float = lerpf(1.0, surfaces.evening.wind, smoothstep(0.0, -0.12, _sun))
 	for key in surfaces.water: if lakes.materials.has(key): lakes.materials[key].set_shader_parameter("wind", surfaces.water[key].wind * calm)
@@ -317,7 +297,7 @@ func around(main, finish: Node3D) -> void:
 
 func step(_dt: float, eye: Vector3) -> void:
 	beach.set_shader_parameter("wet", _main.wet.amount)
-	if mirror: mirror.step(_main.wet.amount)
+	if mirror: mirror.step(_main.wet.amount, _dt <= 0.0)
 	# Without the mirror, what is mirrored on the screen pays for finer lines (main.lines). Only a wet street shows the difference.
 	else: _main.rig.environment.ssr_enabled = _main.wet.amount > 0.01
 	skyline.streets = mirror == null and _main.wet.amount > 0.01
