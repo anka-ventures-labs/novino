@@ -105,7 +105,7 @@ The ordinary crowd and the nearest figures use the same path and step phase. In 
 
 Walkers need Atum World's `Strollers.avoid_furniture` for this behaviour. Older copies keep the previous walk. Run `sh tools/mac.sh test tests/test_pavement.gd` for three minutes on each of four streets, or append `-- --bench` for 95 people. The village has no mapped footway near the view, so the test alone adds paths along Ngách 339/43 and the fronts of nearby shops. For the close view of a walker passing a tree at S1 use `sh tools/mac.sh draw OUT tests/look_pavement.gd -- --play --middle`.
 
-The town draws its walkers and guests as a crowd: hundreds at once from eight figures, without a mouth, eyes that look or feet that stand. That is right for far away. `strangers.gd` puts somebody of
+The town draws its walkers and guests as a crowd: hundreds at once from eight figures, without eyes that look or feet that stand. That is right for far away. `strangers.gd` puts somebody of
 the wardrobe in the place of up to eight of them who come nearer than 22 m, and gives them back to the crowd at 27 m. With `finish.cheap` it is one, from 13 m to 17 m.
 [Here](pictures/people/street_row.jpg) each of the eight stands beside the figure that takes their place, and [here](pictures/people/street_seats.jpg) are two tables drawn both ways.
 
@@ -140,10 +140,17 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
   vehicle that the player takes stands beside it now and shouts, and then walks home. Guests who stand and talk take turns, and whoever serves at a stall calls out now and then.
 - **Who is knocked over** keeps the clothes that they had in the crowd, and joins it again when they are up.
 
-Everybody beyond these eight is still drawn by the crowd and has a closed mouth, and so are people behind shop windows. `tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
+**What everybody beyond these eight does by themselves** (`game/place/chatter.gd`). It puts changes into the text of the engine's crowd shader when the game starts, as `shops.gd` does with the fronts, and warns if a line no longer fits. The engine's file stays as it is.
+
+- **Mouth and head.** Whoever stands or sits and talks (`talk`, `low_talk`, `sit`) lowers the jaw about four times a second, with pauses between words, and the gap between the lips is painted dark. The head nods and turns with the words. Whoever listens nods now and then, and whoever sells calls out. `LIPS` says where the mouth is on each of the eight.
+- **Turns.** The time and the way somebody faces decide whether they talk, so two who face each other alternate. The near figures ask `turn()` and keep to the same turns, also with somebody of the crowd.
+- **Glasses.** Whoever drinks within 30 m holds a glass, drawn in one call for all. Its place comes from the same table of bones as the hand. Drink and level are those that `meal.gd` would give. At the tables of cafés half of those who only sat there drink now too (`_seated` in `life.gd`). Chopsticks are too thin to be seen from 15 m and are left to the near figures.
+- **No more writing, tattoos and bracelets** (`MENDS`). The pages of the crowd had a face and letters on two shirts, squares on a third, tattoos on two people and bracelets on five, and all of it went at the change. Now the crowd does without, and has the same patch and squares as `print` 20 and 21 near by. Arms are on the half of the page that is dyed with the clothes, so somebody in a green shirt had greenish arms until they came near. They keep their own colour now.
+
+`tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
 `--meal` shows a whole pause, `--riders` and `--ride` people on scooters beside the eye and past it, `--walk` goes up to people and past them and shows every change in six pictures, `--beat` lays the steps of both over each other, and `--pace` and `--stutter` time it. `tests/test_speech.gd` checks the rest.
 
-`tests/look_near.gd` needs no town and little memory: `--only pairs` puts the crowd's figure beside each of the three who may take its place, `come` follows one from 30 m to 2 m through the real change, always at the same size, `neck` shows collars and hair from near, and `feet`, `sit` and `ride` show the heels on the ground, a kerb, a stair, a stool and a scooter. `--who all` adds the men, `--evening` a low sun and a lamp.
+`tests/look_near.gd` needs no town and little memory: `--only pairs` puts the crowd's figure beside each of the three who may take its place, `come` follows one from 30 m to 2 m through the real change, always at the same size, `talk` shows two of the crowd who talk and drink, `neck` shows collars and hair from near, and `feet`, `sit` and `ride` show the heels on the ground, a kerb, a stair, a stool and a scooter. `--who all` adds the men, `--evening` a low sun and a lamp.
 
 ## Hair and cloth that swing
 
@@ -468,9 +475,10 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 ## What is not good enough yet
 
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
-- People of the street beyond the nearest eight, people behind shop windows and voices on the radio move no mouth.
-- At the change from the crowd's figure to the near one build, height, shoes and the cut of clothes stay, but not every detail: a figure on a tee becomes a patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
-- Only guests near by empty their bowl or glass. The tables of a café keep glasses that nobody drinks from, and knees of whoever sits at the corner of a low table go through its top.
+- People behind shop windows turn and lean but move no mouth and lift no glass, for they are pictures (`anka_guest` in `shops.gd`). A mouth needs no new picture: in `anka_guest`, for `head.z > 0.0`, the strip from 20 to 60 mm under the head's middle moves down by 6 mm times a syllable, and a dark line is laid where it parts. A lifted glass needs a second picture of each room with the hand at the mouth (`make_guests.gd`, gesture `chair_eat` at 0.36), and a mix of both within 0.3 m of that guest.
+- Voices on the radio have nobody who moves a mouth.
+- At the change from the crowd's figure to the near one the haircut is the nearest that one of the company has.
+- Only the near figures empty their bowl or glass sip by sip; whoever drinks farther off has one that stays as full as it is. The tables of a café keep glasses that nobody drinks from, and knees of whoever sits at the corner of a low table go through its top.
 - Behind shop windows everybody sits still, all shops of a trade have the same guests, turned or shifted, and who stands at the counter in the back is still one of the engine's coarse crowd.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.

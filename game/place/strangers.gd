@@ -1,6 +1,6 @@
 extends Node3D
 ## Gives the people of the street who are near the eye a face: whoever walks by, stands talking, sells or eats at a stall is then one of the wardrobe, with a
-## mouth, eyes that look and feet that stand. The town's own crowd (addons/anka_world/people/crowd.gd) draws hundreds at once and has none of these.
+## mouth, eyes that look and feet that stand. The town's own crowd (addons/anka_world/people/crowd.gd) draws hundreds at once and has none of these. What can be given to all of them is in chatter.gd.
 ##
 ## The figures are a company of fourteen who are made ahead, one step in a picture, and wait out of sight. Whoever comes near gets the one of them who is
 ## most like their double in the crowd, puts on what that one wears and goes on in the middle of the same step. So that nobody shrinks then, the crowd is
@@ -18,6 +18,7 @@ const Wardrobe := preload("res://place/wardrobe.gd")
 const Astride := preload("res://place/astride.gd")
 const Gestures := preload("res://place/gestures.gd")
 const Meal := preload("res://place/meal.gd")
+const Chatter := preload("res://place/chatter.gd")
 ## How many at once, and from which distance until which. Nobody changes in plain sight nearer than PLAIN. From KNOWN on it is settled who will be whom.
 const MOST := 8
 const NEAR := 22.0
@@ -61,6 +62,7 @@ const USUAL := {"f": Vector3(0.97, 0.965, 0.97), "m": Vector3(0.96, 0.985, 0.955
 
 var sandbox
 var main
+var chatter := Chatter.new()
 var most := MOST
 var near := NEAR
 var gone := GONE
@@ -109,6 +111,8 @@ func setup(host) -> void:
 		gone = CHEAP.gone
 		plain = CHEAP.plain
 		riding = CHEAP.riding
+	add_child(chatter)
+	if main.parts.has("life"): chatter.setup(main.parts.life.crowd, CLOTHES)
 	# Never seen. early.gd prepares the graphics card for whatever hangs in the tree.
 	for clip: String in MEALS:
 		for one: Node3D in [Meal.make(clip), _thing(clip)]:
@@ -168,6 +172,7 @@ func step(dt: float, eye: Vector3, people: Array, fleet = null) -> void:
 		if _kept.has(one.get("id")): one.tall = _kept[one.id].tall
 		elif not one.has("tall"): one.tall = USUAL[_sex(_person(one))]
 		one.at.basis = one.at.basis.orthonormalized().scaled_local(one.tall)
+	chatter.step(dt, eye, people.filter(func(one): return not has(one)))
 	took = (Time.get_ticks_usec() - from) / 1000.0
 
 
@@ -268,7 +273,7 @@ func _go(row: Dictionary, dt: float) -> void:
 			actor.look(sandbox.position() + Vector3.UP * 1.5)
 	elif not actor.figure.says:
 		# Those who stand or sit together take turns, and whoever sells something calls out now and then.
-		actor.talking = one.clip in ["talk", "low_talk"] and sin(_time * 0.8 + one.id * 2.1) > -0.1 or one.clip == "serve" and sin(_time * 0.5 + one.id) > 0.55
+		actor.talking = one.clip in ["talk", "low_talk", "sit"] and chatter.turn(one) > 0.0 or one.clip == "serve" and sin(_time * 0.5 + one.id) > 0.55
 	actor.global_transform = at
 	if MEALS.has(one.clip):
 		_eats(row, dt)

@@ -3,6 +3,8 @@ extends "res://tests/test_sandbox_host.gd"
 ##   sh tools/mac.sh test tests/test_speech.gd
 const Words := preload("res://place/people/words.gd")
 const Meal := preload("res://place/meal.gd")
+const Chatter := preload("res://place/chatter.gd")
+const Crowd := preload("res://addons/anka_world/people/crowd.gd")
 
 
 func run() -> void:
@@ -16,6 +18,7 @@ func run() -> void:
 	host.set_process(false)
 	scene()
 	street()
+	crowd()
 	await strangers()
 	fight()
 	game.free()
@@ -158,6 +161,39 @@ func street() -> void:
 	print("a face near by: %.1f us silent, %.1f us speaking" % cost)
 	host.missions.clear()
 	host.hud.hush()
+
+
+## What the whole crowd does in its shader: that the engine's still has every line that is changed there, whose turn it is, and where the glasses are.
+func crowd() -> void:
+	var all := Crowd.new()
+	game.add_child(all)
+	check(all.open("res://assets/people"), "the town's crowd is here")
+	var chatter := Chatter.new()
+	game.add_child(chatter)
+	chatter.setup(all, host.strangers.CLOTHES)
+	check(chatter._looks.size() == all.people.size(), "the changes to the engine's crowd fit: %d of %d" % [chatter._looks.size(), all.people.size()])
+	var here := Transform3D(Basis(Vector3.UP, 0.4), Vector3(3, 0, 5))
+	var pair := [{"id": -1, "who": 0, "at": here, "clip": "sit_eat", "phase": 0.0}, {"id": -2, "who": 6, "at": Transform3D(Basis(Vector3.UP, 0.4 + PI), here * Vector3(0, 0, -1.1)), "clip": "sit_eat", "phase": 0.0}]
+	var both := 0
+	var low := INF
+	var high := -INF
+	for i in 1200:
+		for one in pair: one.phase = fmod(one.phase + DT / 4.9, 1.0)
+		chatter.step(DT, here.origin, pair)
+		if chatter.turn(pair[0]) > 0.3 and chatter.turn(pair[1]) > 0.3: both += 1
+		for k in 2:
+			var at: Vector3 = pair[k].at.affine_inverse() * chatter.glass(pair[k]).origin
+			low = minf(low, at.y)
+			high = maxf(high, at.y)
+	check(both == 0, "two who face each other take turns")
+	check(chatter._glasses.multimesh.visible_instance_count == 2 and low > 0.68 and low < 0.85 and high > 0.98 and high < 1.15, "glasses go from the table to the mouth: %.2f to %.2f m" % [low, high])
+	chatter.step(DT, here.origin + Vector3(60, 0, 0), pair)
+	check(chatter._glasses.multimesh.visible_instance_count == 0, "nobody far away has one")
+	var began := Time.get_ticks_usec()
+	for i in 200: chatter.step(DT, here.origin, pair)
+	print("chatter.step with two who drink: %.3f ms" % ((Time.get_ticks_usec() - began) / 200000.0))
+	chatter.free()
+	all.free()
 
 
 ## People of the crowd have no mouth. Whoever is near, or says something, becomes somebody who has.

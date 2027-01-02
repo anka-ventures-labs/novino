@@ -2284,3 +2284,10 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **Packs:** all 37 have new hair in `/Volumes/NovinoBuild/cast32/closer`. `street` beside it is untouched. `play_cast.sh` takes `closer` first.
 - **Tools:** `look_people.gd` has the shots `h40` to `hb150`, the lights `against`, `shade` and `lamp`, `--gathers` and `--strip`. `time_people.gd` has a row at 0.5 m, `--rows`, `--who` and `--gathers`. `NOVINO_STUDIO_AT` in `mac.sh` tries packs beside those that other lanes use.
 - **Open:** on the MacBook the close-up at 0.5 m costs 8.6 ms instead of 6.1 (one round, busy machine). That is over the limit of 1.0 ms more and comes down next.
+
+## 2027-01-02 08:36 ICT: the crowd talks and drinks (Opus, same branch)
+
+- `game/place/chatter.gd` changes the text of the engine's crowd shader: whoever talks opens the mouth and moves the head, those who face each other take turns, and whoever listens nods. The engine is untouched. Whoever drinks within 30 m holds a glass, all in one draw call. Half of those who only sat at a café table now drink (`life.gd`, two lines).
+- **The change to the near figure:** the crowd no longer has the prints, tattoos, bracelets and dyed arms that no near figure has.
+- **Decided:** no chopsticks for the crowd, for 4 mm are a fifth of a pixel at 15 m. Guests behind panes stay as they are, because `shops.gd` belongs to another lane; docs/PEOPLE.md says what it would need.
+- **Verified:** `test_speech.gd` with the public cast checks that every changed line of the engine's shader is still there, the turns and where glasses go. `look_near.gd -- --only talk` shows a pair who talks and one who drinks.
