@@ -13,6 +13,7 @@ static var _harness_cbs: Array = []
 static var _main: Node = null
 static var _saved_glass := []
 static var _skip_mat: ShaderMaterial = null
+static var _harness_want := -1
 
 
 ## True when running inside a web browser export.
@@ -172,6 +173,7 @@ static func attach_harness(main: Node) -> void:
 	reg.call("goto", func(args): api._last = _goto(str(args[0]) if args.size() > 0 else "{}"))
 	reg.call("hide", func(args): api._last = _hide_part(str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
 	reg.call("frontsInfo", func(_a): api._fronts = JSON.stringify(_fronts_info()))
+	reg.call("cut", func(args): api._last = load("res://place/web_trim.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
 	reg.call("saveNow", func(_a):
 		if _main: _main.autosave()
 		api._last = "ok")
@@ -403,4 +405,37 @@ static func _fronts_info() -> Dictionary:
 		"shownCount": f.shown.size(),
 		"seenCount": seen.size(),
 		"seen": seen.slice(0, 12),
+	}
+
+
+## True when running in a browser with `?harness=1` (automated verification / benchmarking).
+static func harness_enabled() -> bool:
+	if _harness_want < 0:
+		_harness_want = 1 if (_browser and bool(JavaScriptBridge.eval("new URLSearchParams(location.search).get('harness') === '1'"))) else 0
+	return _harness_want == 1
+
+
+## Performance budget for sun shadows, plants, lawns and water in the simple renderer (WebGL 2 / Compatibility).
+## Empty on Forward+ desktop so desktop appearance and counts stay untouched.
+static func outdoor_budget() -> Dictionary:
+	if not _simple: return {}
+	return {
+		"shadow_distance": 95.0,
+		"shadow_split": 0.34,
+		"shadow_atlas": 2048,
+		"hut_shadow_reach": 55.0,
+		"lounger_shadow_reach": 35.0,
+		"grove_near": 14.0,
+		"grove_mid": 52.0,
+		"grove_shade": 36.0,
+		"grove_variants": 1,
+		"grove_min_shadow_height": 0.65,
+		"lawn_radius": 6.5,
+		"lawn_spacing": 0.115,
+		"tuft_rings": [
+			{"span": Vector4(3.0, 6.5, 13.0, 20.0), "spacing": 0.28, "tall": Vector2(0.053, 0.104), "blade": 0.018, "parts": 2},
+			{"span": Vector4(12.0, 19.0, 25.0, 35.0), "spacing": 0.65, "tall": Vector2(0.063, 0.119), "blade": 0.027, "parts": 2},
+		],
+		"water_ripples": 7,
+		"water_rays": 3,
 	}
