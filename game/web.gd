@@ -301,7 +301,7 @@ static func _goto(json_str: String) -> String:
 			m.ride._door = 9.0
 			m.ride._out = 1.0
 		elif kind in ["scooter", "car"]:
-			var folder := "res://assets/bikes/vinfast_evo200" if kind == "scooter" else "res://assets/cars/vinfast_vf7"
+			var folder := "res://assets/bikes/veryfast_e200" if kind == "scooter" else "res://assets/cars/veryfast_7"
 			var way := Vector3.FORWARD.rotated(Vector3.UP, float(m.yaw))
 			if m.ride:
 				if m.ride.folder != folder:

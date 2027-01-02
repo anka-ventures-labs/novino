@@ -30,7 +30,8 @@ matches. A partial fill fails. Use `python3 engine.py --full` to require all
 files. The pin is Atum World `0191d3ab`, its `main` after the fourth round,
 which contains the third round (`5f5f0c42`) and release eight's `577f2ebb`.
 It is published. Any clone of the engine that has fetched `main` can `fill`
-it. Set `NOVINO_ATUM_LOCAL` to a checkout of that commit for
+it. `fill` also makes our own cars and scooters out of the engine's, which needs a
+Python with numpy ([ALTERED_VEHICLES.md](ALTERED_VEHICLES.md)). Set `NOVINO_ATUM_LOCAL` to a checkout of that commit for
 `tools/mac.sh`. The offline check works without the assets.
 
 For a local trial, run these in a separate copy on the build volume with

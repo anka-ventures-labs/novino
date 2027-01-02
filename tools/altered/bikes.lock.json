@@ -1,0 +1,17 @@
+{
+ "about": "Written by tools/altered/build.py --lock: a number for the files of each source in the engine and of each vehicle made from it",
+ "made": {
+  "veryfast_e200": "37050a288203178b642512022bc8d1420317353d9bebeb55c53157657a366535",
+  "veryfast_grand": "016ac8a45c634e800410573bbb3424e2bf7f02eb348933925e74b57ef8e0f767",
+  "veryfast_k": "b05bfb3eca797c16292cfcf046f56b22eb63c7bc0a737b8b5c92b67c0391f36e",
+  "veryfast_t": "659ebd0497a2638170d8901e35bf5c9ea249f330ca8e93033dc1452829397d9f",
+  "veryfast_v": "08a1601af148fdde42879391f69154b90308db752ee8ffdec063b83013af4cb2"
+ },
+ "sources": {
+  "vinfast_evo200": "9d164b69ee6b83400772b97dfd48b0c23763c313788eb62bbdaaa77e1432887d",
+  "vinfast_evo_grand": "24d281fdcdb152f7483ee1894fb9b6705752fbaa84633a622e13208239ec5d68",
+  "vinfast_klara_s": "eb8f78678a327bf488d2bbda2090d08d34e99f0084862834ad54e15082fa20b1",
+  "vinfast_theon_s": "52a1bc24f31c8767c8b954d887e629c2519067bb880af23de77b6514ef5b7db1",
+  "vinfast_vento_s": "34c2d4d1d3b876ba2b0c38333c6ef481bbe6d8025e825d040b444ac120bc2016"
+ }
+}

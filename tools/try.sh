@@ -22,7 +22,7 @@ draft() (
             for required in journey/trip.gd staging/cinema.gd vehicles/steam.gd; do
                 [ -s "$engine/addons/anka_world/$required" ] || { echo "Missing P2.2 $required" >&2; exit 1; }
             done
-            for required in data/finish/finish.json data/finish/points.json data/buses.json data/town/parking.json data/furniture_solids.json assets/bikes/vinfast_evo200/body.glb.bin; do
+            for required in data/finish/finish.json data/finish/points.json data/buses.json data/town/parking.json data/furniture_solids.json assets/bikes/honda_vision/body.glb.bin; do
                 [ -s "$play/game/$required" ] || { echo "Incomplete play tree ($required). See docs/BOOTSTRAP.md." >&2; exit 1; }
             done
             [ -s "$engine/assets/people/players/pm/player.json" ] || { echo "Missing close player pack." >&2; exit 1; }
@@ -39,7 +39,14 @@ draft() (
     if [ -d "$engine/assets/people/players" ]; then ln -s "$engine/assets/people/players" "$temp/assets/people/players"; fi
     if [ -d "$play/game/.godot/imported" ]; then ln -s "$play/game/.godot/imported" "$temp/.godot/imported"; fi
     # The light tree only has stand-ins in these two directories.
-    for kind in cars bikes; do ln -s "$play/game/assets/$kind" "$temp/assets/$kind"; done
+    sh tools/altered/make.sh "$engine" build/altered
+    for kind in cars bikes; do
+        mkdir -p "$temp/assets/$kind"
+        for one in "$play/game/assets/$kind"/* "$PWD/build/altered/$kind"/*; do
+            case ${one##*/} in vinfast_*) continue ;; esac
+            [ -e "$temp/assets/$kind/${one##*/}" ] || ln -s "$one" "$temp/assets/$kind/${one##*/}"
+        done
+    done
     for folder in data assets assets/people; do
         for src in "$PWD/game/$folder"/* "$play/game/$folder"/*; do
             [ -e "$src" ] || continue

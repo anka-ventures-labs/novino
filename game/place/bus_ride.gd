@@ -1,5 +1,5 @@
 extends Node3D
-## Rides the VinBus from any of its 39 stops to another, and skips the trip. docs/BUS_RIDE.md.
+## Rides the VeryBus from any of its 39 stops to another, and skips the trip. docs/BUS_RIDE.md.
 ##
 ##   bus.setup(host)          from sandbox.gd
 ##   bus.tick(dt)             while the player is free. Looks for the nearest stop four times a second, and does nothing else where none is near

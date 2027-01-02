@@ -1095,7 +1095,7 @@ func from_hud() -> void:
 		return
 	if id in ["escape_scooter", "lose_bql"] or (id == "getaway_vf7" and ride.seated):
 		if id == "getaway_vf7" and goal.is_finite():
-			if host.position().distance_to(goal) > 4 or not ride.folder.ends_with("vinfast_vf7"): leave()
+			if host.position().distance_to(goal) > 4 or not ride.folder.ends_with("veryfast_7"): leave()
 			else: keys([])
 			return
 		if not ride.seated: own()

@@ -2874,3 +2874,10 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Drawn from nothing:** a tick of approval with three lines of wind behind it, in silver. Its corners are numbers in `tools/altered/emblem.py`, which writes `tools/altered/emblem/veryfast_silver.svg`, `_black`, `_white` and `_name` (the mark beside VERYFAST). It is not symmetrical, so a mirrored one is easy to notice. No real logo was traced or opened.
 - **Letters:** Michroma, SIL Open Font License 1.1, fetched from the public Google Fonts repository. Only the outlines of the letters we need are kept (`letters.json`, with the licence beside it), so no build needs the font.
 - **Who uses it:** the scooters and the signs take the same SVG files and the same numbers.
+
+## 2027-01-02 17:27 ICT: Novino drives its own vehicles (Claude Opus, OR-23, cars)
+- **The mechanism:** `tools/altered/build.py` makes altered copies of the 15 cars and 5 scooters out of the pinned engine, with fixed bytes and a lock. They aren't in Git; `engine.py fill`, `mac.sh`, `mac_app.sh`, `web.sh` and `try.sh` make them. All ids in game, tests and tools are `veryfast_*` now. How it works: `docs/ALTERED_VEHICLES.md`.
+- **State of the designs:** the Very 8 has its first altered body. All others go through as they are, under new names, until their recipe is written. The five scooters wait for `tools/altered/bikes.py`.
+- **Old saves:** `place/altered.gd` maps the old ids in one place, for pinned data and for saves. A save written by the version before (`tests/before_altered.save`) keeps its car and its two scooters.
+- **Three test files** that were pinned to the town's repository name vehicles, so they are ours now (`SEEDS` in `tools/ocp1.py`): `vehicle_pass.gd`, `vehicle_route.gd`, `vehicles.md`.
+- **Checked** on the MacBook with Atum World `0191d3ab`, public cast: `test_sandbox_host`, `test_wheels` (nine parts), `test_bus_ride`, `test_story_runtime`, zero failures. `ocp1.py check`, `engine.py`, `build.py --check`, `check_altered.py`. Not yet tried: the app and the web page with the new folders.
