@@ -114,6 +114,9 @@ static func table() -> Dictionary:
 	t.wipe_low = {"to": "root", "hold": [0.5, 2.9], "lasts": 5.0, "keys": [[0.0, {}]] + range(9).map(func(i): return [0.5 + 0.3 * i, polishes.call(TAU * i / 8.0)]) + [[3.5, {}]]}
 	var blows := {"R": v.call(-0.004, 1.612, 0.192), "Rp": v.call(0.55, 0.0, -0.8), "Ra": v.call(0.55, 0.75, -0.25), "Re": v.call(-1, -1, 0.35), "Rh": "pinch"}
 	t.whistle = {"walk": true, "to": "head", "keys": [[0.0, {}], [0.38, blows.merged({"nod": -0.03})], [0.55, blows.merged({"nod": 0.03, "sh": 0.06})], [1.25, blows.merged({"nod": 0.04, "sh": 0.02})], [1.75, {}]]}
+	# The visor of a helmet goes up at its lower rim.
+	t.lift_visor = {"walk": true, "to": "head", "keys": [[0.0, {}], [0.36, {"R": v.call(-0.055, 1.585, 0.205), "Rp": v.call(0.25, 0.55, -0.8), "Ra": v.call(0.35, 0.75, -0.55), "Re": v.call(-1, -0.9, 0.2), "Rh": "pinch"}],
+		[0.78, {"R": v.call(-0.07, 1.845, 0.165), "Rp": v.call(0.25, -0.15, -0.95), "Ra": v.call(0.30, 0.90, -0.30), "Re": v.call(-1, -0.5, 0.3), "Rh": "pinch", "nod": -0.05}], [0.95, {"R": v.call(-0.10, 1.84, 0.19), "Rp": v.call(0.25, -0.15, -0.95), "Ra": v.call(0.30, 0.90, -0.30), "Re": v.call(-1, -0.5, 0.3), "Rh": "open", "nod": -0.03}], [1.55, {}]]}
 	var speaks := {"R": v.call(-0.045, 1.500, 0.300), "Rp": v.call(1, 0.0, 0.05), "Rt": v.call(0.0, 1, -0.15), "Re": v.call(-1, -0.9, 0.15), "Rh": "grip", "nod": -0.04}
 	t.megaphone = {"walk": true, "to": "head", "hold": [0.5, 2.7], "lasts": 3.5, "keys": [[0.0, {}], [0.5, speaks], [1.3, speaks.merged({"nod": 0.02, "turn": 0.07}, true)], [2.0, speaks.merged({"nod": -0.05, "turn": -0.06}, true)], [2.7, speaks], [3.2, {}]]}
 	# The left hand is held out, and the right goes round it with the tape.
@@ -128,6 +131,16 @@ static func table() -> Dictionary:
 		[0.86, {"R": v.call(-0.12, 0.868, 0.38), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.30, "lean": 0.43}], [1.1, {"R": v.call(-0.14, 1.12, 0.36), "Rp": v.call(0.95, -0.2, 0.0), "Rh": "grip", "nod": 0.2, "lean": 0.12}], [1.55, {}]]}
 	var shoots := {"R": v.call(-0.052, 1.625, 0.325), "L": v.call(0.052, 1.615, 0.330), "Rp": v.call(0.9, 0.05, -0.35), "Lp": v.call(-0.9, 0.05, -0.35), "Ra": v.call(0.35, 0.75, 0.6), "La": v.call(-0.35, 0.75, 0.6), "Re": v.call(-0.7, -1, 0.0), "Le": v.call(0.7, -1, 0.0), "Rh": "phone", "Lh": "phone"}
 	t.photo = {"hold": [0.55, 1.75], "lasts": 2.6, "keys": [[0.0, {}], [0.55, shoots], [1.1, shoots.merged({"side": 0.03, "nod": 0.03})], [1.2, shoots.merged({"side": 0.03, "nod": 0.05})], [1.75, shoots], [2.3, {}]]}
+	# A page that is folded once across, and a poster that comes off a wall at the right hand.
+	var folds := func(gap: float, rise: float) -> Dictionary: return slip.merged({"R": v.call(-gap, 1.195, 0.315), "L": v.call(gap, 1.195 + rise, 0.315)}, true)
+	t.fold = {"walk": true, "hold": [1.9, 1.9], "lasts": 2.4, "keys": [[0.0, slip], [0.35, folds.call(0.10, 0.0)], [0.85, folds.call(0.035, 0.03)], [1.15, folds.call(0.03, -0.015)], [1.45, folds.call(0.032, 0.02)], [1.9, folds.call(0.045, 0.0)], [2.5, {}]]}
+	t.peel = {"keys": [[0.0, {}], [0.45, {"R": v.call(-0.58, 1.42, 0.20), "Rp": v.call(0.0, 0.2, 1), "Ra": v.call(-0.55, 0.75, 0.2), "Re": v.call(-0.5, -1, -0.1), "Rh": "open", "turn": -0.55, "twist": -0.18}], [0.62, {"R": v.call(-0.58, 1.40, 0.20), "Rp": v.call(0.35, 0.2, 0.9), "Ra": v.call(-0.45, 0.75, 0.3), "Re": v.call(-0.5, -1, -0.1), "Rh": "pinch", "turn": -0.55, "twist": -0.18}],
+		[0.90, {"R": v.call(-0.36, 1.22, 0.33), "Rp": v.call(0.8, 0.2, 0.2), "Re": v.call(-0.7, -1, 0), "Rh": "pinch", "turn": -0.25, "twist": 0.02}], [1.25, {"R": v.call(-0.16, 1.24, 0.35), "Rp": v.call(0.85, 0.2, -0.4), "Re": v.call(-0.7, -1, 0), "Rh": "pinch", "nod": 0.14}], [1.7, {"R": v.call(-0.16, 1.24, 0.35), "Rp": v.call(0.85, 0.2, -0.4), "Re": v.call(-0.7, -1, 0), "Rh": "pinch", "nod": 0.10}], [2.3, {}]]}
+	# A stand or a pole that is held upright at the left side, and a bat that turns in a loose hand.
+	var upright := {"L": v.call(0.30, 1.16, 0.20), "Lp": v.call(-0.9, 0.0, 0.25), "Lt": v.call(0, 1, 0.05), "Le": v.call(0.8, -1, -0.2), "Lh": "grip"}
+	t.hold_stand = {"walk": true, "hold": [0.5, 0.5], "lasts": 5.0, "keys": [[0.0, {}], [0.5, upright], [1.0, {}]]}
+	var turns := {"R": v.call(-0.40, 1.08, 0.26), "Rp": v.call(0.95, 0.1, 0.1), "Rt": v.call(0, 0.9, 0.35), "Re": v.call(-0.6, -1, -0.3), "Rh": "wide"}
+	t.twirl = {"hold": [0.45, 1.25], "lasts": 1.6, "keys": [[0.0, {}], [0.45, turns], [0.65, turns.merged({"R": v.call(-0.42, 1.11, 0.24)}, true)], [0.85, turns], [1.05, turns.merged({"R": v.call(-0.39, 1.06, 0.28)}, true)], [1.25, turns], [1.8, {}]]}
 	t.rip = {"keys": [[0.0, {}], [0.45, {"R": v.call(-0.045, 1.22, 0.32), "L": v.call(0.045, 1.22, 0.32), "Rp": v.call(0.75, 0.0, -0.6), "Lp": v.call(-0.75, 0.0, -0.6), "Rh": "pinch", "Lh": "pinch", "nod": 0.24}],
 		[0.62, {"R": v.call(-0.045, 1.22, 0.32), "L": v.call(0.045, 1.22, 0.32), "Rp": v.call(0.75, 0.0, -0.6), "Lp": v.call(-0.75, 0.0, -0.6), "Rh": "pinch", "Lh": "pinch", "nod": 0.24}],
 		[0.84, {"R": v.call(-0.20, 1.12, 0.31), "L": v.call(0.19, 1.29, 0.30), "Rp": v.call(0.85, 0.4, -0.3), "Lp": v.call(-0.85, -0.3, -0.4), "Rh": "pinch", "Lh": "pinch", "nod": 0.18, "twist": -0.05}],
@@ -139,6 +152,10 @@ static func table() -> Dictionary:
 	var sits := {"R": v.call(-0.130, 0.578, 0.045), "L": v.call(0.130, 0.578, 0.045), "Rp": v.call(0.25, -1, 0.0), "Lp": v.call(-0.25, -1, 0.0), "Re": v.call(-1, -0.5, -0.4), "Le": v.call(1, -0.5, -0.4), "Rh": "relaxed", "Lh": "relaxed",
 		"hip": v.call(0, 0, -0.30), "lean": 0.42, "nod": -0.12, "lf": v.call(0.14, -1, 0.16), "rf": v.call(-0.13, -1, 0.10)}
 	t.sit_kerb = {"to": "knees", "seat": true, "hold": [0.9, 4.9], "lasts": 6.0, "keys": [[0.0, {}], [0.9, sits], [2.9, sits.merged({"lean": 0.38, "nod": -0.05}, true)], [4.9, sits], [5.7, {}]]}
+	# With the back against a fence, out of breath.
+	var props := sits.merged({"hip": v.call(0, 0, -0.33), "lean": -0.02, "nod": -0.10, "sh": 0.02}, true)
+	var heaves := props.merged({"lean": -0.07, "nod": -0.20, "sh": 0.11}, true)
+	t.sit_propped = {"to": "knees", "seat": true, "hold": [0.9, 4.5], "lasts": 6.0, "keys": [[0.0, {}], [0.9, props], [1.5, heaves], [2.1, props], [2.7, heaves], [3.3, props], [3.9, heaves], [4.5, props], [5.3, {}]]}
 	# The same with a hand that explains, and with both of them up before the next blow.
 	var weighs := func(y: float, more: Dictionary) -> Dictionary: return sits.merged({"R": v.call(-0.235, y, 0.20), "Rp": v.call(0.45, 0.85, 0.0), "Re": v.call(-0.8, -1, -0.2), "Rh": "open", "lean": 0.34}, true).merged(more, true)
 	t.sit_talk = {"to": "knees", "seat": true, "hold": [0.9, 4.1], "lasts": 6.0, "keys": [[0.0, {}], [0.9, sits], [1.35, weighs.call(0.82, {"nod": -0.16})], [1.8, weighs.call(0.76, {"nod": -0.06})], [2.3, weighs.call(0.83, {"nod": -0.14, "turn": 0.06})], [3.1, sits], [4.1, sits], [4.9, {}]]}
@@ -162,6 +179,9 @@ static func table() -> Dictionary:
 		[0.95, counts.call({"R": v.call(-0.34, 0.94, 0.16), "L": v.call(0.34, 0.94, 0.16), "Rp": v.call(0.25, 0.95, 0.15), "Lp": v.call(-0.25, 0.95, 0.15), "Rh": "open", "Lh": "open", "sh": 0.19, "tilt": 0.15})], [1.5, counts.call({})]]}
 	var pushes: Dictionary = counts.call({"R": v.call(-0.10, 0.90, 0.47), "Rp": v.call(0.85, -0.25, 0.0), "Rh": "wide", "lean": 0.22, "nod": 0.08})
 	t.chair_give = {"to": "knees", "seat": 0.405, "hold": [0.6, 1.2], "lasts": 1.4, "keys": [[0.0, counts.call({})], [0.6, pushes], [1.2, pushes], [1.8, counts.call({})]]}
+	# A jug over a glass in the middle of the table, and back.
+	var fills := func(y: float, tip: float) -> Dictionary: return counts.call({"R": v.call(-0.13, y, 0.44), "Rp": v.call(0.95, 0.0, 0.0), "Rt": v.call(tip, 1.0 - tip, 0.0), "Re": v.call(-0.9, -0.7, -0.1), "Rh": "grip", "nod": 0.24, "lean": 0.16})
+	t.chair_pour = {"to": "table", "seat": 0.405, "hold": [0.7, 2.2], "lasts": 2.4, "keys": [[0.0, counts.call({"Rk": 1.0, "Lk": 1.0})], [0.7, fills.call(1.06, 0.15)], [1.0, fills.call(1.08, 0.62)], [1.8, fills.call(1.10, 0.66)], [2.2, fills.call(1.04, 0.10)], [2.9, counts.call({"Rk": 1.0, "Lk": 1.0})]]}
 	# One hand at the bowl, and the other goes to the mouth and back.
 	var eats := func(seconds: float, bowl: Dictionary, mouth: Dictionary) -> Array: return round_.call(seconds, [[0.0, bowl], [0.30, mouth], [0.42, mouth], [0.75, bowl], [1.0, bowl]])
 	var bowl: Dictionary = stool.merged({"L": v.call(0.105, 0.605 + HIGHER, 0.38), "Lp": v.call(-0.75, 0.15, 0.35), "Le": v.call(0.8, -1, -0.2), "Lh": "wide", "R": v.call(-0.085, 0.675 + HIGHER, 0.38), "Rp": v.call(0.80, -0.50, 0.1), "Ra": v.call(0.30, -0.25, 1.0), "Re": v.call(-0.7, -1, -0.1), "Rh": "pinch", "nod": 0.24, "lean": 0.31}, true)

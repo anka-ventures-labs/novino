@@ -167,6 +167,79 @@ func _keys(_more: Dictionary) -> void:
 	solid(box(0.03, 0.03, 0.002), paint(Color("e5484d"), 0.5), Vector3(0.02, -0.035, 0.006), Vector3(0, 0, 14))
 
 
+## The gull of the crew on a round sticker.
+func _decal(_more: Dictionary) -> void:
+	solid(round_(0.045, 0.045, 0.0012), paint(Color("e5484d"), 0.45), Vector3.ZERO, Vector3(90, 0, 0))
+	solid(round_(0.039, 0.039, 0.0016), paint(Color("191b20"), 0.45), Vector3.ZERO, Vector3(90, 0, 0))
+	for side in [-1.0, 1.0]: for z in [-0.0014, 0.0014]: solid(box(0.034, 0.007, 0.0006), paint(Color("f6f5f1"), 0.5), Vector3(side * 0.015, 0.003, z), Vector3(0, 0, -side * 24))
+
+
+## Cardboard with an elastic, and the papers that look out of it.
+func _folder(_more: Dictionary) -> void:
+	solid(box(0.24, 0.32, 0.006), paint(Color("c98a3c"), 0.85))
+	for i in 3: solid(box(0.215, 0.31, 0.0016), paint(Color("f4f1e8"), 0.9), Vector3(0.006 * i, 0.012 + 0.006 * i, 0.005 + 0.002 * i), Vector3(0, 0, 1.5 - i))
+	solid(box(0.24, 0.30, 0.002), paint(Color("d79a4a"), 0.85), Vector3(0, -0.008, 0.012))
+	solid(box(0.006, 0.322, 0.022), paint(Color("23252a"), 0.8), Vector3(-0.085, 0, 0.003))
+
+
+func _jug(_more: Dictionary) -> void:
+	# The plastic over the tea only: seen through it, tea looks like milk.
+	solid(round_(0.055, 0.060, 0.07), paint(Color(0.9, 0.95, 1.0, 0.22), 0.05), Vector3(-0.085, 0.060, 0))
+	solid(round_(0.054, 0.058, 0.12), paint(Color("8f4f16"), 0.12), Vector3(-0.085, -0.034, 0))
+	solid(round_(0.054, 0.054, 0.012), paint(Color("e5484d"), 0.5), Vector3(-0.085, 0.10, 0))
+	for y in [-0.055, 0.055]: solid(box(0.045, 0.014, 0.014), paint(Color("e5484d"), 0.5), Vector3(-0.022, y, 0))
+	solid(box(0.014, 0.124, 0.014), paint(Color("e5484d"), 0.5))
+
+
+## The tea on its way from the jug into the glass.
+func _stream(_more: Dictionary) -> void: solid(round_(0.0035, 0.0045, 0.19), paint(Color("8f4f16"), 0.1), Vector3(0, 0.095, 0))
+
+
+## A square pillar of a covered way, as at the gate of the school.
+func _pillar(more: Dictionary) -> void:
+	var tall: float = more.get("tall", 3.1)
+	solid(box(0.44, tall, 0.44), paint(more.get("color", Color("dcd7cb")), 0.85), Vector3(0, tall * 0.5, 0))
+	solid(box(0.50, 0.16, 0.50), paint(Color("8d8a82"), 0.9), Vector3(0, 0.08, 0))
+
+
+## Wire mesh between posts, as round a court.
+func _fence(more: Dictionary) -> void:
+	var wide: float = more.get("wide", 3.0)
+	var tall: float = more.get("tall", 2.4)
+	var iron := paint(Color("3f6b57"), 0.5, 0.4)
+	for i in 3: solid(round_(0.028, 0.028, tall + 0.06), iron, Vector3((i - 1) * wide * 0.5, tall * 0.5, 0))
+	for y in [0.06, tall - 0.02]: solid(round_(0.018, 0.018, wide), iron, Vector3(0, y, 0), Vector3(0, 0, 90))
+	var net := StandardMaterial3D.new()
+	net.albedo_texture = _mesh_picture()
+	net.albedo_color = Color("6f9a86")
+	net.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	net.alpha_scissor_threshold = 0.35
+	net.cull_mode = BaseMaterial3D.CULL_DISABLED
+	net.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	net.uv1_scale = Vector3(wide / 0.075, tall / 0.075, 1)
+	net.metallic = 0.4
+	net.roughness = 0.5
+	var pane := QuadMesh.new()
+	pane.size = Vector2(wide, tall)
+	solid(pane, net, Vector3(0, tall * 0.5, 0))
+
+
+static var _wire: ImageTexture
+
+
+# One lozenge of wire.
+static func _mesh_picture() -> ImageTexture:
+	if _wire: return _wire
+	var out := Image.create(48, 48, true, Image.FORMAT_RGBA8)
+	for y in 48:
+		for x in 48:
+			var gap := minf(absf(fposmod(x + y + 24.0, 48.0) - 24.0), absf(fposmod(x - y + 24.0, 48.0) - 24.0)) * 0.707
+			out.set_pixel(x, y, Color(1, 1, 1, clampf(3.4 - gap, 0.0, 1.0)))
+	out.generate_mipmaps()
+	_wire = ImageTexture.create_from_image(out)
+	return _wire
+
+
 func _tape(_more: Dictionary) -> void:
 	solid(ring(0.018, 0.034), paint(Color("f4f1e8"), 0.95), Vector3.ZERO, Vector3(90, 0, 0))
 
@@ -194,9 +267,32 @@ func _whistle(_more: Dictionary) -> void:
 	solid(box(0.012, 0.01, 0.03), paint(Color("ffcf3a"), 0.4), Vector3(0, 0.006, 0.018))
 
 
+static var _shrill: AudioStreamWAV
+
+
+## Two breaths through a whistle with a pea in it.
+static func shrill() -> AudioStreamWAV:
+	if _shrill: return _shrill
+	const RATE := 22050
+	var data := PackedByteArray()
+	data.resize(RATE * 2)
+	var turned := 0.0
+	for i in RATE:
+		var t := float(i) / RATE
+		var on := smoothstep(0.0, 0.015, t) * (1.0 - smoothstep(0.20, 0.25, t)) + smoothstep(0.30, 0.315, t) * (1.0 - smoothstep(0.80, 0.98, t))
+		var pea := sin(t * TAU * 31.0)
+		turned += TAU * (2860.0 + 130.0 * pea) / RATE
+		data.encode_s16(i * 2, int(clampf((sin(turned) * 0.62 + sin(turned * 2.0) * 0.14 + randf_range(-0.07, 0.07)) * on * (0.78 + 0.22 * pea), -1.0, 1.0) * 20000.0))
+	_shrill = AudioStreamWAV.new()
+	_shrill.format = AudioStreamWAV.FORMAT_16_BITS
+	_shrill.mix_rate = RATE
+	_shrill.data = data
+	return _shrill
+
+
 func _glass(more: Dictionary) -> void:
-	solid(round_(0.027, 0.034, 0.11), paint(Color(0.9, 0.95, 1.0, 0.25), 0.05), Vector3(0, 0.04, 0))
-	solid(round_(0.025, 0.031, 0.085), paint(more.get("drink", Color(0.72, 0.42, 0.12, 0.85)), 0.15), Vector3(0, 0.032, 0))
+	solid(round_(0.0325, 0.034, 0.03), paint(Color(0.9, 0.95, 1.0, 0.25), 0.05), Vector3(0, 0.08, 0))
+	solid(round_(0.027, 0.0325, 0.085), paint(more.get("drink", Color("8f4f16")), 0.12), Vector3(0, 0.0225, 0))
 	for i in 3: solid(box(0.016, 0.014, 0.016), paint(Color(1, 1, 1, 0.45), 0.05), Vector3(0.01 * (i - 1), 0.07, 0.006 * (i % 2)), Vector3(15 * i, 40 * i, 10))
 
 
@@ -259,8 +355,19 @@ func _helmet(more: Dictionary) -> void:
 	rim.inner_radius = 0.94
 	rim.outer_radius = 1.03
 	solid(rim, dark).scale = Vector3(SHELL.x, 0.14, SHELL.z)
+	if more.get("visor", false):
+		# A smoked visor in place of the peak. It turns on two knobs over the ears: see lifts_visor() in astride.gd.
+		var turns := Node3D.new()
+		turns.name = "Visor"
+		add_child(turns)
+		turns.position = Vector3(0, 0.012, 0)
+		var pane := MeshInstance3D.new()
+		pane.mesh = _visor()
+		pane.material_override = smoke()
+		turns.add_child(pane)
+		for x: float in [-1.0, 1.0]: solid(round_(0.014, 0.014, 0.012), dark, Vector3(x * (SHELL.x + 0.011), 0.012, 0), Vector3(0, 0, 90))
 	# The peak is a rounded tongue, most of it inside the shell.
-	solid(round_(0.09, 0.09, 0.006), dark, Vector3(0, 0.014, -0.108), Vector3(-10, 0, 0)).scale = Vector3(1.08, 1, 1.0)
+	else: solid(round_(0.09, 0.09, 0.006), dark, Vector3(0, 0.014, -0.108), Vector3(-10, 0, 0)).scale = Vector3(1.08, 1, 1.0)
 	# The strap comes down before the ears and closes under the chin.
 	for x: float in [-1.0, 1.0]:
 		var from := Vector3(x * 0.108, 0.0, -0.01)
@@ -268,6 +375,45 @@ func _helmet(more: Dictionary) -> void:
 			var piece := solid(box(0.003, 0.016, from.distance_to(to) + 0.003), dark)
 			piece.transform = Transform3D(Basis.looking_at(to - from, Vector3.BACK), (from + to) * 0.5)
 			from = to
+
+
+static var _pane: ArrayMesh
+static var _smoke: StandardMaterial3D
+
+
+# From the brow to under the nose and round to the ears, a little fuller in the middle.
+static func _visor() -> ArrayMesh:
+	if _pane: return _pane
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const ACROSS := 20
+	const DOWN := 6
+	for j in DOWN + 1:
+		for i in ACROSS + 1:
+			var a := lerpf(-1.5, 1.5, float(i) / ACROSS)
+			var k := float(j) / DOWN
+			var out := 1.075 + 0.05 * sin(k * PI) * cos(a)
+			# Its lower corners are cut back to the knobs.
+			var low := lerpf(-0.050, -0.122, pow(maxf(cos(a), 0.0), 0.45))
+			made.add_vertex(Vector3(sin(a) * SHELL.x * out, lerpf(0.020, low, k), -cos(a) * SHELL.z * out))
+	for j in DOWN:
+		for i in ACROSS:
+			var at := j * (ACROSS + 1) + i
+			for k in [0, 1, ACROSS + 1, 1, ACROSS + 2, ACROSS + 1]: made.add_index(at + k)
+	made.generate_normals()
+	_pane = made.commit()
+	return _pane
+
+
+static func smoke() -> StandardMaterial3D:
+	if _smoke: return _smoke
+	_smoke = StandardMaterial3D.new()
+	_smoke.albedo_color = Color(0.015, 0.018, 0.024, 0.86)
+	_smoke.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_smoke.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_smoke.roughness = 0.08
+	_smoke.metallic = 0.25
+	return _smoke
 
 
 func _stone(_more: Dictionary) -> void: solid(ball(0.045, 0.7), paint(Color("8c867b"), 0.95))
@@ -374,23 +520,26 @@ func _standee(more: Dictionary) -> void:
 func _poster(more: Dictionary) -> void:
 	var wide: float = more.get("wide", 0.30)
 	var half: int = more.get("half", 0)
+	# Lying flat under the lamps of a forecourt its orange burns out.
+	var dim: float = more.get("dim", 1.0)
+	var ink := func(of: String) -> StandardMaterial3D: return paint(Color(of) * Color(dim, dim, dim), 0.9)
 	if half:
-		solid(box(wide * 0.46, wide * 1.4, 0.001), paint(Color("ff8a3d"), 0.9), Vector3.ZERO, Vector3(0, 0, half * 7))
+		solid(box(wide * 0.46, wide * 1.4, 0.001), ink.call("ff8a3d"), Vector3.ZERO, Vector3(0, 0, half * 7))
 		for z in [-0.0012, 0.0012]:
-			solid(box(wide * 0.40, wide * 0.42, 0.0006), paint(Color("4b2a86"), 0.9), Vector3(0, -wide * 0.42, z), Vector3(0, 0, half * 7))
-			solid(ball(wide * 0.17, 0.02), paint(Color("ffe08a"), 0.9), Vector3(half * wide * 0.04, wide * 0.12, z), Vector3(90, 0, 0))
+			solid(box(wide * 0.40, wide * 0.42, 0.0006), ink.call("4b2a86"), Vector3(0, -wide * 0.42, z), Vector3(0, 0, half * 7))
+			solid(ball(wide * 0.17, 0.02), ink.call("ffe08a"), Vector3(half * wide * 0.04, wide * 0.12, z), Vector3(90, 0, 0))
 		return
-	solid(box(wide, wide * 1.4, 0.001), paint(Color("ff8a3d"), 0.9))
+	solid(box(wide, wide * 1.4, 0.001), ink.call("ff8a3d"))
 	for side in [-1.0, 1.0]:
 		var face := Node3D.new()
 		add_child(face)
 		face.rotation.y = 0.0 if side > 0.0 else PI
 		var was := get_child_count()
-		solid(box(wide * 0.94, wide * 0.44, 0.0004), paint(Color("4b2a86"), 0.9), Vector3(0, -wide * 0.45, 0.0008))
-		solid(round_(wide * 0.33, wide * 0.33, 0.0004), paint(Color("ffe08a"), 0.9), Vector3(0, wide * 0.12, 0.0008), Vector3(90, 0, 0))
-		for spot in [[-0.10, 0.15], [0.06, 0.11]]: solid(round_(wide * spot[1], wide * spot[1], 0.0004), paint(Color("b5202e"), 0.9), Vector3(wide * (spot[0] * 0.5), wide * spot[0], 0.0014), Vector3(90, 0, 0))
-		solid(box(wide * 0.055, wide * 0.52, 0.0004), paint(Color("3a1a12"), 0.9), Vector3(wide * 0.10, wide * 0.32, 0.0018), Vector3(0, 0, -14))
-		words("12A1", wide * 0.30, Color("fff6dc"), Vector3(0, -wide * 0.45, 0.0016))
+		solid(box(wide * 0.94, wide * 0.44, 0.0004), ink.call("4b2a86"), Vector3(0, -wide * 0.45, 0.0008))
+		solid(round_(wide * 0.33, wide * 0.33, 0.0004), ink.call("ffe08a"), Vector3(0, wide * 0.12, 0.0008), Vector3(90, 0, 0))
+		for spot in [[-0.10, 0.15], [0.06, 0.11]]: solid(round_(wide * spot[1], wide * spot[1], 0.0004), ink.call("b5202e"), Vector3(wide * (spot[0] * 0.5), wide * spot[0], 0.0014), Vector3(90, 0, 0))
+		solid(box(wide * 0.055, wide * 0.52, 0.0004), ink.call("3a1a12"), Vector3(wide * 0.10, wide * 0.32, 0.0018), Vector3(0, 0, -14))
+		words("12A1", wide * 0.30, Color("fff6dc") * Color(dim, dim, dim), Vector3(0, -wide * 0.45, 0.0016))
 		for made in get_children().slice(was):
 			remove_child(made)
 			face.add_child(made)

@@ -26,7 +26,13 @@ const WIDE := 16.0 / 9.0
 const SIZES := {"eyes": 0.40, "close": 0.56, "chest": 0.78, "waist": 1.15, "knees": 1.55, "full": 2.2}
 ## The layer of place/faces.gd that only people wear. What a film crew puts up lights them and no wall.
 const PEOPLE := 1 << 21
-const REACH := 9.0
+## By night the cast of a film stands on this layer and no longer on the first. A camera sees it, and a lamp can leave it out.
+const CAST := 1 << 14
+## So many lamps of the town light the cast, the ones that give their faces most.
+const LAMPS := 3
+## How far a light goes beyond the face it is for, in times of its distance. The graphics card asks each point of the picture within its reach about it, even where
+## nobody stands, so a reach of 9 m for every light cost 2 to 3 ms in a close picture.
+const REACH := 1.7
 
 var scenes
 ## What the cut was worked out to be: eye, look, goes, turns, fov, and the middle of whoever it is about.
@@ -38,12 +44,15 @@ var _from := {}
 var _key := OmniLight3D.new()
 var _rim := OmniLight3D.new()
 var _time := 0.0
+## The lamps of the town, those that leave the cast out in this cut, and how much light the faces miss by that.
+var _town: Array = []
+var _spared: Array = []
+var _lost := 0.0
 
 
 func setup(host) -> void:
 	scenes = host
 	for light: OmniLight3D in [_key, _rim]:
-		light.omni_range = REACH
 		light.omni_attenuation = 0.8
 		light.light_cull_mask = PEOPLE
 		light.light_specular = 0.35
@@ -54,6 +63,8 @@ func setup(host) -> void:
 
 
 func rest() -> void:
+	_thin(Vector3.INF)
+	_town = []
 	_key.hide()
 	_rim.hide()
 	at = {}
@@ -85,6 +96,7 @@ func step(dt: float, shot: int, now: Dictionary, t: float) -> bool:
 	while i < cuts.size() - 1 and t >= cuts[i + 1].t: i += 1
 	var fresh := i != _which or shot != _shot
 	if fresh:
+		if shot != _shot: _town = []
 		_which = i
 		_shot = shot
 		on = cuts[i]
@@ -93,6 +105,7 @@ func step(dt: float, shot: int, now: Dictionary, t: float) -> bool:
 	if fresh or t - on.t < 0.04 or scenes._settling > 0:
 		_aim(now.at)
 		seen()
+		if scenes.late: _thin(Vector3.INF if now.extra.get("unlit", false) else at.middle)
 	var till: float = cuts[i + 1].t if i < cuts.size() - 1 else scenes.cinema._length
 	var k := clampf((t - on.t) / maxf(till - on.t, 0.001), 0.0, 1.0)
 	# It sets off and arrives softly, and is on its way in between.
@@ -113,6 +126,60 @@ func step(dt: float, shot: int, now: Dictionary, t: float) -> bool:
 	if main.rig: main.rig.lens = on.get("exposure", now.extra.get("exposure", 1.0))
 	_light(now, eye)
 	return true
+
+
+# Before Vincom some twenty lamps without a shadow reach everybody. In a close picture each strand of hair asked all of them, 10 to 24 ms. So the strongest light the cast, and the
+# film lights give back what the others gave. Streets, walls and cars keep all of their light.
+func _thin(middle: Vector3) -> void:
+	for light in _spared: if is_instance_valid(light): _mask(light, light.light_cull_mask | CAST)
+	_spared = []
+	_lost = 0.0
+	if not middle.is_finite(): return
+	if _town.is_empty():
+		for light: Light3D in scenes.sandbox.main.find_children("*", "Light3D", true, false):
+			if not light is DirectionalLight3D and not scenes.is_ancestor_of(light) and light.light_cull_mask & CAST: _town.append(light)
+	var near := []
+	for light in _town:
+		if is_instance_valid(light) and light.is_visible_in_tree():
+			var gives := _gives(light, middle)
+			if light.global_position.distance_to(middle) < _far(light) + 6.0: near.append([gives, light])
+	near.sort_custom(func(a, b): return a[0] > b[0])
+	for row in near.slice(LAMPS):
+		_mask(row[1], row[1].light_cull_mask & ~CAST)
+		_spared.append(row[1])
+		_lost += row[0]
+
+
+# The engine links a lamp with whatever stands on a layer of its mask, and unlinks by the mask and the layers of that moment. Changed in between, links stay behind that nobody
+# takes away ("indexing did not unpair geometries from light"), and when the lamp goes, the game crashes. What is not seen has no links.
+static func _mask(light: Light3D, to: int) -> void:
+	RenderingServer.instance_set_visible(light.get_instance(), false)
+	light.light_cull_mask = to
+	RenderingServer.instance_set_visible(light.get_instance(), light.is_visible_in_tree())
+
+
+## Puts something that is drawn on other layers, for the same reason while it is not seen.
+static func moves(part: VisualInstance3D, layers: int) -> void:
+	if part.layers == layers: return
+	RenderingServer.instance_set_visible(part.get_instance(), false)
+	part.layers = layers
+	RenderingServer.instance_set_visible(part.get_instance(), part.is_visible_in_tree())
+
+
+static func _far(light: Light3D) -> float: return light.spot_range if light is SpotLight3D else light.omni_range if light is OmniLight3D else 30.0
+
+
+# How much of a lamp arrives somewhere, as the engine reckons it.
+static func _gives(light: Light3D, where: Vector3) -> float:
+	var way: Vector3 = where - light.global_position
+	var d := maxf(way.length(), 0.1)
+	var falls: float = light.spot_attenuation if light is SpotLight3D else light.omni_attenuation if light is OmniLight3D else 1.0
+	var out: float = light.light_energy * light.light_color.get_luminance() * pow(maxf(1.0 - pow(d / _far(light), 4.0), 0.0), 2.0) * pow(d, -falls)
+	if light is SpotLight3D:
+		var edge := cos(deg_to_rad(light.spot_angle))
+		var along := maxf((way / d).dot(-light.global_basis.z.normalized()), edge)
+		out *= 1.0 - pow((1.0 - along) / maxf(1.0 - edge, 0.0001), light.spot_angle_attenuation)
+	return out
 
 
 # Who is not in the picture waits outside. So does whoever would stand between the lens and the face that it is about: a film sends them off as well.
@@ -239,6 +306,9 @@ func _light(now: Dictionary, eye: Vector3) -> void:
 	var night: bool = scenes.cinema._scene.get("night", false)
 	var much: float = on.get("light", now.extra.get("light", 0.72 if night else 0.56))
 	var back: float = on.get("rim", now.extra.get("rim", 0.55 if night else 0.30))
+	# A lamp overhead gives a face that looks straight on about half of its light.
+	much += _lost * 0.5
+	back += _lost * 0.25
 	var unlit: bool = now.extra.get("unlit", false)
 	_key.visible = much > 0.0 and not unlit
 	_rim.visible = back > 0.0 and not unlit
@@ -266,6 +336,7 @@ func beside(camera: Camera3D, now: Dictionary, night: bool) -> void:
 	_key.visible = (night or not own.is_empty()) and not now.extra.get("unlit", false)
 	_key.light_color = Color("ffe2c4")
 	_key.global_position = now.at * _vector(own) if own else camera.global_transform * Vector3(1.1, 0.7, 0.2)
+	_key.omni_range = 9.0
 	_key.light_energy = own[3] if own else 0.3
 
 
@@ -273,7 +344,8 @@ func beside(camera: Camera3D, now: Dictionary, night: bool) -> void:
 func _put(light: OmniLight3D, from: Vector3, to: Vector3, much: float) -> void:
 	light.global_position = from
 	var d := from.distance_to(to)
-	var fall := pow(maxf(1.0 - pow(d / REACH, 4.0), 0.0), 2.0) * pow(maxf(d, 0.01), -0.8)
+	light.omni_range = maxf(d * REACH, d + 1.0)
+	var fall := pow(maxf(1.0 - pow(d / light.omni_range, 4.0), 0.0), 2.0) * pow(maxf(d, 0.01), -0.8)
 	light.light_energy = much / maxf(fall, 0.05)
 
 

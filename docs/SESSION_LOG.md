@@ -2363,6 +2363,24 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Merged** `84bba68` (Opus) after looking at the strips of eight scenes: opening, start of acts 1 and 2, Long's invoice, the pier, the photograph. They are told in cuts now.
 - **Second round for the same lane:** the visor and the whistle that the script names, the cost of the film lights, and the other twelve scenes in Vietnamese. Then Astra reviews what Opus built for release eight (*picture pass thirteen* and the cutscenes).
 
+## 2027-01-02 09:08 ICT: what the script names is shown in the films (second round of the cutscenes, Opus)
+
+- **The task:** the writer's script is canon, so where a film left out something it names, the film changes. All 28 shots were compared with `docs/CUTSCENE_SCRIPTS.md` once more.
+- **Shown now:** Tú lifts his visor with his first words in `visor_flip_challenge`, and his face is lit from then on. Hùng rolls in on his buggy, blows a whistle and calls Unit Four on the radio. Six scooters come as a crescent, and Tú peels the poster off and tosses it on the Evo. Phong gets on the Evo and Nam behind him with a microphone stand. Phong folds the notice, Linh leans on a pillar, Đức sits against the fence in his orange shoes, Long leans on the VF 9 and hands over the whole folder, Chi spins the bat, Tú throws a sticker after the keys, Hùng pours the tea, and Phong holds the invoice on the pier.
+- **The star of TechnoPark** burned only on holidays, in gold. The script plays act 3 under a red LED star, so it burns red every evening (`game/data/novino/porches.json`, `rows` and `instead`; the pinned `landmarks.json` is unchanged).
+- **How:** `astride.gd` seats people who go on talking and gesturing, in `scenes.gd` there are the beats `ride`, `gets_off`, `visor`, `blow` and `twirl`, and the props are in `things.gd`. The list is in `docs/CUTSCENES.md`.
+- **Cannot be shown:** the trunk of the VF 9 opening, because the model has no lid of its own.
+- `tests/pace_scenes.gd` is new: it times each shot and says what lights, blur, hair, shadows and lamps are of it.
+- **Checked:** `test_scenes` on 11 scenes and the static checks pass. Films were watched at three pictures a second with the private cast. The work goes on with frame times and the Vietnamese films.
+
+## 2027-01-02 10:46 ICT: fewer lamps on a face, and the films in Vietnamese (second round of the cutscenes, Opus)
+
+- **Cost:** in close pictures before Vincom every strand of hair asked some twenty lamps. By night the cast stands on a layer of its own now, and the three strongest lamps and the two film lights light it. Hair throws no shadow of its own by night. Streets, walls and cars keep all lamps.
+- **A crash found and mended:** the engine links a lamp with a figure by the mask and the layers of that moment. Changed while they are seen, a link stays, and when the lamp goes the game crashes (seen once on the Acer). `Lens.moves()` and `_mask()` change them unseen. The instant photo of the epilogue had the same fault since it was written: Trang's layers were changed while she stood in the light.
+- **Vietnamese:** all 14 scenes were drawn at two pictures a second and watched. Mended: the towers across the lake are seen when Chi names them (before, the cut to the faces came then), Chú Hùng's head had touched the upper bar at the tea table, Khánh's phone burnt out his white jacket once he lowered it, and behind Phong's last words on the pier the background jumped into focus.
+- `tests/pace_scenes.gd` measures beside a fixed view (`--beside`), because the MacBook is shared.
+- Next: bring in the new hair (`d570fe8`) and measure with it.
+
 ## 2027-01-02 08:34 ICT: the merged cutscenes pass with the private cast (coordinator)
 
 - On `acff852`, MacBook, private cast: the cutscene test (16 parts OK), missions 0 to 16 (no failure, no line left unsaid), the whole story on screen-less play (six walks) and the pictures of the screen all pass. Seven runs, no error.
@@ -2482,6 +2500,14 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Not started, and why:** the Neon pass for performance waits for the browser's table of costs, and acer-aspire has no memory for more lanes of ours. Evening light and the feet wait for the third-round lane, whose files they change. Astra's review of release eight waits for films. The bus as fast travel waits for the owner's view after playing.
 - **Next:** films done, Astra reviews *picture pass thirteen*, *films in motion* and *people close up* in one go, then joined tests, pull request, app on the Mac mini. Next sweep 12:14 ICT / 05:14 UTC.
 
+## 2027-01-02 12:04 ICT: what each shot of the films takes, and the last looks (second round of the cutscenes, Opus)
+
+- **Measured** with the new hair, old and new films by turns, both casts, all 28 shots: the table is in `docs/CUTSCENES.md` ("What a picture takes"). With the public cast no shot is over 33 ms in the middle. With the private cast `keys_and_fistbump` (about 39) is clearly over, and `visor_flip_challenge`, `probation_stamp_title` and `gate_two_shot` (about 34) are at the limit. These are reckoned from ratios, because the MacBook was busy all morning (load 10 to 44). Whoever gets a quiet hour should time them once.
+- **Refused after looking at full size:** coarser hair in close pictures (the fringe thins) and switching off the lamps that no longer light people (dark bands on the ground). No game code changed for it.
+- **Looked at again in Vietnamese with the new hair:** the tea table, the towers across the lake, the phone of Khánh and the last words on the pier are right now, and 0 of the 4 runs had the light link error.
+- `tests/pace_scenes.gd` also plays the two shots at the gate, which it had left out, and keeps pictures with `--hold --pictures`.
+- **Next:** all tests on this commit, then the review of release eight.
+
 ## 2027-01-02 12:18 ICT: 90-minute sweep (began 12:14 ICT / 05:14 UTC, coordinator)
 - **Read:** the playbook in full (unchanged, md5 `f482ae4a`), the ledger, the log since 10:00 and the outline of the architecture plan (unchanged since 2026-12-31).
 - **One stalled worker, restarted:** the third-round lane (Opus, acer-aspire) had finished its work at 11:37 (`22d7f3d`, game on Atum World's fourth round, walls, windows, wet streets, mirrors and water with the engine's own settings, 186 files). It then waited 38 minutes for a loop that looked with `pgrep -f` for a text in its own command line, so the loop found itself and could not end. Lesson for briefs: wait for a result file or a process id. It goes on at 12:16 with its report and then the next slice, evening light, shade, halos, beams, spray and lawns.
@@ -2518,3 +2544,8 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 
 ### 2027-01-02 12:52 ICT · Neon's words for touch are in
 - `04721d3` (Gemini Neon): 24 words in both languages, no other text changed. Drawn on the MacBook in Vietnamese: scooter, fight, talk and the upright phone. Every word stands whole on its button. `test_touch` (1,615 checks) and `test_touch_screen` pass with them.
+
+## 2027-01-02 13:15 ICT: the second round of the cutscenes is merged (coordinator)
+- **Merged** `c7c08a0` (Opus) after reading its changes of the game. What the script names is seen now, except for the opening trunk of the VF 9 (the model has no lid). A crash by the film lights is mended, in the epilogue's instant photo too.
+- **Cost, private cast:** `keys_and_fistbump` about 39 ms a picture, three shots about 34, the rest below 33 or close to it; with the public cast none is over 33. The cause is hair of faces that fill the picture. Coarser hair was tried and refused, because the fringe thins. To be timed once on a quiet MacBook.
+- With this all parts of release eight are in. Next: Astra's one review of what Opus built (*picture pass thirteen*, *people close up*, both rounds of the cutscenes, touch, and the mends of the first review), and the joined tests at the same time.
