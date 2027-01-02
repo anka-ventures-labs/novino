@@ -105,11 +105,13 @@ func _map(lay: bool) -> bool:
 	_kept = there
 	if out == null: return false
 	if not lay:
-		var small: Image = out.duplicate()
-		small.resize(28, 28, Image.INTERPOLATE_TRILINEAR if small.has_mipmaps() else Image.INTERPOLATE_BILINEAR)
-		for y in 28:
-			for x in 28:
-				if small.get_pixel(x, y).r > 0.4: return true
+		# A whole verge can fall between two samples of a reduced map.
+		# Half red is the edge. Test the high bit of eight pixels together.
+		out.convert(Image.FORMAT_R8)
+		var red := out.get_data()
+		red.resize((red.size() + 7) / 8 * 8)
+		for eight: int in red.to_int64_array():
+			if eight & ~0x7f7f7f7f7f7f7f7f: return true
 		return false
 	var least := INF
 	var most := -INF

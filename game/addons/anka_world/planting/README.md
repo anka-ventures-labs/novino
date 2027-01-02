@@ -6,27 +6,26 @@ For plants that are known by place and kind, such as street trees. `vegetation/`
 | File | Is |
 | --- | --- |
 | `grove.gd` | Every plant in one of three forms by distance: leaf by leaf, a tenth of that, two panes. Forms trade places pixel by pixel |
-| `leaf.gdshader`, `stem.gdshader`, `far.gdshader` | Their looks. `far_air.gdshader` is the last with its own air, for `thicket.gd`: whatever writes FOG loses the haze of its surroundings. `sway.gdshaderinc` holds the wind and the change of form that all share |
-| `thicket.gd` | The same plants by the hundred thousand, such as the scrub on a hillside. They grow round the eye on other threads, each with its own height, breadth and tone. `open()` again begins anew, and the new materials want light and air again |
-| `growth.gd` | Tells `thicket.gd` what `tools/landscape/growth.py` found in a survey, birds where they can sit (`perches`), the wind how many leaves are near (`leafy`), which picture shows the ground under trees (`below`), and where ferns and their like stand below them (`under`), if the plan of the tool asked for any |
-| `lawn.gd`, `lawn.gdshader`, `turf.gdshader` | A grid of tufts that travels with the eye, wherever a map from above says lawn or weeds. With `"turf": FOLDER`, made by `tools/planting/turf.py`, they are photographs of scanned blades, 3 to 5 cm high, thin over the closed picture of the ground, in its mean colour, a few longer ones at kerbs, for three quarters of the triangles. Give `low` and `high` as the row of the ground has them. Patches one sees from afar are the ground's own (`patches`) |
-| `leaf.gdshader`, `stem.gdshader`, `far.gdshader`, `far_fogged.gdshader` | Their looks. `sway.gdshaderinc` holds the wind and the change of form that all share |
+| `leaf.gdshader`, `stem.gdshader`, `far.gdshader`, `far_fogged.gdshader` | Their looks. `far_air.gdshader` is the last with its own air, for `thicket.gd`: whatever writes FOG loses the haze of its surroundings. `sway.gdshaderinc` holds the wind and the change of form that all share |
 | `thicket.gd` | The same plants by the hundred thousand, such as the scrub on a hillside. They grow round the eye on other threads, each with its own height, breadth and tone. `open()` again begins anew, and the new materials want light and air again |
 | `growth.gd` | Tells `thicket.gd` what `tools/landscape/growth.py` found in a survey, birds where they can sit (`perches`), the wind how many leaves are near (`leafy`), which picture shows the ground under trees (`below`), and where ferns and their like stand below them (`under`), if the plan of the tool asked for any. `span()` is the ground from its first tree to its last |
+| `lawn.gd`, `lawn.gdshader`, `turf.gdshader` | A grid of tufts that travels with the eye, wherever a map from above says lawn or weeds. With `"turf": FOLDER`, made by `tools/planting/turf.py`, they are photographs of scanned blades, 3 to 5 cm high, thin over the closed picture of the ground, in its mean colour, a few longer ones at kerbs, for three quarters of the triangles. Give `low` and `high` as the row of the ground has them. Patches one sees from afar are the ground's own (`patches`). Each card shares four vertices across two triangles. Off-lawn cards collapse after the map lookup. Three M2 views at 1280×720 took 0.8 to 1.3 ms for scanned turf. `"lush": true` opts into richer per-tuft variation, root-to-tip brightness, matte specular and `set_lamplit()` night green balance. `Lawn.clear_mask()` clears blades over paved plots |
+| `turf.gd` | The lawns of a whole town on its hills: a `lawn.gd` in a square of 56 m round the eye, out of the pictures of `tools/streets/gardens.py` and the heights that the place tells. `setup()`, `fill()` behind a curtain, `follow()` every frame |
 | `hedges.gd` | Hedges and clipped bushes, each as long, broad and high as it was measured ([bounds.py](../../../tools/houses/bounds.py)) |
-| `lawn.gd`, `lawn.gdshader`, `turf.gdshader` | A grid of tufts that travels with the eye, wherever a map from above says lawn or weeds (`"lush": true` opts into richer per-tuft variation, root-to-tip brightness, matte specular and `set_lamplit()` night green balance; `Lawn.clear_mask()` clears blades over paved plots) |
 | `tufts.gd`, `tufts.gdshader` | Three concentric tiled distance rings of procedural grass tufts extending lawns out to ~60 m beyond `lawn.gd`, culling tiles that contain no lawn pixels (`setup(lawn.material)`, `set_lamplit()`, `set_temporal()`, `update(eye)`) |
 
 Calling `tufts.setup()` again replaces the old tiles and materials. Bind the new `tufts.looks` after each successful setup.
 
 ### Rich evening foliage and temporal dither (`grove.gd`)
 
-Opt-in profile keys on `grove.open(folder, more)`, all `false` by default so existing shaders compile unchanged:
+The first four options on `grove.open(folder, more)` default to `false` and select shader variants.
 
 - `"rich_foliage": true`: organic tree-to-tree green drift, night lamp leaf balance, night desaturation/backlight restraint (no neon greens under warm street lamps), wax specular suppression, stronger sunlit backlight, close-up leaf normals/edge fade, clipped-hedge shaping and gap discard (auto-marked on kinds with `far < 0`), and weathered bark.
 - `"foliage_bunches": true`: far crown clump contrast, night saturation drop and AO (leave `false` on low-cost tiers).
 - `"round_crowns": true`: volumetric depth, bunch-by-bunch transitions across the diagonal, and world-space `LIGHT_VERTEX` lighting on far tree panes (skips bunch math in `IN_SHADOW_PASS` and uses explicit `textureLod`; leave `false` on low-cost tiers).
 - `"temporal_dither": true`: per-frame dither phase and camera-speed calm factor (`grove.set_temporal(turn, Grove.calm_for_speed(speed))`) for temporal upscalers. Adds zero samplers; works in both Forward+ and Compatibility.
+- `"far_shadows": false`: disables both distant billboard shadows and the separate shadow blocks beyond a positive `shade`. The default is `true` for `Grove` and `false` for `Thicket`. Hedge bodies stay shadowless at distance.
+- `"min_shadow_height": 0.65`: `Grove.plant` excludes plants below this scaled height in metres from near, middle and distant shadows. The default is `0.0`. Mixed far blocks can take a second draw. When `shade` is zero and middle shadows are enabled, the filtered shadow mesh extends through the middle range.
 
 ```gdscript
 var grove := Grove.new()
@@ -93,10 +92,15 @@ Ferns below those trees, up to one on a square metre and drawn for 80 m, cost 0.
 
 `variants` is how many variants of each kind are taken at most, 0 for all. Every variant is a mesh of its own near, farther and as shade, each with leaves and wood: nineteen variants of seven kinds were 250 draws along a highway in Chrome, and one of each bush with two of each tree is under half of that. Turn, size and tone still tell two plants apart.
 
-**Limits.** Level ground for the lawn. Nobody pushes a branch aside. The wind is one clock, `anka_cloud_clock` of `lighting/`, and `breeze` is a setting, not the
+**Lawns on hills.** `lawn.lay(map, town, heights, from, most)` gives `lawn.gd` its ground: metres over `from` as a picture of half-precision numbers over the same square, up to `most` up or down. Every corner of a blade stands on the ground below itself and is lit with the slope, for five lookups more than on a level (about 0.1 ms on an M2). Past the square nothing grows.
+Give `town` as `Vector4(x, z, width, depth)`. Both dimensions must be finite and positive. A zero or nearly zero width or depth hides the lawn until the next valid map. A null height map gives a flat lawn at `from`. Each `lay()` replaces the previous heights and uses the magnitude of `most` for culling. Call `update(eye)` afterwards. At the border, heights stop at the last texel centre and the slope uses the distance between the available samples.
+
+Two settings of the material say what the map means: `reads`, its red for an edge and the metres of a whole step (`(0, 2.55)`, or `(0.5, 2)` for the pictures of `gardens.py`), and `weedy`, 0 where blue is not for weeds. `turf.gd` sets all of it. It lays tufts 17 cm apart to 19 m: with `"turf"`, for scanned grass, give `"spacing": 0.08, "radius": 12.0` too, or it stands thin.
+
+**Limits.** Level ground for `tufts.gd`, which knows neither `heights` nor `reads`. Nobody pushes a branch aside. The wind is one clock, `anka_cloud_clock` of `lighting/`, and `breeze` is a setting, not the
 weather. Between 27 and 34 m two forms share the pixels, which shows as grain in a still picture without anti-aliasing over time.
 
-Checked by `tests/planting.py` and `tests/anka_planting.gd` on invented leaves. Never compared with a filmed tree in wind.
+Checked by `tests/planting.py` and `tests/anka_planting.gd` on invented leaves, and by `tests/anka_sloped_lawn.gd` on an invented hill and a level, drawn with both renderers (`-- --pictures OUT` for a look). Never compared with a filmed tree in wind.
 
 ## Revisiting a growing square
 

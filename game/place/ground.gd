@@ -11,7 +11,6 @@ const Beams := preload("res://addons/anka_world/roadside/beams.gd")
 const Spray := preload("res://addons/anka_world/weather/spray.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const Web := preload("res://web.gd")
-const WebTrim := preload("web_trim.gd")
 const SCANS := "res://assets/scans"
 const DATA := "res://data/ground/"
 const FINISH := "res://data/finish/"
@@ -30,7 +29,7 @@ var _bounds: Rect2
 ## On the full level only: what the lagoon, the lakes and wet streets give back.
 var mirror: Mirror
 ## The town's outline for water that has no mirror.
-var skyline: Skyline = preload("skyline_web.gd").new() if Web.simple() else Skyline.new()
+var skyline := Skyline.new()
 ## Glow round each lamp of the traffic, its light on the road, and where the lamps are, for water and spray.
 var beams := Beams.new()
 ## What wheels throw up in the wet. Not on the cheap level.
@@ -39,7 +38,6 @@ var spray: Spray
 var lamps := 0.0
 var _rim := MeshInstance3D.new()
 var _main
-var _web_shadows := false
 
 
 static func colour(v: Array) -> Color:
@@ -60,9 +58,11 @@ func setup(main) -> void:
 	# The town lies in the water, as the full level's mirror has it or reckoned from its outline, and the last metres of sand are washed by it.
 	lakes.reflections = true
 	lakes.detailed_shore = true
-	lakes.open(DATA + "shores.glb.bin", surfaces.water, SCANS)
 	var budget := Web.outdoor_budget()
-	if not budget.is_empty(): WebTrim.water(lakes, budget)
+	if not budget.is_empty():
+		lakes.ripple_octaves = int(budget.get("water_ripples", lakes.ripple_octaves))
+		lakes.sky_rays = int(budget.get("water_rays", lakes.sky_rays))
+	lakes.open(DATA + "shores.glb.bin", surfaces.water, SCANS)
 	sand(finish)
 	waters(finish)
 	add_child(beams)
@@ -126,6 +126,7 @@ func waters(finish: Node3D) -> void:
 	mirror = Mirror.new()
 	add_child(mirror)
 	mirror.setup(_main.parts.finish.seat, _main.rig.environment, lakes.water_places())
+	mirror.sight = skyline.sight
 	mirror.street(paving.materials())
 
 
@@ -137,10 +138,6 @@ func _settle() -> void:
 
 
 func lit(_sun: float) -> void:
-	if not _web_shadows:
-		_web_shadows = true
-		var budget := Web.outdoor_budget()
-		if not budget.is_empty(): WebTrim.furniture_shadows(_main.parts.get("furniture"), budget)
 	# As furniture.gd turns them on.
 	lamps = smoothstep(0.03, -0.06, _sun)
 	var rig = _main.rig

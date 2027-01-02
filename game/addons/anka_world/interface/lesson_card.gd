@@ -81,6 +81,10 @@ func fits() -> bool:
 	return _lines.all(func(row): return Look.wide(row, Look.inter(540), 15) <= width - 2 * INSET) and Look.wide(_key, Look.inter(720), 14) + Look.wide(_dismiss, Look.inter(520), 12) < width - 54
 
 
+static func badge_ink() -> Color:
+	return Look.legible(Color(Look.plate, 1.0), Look.fresh)
+
+
 func _draw() -> void:
 	if not visible or _lines.is_empty(): return
 	var s := unit
@@ -89,6 +93,6 @@ func _draw() -> void:
 	draw_style_box(box, Rect2(Vector2.ZERO, size))
 	var wide := maxf(28.0, Look.wide(_key, Look.inter(720), 14) + 16.0)
 	draw_style_box(Look.box(Look.fresh, 7 * s), Rect2(INSET * s, 13 * s, wide * s, 25 * s))
-	Look.words(self, Vector2((INSET + (wide - Look.wide(_key, Look.inter(720), 14)) * 0.5) * s, 0), 25 * s, _key, Look.inter(720), 14 * s, Color("0d3934"))
+	Look.words(self, Vector2((INSET + (wide - Look.wide(_key, Look.inter(720), 14)) * 0.5) * s, 0), 25 * s, _key, Look.inter(720), 14 * s, badge_ink())
 	Look.words(self, Vector2((width - INSET - Look.wide(_dismiss, Look.inter(520), 12)) * s, 0), 25 * s, _dismiss, Look.inter(520), 12 * s, Look.quiet)
 	for i in _lines.size(): Look.words(self, Vector2(INSET * s, 0), (56 + i * 20) * s, _lines[i], Look.inter(540), 15 * s, Look.ink)

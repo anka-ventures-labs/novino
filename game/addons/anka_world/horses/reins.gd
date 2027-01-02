@@ -17,6 +17,9 @@ const WIDTH := 0.015
 ## the neck where it bends.
 const CLEAR := 0.020
 const TERRET_RADIUS := 0.028
+## Radius of the neck around its three bones, as a share of the withers: [horses, ox].
+const NECK := [0.145, 0.21]
+const NECK_TAPER: Array[float] = [1.15, 0.985, 0.82]
 
 var horse: Node3D
 ## Optional team of two horses `[near_left, off_right]` for pair driving.
@@ -38,8 +41,32 @@ var slack := 1.08
 var long_slack := 1.05
 var colour := Color(0.11, 0.06, 0.032)
 var terret_colour := Color(0.58, 0.44, 0.18)
+## Farther from the camera than this, or out of its view, nothing is worked out or drawn. 0 draws at any distance.
+## Turn `cull_offscreen` off where a second camera or a mirror looks on.
+var cull_distance := 50.0
+var cull_offscreen := true
 
-var _mesh := ImmediateMesh.new()
+
+## One animal as the reins meet it, in its own space: where nothing may go through it.
+class Body:
+	var node: Node3D
+	var inv: Transform3D
+	var right: Vector3
+	var withers: float
+	var half_w: float
+	var bits: Array
+	var rings: Array
+	var lines: Array
+	var neck: PackedVector3Array
+	var neck_r: float
+	## The back from withers to rump: x and z in its own space, y in the world, and half its width there.
+	var x := PackedFloat32Array()
+	var y := PackedFloat32Array()
+	var z := PackedFloat32Array()
+	var hw: PackedFloat32Array
+
+
+var _mesh := ArrayMesh.new()
 var _view := MeshInstance3D.new()
 var _mat := StandardMaterial3D.new()
 var _terret_mesh := ImmediateMesh.new()
@@ -50,6 +77,8 @@ var _lines := { -1: PackedVector3Array(), 1: PackedVector3Array() }
 var _team_lines: Array[PackedVector3Array] = []
 var _ends := { -1: [Vector3.ZERO, Vector3.ZERO], 1: [Vector3.ZERO, Vector3.ZERO] }
 var _terrets: Array[Vector3] = []
+var _at := PackedVector3Array()
+var _normals := PackedVector3Array()
 
 
 func _init(of_horse: Node3D = null, of_person: Node3D = null, of_cart: Node3D = null) -> void:
@@ -79,6 +108,7 @@ func _exit_tree() -> void:
 
 
 func _hide_horses(want: Array[Node3D]) -> void:
+	if want == _hides: return
 	for prev in _hides:
 		if is_instance_valid(prev) and not prev in want and prev.has_method("own_reins"):
 			prev.own_reins(true)
@@ -90,7 +120,7 @@ func _hide_horses(want: Array[Node3D]) -> void:
 	_hides = kept
 
 
-## True while reins are currently drawn (false when put away or untacked).
+## True while reins are currently drawn (false when put away, untacked, far off or out of the picture).
 func active() -> bool:
 	return _view.visible
 
@@ -159,368 +189,292 @@ func _put_away() -> void:
 	_hide_horses([])
 
 
+## Whether the camera could see any of it. Without a camera yes.
+func _seen(at: Vector3, radius: float) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null: return true
+	var to := at - cam.global_position
+	var far := to.length()
+	if cull_distance > 0.0 and far > cull_distance + radius: return false
+	if not cull_offscreen or far <= radius or cam.projection != Camera3D.PROJECTION_PERSPECTIVE: return true
+	var size := get_viewport().get_visible_rect().size
+	var corner := tan(deg_to_rad(cam.fov * 0.5)) * Vector2(1.0, maxf(size.x / size.y, size.y / size.x)).length()
+	return acos(clampf(-to.dot(cam.global_basis.z.normalized()) / far, -1.0, 1.0)) <= atan(corner) + asin(radius / far)
+
+
 func update() -> void:
-	if _is_long():
-		_update_long()
-		return
-	_mesh.clear_surfaces()
-	_terret_mesh.clear_surfaces()
-	_terret_view.visible = false
-	_team_lines.clear()
-	_terrets.clear()
-	if not is_instance_valid(horse) or not horse.has_method("bit") or not horse.tacked():
-		_view.visible = false
-		_hide_horses([])
-		return
-	_view.visible = true
-	_hide_horses([horse])
-	var basis := horse.global_basis.orthonormalized()
-	var withers: float = float(horse.size.get("withers", 1.3))
-	var hands := {}
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for s: int in [-1, 1]:
-		var a: Vector3 = horse.bit(s)
-		var b := _hand(float(s))
-		_ends[s] = [a, b]
-		hands[s] = b
-		var dist := a.distance_to(b)
-		var rest := maxf(dist, withers * 0.56 * slack)
-		var extra := maxf(0.0, rest - dist)
-		var sag := clampf(sqrt(extra * 0.16), 0.012, 0.18)
-		var out_dir := basis.x * float(s)
-		# Along the neck where the model has reins of its own, drawn to where the hand is now.
-		var pts: PackedVector3Array = horse.rein_line(s) if horse.has_method("rein_line") else PackedVector3Array()
-		var along := pts.size() - 1
-		if along > 0:
-			var to_bit := a - pts[0]
-			var to_hand := b - pts[along]
-			# Toward the middle only past the withers: before that the neck is in the way.
-			var inward := out_dir * minf(0.0, to_hand.dot(out_dir))
-			for i in along + 1:
-				var t := float(i) / float(along)
-				pts[i] += to_bit * (1.0 - t) * (1.0 - t) + (to_hand - inward) * t * t + inward * pow(t, 12.0) + out_dir * (CLEAR * withers * sin(PI * t))
-		else: pts.resize(SEGMENTS + 1)
-		for i in SEGMENTS + 1 if along <= 0 else 0:
-			var t := float(i) / float(SEGMENTS)
-			var arch := 4.0 * t * (1.0 - t)
-			pts[i] = a.lerp(b, t) - Vector3.UP * (sag * arch) + out_dir * (0.022 * sin(PI * t))
-		_lines[s] = pts
-		_team_lines.append(pts)
-		_emit_ribbon(pts, out_dir)
-	_emit_bight(hands[-1], hands[1], -basis.z)
-	_mesh.surface_end()
-
-
-func _update_long() -> void:
-	var team := _team()
-	if team.is_empty() or not _has_driver():
+	var long := _is_long()
+	var team: Array[Node3D] = []
+	if long: team = _team()
+	elif is_instance_valid(horse) and horse.has_method("bit") and horse.tacked(): team.append(horse)
+	if team.is_empty() or (long and not _has_driver()):
 		_put_away()
 		return
-	_mesh.clear_surfaces()
-	_terret_mesh.clear_surfaces()
+	_hide_horses(team)
+	_view.visible = _seen(team[0].global_position, 6.0 if long else 3.0)
+	_terret_view.visible = false
+	if not _view.visible: return
 	_team_lines.clear()
 	_terrets.clear()
-	_view.visible = true
-	_hide_horses(team)
+	_at.clear()
+	_normals.clear()
 	var hand_l := _hand(-1.0)
 	var hand_r := _hand(1.0)
-	var lead_fwd := -team[0].global_basis.orthonormalized().z
-	var clearance: Array[Dictionary] = []
-	for h in team:
-		clearance.append(_horse_clear_data(h))
-	var board_info := _board_clear_data()
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	if team.size() == 1:
-		var h := team[0]
-		var basis := h.global_basis.orthonormalized()
-		for s: int in [-1, 1]:
-			var palm := hand_l if s < 0 else hand_r
-			var pts := _build_long_strand(h, s, palm, clearance[0], clearance, board_info)
-			_lines[s] = pts
-			_team_lines.append(pts)
-			_ends[s] = [h.bit(s), palm]
-			_terrets.append(_terret_of(h, s))
-			_emit_ribbon(pts, (basis.x * float(s) * 0.45 + Vector3.UP * 0.89).normalized())
-	else:
-		# Team of two abreast: near (left) horse = team[0], off (right) horse = team[1].
-		var near_h := team[0]
-		var off_h := team[1]
-		var outer_l := _build_long_strand(near_h, -1, hand_l, clearance[0], clearance, board_info)
-		var outer_r := _build_long_strand(off_h, 1, hand_r, clearance[1], clearance, board_info)
-		_lines[-1] = outer_l
-		_lines[1] = outer_r
-		_ends[-1] = [near_h.bit(-1), hand_l]
-		_ends[1] = [off_h.bit(1), hand_r]
-		_team_lines.append(outer_l)
-		_team_lines.append(outer_r)
-		_emit_ribbon(outer_l, (-near_h.global_basis.orthonormalized().x * 0.45 + Vector3.UP * 0.89).normalized())
-		_emit_ribbon(outer_r, (off_h.global_basis.orthonormalized().x * 0.45 + Vector3.UP * 0.89).normalized())
+	var bodies: Array[Body] = []
+	for h in team: bodies.append(_body(h, long))
+	if long: _drive(bodies, hand_l, hand_r)
+	else: _ride(bodies[0], hand_l, hand_r)
+	_emit_bight(hand_l, hand_r, -team[0].global_basis.orthonormalized().z)
+	var rows := []
+	rows.resize(Mesh.ARRAY_MAX)
+	rows[Mesh.ARRAY_VERTEX] = _at
+	rows[Mesh.ARRAY_NORMAL] = _normals
+	_mesh.clear_surfaces()
+	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, rows)
+
+
+func _body(h: Node3D, driving: bool) -> Body:
+	var b := Body.new()
+	var xf := h.global_transform.orthonormalized()
+	b.node = h
+	b.inv = xf.affine_inverse()
+	b.right = xf.basis.x
+	b.withers = h.size.get("withers", 1.3)
+	b.half_w = float(h.size.get("width", 0.56)) * 0.5
+	if h.has_method("rein_points"):
+		var points: Dictionary = h.rein_points(driving)
+		b.bits = points.bits
+		b.lines = points.lines
+		if driving:
+			b.rings = points.rings
+			b.neck = points.neck
+			b.neck_r = NECK[int(h.get("kind") == "ox")] * b.withers
+			b.hw = points.hw
+			for p: Vector3 in points.spine:
+				var at := b.inv * p
+				b.x.append(at.x)
+				b.y.append(p.y)
+				b.z.append(at.z)
+		return b
+	# An animal of somebody else's, that only says where its bits are: a box as long and wide as it is.
+	b.bits = [h.bit(-1), h.bit(1)]
+	b.lines = [PackedVector3Array(), PackedVector3Array()]
+	if driving:
+		for s: float in [-1.0, 1.0]:
+			b.rings.append(h.terret(s) if h.has_method("terret") else h.rein(s) + b.right * (s * 0.06 * b.withers) + Vector3.UP * (0.06 * b.withers))
+		var top := h.global_position.y + maxf(float(h.size.get("height", 1.2)), b.withers) + 0.008
+		b.x = [0.0, 0.0]
+		b.y = [top, top]
+		b.z = [float(h.size.get("nose", -1.0)), float(h.size.get("rump", 0.95))]
+		b.hw = [b.half_w, b.half_w]
+	return b
+
+
+func _ride(b: Body, hand_l: Vector3, hand_r: Vector3) -> void:
+	for i in 2:
+		var s := i * 2 - 1
+		var bit: Vector3 = b.bits[i]
+		var hand := hand_r if i else hand_l
+		var out := b.right * float(s)
+		# Along the neck where the model has reins of its own, drawn to where the hand is now.
+		var pts := _along_neck(b.lines[i], bit, hand, out, CLEAR * b.withers, true)
+		if pts.is_empty():
+			var far := bit.distance_to(hand)
+			var extra := maxf(0.0, b.withers * 0.56 * slack - far)
+			pts = _free(bit, hand, SEGMENTS, out * 0.022, clampf(sqrt(extra * 0.16), 0.012, 0.18))
+		_keep(s, pts, out, hand)
+
+
+func _drive(bodies: Array[Body], hand_l: Vector3, hand_r: Vector3) -> void:
+	var board := _board()
+	# Of two abreast the near (left) one is first. The outer reins go to the hands.
+	var near := bodies[0]
+	var off := bodies[-1]
+	var outer_l := _strand(near, 0, hand_l, bodies, board)
+	var outer_r := _strand(off, 1, hand_r, bodies, board)
+	_keep(-1, outer_l, near.right * -0.45 + Vector3.UP * 0.89, hand_l)
+	_keep(1, outer_r, off.right * 0.45 + Vector3.UP * 0.89, hand_r)
+	if bodies.size() > 1:
 		# Coupling reins: each inner bit passes through its own inner terret to a buckle on the opposite outer rein.
 		var buckle_l := outer_l[mini(outer_l.size() - 2, maxi(1, int(outer_l.size() * 0.62)))]
 		var buckle_r := outer_r[mini(outer_r.size() - 2, maxi(1, int(outer_r.size() * 0.62)))]
-		var couple_r := _build_long_strand(near_h, 1, buckle_r, clearance[0], clearance, board_info)
-		var couple_l := _build_long_strand(off_h, -1, buckle_l, clearance[1], clearance, board_info)
-		_team_lines.append(couple_r)
-		_team_lines.append(couple_l)
-		_emit_ribbon(couple_r, (near_h.global_basis.orthonormalized().x * 0.45 + Vector3.UP * 0.89).normalized())
-		_emit_ribbon(couple_l, (-off_h.global_basis.orthonormalized().x * 0.45 + Vector3.UP * 0.89).normalized())
-		for h in [near_h, off_h]:
-			for s: int in [-1, 1]: _terrets.append(_terret_of(h, s))
-	_emit_bight(hand_l, hand_r, lead_fwd)
-	_mesh.surface_end()
-	_terret_view.visible = false
-	if show_terrets and not _terrets.is_empty():
-		var need_fallback := false
-		for idx in _terrets.size():
-			var h := team[0] if team.size() == 1 else team[idx >> 1]
-			if not (h.has_method("harnessed") and h.harnessed()):
-				need_fallback = true
-				break
-		if need_fallback:
-			_terret_view.visible = true
-			_terret_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-			for idx in _terrets.size():
-				var h := team[0] if team.size() == 1 else team[idx >> 1]
-				if not (h.has_method("harnessed") and h.harnessed()):
-					_emit_terret(_terrets[idx], h.global_basis.orthonormalized())
-			_terret_mesh.surface_end()
+		_keep(0, _strand(near, 1, buckle_r, bodies, board), near.right * 0.45 + Vector3.UP * 0.89, buckle_r)
+		_keep(0, _strand(off, 0, buckle_l, bodies, board), off.right * -0.45 + Vector3.UP * 0.89, buckle_l)
+	_terret_mesh.clear_surfaces()
+	for b in bodies:
+		_terrets.append_array(b.rings)
+		if not show_terrets or (b.node.has_method("harnessed") and b.node.harnessed()): continue
+		_terret_view.visible = true
+		_terret_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for ring: Vector3 in b.rings: _emit_terret(ring, b.inv.basis.transposed())
+		_terret_mesh.surface_end()
 
 
-func _terret_of(h: Node3D, s: int) -> Vector3:
-	if h.has_method("terret"): return h.terret(s)
-	var b := h.global_basis.orthonormalized()
-	var withers: float = float(h.size.get("withers", 1.3))
-	return h.rein(s) + b.x * (float(s) * 0.06 * withers) + Vector3.UP * (0.06 * withers)
+## Remembers one strap and draws it. Side 0 is a coupling rein, which has no hand.
+func _keep(s: int, pts: PackedVector3Array, hint: Vector3, hand: Vector3) -> void:
+	_team_lines.append(pts)
+	if s != 0:
+		_lines[s] = pts
+		_ends[s] = [pts[0], hand]
+	_emit_ribbon(pts, hint)
 
 
-## One driving rein: bit -> harness terret (clearing neck) -> target (driver palm or coupling buckle),
-## sagging naturally while staying strictly clear of every horse's body and the cart's front board.
-func _build_long_strand(h: Node3D, s: int, target: Vector3, own_clear: Dictionary, team_clear: Array[Dictionary], board_info: Dictionary) -> PackedVector3Array:
-	var a: Vector3 = h.bit(s)
-	var ring := _terret_of(h, s)
-	var basis := h.global_basis.orthonormalized()
-	var withers: float = float(h.size.get("withers", 1.3))
-	var out_dir := basis.x * float(s)
-
-	# 1) Front span: bit -> terret ring, routing outside the neck and cheek.
-	var front := PackedVector3Array()
-	var model_line: PackedVector3Array = h.rein_line(s) if h.has_method("rein_line") else PackedVector3Array()
-	if model_line.size() >= 3:
-		var m := model_line.size() - 1
-		var to_bit := a - model_line[0]
-		var to_ring := ring - model_line[m]
-		front.resize(m + 1)
-		for i in m + 1:
-			var t := float(i) / float(m)
-			var p := model_line[i] + to_bit * (1.0 - t) * (1.0 - t) + to_ring * t * t + out_dir * (CLEAR * 1.9 * withers * sin(PI * t))
-			if i > 0 and i < m:
-				p = _clear_neck(p, own_clear, out_dir)
-			front[i] = p
-	else:
-		front.resize(FRONT_SEGMENTS + 1)
-		var f_dist := a.distance_to(ring)
-		var f_sag := clampf(f_dist * 0.035, 0.008, 0.045)
-		var bow := maxf(0.055 * withers, float(h.size.get("width", 0.56)) * 0.16)
-		for i in FRONT_SEGMENTS + 1:
-			var t := float(i) / float(FRONT_SEGMENTS)
-			var arch := sin(PI * t)
-			var p := a.lerp(ring, t) + out_dir * (bow * arch) + Vector3.UP * (0.04 * withers * arch - f_sag * 4.0 * t * (1.0 - t))
-			if i > 0 and i < FRONT_SEGMENTS:
-				p = _clear_neck(p, own_clear, out_dir)
-			front[i] = p
-
-	# 2) Back span: terret ring -> target (palm or coupling buckle), one smooth sagging curve
-	# lifted only where the horse's real dorsal profile or the cart's front board is in the way,
-	# via a 2D upper-convex-hull envelope so there is never a mid-air corner.
-	var back := PackedVector3Array()
-	back.resize(BACK_SEGMENTS + 1)
-	var b_dist := ring.distance_to(target)
-	var b_rest := maxf(b_dist, b_dist * long_slack)
-	var sag := clampf(sqrt(maxf(0.0, b_rest - b_dist) * 0.14), 0.04, 0.16)
-	var free_y := PackedFloat32Array()
-	var ceil_y := PackedFloat32Array()
-	var xs := PackedFloat32Array()
-	var zs := PackedFloat32Array()
-	free_y.resize(BACK_SEGMENTS + 1)
-	ceil_y.resize(BACK_SEGMENTS + 1)
-	xs.resize(BACK_SEGMENTS + 1)
-	zs.resize(BACK_SEGMENTS + 1)
-	var hits := false
-	for i in BACK_SEGMENTS + 1:
-		var t := float(i) / float(BACK_SEGMENTS)
-		var base := ring.lerp(target, t)
-		xs[i] = base.x
-		zs[i] = base.z
-		var fy := base.y - sag * (4.0 * t * (1.0 - t))
-		free_y[i] = fy
-		if i == 0 or i == BACK_SEGMENTS:
-			ceil_y[i] = -INF
-			continue
-		var p := Vector3(base.x, fy, base.z)
-		var floor_req := -INF
-		for info in team_clear:
-			floor_req = maxf(floor_req, _horse_ceiling(p, info))
-		if not board_info.is_empty():
-			floor_req = maxf(floor_req, _board_ceiling(p, board_info))
-		ceil_y[i] = floor_req
-		if floor_req > fy:
-			hits = true
-
-	var ys := free_y.duplicate()
-	if hits:
-		# Upper convex hull of endpoints + violated obstacle ceilings in (i, y) space.
-		var hull: Array[int] = [0]
-		var hy: Array[float] = [ring.y]
-		for i in range(1, BACK_SEGMENTS + 1):
-			var yi := target.y if i == BACK_SEGMENTS else ceil_y[i]
-			if i < BACK_SEGMENTS and yi <= free_y[i]:
-				continue
-			while hull.size() >= 2:
-				var ha := hull[-2]
-				var hb := hull[-1]
-				var ya := hy[-2]
-				var yb := hy[-1]
-				if (yb - ya) * float(i - hb) <= (yi - yb) * float(hb - ha):
-					hull.pop_back()
-					hy.pop_back()
-				else:
-					break
-			hull.append(i)
-			hy.append(yi)
-		# Fill each sub-span between consecutive hull vertices with bounded natural sag.
-		for seg in hull.size() - 1:
-			var ia := hull[seg]
-			var ib := hull[seg + 1]
-			var ya := hy[seg]
-			var yb := hy[seg + 1]
-			ys[ia] = ya
-			ys[ib] = yb
-			if ib - ia <= 1: continue
-			var span_frac := float(ib - ia) / float(BACK_SEGMENTS)
-			var sub_sag := sag * span_frac * span_frac
-			for j in range(ia + 1, ib):
-				var u := float(j - ia) / float(ib - ia)
-				var chord := lerpf(ya, yb, u)
-				if ceil_y[j] > -INF:
-					sub_sag = minf(sub_sag, maxf(0.0, (chord - ceil_y[j]) / maxf(4.0 * u * (1.0 - u), 0.01)))
-			for j in range(ia + 1, ib):
-				var u := float(j - ia) / float(ib - ia)
-				ys[j] = lerpf(ya, yb, u) - sub_sag * (4.0 * u * (1.0 - u))
-		# Gently round any sharp apex over a narrow obstacle while keeping ys[i] >= ceil_y[i].
-		for _pass in 4:
-			var prev := ys.duplicate()
-			for i in range(1, BACK_SEGMENTS):
-				var avg := (prev[i - 1] + 2.0 * prev[i] + prev[i + 1]) * 0.25
-				if ceil_y[i] > -INF:
-					ys[i] = maxf(ceil_y[i], avg)
-				else:
-					ys[i] = maxf(ys[i], avg) if (ceil_y[i - 1] > -INF or ceil_y[i + 1] > -INF) else avg
-	for i in BACK_SEGMENTS + 1:
-		back[i] = Vector3(xs[i], ys[i], zs[i])
-
-	var out := PackedVector3Array()
-	out.append_array(front)
-	for i in range(1, back.size()):
-		out.append(back[i])
-	return out
+## The rein of the model itself, its ends drawn to `from` and `to` and held off the neck. Empty where the model has none.
+## With `inward` the far end goes toward the middle only past the withers: before that the neck is in the way.
+func _along_neck(model: PackedVector3Array, from: Vector3, to: Vector3, out: Vector3, clear: float, inward: bool) -> PackedVector3Array:
+	var n := model.size() - 1
+	if n < 2: return PackedVector3Array()
+	var pts := model.duplicate()
+	var to_from := from - model[0]
+	var to_end := to - model[n]
+	var late := out * minf(0.0, to_end.dot(out)) if inward else Vector3.ZERO
+	to_end -= late
+	for i in n + 1:
+		var t := float(i) / float(n)
+		pts[i] += to_from * ((1.0 - t) * (1.0 - t)) + to_end * (t * t) + late * pow(t, 12.0) + out * (clear * sin(PI * t))
+	return pts
 
 
-func _horse_clear_data(h: Node3D) -> Dictionary:
-	var h_inv := h.global_transform.orthonormalized().affine_inverse()
-	var withers := float(h.size.get("withers", 1.3))
-	var neck: Array = []
-	var prof_x := PackedFloat32Array()
-	var prof_z := PackedFloat32Array()
-	var prof_y := PackedFloat32Array()
-	var prof_hw := PackedFloat32Array()
-	if h.has_method("body_clearance"):
-		var info: Dictionary = h.body_clearance()
-		withers = float(info.withers)
-		neck = info.neck
-		if info.has("profile"):
-			for row: Dictionary in info.profile:
-				var loc: Vector3 = h_inv * (row.at as Vector3)
-				prof_x.append(loc.x)
-				prof_z.append(loc.z)
-				prof_y.append((row.at as Vector3).y)
-				prof_hw.append(float(row.hw))
-	return {
-		"inv": h_inv,
-		"withers": withers,
-		"half_w": float(h.size.get("width", 0.56)) * 0.5,
-		"nose": float(h.size.get("nose", -1.0)),
-		"rump": float(h.size.get("rump", 0.95)),
-		"fallback_y": h.global_position.y + maxf(float(h.size.get("height", 1.2)), withers) + 0.04,
-		"prof_x": prof_x,
-		"prof_z": prof_z,
-		"prof_y": prof_y,
-		"prof_hw": prof_hw,
-		"neck": neck,
-		"neck_r": (0.21 if h.get("kind") == "ox" else 0.145) * withers,
-	}
+## A strap between two points with nothing in its way: pushed aside in the middle by `push`, hanging by `sag`.
+func _free(from: Vector3, to: Vector3, n: int, push: Vector3, sag: float) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	pts.resize(n + 1)
+	for i in n + 1:
+		var t := float(i) / float(n)
+		pts[i] = from.lerp(to, t) + push * sin(PI * t)
+		pts[i].y -= sag * 4.0 * t * (1.0 - t)
+	return pts
 
 
-func _board_clear_data() -> Dictionary:
+## One driving rein: bit -> harness terret (clearing the neck) -> target (driver's palm or coupling buckle).
+func _strand(b: Body, side: int, target: Vector3, bodies: Array[Body], board: Dictionary) -> PackedVector3Array:
+	var bit: Vector3 = b.bits[side]
+	var ring: Vector3 = b.rings[side]
+	var out := b.right * float(side * 2 - 1)
+	var pts := _along_neck(b.lines[side], bit, ring, out, CLEAR * 1.9 * b.withers, false)
+	if pts.is_empty():
+		var push := out * maxf(0.055 * b.withers, b.half_w * 0.32) + Vector3.UP * (0.04 * b.withers)
+		pts = _free(bit, ring, FRONT_SEGMENTS, push, clampf(bit.distance_to(ring) * 0.035, 0.008, 0.045))
+	var away := (out * 0.78 + Vector3.UP * 0.62).normalized()
+	for k in b.neck.size():
+		var c := b.neck[k]
+		var r := b.neck_r * NECK_TAPER[k]
+		var rr := r * r
+		for i in range(1, pts.size() - 1):
+			var d := pts[i].distance_squared_to(c)
+			if d < rr: pts[i] += away * (r - sqrt(d) + 0.02)
+	pts.append_array(_over_backs(ring, target, bodies, board))
+	return pts
+
+
+## From the ring to the target, without the ring itself: one smooth sagging curve, lifted only where an animal's posed
+## back or the front board of the cart is in the way, by the upper convex hull, so there is never a corner in mid-air.
+func _over_backs(ring: Vector3, target: Vector3, bodies: Array[Body], board: Dictionary) -> PackedVector3Array:
+	var far := ring.distance_to(target)
+	var sag := clampf(sqrt(maxf(0.0, far * (long_slack - 1.0)) * 0.14), 0.04, 0.16)
+	var pts := _free(ring, target, BACK_SEGMENTS, Vector3.ZERO, sag)
+	var least := PackedFloat32Array()
+	least.resize(BACK_SEGMENTS + 1)
+	least.fill(-INF)
+	for b in bodies: _lift_over(b, pts, least)
+	if not board.is_empty(): _lift_board(board, pts, least)
+	var hull: Array[int] = [0]
+	var free := true
+	for i in range(1, BACK_SEGMENTS + 1):
+		if i < BACK_SEGMENTS:
+			if least[i] <= pts[i].y: continue
+			free = false
+		var y := target.y if i == BACK_SEGMENTS else least[i]
+		while hull.size() >= 2:
+			var ya := ring.y if hull[-2] == 0 else least[hull[-2]]
+			var yb := least[hull[-1]]
+			if (yb - ya) * float(i - hull[-1]) > (y - yb) * float(hull[-1] - hull[-2]): break
+			hull.pop_back()
+		hull.append(i)
+	# In the way may also be less than the straight line: then the strap hangs by less, and bends over nothing.
+	if not free: _lay(pts, least, hull, sag)
+	pts.remove_at(0)
+	return pts
+
+
+## Raises `least` to what the strap needs to clear this animal's back, where it runs over it.
+func _lift_over(b: Body, pts: PackedVector3Array, least: PackedFloat32Array) -> void:
+	var n := b.z.size()
+	var from := b.inv * pts[0]
+	var to := b.inv * pts[BACK_SEGMENTS]
+	# Two abreast: the rein of one mostly stays beside the other.
+	var side := b.half_w + 0.2
+	if (from.x > side and to.x > side) or (from.x < -side and to.x < -side): return
+	var inv := b.inv
+	var first := b.z[0] - 0.04
+	var last := b.z[n - 1] + 0.08
+	var bx := b.x
+	var by := b.y
+	var bz := b.z
+	var bw := b.hw
+	var k := 0
+	for i in range(1, BACK_SEGMENTS):
+		var at := inv * pts[i]
+		if at.z < first or at.z > last: continue
+		while k < n - 2 and bz[k + 1] < at.z: k += 1
+		while k > 0 and bz[k] > at.z: k -= 1
+		var u := clampf((at.z - bz[k]) / maxf(bz[k + 1] - bz[k], 1e-4), 0.0, 1.0)
+		var hw := lerpf(bw[k], bw[k + 1], u)
+		var beside := absf(at.x - lerpf(bx[k], bx[k + 1], u))
+		if beside > hw + 0.055: continue
+		var round_ := clampf(beside / maxf(hw, 0.06) * 2.0 - 1.0, 0.0, 1.0)
+		least[i] = maxf(least[i], lerpf(by[k], by[k + 1], u) - round_ * round_ * 0.022 * b.withers + 0.032)
+
+
+func _board() -> Dictionary:
 	if not is_instance_valid(cart) or not cart.has_method("front_board"): return {}
-	var fb: Dictionary = cart.front_board()
-	if fb.is_empty(): return {}
+	var board: Dictionary = cart.front_board()
+	if board.is_empty(): return {}
 	var xf := cart.global_transform.orthonormalized()
-	return {
-		"xf": xf,
-		"inv": xf.affine_inverse(),
-		"z": float(fb.z),
-		"half_x": float(fb.half_x) + 0.06,
-		"top": float(fb.top),
-	}
+	return {"xf": xf, "inv": xf.affine_inverse(), "z": float(board.z), "half_x": float(board.half_x) + 0.06, "top": float(board.top) + 0.032}
 
 
-func _clear_neck(p: Vector3, info: Dictionary, out_dir: Vector3) -> Vector3:
-	var neck: Array = info.neck
-	if neck.is_empty(): return p
-	var neck_r: float = info.neck_r
-	for idx in neck.size():
-		var c: Vector3 = neck[idx]
-		var r := neck_r * lerpf(1.15, 0.82, float(idx) / maxf(1.0, float(neck.size() - 1)))
-		var d := p - c
-		if d.length() < r:
-			var push := (out_dir * 0.78 + Vector3.UP * 0.62).normalized()
-			p += push * (r - d.length() + 0.02)
-	return p
+func _lift_board(board: Dictionary, pts: PackedVector3Array, least: PackedFloat32Array) -> void:
+	var inv: Transform3D = board.inv
+	var xf: Transform3D = board.xf
+	var z: float = board.z
+	var half_x: float = board.half_x
+	for i in range(1, BACK_SEGMENTS):
+		var at := inv * pts[i]
+		if absf(at.z - z) > 0.14 or absf(at.x) > half_x: continue
+		least[i] = maxf(least[i], (xf * Vector3(at.x, board.top, z)).y)
 
 
-## Minimum world Y needed to clear the horse's actual dorsal hide surface at `p`, or -INF if outside the body.
-func _horse_ceiling(p: Vector3, info: Dictionary) -> float:
-	var loc: Vector3 = (info.inv as Transform3D) * p
-	var px: PackedFloat32Array = info.prof_x
-	var pz: PackedFloat32Array = info.prof_z
-	var py: PackedFloat32Array = info.prof_y
-	var phw: PackedFloat32Array = info.prof_hw
-	var n := pz.size()
-	if n >= 2:
-		if loc.z < pz[0] - 0.04 or loc.z > pz[n - 1] + 0.08: return -INF
-		var idx := 0
-		while idx < n - 2 and pz[idx + 1] < loc.z:
-			idx += 1
-		var span := maxf(pz[idx + 1] - pz[idx], 1e-4)
-		var u := clampf((loc.z - pz[idx]) / span, 0.0, 1.0)
-		var spine_x := lerpf(px[idx], px[idx + 1], u)
-		var hw := lerpf(phw[idx], phw[idx + 1], u)
-		var lat := absf(loc.x - spine_x)
-		if lat > hw + 0.055: return -INF
-		var top_y := lerpf(py[idx], py[idx + 1], u)
-		var frac := clampf((lat / maxf(hw, 0.06) - 0.50) / 0.50, 0.0, 1.0)
-		return top_y - frac * frac * 0.022 * float(info.withers) + 0.032
-	if loc.z < float(info.nose) or loc.z > float(info.rump) + 0.06 or absf(loc.x) > float(info.half_w) + 0.045:
-		return -INF
-	return float(info.fallback_y)
-
-
-## Minimum world Y needed to clear the cart's front board at `p`, or -INF if not over the board.
-func _board_ceiling(p: Vector3, fb: Dictionary) -> float:
-	var loc: Vector3 = (fb.inv as Transform3D) * p
-	var bz: float = fb.z
-	if absf(loc.x) > float(fb.half_x) or absf(loc.z - bz) > 0.14: return -INF
-	return ((fb.xf as Transform3D) * Vector3(loc.x, float(fb.top) + 0.032, bz)).y
+## Lays the strap over the points of the hull: between two of them it sags as far as there is room.
+func _lay(pts: PackedVector3Array, least: PackedFloat32Array, hull: Array[int], sag: float) -> void:
+	var ys := PackedFloat32Array()
+	ys.resize(BACK_SEGMENTS + 1)
+	ys[0] = pts[0].y
+	ys[BACK_SEGMENTS] = pts[BACK_SEGMENTS].y
+	for seg in hull.size() - 1:
+		var ia := hull[seg]
+		var ib := hull[seg + 1]
+		if ib < BACK_SEGMENTS: ys[ib] = least[ib]
+		var span := float(ib - ia)
+		var drop := sag * (span / BACK_SEGMENTS) * (span / BACK_SEGMENTS)
+		for j in range(ia + 1, ib):
+			var u := float(j - ia) / span
+			ys[j] = lerpf(ys[ia], ys[ib], u)
+			if least[j] > -INF: drop = minf(drop, maxf(0.0, (ys[j] - least[j]) / maxf(4.0 * u * (1.0 - u), 0.01)))
+		for j in range(ia + 1, ib):
+			var u := float(j - ia) / span
+			ys[j] -= drop * 4.0 * u * (1.0 - u)
+	# Rounds a sharp top over something narrow, and never goes below it.
+	for _pass in 4:
+		var before := ys[0]
+		for i in range(1, BACK_SEGMENTS):
+			var y := ys[i]
+			var mean := (before + 2.0 * y + ys[i + 1]) * 0.25
+			before = y
+			if least[i] > -INF: ys[i] = maxf(least[i], mean)
+			elif least[i - 1] > -INF or least[i + 1] > -INF: ys[i] = maxf(y, mean)
+			else: ys[i] = mean
+	for i in BACK_SEGMENTS + 1: pts[i].y = ys[i]
 
 
 func _hand(side_sign: float) -> Vector3:
@@ -534,14 +488,9 @@ func _hand(side_sign: float) -> Vector3:
 
 
 func _emit_bight(hl: Vector3, hr: Vector3, hint: Vector3) -> void:
-	if hl.distance_to(hr) > 0.01 and hl.distance_to(hr) < 1.2:
-		var bight := PackedVector3Array()
-		bight.resize(BIGHT_SEGMENTS + 1)
-		var drop := clampf(0.04 + hl.distance_to(hr) * 0.08, 0.03, 0.12)
-		for i in BIGHT_SEGMENTS + 1:
-			var t := float(i) / float(BIGHT_SEGMENTS)
-			bight[i] = hl.lerp(hr, t) - Vector3.UP * (drop * 4.0 * t * (1.0 - t))
-		_emit_ribbon(bight, hint)
+	var far := hl.distance_to(hr)
+	if far > 0.01 and far < 1.2:
+		_emit_ribbon(_free(hl, hr, BIGHT_SEGMENTS, Vector3.ZERO, clampf(0.04 + far * 0.08, 0.03, 0.12)), hint)
 
 
 func _emit_terret(center: Vector3, basis: Basis) -> void:
@@ -569,33 +518,27 @@ func _emit_terret(center: Vector3, basis: Basis) -> void:
 		_terret_mesh.surface_add_vertex(i1)
 
 
+## Adds one flat strap to the strip that all of them share; two corners said twice join it to the last one.
 func _emit_ribbon(pts: PackedVector3Array, hint: Vector3) -> void:
-	var half := WIDTH * 0.5
 	var n := pts.size()
 	if n < 2: return
-	var prev_l := Vector3.ZERO
-	var prev_r := Vector3.ZERO
-	var prev_n := Vector3.UP
+	var join := not _at.is_empty()
+	var before := pts[0]
 	for i in n:
-		var tangent := (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var here := pts[i]
+		var tangent := (pts[i + 1] if i < n - 1 else here) - before
+		before = here
 		var across := tangent.cross(hint)
-		if across.length_squared() < 1e-6: across = tangent.cross(Vector3.UP)
-		if across.length_squared() < 1e-6: across = Vector3.RIGHT
-		across = across.normalized()
-		var norm := across.cross(tangent).normalized()
-		var pl := pts[i] - across * half
-		var pr := pts[i] + across * half
-		if i > 0:
-			_mesh.surface_set_normal(prev_n)
-			_mesh.surface_add_vertex(prev_l)
-			_mesh.surface_add_vertex(prev_r)
-			_mesh.surface_set_normal(norm)
-			_mesh.surface_add_vertex(pl)
-			_mesh.surface_set_normal(prev_n)
-			_mesh.surface_add_vertex(prev_r)
-			_mesh.surface_set_normal(norm)
-			_mesh.surface_add_vertex(pr)
-			_mesh.surface_add_vertex(pl)
-		prev_l = pl
-		prev_r = pr
-		prev_n = norm
+		if across.length_squared() < 1e-9: across = tangent.cross(Vector3.UP)
+		if across.length_squared() < 1e-9: across = Vector3.RIGHT
+		across = across.normalized() * (WIDTH * 0.5)
+		var normal := across.cross(tangent).normalized()
+		if join and i == 0:
+			_at.append(_at[-1])
+			_at.append(pts[0] - across)
+			_normals.append(normal)
+			_normals.append(normal)
+		_at.append(here - across)
+		_at.append(here + across)
+		_normals.append(normal)
+		_normals.append(normal)

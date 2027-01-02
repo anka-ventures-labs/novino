@@ -23,7 +23,6 @@ var canyon := Canyon.new()
 ## For the engine's finish, before it opens the town.
 var still := Still.new()
 var _main: Node
-var _said := []
 
 
 func _init() -> void: still.canyon = canyon
@@ -38,9 +37,4 @@ func setup(main: Node) -> void:
 
 func lit() -> void:
 	canyon.on = on
-	var rig = _main.rig
-	# Some hundred materials are told, so only when there is something new. A new one is told at once by bind().
-	var now := [on, canyon.throws, canyon.paint, snappedf(rig.day, 0.002), rig.sun_direction.snappedf(0.0005), rig.sun_light().snappedf(0.002)]
-	if now == _said: return
-	_said = now
-	canyon.light(rig)
+	canyon.light(_main.rig)

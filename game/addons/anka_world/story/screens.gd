@@ -83,6 +83,7 @@ var _notice_waits := false
 var _found := {}
 var _sub_key := ""
 var _sync_fn: Callable
+var _extra_words := {}
 
 
 func build(owner_node: Node3D, cfg: Dictionary) -> void:
@@ -91,12 +92,29 @@ func build(owner_node: Node3D, cfg: Dictionary) -> void:
 	var manifest: Dictionary = cfg.get("manifest", {})
 	var data_root := str(cfg.get("data_root", "res://data"))
 	var key_rows := default_keys()
+	var shared_states: Dictionary = cfg.get("shared_key_states", {})
+	if not shared_states.is_empty():
+		for row in key_rows:
+			var rid := str(row.id)
+			if not shared_states.has(rid): continue
+			var in_list: Array = row.get("in", [])
+			if in_list.is_empty(): continue
+			for st in shared_states[rid]:
+				if not in_list.has(st): in_list.append(st)
+			var touch_cfg: Variant = row.get("touch")
+			if touch_cfg is Dictionary:
+				for st in shared_states[rid]:
+					if not touch_cfg.has(st) and touch_cfg.has("play"):
+						touch_cfg[st] = touch_cfg["play"]
 	var extra_k: Array = cfg.get("extra_keys", [])
 	for row in extra_k: key_rows.append(row)
 	keys = Keys.new(key_rows)
+	var extra_words: Dictionary = cfg.get("extra_words", {})
+	for wk in extra_words:
+		if not _extra_words.has(wk): _extra_words[wk] = extra_words[wk]
 	var key_ids := {}
 	for row in key_rows: key_ids[str(row.id)] = true
-	loc = _make_loc(manifest, data_root, key_ids)
+	loc = _make_loc(manifest, data_root, key_ids, _extra_words)
 
 	var keep = cfg.get("keep")
 	var lang_names := _language_names(manifest, loc.languages)
@@ -111,7 +129,8 @@ func build(owner_node: Node3D, cfg: Dictionary) -> void:
 	var extra_s: Array = cfg.get("extra_settings", [])
 	for row in extra_s: set_rows.append(row)
 	settings = Settings.new(set_rows, keys)
-	if keep: settings.restore(keep.read("settings"))
+	var settings_keep = cfg.get("settings_keep", keep)
+	if settings_keep: settings.restore(settings_keep.read("settings"))
 
 	hud_layer.layer = 1
 	touch_layer.layer = 2
@@ -198,6 +217,11 @@ func say(what: Variant, vars := {}, caps := Callable()) -> String:
 	var out := loc.t(key, vars, caps) if loc else key
 	if out == key:
 		if Words.WORDS.has(key): return Words.say(loc, key, vars, caps)
+		if _extra_words.has(key):
+			var raw_w: Variant = _extra_words[key]
+			if raw_w is Dictionary:
+				return loc.pick(raw_w, vars, caps) if loc else str(raw_w.get("en", raw_w.values()[0] if raw_w else "")).format(vars)
+			return str(raw_w).format(vars)
 		if DEFAULT_WORDS.has(key): return DEFAULT_WORDS[key].format(vars)
 	return out
 
@@ -261,10 +285,40 @@ func sync_hud(dt: float, ctx: Dictionary) -> void:
 		touch.show_state("scene")
 	else:
 		spot_row = spots.hint(ctx.player_pos, bool(ctx.get("seated", false)), keys.cap, "use")
+		var t_state := str(ctx.get("touch_state", "play"))
 		var away: Array = []
-		if not bool(ctx.get("can_wait", false)): away.append("wait")
+		for a in ctx.get("away", []):
+			if not away.has(str(a)): away.append(str(a))
+		if ctx.has("can_wait") and not bool(ctx.get("can_wait", false)) and not away.has("wait"):
+			away.append("wait")
+		if spot_row.is_empty() and (t_state != "play" or bool(ctx.get("hide_empty_use", false))) and not away.has("use"):
+			away.append("use")
+		var avail_fn: Variant = ctx.get("action_available", Callable())
+		var has_avail: bool = avail_fn is Callable and avail_fn.is_valid()
+		for row in keys.rows:
+			var rid := str(row.id)
+			var states: Array = row.get("in", [])
+			if not states.is_empty() and not states.has(t_state): continue
+			var ok_act := true
+			var when_fn: Variant = row.get("when")
+			if when_fn is Callable and when_fn.is_valid():
+				ok_act = bool(when_fn.call())
+			if ok_act and has_avail:
+				ok_act = bool(avail_fn.call(rid))
+			if not ok_act and not away.has(rid):
+				away.append(rid)
+		var calls: Array = []
+		for c in ctx.get("calls", []):
+			if not calls.has(str(c)): calls.append(str(c))
+		if not spot_row.is_empty():
+			var spot_act := str(spot_row.get("action", "use"))
+			if spot_act == "": spot_act = "use"
+			if not calls.has(spot_act): calls.append(spot_act)
+		var shows: Dictionary = ctx.get("shows", {})
+		var now_cfg := {"calls": calls, "away": away}
+		if not shows.is_empty(): now_cfg["shows"] = shows
 		touch.prompts = []
-		touch.show_state("play", {"calls": ["use"] if not spot_row.is_empty() else [], "away": away})
+		touch.show_state(t_state, now_cfg)
 	var places: Array = touch.places()
 	# The hour at the top left, or where the buttons of a left hand leave room.
 	clock_label.visible = not in_scene
@@ -302,6 +356,9 @@ func sync_hud(dt: float, ctx: Dictionary) -> void:
 	if not spot_row.is_empty():
 		rows.append([[spot_row.cap, say(spot_row.label, spot_row.get("vars", {}), keys.cap), 1.0]])
 	if keys.device != "touch":
+		var extra_hints: Array = ctx.get("hint_items", [])
+		if not extra_hints.is_empty():
+			rows.append(extra_hints)
 		rows.append([[keys.cap("journal"), say("ui.journal"), 0.65], [keys.cap("pause"), say("key.pause"), 0.65]])
 	hint.show_rows(rows)
 	var lrow: Dictionary = ctx.get("lesson", {})
@@ -558,7 +615,15 @@ func _build_menu(manifest: Dictionary, keep, cfg: Dictionary) -> void:
 	menu.pages = pages
 
 
-static func _make_loc(manifest: Dictionary, data_root: String, key_ids := {}) -> Loc:
+static func _pick_default_word(raw: Variant, lang: String) -> String:
+	if raw is Dictionary:
+		if raw.has(lang): return str(raw[lang])
+		if raw.has("en"): return str(raw["en"])
+		return str(raw.values()[0]) if not raw.is_empty() else ""
+	return str(raw)
+
+
+static func _make_loc(manifest: Dictionary, data_root: String, key_ids := {}, extra_words := {}) -> Loc:
 	var langs: Array = []
 	for l in manifest.get("languages", []):
 		if l is String and l != "": langs.append(l)
@@ -591,7 +656,18 @@ static func _make_loc(manifest: Dictionary, data_root: String, key_ids := {}) ->
 	}
 	for opt in ["money", "grouping", "caps", "default_name", "name_pattern"]:
 		if manifest.has(opt): loc_cfg[opt] = manifest[opt]
-	return Loc.new(loc_cfg)
+	var out := Loc.new(loc_cfg)
+	# Merge built-in story and enabled-mechanic defaults underneath each language table
+	# so Touch, SettingsScreen and HUD never show raw keys while game tables still win.
+	for lang in out.languages:
+		var code := str(lang)
+		var tbl: Dictionary = out._ui.get(code, {})
+		for dk in DEFAULT_WORDS:
+			if not tbl.has(dk): tbl[dk] = DEFAULT_WORDS[dk]
+		for ek in extra_words:
+			if not tbl.has(ek): tbl[ek] = _pick_default_word(extra_words[ek], code)
+		out._ui[code] = tbl
+	return out
 
 
 static func _language_names(manifest: Dictionary, langs: Array) -> Dictionary:

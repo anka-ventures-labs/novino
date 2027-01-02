@@ -4,9 +4,23 @@ extends RefCounted
 
 const Simple := preload("res://addons/anka_world/display/simple.gd")
 const Keep := preload("res://addons/anka_world/interface/keep.gd")
-const KeepWeb := preload("res://place/keep_web.gd")
 const Altered := preload("res://place/altered.gd")
 const VehicleFolder := preload("res://addons/anka_world/vehicles/folder.gd")
+const _OLD_KEEP_PREFIX := "novino-keep:"
+const _NEW_KEEP_PREFIX := "atum-keep:"
+const _MIGRATE_KEEP_JS := """(() => {
+  try {
+    const oldP = 'novino-keep:', newP = 'atum-keep:';
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(oldP)) continue;
+      const dst = newP + k.slice(oldP.length);
+      if (localStorage.getItem(dst) == null) {
+        const v = localStorage.getItem(k);
+        if (v != null && v !== '') localStorage.setItem(dst, v);
+      }
+    }
+  } catch {}
+})()"""
 const _GLYPH_FALLBACKS := {"◀": "<", "▶": ">", "↔": "—", "★": "*"}
 const _VOL_PREFIX := "/tmp/atum-"
 const _LOBBY_AT := Vector3(-614.53, 0.0, 622.295)
@@ -115,6 +129,7 @@ static var _main: Node = null
 static var _saved_glass := []
 static var _skip_mat: ShaderMaterial = null
 static var _harness_want := -1
+static var _keep_migrated := false
 
 # --- browser volume streaming & MEMFS lifecycle ---
 static var _vol_ready := false
@@ -179,11 +194,6 @@ static func patch_shader(code: String, pairs: Array) -> String:
 			if not code.contains(pair[0]): return ""
 			code = code.replace(pair[0], pair[1])
 		return code
-	# Workaround for upstream addons/anka_world/planting/lawn.gdshaderinc using textureQueryLod in WebGL 2.
-	if code.contains("textureQueryLod(turf, place).x"):
-		if not code.contains("smaller.gdshaderinc"):
-			code = "#include \"res://addons/anka_world/smaller.gdshaderinc\"\n" + code
-		code = code.replace("textureQueryLod(turf, place).x", "ANKA_SMALLER(turf, place)")
 	var turned := code.contains(Simple.HELP)
 	var pictures: Array = Simple._marked(code, true) if turned else []
 	var colours: Array = Simple._marked(code, false) if turned else []
@@ -207,32 +217,6 @@ static func patch_shader(code: String, pairs: Array) -> String:
 	if turned and code.contains("ALBEDO = anka_to_screen(ALBEDO);") and not code.contains("EMISSION = anka_to_screen(EMISSION);") and code.contains("EMISSION"):
 		code = code.replace("ALBEDO = anka_to_screen(ALBEDO);", "ALBEDO = anka_to_screen(ALBEDO); EMISSION = anka_to_screen(EMISSION);")
 	return code
-
-
-## Workaround for engine wish 09 (docs/engine-wishes/09-bills-loop.md): the engine's `anka_bills` in
-## fronts/front.gdshaderinc is a loop of two rounds. With that loop in the text, the depth-only and the shadow
-## program of a wall link in Chrome (ANGLE over an NVIDIA driver) and then draw nothing, without an error, so
-## near walls stand in no depth and are painted over by what lies behind them. The same two rounds as two calls
-## draw rightly and give the same picture. Forward+ keeps the engine's text; so does an engine that is mended.
-static func mend_fronts(code: String) -> String:
-	return bills_as_calls(code) if _simple else code
-
-
-## The text of fronts/front.gdshaderinc with the two rounds of `anka_bills` as two calls of one function; unchanged where the loop is not found as it was.
-static func bills_as_calls(code: String) -> String:
-	var head := "void anka_bills(inout vec3 color, vec2 along, float high, float pixel) {"
-	var loop := "\tfor (int i = 0; i < 2; i++) {\n"
-	var from := code.find(head)
-	var to := code.find("\n}\n", from) if from >= 0 else -1
-	var at := code.find(loop, from) if from >= 0 else -1
-	if to < 0 or at < 0 or at > to: return code
-	var first := code.substr(from + head.length(), at - from - head.length())
-	var body := code.substr(at + loop.length(), to - at - loop.length()).trim_suffix("\t}")
-	if body.contains("\tfor (") or body.contains("break;"): return code
-	body = body.replace("continue;", "return;").replace("float(i)", "nth")
-	if RegEx.create_from_string("\\bi\\b").search(body) != null: return code
-	return (code.substr(0, from) + "void anka_bill(inout vec3 color, vec2 along, float high, float pixel, float nth) {\n" + body + "}\n\n"
-			+ head + first + "\tanka_bill(color, along, high, pixel, 0.0);\n\tanka_bill(color, along, high, pixel, 1.0);" + code.substr(to))
 
 
 static func _adapt_snippet(snippet: String, pictures: Array, colours: Array) -> String:
@@ -289,9 +273,19 @@ static func default_language() -> String:
 	return "vi" if chosen == "vi" else "en"
 
 
-## Return browser-safe Keep on Web and unmodified engine Keep on desktop.
+## One-time browser migration: copy any pre-Release-10 `novino-keep:` localStorage mirror
+## to native Atum World `atum-keep:` if the destination key does not exist yet.
+static func migrate_keep_storage() -> void:
+	if not _browser or _keep_migrated: return
+	_keep_migrated = true
+	JavaScriptBridge.eval(_MIGRATE_KEEP_JS, true)
+
+
+## Return native Atum World Keep (which ships browser localStorage mirror + IDBFS flush),
+## migrating any pre-Release-10 `novino-keep:` entries once on Web.
 static func make_keep(path: String, version := 1, upgrade := Callable()) -> Keep:
-	return KeepWeb.new(path, version, upgrade) if _browser else Keep.new(path, version, upgrade)
+	migrate_keep_storage()
+	return Keep.new(path, version, upgrade)
 
 
 ## Flush autosaves once when a browser tab is hidden, reloaded, or unloaded.
@@ -1113,7 +1107,6 @@ static func attach_harness(main: Node) -> void:
 		var ids = JSON.parse_string(list_str)
 		if ids is Array: _ensure_harness_volumes(ids, Callable())
 		api._last = "ok")
-	reg.call("cut", func(args): api._last = load("res://place/web_trim.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
 	reg.call("traffic", func(args): api._last = load("res://place/web_traffic.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
 	reg.call("trafficInfo", func(_a): api._traffic = JSON.stringify(load("res://place/web_traffic.gd").info(_main)))
 	reg.call("wallCut", func(args): api._last = load("res://place/web_walls.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", args[1] if args.size() > 1 else null))

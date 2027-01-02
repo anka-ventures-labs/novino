@@ -42,6 +42,7 @@ var _second := -1
 func _init() -> void:
 	super()
 	guard = 0.3
+	settles = 0.35
 
 
 ## False if it cannot be asked as it is, and a warning says why.
@@ -162,7 +163,7 @@ func left() -> float: return _left
 static func _shut(option: Dictionary) -> bool: return option.get("shut") != null and option.shut is not bool and str(option.shut) != "" or option.get("shut") is bool and option.shut
 
 
-func _back() -> void: if _age >= guard: go_away()
+func _back() -> void: if not early(): go_away()
 
 
 func _tick(dt: float) -> void:
@@ -198,7 +199,7 @@ func _take(event: InputEvent) -> bool:
 	var n := Keys.code(event) - KEY_1
 	if n < 0 or n >= _now.options.size(): n = Keys.code(event) - KEY_KP_1
 	if n < 0 or n >= mini(9, _now.options.size()): return false
-	if _age >= guard: answer(_now.options[n].id)
+	if not early(): answer(_now.options[n].id)
 	return true
 
 

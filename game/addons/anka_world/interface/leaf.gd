@@ -273,8 +273,15 @@ func _head(into: Control) -> void:
 	var heading: Label = line(_of.heading, 24, Look.TITLE) if _of.get("heading") else null
 	if heading and _of.get("middle", false): heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var left := _inner - (stamp.custom_minimum_size.x + u(16) if stamp else 0.0)
-	# Beside each other only where the longest word of the heading still has its line.
-	if heading and stamp and stamp.custom_minimum_size.x < _inner * 0.45 and Array(heading.text.split(" ", false)).all(func(word): return _wide(word, 24, Look.TITLE) <= left):
+	# Beside each other only where the heading still has real room and does not break into a skinny column of single words.
+	var beside := false
+	if heading and stamp and stamp.custom_minimum_size.x < _inner * 0.45 and left >= _inner * 0.5 and Array(heading.text.split(" ", false)).all(func(word): return _wide(word, 24, Look.TITLE) <= left):
+		var h_size := heading.get_theme_font_size("font_size")
+		var line_h := maxf(1.0, Look.TITLE.get_height(h_size))
+		var full_lines := maxi(1, roundi(Look.TITLE.get_multiline_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, _inner, h_size).y / line_h))
+		var beside_lines := maxi(1, roundi(Look.TITLE.get_multiline_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, left, h_size).y / line_h))
+		beside = beside_lines <= maxi(2, full_lines)
+	if beside:
 		var both := Look.stack(u(16), true)
 		both.add_child(heading)
 		both.add_child(stamp)

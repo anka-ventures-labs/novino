@@ -5,6 +5,7 @@ A road longer than one place, driven without a stop and without a curtain. `tool
 - `road.gd`: which stretches are there. It reads the next one on another thread when somebody comes within 3 km, lets one go that lies 4.2 km behind, and moves the whole world back when somebody drives over an end.
 - `stretch.gd`: one of them, out of its folder: ground, streets, bridges, sea, plants, those who stand there. A place of one stretch can use it alone.
 - `grown.gd`: what grows on all that are there, told as one ground, so that one pair of thickets does for the whole road.
+- `corridor.gd`: links roads and towns across `connections.json` (plus optional `registration.json` `ends` and `marks`) without a black frame — pre-staging the next road or town ahead of the crossing while the current one stays drawn, cancelling and freeing unused staged scenes on turn-back, handing over the car with its capped speed, pose and autopilot (`handoff_pose`, `apply_ride_handoff`), cooling down safely when a target is unavailable, counting a car that has gone past the exit's circle, up to `past_end` metres or the exit's own `"beyond"`, as one that crosses, and retiring the old scene only after the new one is live (`tests/anka_corridor.gd`).
 - `../origin.gdshaderinc`: patterns that stay where they are while the numbers change under them.
 
 ```gdscript
@@ -31,6 +32,14 @@ Tell them the light with every change of the hour, `road.light(sky + sun * 0.3, 
 ## Files that come later
 
 `later.gd` brings files after the game has begun, the nearest first, from a folder beside the page. What lies in the game is handed over at once, so an app and a page share the lines that ask. Reading takes all that has come in a frame: Godot's own 64 kB a frame are 2 MB a second at 30 frames, whatever the line can do. `later.cancel(path)` drops an unneeded request, and `Later.clear_dir(path)` truncates and removes a disposable staging folder so Emscripten MEMFS reclaims its buffers immediately.
+
+A road that comes in pieces ends where the line does. `later.keep_ahead(paths)` has the page fetch what lies further on while nobody waits for anything, one file at a time and after a calm second (`later.calm`), into the browser's own store and not into the game's memory. `road.files_ahead(id, step, count)` names the files of the next stretches (`Road.needed(manifest[id])` those of a detailed road that is not open yet), and `later.kept(paths)` counts those the browser has. Tell it again as one drives:
+
+```gdscript
+later.keep_ahead(road.files_ahead(road.here.id, step, 24))     # every few seconds, or at each new stretch
+```
+
+Asking for a kept file later brings it from the store, also without a line. That needs the page's `courier.js` of the same version and a server that marks the files as immutable, as `serve.mjs` does of what `publish.mjs` has laid out. Twenty-four surveyed stretches of 3.5 km are about 15 MB. A detailed one can be 50 MB, so two of them do. `later.silent()` says for how many seconds nothing has come although something failed: show that to somebody who stands at the end of the road.
 
 ## Threadless browsers (`incremental` and `manifest.json`)
 

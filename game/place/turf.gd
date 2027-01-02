@@ -159,13 +159,6 @@ const BARK := [["	vec3 colour = tone * (0.35 + 1.3 * got.b);", """	float worn = 
 	colour = mix(colour, dot(colour, vec3(0.3, 0.55, 0.15)) * vec3(1.62, 1.55, 1.4), 0.35 + 0.5 * worn);"""],
 	["colour *= 1.0 - 0.38 * near *", "colour *= 1.0 - 0.55 * near *"]]
 const STEM := "res://addons/anka_world/planting/stem.gdshader"
-const BLADES := "res://addons/anka_world/planting/lawn.gdshaderinc"
-## The cheap level has no time for worn places and rows of tufts in far lawns, nor for bunches in far crowns (BUNCHES). It keeps the lawns and trees it had.
-const PLAIN := [["""			colour = anka_lawn_straw(colour, l_thin * smoothstep(4.0, 9.0, l_far), l_rim);
-			if (l_stands > 0.0) {
-				colour *= mix(1.0, anka_lawn_rows(scans, lay[r].x, p, l_way, mix(0.075, 0.045, l_thin), length(dFdx(p))), l_stands);
-			}
-""", ""]]
 ## Each point of a wet street leans a little otherwise in each picture, and MetalFX makes that a smooth stretch of light. The engine moves that pattern only together with its mirror, and a street that
 ## has the film alone stands still. The mirror's lines in the program of every road are work for a level that never draws one.
 const STIR := [["float f_turn = 0.0;", "float f_turn = novino_turn;"]]
@@ -176,7 +169,6 @@ var _plants: ShaderInclude
 var _sway: ShaderInclude
 var _leaves := []
 var _bark: Resource
-var _blades: Resource
 var _calm := 1.0
 var _turned := 0.0
 ## What is left of the bars at full speed.
@@ -188,8 +180,6 @@ var _count := 0
 var tufts: Node3D:
 	set(value):
 		tufts = value
-		var budget := Web.outdoor_budget()
-		if tufts and not budget.is_empty(): WebTrim.lawn_and_tufts(tufts, tufts.get_parent(), budget)
 		_dots()
 
 
@@ -217,23 +207,18 @@ func setup() -> void:
 	for leaf in _leaves: _change(leaf, NIGHT, "leaves under a lamp are yellow")
 	_bark = load(STEM)
 	_change(_bark, BARK, "trunks are smooth")
-	# The simple renderer does not know textureQueryLod, which the engine's lawns ask for, and without this line it draws none of their blades (docs/engine-wishes/05-lawn-texturequerylod.md).
-	if Web.simple():
-		_blades = load(BLADES)
-		_change(_blades, [], "lawns have no blades in a browser")
 
 
 ## The ground that `paving` will lay. Once it has been told what it is to draw, and before it has laid anything: the engine writes this text by what it was told.
 func ground(paving: Paving) -> void:
 	_paving = paving
 	paving.detailed_lawns = true
+	paving.worn_lawns = not OS.get_cmdline_user_args().has("--cheap")
 	paving.detailed_roads = true
-	if OS.get_cmdline_user_args().has("--cheap"): _change(paving._shader(), PLAIN, "far lawns cost more")
 	if not paving.mirror: _change(paving._shader(), STIR, "what lies in a wet street is a weave of dots")
 
 
 const Web := preload("res://web.gd")
-const WebTrim := preload("web_trim.gd")
 
 static func _change(text: Resource, pairs: Array, else_: String) -> void:
 	var code := Web.patch_shader(text.code, pairs)
@@ -267,8 +252,6 @@ func hedges(grove: Node3D) -> void:
 	for kind: Dictionary in grove._kinds.values():
 		if kind.variants[0].far >= 0: continue
 		for mat: ShaderMaterial in grove.materials(): if mat.get_shader_parameter("map") == kind.leaf: mat.set_shader_parameter("hedge", true)
-	var budget := Web.outdoor_budget()
-	if not budget.is_empty(): WebTrim.grove(grove, budget)
 
 
 ## Takes the blades from where the plot is paved now. After `lay()`, and once.

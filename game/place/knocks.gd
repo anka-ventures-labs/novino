@@ -6,7 +6,7 @@ extends Node3D
 ##   Knocks.fallen(host, figure, at, yaw)            somebody dressed who can be knocked over. sandbox.gd takes the player's own body from here too
 
 const Bears := preload("bears.gd")
-const BODY := "res://place/body.gd"
+const BODY := "res://addons/anka_world/reacting/body.gd"
 const CLIPS := "res://assets/walkers/rocketbox/clips.res"
 ## Metres a second. Slower than this a vehicle only nudges, and a guard's buggy has not been rammed.
 const NUDGE := 2.5
