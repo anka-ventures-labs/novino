@@ -13,6 +13,8 @@ signal continue_game
 signal launch_arena(arena_id: String)
 signal settings_changed(settings: Dictionary)
 signal quit_requested
+## "save", "load" or "arrange": what a keyboard has keys for, or needs no page for. Only fingers see buttons for these.
+signal asked(what: String)
 signal closed
 
 const Kit := preload("res://ui/kit.gd")
@@ -24,6 +26,9 @@ const OUTFITS := ["uniform", "sapphire", "haiau", "lagoon"]
 const QUALITY := ["cheap", "middle", "full"]
 const FEEL := {"combat_camera": "camera", "slow_motion": "slow", "shockwave": "shock", "camera_shake": "shake"}
 const LONGEST := 12
+const Words := preload("res://addons/anka_world/interface/words.gd")
+## How the thumbs' buttons are: the engine's words, a picture, the smallest and the largest value of a slider.
+const TOUCH := {"large": ["ui.set.touch_size", "more", 85, 130], "clear": ["ui.set.touch_clear", "dot", 0, 100], "left": ["ui.set.touch_left", "hand"], "fixed": ["ui.set.touch_fixed", "lock"]}
 
 ## Hair and clothes that are being tried on.
 signal worn(hair: String, outfit: String)
@@ -63,6 +68,16 @@ var _name_before := ""
 var _valid := true
 var _letter := RegEx.create_from_string(Loc.LETTER + "| ")
 var _setting := false
+## A game waits behind the title. Then it can be saved and loaded there.
+var plays := false
+## Whether the engine has the page on which the thumbs' buttons are moved.
+var arranges := false
+var _plates := {}
+var _inner := {}
+var _rolls := {}
+var _grid: GridContainer
+var _title: BoxContainer
+var _knob: Texture2D
 
 
 func _init() -> void:
@@ -88,6 +103,8 @@ func _init() -> void:
 func setup(for_loc) -> void:
 	loc = for_loc
 	loc.changed.connect(_language_changed)
+	Kit.hand.changed.connect(_fit)
+	if Kit.hand.on: _fit()
 	_redraw()
 
 
@@ -122,7 +139,8 @@ func show_panel(panel: String) -> void:
 	_shade.color.a = dim if live and panel in ["title", "custom"] else 0.12 if panel == "title" else 0.5
 	_side.visible = live and panel == "title"
 	_redraw()
-	if is_inside_tree(): (name_edit if panel == "custom" else buttons[{"title": "new", "practice": "sapphire4", "settings": "language_settings"}[panel]]).grab_focus()
+	if Kit.hand.on: _fit()
+	elif is_inside_tree(): (name_edit if panel == "custom" else buttons[{"title": "new", "practice": "sapphire4", "settings": "language_settings"}[panel]]).grab_focus()
 
 
 ## One step back.
@@ -143,6 +161,7 @@ func apply_settings(kept: Dictionary) -> void:
 		if kept.get(id) is float or kept.get(id) is int:
 			settings[id] = clampf(kept[id], 0.0, 1.0)
 			sliders[id].value = settings[id] * 100.0
+	if kept.get("touch") is Dictionary: settings.touch = kept.touch.duplicate(true)
 	_setting = false
 	_redraw()
 
@@ -198,6 +217,7 @@ func _panel(id: String, key: String) -> BoxContainer:
 	middle.add_child(plate)
 	var rows := Kit.box(false, 16)
 	plate.add_child(rows)
+	_plates[id] = plate
 	var top := Kit.box(true, 14)
 	var away := _named("back_" + id, "", back, 16, Vector2(44, 40))
 	Kit.into(away, Kit.icon("back", 18))
@@ -213,6 +233,7 @@ func _build_title() -> void:
 	_panels.title = page
 	var rows := Kit.box(false, 10)
 	page.add_child(rows)
+	_title = rows
 	rows.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 72)
 	rows.grow_vertical = Control.GROW_DIRECTION_BOTH
 	for part in [game_name, game_line]:
@@ -260,8 +281,12 @@ func _build_custom() -> void:
 	left.add_child(frame)
 	portrait_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(portrait_name)
+	var column := Kit.box(false, 9)
+	sides.add_child(column)
+	# All but the last button is one part, which a phone lets a finger pull.
 	var right := Kit.box(false, 9)
-	sides.add_child(right)
+	column.add_child(right)
+	_inner.custom = right
 	right.add_child(_heading("custom.name_label", 16))
 	var name_row := Kit.box(true, 10)
 	right.add_child(name_row)
@@ -303,12 +328,15 @@ func _build_custom() -> void:
 	start.add_theme_stylebox_override("hover", Kit.plate(Kit.GOLD.lightened(0.25)))
 	start.add_theme_stylebox_override("pressed", Kit.plate(Kit.AMBER))
 	for kind in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: start.add_theme_color_override(kind, Kit.NIGHT)
-	right.add_child(start)
+	column.add_child(start)
 	_wear(_hair, _outfit)
 
 
 func _build_settings() -> void:
-	var rows := _panel("settings", "menu.settings")
+	var page := _panel("settings", "menu.settings")
+	var rows := Kit.box(false, 16)
+	page.add_child(rows)
+	_inner.settings = rows
 	rows.add_child(_named("language_settings", "menu.language", _toggle_language, 19, Vector2(560, 46)))
 	var tiers := Kit.box(true, 8)
 	var group := ButtonGroup.new()
@@ -321,34 +349,197 @@ func _build_settings() -> void:
 		tiers.add_child(button)
 	rows.add_child(_setting_row("quality", "quality", tiers))
 	for id in FEEL:
-		var slider := HSlider.new()
-		slider.custom_minimum_size = Vector2(250, 32)
-		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slider.step = 5
-		slider.value = settings[id] * 100.0
-		slider.add_theme_stylebox_override("slider", Kit.plate(Color(1, 1, 1, 0.2), 4, Vector2(0, 4)))
-		for part in ["grabber_area", "grabber_area_highlight"]: slider.add_theme_stylebox_override(part, Kit.plate(Kit.GOLD, 4, Vector2(0, 4)))
-		var value := Kit.label(17)
-		value.custom_minimum_size.x = 58
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		slider.value_changed.connect(func(now): _changed(id, now / 100.0))
-		slider.set_meta("says", value)
-		sliders[id] = slider
-		var both := Kit.box(true, 8)
-		both.add_child(slider)
-		both.add_child(value)
-		rows.add_child(_setting_row(id, FEEL[id], both))
+		var made := _slider(0, 100, settings[id] * 100.0, func(now): _changed(id, now / 100.0))
+		sliders[id] = made[0]
+		rows.add_child(_setting_row(id, FEEL[id], made[1]))
 
 
-func _setting_row(id: String, icon: String, what: Control) -> Control:
+# A slider and its number: [slider, both].
+func _slider(from: float, to: float, now: float, changed: Callable) -> Array:
+	var slider := HSlider.new()
+	slider.custom_minimum_size = Vector2(250, 32)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.min_value = from
+	slider.max_value = to
+	slider.step = 5
+	slider.value = now
+	slider.add_theme_stylebox_override("slider", Kit.plate(Color(1, 1, 1, 0.2), 4, Vector2(0, 4)))
+	for part in ["grabber_area", "grabber_area_highlight"]: slider.add_theme_stylebox_override(part, Kit.plate(Kit.GOLD, 4, Vector2(0, 4)))
+	var value := Kit.label(17)
+	value.custom_minimum_size.x = 58
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	slider.value_changed.connect(changed)
+	slider.set_meta("says", value)
+	var both := Kit.box(true, 8)
+	both.add_child(slider)
+	both.add_child(value)
+	return [slider, both]
+
+
+func _setting_row(id: String, icon: String, what: Control, sign := "") -> Control:
 	var out := Kit.box(true, 14)
-	out.add_child(Kit.icon(icon, 26, Kit.GOLD))
+	if sign:
+		var drawn := Kit.sign(sign, 26)
+		drawn.modulate = Kit.GOLD
+		out.add_child(drawn)
+	else: out.add_child(Kit.icon(icon, 26, Kit.GOLD))
 	var word := Kit.label(18)
 	word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_names[id] = word
 	out.add_child(word)
 	out.add_child(what)
 	return out
+
+
+# --- under fingers
+
+# The same pages on the glass of a phone: everything high enough for a finger, two columns where one is too high, and what is still too much is pulled. On a tablet only the buttons
+# grow. Without fingers every part goes back to where it was built.
+func _fit() -> void:
+	var hand := Kit.hand
+	var low: bool = hand.low
+	var safe: Rect2 = hand.safe()
+	if hand.on: _build_touch()
+	_fit_title(low)
+	# The page of the senior leaves the left for whoever is being dressed.
+	var column: float = safe.size.x * (0.64 if live else 0.6) - 46.0
+	name_edit.custom_minimum_size = Vector2(minf(360.0, column - 60.0) if low else 360.0, maxf(44.0, hand.least()) if hand.on else 44.0)
+	for id in buttons:
+		var button: Button = buttons[id]
+		if not button.has_meta("built"): button.set_meta("built", button.custom_minimum_size)
+		var built: Vector2 = button.get_meta("built")
+		var high := maxf(minf(built.y, 52.0) if low else built.y, hand.least() + 2.0)
+		if id.begins_with("hair_"): high = built.y if not low else 72.0
+		var wide: float = safe.size.x - 60.0
+		if low and (id == "start" or id.begins_with("outfit_")): wide = column
+		if low and _grid and button.get_parent() == _grid: wide = (safe.size.x - 32.0) * 0.5
+		if low and id.begins_with("hair_"): wide = (column - 30.0) / Picture.HAIRS.size()
+		button.custom_minimum_size = Vector2(maxf(minf(built.x, wide), high if built.x > 0.0 and built.x < 100.0 else 0.0), high) if hand.on else built
+	for id in _plates:
+		_plates[id].add_theme_stylebox_override("panel", Kit.plate(Color(Kit.PLATE, 0.96), 18, Vector2(18, 12) if low else Vector2(30, 24)))
+		_plates[id].get_child(0).add_theme_constant_override("separation", 8 if low else 16)
+		var middle: Control = _panels[id]
+		middle.offset_left = safe.position.x if hand.on and not (id == "custom" and live) else 0.0
+		middle.offset_right = safe.end.x - hand.room.x if hand.on else 0.0
+		middle.offset_top = safe.position.y if hand.on else 0.0
+		middle.offset_bottom = safe.end.y - hand.room.y if hand.on else 0.0
+	for id in _inner: _fit_roll(id, low)
+	if _knob == null and hand.on: _knob = _round_knob()
+	for id in sliders:
+		var slider: HSlider = sliders[id]
+		slider.custom_minimum_size.y = hand.least() if hand.on else 32.0
+		for part in ["grabber", "grabber_highlight"]:
+			if hand.on: slider.add_theme_icon_override(part, _knob)
+			else: slider.remove_theme_icon_override(part)
+
+
+func _fit_title(low: bool) -> void:
+	var hand := Kit.hand
+	game_name.add_theme_font_size_override("font_size", 46 if low else 76)
+	game_line.add_theme_font_size_override("font_size", 20 if low else 30)
+	_title.add_theme_constant_override("separation", 5 if low else 10)
+	_title.offset_left = hand.safe().position.x + 12.0 if hand.on else 72.0
+	_title.offset_right = _title.offset_left
+	if hand.on:
+		buttons.quit.visible = not (OS.has_feature("web") or OS.has_feature("mobile"))
+		for id in ["save", "load"]: buttons[id].visible = plays
+	elif buttons.has("save"):
+		buttons.quit.visible = true
+		for id in ["save", "load"]: buttons[id].visible = false
+	if low == (_grid != null): return
+	var order := ["new", "continue", "practice", "settings", "language", "quit", "save", "load"]
+	if low:
+		_grid = GridContainer.new()
+		_grid.columns = 2
+		for side in ["h_separation", "v_separation"]: _grid.add_theme_constant_override(side, 8)
+		_title.add_child(_grid)
+		for id in ["continue", "new", "save", "load", "practice", "settings", "language", "quit"]: buttons[id].reparent(_grid, false)
+	else:
+		for id in order: if buttons.has(id): buttons[id].reparent(_title, false)
+		_grid.queue_free()
+		_grid = null
+
+
+func _fit_roll(id: String, low: bool) -> void:
+	var inner: BoxContainer = _inner[id]
+	inner.add_theme_constant_override("separation", 7 if low else 9 if id == "custom" else 16)
+	if low and not _rolls.has(id):
+		var made := Kit.roll()
+		var around := inner.get_parent()
+		var at := inner.get_index()
+		around.remove_child(inner)
+		made.add_child(inner)
+		around.add_child(made)
+		around.move_child(made, at)
+		_rolls[id] = made
+	elif not low and _rolls.has(id):
+		var gone: ScrollContainer = _rolls[id]
+		var around := gone.get_parent()
+		var at := gone.get_index()
+		gone.remove_child(inner)
+		around.add_child(inner)
+		around.move_child(inner, at)
+		gone.queue_free()
+		_rolls.erase(id)
+	Kit.pulls(inner, low)
+	if not low: return
+	# What is above and below it: the head of the page, and the button that begins the game.
+	var rest: float = Kit.hand.least() + 2.0 + 8.0 + 24.0 + (Kit.hand.least() + 11.0 if id == "custom" else 0.0)
+	var wants := inner.get_combined_minimum_size()
+	_rolls[id].custom_minimum_size = Vector2(wants.x + 10.0, minf(wants.y, Kit.hand.safe().size.y - rest))
+
+
+# What only fingers need: saving and loading, and how their buttons are.
+func _build_touch() -> void:
+	if buttons.has("save"): return
+	for id in ["save", "load"]:
+		var button := _named(id, "key." + id, func(): asked.emit(id), 20, Vector2(320, 48))
+		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		(_grid if _grid else _title).add_child(button)
+	for id in TOUCH:
+		var how: Array = TOUCH[id]
+		if how.size() > 2:
+			var made := _slider(how[2], how[3], _touch_now(id) * 100.0, func(now): _touch_changed(id, now / 100.0))
+			sliders["touch_" + id] = made[0]
+			_inner.settings.add_child(_setting_row("touch_" + id, "", made[1], how[1]))
+			continue
+		var button := Kit.button(16, Vector2(58, 46))
+		buttons["touch_" + id] = button
+		button.toggle_mode = true
+		button.set_pressed_no_signal(_touch_now(id))
+		var tick := Kit.sign("check", 22)
+		var middle := CenterContainer.new()
+		button.add_child(Kit.full(middle))
+		middle.add_child(tick)
+		tick.modulate.a = 1.0 if button.button_pressed else 0.15
+		button.toggled.connect(func(now: bool):
+			tick.modulate.a = 1.0 if now else 0.15
+			_touch_changed(id, now))
+		_inner.settings.add_child(_setting_row("touch_" + id, "", button, how[1]))
+	if arranges:
+		# The words of this page are the engine's: see docs/TOUCH_WORDS_WANTED.md.
+		var button := Kit.button(18, Vector2(0, 46))
+		buttons.arrange = button
+		button.pressed.connect(func(): asked.emit("arrange"))
+		_inner.settings.add_child(_setting_row("touch_arrange", "", button, "hand"))
+		Kit.into(button, Kit.icon("next", 18))
+	_redraw()
+
+
+func _touch_now(id: String): return settings.get("touch", {}).get(id, {"large": 1.0, "clear": 0.5}.get(id, false))
+
+
+func _touch_changed(id: String, value: Variant) -> void:
+	var touch: Dictionary = settings.get("touch", {}).duplicate()
+	touch[id] = value
+	_changed("touch", touch)
+
+
+static func _round_knob() -> Texture2D:
+	var image := Image.new()
+	image.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='14' cy='14' r='12.500' fill='#fffaf2' stroke='#0b1220' stroke-width='2'/></svg>")
+	return ImageTexture.create_from_image(image)
 
 
 # --- the senior
@@ -405,5 +596,13 @@ func _redraw() -> void:
 		var key: String = "settings." + id
 		var word: String = loc.t(key)
 		_names[id].text = "" if word == key else word
+		if id.begins_with("touch_"): _names[id].text = _engine_word(TOUCH.get(id.trim_prefix("touch_"), ["ui.set.touch_arrange"])[0])
+		_names[id].get_parent().visible = Kit.hand.on or not id.begins_with("touch_")
 	for tier in QUALITY: buttons["quality_" + tier].set_pressed_no_signal(tier == settings.quality)
-	for id in sliders: sliders[id].get_meta("says").text = "%d%%" % roundi(settings[id] * 100.0)
+	for id: String in sliders: sliders[id].get_meta("says").text = "%d%%" % roundi((_touch_now(id.trim_prefix("touch_")) if id.begins_with("touch_") else settings[id]) * 100.0)
+
+
+# The engine says it in English only. In another language the picture stands alone until the story has the word.
+func _engine_word(key: String) -> String:
+	var words: String = loc.t(key)
+	return words if words != key else Words.WORDS.get(key, "") if loc.language == "en" else ""

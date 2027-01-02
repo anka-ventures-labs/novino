@@ -27,6 +27,8 @@ const Taught := preload("res://place/taught.gd")
 const FIGHTING := Taught.FIGHTING
 const BODY := "res://addons/anka_world/reacting/body.gd"
 const FLAT := Vector3(1, 0, 1)
+## The cosine of how far a thumb may point past somebody and still mean them: a little more than a right angle.
+const THUMB := -0.2
 ## Physics layers: scenery that also stops a look, people, and the edge of the ground, which only stops feet.
 const SCENERY := 1
 const PEOPLE := 2
@@ -95,6 +97,9 @@ var _tossing := {}
 var ai := true
 ## World direction the player wants to go, up to a length of 1.
 var wish := Vector3.ZERO
+## A thumb steers. Whom its blow is meant for is then seen a little more generously, see _meant.
+var thumb := false
+var _blow := false
 ## How much harder than others the player hits with what they hold.
 var impact := 1.0
 var tally := {"blows": 0, "surrenders": 0, "deaths": 0, "falls": 0, "held": 0}
@@ -662,6 +667,7 @@ func _exit_tree() -> void:
 # --- one tick
 
 func step(dt: float, pressed := {}, held := {}) -> void:
+	_blow = thumb and not pressed.get("dodge", false) and ["strike", "heavy", "finish"].any(func(key): return pressed.get(key, false))
 	if not fight or not player: return
 	_clock += dt
 	_tick += 1
@@ -790,7 +796,25 @@ func struck_by(who: Fighter) -> Fighter:
 	return fight.target as Fighter if is_instance_valid(fight.target) else null
 
 
-func steer() -> Vector3: return wish
+func steer() -> Vector3: return _meant(wish) if _blow else wish
+
+
+## For a blow with a thumb on the stick: towards the nearest one who stands about there. A stick under glass is pushed some thirty degrees wrong without anybody noticing, and whoever
+## walks past an opponent has pushed past him. Keys and a gamepad are taken at their word. Where the player goes and dodges stays as it is pushed.
+func _meant(way: Vector3) -> Vector3:
+	if way.length() < 0.1: return way
+	var best := INF
+	var to := way
+	for who in rivals:
+		if not eligible(who): continue
+		var there: Vector3 = (who.global_position - player.global_position) * FLAT
+		var dot := there.normalized().dot(way.normalized())
+		if dot < THUMB or there.length() > 4.35: continue
+		var cost := there.length() + (1.0 - dot) * 4.0
+		if cost < best:
+			best = cost
+			to = there.normalized() * way.length()
+	return to
 
 
 func around(at: Vector3, r: float) -> Array:
