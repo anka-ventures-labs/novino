@@ -788,7 +788,7 @@ func present(dt: float) -> void:
 		main.hud.hide()
 		hud.say(line.merged({"who": ""}), _orbit.long)
 		return
-	if scenes.play(event) or scenes.talk(story.dialogue(event.id), _where(event)): _filmed()
+	if scenes.play(event) or scenes.talk(story.dialogue(event.id), _where(event), {}, {}, event.id): _filmed()
 	else: _finished(false)
 
 
@@ -822,6 +822,8 @@ func _circle(dt: float) -> void:
 func _filmed() -> void:
 	main.hud.hide()
 	hud.mode("film")
+	# Whatever was being said on the street does not stand under the first picture. The first line of the scene takes its place.
+	hud.spoken.hide()
 	_spoken = ""
 	_subtitles()
 

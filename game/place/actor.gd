@@ -128,8 +128,22 @@ func _rest(bone: String) -> Transform3D: return skeleton.get_bone_global_rest(_b
 func act(id: String, seconds := 0.0) -> bool:
 	var one := Gestures.play(id, seconds)
 	if not one: return false
-	for other in _plays: other.ends = true
+	one.sat = one.one.has("seat") and not _plays.is_empty() and _plays[-1].one.has("seat")
+	one.rises = not one.one.has("seat") and _plays.any(func(other): return other.one.has("seat") and other.share() > 0.5)
+	for other in _plays:
+		other.ends = true
+		other.waits = true
+		other.leaves = one.rises
 	_plays.append(one)
+	return true
+
+
+## The same as if it had begun before anybody looked: seated, with the arms crossed, the phone at the ear.
+func is_at(id: String, seconds := 0.0) -> bool:
+	_plays.clear()
+	if not act(id, seconds): return false
+	_plays[-1].weight = 1.0
+	_plays[-1].t = _plays[-1].one.hold[0] if _plays[-1].one.has("hold") else 0.0
 	return true
 
 
@@ -168,6 +182,20 @@ func hold(thing: Node3D, hand := "right") -> void:
 	palm.add_child(thing)
 	held[hand] = at
 	at.set_meta("fingers", thing.get_meta("fingers", "grip"))
+
+
+## Glasses, before the eyes and with their sides back to the ears, or null to take them off.
+func wears_on_face(thing: Node3D) -> void:
+	if held.has("face") and is_instance_valid(held.face): held.face.queue_free()
+	held.erase("face")
+	if not thing: return
+	var at := BoneAttachment3D.new()
+	at.bone_name = "Head"
+	skeleton.add_child(at)
+	at.add_child(thing)
+	var rest := _rest("Head")
+	thing.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.UP, PI), rest.origin + Vector3(0, 0.083, 0.112))
+	held.face = at
 
 
 ## What a hand held lies at `place`, in the space of the figure, and the fingers let go of it: by a share, so that it does not jump. After step().
@@ -319,6 +347,16 @@ func _gesture(dt: float) -> void:
 		if speed > 0.25 and not (one.one.get("walk", false) and (one.left < 1e6 or one.one.has("carries"))): one.ends = true
 		one.step(dt)
 	_plays = _plays.filter(func(one): return not one.ends or one.weight > 0.0)
+	# One body: what fades gives way to what comes, and both together are never more than one of them.
+	var left := 1.0
+	var comes := false
+	for i in range(_plays.size() - 1, -1, -1):
+		var one: Gestures.Play = _plays[i]
+		var there := one.there()
+		one.most = left
+		one.waits = comes
+		left = maxf(0.0, left - one.share() * there)
+		if not one.ends and there < 1.0: comes = true
 	_word_in -= dt
 	if not talking or _word_in > 0.0: return
 	# Hands that go with words: never the same one twice running, never as large or as fast as the last time, and often none at all.
@@ -350,13 +388,15 @@ func _spin(bone: String, by: Basis) -> void:
 func _body(poses: Array) -> Dictionary:
 	var how := {}
 	var hip: Vector3 = _sum(poses, "hip", Vector3.ZERO) * _fit.hips
+	var down := 0.0
 	for i in poses.size():
 		if not _plays[i].one.has("seat"): continue
 		var high: float = seat if is_finite(seat) or _plays[i].one.seat is bool else _plays[i].one.seat
 		if is_nan(high):
 			var behind := figure.global_transform * Vector3(0, 0, -0.32)
 			high = clampf(floor_at.call(behind) - global_position.y, 0.0, 0.6) if floor_at.is_valid() and is_finite(floor_at.call(behind)) else 0.0
-		hip.y += (high + 0.115 - _rest("Hips").origin.y) * _plays[i].share() * _seated(_plays[i])
+		down = minf(down, (high + 0.115 - _rest("Hips").origin.y) * _plays[i].share() * _seated(_plays[i]))
+	hip.y += down
 	# The bar hangs where it hangs. Whoever is shorter jumps higher to it.
 	for i in poses.size(): if _plays[i].one.get("to") == "root" and poses[i].has("hip"): hip.y += clampf(poses[i].hip.y / 0.10, 0.0, 1.0) * _fit.short * _plays[i].share()
 	if hip != Vector3.ZERO:
@@ -383,7 +423,7 @@ func _body(poses: Array) -> Dictionary:
 
 
 static func _seated(one: Gestures.Play) -> float:
-	return smoothstep(0.1, 1.0, one.t / one.one.hold[0])
+	return 1.0 if one.sat else smoothstep(0.1, 1.0, one.t / one.one.hold[0])
 
 
 func _head(dt: float, poses: Array) -> void:
@@ -440,7 +480,7 @@ func _arms(dt: float, poses: Array) -> void:
 		for side in ["left", "right"]:
 			var s := "L" if side == "left" else "R"
 			if not pose.has(s + "w"): continue
-			var share: float = clampf(pose[s + "w"], 0.0, 1.0) * one.share()
+			var share: float = clampf(pose[s + "w"], 0.0, 1.0) * one.hands()
 			if share <= 0.001: continue
 			var there := _frame(one.one.get("to", "chest"), pose[s], side)
 			var turned: Basis = there[1]
