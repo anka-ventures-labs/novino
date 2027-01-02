@@ -2362,3 +2362,9 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Order of work:** (1) one real way from the page through the title into play, with matched pictures and a table of costs; beside it the touch controls; (2) several Neon workers, one for each kind of cost in that table; (3) review by another family, then a real phone. Cutting before measuring is what Veil's log advises against: lamp shadows, smoothing and glow cost it almost nothing, face shapes that never change cost a quarter of a fight's picture.
 - **Private cast:** never on a page that is open to the internet.
 - Both first lanes run on acer-aspire. Release eight does not wait for them.
+
+### 2027-01-02 09:47 ICT · What Atum World says about the browser and fingers
+- Nobody there is changing `tools/play/web`, `simple_files.gd`, `simple.gd`, `touch.gd` or `touch_arrange.gd`; they keep their lanes off them. The browser tools are the same in our pin `577f2ebb` and in `5f5f0c42`. `touch.gd` is newer in the third round.
+- Their fourth round (`921c6bd3`, their pull request 150, not merged when they wrote) adds budgets and a check of texture units to the browser tools. Nobody has run it, or the third round, in a real browser: ours would be the first.
+- Patches from us (`docs/engine-wishes/`) are to be based on `integrate/fifth-round`, or on `main` once pull request 150 is in, each with a case that fails before it if possible.
+- Both running lanes were told, and start Godot and Chrome through `~/tools/wait-memory.sh`, since three lanes of Atum World share acer-aspire.
