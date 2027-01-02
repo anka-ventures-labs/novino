@@ -7,6 +7,7 @@ extends "res://tests/look_actor.gd"
 ## pairs: far on the left and near on the right, from the front, aside, the side and behind, for each of the three who are most like them, at the same size
 ## neck:  head, collar and shoulders of each of those figures from four sides, standing and with the head turned
 ## come:  the same person from 30 m to 2 m through the real change of place/strangers.gd, always drawn at the same size
+## talk:  what the crowd does by itself (place/chatter.gd): a head from near while it talks, ten pictures a second, a pair that stands, two a second, and a pair at a table of whom one drinks
 ## feet:  standing, walking, a kerb, a stair up and down. sit: a stool, a chair, a kerb. ride: on a scooter
 const Strangers := preload("res://place/strangers.gd")
 const Crowd := preload("res://addons/anka_world/people/crowd.gd")
@@ -84,7 +85,7 @@ func run() -> void:
 	print("source ", faces._company.street_f1.figure.source)
 	var who := said("--who", "women")
 	var ids: Array = range(8) if who == "all" else range(4) if who == "women" else range(4, 8) if who == "men" else [int(who)]
-	for part in ["pairs", "neck", "come"]: if wants(part): for i in ids: await call("draw_" + part, i)
+	for part in ["pairs", "neck", "come", "talk"]: if wants(part): for i in ids: await call("draw_" + part, i)
 	# Whoever wears heels, unless somebody is named.
 	for part in ["feet", "sit", "ride"]: if wants(part): await call("draw_" + part, int(who) if who.is_valid_int() else 2)
 	faces.free()
@@ -194,6 +195,35 @@ func draw_come(i: int) -> void:
 	camera.fov = 30
 	frees()
 	sheet("come_%d%s" % [i + 1, look], cells.size())
+
+
+func draw_talk(i: int) -> void:
+	clear()
+	block(Vector3(0, -0.05, 0), Vector3(12, 0.1, 12))
+	size = Vector2i(330, 330)
+	frees()
+	var was: int = faces.most
+	faces.most = 0
+	var other: int = (i + 1) % 4 + i / 4 * 4
+	for row in [["talk", "talk", 0.55, 1.5, 6], ["talk", "talk", 0.55, 1.15, 30], ["sit_eat", "sit", 0.62, 0.9, 36]]:
+		var pair := [one_of(i, Vector3(-row[2], 0, 0), row[0], -PI * 0.5), one_of(other, Vector3(row[2], 0, 0), row[1], PI * 0.5)]
+		if row[0] == "sit_eat":
+			block(Vector3(0, 0.37, 0), Vector3(0.6, 0.74, 0.6))
+			for side in [-0.65, 0.65]: block(Vector3(side, 0.22, 0), Vector3(0.4, 0.44, 0.4))
+		var look_at := Vector3(0, row[3], 0) if row[4] > 6 else Vector3(-0.5, 1.5, 0)
+		camera.fov = 30 if row[4] > 6 else 8
+		var n := 0
+		while n < 16 * row[4]:
+			for one: Dictionary in pair: one.phase = fposmod(one.phase + DT / crowd.seconds(one.clip, one.who), 1.0)
+			faces.step(DT, camera.position, pair)
+			crowd.show_people(camera.position, pair)
+			if n % int(row[4]) == 0 and n >= 8 * row[4]: await shot(Vector3(1.6, 1.6, -3.6), look_at)
+			n += 1
+	faces.most = was
+	camera.fov = 30
+	frees()
+	crowd.show_people(Vector3.ZERO, [])
+	sheet("talk_%d%s" % [i + 1, look], 8)
 
 
 func shod(i: int, floor_at: Callable) -> Node3D:

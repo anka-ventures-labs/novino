@@ -76,6 +76,12 @@ static func falls(name: String) -> Array:
 	return [fact.tie - head if fact.has("tie") else 0.02, head - shape.get_aabb().position.y, lies, shape.get_aabb().position.y, fact.has("tie")]
 
 
+## Where that hair stands or hangs more than a hand's breadth off the head, measured from between the eyes: a bun, a tail, a plait or what lies on the back. Empty if it does not.
+static func loose(name: String) -> AABB:
+	mesh(name)
+	return facts(name).get("loose", AABB())
+
+
 static func build(sex: String, who: String) -> RefCounted: return Build.of(who, sex, _bones())
 static func drawn(sex: String, who: String) -> Vector3: return Build.drawn(who, sex, _bones())
 static func _places(sex: String, who: String) -> Array[Vector3]:
@@ -233,6 +239,14 @@ static func _read(name: String) -> Array:
 		var sway: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		for i in sway.size(): if sway[i].b > 0.55: fact.tied = true
 		if fact.get("tied"): fact.tie = Array(range(sway.size())).reduce(func(top, i): return maxf(top, arrays[Mesh.ARRAY_VERTEX][i].y) if sway[i].b > 0.03 else top, 0.0)
+	if kind == "hair" and fact.has("shown") and not fact.shown.get("dyed"):
+		# A few hundred points tell the middle colour of all.
+		var tones: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var sum := Vector3.ZERO
+		var steps := maxi(tones.size() / 800, 1)
+		for i: int in range(0, tones.size(), steps): sum += Vector3(tones[i].r, tones[i].g, tones[i].b)
+		fact.shown.mean = sum / ceilf(float(tones.size()) / steps)
+	if kind == "hair": fact.loose = _loose_of(fact, arrays[Mesh.ARRAY_VERTEX])
 	if kind == "hair" and "UpperChest" in fact.bones: fact.lies = _lies_of(fact, arrays)
 	var coarse := {}
 	for k: int in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()
@@ -360,6 +374,27 @@ static func _hang_of(name: String, fact: Dictionary, arrays: Array) -> PackedFlo
 	if strings: for i in at.size(): if roundi(slots[i].b * 10.0) == 4 and name != "m_blazer": out[i] = 2.0 + clampf((top - at[i].y) / 0.45 * (2.2 if name == "m_hoodie" else 0.8) - 0.02, 0.0, 0.9)
 	fact.hang = {"skirt": skirt, "cords": strings > 0, "free": 0.055 if skirt else 0.05 if pull > 0.0 else 0.0}
 	return out
+
+
+# A thousand points tell. The outermost ones do not count, for they are single hairs.
+static func _loose_of(fact: Dictionary, at: PackedVector3Array) -> AABB:
+	var bones := _bones()
+	var eye := _point(bones.at[fact.sex][bones.names.find("REye")]) * Vector3(0, 1, 1)
+	var along: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	var steps := maxi(at.size() / 1000, 1)
+	for i: int in range(0, at.size(), steps):
+		var p := at[i] - eye
+		if ((p - Vector3(0, 0.02, -0.085)) / Vector3(0.115, 0.165, 0.14)).length_squared() > 1.0:
+			for k in 3: along[k].append(p[k])
+	var n := along[0].size()
+	if n < 0.05 * at.size() / steps: return AABB()
+	var low := Vector3.ZERO
+	var high := Vector3.ZERO
+	for k in 3:
+		along[k].sort()
+		low[k] = along[k][int(n * 0.03)]
+		high[k] = along[k][int(n * 0.97)]
+	return AABB(low, high - low)
 
 
 # Long hair whose ends lie on the back: which bones take its middle and its ends along, how much each does, and what point that is.

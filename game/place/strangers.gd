@@ -1,6 +1,6 @@
 extends Node3D
 ## Gives the people of the street who are near the eye a face: whoever walks by, stands talking, sells or eats at a stall is then one of the wardrobe, with a
-## mouth, eyes that look and feet that stand. The town's own crowd (addons/anka_world/people/crowd.gd) draws hundreds at once and has none of these.
+## mouth, eyes that look and feet that stand. The town's own crowd (addons/anka_world/people/crowd.gd) draws hundreds at once and has none of these. What can be given to all of them is in chatter.gd.
 ##
 ## The figures are a company of fourteen who are made ahead, one step in a picture, and wait out of sight. Whoever comes near gets the one of them who is
 ## most like their double in the crowd, puts on what that one wears and goes on in the middle of the same step. So that nobody shrinks then, the crowd is
@@ -18,6 +18,7 @@ const Wardrobe := preload("res://place/wardrobe.gd")
 const Astride := preload("res://place/astride.gd")
 const Gestures := preload("res://place/gestures.gd")
 const Meal := preload("res://place/meal.gd")
+const Chatter := preload("res://place/chatter.gd")
 ## How many at once, and from which distance until which. Nobody changes in plain sight nearer than PLAIN. From KNOWN on it is settled who will be whom.
 const MOST := 8
 const NEAR := 22.0
@@ -61,6 +62,7 @@ const USUAL := {"f": Vector3(0.97, 0.965, 0.97), "m": Vector3(0.96, 0.985, 0.955
 
 var sandbox
 var main
+var chatter := Chatter.new()
 var most := MOST
 var near := NEAR
 var gone := GONE
@@ -109,6 +111,8 @@ func setup(host) -> void:
 		gone = CHEAP.gone
 		plain = CHEAP.plain
 		riding = CHEAP.riding
+	add_child(chatter)
+	if main.parts.has("life"): chatter.setup(main.parts.life.crowd, CLOTHES)
 	# Never seen. early.gd prepares the graphics card for whatever hangs in the tree.
 	for clip: String in MEALS:
 		for one: Node3D in [Meal.make(clip), _thing(clip)]:
@@ -168,6 +172,7 @@ func step(dt: float, eye: Vector3, people: Array, fleet = null) -> void:
 		if _kept.has(one.get("id")): one.tall = _kept[one.id].tall
 		elif not one.has("tall"): one.tall = USUAL[_sex(_person(one))]
 		one.at.basis = one.at.basis.orthonormalized().scaled_local(one.tall)
+	chatter.step(dt, eye, people.filter(func(one): return not has(one)))
 	took = (Time.get_ticks_usec() - from) / 1000.0
 
 
@@ -268,7 +273,7 @@ func _go(row: Dictionary, dt: float) -> void:
 			actor.look(sandbox.position() + Vector3.UP * 1.5)
 	elif not actor.figure.says:
 		# Those who stand or sit together take turns, and whoever sells something calls out now and then.
-		actor.talking = one.clip in ["talk", "low_talk"] and sin(_time * 0.8 + one.id * 2.1) > -0.1 or one.clip == "serve" and sin(_time * 0.5 + one.id) > 0.55
+		actor.talking = one.clip in ["talk", "low_talk", "sit"] and chatter.turn(one) > 0.0 or one.clip == "serve" and sin(_time * 0.5 + one.id) > 0.55
 	actor.global_transform = at
 	if MEALS.has(one.clip):
 		_eats(row, dt)
@@ -480,6 +485,7 @@ func _prepare() -> bool:
 			wardrobe.wear(member.actor.figure, {"outfit": worn[posmod(-1 - member.done, worn.size())]})
 			member.actor.shod()
 			member.done += 1
+			if member.ready(): _match(member)
 		_waits(member.actor)
 		return true
 	return false
@@ -588,8 +594,32 @@ func _dye(figure: Wardrobe.Figure, one: Dictionary) -> void:
 	_tans(figure, _person(one))
 
 
+# The crowd's own pages are more orange than whoever takes their place. So the hue of both is between them already from far off: that of the one who is most like them. And what hangs or is tied
+# of their hair is where that one has it.
+func _match(member: Member) -> void:
+	if not main.parts.has("life") or not member.figure.shape: return
+	var people: Array = main.parts.life.crowd.people
+	for who in people.size():
+		var person: String = people[who].person
+		if not LIKE.has(person) or LIKE[person][0] != member.id: continue
+		var near_: Vector3 = _skin(member.figure, person)[1]
+		var hair: String = member.figure.shape + "_hair"
+		var goal := Color(SKIN[person]).srgb_to_linear()
+		var far := Vector3(goal.r, goal.g, goal.b)
+		chatter.takes_after(who, near_ / far * goal.get_luminance() / Color(near_.x, near_.y, near_.z).get_luminance(),
+				Wardrobe.Stock.loose(hair) if Wardrobe.Stock.has(hair) else null)
+
+
 func _tans(figure: Wardrobe.Figure, person: String) -> void:
 	if not figure.shape: return
+	var skin := _skin(figure, person)
+	figure.paints[1].set_shader_parameter("complexion", skin[0])
+	figure.paints[0].set_shader_parameter("skin", Color(skin[1].x, skin[1].y, skin[1].z).linear_to_srgb())
+	for paint in figure.paints: paint.set_shader_parameter("grey", minf(Wardrobe.Stock.facts(figure.shape).grey, GREY))
+
+
+# What the skin of a head is multiplied with to stand for this figure of the crowd, and how it looks then.
+func _skin(figure: Wardrobe.Figure, person: String) -> Array:
 	var facts := Wardrobe.Stock.facts(figure.shape)
 	var own := Color8(facts.tone[0], facts.tone[1], facts.tone[2])
 	var goal := Color(SKIN[person]).srgb_to_linear()
@@ -598,6 +628,4 @@ func _tans(figure: Wardrobe.Figure, person: String) -> void:
 	var way := 0.8 if figure.source == "studio" else 1.0
 	var much := Vector3.ONE
 	for i in 3: much[i] = pow(light * sqrt(goal[i] / from[i] / light), way)
-	figure.paints[1].set_shader_parameter("complexion", much)
-	figure.paints[0].set_shader_parameter("skin", Color(from.r * much.x, from.g * much.y, from.b * much.z).linear_to_srgb())
-	for paint in figure.paints: paint.set_shader_parameter("grey", minf(facts.grey, GREY))
+	return [much, Vector3(from.r, from.g, from.b) * much]

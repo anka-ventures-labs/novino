@@ -105,7 +105,7 @@ The ordinary crowd and the nearest figures use the same path and step phase. In 
 
 Walkers need Atum World's `Strollers.avoid_furniture` for this behaviour. Older copies keep the previous walk. Run `sh tools/mac.sh test tests/test_pavement.gd` for three minutes on each of four streets, or append `-- --bench` for 95 people. The village has no mapped footway near the view, so the test alone adds paths along Ngách 339/43 and the fronts of nearby shops. For the close view of a walker passing a tree at S1 use `sh tools/mac.sh draw OUT tests/look_pavement.gd -- --play --middle`.
 
-The town draws its walkers and guests as a crowd: hundreds at once from eight figures, without a mouth, eyes that look or feet that stand. That is right for far away. `strangers.gd` puts somebody of
+The town draws its walkers and guests as a crowd: hundreds at once from eight figures, without eyes that look or feet that stand. That is right for far away. `strangers.gd` puts somebody of
 the wardrobe in the place of up to eight of them who come nearer than 22 m, and gives them back to the crowd at 27 m. With `finish.cheap` it is one, from 13 m to 17 m.
 [Here](pictures/people/street_row.jpg) each of the eight stands beside the figure that takes their place, and [here](pictures/people/street_seats.jpg) are two tables drawn both ways.
 
@@ -140,10 +140,21 @@ the wardrobe in the place of up to eight of them who come nearer than 22 m, and 
   vehicle that the player takes stands beside it now and shouts, and then walks home. Guests who stand and talk take turns, and whoever serves at a stall calls out now and then.
 - **Who is knocked over** keeps the clothes that they had in the crowd, and joins it again when they are up.
 
-Everybody beyond these eight is still drawn by the crowd and has a closed mouth, and so are people behind shop windows. `tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
+**What everybody beyond these eight does by themselves** (`game/place/chatter.gd`). It puts changes into the text of the engine's crowd shader when the game starts, as `shops.gd` does with the fronts, and warns if a line no longer fits. The engine's file stays as it is.
+
+- **Mouth and head.** Whoever stands or sits and talks (`talk`, `low_talk`, `sit`) lowers the jaw about four times a second, with pauses between words, and the gap between the lips is painted dark. The head nods and turns with the words. Whoever listens nods now and then, and whoever sells calls out. `LIPS` says where the mouth is on each of the eight.
+- **Turns.** The time and the way somebody faces decide whether they talk, so two who face each other alternate. The near figures ask `turn()` and keep to the same turns, also with somebody of the crowd.
+- **Glasses.** Whoever drinks within 30 m holds a glass, drawn in one call for all. Its place comes from the same table of bones as the hand. Drink and level are those that `meal.gd` would give. At the tables of cafés half of those who only sat there drink now too (`_seated` in `life.gd`). Chopsticks are too thin to be seen from 15 m and are left to the near figures.
+- **The same shirts and skin as near by** (`MENDS`, `_match` in `strangers.gd`). The pages of the crowd had a face with letters on one shirt and large squares on another, tattoos on two people and a bracelet and a watch on two, and all of it went at the change. Now the crowd does without, and has the same patch and squares as `print` 20 and 21 near by. What near figures have too, such as the
+  emblem on the grey shirt and the other bracelets, stays. Arms and legs are on the half of the page that is dyed with the clothes, so somebody in a green shirt had greenish arms until they came near. They keep their own colour now, and all skin of a figure has the hue of the one who most often takes the place. 
+- **Tied and long hair** (`_ties`). Five of the crowd have hair that hangs or is tied at the back. Whoever takes the place may have it as a tail, a knot, a plait or longer and wider. `Stock.loose` measures from the pack where hair stands off a head, and the points of the crowd's two meshes move there once, when that figure is ready. So it costs nothing later, and no haircut is written down in the code.
+- **The same shade.** The crowd took all the sky over the street, and the near figures only as much as each part of a body sees, so people in the shade lost half their light at the change. The crowd has six tenths of it now, which is the middle of theirs. Its hair is matt, for it turned brown against a low sun.
+- **Only as far as it is seen.** The changes to points run for those within 26 m, the crowd's nearer form. For everybody they cost 0.4 ms.
+
+`tests/look_strangers.gd` looks at all of this: `--row` and `--seats` draw crowd and figure side by side,
 `--meal` shows a whole pause, `--riders` and `--ride` people on scooters beside the eye and past it, `--walk` goes up to people and past them and shows every change in six pictures, `--beat` lays the steps of both over each other, and `--pace` and `--stutter` time it. `tests/test_speech.gd` checks the rest.
 
-`tests/look_near.gd` needs no town and little memory: `--only pairs` puts the crowd's figure beside each of the three who may take its place, `come` follows one from 30 m to 2 m through the real change, always at the same size, `neck` shows collars and hair from near, and `feet`, `sit` and `ride` show the heels on the ground, a kerb, a stair, a stool and a scooter. `--who all` adds the men, `--evening` a low sun and a lamp.
+`tests/look_near.gd` needs no town and little memory: `--only pairs` puts the crowd's figure beside each of the three who may take its place, `come` follows one from 30 m to 2 m through the real change, always at the same size, `talk` shows two of the crowd who talk and drink, `neck` shows collars and hair from near, and `feet`, `sit` and `ride` show the heels on the ground, a kerb, a stair, a stool and a scooter. `--who all` adds the men, `--evening` a low sun and a lamp.
 
 ## Hair and cloth that swing
 
@@ -291,7 +302,7 @@ sh tools/play_cast.sh --check                                    # says which pe
 NOVINO_PRIVATE=1 sh tools/mac.sh play --play --middle            # copies the packs to the MacBook and plays with them
 ```
 
-`play_cast.sh` looks into `/Volumes/NovinoBuild/cast32/street` first and then into `/Volumes/NovinoBuild/cast32`. The first holds the 28 packs of the second and nine more for the street. The second was left as it was.
+`play_cast.sh` looks into `/Volumes/NovinoBuild/cast32/closer` first, then into `street` beside it and then into `/Volumes/NovinoBuild/cast32`. `closer` and `street` hold all 37 packs and differ only in the hair: `closer` has the round bends that `studio_hair.gdshader` wants near by (`rounder` in `groom.py`). The third has the first 28. Older folders are left as they were. To try new packs on a test machine while others use the old ones, `NOVINO_STUDIO_AT=private-closer` gives them a folder of their own there (`tools/mac.sh`).
 
 **Privacy.** This repository is public. Meshes, pictures, screenshots and descriptions of the performers stay outside it, in `/Volumes/NovinoBuild/cast32`. Only their numbers appear here.
 
@@ -319,7 +330,7 @@ See `CASTING` for the rotating roles and street company. Every person of the sto
 | `game/place/people/studio_life.gd` | `life.gd` with lids that are shapes of the face and no bones: `lid_half`, `lid` and `wide` |
 | `game/place/people/studio_skin.gdshader` | Their skin, the drawn eye, teeth, gums, and dark roots on the scalp, in our light |
 | `tools/people/studio/fit.py` | Fits the head to our skeleton, bakes twenty shapes of the face, thins it to about 25,000 triangles, and runs the neck into ours so that every collar fits |
-| `game/place/people/studio_hair.gdshader` | Their hair: every hair is a strip that turns to the eye, in our light |
+| `game/place/people/studio_hair.gdshader` | Their hair: every strip turns to the eye and is painted as single hairs from near, in our light |
 | `tools/people/studio/strands.py` | Bends the studio's hairs once, on the processor, the way the studio's own shader for that style bends them in every frame |
 | `tools/people/studio/groom.py` | Thins the bent hairs to what the game can draw, with three coarser levels, and makes lashes and brows |
 | `tools/people/studio/found.py` | Checks the packs and names the people |
@@ -334,7 +345,13 @@ turn each strip to the eye, to keep it at least a pixel wide, to paint the singl
 
 - People of the story take the studio's second level, the crowd its third. Fewer hairs are made wider until they cover as much as all of the studio's did.
 - Three coarser levels hold 38, 13 and 5 of 100 hairs, those that show most. They take over where a pixel covers 0.7, 2.1 and 9 mm. The same numbers stand in `groom.py` and in the shader.
-- Long hair keeps its width nearly to the end. The studio's ends are so fine that a white shirt shone through them.
+- Long hair keeps its width to the end. The studio's ends are so fine that a white shirt shone through them. Each hair that is painted on a strip ends for itself.
+- **From near every strip is the hairs it stands for.** A strip of the story's people is 1.4 mm wide and one of the crowd's up to 3.5 mm, and as long as each had one tone they looked like strips of paper from half a metre. Where a pixel is smaller than about half a millimetre, the shader paints single hairs 0.42 mm apart
+  on them. Each has a tone, a gloss, a root and a tip of its own. Between them there are gaps at the edge of a strip, at its end and along the outline of the head. `mean`, which `stock.gd` reads from the hair, is the middle colour of a head: a light strip stands for some light hairs among dark ones, so grey hair is grey hair by hair and not in stripes.
+- Strips lean to either side by chance, so that two of them cross on a long slant. When all faced the eye squarely they changed places in square steps.
+- The studio's hairs have a corner every 10 to 30 mm. `rounder` lays a curve through them, and bends are kept to 0.4 to 0.7 mm. That is a quarter more points than before.
+- Hair that falls over an ear is laid over it (`off_ears`), so no skin looks through. What is combed behind the ear stays there.
+- Skin between the roots is darker and greyer the closer the hairs stand, as it lies in their shade. It was as bright as a forehead and shone through where hair is parted.
 - The dark roots on the scalp follow the hairline that the studio tells its own scalp shader, with the same thin places at shaved sides (`hairline` in `fit.py`).
 - Long hair moves in the wind as much as that of the public cast. Short hair stands still.
 
@@ -363,7 +380,7 @@ NOVINO_PRIVATE=1 sh tools/mac.sh draw $work/pictures/x tests/look_people.gd -- -
 
 After each successful transfer the MacBook keeps checksums in `~/novino-run/studio-cast/.receipt`. The next bake and `--clean` refuse linked, changed or unrecognised folders. If an older bake or an interrupted transfer left one, inspect it and move the folder aside before baking again.
 
-A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"grey": 0.4, "dark": 0.5}}`, which now counts for the brows and lashes alone. `mend` there takes something that the camera saw and that is no part of the face, such as a loose
+Streaks that the hair before the ears left in every photograph are taken out at the same place on all sheets (`LOCKS`), where the face used to end in a faint edge. `fit.py WORK --face` makes only these pictures anew. A change of the fit, the hair or the casting needs only `fit.py`. `$work/novino/looks.json` may say otherwise for one performer: `{"p000": {"grey": 0.4, "dark": 0.5}}`, which now counts for the brows and lashes alone. `mend` there takes something that the camera saw and that is no part of the face, such as a loose
 lock on the forehead, out of the picture: an outline in shares of the sheet, and either `from`, where the grain comes from, or nothing, and then the other half of the face takes its place.
 
 ### What they cost
@@ -383,15 +400,25 @@ table says, so the difference is real; its size is good to about 0.3 ms.
 | Ordinary memory, twenty people | 113 MB | 144 MB |
 | Dressing twenty, files read for the first time | 1.5 to 1.9 s | 2.4 to 2.9 s |
 
-Nearer than about 1.3 m in a window of 1080 lines all hairs are drawn, and one person then costs about 3 ms more than before. No cutscene looked at so far goes that near. A window with
+**With single hairs painted on the strips**, in turns with the packs and the shader before it, within one run, as in the owner's window (MetalFX from 65 %, 1920 x 1080, MacBook). Milliseconds over the same picture without the person:
+
+| One person | Before | Single hairs |
+| --- | --- | --- |
+| `player` at 0.5 m | 2.9 | 3.7 |
+| `player` at 1.5 m | 1.6 | 2.1 |
+| `my` at 0.5 m | 2.8 | 3.7 |
+| `my` at 1.5 m | 1.6 | 1.8 |
+
+One person holds about 90 MB on the graphics card instead of 84.
+
+Nearer than about 1.3 m in a window of 1080 lines all hairs are drawn. A window with
 twice the lines draws the finer levels twice as far away.
 
 ### Not good enough yet
 
-- The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
-- The greying bob of p054, a resident of the crowd, shows broader stripes of grey than in the studio, for one strip there stands for five hairs.
-- The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. p034 has a small dark line under the nose, which `mend` could take out.
-- Hands are ours, in the colour of the performer and without their own veins and lines.
+- The outer edge of hair is a little rougher than the studio's. MetalFX gathers it over a few pictures, so it is finest when nobody moves.
+- One pack (p034) has a small dark line that `mend` could take out.
+- Hands are ours, in the colour of the performer and without their own veins and lines. At the nearest the game shows hands, about a metre, a line on a finger is less than a pixel, so this waits for a picture that goes nearer.
 
 ## What they cost
 
@@ -465,13 +492,14 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 ## What is not good enough yet
 
 - A mouth that talks shows no tongue between the teeth, and `ư`, `ơ` and `t` look much alike, because none of the seventeen shapes is made for them. English is read by rules, so a rare name can be wrong.
-- People of the street beyond the nearest eight, people behind shop windows and voices on the radio move no mouth.
-- At the change from the crowd's figure to the near one build, height, shoes and the cut of clothes stay, but not every detail: a figure on a tee becomes a patch, tattoos and bracelets go, and the haircut is the nearest that one of the company has.
-- Only guests near by empty their bowl or glass. The tables of a café keep glasses that nobody drinks from, and knees of whoever sits at the corner of a low table go through its top.
+- People behind shop windows turn and lean but move no mouth and lift no glass, for they are pictures (`anka_guest` in `shops.gd`). A mouth needs no new picture: in `anka_guest`, for `head.z > 0.0`, the strip from 20 to 60 mm under the head's middle moves down by 6 mm times a syllable, and a dark line is laid where it parts. A lifted glass needs a second picture of each room with the hand at the mouth (`make_guests.gd`, gesture `chair_eat` at 0.36), and a mix of both within 0.3 m of that guest.
+- Voices on the radio have nobody who moves a mouth.
+- At the change from the crowd's figure to the near one the haircut is the nearest that one of the company has. When several with the same haircut are near at once, the last of them gets another one.
+- Only the near figures empty their bowl or glass sip by sip; whoever drinks farther off has one that stays as full as it is. The tables of a café keep glasses that nobody drinks from, and knees of whoever sits at the corner of a low table go through its top.
 - Behind shop windows everybody sits still, all shops of a trade have the same guests, turned or shifted, and who stands at the counter in the back is still one of the engine's coarse crowd.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.
-- From less than about half a metre, the strips that hair is made of can be told apart. The men's short hair is made of single hairs and holds from nearer.
+- From less than about 30 cm one can tell that the hair of the public women is made of strips. The men's short hair and that of the studio's performers hold from nearer.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
 - In the middle of a running stride the skirt lies close to the back of the thighs.
 - While somebody with long hair falls, single strands can go through the collar for a moment.

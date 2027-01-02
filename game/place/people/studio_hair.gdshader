@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, alpha_to_coverage;
 // The hair of a performer of the private studio, as the studio combed it: tools/people/studio/strands.py has bent every hair where it lies, and here each is
 // a strip that turns to the eye. The short hair of the public cast is made the same way (tools/people/fibres.py) and drawn by the same program. How several hairs are painted on one strip follows the studio's hair25/population.gdshader, same owner; the light is ours.
+// Near by every strip is painted as the hairs it stands for: each has a tone, a gloss, a beginning and an end of its own, and toward the edges of the strip, its tip and the outline of the
+// head there are gaps between them. Where the window gathers its pictures (MetalFX), gaps and edges are left out of some of them by turns, which makes them soft.
 // UV: which side of the strip, and root to tip. UV2: how wide in millimetres, and a number by which hairs differ. On the vertices: RGB the square root of
 // the colour, A how much sky the hair above lets through. NORMAL is that of the whole head of hair, TANGENT goes along the hair.
 #include "light.gdshaderinc"
@@ -15,11 +17,17 @@ uniform vec3 hair : source_color = vec3(0.09, 0.075, 0.07);
 uniform float grey = 0.0;
 uniform float covered = 0.0;	// under a helmet, whose shell is the upper half of a ball of one metre in the space of `shell`
 uniform mat4 shell;
+uniform vec3 mean = vec3(0.0);	// the middle colour of this head of hair, as on the vertices. Single hairs differ from it and not whole strips. Nought: nobody said
+global uniform float novino_turn;
+const float FINE = 0.42;	// millimetres from one painted hair to the next
 varying vec4 room;
 varying float roof;
 varying float cover;
 varying float thin;
 varying float calm;	// how much of the sun short hair throws back. It lies every way, so somewhere each lock shines, and young hair would look grey. Farther off the gaps between hairs count, which nothing here draws
+varying flat float lanes;	// how many hairs are painted side by side
+varying flat float chance;
+varying float sway;	// where the painted hairs wind to, in hairs
 varying float unlike;	// how much hairs differ in what they throw back: far away single ones would flash
 
 void vertex() {
@@ -41,7 +49,10 @@ void vertex() {
 	thin = 1.0 - smoothstep(0.14, 0.38, UV2.x);
 	cover = 1.0;
 	// Short hairs lie every way, and each would glitter on its own.
+	chance = floor(UV2.y * 4096.0);
 	unlike = (UV2.y - 0.5) * (dyed > 0.5 ? 0.5 : 1.0);
+	sway = 0.55 * sin(UV.y * 11.0 + chance) + 0.3 * sin(UV.y * 31.0 + chance * 1.7);
+	lanes = clamp(round(wide * 1000.0 / FINE), 1.0, 12.0);
 	float many = 0.0, far = 0.0;
 	if (PROJECTION_MATRIX[3][3] < 0.5) {
 		float pixel = 2.0 * length(eye) / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
@@ -60,7 +71,18 @@ void vertex() {
 	if (dyed > 0.5 && many > 0.5) cover = mix(cover, 1.0, 0.85 * smoothstep(0.006, 0.02, 2.0 * length(eye) / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]))));
 	// The dark long hair of a performer was grey in the sun from a few steps away, for there the gaps count as well. Face to face it keeps all of its shine.
 	calm = dyed > 0.5 ? mix(0.55, 0.25, many) : mix(1.0, 0.3, far);
-	VERTEX += (inverse(MODEL_MATRIX) * vec4(across / max(length(across), 0.0002) * 0.5 * UV.x * wide, 0.0)).xyz;
+	if (PROJECTION_MATRIX[3][3] < 0.5) {
+		// At the outline of the head broad strips would stand over each other as steps.
+		float ahead = dot(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz), normalize(eye));
+		wide *= mix(mix(0.3, 1.0, smoothstep(0.0, 0.4, abs(ahead))), 1.0, many);
+		// What grows on the far side of the skull is behind it, a third of all hair. Lengths that hang can be seen beside the neck, and a bun has nothing behind it.
+		// Of those that lie deepest from near three in ten are enough to keep the skin from showing.
+		if (many < 0.5 && COLOR.a < 0.3 && UV.y < 0.6 && fract(UV2.y * 53.1) < 0.7) wide = 0.0;
+		if (ahead < -0.55 && UV.y < (loose > 0.0 ? 0.25 : 0.5)) wide = 0.0;
+	}
+	// One edge lies deeper than the other, by chance more or less. Strips that go through each other then do so on a long slant, where flat ones would change places at once, in a square step.
+	vec3 flat_ = across / max(length(across), 0.0002) + normalize(eye) * (fract(UV2.y * 91.7) - 0.5) * 2.4 * (1.0 - many);
+	VERTEX += (inverse(MODEL_MATRIX) * vec4(flat_ * 0.5 * UV.x * wide, 0.0)).xyz;
 	if (dyed > 0.5) {
 		float t = COLOR.r;
 		vec3 c = hair * (0.50 + t) * mix(vec3(1.0), vec3(1.30, 1.08, 0.94), UV2.y * UV.y * 0.7);
@@ -78,30 +100,56 @@ void vertex() {
 
 void fragment() {
 	float edge = UV.x;
-	// Hairs side by side on the strip, as many as the picture can show.
 	float px = clamp(fwidth(edge), 0.01, 6.0);
-	float twist = UV2.y * 731.0 + UV.y * 1.33 + 0.59 * sin(UV.y * 14.0 + UV2.y * 52.0);
-	float streak = 0.0;
-	if (px < 2.1) streak = (1.0 - smoothstep(0.58, 2.1, px)) * (1.0 - 0.95 * thin) * 0.30 * sin(5.6 * edge + twist);
-	if (px < 0.87) streak += (1.0 - thin) * ((1.0 - smoothstep(0.22, 0.87, px)) * 0.47 * sin(13.81 * edge + 1.496 * twist) + (1.0 - smoothstep(0.07, 0.43, px)) * 0.28 * sin(29.7 * edge + 1.84 * twist));
+	// How well single ones can be told apart: a pixel is this much of one.
+	float pixel = px * 0.5 * lanes;
+	float near = lanes > 1.5 ? 1.0 - smoothstep(0.55, 1.5, pixel) : 0.0;
+	// From farther off a few soft streaks are all that can be seen of them.
+	float streak = px < 2.1 && near < 1.0 ? (1.0 - near) * (1.0 - smoothstep(0.58, 2.1, px)) * (1.0 - 0.95 * thin) * 0.30 * sin(5.6 * edge + UV2.y * 731.0 + UV.y * 1.33 + 0.59 * sin(UV.y * 14.0 + UV2.y * 52.0)) : 0.0;
 	float a = 1.0 - smoothstep(0.52, 1.17, abs(edge));
-	ALPHA = clamp((0.86 + 0.079 * streak + 0.053 * UV2.y) * (0.43 + 0.689 * a) * mix(0.35, 1.0, cover), 0.0, 1.0);
-	ALPHA_SCISSOR_THRESHOLD = 0.214;
+	float alpha = clamp((0.86 + 0.079 * streak + 0.053 * UV2.y) * (0.43 + 0.689 * a), 0.0, 1.0);
+	vec3 c = COLOR.rgb * COLOR.rgb;
+	float own = unlike, gloss = 0.0, shade = 1.0;
+	// A light strip stands for some light hairs among the others.
+	float odd = 0.5;
+	if (near > 0.0) {
+		float across = (edge * 0.5 + 0.5) * lanes + sway;
+		float one = floor(across);
+		vec2 h = fract(vec2(one * 0.7548777 + chance * 0.6180340, one * 0.5698403 + chance * 0.4142136));
+		h = fract(h * (h.yx * 17.13 + 23.71));
+		float off = abs(across - one - 0.5) * 2.0;
+		// None begins and ends where the next one does.
+		float ends = mix(1.0, 0.12, min(loose * 2.0, 1.0));	// short hair ends where it likes, a bob has a hem
+		float tip = smoothstep(1.0 - (0.30 * h.x + 0.16) * ends, 1.0 - 0.30 * h.x * h.x * ends, UV.y), root = 1.0 - smoothstep(0.0, 0.015 + 0.06 * h.y, UV.y);
+		float gap = clamp(max(smoothstep(0.25, 1.0, abs(edge)), max(tip, root)) + 0.5 * smoothstep(0.45, 0.1, abs(dot(normalize(NORMAL), VIEW))), 0.0, 1.0);
+		float thick = (1.0 - tip) * (1.0 - root) * mix(1.0, 0.45 + 0.5 * h.y, gap);
+		float line = 1.0 - smoothstep(thick - 0.5 * pixel - 0.15, thick + 0.5 * pixel + 0.15, off + 0.15);
+		alpha = mix(alpha, mix(1.0, line, gap), near);
+		if (alpha < 0.05) discard;
+		odd = mix(0.5, h.y > 0.7 ? 1.4 : 0.15, near);
+		gloss = (h.x - 0.5) * 2.0;
+		shade = mix(1.0, (0.72 + 0.56 * h.x) * (1.08 - 0.30 * off * off), near);
+		own = mix(unlike, unlike * 0.3 + gloss * 0.45, near);
+	}
+	if (mean.r > 0.0) c = mean * mean * pow(c / (mean * mean), vec3(odd));
+	c *= shade;
+	ALPHA = clamp(alpha * mix(0.35, 1.0, cover), 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = novino_turn > 0.0 ? 0.16 + 0.48 * fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))) + novino_turn) : 0.214;
 	ALPHA_ANTIALIASING_EDGE = 0.139;
 	ALPHA_TEXTURE_COORDINATE = vec2(edge, UV.y * 249.0);
 	float open_ = clamp(COLOR.a, 0.14, 1.0);
-	ALBEDO = COLOR.rgb * COLOR.rgb * (1.0 + 0.45 * streak);
+	ALBEDO = c * (1.0 + 0.45 * streak);
 	// As in hair.gdshaderinc: it says where the hair bulges, whichever side of a strip is seen.
 	flat_n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	strand = normalize(TANGENT);
 	// By the strip and not by the streaks on it: those wind round it, and a sheen would show them as beads.
-	NORMAL = mirrors(flat_n, strand, VIEW, 0.30 * unlike);
+	NORMAL = mirrors(flat_n, strand, VIEW, 0.30 * own);
 	part = vec4(0.0, 1.0, 0.0, 0.0);
-	misc = vec4(open_ * calm, streak + unlike, 0.0, 0.0);
+	misc = vec4(open_ * calm, streak + own, 0.0, 0.0);
 	wrap = vec3(0.0);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.012;
 	// In the shade dark hair is seen by the sky in it and by little else.
-	SPECULAR = mix(0.10, 0.66, open_) * mix(1.0, calm, 0.75) * (1.0 + 0.7 * unlike);
+	SPECULAR = mix(0.10, 0.66, open_) * mix(1.0, calm, 0.75) * (1.0 + 0.7 * own);
 	ROUGHNESS = 0.5;
 	IRRADIANCE = room;
 	AO = roof * mix(0.45, 1.4, open_);

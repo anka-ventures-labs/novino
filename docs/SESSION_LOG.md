@@ -2299,6 +2299,37 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **`test_arena` with the private cast failed once in the full run on `d182cc8`** (433 s, beside other lanes): a brick thrown from 5 m did not hit Chú Tám, and one fight had 99 of 100 ticks within 52 ms. The part `brick` passed four times out of four afterwards, and nothing in the code of throwing has changed since release seven. It goes to the review of release eight together with the fall beyond the kerb.
 - The reset of Claude's week is at 08:00. Two Opus lanes start then.
 
+## 2027-01-02 08:20 ICT: hair from near, first part (Opus, branch `t3/people-seen-close-up-hair-without-strips`)
+
+- **What was wrong**, seen in 250 pictures of thirteen people of the story and six of the crowd at 0.4, 0.8 and 1.5 m, by day, against a low sun, in the shade and under a lamp: each strip of hair had one flat tone, ends were cut square, strips changed places in steps, long hair had corners, the outline of the crown was a saw, and a grey strip stood for five grey hairs.
+- **What is different:** `studio_hair.gdshader` paints single hairs on each strip from near, each with its own tone, gloss, root and tip; strips lean to either side and are thinner at the outline; `groom.py` lays a curve through the studio's corners. Shape, length and colour of every head are the same as before.
+- **Packs:** all 37 have new hair in `/Volumes/NovinoBuild/cast32/closer`. `street` beside it is untouched. `play_cast.sh` takes `closer` first.
+- **Tools:** `look_people.gd` has the shots `h40` to `hb150`, the lights `against`, `shade` and `lamp`, `--gathers` and `--strip`. `time_people.gd` has a row at 0.5 m, `--rows`, `--who` and `--gathers`. `NOVINO_STUDIO_AT` in `mac.sh` tries packs beside those that other lanes use.
+- **Open:** on the MacBook the close-up at 0.5 m costs 8.6 ms instead of 6.1 (one round, busy machine). That is over the limit of 1.0 ms more and comes down next.
+
+## 2027-01-02 08:36 ICT: the crowd talks and drinks (Opus, same branch)
+
+- `game/place/chatter.gd` changes the text of the engine's crowd shader: whoever talks opens the mouth and moves the head, those who face each other take turns, and whoever listens nods. The engine is untouched. Whoever drinks within 30 m holds a glass, all in one draw call. Half of those who only sat at a café table now drink (`life.gd`, two lines).
+- **The change to the near figure:** the crowd no longer has what no near figure has: two prints, two tattoos, a bracelet, a watch, and arms dyed with the clothes. Its skin has the hue of whoever will take the place.
+- **Decided:** no chopsticks for the crowd, for 4 mm are a fifth of a pixel at 15 m. Guests behind panes stay as they are, because `shops.gd` belongs to another lane; docs/PEOPLE.md says what it would need.
+- **Verified:** `test_speech.gd` with the public cast checks that every changed line of the engine's shader is still there, the turns and where glasses go. `look_near.gd -- --only talk` shows a pair who talks and one who drinks.
+
+## 2027-01-02 09:19 ICT: what changes when somebody of the crowd comes near (Opus, same branch)
+
+- **Hair that hangs or is tied** goes to where whoever takes the place has it: `Stock.loose` measures it from the pack, `chatter.gd` moves the points of the crowd's meshes once. Nothing about a performer is written down in the code.
+- **Skin and prints:** the crowd's skin has the hue of whoever takes the place, and red letters no longer show beside the patch on the dark shirt.
+- **Hair from near, second part:** the shader does less where hairs are smaller than a pixel, skin between roots lies in shade, hair that falls over an ear covers it (`off_ears` in `groom.py`), and packs have fewer points than this morning. All 37 in `/Volumes/NovinoBuild/cast32/closer` are made anew.
+- **Cost of the crowd**, in turns with the engine's own program within one run (`cost_place.gd -- --off "crowd_talks,nothing_too"`, MacBook, `--middle`): 0.5 ms while every point of everybody was asked whether it talks. Now only those within 26 m are, and it is 0.0 ms at the plaza and at Vincom, good to 0.1 ms.
+- **Verified:** `look_near.gd -- --only pairs` and `come` with both casts, `test_speech.gd` with the public cast.
+
+## 2027-01-02 09:45 ICT: one light for crowd and near figures, and faces clean to the ear (Opus, same branch)
+
+- **The step in the shade** at the change was older than this branch: the crowd took the whole sky over the street, near figures about six tenths of it. A blue shirt under a parasol near by had 0.35 to 0.4 of the light that it had in the crowd. With `AO = street * .6` in `chatter.gd` it has 0.7 to 0.85. The crowd's hair no longer turns brown against a low sun.
+- **The edge before the ears** came from hair in the photographs, at the same place on each sheet. `fit.py` puts the cheek there (`LOCKS`), and has `--face` for pictures alone. All 37 in `/Volumes/NovinoBuild/cast32/closer` have new pictures.
+- **Cost of hair from near**, old against new in turns within one run on the MacBook, MetalFX: 0.8 to 0.9 ms more at 0.5 m, 0.2 to 0.5 ms more at 1.5 m. The table is in docs/PEOPLE.md.
+- **Decided:** hands stay smooth. At one metre, the nearest a scene shows them, a line on a finger is less than a pixel.
+- **Verified:** `look_strangers.gd` with `--seats` and `--walk` in the town with both casts, before and after.
+
 ## 2027-01-02 08:16:53 ICT · Hold the scooter reflection between updates
 
 On middle quality there are now 16 shared paint captures on the 2,340-frame ride, previously 117. The probe follows a moving scooter or an inside camera every 150 drawn frames or 40 m and resumes at low speed. The first 135-frame trial visibly changed the reflected sky on the roof of a car seen from outside. For that camera keep the original area and ask again after 8 m or when a building hides the sun. Rear-view cameras still run as before. Life reuses the last set of reflected vehicles until the probe needs them.
@@ -2378,3 +2409,9 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - The browser lane's first page drew the title in Chrome on acer-aspire's graphics card at 10:19, in English and Vietnamese. Looked at both pictures: pier, lake, sky, palms and player are right, the houses across the lake are flat pink to red, and the lake mirrors hardly anything. Nothing after the title has been tried yet.
 - First size: 551 MB unpacked, 373 MB compressed for a first visit. That is a job for the performance pass.
 - The worker had ended its turn while its run was still going, with nothing committed. It was sent on with the same brief, told to commit first, and to write its measuring script so that it runs on the MacBook: acer-aspire had 16 GB of swap in use, so its times say little.
+
+### 2027-01-02 10:24 ICT · *People close up* is merged for release eight (coordinator)
+- Opus, `62b175a`, 19 files. Looked at the sheets with the private cast by day and by lamp light, before over after: the strips in the hair are gone, cuts and lengths are the same, and so are the faces, without the streaks before the ears. In the café picture glasses are lifted.
+- It was meant for release nine. Release eight waits for the cutscenes and their review anyway, and this is reviewed in the same go (Astra, with *picture pass thirteen* and the cutscenes), so it costs no time.
+- Cost by the lane: 0.2 to 0.9 ms for one person within 1.5 m, nothing measurable for the crowd. The street is to be measured once more on a quiet MacBook.
+- Only this log was in conflict. The new private packs are copied with the release, not now: the lanes that run still draw with the old ones.
