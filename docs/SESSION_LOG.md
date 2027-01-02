@@ -2368,3 +2368,9 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Fingers:** `game/place/fingers.gd` on Atum World's `touch.gd`. Under fingers one unit of the picture is one point of the glass, so every screen can be laid out for 44 points and a notch; the first key puts the picture of the desk back.
 - **Found on the way:** a finger that pulled the settings list moved the sliders it passed (own list `game/ui/roll.gd`, and a wish for the engine); a question on a phone grew by two points at every order and left the glass in the end, because its plate was measured by the container that it stretches.
 - **Checked:** `test_touch` OK with 1585 checks, `test_screen`, `test_ui` and `test_sandbox_host` OK (the desk is as it was), `test_touch_screen` OK for walking, riding and the race. Its other states had 26 faults, which this commit mends and the next run has to confirm.
+
+### 2027-01-02 11:00 ICT · Touch controls: steering measured, and a wish for the engine
+- **Steering:** `tests/compare_steering.gd` rides with a stick and with two pads. The pads that are pressed in no time keep to the line better than the stick in every row. With a thumb's delay of 0.07 seconds, which the stick's thumb had from the start, they are off the line more than twice as often at 27 km/h. The stick stays; the table, how it came about and what it does not show are in `docs/TOUCH.md`.
+- **Engine:** the pulled list as a patch on `integrate/fifth-round` 5160eac8, `docs/engine-wishes/01-pulled-list.patch`. Its case fails without it (slider from 20 to 65, list not moved) and all 2612 checks of `tests/anka_touch.gd` pass with it. Two more wishes are described without a patch.
+- **Words wanted:** `docs/TOUCH_WORDS_WANTED.md`.
+- **Mended in `game/ui/roll.gd`:** a list that still glides gives way to whoever scrolls it in another way.

@@ -67,6 +67,10 @@ func _input(event: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	if _finger >= 0 or absf(_speed) < 8.0: return
+	# Whoever scrolls it in another way meanwhile has the last word.
+	if roundi(_exact) != scroll_vertical:
+		_speed = 0.0
+		return
 	_pull(_speed * dt)
 	_speed *= pow(GLIDES, dt)
 
