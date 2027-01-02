@@ -2761,3 +2761,12 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **No conflict, but looked at:** `life.gd` and `finish.gd` (the walls that hide things are left out in a browser, as Neon had it), `main.gd`, `tools/web.sh`. Nothing was tidied in them, since others work there.
 - **Log:** both sides are kept. Neon's three entries stand before the first one of release nine.
 - **Checked:** the four static checks, every script loads, `tests/start.gd`, `test_touch.gd`, `test_touch_screen.gd`, and the new `test_skyline.gd`: the parts together are the same as the whole, to the last bit. The patch of wish 06 passes the same test. The long tests, pictures and the proof in Chrome follow.
+
+## 2027-01-02 15:49 ICT: both merges are tested, on the desktop and in Chrome (Opus, third part, last step)
+
+- **Desktop, public cast:** start, shops with and without `--cheap`, story places, the lobby and both its loads, missions 0 to 16 (no failure, no line left unsaid), all scenes on the flat street and in the real town, sandbox host, `test_load`, touch, touch screen, screen, skyline, speech, story runtime, bears, wheels, heat, swing, pier, guards, guard pairs, fences, courier, actors, workshop, pavement, words and the whole arena pass. Two practice fights of the arena first failed on ticks that took too long (63 and 84 ms) while Chrome ran beside them, and passed on the second run.
+- **Ten views on the desktop** (`tests/web_views.json`, `--middle`) against `2ed078d`: nine are the same to the last bit, and in the tenth only the falling rain differs (0.03 % of the points).
+- **Browser:** built once. The short proof and ten views in Chrome show no error. Pictures, counts and times are in `docs/WEB.md`, "The same page after the merge with release nine". Walls of near houses are missing, as known.
+- **Two things that looked like faults of the merge:** a white Vincom at dusk is the day's sky light, which the simple renderer lets go over some seconds, and the first build does the same in `s1-dusk`. A very long first start came from shaders that the graphics driver had not met before.
+- **Open:** in the first proof "Continue" was grey after the reload, with the machine short of memory. In the second run it worked. Whoever works on the start or on saving in a browser should look whether a page that is closed within two seconds of a save can lose it.
+- **Not confirmed:** frame times, what MetalFX makes of it, the private cast, phones, and the rounds of the skyline in parts while riding along a lake in Chrome.

@@ -250,6 +250,17 @@ Run command: `~/tools/wait-memory.sh xvfb-run -a -s "-screen 0 1280x720x24" node
 
 ---
 
+### The same page after the merge with release nine (Atum World `0191d3ab`, 2027-01-02)
+
+Built once with `sh tools/web.sh` and played in Chrome on the GTX 1650. All numbers were taken while other lanes used the machine.
+
+- **Errors:** no console error, exception, failed request or WebGL error in three runs of Chrome. `strange` is 0.
+- **Pictures:** the ten views look as in the first build, with the walls of near houses missing as before. Halos in rain are smaller and nearer to the desktop's. The sky at 18:30 has the red of release nine. What one sees of the towers of S1 behind the missing walls is darker. In `techno-lobby` the people had not come in yet when the picture was taken.
+- **Counts in the ten views:** 32 to 223 draws fewer, 9 to 25 % fewer triangles in the picture, and 98 to 152 MiB less video memory. Triangles in the sun's shadow went up by 5 to 11 % in three views and down by 3 to 9 % in three.
+- **Start:** 73 s cold and 58 s after a reload on a free machine, as before (71 and 53 s). The very first start of a new build took 174 s: the scripts were not slower, but the graphics driver met every shader for the first time and had 109 s to do until the first picture. A player who comes for the first time is in that case too, so a start should also be measured with new shaders.
+- **Dusk straight after a view by day is lit white for some seconds.** The simple renderer takes the light of the sky over step by step. `s1-dusk` of the first build has the same fault. After 8 s the picture is right. `web_bench.mjs` waits 1.8 s between views, which is too short when the machine is busy.
+- **Saving:** in the first run of the proof "Continue" was grey after the reload, two seconds after the save and with 587 MiB of memory left. In a second run the save stood in the browser's store and "Continue" brought back place and hour. The likely reason is that the browser had not finished storing it. This was not proved.
+
 ## Ranked "What to Cut Next" (6-Worker Parallel Plan)
 
 > Written for release eight. Since release nine `shops.gd`, `mirror.gd`, `water.gdshader`, `tufts.gd` and `skyline.gd` of `game/place` no longer exist. What they did is set in `finish.gd`, `ground.gd`, `turf.gd` and `rig.gd` as settings of the engine, so a cut in them is now a setting there.
