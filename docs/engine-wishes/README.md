@@ -9,3 +9,5 @@ What a lane of Novino needed from the engine and built here, or found wrong ther
 | [One unit of a stretched screen is one point](03-points.md) | none | described |
 | [On a small crowded screen the gas is moved](04-crowded.md) | none | described |
 | [`lawn.gdshaderinc` calls `textureQueryLod` in WebGL 2](05-lawn-texturequerylod.md) | `05-lawn-texturequerylod.patch` | Web export (`gl_compatibility`) fails shader compile at `lawn.gdshaderinc:106` |
+| [`data/pictures/` duplicates raw sources on Web and needs `packed.json` MD5 fallback](10-pictures-web-wire-size.md) | `10-pictures-web-wire-size.patch` | Stripping raw sources while keeping `data/pictures/` fails `_name()` MD5 lookup |
+| [Allow desktop builds to opt into `shelf.js` IndexedDB disk-backed packs](11-shelf-desktop-optin.md) | `11-shelf-desktop-optin.patch` | `window.atumWeb = { shelf: true }` leaves `window.atumShelf` undefined on desktop |

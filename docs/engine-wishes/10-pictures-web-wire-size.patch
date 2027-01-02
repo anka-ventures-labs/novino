@@ -1,0 +1,33 @@
+diff --git a/addons/anka_world/pictures.gd b/addons/anka_world/pictures.gd
+index 2363bcb..4adac33 100644
+--- a/addons/anka_world/pictures.gd
++++ b/addons/anka_world/pictures.gd
+@@ -211,6 +211,7 @@ static var _asked := {}
+ static var _told := false
+ # What somebody holds now, by its name: whoever asks for the same gets the same, and it goes with the last of them.
+ static var _held := {}
++static var _manifest: Dictionary = {}
+ static var _lock := Mutex.new()
+ 
+ 
+@@ -274,9 +275,19 @@ static func _by(sources: Array, how: String) -> String:
+ 	return "%s %s" % [how, " ".join(sources)] if sources.all(func(path): return FileAccess.get_modified_time(path) == 0) else ""
+ 
+ 
++static func _source_md5(path: String) -> String:
++	var digest := FileAccess.get_md5(path)
++	if not digest.is_empty(): return digest
++	if _manifest.is_empty() and FileAccess.file_exists(folder.path_join("packed.json")):
++		var parsed = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("packed.json")))
++		if parsed is Dictionary and parsed.get("from") is Dictionary:
++			_manifest = parsed.from
++	return str(_manifest.get(path, ""))
++
++
+ static func _name(sources: Array, how: String) -> String:
+ 	var said := "%d %s" % [VERSION, how]
+-	for path in sources: said += " " + FileAccess.get_md5(path)
++	for path in sources: said += " " + _source_md5(path)
+ 	return folder.path_join(said.md5_text() + ".bin")
+ 
+ 
