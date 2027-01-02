@@ -508,7 +508,7 @@ class Work:
         p = v[:, :1] * right + v[:, 1:2] * up + middle
         flat = [i for i in range(3) if i != axis]
         lo, hi = p.min(0) - 0.012, p.max(0) + 0.012
-        lo[axis], hi[axis] = (-9, 0) if sign < 0 else (0, 9)
+        lo[axis], hi[axis] = (-9, 9) if here else (-9, 0) if sign < 0 else (0, 9)
         depth, ways = Skin(self.car, side, [lo, hi], self.names(on)).at(p[:, flat])
         bad = np.isnan(depth)
         if form is not None:
@@ -557,13 +557,31 @@ class Work:
         """A ring. From where the far copy stands it is a dot."""
         return disc(c, r, 6) if self.level in ("far", "plain") else ring(c, r, wide, max(8, int(many * self.k)))
 
-    def badge(self, name, side, at, high, finish="chrome", thick=0.006, **how):
-        drawing = disc((0, 0), 0.5, 6) if self.level in ("far", "plain") else MARKS[name](self.k)
-        self.lay(finish, fit(drawing, high=high if self.level in ("body", "mid") else high * 0.8), side, at, thick=thick, bevel=min(0.0016, high * 0.018), stiff=True, most=0, **how)
+    def flanks(self, finish, drawing, **how):
+        """The same on both flanks. The drawing is in the car's own numbers: z along (backwards is to the right), y up."""
+        for side in ("left", "right"): self.lay(finish, moved(drawing, flip=side == "right"), side, (0, 0), **how)
 
-    def says(self, text, side, at, high, finish="chrome", thick=0.0025, **how):
+    def written(self, text, at, high, slope=0.0, finish="mark", lean=0.0, **how):
+        """Letters on both flanks, each in the way one reads. `slope` in degrees: how much the line climbs towards the back."""
+        if not self.near: return
+        for side, k in (("left", 1), ("right", -1)):
+            self.lay(finish, moved(word(text, high, lean=lean * -k), turn=slope * k), side, at, thick=0.0012, **how)
+
+    def horn(self, finish, heart, c, heart_r, arcs, wide, side, on, **how):
+        """The sound of a horn as a lamp: a round light and the arcs of sound to each side of it."""
+        many = 1.0 if self.near else 0.35
+        if self.level == "far": arcs, wide, many = arcs[-2:-1], wide * 2, 0.2
+        how = dict(stiff=True, most=0, on=on if self.near else SKIN, **how)
+        self.lay(heart, disc(c, heart_r, max(5, int(16 * many))), side, (0, 0), **how)
+        for r, half in arcs: self.pair(finish, arc(c, r, -half, half, wide, max(2, int(10 * many))), side, (0, 0), **how)
+
+    def badge(self, name, side, at, high, finish="chrome", thick=0.006, bevel=0.0016, **how):
+        drawing = disc((0, 0), 0.5, 6) if self.level in ("far", "plain") else MARKS[name](self.k)
+        self.lay(finish, fit(drawing, high=high if self.level in ("body", "mid") else high * 0.8), side, at, thick=thick, bevel=min(bevel, high * 0.018), stiff=True, most=0, **how)
+
+    def says(self, text, side, at, high, finish="chrome", thick=0.0025, spacing=None, **how):
         """Raised letters. From where the light copies stand nobody can read them."""
-        if self.near: self.lay(finish, word(text, high), side, at, thick=thick, stiff=True, most=0, **how)
+        if self.near: self.lay(finish, word(text, high, **({} if spacing is None else {"spacing": spacing})), side, at, thick=thick, stiff=True, most=0, **how)
 
     def wheels(self, turn, keep=("rubber",)):
         """`turn(r, angle)` turns what lies inside the tyre round the hub, in radians: r is 0 in the middle and 1 at the edge, `angle` grows the way the wheel rolls forward."""
@@ -658,7 +676,7 @@ def little(w):
     w.take("tail", (0.52, 0.80, 1.28), (0.76, 1.03, 1.69), both=True, to="reflector")
 
     w.bend(y=lambda x, y, z: 0.045 * hill(x, 0.20, 0.46, 0.50, 0.72) * hill(y, 0.24, 0.42, 0.56, 0.68) * rise(z, -1.35, -1.70)
-           + 0.009 * hill(x, 0.20, 0.36, 0.38, 0.54) * hill(z, -1.80, -1.50, -1.40, -1.12) * rise(y, 0.78, 0.84)
+           + 0.009 * hill(x, 0.20, 0.36, 0.38, 0.54) * hill(z, -1.80, -1.52, -1.46, -1.225) * rise(y, 0.78, 0.84)
            + 0.010 * rise(z, 1.42, 1.66) * rise(y, 1.37, 1.43),
            z=lambda x, y, z: 0.040 * rise(z, 1.42, 1.66) * rise(y, 1.37, 1.43))
     w.wheels(lambda r, a: -0.40 * rise(r, 0.18, 0.86))
@@ -777,7 +795,122 @@ def zoom(w):
     w.caps("zoomda", 0.036, "chrome", "chrome", 0.030)
 
 
-RECIPES = {"toyota_vios": velo, "hyundai_grand_i10": little, "kia_morning": sunrise, "mazda_cx5": zoom}
+def sparkle(w):
+    """Sparkla Model Why.
+    The mark is a twinkle, a star with four long points and a little sister. It sits on the hatch, on the wheels and on the steering wheel. The hatch says SPARKLA and MODEL WHY.
+    The bar of light across the nose is broken into dashes with small stars between them, and a large star shines in the middle, which is the only badge in front.
+    Behind, the same dashes and stars lead to a large star in each corner.
+    Nose: the low mouth smiles and has a row of stars in it, and the slots for the head lamps slant up towards the outside.
+    Body: a ridge down the middle of the bonnet, and a spoiler that curls up. Wheels: spokes that lean into the turn.
+    """
+    w.take("black", (-0.23, 1.010, 2.25), (0.23, 1.045, 2.30), light="paint")               # the old letters
+    lamps = w.level not in ("plain", "cabin")
+    if lamps:
+        w.take("drl", (-0.53, 0.70, -2.33), (0.53, 0.73, -2.20), to="black")
+        w.take("tail", (-0.79, 0.945, 2.09), (0.79, 1.115, 2.34), to="black")
+
+    w.bend(y=lambda x, y, z: 0.011 * rise(x, 0.17, 0.0) * hill(z, -2.24, -1.90, -1.52, -1.16) * rise(y, 0.74, 0.82)
+           + 0.030 * (rise(x, 0.50, 0.86) - 0.4) * hill(x, 0.44, 0.60, 0.92, 1.1) * hill(y, 0.28, 0.42, 0.58, 0.69) * rise(z, -1.84, -1.98)
+           + 0.030 * (rise(x, 0.16, 0.50) - 0.3) * hill(x, -1, -0.9, 0.56, 0.74) * hill(y, 0.20, 0.27, 0.36, 0.47) * rise(z, -2.00, -2.16)
+           + 0.018 * rise(z, 2.17, 2.36) * rise(y, 1.13, 1.19),
+           z=lambda x, y, z: 0.006 * rise(z, 2.17, 2.36) * rise(y, 1.13, 1.19))
+    w.wheels(lambda r, a: 0.34 * rise(r, 0.18, 0.84))
+
+    star = lambda at, high, wide=0.62: moved(shape((0, 0.5), (0.085, 0.085), (0.5 * wide, 0), (0.085, -0.085), (0, -0.5), (-0.085, -0.085), (-0.5 * wide, 0), (-0.085, 0.085)), size=high, by=at)
+    if lamps:
+        bed = dict(on="lens" if w.near else SKIN, thick=0.005, most=0.05 if w.near else 9)
+        w.lay("black", star((0, 0), 0.105, 0.9), "nose", (0, 0.716), stiff=True, thick=0.004, lift=0.002, far=False)
+        w.lay("drl", star((0, 0), 0.078, 0.85), "nose", (0, 0.716), stiff=True, thick=0.008, lift=0.002, lifts=0.008)
+        for a, b in ((0.065, 0.225), (0.315, 0.515)): w.pair("drl", stroke([(a, 0.715), (b, 0.715 + 0.004 * (b > 0.4))], 0.012, tip=0.014), "nose", (0, 0), **bed, lift=-0.003)
+        w.pair("drl", star((0.270, 0.716), 0.030, 1.0), "nose", (0, 0), **bed, lift=-0.002, far=False)
+        for a, b in (((0.045, 1.097), (0.265, 1.090)), ((0.385, 1.086), (0.575, 1.074))): w.pair("tail", stroke([a, b], 0.013, tip=0.016), "tail", (0, 0), **bed, lift=-0.002)
+        w.pair("tail", star((0.325, 1.088), 0.030, 1.0), "tail", (0, 0), **bed, lift=-0.002, far=False)
+        w.pair("tail", star((0.728, 1.042), 0.108, 0.9), "tail", (0, 0), **bed, lift=0.002)
+        w.pair("tail", stroke([(0.505, 0.968), (0.620, 0.966)], 0.011, tip=0.014), "tail", (0, 0), **bed, lift=-0.002, far=False)
+        for x in (0, 0.125, 0.250, 0.375):
+            one = dict(form=(-0.45, 0.27, 0.45, 0.36), on="black|trim", stiff=True, thick=0.005, lift=0.002, far=False)
+            if x: w.pair("trim", star((x, 0.315 + 0.05 * x), 0.070, 0.9), "nose", (0, 0), **one)
+            else: w.lay("trim", star((0, 0.315), 0.070, 0.9), "nose", (0, 0), **one)
+    if w.level != "plain": w.badge("sparkla", "tail", (0, 0.915), 0.085, finish="black", thick=0.004, bevel=0)
+    w.says("SPARKLA", "tail", (0, 1.016), 0.024, finish="black", part=None, spacing=1.6)
+    w.says("MODEL WHY", "tail", (0.435, 0.905), 0.022, finish="black", part=None)
+    if w.level == "cabin": w.lay("in-satin", fit(MARKS["sparkla"](1), high=0.034), "tail", (-0.380, 1.035), part="steer", on="steer_in-hub", thick=0.0012, stiff=True, most=0, here=True)
+    w.caps("sparkla", 0.034, "metal")
+
+
+def surf(w):
+    """Honkda Surf Alpha.
+    The mark is the horn of a street seller's bicycle: a rubber ball, a brass bell and two arcs of sound. It sits on the front panel, and HONKDA stands on both sides of the leg shield.
+    The head lamp and the tail lamp are that sound made of light: a round lamp in the middle and arcs to each side of it.
+    Flanks: a wave that breaks towards the front, with drops before it, and the words SURF ALPHA.
+    Body: the tip of the front mudguard curls up, the front panel has a ridge, the leg shield is a little wider in the middle, and the tail and its grab rail sit higher at the end.
+    """
+    w.clear("body_mark")
+    w.take("decal|amber|ink", (-0.16, 0.57, 0.22), (0.16, 0.76, 0.70), light="paint")
+    w.take("bar_beam", (-0.11, 0.92, -0.38), (0.11, 1.05, -0.29), to="bar_black")
+    w.take("tail|brake", (-0.11, 0.69, 0.74), (0.11, 0.83, 0.91), to="reflector")
+
+    w.bend("body_*", y=lambda x, y, z: 0.013 * rise(z, 0.776, 0.92) * rise(y, 0.665, 0.71),
+           x=lambda x, y, z: 0.010 * hill(y, 0.26, 0.42, 0.50, 0.66) * rise(x, 0.10, 0.17) * hill(z, -0.60, -0.45, -0.16, -0.08),
+           z=lambda x, y, z: -0.009 * rise(x, 0.055, 0.0) * hill(y, 0.66, 0.74, 0.83, 0.875) * rise(z, -0.26, -0.36))
+    w.bend("fork_*", y=lambda x, y, z: 0.018 * rise(z, -0.66, -0.79) * rise(y, 0.47, 0.50))
+    w.bend("bar_paint|bar_gloss", y=lambda x, y, z: 0.012 * rise(z, -0.27, -0.37) * rise(y, 1.030, 1.060))
+
+    w.badge("honkda", "nose", (0, 0.835), 0.040, finish="mark", thick=0.002, bevel=0, on="paint")
+    w.written("HONKDA", (-0.231, 0.602), 0.0125)
+    at = lambda z: 0.612 + (z - 0.27) * 0.262
+    swell = [(z, at(z)) for z in np.linspace(0.665, 0.375, 9 if w.near else 4 if w.level == "mid" else 3)]
+    turn = np.radians(np.linspace(270, -70, 26 if w.near else 9 if w.level == "mid" else 4))
+    size = np.linspace(0.0315, 0.011, len(turn))
+    curl = [(0.372 + q * math.cos(a), 0.6705 + q * math.sin(a)) for a, q in zip(turn, size)]
+    w.flanks("decal", stroke(swell + curl, 0.0105, tip=0.005), thick=0.0012, on="paint", most=0.03 if w.near else 9)
+    w.flanks("ink", stroke([(z, y - 0.014) for z, y in (swell if w.level != "far" else swell[::2])], 0.008), thick=0.0012, on="paint", most=0.03 if w.near else 9)
+    w.flanks("amber", disc((0.320, 0.668), 0.0055, 9) + disc((0.306, 0.648), 0.004, 8) + disc((0.318, 0.636), 0.003, 7), thick=0.0012, on="paint", mid=False, far=False)
+    w.written("SURF ALPHA", (0.540, at(0.540) + 0.0125), 0.0178, slope=14.7, finish="decal", lean=0.2, on="paint")
+
+    w.horn("beam", "beam", (0, 0.986), 0.018, ((0.036, 50), (0.056, 42), (0.076, 32)), 0.009, "nose", "bar_lens", thick=0.006, lift=-0.016, lifts=0.006, part="bar")
+    w.horn("tail", "brake", (0, 0.776), 0.015, ((0.029, 48), (0.045, 36)), 0.009, "tail", "lens", thick=0.005, lift=-0.004, lifts=0.006)
+
+
+def blur(w):
+    """Honkda Blur.
+    The horn with its two arcs of sound is the mark here as well, on the dark field of the front panel. HONKDA stands on both sides of the leg shield, BLUR on the flanks.
+    The head lamp and the tail lamp are the sound of the horn made of light, as on the Surf.
+    Flanks and leg shield: lines of speed, each shorter than the one above it, in the place of the old stripes.
+    Body: a beak on the front panel, a peak over the head lamp, a mudguard whose tip curls up, a fold in the flanks and a tail that rises. Wheels: spokes that lean into the turn.
+    """
+    w.clear("body_mark")
+    w.take("red", (-0.21, 0.63, 0.38), (0.21, 0.775, 0.625), light="paint", when=lambda lo, hi, many: hi[1] < 0.80)
+    w.take("red", (-0.21, 0.63, -0.45), (0.21, 0.67, -0.32), light="paint")
+    w.take("red", (-0.04, 0.915, -0.40), (0.04, 0.935, -0.37), light="gloss")
+    w.take("stripe", (-0.21, 0.59, -0.49), (0.21, 0.76, 0.61), light="paint")
+    w.take("bar_beam", (-0.09, 0.95, -0.40), (0.09, 1.10, -0.29), to="bar_black")
+    w.take("tail|brake", (-0.09, 0.72, 0.83), (0.09, 0.82, 0.93), to="reflector")
+
+    w.bend("body_*", y=lambda x, y, z: 0.015 * rise(z, 0.793, 0.95) * rise(y, 0.665, 0.715),
+           x=lambda x, y, z: 0.006 * hill(y, 0.47, 0.55, 0.57, 0.64) * rise(x, 0.10, 0.15) * hill(z, 0.10, 0.28, 0.42, 0.60),
+           z=lambda x, y, z: -0.011 * rise(x, 0.085, 0.0) * hill(y, 0.66, 0.73, 0.77, 0.86) * rise(z, -0.44, -0.54))
+    w.bend("fork_*", y=lambda x, y, z: 0.018 * rise(z, -0.69, -0.825) * rise(y, 0.40, 0.43))
+    w.bend("bar_paint", y=lambda x, y, z: 0.012 * rise(z, -0.29, -0.39) * rise(y, 1.085, 1.115), z=lambda x, y, z: -0.006 * rise(z, -0.29, -0.39) * rise(y, 1.085, 1.115))
+    w.wheels(lambda r, a: 0.42 * rise(r, 0.22, 0.80), keep=("rubber", "disc", "bore"))
+
+    w.badge("honkda", "nose", (0, 0.905), 0.040, finish="mark" if w.near else "chrome", thick=0.002, bevel=0, on="gloss")
+    w.written("HONKDA", (-0.385, 0.694), 0.0135, slope=8)
+    line = lambda y, a, b, tip: stroke([(a, y + 0.10 * (a + 0.40)), (b, y + 0.10 * (b + 0.40))], 0.0075, tip=tip)
+    flat = dict(thick=0.0010, on="paint", most=0.045 if w.near else 9)
+    w.flanks("stripe", line(0.678, -0.455, -0.330, 0.010), **flat)
+    w.flanks("red", line(0.664, -0.395, -0.330, 0.010), **flat, far=False)
+    w.flanks("stripe", line(0.650, -0.375, -0.330, 0.010), **flat, far=False)
+    for i, finish in enumerate(("stripe", "stripe", "red", "stripe")):
+        y, a = 0.683 - 0.021 * i, 0.395 + 0.030 * i
+        w.flanks(finish, stroke([(a, y), (0.565 - 0.006 * i, y + 0.27 * (0.170 - 0.036 * i))], 0.012, tip=0.018), **flat, far=i % 2 == 0)
+    w.written("BLUR", (0.492, 0.7265), 0.023, slope=14.5, finish="red", lean=0.25, on="paint")
+
+    w.horn("beam", "beam", (0, 1.020), 0.019, ((0.036, 52), (0.054, 46), (0.071, 36)), 0.009, "nose", "bar_lens", thick=0.006, lift=-0.016, lifts=0.006, part="bar")
+    w.horn("tail", "brake", (0, 0.764), 0.014, ((0.028, 48), (0.045, 32), (0.062, 22)), 0.009, "tail", "lens", thick=0.005, lift=-0.004, lifts=0.006)
+
+
+RECIPES = {"honda_wave_alpha": surf, "honda_vision": blur, "model_y": sparkle, "toyota_vios": velo, "hyundai_grand_i10": little, "kia_morning": sunrise, "mazda_cx5": zoom}
 
 
 def make(source, out, old, new, ids):
@@ -790,6 +923,11 @@ def make(source, out, old, new, ids):
         if not file.exists(): continue
         w = Work(read(file), level, sheet)
         RECIPES[old](w)
+        for part in w.car.values():
+            # Slivers that have no area any more in the file, which keeps hundredths of a millimetre, only cost time.
+            t = np.round(part.v, 5)[part.f]
+            wide = (np.abs(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])) > 1e-12).any(1)
+            if wide.any(): part.f = part.f[wide]
         for name in [k for k, p in w.car.items() if not len(p.f)]:
             if name in w.names_were: raise ValueError(f"{new} {level}: nothing is left of {name}")
         now = triangles(w.car)

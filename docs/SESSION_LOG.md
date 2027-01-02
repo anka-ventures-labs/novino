@@ -2892,3 +2892,9 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Wrote `tools/altered/other_makes.py`** and its table `game/data/novino/other_vehicles.json`. The tool makes Novino's own versions of the seven vehicles that are not VinFast's. It works like `cars.py`, and it uses the same `mesh.py`, `carry.py` and `emblem.py`.
 - **Ready as designs:** Rollota Velo, HypeDay Little i10, Cya Sunrise and Zoomda Z5, in all their levels of detail. Each has its own mark, letters, lamps, nose, wheels and one or two changes of the body. Still to come: Sparkla Model Why and the two Honkda motorbikes.
 - **Seen so far** only in a small software renderer of our own, by day, by night and as light copies. Not yet locked, and not yet tried in Godot.
+
+## 2027-01-02 17:51 ICT: all seven vehicles of the other makers are designed and locked (Claude Opus, OR-23, other makers)
+- **New recipes:** Sparkla Model Why (a bar of light broken into dashes and stars), Honkda Surf Alpha and Honkda Blur (head and tail lamps that show the sound of a horn). The Sparkla has its mark on the steering wheel too.
+- **Six marks** are drawn as SVG files in `tools/altered/emblem/other/`. `other_makes.lock.json` holds the hashes. Two builds in a row gave the same bytes.
+- **Measured against the originals:** glass, doors, seats, grips, stands and tyres are where they were. No vehicle is more than 8 mm longer or wider. No file has more than 3 % more triangles, and none has a new part or finish.
+- **Checked:** `other_makes.py --check`, `ocp1.py check`, `engine.py`, `check_story.py`, `check_texts.py`. Godot on the MacBook comes next.
