@@ -352,7 +352,8 @@ func _reflect() -> void:
 	for model: Dictionary in fleet.distant.models.values():
 		var source: MultiMeshInstance3D = model.node
 		# The regular far batch and the reflection-only copy of the nearer batch use this same mesh.
-		source.layers = Surroundings.LAYER
+		# OTHERS as on the nearer batch: the camera that looks back while a car reverses leaves out all that is on LAYER alone.
+		source.layers = Surroundings.LAYER | Surroundings.OTHERS
 		if model.low: model.low.visible = false
 		var pool: Array = _reflected.get_or_add(source, [])
 		var box := source.multimesh.mesh.get_aabb()

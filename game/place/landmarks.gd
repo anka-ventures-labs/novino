@@ -43,9 +43,14 @@ func setup(to: Node) -> void:
 		node.name = row.id
 		if row.make == "parasol": node.layers = Porch.ROOF
 		node.visibility_range_end = row.get("seen", 1500.0)
+		node.ignore_occlusion_culling = _recessed(row)
 		add_child(node)
 		made[row.id] = node
 	preload("named.gd").build(self)
+
+
+# The walls that hide what is behind a house stand half a metre inside its front (finish.gd _occlude()). What stands deeper in an open ground floor is seen all the same.
+static func _recessed(row: Dictionary) -> bool: return row.get("out", 0.0) < -0.5
 
 
 func fin(row: Dictionary) -> ShaderMaterial:
@@ -228,6 +233,7 @@ func screen(row: Dictionary, s: Shapes, _light: Shapes) -> void:
 	face.material_override = mat
 	face.transform = f * Transform3D(Basis(), Vector3(w[1] * 0.5, row.low + row.high * 0.5, 0.02))
 	face.visibility_range_end = 900.0
+	face.ignore_occlusion_culling = _recessed(row)
 	add_child(face)
 	if not row.has("text"): return
 	var text := Label3D.new()

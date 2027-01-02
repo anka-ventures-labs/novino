@@ -2299,6 +2299,13 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **`test_arena` with the private cast failed once in the full run on `d182cc8`** (433 s, beside other lanes): a brick thrown from 5 m did not hit Chú Tám, and one fight had 99 of 100 ticks within 52 ms. The part `brick` passed four times out of four afterwards, and nothing in the code of throwing has changed since release seven. It goes to the review of release eight together with the fall beyond the kerb.
 - The reset of Claude's week is at 08:00. Two Opus lanes start then.
 
+## 2027-01-02 08:26 ICT: review of what Astra built for release eight: a brick that fell short, bodies that jumped as they rose, cars missing behind (Opus)
+
+- **A brick could miss somebody who stands still** (`fighter_host.gd _let_fly()`, `_lead()`). It was aimed once. Air and the length of a tick let it fall short, so from 10 to 13.5 m it came down before the feet of a target that stood still, every time. In the failed `test_arena` of 07:56 the cause was the same aim: Chú Tám was still getting up from the throw before, and his chest rose by half a metre while the brick flew. Provoked twice, with the fourth throw. The brick now goes on to where he is until a tenth of a second before it lands. Afterwards none of 96 throws missed.
+- **Nobody stays beyond the kerb.** 270 falls were provoked right at it, at 10, 60 and 200 pictures a second. All rose and stood inside. The 1.62 m were one tick at the start of a rise, and that tick was really seen: the ragdoll followed the pose of the picture before and stood upright up to 1.5 m away. It happened in about every second rise, in the street too. New `game/place/body.gd` clears that pose; jumps are now at most 5 cm. This belongs in Atum World's `reacting/body.gd rise()`. `actor.gd` still takes the engine's body.
+- **The picture behind a reversing car had lost the cars further off** (`life.gd _reflect()`, since `e6ce74f`). They were on a layer that this camera leaves out. They are on both layers now, as the nearer ones are.
+- `tests/test_arena.gd` has two checks more: a throw across the whole ring, and no leap as somebody rises. Nothing in it was made easier.
+
 ## 2027-01-02 08:20 ICT: hair from near, first part (Opus, branch `t3/people-seen-close-up-hair-without-strips`)
 
 - **What was wrong**, seen in 250 pictures of thirteen people of the story and six of the crowd at 0.4, 0.8 and 1.5 m, by day, against a low sun, in the shade and under a lamp: each strip of hair had one flat tone, ends were cut square, strips changed places in steps, long hair had corners, the outline of the crown was a saw, and a grey strip stood for five grey hairs.
@@ -2374,6 +2381,13 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Price:** reflections on a scooter are up to 40 m old on the way. The lane compared 100 pairs of pictures: some differ visibly, nothing pops in. Outside a car they are renewed every 8 m.
 - **Not solved:** one picture of 1,074 ms was seen once, while Metal built its shaders; it did not come back on the last ride. Chú Tám was beyond the kerb once more and back inside one tick later; that is told to the reviewer.
 
+## 2027-01-02 09:26 ICT: the rest of the review of release eight: culling, and reflections renewed by way (Opus)
+
+- **A poster at Vincom vanished with occlusion culling** (`landmarks.gd`). The open ground floor of the mall is two metres deep, and the wall that hides what is behind the house stands half a metre inside its front. From the charging bay, at the height of eyes, the picture on the left of the two terracotta boards was gone and its frame stayed. Landmarks that stand more than half a metre behind a front (`out` below -0.5: two boards, the corner pillar, the corner post, the row of pillars) are now left out of the culling. They are the only rows of `landmarks.json` and `porches.json` that stand so deep and are drawn.
+- **How culling was checked.** 1,556 cameras, each drawn with and without culling in a world that stands still, on the Acer (GTX 1650): all stages at 0.5 to 32 m, the lists of views by day and night, the lagoon, the pier, the old village, the colonnade, and after the repair twelve places round the mall and twelve at other deep ground floors. What still differs: cameras inside a closed house or in the thickness of its wall, where nobody gets (S1 at 14 m, Hải Âu at 5 m, Brighton at 3 m, `old_village_bun_cha-come` in `story_places_views.json`), a few thin fence posts seen over a gatehouse from 5 m, and edges a few pixels wide far off at the mall. A calculation over the outlines of the town found slivers at acute corners and no culling wall before a camera of the cutscenes. One in six outlines was checked for a front, and all had one.
+- **The second round on the stutter (`755df12`) is merged and read.** A fast ride, as chase view and from the seat, was ended by stopping, by a loaded game on foot and in the seat, by a film, a fall, another camera, a jump and a change of view. The size of the probe came back or a new picture was asked for within a few pictures every time, and every vehicle within reach was in the paint exactly once. The layers of `_reflect()` agree with the early return: whenever the probe asks anew, the same step gives them again.
+- The one tick beyond the kerb that the stutter lane saw is the one that `game/place/body.gd` removes (entry of 08:26).
+
 ## 2027-01-02 09:19 ICT: 90-minute sweep (began 09:15 ICT / 02:15 UTC, coordinator)
 
 - **Playbook** read in full, unchanged (`f482ae4a`). Ledger and the log since 05:00 read. Of the architecture plan only the contents and sections 0 and 1 were read this time; it has not changed since 2026-12-31. Routing followed the playbook.
@@ -2441,3 +2455,9 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Machines:** Mac mini 17 GB free, NovinoBuild 39 GB, My Book 1.4 TB, MacBook only 3.3 GB (our folder holds 1.6 GB of it), acer-aspire 193 GB but 0.6 GB of memory available. No pull request open, CI green on `d5ac092`, no finished top-level thread of ours to archive, no paid machine.
 - **Not started, and why:** the Neon pass for performance waits for the browser's table of costs and for memory on acer-aspire. Astra's review of *picture pass thirteen*, *people close up* and the films waits for the films' tests. The bus as fast travel waits for the owner's view after playing.
 - **Next:** merge films and the first review, Astra's review, joined tests, pull request, app on the Mac mini. Next sweep 13:44 ICT / 06:44 UTC.
+
+## 2027-01-02 12:29 ICT: the first review of release eight is merged (coordinator)
+- **Merged** `2306b86` (Opus, `VERDICT: SHIP`, review of what Astra built) after reading the changes of the game. Four faults are mended: a brick from 10 m or more fell short; people jumped by up to 1.4 m for one picture as they got up (`game/place/body.gd`, to go once Atum World's `rise()` does it); far cars were missing in the reversing camera; a poster at Vincom vanished through culling.
+- `test_arena` has two new checks. Its limit of time for a tick (99 in 100 under 40 ms) is missed on a busy MacBook by the old base too: 4 of 8 runs there, 6 of 8 here. No other check failed, and on a quiet machine every fight stays within 23 ms.
+- The mend of `body.gd` is offered to Atum World. The third-round lane must keep it when it joins.
+- Static checks pass on the merge. The joined tests follow once the films are in.
