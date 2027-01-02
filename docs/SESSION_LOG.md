@@ -2881,3 +2881,10 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Old saves:** `place/altered.gd` maps the old ids in one place, for pinned data and for saves. A save written by the version before (`tests/before_altered.save`) keeps its car and its two scooters.
 - **Three test files** that were pinned to the town's repository name vehicles, so they are ours now (`SEEDS` in `tools/ocp1.py`): `vehicle_pass.gd`, `vehicle_route.gd`, `vehicles.md`.
 - **Checked** on the MacBook with Atum World `0191d3ab`, public cast: `test_sandbox_host`, `test_wheels` (nine parts), `test_bus_ride`, `test_story_runtime`, zero failures. `ocp1.py check`, `engine.py`, `build.py --check`, `check_altered.py`. Not yet tried: the app and the web page with the new folders.
+
+## 2027-01-02 17:54 ICT: Five scooters of our own (Claude Opus, OR-23, scooters)
+- **The recipes:** `tools/altered/bikes.py` now reshapes all five scooters: new lamps with a tick of light, new front, flanks, mirrors, spokes and rails, and our own badges and letters. What is different on each is in `docs/ALTERED_SCOOTERS.md`. `stand_scooter` stays as it is: it is an invented shape without a badge.
+- **Helpers:** `bike_shapes.py`, `bike_solids.py` and `bike_thin.py`. `build.py` asks a maker for its `NEEDS`, so a change in these also makes the scooters anew.
+- **Guards in the tool:** it stops if a part or material is missing, if a copy has more than 3 % more triangles, or if a face folds.
+- **Found on the way:** in the copies for a distance the panel has a hole where the old badge was. Those faces now stay and take the panel's finish.
+- **Checked:** two Pythons (3.9 with numpy 2.0.2, 3.13 with numpy 2.5.5) make the same bytes. All copies were looked at in a small drawing program of my own. Not yet seen in the game.

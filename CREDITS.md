@@ -110,4 +110,4 @@ SOFTWARE.
 | --- | --- | --- | --- | --- |
 | Michroma, outlines of capital letters, figures and a few signs, for the badges of the vehicles (`tools/altered/emblem/letters.json`) | The Michroma Project Authors | https://github.com/googlefonts/Michroma-font, file from https://github.com/google/fonts/tree/main/ofl/michroma, SHA-256 `b62301163788bc5b7f8fcac0b74b184e34e1827e577b499ecb724da065098f87` | SIL Open Font License 1.1 (`tools/altered/emblem/Michroma-OFL.txt`) | 2 January 2027 |
 
-The mark itself, a tick with three lines of wind, was drawn for Novino (`tools/altered/emblem.py`). It is not derived from any real logo.
+The mark itself, a tick with three lines of wind, was drawn for Novino (`tools/altered/emblem.py`). It is not derived from any real logo. The small picture with VERYFAST for two scooters (`tools/altered/bike_name.png.bin`) was drawn from the same outlines of Michroma.

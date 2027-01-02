@@ -14,7 +14,7 @@ sh tools/altered/make.sh ENGINE OUT --only veryfast_8 --lock # one of them, and 
 python3 tools/altered/build.py --check                       # without an engine: do the table, the names, the pin and the locks agree?
 ```
 
-It needs Python 3.9 or newer with numpy. `make.sh` looks for such a Python; `PYTHON=/path/to/python3` names one. The whole set takes under a minute.
+It needs Python 3.9 or newer with numpy. `make.sh` looks for such a Python; `PYTHON=/path/to/python3` names one. The whole set takes about three minutes the first time; later runs only make what has changed.
 
 | File | What it is |
 | --- | --- |
@@ -22,6 +22,7 @@ It needs Python 3.9 or newer with numpy. `make.sh` looks for such a Python; `PYT
 | `tools/altered/build.py` | Makes the folders, compares them with the locks, keeps what hasn't changed |
 | `tools/altered/cars.py`, `bikes.py` | What is changed on each car and each scooter. Each has `make(source, out, old, new, ids)` |
 | `tools/altered/mesh.py` | Reads and writes the models; bends, cuts and adds |
+| `tools/altered/bike_shapes.py`, `bike_solids.py`, `bike_thin.py` | The same kinds of tools for the scooters ([ALTERED_SCOOTERS.md](ALTERED_SCOOTERS.md)) |
 | `tools/altered/solids.py` | The mark, letters, bars and ticks as solid shapes, and how they are laid on a body |
 | `tools/altered/carry.py` | Sheet, README and CREDITS of the new folder. The true source of every model stays named there |
 | `tools/altered/cars.lock.json`, `bikes.lock.json` | The expected hash of every file made. The same input gives the same bytes on every machine |
