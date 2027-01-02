@@ -10,6 +10,7 @@ const Skyline := preload("res://addons/anka_world/environment/skyline.gd")
 const Beams := preload("res://addons/anka_world/roadside/beams.gd")
 const Spray := preload("res://addons/anka_world/weather/spray.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
+const Web := preload("res://web.gd")
 const SCANS := "res://assets/scans"
 const DATA := "res://data/ground/"
 const FINISH := "res://data/finish/"
@@ -28,7 +29,7 @@ var _bounds: Rect2
 ## On the full level only: what the lagoon, the lakes and wet streets give back.
 var mirror: Mirror
 ## The town's outline for water that has no mirror.
-var skyline := Skyline.new()
+var skyline: Skyline = preload("skyline_web.gd").new() if Web.simple() else Skyline.new()
 ## Glow round each lamp of the traffic, its light on the road, and where the lamps are, for water and spray.
 var beams := Beams.new()
 ## What wheels throw up in the wet. Not on the cheap level.
@@ -281,7 +282,7 @@ func step(_dt: float, eye: Vector3) -> void:
 	beach.set_shader_parameter("wet", _main.wet.amount)
 	if mirror: mirror.step(_main.wet.amount, _dt <= 0.0)
 	# Without the mirror, what is mirrored on the screen pays for finer lines (main.lines). Only a wet street shows the difference.
-	else: _main.rig.environment.ssr_enabled = _main.wet.amount > 0.01
+	else: _main.rig.environment.ssr_enabled = not Web.simple() and _main.wet.amount > 0.01
 	skyline.streets = mirror == null and _main.wet.amount > 0.01
 	skyline.step(eye, _dt <= 0.0)
 	_shaded()

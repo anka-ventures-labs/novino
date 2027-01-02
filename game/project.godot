@@ -1,6 +1,7 @@
 config_version=5
 [application]
 config/name="Novino"
+config/icon="res://ui/icon.png"
 boot_splash/image="res://ui/pier.png"
 boot_splash/bg_color=Color(0.043, 0.071, 0.125, 1)
 run/main_scene="res://main.tscn"
@@ -14,9 +15,12 @@ window/handheld/orientation=4
 3d/physics_engine="Jolt Physics"
 [rendering]
 renderer/rendering_method="forward_plus"
+renderer/rendering_method.web="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d.web=0
 anti_aliasing/quality/screen_space_aa=2
+anti_aliasing/quality/screen_space_aa.web=0
 lights_and_shadows/directional_shadow/size=4096
 reflections/reflection_atlas/reflection_count=2
 
@@ -29,3 +33,7 @@ novino_turn={"type": "float", "value": 0.0}
 ; On a first start Godot's workers, one a processor, can all wait for shaders whose compiling needs a free one, and then nothing ever moves again.
 ; With more of them than processors one is always free. Found in another place on Atum World.
 worker_pool/max_threads=16
+
+[audio]
+general/default_playback_type.web=0
+driver/output_latency.web=130

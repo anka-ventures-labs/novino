@@ -33,7 +33,7 @@ draft() (
     temp=$(mktemp -d "$play/build/draft.XXXXXXXX")
     trap 'python3 -c "import shutil,sys; shutil.rmtree(sys.argv[1])" "$temp"' EXIT
     mkdir -p "$temp/addons" "$temp/data" "$temp/assets/people" "$temp/.godot"
-    for part in place ui story main.gd main.tscn project.godot; do ln -s "$PWD/game/$part" "$temp/$part"; done
+    for part in place ui story main.gd main.tscn web.gd project.godot; do ln -s "$PWD/game/$part" "$temp/$part"; done
     ln -s "$engine/addons/anka_world" "$temp/addons/anka_world"
     ln -s "$engine/assets/walkers" "$temp/assets/walkers"
     if [ -d "$engine/assets/people/players" ]; then ln -s "$engine/assets/people/players" "$temp/assets/people/players"; fi

@@ -159,6 +159,7 @@ const BARK := [["	vec3 colour = tone * (0.35 + 1.3 * got.b);", """	float worn = 
 	colour = mix(colour, dot(colour, vec3(0.3, 0.55, 0.15)) * vec3(1.62, 1.55, 1.4), 0.35 + 0.5 * worn);"""],
 	["colour *= 1.0 - 0.38 * near *", "colour *= 1.0 - 0.55 * near *"]]
 const STEM := "res://addons/anka_world/planting/stem.gdshader"
+const BLADES := "res://addons/anka_world/planting/lawn.gdshaderinc"
 ## The cheap level has no time for worn places and rows of tufts in far lawns, nor for bunches in far crowns (BUNCHES). It keeps the lawns and trees it had.
 const PLAIN := [["""			colour = anka_lawn_straw(colour, l_thin * smoothstep(4.0, 9.0, l_far), l_rim);
 			if (l_stands > 0.0) {
@@ -175,6 +176,7 @@ var _plants: ShaderInclude
 var _sway: ShaderInclude
 var _leaves := []
 var _bark: Resource
+var _blades: Resource
 var _calm := 1.0
 var _turned := 0.0
 ## What is left of the bars at full speed.
@@ -213,6 +215,10 @@ func setup() -> void:
 	for leaf in _leaves: _change(leaf, NIGHT, "leaves under a lamp are yellow")
 	_bark = load(STEM)
 	_change(_bark, BARK, "trunks are smooth")
+	# The simple renderer does not know textureQueryLod, which the engine's lawns ask for, and without this line it draws none of their blades (docs/engine-wishes/05-lawn-texturequerylod.md).
+	if Web.simple():
+		_blades = load(BLADES)
+		_change(_blades, [], "lawns have no blades in a browser")
 
 
 ## The ground that `paving` will lay. Once it has been told what it is to draw, and before it has laid anything: the engine writes this text by what it was told.
@@ -224,13 +230,13 @@ func ground(paving: Paving) -> void:
 	if not paving.mirror: _change(paving._shader(), STIR, "what lies in a wet street is a weave of dots")
 
 
+const Web := preload("res://web.gd")
+
 static func _change(text: Resource, pairs: Array, else_: String) -> void:
-	var code: String = text.code
-	for pair in pairs:
-		if not code.contains(pair[0]):
-			push_warning("The engine has changed: %s." % else_)
-			return
-		code = code.replace(pair[0], pair[1])
+	var code := Web.patch_shader(text.code, pairs)
+	if code.is_empty():
+		push_warning("The engine has changed: %s." % else_)
+		return
 	text.code = code
 
 

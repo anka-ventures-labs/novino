@@ -269,7 +269,7 @@ would put the mirror's lines into every road of a level that has none.
 
 | Ours until now | The engine's, and where it is turned on |
 | --- | --- |
-| `skyline.gd` | `environment/skyline.gd`, called with the same words |
+| `skyline.gd` | `environment/skyline.gd`, called with the same words. In the simple renderer, and so in a browser, `skyline_web.gd` extends it until [wish 06](engine-wishes/06-skyline-in-a-browser.md) is granted |
 | `water.gdshader` | `lakes.reflections` in `ground.gd`, `lakes.bind_skyline()`, `lakes.light()` |
 | `shore.gdshader` | `lakes.detailed_shore`, `lakes.bind_sand()` |
 | `ground.gd`, triangles of each lake for the mirror, and its light loop | `lakes.water_places()`, `lakes.set_water_layer()`, `lakes.light()` |
