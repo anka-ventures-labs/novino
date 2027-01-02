@@ -6,5 +6,5 @@ func _init() -> void:
 
 
 ## Our marks have a single glyph in a round badge, including the arrows.
-func _cap_wide(_key: String, tall: float) -> float:
+func _cap_wide(_key: String, tall: float, _fit := 1.0) -> float:
 	return tall

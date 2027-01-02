@@ -2,6 +2,8 @@ extends SceneTree
 ## Draws the cast one by one in the town's own light, without the town.
 ##   sh tools/mac.sh draw OUT tests/look_people.gd -- [--ids player,linh] [--shots face,side,full,at8] [--at day,night] [--moods smile,angry|all] [--talk 12] [--tag before] [--size 960x1080] [--walkers]
 ## --line dialogues_act1/scenes/open_eighteen/8/vi [--step 0.1] [--seconds 6] draws somebody who says that line of the story, and prints what is said in each picture.
+## --shots h40,h80,h150 goes as near as so many centimetres to the hair, aside from behind the ear, hf80 to the hairline from ahead and hb80 to the back of the head. --gathers draws as the
+## window of a Mac does, half of the lines gathered by MetalFX over some pictures (or by Godot's own TAA where there is none), and --strip 8 that many pictures of a head that turns.
 ## The camera is that of a cutscene: 30 degrees across the face at 1.5 m, 34 degrees for the whole figure.
 
 const Wardrobe := preload("res://place/wardrobe.gd")
@@ -9,13 +11,15 @@ const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Main := preload("res://main.gd")
 const Words := preload("res://place/people/words.gd")
 const Scenes := preload("res://place/scenes.gd")
-const HOURS := {"day": 15.2, "dusk": 17.0, "night": 21.0, "noon": 11.5}
+## against: a low sun behind the head. shade: behind a wall, with the sky alone. lamp: the night under one street lamp.
+const HOURS := {"day": 15.2, "dusk": 17.0, "night": 21.0, "noon": 11.5, "against": 16.4, "shade": 13.0, "lamp": 21.0}
 
 var args := OS.get_cmdline_user_args()
 var view := SubViewport.new()
 var world := Node3D.new()
 var camera := Camera3D.new()
 var lamps: Array[OmniLight3D] = []
+var screen: MeshInstance3D
 var main
 var rig
 var clock
@@ -36,6 +40,14 @@ func stage() -> void:
 	view.size = Vector2i(int(size[0]), int(size[1]))
 	view.msaa_3d = Viewport.MSAA_4X
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	if args.has("--gathers"):
+		view.msaa_3d = Viewport.MSAA_DISABLED
+		view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		view.scaling_3d_scale = float(said("scale", "0.65"))
+		if RenderingServer.get_rendering_device().has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL): view.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
+		else: view.use_taa = true
+		# As place/turf.gd says it to the shaders.
+		process_frame.connect(func(): RenderingServer.global_shader_parameter_set("novino_turn", fposmod(Engine.get_process_frames() * 0.61803399, 1.0)))
 	view.positional_shadow_atlas_size = 2048
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.own_world_3d = true
@@ -67,6 +79,12 @@ func stage() -> void:
 		paint.roughness = 0.85
 		block.material_override = paint
 		world.add_child(block)
+	# What keeps the sun off somebody who stands in the shade of a house.
+	screen = MeshInstance3D.new()
+	screen.mesh = BoxMesh.new()
+	screen.mesh.size = Vector3(14, 9, 0.3)
+	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	world.add_child(screen)
 	# A street lamp and a shop window, for the night.
 	for row in [[Vector3(1.9, 3.6, 2.2), Color(1.0, 0.80, 0.58), 2.6, 9.0], [Vector3(-2.6, 1.9, 0.9), Color(0.72, 0.84, 1.0), 0.8, 6.0], [Vector3(0.5, 2.6, -2.6), Color(1.0, 0.72, 0.45), 1.4, 6.0]]:
 		var lamp := OmniLight3D.new()
@@ -90,7 +108,10 @@ func light(when: String) -> void:
 	var sun: Vector3 = clock.sun()
 	var flat := Vector2(sun.x, sun.z).length()
 	rig.sun_direction = Vector3(flat * 0.72, sun.y, flat * 0.69) if sun.y > 0.0 else sun
-	for lamp in lamps: lamp.visible = sun.y < 0.02
+	if when == "against": rig.sun_direction = Vector3(-0.55, 0.42, -0.72).normalized()
+	screen.visible = when == "shade"
+	screen.look_at_from_position(rig.sun_direction * 5.0, Vector3.ZERO)
+	for lamp in lamps: lamp.visible = sun.y < 0.02 and (when != "lamp" or lamp == lamps[0])
 	rig.update_light()
 	rig.update_sky()
 
@@ -130,15 +151,27 @@ func run() -> void:
 					"hands": _aim(camera, Vector3(0.75, 1.0, 0.95), Vector3(0.24, 0.80, 0.05), 24.0)
 					# A number of degrees round the head, as the studio takes its portraits: 0 in front, 180 behind.
 					var turn when turn.is_valid_int(): _aim(camera, eye + Vector3(sin(deg_to_rad(float(turn))), 0.0, cos(deg_to_rad(float(turn)))) * 1.3, eye + Vector3(0, -0.05, 0), 16.5)
+					# h40, hf40, hb40: so many centimetres from the hair of the side, the front and the back, as wide as the eye of the game (32 degrees).
+					var near when near.trim_prefix("h").trim_prefix("f").trim_prefix("b").is_valid_int() and near.begins_with("h"):
+						var way := Vector3(0.25, 0.10, 1.0) if near[1] == "f" else Vector3(0.5, 0.25, -0.9) if near[1] == "b" else Vector3(0.95, 0.12, 0.42)
+						var middle := eye + (Vector3(0.0, 0.07, 0.07) if near[1] == "f" else Vector3(0.0, 0.03, -0.04) if near[1] == "b" else Vector3(0.05, 0.035, 0.0))
+						_aim(camera, middle + way.normalized() * (float(near.trim_prefix("h").trim_prefix("f").trim_prefix("b")) * 0.01 + 0.05), middle, 32.0)
 					# at3, at8, at20: from so many metres, as in a street. Sixty degrees high, like the eye of the game.
 					var far when far.begins_with("at"): _aim(camera, Vector3(0.35, 0.12, 1.0).normalized() * float(far.substr(2)) + Vector3(0, 1.3, 0), Vector3(0, 1.2, 0), 60.0)
 				for mood: String in moods:
 					if who.life: who.life.pose(how[0], Vector2(how[1], how[2]), how[3], mood if mood else "neutral")
 					# The sky needs a few frames before it lights what it should.
-					for i in 4 if shot != said("shots", "face,full").split(",")[0] or mood != moods[0] else 14: await process_frame
+					for i in (4 if not args.has("--gathers") else 12) if shot != said("shots", "face,full").split(",")[0] or mood != moods[0] else 20: await process_frame
 					await RenderingServer.frame_post_draw
 					var name := "_".join([id.replace(":", "-"), shot, when, mood, said("tag", "")].filter(func(word): return word != ""))
 					view.get_texture().get_image().save_jpg(out.path_join(name + ".jpg"), 0.93)
+					for k in int(said("strip", "0")):
+						for i in 2:
+							who.rotation.y += 0.02
+							await process_frame
+						await RenderingServer.frame_post_draw
+						view.get_texture().get_image().save_jpg(out.path_join("%s_turn%02d.jpg" % [name, k]), 0.93)
+					who.rotation.y = 0.0
 					# --talk 12: that many pictures of somebody who speaks, a fifteenth of a second apart.
 					for k in int(said("talk", "0")):
 						for i in 4:

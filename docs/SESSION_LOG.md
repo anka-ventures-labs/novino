@@ -2299,6 +2299,44 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **`test_arena` with the private cast failed once in the full run on `d182cc8`** (433 s, beside other lanes): a brick thrown from 5 m did not hit Chú Tám, and one fight had 99 of 100 ticks within 52 ms. The part `brick` passed four times out of four afterwards, and nothing in the code of throwing has changed since release seven. It goes to the review of release eight together with the fall beyond the kerb.
 - The reset of Claude's week is at 08:00. Two Opus lanes start then.
 
+## 2027-01-02 08:26 ICT: review of what Astra built for release eight: a brick that fell short, bodies that jumped as they rose, cars missing behind (Opus)
+
+- **A brick could miss somebody who stands still** (`fighter_host.gd _let_fly()`, `_lead()`). It was aimed once. Air and the length of a tick let it fall short, so from 10 to 13.5 m it came down before the feet of a target that stood still, every time. In the failed `test_arena` of 07:56 the cause was the same aim: Chú Tám was still getting up from the throw before, and his chest rose by half a metre while the brick flew. Provoked twice, with the fourth throw. The brick now goes on to where he is until a tenth of a second before it lands. Afterwards none of 96 throws missed.
+- **Nobody stays beyond the kerb.** 270 falls were provoked right at it, at 10, 60 and 200 pictures a second. All rose and stood inside. The 1.62 m were one tick at the start of a rise, and that tick was really seen: the ragdoll followed the pose of the picture before and stood upright up to 1.5 m away. It happened in about every second rise, in the street too. New `game/place/body.gd` clears that pose; jumps are now at most 5 cm. This belongs in Atum World's `reacting/body.gd rise()`. `actor.gd` still takes the engine's body.
+- **The picture behind a reversing car had lost the cars further off** (`life.gd _reflect()`, since `e6ce74f`). They were on a layer that this camera leaves out. They are on both layers now, as the nearer ones are.
+- `tests/test_arena.gd` has two checks more: a throw across the whole ring, and no leap as somebody rises. Nothing in it was made easier.
+
+## 2027-01-02 08:20 ICT: hair from near, first part (Opus, branch `t3/people-seen-close-up-hair-without-strips`)
+
+- **What was wrong**, seen in 250 pictures of thirteen people of the story and six of the crowd at 0.4, 0.8 and 1.5 m, by day, against a low sun, in the shade and under a lamp: each strip of hair had one flat tone, ends were cut square, strips changed places in steps, long hair had corners, the outline of the crown was a saw, and a grey strip stood for five grey hairs.
+- **What is different:** `studio_hair.gdshader` paints single hairs on each strip from near, each with its own tone, gloss, root and tip; strips lean to either side and are thinner at the outline; `groom.py` lays a curve through the studio's corners. Shape, length and colour of every head are the same as before.
+- **Packs:** all 37 have new hair in `/Volumes/NovinoBuild/cast32/closer`. `street` beside it is untouched. `play_cast.sh` takes `closer` first.
+- **Tools:** `look_people.gd` has the shots `h40` to `hb150`, the lights `against`, `shade` and `lamp`, `--gathers` and `--strip`. `time_people.gd` has a row at 0.5 m, `--rows`, `--who` and `--gathers`. `NOVINO_STUDIO_AT` in `mac.sh` tries packs beside those that other lanes use.
+- **Open:** on the MacBook the close-up at 0.5 m costs 8.6 ms instead of 6.1 (one round, busy machine). That is over the limit of 1.0 ms more and comes down next.
+
+## 2027-01-02 08:36 ICT: the crowd talks and drinks (Opus, same branch)
+
+- `game/place/chatter.gd` changes the text of the engine's crowd shader: whoever talks opens the mouth and moves the head, those who face each other take turns, and whoever listens nods. The engine is untouched. Whoever drinks within 30 m holds a glass, all in one draw call. Half of those who only sat at a café table now drink (`life.gd`, two lines).
+- **The change to the near figure:** the crowd no longer has what no near figure has: two prints, two tattoos, a bracelet, a watch, and arms dyed with the clothes. Its skin has the hue of whoever will take the place.
+- **Decided:** no chopsticks for the crowd, for 4 mm are a fifth of a pixel at 15 m. Guests behind panes stay as they are, because `shops.gd` belongs to another lane; docs/PEOPLE.md says what it would need.
+- **Verified:** `test_speech.gd` with the public cast checks that every changed line of the engine's shader is still there, the turns and where glasses go. `look_near.gd -- --only talk` shows a pair who talks and one who drinks.
+
+## 2027-01-02 09:19 ICT: what changes when somebody of the crowd comes near (Opus, same branch)
+
+- **Hair that hangs or is tied** goes to where whoever takes the place has it: `Stock.loose` measures it from the pack, `chatter.gd` moves the points of the crowd's meshes once. Nothing about a performer is written down in the code.
+- **Skin and prints:** the crowd's skin has the hue of whoever takes the place, and red letters no longer show beside the patch on the dark shirt.
+- **Hair from near, second part:** the shader does less where hairs are smaller than a pixel, skin between roots lies in shade, hair that falls over an ear covers it (`off_ears` in `groom.py`), and packs have fewer points than this morning. All 37 in `/Volumes/NovinoBuild/cast32/closer` are made anew.
+- **Cost of the crowd**, in turns with the engine's own program within one run (`cost_place.gd -- --off "crowd_talks,nothing_too"`, MacBook, `--middle`): 0.5 ms while every point of everybody was asked whether it talks. Now only those within 26 m are, and it is 0.0 ms at the plaza and at Vincom, good to 0.1 ms.
+- **Verified:** `look_near.gd -- --only pairs` and `come` with both casts, `test_speech.gd` with the public cast.
+
+## 2027-01-02 09:45 ICT: one light for crowd and near figures, and faces clean to the ear (Opus, same branch)
+
+- **The step in the shade** at the change was older than this branch: the crowd took the whole sky over the street, near figures about six tenths of it. A blue shirt under a parasol near by had 0.35 to 0.4 of the light that it had in the crowd. With `AO = street * .6` in `chatter.gd` it has 0.7 to 0.85. The crowd's hair no longer turns brown against a low sun.
+- **The edge before the ears** came from hair in the photographs, at the same place on each sheet. `fit.py` puts the cheek there (`LOCKS`), and has `--face` for pictures alone. All 37 in `/Volumes/NovinoBuild/cast32/closer` have new pictures.
+- **Cost of hair from near**, old against new in turns within one run on the MacBook, MetalFX: 0.8 to 0.9 ms more at 0.5 m, 0.2 to 0.5 ms more at 1.5 m. The table is in docs/PEOPLE.md.
+- **Decided:** hands stay smooth. At one metre, the nearest a scene shows them, a line on a finger is less than a pixel.
+- **Verified:** `look_strangers.gd` with `--seats` and `--walk` in the town with both casts, before and after.
+
 ## 2027-01-02 08:16:53 ICT · Hold the scooter reflection between updates
 
 On middle quality there are now 16 shared paint captures on the 2,340-frame ride, previously 117. The probe follows a moving scooter or an inside camera every 150 drawn frames or 40 m and resumes at low speed. The first 135-frame trial visibly changed the reflected sky on the roof of a car seen from outside. For that camera keep the original area and ask again after 8 m or when a building hides the sun. Rear-view cameras still run as before. Life reuses the last set of reflected vehicles until the probe needs them.
@@ -2343,6 +2381,13 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Price:** reflections on a scooter are up to 40 m old on the way. The lane compared 100 pairs of pictures: some differ visibly, nothing pops in. Outside a car they are renewed every 8 m.
 - **Not solved:** one picture of 1,074 ms was seen once, while Metal built its shaders; it did not come back on the last ride. Chú Tám was beyond the kerb once more and back inside one tick later; that is told to the reviewer.
 
+## 2027-01-02 09:26 ICT: the rest of the review of release eight: culling, and reflections renewed by way (Opus)
+
+- **A poster at Vincom vanished with occlusion culling** (`landmarks.gd`). The open ground floor of the mall is two metres deep, and the wall that hides what is behind the house stands half a metre inside its front. From the charging bay, at the height of eyes, the picture on the left of the two terracotta boards was gone and its frame stayed. Landmarks that stand more than half a metre behind a front (`out` below -0.5: two boards, the corner pillar, the corner post, the row of pillars) are now left out of the culling. They are the only rows of `landmarks.json` and `porches.json` that stand so deep and are drawn.
+- **How culling was checked.** 1,556 cameras, each drawn with and without culling in a world that stands still, on the Acer (GTX 1650): all stages at 0.5 to 32 m, the lists of views by day and night, the lagoon, the pier, the old village, the colonnade, and after the repair twelve places round the mall and twelve at other deep ground floors. What still differs: cameras inside a closed house or in the thickness of its wall, where nobody gets (S1 at 14 m, Hải Âu at 5 m, Brighton at 3 m, `old_village_bun_cha-come` in `story_places_views.json`), a few thin fence posts seen over a gatehouse from 5 m, and edges a few pixels wide far off at the mall. A calculation over the outlines of the town found slivers at acute corners and no culling wall before a camera of the cutscenes. One in six outlines was checked for a front, and all had one.
+- **The second round on the stutter (`755df12`) is merged and read.** A fast ride, as chase view and from the seat, was ended by stopping, by a loaded game on foot and in the seat, by a film, a fall, another camera, a jump and a change of view. The size of the probe came back or a new picture was asked for within a few pictures every time, and every vehicle within reach was in the paint exactly once. The layers of `_reflect()` agree with the early return: whenever the probe asks anew, the same step gives them again.
+- The one tick beyond the kerb that the stutter lane saw is the one that `game/place/body.gd` removes (entry of 08:26).
+
 ## 2027-01-02 09:19 ICT: 90-minute sweep (began 09:15 ICT / 02:15 UTC, coordinator)
 
 - **Playbook** read in full, unchanged (`f482ae4a`). Ledger and the log since 05:00 read. Of the architecture plan only the contents and sections 0 and 1 were read this time; it has not changed since 2026-12-31. Routing followed the playbook.
@@ -2363,12 +2408,38 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Private cast:** never on a page that is open to the internet.
 - Both first lanes run on acer-aspire. Release eight does not wait for them.
 
+### 2027-01-02 09:47 ICT · What Atum World says about the browser and fingers
+- Nobody there is changing `tools/play/web`, `simple_files.gd`, `simple.gd`, `touch.gd` or `touch_arrange.gd`; they keep their lanes off them. The browser tools are the same in our pin `577f2ebb` and in `5f5f0c42`. `touch.gd` is newer in the third round.
+- Their fourth round (`921c6bd3`, their pull request 150, not merged when they wrote) adds budgets and a check of texture units to the browser tools. Nobody has run it, or the third round, in a real browser: ours would be the first.
+- Patches from us (`docs/engine-wishes/`) are to be based on `integrate/fifth-round`, or on `main` once pull request 150 is in, each with a case that fails before it if possible.
+- Both running lanes were told, and start Godot and Chrome through `~/tools/wait-memory.sh`, since three lanes of Atum World share acer-aspire.
+
+### 2027-01-02 09:48 ICT · Atum World's fourth round is in its `main`
+- `0191d3ab` (their pull request 150). Checked here: it contains our pin `577f2ebb`, and no file under `assets/` differs from the third round `5f5f0c42`.
+- The third-round lane on acer-aspire takes it as its last step, in commits of its own, after walls, shop windows, wet streets and water on `5f5f0c42`. `_reflect()` in `game/place/life.gd` goes then. The fourth round also changes fighting code and adds forms that our arena could pick up, so the step is left out if the fights do not stay as they are.
+- Release eight stays on `577f2ebb`. Their plans for screens, far country and fights: `docs/plans/novino-screens.md`, `novino-far-country.md` and `fights.md` in Atum World.
+
+### 2027-01-02 10:21 ICT · The title runs in a browser
+- The browser lane's first page drew the title in Chrome on acer-aspire's graphics card at 10:19, in English and Vietnamese. Looked at both pictures: pier, lake, sky, palms and player are right, the houses across the lake are flat pink to red, and the lake mirrors hardly anything. Nothing after the title has been tried yet.
+- First size: 551 MB unpacked, 373 MB compressed for a first visit. That is a job for the performance pass.
+- The worker had ended its turn while its run was still going, with nothing committed. It was sent on with the same brief, told to commit first, and to write its measuring script so that it runs on the MacBook: acer-aspire had 16 GB of swap in use, so its times say little.
+
 ### 2027-01-02 10:22 ICT · First browser title checkpoint (acer-aspire, GTX 1650)
 - Added `game/web.gd` as the single browser/Compatibility boundary (`in_browser()`, `simple()`, `threaded()`, `can_quit()`, `adapt_shader()`, `patch_shader()`, `safe_text()`, page progress/ready/language/pagehide hooks), plus `tools/web.sh`, `tools/web_head.js`, `tools/web_preset.py`, and the Web export preset in `game/export_presets.cfg` and `game/project.godot`.
 - Adapted single-threaded `WorkerThreadPool` paths (`main.gd`, `skyline.gd`, `shopfronts.gd`, `lobby.gd`, `taught.gd`, `people/stock.gd`), Compatibility depth NDC Z (`beams.gdshader`, `halo.gdshader`, `spray.gdshader`), inline shaders (`wardrobe.gd`, `arena.gd`, `wheels_props.gd`), UI quit/glyph fallbacks (`menu.gd`, `hud.gd`, `loc.gd`, `sandbox.gd`), and `turf.gd` patching after `display/simple_files.gd`.
 - First export built cleanly with Atum World `577f2ebb` (`Turned 132 of 223 shader files`, `Web export check OK`, 551 MB unpacked / 373 MB Brotli-compressed in `~/novino-web/site`).
 - Loaded in Chrome 159 on GeForce GTX 1650 (`ANGLE (NVIDIA Corporation, NVIDIA GeForce GTX 1650/PCIe/SSE2, OpenGL ES 3.2)`): `atumRenderer.strange == 0`, EN & VI title rendered cleanly, audio unlocked on click and sound hint synced to language.
 - Next: fix `lawn.gdshaderinc` `textureQueryLod` (+ engine wish patch), `turf.gd` `ROUND` match, `glBlitFramebuffer` depth/stencil warning, pink/red far buildings & pale water reflection, then prove full gameplay, matched Forward+ vs Web pictures, and portable benchmark script.
+
+### 2027-01-02 10:24 ICT · *People close up* is merged for release eight (coordinator)
+- Opus, `62b175a`, 19 files. Looked at the sheets with the private cast by day and by lamp light, before over after: the strips in the hair are gone, cuts and lengths are the same, and so are the faces, without the streaks before the ears. In the café picture glasses are lifted.
+- It was meant for release nine. Release eight waits for the cutscenes and their review anyway, and this is reviewed in the same go (Astra, with *picture pass thirteen* and the cutscenes), so it costs no time.
+- Cost by the lane: 0.2 to 0.9 ms for one person within 1.5 m, nothing measurable for the crowd. The street is to be measured once more on a quiet MacBook.
+- Only this log was in conflict. The new private packs are copied with the release, not now: the lanes that run still draw with the old ones.
+
+### 2027-01-02 10:28 ICT · No Godot branding, and a correction about the red houses
+- The owner's wish reached us through the Atum World thread (OR-21). Looked at the icon in the installed app and at the pictures of the first browser page: app and start picture are ours, the page's tab icon was Godot's. Given to the browser lane.
+- The note at the first browser title called the far houses wrongly red. The desktop's own picture of that view (`game/ui/pier.png`) has the same colours, so this is no fault of the browser. What differs is brightness, the lake and the far towers in the haze. The lane was told.
 
 ### 2027-01-02 10:35 ICT · Browser fixes, Novino tab icon, and portable Chrome verifier/bench
 - Added `game/ui/icon.png` (256×256 PNG from the exact Mac app 480×480 crop of `game/ui/pier.png` at left 704, top 226) and wired `config/icon="res://ui/icon.png"` in `game/project.godot` so `index.icon.png`, `index.apple-touch-icon.png`, and `index.png` (boot splash) carry only Novino branding with zero Godot icons; kept Mac app icon generation in `tools/mac_app.sh` unchanged.
@@ -2377,6 +2448,45 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - Disabled `msaa_3d.web=0` and `screen_space_aa.web=0` in `game/project.godot` to eliminate the WebGL `glBlitFramebuffer` depth/stencil warning and Compatibility screen-space AA warning; added empty `programs.json` creation in `tools/web.sh` to avoid 404 console errors; updated VI subtitle in `tools/web_head.js` to Neon's `"Hồi Trống Cuối ở Ocean Park"`.
 - Added `?harness=1` inspection/camera/pass-toggle bridge in `game/web.gd`, `tests/web_views.json` (10 matched 1280×720 views), and portable `tools/web_bench.mjs` (`--page FOLDER --out FOLDER`, zero machine paths, Linux + macOS Chrome support, branding check, full gameplay script, matched views, and `probe.js` + extra Novino pass measurements).
 
+## 2027-01-02 10:46 ICT: 90-minute sweep (began 10:44 ICT / 03:44 UTC, coordinator)
+- **Read:** the playbook in full (unchanged, md5 `f482ae4a`), ledger, log and plan outline.
+- **Workers, none stalled, no question or approval open:** films (Opus, round 2), review of release eight (Opus, `2306b86`, only the repeat of the arena test is left), third round (Opus, acer-aspire, `4842dcf` and two steps written), browser (Neon, acer-aspire, `3e2a152`), touch (Opus, acer-aspire, not committed yet, 1,585 checks of touch pass).
+- **Since 09:15:** owner requests OR-18 to OR-21 taken in; *people close up* merged (`d570fe8`) and four tests pass on the merge; the title runs in Chrome; the fourth round of Atum World is in its `main` and is the last step of the third-round lane.
+- **Steered:** films was making the old hair cheaper, which *people close up* had replaced. It merges `feat/living-town-7` first and uses the new packs in a folder of their own, so that the review is not disturbed.
+- **Quota (10:37 to 10:42 ICT):** Codex weekly 73 % (reset 2027-01-08 08:34 ICT, no banked reset), Claude weekly 4 %, Fable 2 % (2027-01-09 08:00 ICT), Gemini 5 h 33 %, weekly 11 % (2027-01-03 04:51 ICT), Antigravity's Claude and GPT weekly 59 %. Routing followed the split: browser and its words with Neon, controls, films, people and picture with Opus, and no review by the builder's family.
+- **Machines:** Mac mini 18 GB free (5.1 GB of swap in use), NovinoBuild 40 GB, My Book 1.4 TB, MacBook 8.6 GB, acer-aspire 82 GB but only 0.6 GB of memory available at a load of 24. No pull request open, CI green on `feat/living-town-7`, no paid machine.
+- **Not started, and why:** the Neon pass for performance waits for the browser's table of costs, and acer-aspire has no memory for more lanes of ours. Evening light and the feet wait for the third-round lane, whose files they change. Astra's review of release eight waits for films. The bus as fast travel waits for the owner's view after playing.
+- **Next:** films done, Astra reviews *picture pass thirteen*, *films in motion* and *people close up* in one go, then joined tests, pull request, app on the Mac mini. Next sweep 12:14 ICT / 05:14 UTC.
+
+### 2027-01-02 10:53 ICT · Touch controls, first part: one table of actions, and fingers on it
+- **One table:** `game/place/actions.gd` holds every action with its keys, mouse buttons, and place for a finger. Fight, street, questions and town ask it for a name; the raw key codes in `arena.gd`, `street.gd`, `choice.gd`, `sandbox.gd` are gone. No key of the desktop changed: `tests/test_touch.gd` keeps what each key did in each state.
+- **Fingers:** `game/place/fingers.gd` on Atum World's `touch.gd`. Under fingers one unit of the picture is one point of the glass, so every screen can be laid out for 44 points and a notch; the first key puts the picture of the desk back.
+- **Found on the way:** a finger that pulled the settings list moved the sliders it passed (own list `game/ui/roll.gd`, and a wish for the engine); a question on a phone grew by two points at every order and left the glass in the end, because its plate was measured by the container that it stretches.
+- **Checked:** `test_touch` OK with 1585 checks, `test_screen`, `test_ui` and `test_sandbox_host` OK (the desk is as it was), `test_touch_screen` OK for walking, riding and the race. Its other states had 26 faults, which this commit mends and the next run has to confirm.
+
+### 2027-01-02 11:00 ICT · Touch controls: steering measured, and a wish for the engine
+- **Steering:** `tests/compare_steering.gd` rides with a stick and with two pads. The pads that are pressed in no time keep to the line better than the stick in every row. With a thumb's delay of 0.07 seconds, which the stick's thumb had from the start, they are off the line more than twice as often at 27 km/h. The stick stays; the table, how it came about and what it does not show are in `docs/TOUCH.md`.
+- **Engine:** the pulled list as a patch on `integrate/fifth-round` 5160eac8, `docs/engine-wishes/01-pulled-list.patch`. Its case fails without it (slider from 20 to 65, list not moved) and all 2612 checks of `tests/anka_touch.gd` pass with it. Two more wishes are described without a patch.
+- **Words wanted:** `docs/TOUCH_WORDS_WANTED.md`.
+- **Mended in `game/ui/roll.gd`:** a list that still glides gives way to whoever scrolls it in another way.
+
+### 2027-01-02 11:11 ICT · Touch controls: a robot plays with two thumbs
+- `tests/play_touch.gd` sends touches and nothing else, and a guard fails it if anything else comes in. On a glass of 844 x 390 points it has played the prologue and the first mission from the title to the save (6.2 minutes of play). In the town it saved, rode 1 km among 90 vehicles, fought three in the street and loaded.
+- **The robot found:** whoever stands 12 to 40 m from their scooter had no button for the way back (now from 12 m on). Its other stops were its own faults: it did not know that a paper is read from the seat too, and it waited for that button where one walks.
+- **The newer engine:** `test_touch` passes with the interface of 5f5f0c42 over the engine of now. Its page for moving buttons would have opened under the menu; now the menu steps out of the picture meanwhile. Its way of moving crowded buttons took the gas from under the thumb at 667 x 375; large buttons come first in the table now, and it is a wish for the engine. The whole newer engine does not run with this game yet (`light_rig.gd`, another lane); `marks.gd` here now takes the one argument more that it needs.
+
+### 2027-01-02 11:24 ICT · Touch controls: faults put in by hand, and what they said about the tests
+- `tests/touch_faults.py` puts 34 faults into the copy of the run folder, one at a time. Three were not noticed at first: a horn without a button (the test asked the table what should be there, now it has a list of its own), a list that does not move (the fault was in code that no longer did anything; that code is gone), and a dodge that is helped to aim (the test never pressed both at once). All three are noticed now.
+- **New:** a finger that pulls the settings from any slider or button changes nothing. Practice is drawn with every pixel of a sharp glass. The row for the engine's page of moving buttons has the size of the others. Phones turn the app to either landscape side (`window/handheld/orientation`).
+- **Checked:** `test_touch` OK with 1604 checks; `test_screen`, `test_ui`, `test_sandbox_host` with and without sparring, `test_story_runtime`, `test_activities` and both halves of `test_touch_screen` OK. `test_arena` fails once in two of its four parts, only on "99 of 100 ticks are short", as it does without these changes on this busy machine.
+
+### 2027-01-02 11:32 ICT · Touch controls: what the first pictures showed
+- `tests/look_touch.gd` drew 168 pictures of 20 states on a phone, one with a notch and a tablet, by day and night, in both languages. Looked at, and mended: the mission shone through the titles of papers, menus and cards; a question could show "[E]" to somebody without keys; on a tablet saving and loading stood under "Quit"; one row of the settings had a dot for a picture.
+- The question that grew out of the glass of a phone was the worst fault so far and was found by the test, not by the pictures.
+- The picture script itself ended a ride with the cutscenes' `view({})`, which hides the scooter, and photographed cutscenes while they were still dark. Both are mended there; the game was right.
+- `test_screen.gd`: one pixel of allowance between the ring of a blow and whoever strikes, for they move on for three pictures after the ring is placed. It failed once by 0.2 pixels in a run on the tablet.
+- The sixteen cutscenes of `test_scenes` in four parts: all OK. In one run they do not finish on this machine within ten minutes, with or without these changes.
+
 ### 2027-01-02 12:18 ICT · Matched 10-view audit, WebGL 2 fronts diagnosis checkpoint, and docs/WEB.md draft
 - Captured all 10 Forward+ (`--middle --play`, 1280×720) reference views in `~/novino-web/matched/forward_plus/` and all 10 Chrome WebGL 2 views on GTX 1650 in `~/novino-web/matched/web/views/` (`errors=0`, `exceptions=0`, `failedReq=0`, `glErr=0`, `atumRenderer.strange=0`, zero Godot branding verified on icons + splash + loading screen).
 - Tested Atum World fourth-round tools (`integrate/fourth-round` `921c6bd3`): `renderer.js?checkUnits=1` reports `unitClashes: []`, `strange: 0`, `brokenShaders: 0`; `publish.mjs --budget 100MB` cleanly refuses oversize publish (`373.56 MB`).
@@ -2384,10 +2494,56 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - Isolated the 6 broken matched views (`s1-plaza`, `s1-dusk`, `s1-night`, `s1-street`, `vincom-dusk`, `rain-haiau`): surface 0 (`_solid` walls + garage bands + sign boards) is missing in Chrome WebGL 2 while surface 1 (`_panes`) and surface 2 (`_clear`) and far `_shell` render; desktop OpenGL 3.3 `gl_compatibility` on `~/novino-web/stage` renders all solid walls cleanly (`gl_compat/apart/s1-plaza.png` and `gl_compat/whole/s1-plaza.png`), and bypassing `CULL_FACE` or `renderer.js` in Chrome does not change it.
 - Next: test desktop `gl_compatibility --main-pack ~/novino-web/export/index.pck` to separate export/pck from WebGL 2, finish diagnosing/fixing missing solid walls (within 45-min cap), move `#sound` hint off the top-right clock, then run full play + measure suite and final tests.
 
+## 2027-01-02 12:18 ICT: 90-minute sweep (began 12:14 ICT / 05:14 UTC, coordinator)
+- **Read:** the playbook in full (unchanged, md5 `f482ae4a`), the ledger, the log since 10:00 and the outline of the architecture plan (unchanged since 2026-12-31).
+- **One stalled worker, restarted:** the third-round lane (Opus, acer-aspire) had finished its work at 11:37 (`22d7f3d`, game on Atum World's fourth round, walls, windows, wet streets, mirrors and water with the engine's own settings, 186 files). It then waited 38 minutes for a loop that looked with `pgrep -f` for a text in its own command line, so the loop found itself and could not end. Lesson for briefs: wait for a result file or a process id. It goes on at 12:16 with its report and then the next slice, evening light, shade, halos, beams, spray and lawns.
+- **Films, round two** (Opus): all committed (`c7c08a0`), `feat/living-town-7` is merged into it, the full tests run.
+- **Review of release eight** (Opus, `2306b86`): only the arena's limit of time for one tick is left. The old base misses the same limit under load (43 to 52 ms), so it is no fault of the new code. It is repeated on both machines, because the MacBook had a load of up to 62 from other projects.
+- **Browser** (Neon): the first mission stands in Chrome. Looked at three of its ten pairs and at the first mission: beach, trees, people and the mall by night are close to the desktop. Building walls, the bands of the car park and shop signs are missing in Chrome only. The lane was told how to split the search (staged copy on a desktop first, then WebGL), to stop after 45 minutes, to prove play, and to commit.
+- **Touch** (Opus): six commits, `50f591b`; a robot plays the first missions with fingers only. The last runs of the tests go on.
+- **Quota (11:35 to 11:58 ICT):** Codex weekly 76 % (reset 2027-01-08 08:34 ICT, no banked reset, no reset announced), Claude weekly 5 %, Fable 3 % (2027-01-09 08:00 ICT), Gemini weekly 13 % (2027-01-03 04:51 ICT), its five hours 44 % with the reset at 11:56, Antigravity's Claude and GPT weekly 59 %. Routing followed the split.
+- **Machines:** Mac mini 17 GB free, NovinoBuild 39 GB, My Book 1.4 TB, MacBook only 3.3 GB (our folder holds 1.6 GB of it), acer-aspire 193 GB but 0.6 GB of memory available. No pull request open, CI green on `d5ac092`, no finished top-level thread of ours to archive, no paid machine.
+- **Not started, and why:** the Neon pass for performance waits for the browser's table of costs and for memory on acer-aspire. Astra's review of *picture pass thirteen*, *people close up* and the films waits for the films' tests. The bus as fast travel waits for the owner's view after playing.
+- **Next:** merge films and the first review, Astra's review, joined tests, pull request, app on the Mac mini. Next sweep 13:44 ICT / 06:44 UTC.
+
+## 2027-01-02 12:29 ICT: the first review of release eight is merged (coordinator)
+- **Merged** `2306b86` (Opus, `VERDICT: SHIP`, review of what Astra built) after reading the changes of the game. Four faults are mended: a brick from 10 m or more fell short; people jumped by up to 1.4 m for one picture as they got up (`game/place/body.gd`, to go once Atum World's `rise()` does it); far cars were missing in the reversing camera; a poster at Vincom vanished through culling.
+- `test_arena` has two new checks. Its limit of time for a tick (99 in 100 under 40 ms) is missed on a busy MacBook by the old base too: 4 of 8 runs there, 6 of 8 here. No other check failed, and on a quiet machine every fight stays within 23 ms.
+- The mend of `body.gd` is offered to Atum World. The third-round lane must keep it when it joins.
+- Static checks pass on the merge. The joined tests follow once the films are in.
+
+### 2027-01-02 12:33 ICT · Atum World takes our mend of the jump while rising
+- It is in `reacting/body.gd` on their `integrate/fifth-round`, with a test (16 of 16 falls leapt before, up to 1.69 m; 2 cm now). Their `main` (`0191d3ab`) still has the fault, so release nine on that pin keeps `game/place/body.gd`. The class goes when we pin the fifth round; they tell us the commit.
+- The fifth round also keeps a phone's picture sharp where less sharpness brings no speed (`display/ladder.gd`), and may change one estimate of texture memory in `tools/play/web`. Where our browser lane changes the same lines, ours count.
+
+### 2027-01-02 12:44 ICT · Touch controls: the last round, and a thrown brick that misses in the old code too
+- **Mended:** in Vietnamese the settings for the thumbs had pictures and no names. Until the texts are there they have the engine's English words; `docs/TOUCH_WORDS_WANTED.md` puts those five rows first. `test_touch` now asks for a name in both languages.
+- **Pictures:** cutscenes, talks and settings drawn again and looked at. The whole set is 168 pictures of 21 states.
+- **The desk is as it was:** every control of the interface in 1572 states of the old and the new code compared. 1484 are the same apart from colours that are fading. 88 differ by one or two pixels in the ring of a blow, as the old code differs from itself from run to run.
+- **With fingers only, once more on the last code:** prologue and mission 1 (6.2 minutes of play), mission 2 (7.0 minutes), and the town with a save, a ride of 1 km, a fight against three and a load: OK.
+- **Checked:** `test_story_runtime`, `test_scenes`, `test_screen`, `test_ui`, `test_sandbox_host`, `test_activities`, `test_wheels`, `play_missions` 0 to 8, `test_touch`, `test_touch_screen`: OK.
+- **Not ours, and open:** `test_arena` failed once, on a brick thrown from 5 m that lands on nobody. With `--fixed-fps 60 -- --only styles,props,brick` it fails every time, in the code before the touch controls as well (5f64246), with the same numbers to the last digit. Alone, `--only brick` passes. By the ordinary clock that check or "with a still beat first" failed in 5 of 8 runs of the new code and 1 of 8 of the old, on a busy machine. The whole logs at the fixed clock are the same, and the same frames cost as much processor time (median of five: 15.6 s old, 15.8 s new), so no reason in the touch controls was found, and chance is not ruled out as the reason for 5 against 1. Nothing was changed for it here: whoever owns the fight should look at `_fly()`.
+- **Once more on the last code:** all 36 faults put in by hand are noticed. With the interface of 5f5f0c42 over the engine of now, `test_touch` (1620 checks, the page for moving buttons among them) and `test_touch_screen` are OK.
+
 ### 2027-01-02 12:45 ICT · Exported PCK check, WebGL 2 SOLID bisection, sound hint & emission fixes
 - Proved desktop `gl_compatibility --main-pack` on the reassembled exported `index.pck` renders all solid building walls, garage bands, and mullions cleanly (`~/novino-web/matched/gl_compat/pck/s1-plaza.png`), ruling out `simple_files.gd`, import, and `.pck` export filters.
 - Instrumented WebGL 2 in Chrome (`inspect_solid_webgl.mjs`): confirmed all 10 `SOLID` (`#define ANKA_WALLS`) programs compile & link cleanly (`ok=true`, `nSamplers=12..15`, within `MAX_TEXTURE_IMAGE_UNITS=32`, `MAX_VARYING_VECTORS=31`, `MAX_TEXTURE_SIZE=32768`) and issue 666 `drawElementsInstanced` calls (`maxCount=810`, `err=0`), yet even forcing `frag_color = vec4(1.0, 0.0, 1.0, 1.0)` at the end of `main()` produces 0 magenta pixels while `PANES` on the same `MultiMesh` renders. Testing `apart = false` under `Web.simple()` in `game/place/finish.gd` in the next build.
 - Moved `#sound` hint to top-center in `tools/web_head.js` (clear of top-right clock/wallet HUD), added `EMISSION = anka_to_screen(EMISSION)` handling for runtime-patched shaders (`turf.gd` / `laid.gdshader`) in `game/web.gd:patch_shader()`, fixed `ride` scooter/car switching in `game/web.gd:_goto()`, added `frontsNamed` + `frontsInfo()` to `game/web.gd`, and documented water reflection tiers, fourth-round tool checks, and the 6-worker ranked cut list skeleton in `docs/WEB.md`.
+
+## 2027-01-02 12:45 ICT: touch controls are merged, and the fight test passes on a quiet MacBook (coordinator)
+- **Merged** `60b2237` (Opus, touch controls, 39 files) after reading its changes of the game and looking at pictures of the phone in eight states. Keys and pictures of the desktop stay as they are. Design, numbers and open points: `docs/TOUCH.md`. No real phone has played it yet.
+- The lane chose a steering stick, by a close margin: pads with a thumb's delay left the line twice as often at 27 km/h and a little less often at 43 km/h. A real thumb decides.
+- **Words:** five rows of the settings are in English in the Vietnamese game until Neon has written them (`docs/TOUCH_WORDS_WANTED.md`); Neon writes them now.
+- **`test_arena` in full, both casts, on the merge of the first review** (`37a6e18`, MacBook at a load of 4 to 8): ARENA OK twice, every fight within 31.1 ms for 99 in 100 ticks (limit 40). The six printed errors are the test's broken books.
+- The touch lane saw bricks from 5 m miss on `5f64246`. The first review had found and mended the same fault in parallel (`_lead()`); its check with `--fixed-fps 60` is repeated on this merge.
+
+## 2027-01-02 12:50 ICT: bilingual touch words written (Gemini Neon)
+- Added all 24 touch UI keys (`touch.turn`, five `ui.set.touch_*` settings rows, four `ui.touch.*` arrange buttons, and 14 short `touch.*` button labels from `touch.use` to `touch.skip`) to `story/loc/ui_en.json` and `story/loc/ui_vi.json`, staged them into `game/story/loc/`, and updated `docs/TOUCH_WORDS_WANTED.md` with the final table.
+- Added the two missing built-key tables (`touch.*` from `Actions.short_word` in `game/place/actions.gd`, and `ui.touch.{smaller,larger,reset,done}` from `touch.arrange(` in `game/place/fingers.gd`) to `families()` in `tests/check_texts.py` without loosening any check.
+- Checked locally (no Godot run on this machine): `tools/stage_story.py`, `tools/stage_story.py --check`, `tests/check_story.py --staged`, and `tests/check_texts.py` all pass.
+
+### 2027-01-02 12:52 ICT · Neon's words for touch are in
+- `04721d3` (Gemini Neon): 24 words in both languages, no other text changed. Drawn on the MacBook in Vietnamese: scooter, fight, talk and the upright phone. Every word stands whole on its button. `test_touch` (1,615 checks) and `test_touch_screen` pass with them.
 
 ### 2027-01-02 13:07 ICT · Browser play proof checkpoint, `apart=false` finding, and wish renumbering
 - Ran rebuilt WebGL 2 export (`v-99d249c705d4`) in Chrome on GTX 1650: verified zero-Godot-branding loading screen (`play_00_loading.png`), EN & VI titles with centered `#sound` banner (`play_01_title_en.png`, `play_02_title_vi.png`), prologue cutscene (`play_03_prologue.png`), street day & 18:30 with garage interiors and warm street lighting (`play_04_street_day.png`, `play_05_street_1830.png`), Sapphire brawl practice fight (`play_06_fight.png`), save/reload/continue restoring TechnoPark lobby at 14:00 (`play_13_continued.png`), and updated `EMISSION = anka_to_screen(EMISSION)` bringing back warm wet-road lamp streaks in `rain-haiau.png`.
@@ -2395,3 +2551,8 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - Fixed three harness bugs found during the run: `game/web.gd` (`var sh_len: int`, exiting `arena` cleanly inside `_set_view`/`_goto`), and `tools/web_bench.mjs` (missing semicolon after `probe.js` IIFE that prevented `__sampleFrames`/`__novinoShaders`/`__glAdapter` hooks from installing, double-Escape arena exit, `vehicle: 'foot'` on street walk, and `drawsSaved`/`trisSaved` in `compareExtraPasses`).
 - Renumbered our upstream shader wish from `01` to `05` (`docs/engine-wishes/05-lawn-texturequerylod.patch` + `.md`) ahead of merging `origin/feat/living-town-7` (`0555e4c`, which owns wishes `01`–`04`).
 - Ran public-cast headless Godot tests: `tests/test_story_runtime.gd` and `tests/test_screen.gd` passed; `tests/test_scenes.gd` hit the 240 s `LIMIT` under concurrent `pack.mjs` CPU load and will rerun with `NOVINO_LIMIT=600` after the touch merge.
+
+### 2027-01-02 13:09 ICT · Merged `origin/feat/living-town-7` (touch controls + release 8 review) and wired browser touch
+- Merged `origin/feat/living-town-7` (`65dbec8`: touch controls, bilingual EN/VI touch copy, and first review of release eight) cleanly with zero code conflicts; preserved both sides of `docs/SESSION_LOG.md` and combined `docs/engine-wishes/README.md` (`01`–`05`).
+- Enabled `html/experimental_virtual_keyboard=true` in `game/export_presets.cfg` so the player-name input opens the on-screen keyboard on mobile browsers.
+- Centralized browser touch auto-detection in `game/web.gd:starts_with_touch()` (covering `mobile`/`web_android`/`web_ios`, coarse-pointer touchscreens, and `--mobile` web builds via `window.atumMobile || window.novinoMobile`) and delegated `game/place/fingers.gd:starts_with_fingers()` to it.

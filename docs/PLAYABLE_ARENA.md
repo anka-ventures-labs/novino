@@ -160,6 +160,8 @@ A brick of 1.6 kg leaves the hand 0.30 s into `throw` at 9 m/s over the ground (
 hips to chest. After Physics it brings 1.3 times that, which is more than the 80 J nobody stays standing after. One lies in the fight at the Brighton gate and in every fight that the player starts in the town.
 Nobody throws at the player. A brick does nothing to cars, and outside of a fight there is none to pick up. The stone of `distract_brick` is thrown by `wheels.gd` and only makes a noise.
 
+Until a tenth of a second before it lands it goes on to where the other one is now (`_lead()`), unless it has met something on the way. Aimed once and left alone it lost speed to the air and came down before the feet of somebody 10 to 14 m off, and it passed over or under whoever was just getting up. Somebody who stands still is now hit from everywhere in the ring: 96 throws from 1.2 to 13.5 m, at 60 and at 8 pictures a second, none missed.
+
 ## The body after a fall
 
 Two things about Jolt that cost a fight:
@@ -171,7 +173,7 @@ Two things about Jolt that cost a fight:
 
 Whoever is propped against a kerb twitches and was never still enough to get up. After five seconds they try it all the same, and roll towards the middle if there is no room (`_struggle`).
 
-As they begin to rise, `body.gd` puts the character where the recording fits the body, which can be 1.3 m past the kerb, and brings them back while they rise. Until they stand, the body says where they are, not the character.
+As they begin to rise, `body.gd` puts the character where the recording fits the body, which can be 1.3 m past the kerb, and brings them back while they rise. Until they stand, the body says where they are, not the character. The engine's ragdoll then followed the pose of the picture before for one tick and stood upright up to 1.5 m beside where it lay, which was seen in about every second rise. `game/place/body.gd` lets it wait for the next pose. Delete that file once the engine's `rise()` does it.
 
 `reacting/body.gd` leaves a man physical after he gets up and only lets go of him inside `go()`, which this host does not call while he
 fights or walks. His limbs then caught on the kerb: an arm or the whole man was missing in the window, while his animated bones read right.

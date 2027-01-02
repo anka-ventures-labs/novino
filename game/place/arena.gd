@@ -9,7 +9,7 @@ extends Node3D
 ##   arena.begin_with(OS.get_cmdline_user_args())                           --style and --hold
 ##   arena.play(Arena.wanted(OS.get_cmdline_user_args()))                   "" opens the title. menu.launch_arena plays too
 ##
-## Keys are in BINDINGS. 1, 2 and 3 choose a style and Q the next one, F picks up what lies there, 4 changes what is held for practice. F8 changes the
+## Keys are in place/actions.gd. 1, 2 and 3 choose a style and Q the next one, F picks up what lies there, 4 changes what is held for practice. F8 changes the
 ## language in the middle of a blow, Tab holds the fight for the settings, Enter plays again, Esc is back to the menu.
 
 ## A room was entered, won, lost or left.
@@ -27,6 +27,7 @@ const Menu := preload("res://ui/menu.gd")
 const Card := preload("res://ui/card.gd")
 const Kit := preload("res://ui/kit.gd")
 const Boom := preload("res://addons/anka_world/camera/boom.gd")
+const Actions := preload("res://place/actions.gd")
 const CROWD := "res://addons/anka_world/people/crowd.gd"
 const VOICES := "res://addons/anka_world/audio/"
 const BANK := "res://assets/sounds/everyday/sounds"
@@ -35,10 +36,8 @@ const SHOCK := "res://addons/anka_world/fighting/shock.gdshader"
 const FLAGS := {"--duel": "chutam", "--court": "sapphire4", "--plaza": "vincom6", "--pressure": "lagoon16"}
 const HALF := 20.0          # of the cut-out
 const KERB := Vector2(12.0, 9.0)     # half of the ground that is fought on
-## One map for keys and mouse. A key that has two meanings would show here.
-const BINDINGS := {"strike": MOUSE_BUTTON_LEFT, "heavy": KEY_R, "counter": KEY_C, "dodge": KEY_SPACE, "grab": KEY_F, "finish": KEY_E, "sprint": KEY_SHIFT,
-	"boxing": KEY_1, "muay_thai": KEY_2, "wing_chun": KEY_3, "style": KEY_Q, "hold": KEY_4,
-	"language": KEY_F8, "settings": KEY_TAB, "again": KEY_ENTER, "skip": KEY_ESCAPE}
+## The keys of a fight as place/actions.gd has them.
+static var BINDINGS: Dictionary = Actions.codes(Actions.FIGHT)
 const STYLES := ["boxing", "muay_thai", "wing_chun"]
 const HOLDS := ["", "bat", "stick"]
 ## How many people wait on although nobody expects them any more.
@@ -57,6 +56,8 @@ const ROOMS := {
 		"ground": "e3d3ac", "court": "eadcb8", "line": "27b7a4", "sky": ["2f8fd6", "d6f0f4"], "sun": [-58.0, 200.0, "fff4dc", 1.5], "lamps": "", "fog": "dfeef0", "ambient": 1.0}}
 
 var loc
+## The game's table of actions. A room that runs by itself makes its own.
+var keys
 var hud
 var menu
 var card
@@ -99,6 +100,8 @@ var _pips := HBoxContainer.new()
 ## In words what the pips show: waves done, rivals left.
 var _stands := Kit.label(15)
 var _rows := Kit.box(false, 7)
+# Fingers have put it beside its place.
+var _moved := false
 ## At which side of the one who strikes the rings are.
 var _side := 0
 var _crowd
@@ -127,6 +130,7 @@ func begin_with(args: PackedStringArray) -> void:
 ## `given` may hold loc, hud, menu and card that a running game has already set up.
 func setup(given := {}) -> void:
 	loc = given.get("loc", Loc.new())
+	keys = given.get("keys", Actions.keys())
 	hud = given.get("hud")
 	menu = given.get("menu")
 	card = given.get("card")
@@ -406,8 +410,14 @@ func _offer() -> void:
 	hud.aside(false)
 	var rows := []
 	for i in _words.en["arena.lost.retry"].split("  ·  ").size():
-		rows.append({"key": {"en": _words.en["arena.lost.retry"].split("  ·  ")[i], "vi": _words.vi["arena.lost.retry"].split("  ·  ")[i]}})
+		rows.append({"key": {"en": _words.en["arena.lost.retry"].split("  ·  ")[i], "vi": _words.vi["arena.lost.retry"].split("  ·  ")[i]}, "id": ["again", "skip"][i]})
+	_offers(rows)
+
+
+# Keys stand at the bottom of the picture, and for fingers the card has buttons.
+func _offers(rows: Array) -> void:
 	hud.show_prompts(rows)
+	card.offers(rows.map(func(row: Dictionary) -> Array: return [row.key, press.bind(row.id)]))
 
 
 func _pair(key: String, before := "") -> Dictionary:
@@ -417,7 +427,7 @@ func _pair(key: String, before := "") -> Dictionary:
 # The name of what lies at the player's feet, with the key that takes it.
 func _show_reach() -> void:
 	var there = host.within_reach()
-	if there: hud.show_prompts([{"key": _pair("prop." + there.get_meta("prop"), "[%s] " % cap("grab"))}])
+	if there: hud.show_prompts([{"key": _pair("prop." + there.get_meta("prop"), "[%s] " % cap("grab")), "id": "grab"}])
 	else: hud.clear_prompts()
 
 
@@ -447,7 +457,7 @@ static func cap(id: String) -> String:
 ## As if its key had been hit. A blow waits for the next tick.
 func press(id: String) -> void:
 	match id:
-		"language": hud.toggle_language()
+		"lang", "language": hud.toggle_language()
 		"again": if state in ["won", "lost"]: play(room)
 		"skip": if state != "": to_menu()
 		"settings":
@@ -460,42 +470,36 @@ func press(id: String) -> void:
 			if state == "fight": host.set_style(id)
 		"style": if state == "fight": press(STYLES[(STYLES.find(host.style) + 1) % STYLES.size()])
 		"hold": if state == "fight": host.equip(HOLDS[(HOLDS.find(host.player.prop.kind if host.player.prop else "") + 1) % HOLDS.size()])
-		_: if state == "fight": _pressed[id] = true
+		_: if state == "fight" and id in FIGHT: _pressed[id] = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if menu.visible:
-		if event is InputEventKey and event.pressed and not event.echo and _code(event) == BINDINGS.language: press("language")
+		if event is InputEventKey and keys.pressed(event, "over") == "lang": press("lang")
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw = wrapf(yaw - event.relative.x * 0.0026, -PI, PI)
 		pitch = clampf(pitch - event.relative.y * 0.0022, -0.85, 0.35)
-	elif (event is InputEventKey or event is InputEventMouseButton) and event.pressed and not event.is_echo():
+	elif (event is InputEventKey or event is InputEventMouseButton or event is InputEventAction) and event.pressed and not event.is_echo():
 		if state == "fight": _mouse(true)
-		var id = BINDINGS.find_key(_code(event))
-		if not id: return
+		var id: String = keys.pressed(event, "fight" if state == "fight" else "over")
+		if id not in BINDINGS: return
 		get_viewport().set_input_as_handled()
 		press(id)
 
 
-static func _code(event: InputEvent) -> int:
-	if event is InputEventMouseButton: return event.button_index
-	return KEY_ENTER if event.physical_keycode == KEY_KP_ENTER else event.physical_keycode if event.physical_keycode else event.keycode
-
-
 func _held(id: String) -> bool:
 	if hands: return hands.get("held", {}).get(id, false)
-	return Input.is_mouse_button_pressed(BINDINGS[id]) if BINDINGS[id] < 16 else Input.is_physical_key_pressed(BINDINGS[id])
+	return keys.held(id, "fight")
 
 
 func _way() -> Vector2:
 	if hands: return hands.get("move", Vector2.ZERO)
-	var on := func(a: int, b: int) -> float: return float(Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b))
-	return Vector2(on.call(KEY_D, KEY_RIGHT) - on.call(KEY_A, KEY_LEFT), on.call(KEY_W, KEY_UP) - on.call(KEY_S, KEY_DOWN))
+	return (keys.way("move", "fight") + keys.way("arrows", "fight")).clamp(-Vector2.ONE, Vector2.ONE)
 
 
 func _mouse(held: bool) -> void:
-	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if held else Input.MOUSE_MODE_VISIBLE
+	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if held and not Kit.hand.on else Input.MOUSE_MODE_VISIBLE
 
 
 # --- each tick and each frame
@@ -504,6 +508,7 @@ func _physics_process(dt: float) -> void:
 	if not host: return
 	var way := _way().limit_length()
 	host.wish = Basis(Vector3.UP, yaw) * Vector3(way.x, 0, -way.y)
+	host.thumb = Kit.hand.on and not hands
 	host.step(dt, _pressed.duplicate(), {"counter": _held("counter"), "sprint": _held("sprint")})
 	_pressed.clear()
 	if state == "fight": _show_reach()
@@ -533,6 +538,7 @@ func _process(dt: float) -> void:
 		if says != _stands.text: _stands.text = says
 		_stands.get_parent().visible = says != ""
 		_place_cues()
+		_place_strip()
 	if _voices: _voices.listener = camera.global_position
 	if _crowd:
 		for one in _onlookers: one.phase += dt / one.long
@@ -604,8 +610,8 @@ func _place_cues() -> void:
 	var me := seen(host.player)
 	var on := him if him.size.x > 0.0 else me
 	var size: Vector2 = hud.cues.get_combined_minimum_size()
-	var room: Rect2 = hud.root.get_viewport_rect().grow(-12.0)
-	var others: Array = hud.taken()
+	var room: Rect2 = hud.root.get_viewport_rect().grow(-12.0) if not Kit.hand.on else Kit.hand.safe()
+	var others: Array = hud.taken() + Kit.hand.places
 	for row in _rows.get_children(): if row.visible: others.append(row.get_global_rect())
 	var rest := host.standing().filter(func(g): return seen(g) != him).map(seen)
 	var way := signf(on.get_center().x - me.get_center().x + 0.01)
@@ -630,6 +636,20 @@ func _place_cues() -> void:
 		side = n
 	_side = side
 	hud.cues_at(spot)
+
+
+# In the middle, or under fingers between how the player fights and the button at the top.
+func _place_strip() -> void:
+	if not Kit.hand.on and not _moved: return
+	_moved = Kit.hand.on
+	var aside := 0.0
+	if Kit.hand.low:
+		var safe: Rect2 = Kit.hand.safe()
+		aside = (safe.position.x + 222.0 + safe.end.x - Kit.hand.top.x - Kit.hand.room.x) * 0.5
+	_rows.offset_left = aside - _rows.size.x * 0.5
+	_rows.offset_right = aside + _rows.size.x * 0.5
+	_rows.offset_top = 20.0 if not Kit.hand.on else Kit.hand.safe().position.y + 4.0
+	_stands.add_theme_font_size_override("font_size", 13 if Kit.hand.low else 15)
 
 
 # The share of one that lies under the other, and a little more for touching at all.

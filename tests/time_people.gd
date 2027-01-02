@@ -3,13 +3,14 @@ extends SceneTree
 ##   sh tools/mac.sh draw OUT tests/time_people.gd -- [--plain]
 ##   NOVINO_PRIVATE=1 sh tools/mac.sh draw OUT tests/time_people.gd -- --private		the private cast, where there is one
 ## --street measures the eight people of place/strangers.gd in their clothes instead, 4 to 20 m away. --small draws 1280 x 720 without samples, as --cheap does.
+## --gathers draws as the window of a Mac does with --middle: 65 of 100 lines and no samples, gathered by MetalFX.
 ## --plain measures the older stand-ins instead, to compare. Each row draws the empty ground first, then the same people, and prints the difference over
 ## how many they are: how much longer a whole frame takes, and how much of that the processor needs to give the orders.
 ## The twenty are twenty different heads, so nothing is saved by equal ones.
 
 const Wardrobe := preload("res://place/wardrobe.gd")
 ## metres to the middle of the group, how many, metres apart
-const ROWS := [["close-up, 1.5 m", 1.5, 1, 0.0], ["scene for three, 2.5 m", 2.5, 3, 0.7], ["fight, sixteen round 6 m", 6.0, 16, 1.5], ["crowd, 15 m", 15.0, 20, 1.6], ["crowd, 40 m", 40.0, 20, 2.4]]
+const ROWS := [["hair close up, 0.5 m", 0.5, 1, 0.0], ["close-up, 1.5 m", 1.5, 1, 0.0], ["scene for three, 2.5 m", 2.5, 3, 0.7], ["fight, sixteen round 6 m", 6.0, 16, 1.5], ["crowd, 15 m", 15.0, 20, 1.6], ["crowd, 40 m", 40.0, 20, 2.4]]
 const FRAMES := 40
 const Strangers := preload("res://place/strangers.gd")
 
@@ -26,6 +27,12 @@ func run() -> void:
 	var small := OS.get_cmdline_user_args().has("--small")
 	view.size = Vector2i(1280, 720) if small else Vector2i(1920, 1080)
 	view.msaa_3d = Viewport.MSAA_DISABLED if small else Viewport.MSAA_4X
+	var gathers := OS.get_cmdline_user_args().has("--gathers")
+	if gathers:
+		view.msaa_3d = Viewport.MSAA_DISABLED
+		view.scaling_3d_scale = 0.65
+		view.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
+		RenderingServer.global_shader_parameter_set("novino_turn", 0.5)
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.own_world_3d = true
 	root.add_child(view)
@@ -46,6 +53,11 @@ func run() -> void:
 	camera.near = 0.05
 	world.add_child(camera)
 	var ids: Array = wardrobe.cast.keys()
+	# --rows 0,1 only some rows, and no more people than these need. --who my,co_lan who stands nearest.
+	var asked := OS.get_cmdline_user_args()
+	var rows: Array = Array(asked[asked.find("--rows") + 1].split(",")).map(func(i): return ROWS[int(i)]) if asked.has("--rows") else ROWS
+	if asked.has("--who"): ids = Array(asked[asked.find("--who") + 1].split(",")) + ids.filter(func(id): return not asked[asked.find("--who") + 1].split(",").has(id))
+	if asked.has("--rows"): ids = ids.slice(0, rows.map(func(row): return row[2]).max())
 	var street := OS.get_cmdline_user_args().has("--street")
 	if street: ids = range(8).map(func(i): return Strangers.LIKE["summer_%d" % (i + 1)][0])
 	var people: Array[Node3D] = []
@@ -58,19 +70,19 @@ func run() -> void:
 		var who: Node3D = wardrobe.dress(id, {"outfit": clothes[0]} if street else {})
 		world.add_child(who)
 		people.append(who)
-	print("twenty people dressed in %.0f ms, the longest wait is the first time a file is read" % ((Time.get_ticks_usec() - began) / 1000.0))
+	print("dressed in %.0f ms, the longest wait is the first time a file is read" % ((Time.get_ticks_usec() - began) / 1000.0))
 	began = Time.get_ticks_usec()
 	for id: String in ids: wardrobe.dress(id).free()
 	print("and once their files are in memory in %.1f ms" % ((Time.get_ticks_usec() - began) / 1000.0))
 	for i in 3: await process_frame
 	var full := _held()
-	print("all twenty hold %.0f MB on the graphics card: pictures %.0f, shapes %.0f. And %.0f MB of ordinary memory" % [full[0] - before[0], full[1] - before[1], full[2] - before[2], full[3] - before[3]])
+	print("they hold %.0f MB on the graphics card: pictures %.0f, shapes %.0f. And %.0f MB of ordinary memory" % [full[0] - before[0], full[1] - before[1], full[2] - before[2], full[3] - before[3]])
 	print("%d of them are performers of the private studio" % people.filter(func(p): return p.source == "studio").size())
-	print("%s, %s, sun with shadow" % ["stand-ins" if plain else "cast", "1280 x 720" if small else "1920 x 1080, 4x MSAA"])
-	for row in ROWS if not street else [["the street, 4 to 20 m", 4.0, 8, 0.0]]:
+	print("%s, %s, sun with shadow" % ["stand-ins" if plain else "cast", "1280 x 720" if small else "1920 x 1080, MetalFX" if gathers else "1920 x 1080, 4x MSAA"])
+	for row in rows if not street else [["the street, 4 to 20 m", 4.0, 8, 0.0]]:
 		var wide := ceili(sqrt(float(row[2])))
 		camera.fov = 32.0 if row[2] < 4 else 55.0
-		camera.look_at_from_position(Vector3(0, 1.6 if row[2] < 4 else 2.2, row[1]), Vector3(0, 1.45 if row[2] < 4 else 1.0, 0))
+		camera.look_at_from_position(Vector3(0, 1.6 if row[2] < 4 else 2.2, row[1] if row[1] > 1.0 else row[1] + 0.1), Vector3(0, 1.6 if row[1] < 1.0 else 1.45 if row[2] < 4 else 1.0, 0))
 		for i in people.size():
 			people[i].visible = false
 			people[i].position = Vector3((i % 2 - 0.5) * (1.2 + i * 0.5), 0, -i * 2.2) if street else Vector3((i % wide - (wide - 1) / 2.0) * row[3], 0, -(i / wide - (wide - 1) / 2.0) * row[3])

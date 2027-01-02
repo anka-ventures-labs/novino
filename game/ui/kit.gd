@@ -2,6 +2,8 @@ extends RefCounted
 ## The colours, plates and words all Novino screens share. No copy lives here: words come from place/loc.gd and the staged story.
 
 const Picture := preload("res://ui/picture.gd")
+const Hand := preload("res://ui/hand.gd")
+const Look := preload("res://addons/anka_world/interface/look.gd")
 const INK := Color("fffaf2")
 const MUTE := Color("c3cedb")
 const PLATE := Color(0.035, 0.065, 0.11, 0.9)
@@ -11,6 +13,8 @@ const RED := Color("ff5257")
 const TEAL := Color("35d6bb")
 const AMBER := Color("ff9f43")
 const NIGHT := Color("0b1220")
+## Whether fingers play, and what room they leave.
+static var hand := Hand.new()
 ## Where the story already says what somebody is called.
 const BOSSES := {"duc": "m4_court_rules", "tu": "m8_midnight_haiau", "long": "m12_under_the_star", "khanh": "m16_last_bell_pier"}
 
@@ -122,6 +126,26 @@ static func full(node: Control) -> Control:
 	node.set_anchors_preset(Control.PRESET_FULL_RECT)
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return node
+
+
+## One of the pictures of the thumbs' buttons, `side` wide.
+static func sign(id: String, side: float) -> TextureRect:
+	var out := TextureRect.new()
+	out.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	out.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	out.custom_minimum_size = Vector2(side, side)
+	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if Look.icons.has(id): out.texture = Look.icon(id, side)
+	return out
+
+
+## A list that a finger pulls. Put what it holds into it, and say with custom_minimum_size how high it is at most.
+static func roll() -> ScrollContainer: return load("res://ui/roll.gd").new()
+
+
+## Words of a prompt without the cap of its key, for where a finger reads them.
+static func bare(text: String) -> String: return text.substr(text.find("] ") + 2) if hand.on and text.begins_with("[") and "] " in text else text
 
 
 ## Puts a picture into a button, in its middle or `left` from its left edge. Said in offsets, for outside of the tree nothing knows its size yet.

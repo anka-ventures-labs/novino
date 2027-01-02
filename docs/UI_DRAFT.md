@@ -137,6 +137,8 @@ python3 tools/stage_story.py && python3 tests/check_story.py --staged
 
 `UI OK` and exit code 0 mean it passed. `--fixed-fps` runs game time as fast as it can.
 
+On a phone or tablet the same screens stand differently: see [TOUCH.md](TOUCH.md).
+
 ## Known limits · 2026-12-31
 
 - Never seen in a rendered window. Headless Godot draws nothing, so the look was judged from a sketch made of the

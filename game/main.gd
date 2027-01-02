@@ -492,7 +492,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * 0.0025
 		pitch = clampf(pitch - event.relative.y * 0.0025, -1.4, 1.4)
-	elif event is InputEventMouseButton and not hud.dial.visible: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventMouseButton and not hud.dial.visible and not hud.keys.using_touch(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("ui_cancel"): Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -558,6 +558,7 @@ func think(dt: float) -> void:
 	for part in parts.values():
 		if part.has_method("think"): part.think(dt, camera.position)
 	var wish: Vector2 = hands.get("move", Vector2.ZERO) if hands else (hud.keys.way("move", state()) + hud.keys.way("arrows", state())).clamp(-Vector2.ONE, Vector2.ONE)
+	if not hands and state() == "car": wish = hud.keys.drives(wish)
 	if not ride:
 		traffic.step(dt, on_the_road())
 	if ride: ride.step(dt, wish if ride.seated else Vector2.ZERO, ride.seated and (hands.get("brake", false) if hands else hud.keys.held("brake", "car")), rain, walker.body, on_the_road())

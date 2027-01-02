@@ -352,7 +352,8 @@ func _reflect() -> void:
 	for model: Dictionary in fleet.distant.models.values():
 		var source: MultiMeshInstance3D = model.node
 		# The regular far batch and the reflection-only copy of the nearer batch use this same mesh.
-		source.layers = Surroundings.LAYER
+		# OTHERS as on the nearer batch: the camera that looks back while a car reverses leaves out all that is on LAYER alone.
+		source.layers = Surroundings.LAYER | Surroundings.OTHERS
 		if model.low: model.low.visible = false
 		var pool: Array = _reflected.get_or_add(source, [])
 		var box := source.multimesh.mesh.get_aabb()
@@ -404,7 +405,9 @@ func _seated(dt: float, eye: Vector3) -> Array:
 					who = (who + k) % crowd.people.size()
 					break
 			if not crowd.people[who].clips.has(row[0]): continue
-			_guests.append({"id": -1 - i, "who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": row[0], "phase": dice % 101 / 101.0, "helmet": false, "tint": strollers.tints[dice / 7 % strollers.tints.size()]})
+			# At each table in front of a café one drinks and the other only sits there. Half of those drink too.
+			var does: String = "sit_eat" if row[0] == "sit" and dice / 13 % 2 and crowd.people[who].clips.has("sit_eat") else row[0]
+			_guests.append({"id": -1 - i, "who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": does, "phase": dice % 101 / 101.0, "helmet": false, "tint": strollers.tints[dice / 7 % strollers.tints.size()]})
 	for one in _guests: one.phase = fmod(one.phase + dt / maxf(crowd.people[one.who].clips[one.clip].seconds, 0.1), 1.0)
 	return _guests
 

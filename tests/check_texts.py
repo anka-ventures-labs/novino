@@ -69,6 +69,7 @@ def families(story):
     renamed = {"pearl": "ngoc_trai", "techno": "technopark"}
     speakers = set(data("novino/cast")) | {"coach_minh", "dispatch", "customer", "guest"}
     engine_keys = {row for path in (ROOT / "game").rglob("*.gd") if "addons" not in path.parts for row in re.findall(r'"id": "(\w+)"', path.read_text(encoding="utf-8"))}
+    touch_keys = set(re.findall(r'"id": "(\w+)"[^\n]*"touch":', (ROOT / "game/place/actions.gd").read_text(encoding="utf-8")))
     menu = (ROOT / "game/ui/menu.gd").read_text(encoding="utf-8")
     return [
         ("place.", '_ask("place." + place', {"haiau_cafe", "vincom_plaza", "saobien_shop"}),
@@ -90,7 +91,9 @@ def families(story):
         ("settings.", '"settings." + ', set(re.findall(r'"(\w+)"', menu))),
         ("arena.", '"arena." + ', {"sapphire4", "vincom6", "lagoon16", "chutam"}),
         ("prop.", '"prop." + ', {"hands", "bat", "stick", "brick"}),
-        ("key.", 'loc.t("key." + row.id)', engine_keys),
+        ("key.", 'loc.t(row.get("word", "key." + row.id))', engine_keys),
+        ("touch.", 'var key: String = "touch." + row.id', touch_keys),
+        ("ui.touch.", "touch.arrange(", {"smaller", "larger", "reset", "done"}),
         ("group.", 'loc.t("group." + row.under)', {"move", "car", "world", "picture", "fight"}),
         ("world.", '"world." + id', {"time", "clear", "rain"}),
         ("help.", '_pair("help." + id', TIPS),
@@ -174,10 +177,9 @@ SAME_KEYS = "The key guide says the same with key.*, next to the key that does i
 FIRST_DRAFT = "An early opening of this lesson or job. story/activities.json has the later ones, two lines each, and those are played."
 # Text that has no place, and why. Nothing else may go unseen.
 ALLOWED = {
-    **{f"ui.help.{id}": SAME_KEYS for id in ("title", "move", "run", "look", "talk", "leave_car", "artifacts", "practice", "language", "menu", "skip", "view", "horn_or_lights", "handbrake")},
+    **{f"ui.help.{id}": SAME_KEYS for id in ("title", "move", "run", "leave_car", "artifacts", "practice", "language", "menu", "skip", "view", "horn_or_lights", "handbrake")},
     "ui.hud.prompt.open_trunk": "The trunk of the van does not open for a hand, it is forced: hud.prompt.hit_trunk says that.",
     "ui.hud.prompt.style": "It names E, but Q changes the style (help.styles says so) and E picks things up.",
-    "ui.car.reverse": "car.reverse_how says the same and names the key.",
     "ui.car.no_street": "car.no_street_to and car.from_nearest_street say which place it is about.",
     "dialogues_acts2_to_4.scenes.classes_and_jobs_intro.*": FIRST_DRAFT,
     "cutscenes.cutscenes.*.title": "The name of a scene for whoever makes it. The picture tells the player.",

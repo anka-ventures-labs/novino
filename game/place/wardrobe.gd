@@ -472,6 +472,8 @@ func _change(who: Figure) -> void:
 		var falls := Stock.falls(hair)
 		who.swing.combs(falls[0], falls[1], falls[2], falls[4])
 		who.paints[0].set_shader_parameter("under", falls[3] + 0.03 if falls[2] else 0.0)
+		# Asked again, for reading the shape found out more.
+		if own: own = Stock.facts(hair).shown
 		for key: String in own: who.paints[3].set_shader_parameter(key, _value(own[key]))
 		if own: return
 		who.locks[0].visibility_range_end = SOFT_HAIR

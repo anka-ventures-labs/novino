@@ -36,6 +36,14 @@ static func can_quit() -> bool:
 	return not _browser
 
 
+## True when the game should begin in touch mode (native mobile, phone/tablet browser, or mobile web build).
+static func starts_with_touch() -> bool:
+	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"): return true
+	if not _browser: return false
+	if DisplayServer.is_touchscreen_available() and bool(JavaScriptBridge.eval("matchMedia('(pointer: coarse)').matches", true)): return true
+	return bool(JavaScriptBridge.eval("Boolean(window.atumMobile || window.novinoMobile)", true))
+
+
 ## Convert a runtime-authored spatial/sky shader for Compatibility; no-op in Forward+.
 static func adapt_shader(code: String) -> String:
 	return Simple.adapt(code) if _simple else code
