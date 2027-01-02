@@ -2391,3 +2391,11 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 
 - **New:** `tools/cost_pair.sh`, described under *What a frame costs* in `docs/PLACE_LIGHT.md`. `tools/mac.sh` lets only one program draw, so `cost_place.gd --turn` could not be started twice through it. The script takes the one lock for both, gives the old program the list of views of the new one, and prints old, new and their difference for each view.
 - **Tried on acer-aspire** with release eight and `22d7f3d` at the lagoon by night. It ran to its end. Its numbers (13.9 and 14.8 ms, four rounds) say nothing, because other programs used the machine.
+
+## 2027-01-02 12:43 ICT: the light of the evening is Atum World's own (Opus, release nine, second part, first step)
+
+- **Done before already** in `22d7f3d` and the commits under it: the wet film, the mirror, the streaks of lamps and cars in wet streets, skyline, lakes and shore. What is left are light and sky, shade between houses, halos, beams, spray and lawns. Each gets a commit of its own.
+- **Switched on:** white balance, exposure by the height of the sun, moon, haze from 70 m on and the film curve of `lighting/light_rig.gd`, and the engine's sky with the glow of Hanoi and the blue hour. `rig.gd` gives it the numbers of `data/look.json`, which did not change.
+- **Deleted:** 86 lines of `rig.gd`, `sky.gdshader` (12) and `air.gdshaderinc` (22). `lens` stays ours, the number by which a scene opens the camera on a face.
+- **Pictures, `--middle`, old against new, together with the next step:** 21 cameras in the new `tests/evening_views.json`, by day, at half past six, at night and in rain. 20 have no point that differs by more than 4 of 255, and none of these has a mean difference of 0.001. In the last one (`rain-cars-1830`) 0.07 of 100 points differ: two guests of a salon, who move with the clock.
+- **Tests:** every script and shader is read without an error, `tests/start.gd` passes. The rest follows at the end of this part.

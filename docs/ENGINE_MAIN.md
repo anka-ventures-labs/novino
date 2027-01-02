@@ -274,10 +274,23 @@ would put the mirror's lines into every road of a level that has none.
 | `shore.gdshader` | `lakes.detailed_shore`, `lakes.bind_sand()` |
 | `ground.gd`, triangles of each lake for the mirror, and its light loop | `lakes.water_places()`, `lakes.set_water_layer()`, `lakes.light()` |
 
-`air.gdshaderinc` stays, because our own sky reads it. So `rig.gd` tells the
-engine's light rig the same glow of the city and the same blue hour
-(`city_glow`, `dusk_glow`, `city_way`), for water to mirror what stands in
-the sky.
+Water mirrors the glow of the city and the blue hour that stand in the sky,
+because the engine's light rig tells both the same.
+
+### Evening light
+
+Atum World had these settings since its third round. They were switched on
+after the pin had moved to its fourth, one at a time, and compared from the
+22 cameras in `tests/evening_views.json`: day, half past six, night, and
+rain at night.
+
+| Ours until now | The engine's, and where it is turned on |
+| --- | --- |
+| `rig.gd` (white balance, table of exposures, moon, haze, film curve) | the profile of `lighting/light_rig.gd`: `grade`, `air_fog`, `moon_energy`, `night_meter`, `adaptation`, filled in `rig.gd` |
+| `sky.gdshader`, `air.gdshaderinc` | `lighting/sky.gdshader` with `city_glow`, `dusk_glow`, `city_way` |
+
+`lens` stays ours: a number by which a scene opens the camera on a face. The
+engine's rig has none.
 
 ## The fourth round, 2 January 2027
 
