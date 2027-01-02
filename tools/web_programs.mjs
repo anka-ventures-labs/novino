@@ -32,11 +32,12 @@ const PAGE = opt('--page')
 const OUT = resolve(opt('--out', 'tools/web_programs.json'))
 const IN_FILE = opt('--in')
 const DENSITIES = opt('--densities', '1,2').split(',').map((n) => Number(n.trim())).filter((n) => n > 0)
-const PASSES = opt('--passes', 'world,actors').split(',').map((s) => s.trim()).filter(Boolean)
+const PASSES = opt('--passes', 'world,fight,scenes').split(',').map((s) => s.trim()).filter(Boolean)
 const QUICK = has('--quick')
+const FINAL_ORDER = !has('--no-order')
 
 if (!PAGE) {
-  console.error('Usage: node tools/web_programs.mjs --page FOLDER [--out tools/web_programs.json] [--in SEED.json] [--densities 1,2] [--passes world,actors] [--chrome BIN] [--quick]')
+  console.error('Usage: node tools/web_programs.mjs --page FOLDER [--out tools/web_programs.json] [--in SEED.json] [--densities 1,2] [--passes world,fight,scenes] [--no-order] [--chrome BIN] [--quick]')
   process.exit(2)
 }
 
@@ -309,7 +310,7 @@ async function tourOnce(port, dpr, passKind, isLastPass) {
       await goto({ vehicle: 'foot' })
     }
 
-    if (passKind === 'actors') {
+    if (passKind === 'fight' || passKind === 'actors') {
       // All 4 Brawl Practice fight rooms with real combat moves
       await at('drive fight')
       for (const room of ['sapphire4', 'chutam', 'vincom6', 'lagoon16']) {
@@ -325,6 +326,24 @@ async function tourOnce(port, dpr, passKind, isLastPass) {
         await b.key('Escape', 'Escape', 27); await wait(350)
       }
 
+      // Touch interface across walk, ride, fight
+      await at('drive touch')
+      if (await b.ev(`typeof window.novino.touch === 'function'`)) {
+        await b.ev(`window.novino.touch(true)`)
+        await goto({ x: -640, z: 44, yaw: -0.9, hour: 15.0, rain: 0.0, vehicle: 'foot' })
+        await wait(800)
+        await goto({ x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'scooter' })
+        await wait(800)
+        await b.ev(`window.novino.practice('sapphire4')`)
+        await wait(1200)
+        await b.key('Escape', 'Escape', 27); await wait(200)
+        await b.key('Escape', 'Escape', 27); await wait(300)
+        await b.ev(`window.novino.touch(false)`)
+        await wait(350)
+      }
+    }
+
+    if (passKind === 'scenes' || passKind === 'actors') {
       // Every cutscene (all 14 cutscenes & all 3 endings)
       await at('drive scene')
       const hasSceneFn = await b.ev(`typeof window.novino.scene === 'function'`)
@@ -347,26 +366,10 @@ async function tourOnce(port, dpr, passKind, isLastPass) {
         await b.key('Escape', 'Escape', 27); await wait(250)
         await b.key('Escape', 'Escape', 27); await wait(700)
       }
-
-      // Touch interface across walk, ride, fight
-      await at('drive touch')
-      if (await b.ev(`typeof window.novino.touch === 'function'`)) {
-        await b.ev(`window.novino.touch(true)`)
-        await goto({ x: -640, z: 44, yaw: -0.9, hour: 15.0, rain: 0.0, vehicle: 'foot' })
-        await wait(800)
-        await goto({ x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'scooter' })
-        await wait(800)
-        await b.ev(`window.novino.practice('sapphire4')`)
-        await wait(1200)
-        await b.key('Escape', 'Escape', 27); await wait(200)
-        await b.key('Escape', 'Escape', 27); await wait(300)
-        await b.ev(`window.novino.touch(false)`)
-        await wait(350)
-      }
     }
 
     // Final ordinary start -> street walk -> 18:30 -> scooter pass (keeps first-visit order on last pass)
-    if (isLastPass) {
+    if (isLastPass && FINAL_ORDER) {
       await at('drive')
       await b.ev(`window.novino.newGame()`)
       await wait(2200)
