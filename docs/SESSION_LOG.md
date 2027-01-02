@@ -2227,3 +2227,9 @@ Added tests/ride_frames.gd with the regular draw loop, the play scooter and chas
 ## 2027-01-02 07:33:51 ICT · Cull reflected traffic one vehicle at a time
 
 On middle quality Life gives the shared paint probe its own reusable vehicle instances with tight bounds. The road view, mirrors and shadows keep their batches. On 577f2ebb two alternating ride pairs took p99 from 54.26 to 43.38 ms and 57.12 to 46.59. At the same 117 probe refreshes the median cost over adjacent frames fell by 8.55 to 12.76 ms per district. The 40 ms goal remains open. See PLACE_LIGHT.md for the outliers, the cost of the six views drawn together in Godot and the engine handoff. No asset or engine changes. The offline workflow and Acer startup passed. Compare the public strips, check the ten-minute simulation and run the headless suite on this revision.
+
+## 2027-01-02 07:39:12 ICT · Keep the dashboard with the restored vehicle outside the campaign
+
+The two-minute traffic check crashed in driving.step on both the MacBook and the Acer. Ride.restore opens the saved model again and Car._clear queues its old screen for deletion. The dashboard used to be replaced only with wrecks enabled. Resume now puts the dashboard on the new screen in both modes. The unchanged Acer traffic test then passed both stops with zero overlaps and zero walkers hit. The campaign already took this path. Rerun all checks on this commit.
+
+Compared the 100 public picture pairs from the scooter test, one per 24 frames. No new pop or later arrivals were visible. Mean absolute RGB difference was 0.095 out of 255 and the largest frame mean 0.180. The cut through S1, vehicles by the kerb, the Vincom frontage and the lagoon remained in step. Frames between samples were not compared.

@@ -238,8 +238,8 @@ func trip() -> Dictionary:
 
 func resume(from: Dictionary) -> void:
 	# main.restore has already selected the saved model and parked returns.
+	_dashboard()
 	if wrecks:
-		_dashboard()
 		wrecks.restore(from.get("damage", {}), ride.folder)
 		main.sandbox.workshop.sync()
 		_safe_car()
