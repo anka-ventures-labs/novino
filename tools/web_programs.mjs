@@ -291,7 +291,9 @@ async function tourOnce(port, dpr, passKind, isLastPass) {
         await b.key('KeyW', 'w', 87, 120)
         await wait(200)
       }
+    }
 
+    if (passKind === 'world' || passKind === 'vehicles') {
       // Scooter and car (all camera views: behind, seat/dashboard, bonnet, day + night + rain)
       console.log(`  DPR ${dpr} [${passKind}]: districts done, touring vehicles...`)
       await at('drive')
