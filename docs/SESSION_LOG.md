@@ -2386,3 +2386,8 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Pictures against the step before:** 29 of 34 cameras the same to the last point, the largest difference 0.065 of 255 (guests of the Old Village in rain at night). A ride on the scooter through S1, 13 pictures: 0.05 at most.
 - **Tests on acer-aspire, public cast, all pass:** start, shops (also `--cheap`), story places, lobby, loading in the lobby (both runs), missions 0 to 16, `test_arena` whole, `test_guards`, `test_guard_pairs`, `test_scenes` (`--all` and `--play --cheap`), `test_sandbox_host -- --spar --court --finish`, `test_load -- --play --cheap --test-fade`, `test_story_runtime`, `test_screen`, bears, wheels, heat, swing and pier. While eight other programs ran beside it, the arena's tick times and the cost budget of the guards failed, with the third round as well; on a calmer machine they pass.
 - **Not measured:** frame times. The MacBook could not be reached from here.
+
+## 2027-01-02 12:23 ICT: two programs can be timed in turns with one command (Opus)
+
+- **New:** `tools/cost_pair.sh`, described under *What a frame costs* in `docs/PLACE_LIGHT.md`. `tools/mac.sh` lets only one program draw, so `cost_place.gd --turn` could not be started twice through it. The script takes the one lock for both, gives the old program the list of views of the new one, and prints old, new and their difference for each view.
+- **Tried on acer-aspire** with release eight and `22d7f3d` at the lagoon by night. It ran to its end. Its numbers (13.9 and 14.8 ms, four rounds) say nothing, because other programs used the machine.
