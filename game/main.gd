@@ -553,8 +553,13 @@ func _load_hand(from: Dictionary) -> void:
 		var viewport := get_viewport()
 		var disabled := viewport.disable_3d
 		viewport.disable_3d = true
+		# A browser load can still be cancelled while its files are arriving.
+		# Until then pagehide must save the game that is actually being played.
+		if not await Web.ensure_for_save(from, self):
+			viewport.disable_3d = disabled
+			if Web.in_browser(): JavaScriptBridge.eval("window.curtain = 'open'")
+			return
 		_incoming = from
-		if not await Web.ensure_for_save(from, self): _incoming = {}; viewport.disable_3d = disabled; return
 		Web.clear_pending_save()
 		await restore(from, true)
 		_incoming = {}

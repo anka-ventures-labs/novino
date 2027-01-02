@@ -124,8 +124,18 @@ if ! cmp -s altered.txt assets/altered.txt; then
     done
     while read -r to from; do ln -s "../../../../altered/$from" "assets/$to"; done <altered.txt
     cp altered.txt assets/altered.txt
-    # What no lane names any more goes.
-    for one in ../../altered/*; do [ -d "$one" ] || continue; cat ../*/altered.txt ../*/assets/altered.txt 2>/dev/null | grep -q " ${one##*/}\$" || find "$one" -depth -delete; done
+    # The installed app and its rollback copies link straight to the store.
+    # Changing the last lane on an old design must not break those links.
+    for one in ../../altered/*; do
+        [ -d "$one" ] || continue
+        state=${one##*/}
+        cat ../*/altered.txt ../*/assets/altered.txt 2>/dev/null | grep -q " $state\$" && continue
+        for bundle in "$HOME/Applications/Novino.app" ../../previous.*; do
+            packs="$bundle/Contents/Resources/game/assets"
+            if [ "$packs/cars/${state%-*}" -ef "$one" ] || [ "$packs/bikes/${state%-*}" -ef "$one" ]; then continue 2; fi
+        done
+        find "$one" -depth -delete
+    done
 fi
 for one in ../../base/data/*; do name=${one##*/}; [ -e "data/$name" ] || ln -s "../../../base/data/$name" "data/$name"; done
 for one in ../../base/assets/*; do name=${one##*/}; [ -e "assets/$name" ] || ln -s "../../../base/assets/$name" "assets/$name"; done

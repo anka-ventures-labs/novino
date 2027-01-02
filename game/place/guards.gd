@@ -7,6 +7,7 @@ const Actor := preload("actor.gd")
 const Foot := preload("res://addons/anka_world/lighting/foot.gd")
 const Wardrobe := preload("wardrobe.gd")
 const Buggy := preload("guard_buggy.gd")
+const Web := preload("res://web.gd")
 const RADIUS := 0.28
 const STEP := 0.2
 const RUN := 3.05 # Main.RUN is 3.4
@@ -279,6 +280,11 @@ func can_park(pose: Transform3D, except = null) -> bool:
 
 
 func _park(pose: Transform3D, scooter := false) -> Buggy:
+	# A pursuit can start before background downloads finish. Dispatch the
+	# patrol scooter from the initial pack until the buggy body arrives.
+	if not scooter and Web.in_browser() and not _model:
+		Web.want_volume(Web.volume_for_vehicle(Buggy.MODEL), true)
+		scooter = true
 	var buggy := Buggy.new()
 	_serial += 1
 	buggy.name = "Buggy%d" % _serial

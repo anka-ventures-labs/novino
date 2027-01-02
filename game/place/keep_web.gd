@@ -105,7 +105,9 @@ window.__novinoKeep = {
   saveAndSync(k, v, persistent) {
     let lsOk = false;
     try { localStorage.setItem(k, v); lsOk = true; } catch {
-      try { localStorage.removeItem(k); } catch {}
+      // A quota failure must leave the previous save intact. Only an
+      // explicit delete should remove it when a tombstone cannot fit.
+      if (v.startsWith('del:')) { try { localStorage.removeItem(k); } catch {} }
     }
     const idbOk = Boolean(persistent) && st.idbOk && !st.lastError;
     if (idbOk) triggerSync();
@@ -281,8 +283,11 @@ func _reconcile_bytes(path: String, b64: String) -> void:
 	var ls_info := _inspect_bytes(bytes)
 	if ls_info.is_empty(): return
 	var file_info := _look(path)
-	if file_info.get("locked", false): return
-	if file_info.get("version", 0) > _version: return
+	var backup := _look(path + ".old")
+	# Installing the mirror may rotate the primary over the backup. Apply
+	# the same protection as Keep.write to both before changing either.
+	for info in [file_info, backup]:
+		if info.get("locked", false) or info.get("version", 0) > _version: return
 	var ls_ver: int = int(ls_info.version)
 	if ls_ver > _version:
 		# Preserve a newer-version save from localStorage so Keep refuses to read or overwrite it.
@@ -290,8 +295,8 @@ func _reconcile_bytes(path: String, b64: String) -> void:
 		return
 	var ls_when: float = float(ls_info.when)
 	_last = maxf(_last, ls_when)
-	if file_info.get("data") != null and float(file_info.get("when", -INF)) >= ls_when:
-		return
+	for info in [file_info, backup]:
+		if info.get("data") != null and float(info.get("when", -INF)) >= ls_when: return
 	_install_bytes(path, bytes, file_info, ls_ver)
 
 

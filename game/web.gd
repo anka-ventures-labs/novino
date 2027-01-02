@@ -5,6 +5,8 @@ extends RefCounted
 const Simple := preload("res://addons/anka_world/display/simple.gd")
 const Keep := preload("res://addons/anka_world/interface/keep.gd")
 const KeepWeb := preload("res://place/keep_web.gd")
+const Altered := preload("res://place/altered.gd")
+const VehicleFolder := preload("res://addons/anka_world/vehicles/folder.gd")
 const _GLYPH_FALLBACKS := {"◀": "<", "▶": ">", "↔": "—", "★": "*"}
 const _VOL_PREFIX := "/tmp/atum-"
 const _LOBBY_AT := Vector3(-614.53, 0.0, 622.295)
@@ -360,7 +362,8 @@ static func _init_volumes() -> bool:
       },
       retry(id) {
         const j = jobs[id];
-        if (!j || j.state === 'done' || j.state === 'mounted') return;
+        // Re-queuing a fetching job strands its next piece while it owns the pump.
+        if (!j || (j.state !== 'offline' && j.state !== 'paused')) return;
         j.urgent = true;
         j.tries = 0;
         j.backoffUntil = 0;
@@ -583,15 +586,21 @@ static func defer_visitors(visitors: Node, rows: Array, folder: String, footing,
 	}
 
 
+static func _vehicle_ready(folder: String) -> bool:
+	if folder.is_empty(): return true
+	if not has_volume(volume_for_vehicle(folder)): return false
+	if not FileAccess.file_exists(folder.path_join("sheet.json")): return false
+	# Taxis carry extra.glb.bin and share the body of their base car, just as in Ride._available.
+	for path in VehicleFolder.files(folder, "body.glb.bin"):
+		if not FileAccess.file_exists(path): return false
+	return true
+
+
 static func _ride_needs_volumes(ride_dict: Dictionary) -> bool:
 	var folder: String = str(ride_dict.get("folder", ""))
-	if not folder.is_empty() and not FileAccess.file_exists(folder.path_join("body.glb.bin")):
-		return true
+	if not _vehicle_ready(folder): return true
 	for row in ride_dict.get("parked", []):
-		if row is Dictionary:
-			var pf := str(row.get("folder", ""))
-			if not pf.is_empty() and not FileAccess.file_exists(pf.path_join("body.glb.bin")):
-				return true
+		if row is Dictionary and not _vehicle_ready(str(row.get("folder", ""))): return true
 	return false
 
 
@@ -601,12 +610,12 @@ static func _ride_needs_volumes(ride_dict: Dictionary) -> bool:
 ## places the walker at the saved foot coordinates rather than keeping the default boot Evo200.
 static func prepare_boot_save(save: Dictionary) -> Dictionary:
 	if not _browser or save.is_empty() or not _init_volumes(): return save
+	# The pending ride bypasses main.restore when Continue applies it.
+	save = Altered.all(save)
+	clear_pending_save()
 	_pending_save_vols = volumes_for_save(save)
 	var ride_dict: Dictionary = save.get("ride", {})
-	if not _ride_needs_volumes(ride_dict):
-		clear_pending_save()
-		_pending_save_vols = volumes_for_save(save)
-		return save
+	if not _ride_needs_volumes(ride_dict): return save
 	_pending_save_ride = ride_dict.duplicate(true)
 	_pending_save_trip = save.get("trip", {}).duplicate(true)
 	_pending_save_at = save.get("at", Vector3.INF) if save.get("at") is Vector3 else Vector3.INF
@@ -763,7 +772,8 @@ static func _pump_pieces(max_chunks: int, main: Node) -> void:
 	# Mobile shelf.js path: volume pieces are stored in IndexedDB; mount virtual disk-backed book.
 	for id: String in st.get("shelfReady", []):
 		if has_volume(id): continue
-		JavaScriptBridge.eval("window.atumFetchVolume?.('%s')" % id.c_escape())
+		# The shell returns true only after the virtual file has been copied to FS.
+		if not JavaScriptBridge.eval("window.atumFetchVolume?.('%s')" % id.c_escape()): continue
 		var path := _VOL_PREFIX + id + ".pck"
 		if ProjectSettings.load_resource_pack(path, false):
 			_vol_mounted[id] = true
@@ -850,8 +860,9 @@ static func _on_volume_mounted(id: String, main: Node) -> void:
 	# 3. Refresh traffic fleet (and BQL buggy model cache) when a vehicle volume mounts.
 	if id in ["bikes", "cars_story", "cars_veryfast", "cars_other"] and main and main.parts.has("life"):
 		_refresh_fleet(main.parts.life.fleet)
-	if id == "cars_veryfast" and main and main.parts.has("guards") and main.parts.guards._model == null:
-		main.parts.guards._model = main.parts.guards.Buggy.Car.kept(main.parts.guards.Buggy.MODEL)
+	if id == "cars_veryfast" and main and main.get("sandbox") and main.sandbox.guards._model == null:
+		var guards = main.sandbox.guards
+		guards._model = guards.Buggy.Car.kept(guards.Buggy.MODEL)
 	# 4. Warm up newly arrived cast roles gently in the background.
 	if _VOL_ROLES.has(id) and main and main.get("sandbox") and main.sandbox._wardrobe:
 		main.sandbox._wardrobe.expect(_VOL_ROLES[id])
@@ -977,25 +988,17 @@ static func ensure_for_play(main: Node) -> bool:
 		if not event.is_empty():
 			for v in volumes_for_event(event):
 				if v not in need: need.append(v)
-	var start_at := Vector3(float(main.place.start.at[0]), main.walker.body.y, float(main.place.start.at[2]))
-	var is_new_game: bool = main.walker.body.distance_to(start_at) < 10.0 and _pending_save_ride.is_empty()
-	if not is_new_game and not _pending_save_ride.is_empty():
-		var v := volume_for_vehicle(str(_pending_save_ride.get("folder", "")))
-		if not v.is_empty() and v not in need: need.append(v)
-		for row in _pending_save_ride.get("parked", []):
-			if row is Dictionary:
-				var pv := volume_for_vehicle(str(row.get("folder", "")))
-				if not pv.is_empty() and pv not in need: need.append(pv)
 	var ok := await ensure_volumes(need, main)
 	if not ok: return false
 	if not _pending_save_ride.is_empty():
+		if not main.ride or _ride_needs_volumes(_pending_save_ride): return false
 		var saved_ride := _pending_save_ride
 		var saved_trip := _pending_save_trip
 		var saved_at: Vector3 = _pending_save_at if _pending_save_at.is_finite() else main.walker.body
+		main.ride.restore(saved_ride, saved_at)
+		if main.ride.folder != saved_ride.get("folder", ""): return false
+		if main.parts.has("driving"): main.parts.driving.resume(saved_trip)
 		clear_pending_save()
-		if main.ride and not _ride_needs_volumes(saved_ride):
-			main.ride.restore(saved_ride, saved_at)
-			if main.parts.has("driving"): main.parts.driving.resume(saved_trip)
 		if not saved_ride.get("seated", false) and saved_at.is_finite():
 			if main.parts.has("lobby"): main.parts.lobby.restore(saved_at)
 			if main.walker.body.distance_to(saved_at) > 0.5:
@@ -1013,7 +1016,9 @@ static func ensure_for_play(main: Node) -> bool:
 ## Called inside `main._load_hand(from)` (already behind `load_curtain`).
 static func ensure_for_save(save: Dictionary, main: Node) -> bool:
 	if not _browser or not main: return true
-	return await ensure_volumes(volumes_for_save(save), main)
+	save = Altered.all(save)
+	if not await ensure_volumes(volumes_for_save(save), main): return false
+	return not _ride_needs_volumes(save.get("ride", {}))
 
 
 ## Called from `sandbox.present(dt)` before starting a cutscene/dialogue:
@@ -1025,8 +1030,12 @@ static func curtain_event(event: Dictionary, main: Node) -> bool:
 	if main.load_curtain:
 		_curtain_waiting = true
 		main.load_curtain.across(func():
-			await ensure_volumes(need, main)
-			_curtain_waiting = false)
+			var ok := await ensure_volumes(need, main)
+			_curtain_waiting = false
+			# Esc leaves the event pending. Otherwise present() would immediately
+			# open the same offline curtain on the next frame.
+			if not ok and is_instance_valid(main) and main.sandbox:
+				main.sandbox.title(main.sandbox.started))
 		return true
 	for id: String in need: want_volume(id, true)
 	return false

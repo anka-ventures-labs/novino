@@ -3339,3 +3339,10 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 
 ### 2027-01-02 · 21:22 ICT · Combined Release Nine Web verification joined (`4e2007c`) — launching single-pass Codex Astra review
 - Merged `4e2007c` cleanly with zero code conflicts and archived its finished `mcp:launch:a5948a50...` thread on `acer-aspire`. Dispatching single-pass cross-family Codex Astra checkpoint review-and-fix (`VERDICT: SHIP <SHA>`) before PR #10 and Mac mini install.
+
+### 2027-01-02 · Release nine checkpoint review of ca5481c
+
+- The browser used pre-parody folder names to plan downloads and checked each taxi for a standalone body. Continue then cleared deferred vehicles even when Ride could not load them. Translate before planning both load paths, resolve inherited bodies with Atum VehicleFolder, and keep the deferred snapshot until restoration succeeds. Page hide during a cancellable manual download now saves the current game.
+- KeepWeb preserves the previous localStorage value when quota blocks a write. Mirror recovery checks the backup as well as the primary before rotating either. A retry leaves an active multi-piece download alone, Escape returns to the menu with the scene pending, and mobile waits for the shell to finish copying a pack before mounting it.
+- A pursuit that beats the buggy download uses the patrol scooter and requests the missing volume. Once mounted, the model goes to sandbox.guards. Vehicle cleanup preserves installed and rollback bundle links after the last test lane switches designs.
+- Verified the eight static checks after staging story files, shell and JavaScript parsing, stdlib-only altered validation, Node quota and retry tests, an isolated installation and rollback cleanup fixture, and tests/test_web_restore.gd on the MacBook with Atum World 0191d3ab. The latter simulates browser mount state with real vehicle models and the old save fixture. Godot reported a GridContainer and an Object at shutdown. Browser GPU and installed app acceptance remain separate from this local checkpoint.
