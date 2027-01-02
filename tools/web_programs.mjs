@@ -30,11 +30,13 @@ const has = (flag) => args.includes(flag)
 
 const PAGE = opt('--page')
 const OUT = resolve(opt('--out', 'tools/web_programs.json'))
+const IN_FILE = opt('--in')
 const DENSITIES = opt('--densities', '1,2').split(',').map((n) => Number(n.trim())).filter((n) => n > 0)
+const PASSES = opt('--passes', 'world,actors').split(',').map((s) => s.trim()).filter(Boolean)
 const QUICK = has('--quick')
 
 if (!PAGE) {
-  console.error('Usage: node tools/web_programs.mjs --page FOLDER [--out tools/web_programs.json] [--densities 1,2] [--chrome BIN] [--quick]')
+  console.error('Usage: node tools/web_programs.mjs --page FOLDER [--out tools/web_programs.json] [--in SEED.json] [--densities 1,2] [--passes world,actors] [--chrome BIN] [--quick]')
   process.exit(2)
 }
 
@@ -241,8 +243,8 @@ const DISTRICTS = [
   ['drive lobby', { x: -616.0, z: 622.0, yaw: 1.5, hour: 20.5, rain: 0.0, vehicle: 'foot', waitMs: 1400 }],
 ]
 
-async function tourOnce(port, dpr, isLastPass) {
-  const profile = mkdtempSync(join(tmpdir(), `novino-prog-dpr${dpr}-`))
+async function tourOnce(port, dpr, passKind, isLastPass) {
+  const profile = mkdtempSync(join(tmpdir(), `novino-prog-dpr${dpr}-${passKind}-`))
   let b
   try {
     b = await launchChrome(profile, dpr)
@@ -257,125 +259,128 @@ async function tourOnce(port, dpr, isLastPass) {
     const at = (tag) => b.ev(`window.atumAhead?.at(${JSON.stringify(tag)})`)
     const goto = (obj) => b.ev(`window.novino.goto(${JSON.stringify(JSON.stringify(obj))})`)
 
-    // 1. Title screen (early occasion: before seen())
-    await wait(900)
-    await b.key('F8', 'F8', 119); await wait(500)
-    await b.key('F8', 'F8', 119); await wait(400)
+    // Title screen (early occasion: before seen())
+    await wait(800)
+    if (passKind === 'world') {
+      await b.key('F8', 'F8', 119); await wait(450)
+      await b.key('F8', 'F8', 119); await wait(350)
+    }
     // Mark end of title/boot programs so everything after goes into 'drive' (and occasion sub-tags)
     await b.ev(`window.atumAhead?.seen()`)
 
-    // 2. Customize screen & workshop (if exposed by harness)
-    await at('drive')
-    if (await b.ev(`typeof window.novino.custom === 'function'`)) {
-      await b.ev(`window.novino.custom(true)`); await wait(1200)
-      await b.ev(`window.novino.custom(false)`); await wait(400)
-    }
-    if (await b.ev(`typeof window.novino.workshop === 'function'`)) {
-      await b.ev(`window.novino.workshop(true)`); await wait(1500)
-      await b.ev(`window.novino.workshop(false)`); await wait(400)
-    }
-
-    // 3. All districts, day, 18:30, night, rain, lobby
-    for (const [tag, stop] of DISTRICTS) {
-      await at(tag)
-      const { waitMs, ...req } = stop
-      await goto(req)
-      await wait(waitMs || 1100)
-      // Look around slightly so off-axis objects / reflections / sky compile too
-      await b.key('KeyW', 'w', 87, 150)
-      await wait(250)
-    }
-
-    // 4. Scooter and car (all camera views: behind, seat/dashboard, bonnet, day + night + rain)
-    await at('drive')
-    for (const v of [
-      { x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'scooter' },
-      { x: 755, z: 245, yaw: -1.55, hour: 20.5, rain: 0.6, vehicle: 'scooter' },
-      { x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'car' },
-      { x: 755, z: 245, yaw: -1.55, hour: 20.5, rain: 0.6, vehicle: 'car' },
-    ]) {
-      await goto(v)
-      await wait(1100)
-      await b.key('KeyW', 'w', 87, 450)
-      // Cycle camera views (V) and headlights (L)
-      await b.key('KeyL', 'l', 76, 80); await wait(300)
-      await b.key('KeyV', 'v', 86, 80); await wait(450)
-      await b.key('KeyV', 'v', 86, 80); await wait(450)
-      await b.key('KeyV', 'v', 86, 80); await wait(350)
-    }
-    await goto({ vehicle: 'foot' })
-
-    // 5. All 4 Brawl Practice fight rooms with real combat moves (strike, heavy, dodge, style switch)
-    await at('drive fight')
-    for (const room of ['sapphire4', 'chutam', 'vincom6', 'lagoon16']) {
-      await b.ev(`window.novino.practice(${JSON.stringify(room)})`)
-      await wait(1800)
-      await b.click(640, 360)
-      await b.key('KeyW', 'w', 87, 250)
-      await b.click(640, 360); await wait(250)
-      await b.key('KeyR', 'r', 82, 100); await wait(350)
-      await b.key('Space', ' ', 32, 100); await wait(350)
-      await b.key('KeyQ', 'q', 81, 80); await wait(250)
-      await b.key('Escape', 'Escape', 27); await wait(250)
-      await b.key('Escape', 'Escape', 27); await wait(400)
-    }
-
-    // 6. Every cutscene (all 14 cutscenes & all 3 endings)
-    await at('drive scene')
-    const hasSceneFn = await b.ev(`typeof window.novino.scene === 'function'`)
-    if (hasSceneFn) {
-      for (const [id, ending] of CUTSCENES) {
-        await b.ev(`window.novino.scene(${JSON.stringify(id)}, ${JSON.stringify(ending)})`)
-        await wait(1100)
-        // Advance through shots briefly so inserts/titles/later shots draw too
-        for (let k = 0; k < 4; k++) {
-          const playing = await b.ev(`(() => { window.novino.state(); return JSON.parse(window.novino._state || '{}').scenePlaying })()`)
-          if (!playing) break
-          await b.key('Space', ' ', 32, 60)
-          await wait(350)
-        }
-        await b.ev(`window.novino.scene('', '')`)
-        await wait(250)
+    if (passKind === 'world') {
+      // Customize screen & workshop
+      await at('drive')
+      if (await b.ev(`typeof window.novino.custom === 'function'`)) {
+        await b.ev(`window.novino.custom(true)`); await wait(1000)
+        await b.ev(`window.novino.custom(false)`); await wait(350)
       }
-    } else {
-      await b.ev(`window.novino.newGame()`)
-      await wait(3500)
-      await b.key('Escape', 'Escape', 27); await wait(300)
-      await b.key('Escape', 'Escape', 27); await wait(800)
+      if (await b.ev(`typeof window.novino.workshop === 'function'`)) {
+        await b.ev(`window.novino.workshop(true)`); await wait(1200)
+        await b.ev(`window.novino.workshop(false)`); await wait(350)
+      }
+
+      // All districts, day, 18:30, night, rain, lobby
+      for (const [tag, stop] of DISTRICTS) {
+        await at(tag)
+        const { waitMs, ...req } = stop
+        await goto(req)
+        await wait(waitMs || 950)
+        await b.key('KeyW', 'w', 87, 120)
+        await wait(200)
+      }
+
+      // Scooter and car (all camera views: behind, seat/dashboard, bonnet, day + night + rain)
+      await at('drive')
+      for (const v of [
+        { x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'scooter' },
+        { x: 755, z: 245, yaw: -1.55, hour: 20.5, rain: 0.6, vehicle: 'scooter' },
+        { x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'car' },
+        { x: 755, z: 245, yaw: -1.55, hour: 20.5, rain: 0.6, vehicle: 'car' },
+      ]) {
+        await goto(v)
+        await wait(950)
+        await b.key('KeyW', 'w', 87, 350)
+        await b.key('KeyL', 'l', 76, 70); await wait(250)
+        await b.key('KeyV', 'v', 86, 70); await wait(350)
+        await b.key('KeyV', 'v', 86, 70); await wait(350)
+        await b.key('KeyV', 'v', 86, 70); await wait(300)
+      }
+      await goto({ vehicle: 'foot' })
     }
 
-    // 7. Touch interface across walk, ride, fight
-    await at('drive touch')
-    if (await b.ev(`typeof window.novino.touch === 'function'`)) {
-      await b.ev(`window.novino.touch(true)`)
-      await goto({ x: -640, z: 44, yaw: -0.9, hour: 15.0, rain: 0.0, vehicle: 'foot' })
-      await wait(900)
-      await goto({ x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'scooter' })
-      await wait(900)
-      await b.ev(`window.novino.practice('sapphire4')`)
-      await wait(1400)
-      await b.key('Escape', 'Escape', 27); await wait(250)
-      await b.key('Escape', 'Escape', 27); await wait(350)
-      await b.ev(`window.novino.touch(false)`)
-      await wait(400)
+    if (passKind === 'actors') {
+      // All 4 Brawl Practice fight rooms with real combat moves
+      await at('drive fight')
+      for (const room of ['sapphire4', 'chutam', 'vincom6', 'lagoon16']) {
+        await b.ev(`window.novino.practice(${JSON.stringify(room)})`)
+        await wait(1600)
+        await b.click(640, 360)
+        await b.key('KeyW', 'w', 87, 200)
+        await b.click(640, 360); await wait(200)
+        await b.key('KeyR', 'r', 82, 90); await wait(300)
+        await b.key('Space', ' ', 32, 90); await wait(300)
+        await b.key('KeyQ', 'q', 81, 70); await wait(200)
+        await b.key('Escape', 'Escape', 27); await wait(200)
+        await b.key('Escape', 'Escape', 27); await wait(350)
+      }
+
+      // Every cutscene (all 14 cutscenes & all 3 endings)
+      await at('drive scene')
+      const hasSceneFn = await b.ev(`typeof window.novino.scene === 'function'`)
+      if (hasSceneFn) {
+        for (const [id, ending] of CUTSCENES) {
+          await b.ev(`window.novino.scene(${JSON.stringify(id)}, ${JSON.stringify(ending)})`)
+          await wait(950)
+          for (let k = 0; k < 3; k++) {
+            const playing = await b.ev(`(() => { window.novino.state(); return JSON.parse(window.novino._state || '{}').scenePlaying })()`)
+            if (!playing) break
+            await b.key('Space', ' ', 32, 60)
+            await wait(300)
+          }
+          await b.ev(`window.novino.scene('', '')`)
+          await wait(200)
+        }
+      } else {
+        await b.ev(`window.novino.newGame()`)
+        await wait(3000)
+        await b.key('Escape', 'Escape', 27); await wait(250)
+        await b.key('Escape', 'Escape', 27); await wait(700)
+      }
+
+      // Touch interface across walk, ride, fight
+      await at('drive touch')
+      if (await b.ev(`typeof window.novino.touch === 'function'`)) {
+        await b.ev(`window.novino.touch(true)`)
+        await goto({ x: -640, z: 44, yaw: -0.9, hour: 15.0, rain: 0.0, vehicle: 'foot' })
+        await wait(800)
+        await goto({ x: 755, z: 245, yaw: -1.55, hour: 15.0, rain: 0.0, vehicle: 'scooter' })
+        await wait(800)
+        await b.ev(`window.novino.practice('sapphire4')`)
+        await wait(1200)
+        await b.key('Escape', 'Escape', 27); await wait(200)
+        await b.key('Escape', 'Escape', 27); await wait(300)
+        await b.ev(`window.novino.touch(false)`)
+        await wait(350)
+      }
     }
 
-    // 8. Final ordinary start -> street walk -> 18:30 -> scooter pass (keeps first-visit order on last pass)
+    // Final ordinary start -> street walk -> 18:30 -> scooter pass (keeps first-visit order on last pass)
     if (isLastPass) {
       await at('drive')
       await b.ev(`window.novino.newGame()`)
-      await wait(2500)
-      await b.key('Escape', 'Escape', 27); await wait(300)
-      await b.key('Escape', 'Escape', 27); await wait(1000)
+      await wait(2200)
+      await b.key('Escape', 'Escape', 27); await wait(250)
+      await b.key('Escape', 'Escape', 27); await wait(900)
       await goto({ x: -640, z: 44, yaw: -0.9, hour: 9.5, rain: 0.0, vehicle: 'foot' })
-      await wait(900)
+      await wait(800)
       await goto({ x: -640, z: 44, yaw: -0.9, hour: 18.5, rain: 0.0, vehicle: 'scooter' })
-      await wait(900)
+      await wait(800)
     }
 
     const jsonText = await b.ev(`window.atumAhead.list()`)
     const parsed = JSON.parse(jsonText)
-    console.log(`DPR ${dpr}: ${parsed.programs.length} programs (${parsed.first} early), ${parsed.shaders.length} shaders, ${parsed.lines.length} unique lines, occasions=${JSON.stringify(parsed.occasions)}, pipelines=${parsed.pipelines?.byProgram?.reduce((s, a) => s + a.length, 0) || 0}, errors=${b.errors.length}`)
+    console.log(`DPR ${dpr} [${passKind}]: ${parsed.programs.length} programs (${parsed.first} early), ${parsed.shaders.length} shaders, ${parsed.lines.length} unique lines, occasions=${JSON.stringify(parsed.occasions)}, pipelines=${parsed.pipelines?.byProgram?.reduce((s, a) => s + a.length, 0) || 0}, errors=${b.errors.length}`)
     if (b.errors.length) console.warn('  Console errors:', b.errors.slice(0, 5))
     return jsonText
   } finally {
@@ -384,15 +389,19 @@ async function tourOnce(port, dpr, isLastPass) {
   }
 }
 
-let mergedJson = ''
+let mergedJson = IN_FILE && existsSync(IN_FILE) ? readFileSync(IN_FILE, 'utf8') : ''
 const { server, port } = await startServer(PAGE, () => mergedJson)
 try {
-  console.log(`Recording programs from ${resolve(PAGE)} for densities [${DENSITIES.join(', ')}] (load=${loadavg()[0].toFixed(2)})`)
-  for (let i = 0; i < DENSITIES.length; i++) {
-    mergedJson = await tourOnce(port, DENSITIES[i], i === DENSITIES.length - 1)
+  console.log(`Recording programs from ${resolve(PAGE)} for densities [${DENSITIES.join(', ')}] passes [${PASSES.join(', ')}] (load=${loadavg()[0].toFixed(2)})`)
+  for (let di = 0; di < DENSITIES.length; di++) {
+    for (let pi = 0; pi < PASSES.length; pi++) {
+      const isLast = di === DENSITIES.length - 1 && pi === PASSES.length - 1
+      mergedJson = await tourOnce(port, DENSITIES[di], PASSES[pi], isLast)
+      // Save incrementally after each pass so nothing is lost if interrupted.
+      mkdirSync(resolve(OUT, '..'), { recursive: true })
+      writeFileSync(OUT, mergedJson)
+    }
   }
-  mkdirSync(resolve(OUT, '..'), { recursive: true })
-  writeFileSync(OUT, mergedJson)
   const finalObj = JSON.parse(mergedJson)
   console.log(`Wrote ${OUT} (${(Buffer.byteLength(mergedJson) / 1024).toFixed(1)} KiB): ${finalObj.programs.length} programs (${finalObj.first} early), ${finalObj.shaders.length} shaders, ${finalObj.pipelines?.byProgram?.reduce((s, a) => s + a.length, 0) || 0} pipelines`)
 } finally {
