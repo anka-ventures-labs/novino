@@ -59,8 +59,23 @@ Neon framed it where that carries the story. `game/place/lens.gd` films the cuts
 - **How it moves**: `push`, `slide`, `rise` in metres from the first to the last picture, `follow` goes along with somebody. Five centimetres are enough for a face.
 - **The line between two people**: every `on` stays on the camera side (+Z) of the stage, so nobody changes sides. A negative `turn` crosses over on purpose.
 - **Light**: a key light from where the face looks and a weaker one from behind, on the layer that only people wear (`1 << 21`), so no wall shows it. `light`, `rim`, `warm`, `exposure` correct it for a cut or a shot.
+- **Light by night**: before Vincom about two hundred lamps burn, and some twenty of them reach a face. In a close picture every strand of hair asks each of them, which took 10 to 24 ms. So in scenes
+  before 06:00 and after 18:00 the cast stands on a layer of its own (`CAST`), only the three lamps that give most light it, and the two film lights give back what the others gave. Streets, walls and
+  cars keep all lamps. The hair throws no shadow of its own then (5 to 8 ms); the head does. Whoever changes the layers of something drawn or the mask of a lamp uses `moves()` and `_mask()` of
+  `lens.gd`: changed while it is seen, the engine keeps a link to a lamp that is gone, and crashes.
 
 More beats: `is` (somebody is already seated, or has the arms crossed, when the picture begins), `walk`, `stand`, `face`, `fly` (a thing goes through the air from hand to hand), `wears` (glasses).
+
+What people ride, and what the script names:
+
+- `[t, "ride", who, "evo", {…}]` seats somebody on a thing of the shot, or at a place of its own `[x, y, z, yaw]`. With `"in": 1.1` they get on in that many seconds, without it they sit there from the start.
+  `"pillion"` is behind the one who rides, `"as": "buggy"` is the seat of the guards' buggy, `"perch"` the edge of a saddle, `"lean"` a back against a wall, a pillar or a car. Whoever rides keeps talking, gesturing and holding things.
+  `"helmet": {"color", "visor": true}` puts a helmet on. When the vehicle is moved with `drive`, whoever sits on it goes along. `gets_off` ends it, and a cut to the next shot does too.
+- `[t, "visor", who, 1.0, 0.42]` lifts the visor of that helmet within 0.42 s. The gesture `lift_visor` belongs to it.
+- `[t, "blow"]` sounds the whistle (made in `things.gd`, `shrill()`), with the gesture `whistle`. `twirl` spins what somebody holds.
+- `"cast"` of a shot brings people whom the script counts and does not name, such as the other three riders of "six scooters". They need a place in `put`.
+- `"lamp"` of a vehicle is `true` or how bright it is. A full beam burns out what stands 1.5 m before it.
+
 `"parts"` gives each line of a shot a place of its own, as in the three farewells of the epilogue. `"insert_cam"` and `"insert_for"` move and lengthen Neon's insert.
 
 Whoever listens shifts the weight or nods now and then (`_listens()`), and the town goes on behind them: cars stop before the scene and passers-by go round it (`_goes_on()`, `life.gd`).
@@ -71,6 +86,44 @@ To watch a scene:
 
     sh tools/mac.sh draw OUT tests/look_scenes.gd --fixed-fps 30 -- --play --middle --strip 10 --scenes act1_start
     python3 tests/strips.py OUT --film
+
+How long the pictures take, and what the two lights of `lens.gd` are of it, by turns in one run:
+
+    sh tools/mac.sh draw OUT tests/pace_scenes.gd --fixed-fps 15 -- --play --middle --shots visor_flip_challenge,vf9_steam_invoice
+
+With `--whole` it only times, to compare two checkouts. With `--hold` each cut stands still in its middle. `--without lights,blur,people,hair,shadows,things,town,life` says what each of these costs.
+`--times 4` plays each scene four times and takes the fastest of each picture. `--beside` alternates with one fixed view from above and says how many times as long the film takes: on a MacBook that
+others use as well, only that can be compared from one run to the next.
+`--hold --pictures` also keeps each cut at full size with and without the thing in question, because the eye decides what may go.
+
+### What a picture takes
+
+MacBook Air M2, `--middle`, 2560 × 1440 drawn at 0.50, 2027-01-02, private cast with the hair painted hair by hair. "Before" is one camera for the whole shot and the hair of that time.
+The machine was busy, so these are **reckoned, not timed**: how many times as long as the fixed view each shot took (two plays of each version by turns), times what that view takes on a quiet machine.
+For the six shots timed on a quiet machine the same morning that is good to about 2 ms, for the others to about 4. The two shots at the gate were played once in each version.
+
+| Shot | Before | Now | Shot | Before | Now |
+|---|---|---|---|---|---|
+| `birthday_cupcake` | 24 | 26 | `vf9_steam_invoice` | 31 | 33 |
+| `plaza_evo_handoff` | 31 | 29 | `khanh_villa_panic` | 32 | 29 |
+| `vf8_foam_trap` | 36 | 32 | `alley_hand_wrap_dolly` | 23 | 22 |
+| `probation_stamp_title` | 28 | 34 | `ally_sendoff` | 30 | 25 |
+| `gate_two_shot` | 35 | 34 | `pier_standoff_a` | 22 | 27 |
+| `cctv_slip_insert` | 27 | 31 | `hdmi_projector_fireworks` | 22 | 24 |
+| `duc_confession` | 31 | 31 | `pier_standoff_b` | 22 | 28 |
+| `purple_stamp_and_buggy` | 30 | 31 | `pull_up_and_open_gates` | 27 | 27 |
+| `scooter_crescent_roll` | 32 | 33 | `backstage_deal_and_chi` | 22 | 23 |
+| `visor_flip_challenge` | 25 | **34** | `graduation_polaroid` | 23 | 24 |
+| `keys_and_fistbump` | 31 | **39** | `township_vignettes` | 16 | 19 |
+| `technopark_skyline_push` | 20 | 21 | `ocp23_bus_east_hook` | 32 | 31 |
+| `colonnade_confrontation` | 27 | 29 | `bql_desk_lecture` | 28 | 27 |
+| `arches_reverse_shots` | 29 | 33 | `whiteboard_wipe` | 26 | 28 |
+
+`technopark_skyline_push` now is from the quiet scan of that morning, because its fixed view swings too much. With the public cast every shot stays at 33 ms or less (the longest: `colonnade_confrontation` 33, `scooter_crescent_roll` 32, `visor_flip_challenge` 32, `keys_and_fistbump` 31).
+
+What is left in the two shots above 33 ms is the hair of faces that fill the picture, a third of it in the closest cuts. The two film lights are a few ms, and the lamps on people no more than the noise.
+Two savings were drawn and refused: **coarser hair** (`strips0.6`) thins the fringe of a face from the front, and behind a blurred shoulder it changes nothing, so nothing is saved there either.
+**Switching the spared lamps off** altogether (3 to 13 ms) leaves dark bands on the ground.
 
 To ask without drawing whether whoever speaks can be seen, whether a camera stands in a wall or in a head, and whether a scene can be skipped at every moment:
 
@@ -83,36 +136,38 @@ Written down while watching all 28 shots from the first to the last picture on 2
 | Shot | Before | Now |
 |---|---|---|
 | `birthday_cupcake` | The cupcake low in the picture, the note and the money unreadable, no visible breath at the candle | His face by candle light, the note and the two bills large enough to read, the breath and the flame that goes out |
-| `plaza_evo_handoff` | Two small people in profile in the dark | Both faces, the key that changes hands, the Evo they talk about |
-| `vf8_foam_trap` | The foam small, Khánh and Đức blurred far away, Hùng standing about from the first second | First the trap, then the splash on the car, then both faces, and Hùng comes when he is called for |
+| `plaza_evo_handoff` | Two small people in profile in the dark | Phong hops on the Evo. Nam jogs up with a microphone stand and climbs on behind him with his last words |
+| `vf8_foam_trap` | The foam small, Khánh and Đức blurred far away, Hùng standing about from the first second | First the trap and the splash on the car. The camera comes up from Đức's orange shoes. Hùng rolls in on his buggy, blows the whistle as he comes, gets off and calls Unit Four on the radio |
 | `probation_stamp_title` | Phong from behind, stamp and notice out of sight | The stamp comes down on the paper, his face answers, then the title |
-| `gate_two_shot` | One wide picture for 21 s | Both come closer with what they say |
+| `gate_two_shot` | One wide picture for 21 s | Phong comes folding the notice, Linh leans on a pillar. Then each face with its words |
 | `cctv_slip_insert` | Linh from behind, and gone before her joke | The slip, her face as she says it, his as he hears it |
-| `duc_confession` | Đức stands up while he surrenders, Nam never seen | He stays down with both hands up, and Nam shakes his head at the end, alone in the picture |
-| `purple_stamp_and_buggy` | Đức up and down and up, no Hùng, no buggy | The stamp on the flyer, then Hùng with the radio beside his buggy |
-| `scooter_crescent_roll` | Two people cover what happens, the poster a blank board | The kick, the rip across a poster with Long's picture on it, Nam's face |
-| `visor_flip_challenge` | Phong's answer outside the picture | Tú and Phong in turn. There is no visor to flip, see below |
-| `keys_and_fistbump` | Keys, throw and bump too small to see | The keys held up, in the air, caught, and the bump of the two fists |
-| `technopark_skyline_push` | Three black backs | Their faces, then the towers they look at |
-| `colonnade_confrontation`, `arches_reverse_shots` | One far picture, backs, no glasses on Long | Long takes his glasses off, and each line has its face |
-| `vf9_steam_invoice` | 36 s from one place, profiles | The steam, the trunk, the folder, the invoice, and who understands it when |
+| `duc_confession` | Đức stands up while he surrenders, Nam never seen | He sits out of breath against the fence with both hands up, and Nam shakes his head at the end, alone in the picture |
+| `purple_stamp_and_buggy` | Đức up and down and up, no Hùng, no buggy | The stamp on the flyer. Nam points, and the camera whips to the buggy, in which Hùng comes and whistles |
+| `scooter_crescent_roll` | Two people cover what happens, the poster a blank board | Six scooters roll in as a crescent with their lamps on. Tú peels the poster off the stand and tosses it on the bars of Phong's Evo. Then Nam's face |
+| `visor_flip_challenge` | Phong's answer outside the picture | Tú lifts his visor with his first words, and from then on his face is seen and lit. He and Phong in turn |
+| `keys_and_fistbump` | Keys, throw and bump too small to see | Tú sits on the edge of his saddle. The keys held up, in the air, caught, the sticker of the crew after them, and the bump of the two fists |
+| `technopark_skyline_push` | Three black backs | Chi spins the bat and speaks of Vincom, and the towers across the lake are seen when Chi names them and points at them with the bat. Their faces, then the towers again |
+| `colonnade_confrontation`, `arches_reverse_shots` | One far picture, backs, no glasses on Long | Long leans on the white VF 9, Phong plucks his glasses off, and each line has its face |
+| `vf9_steam_invoice` | 36 s from one place, profiles | The red star of TechnoPark over the stalled car, the steam, the folder, the invoice, and who understands it when |
 | `khanh_villa_panic` | One far picture | Khánh's panic from near |
 | `alley_hand_wrap_dolly` | Five in a row, Tám wraps his own hand | Tám wraps Phong's fist, and everybody who came has a picture |
 | `ally_sendoff` | The row again | One face for each goodbye |
 | `pier_standoff_a`, `hdmi_projector_fireworks` | All of them small before the screen for 30 s, the rip of the notice invisible | Faces, the invoice in Phong's hand, the big screen, the notice in two halves, Khánh on the radio, the fireworks |
-| `pier_standoff_b`, `pull_up_and_open_gates` | Phong hangs on a bar, which "pull up" does not mean | He holds out a hand and pulls Khánh to his feet |
-| `backstage_deal_and_chi` | One take of 36 s with three small people. Chi stands there from the start, so her joke is no surprise | The invoice, the keys, both faces. Chi walks in on her own line |
+| `pier_standoff_b`, `pull_up_and_open_gates` | Phong hangs on a bar, which "pull up" does not mean | He has the invoice in his hand, holds out the other and pulls Khánh to his feet |
+| `backstage_deal_and_chi` | One take of 36 s with three small people. Chi stands there from the start, so her joke is no surprise | The invoice, the transfer slip and the keys, both faces. Chi walks in on her own line |
 | `graduation_polaroid` | Trang at the edge, a pole behind his head | The photographer, then what her camera sees, and the photograph is that picture |
 | `township_vignettes` | Three people before the same dark shack, Cô Lan wipes the air | Each at home: she polishes her car at the school, Hùng drinks his tea beside the buggy, Tám looks at the gloves and the class photo |
 | `ocp23_bus_east_hook` | Small, with a pole between them and a long empty end | The bus arrives behind them, the ticket, both faces, the bump, and the bus leaves |
-| `bql_desk_lecture` | "Sit down", and both stand | Both sit over the iced tea, and Hùng gives the helmet back |
+| `bql_desk_lecture` | "Sit down", and both stand | Hùng pours the iced tea, both sit over it, and he gives the helmet back |
 | `whiteboard_wipe` | Two backs | Words vanish under the eraser, and Cô Lan's face says that she is not that angry |
 
 ### What the films do not show
 
-- `visor_flip_challenge` has no visor: the riders wear no helmets in this scene, so nothing can be flipped.
-- Nobody gets on the Evo in `plaza_evo_handoff`. The scene ends as both walk to it, and the player rides.
-- Hùng has a radio where the script of `vf8_foam_trap` speaks of a whistle: he calls Unit Four in that line.
+The script was gone through once more, shot by shot, for what it names. What is still missing, and why:
+
+- `vf9_steam_invoice`: the trunk of the VF 9 does not open. The model has one body and four wheels, and no lid that could turn. Long hands the folder over beside the car.
+- The wristbands in Nam's bag (`alley_hand_wrap_dolly`) are talked about and stay in the bag.
+- The star of TechnoPark is gold on the photographs of the real tower. The script calls it red twice, so it is red in the game (`game/data/novino/porches.json`, `instead`), also outside the films.
 - The endings with fireworks close on backs. Whoever watches fireworks looks at them.
 
 ### Talks in missions

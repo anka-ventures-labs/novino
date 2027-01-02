@@ -1,44 +1,20 @@
 extends CanvasLayer
-# What the driver or walker is told: how fast, which gear, where to, and the keys. Every key stands in `keys` once: what it does, its hint and its
-# line in the guide come from there. All of it is Atum World's interface/.
+# What the driver or walker is told: how fast, which gear, where to, and the keys. Every key stands in place/actions.gd once: what it does, its hint and
+# its line in the guide come from there. All of it is Atum World's interface/.
 
 const Keys := preload("res://addons/anka_world/interface/keys.gd")
+const Actions := preload("res://place/actions.gd")
 const Legend := preload("res://addons/anka_world/interface/legend.gd")
 const Marks := preload("res://place/marks.gd")
+const Kit := preload("res://ui/kit.gd")
+const Beside := preload("res://ui/hud.gd")
 const Photo := preload("res://addons/anka_world/interface/photo.gd")
 const Dial := preload("res://addons/anka_world/interface/dial.gd")
 const Curtain := preload("res://addons/anka_world/interface/curtain.gd")
 const INK := Color("fffaf2")
 
-var keys := Keys.new([
-	{"id": "move", "keys": [KEY_W, KEY_A, KEY_S, KEY_D], "says": "Move", "group": "Move", "hint": true},
-	{"id": "arrows", "keys": [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT], "says": "Move as well", "group": "Move", "shows": "Arrows"},
-	{"id": "run", "keys": [KEY_SHIFT], "says": "Run", "in": ["foot"], "group": "Move", "hint": true},
-	{"id": "brake", "keys": [KEY_SPACE], "says": "Handbrake", "in": ["car"], "group": "Move"},
-	{"id": "reverse", "keys": [KEY_X], "says": "Reverse or drive", "in": ["car"], "group": "Move"},
-	{"id": "rescue", "keys": [KEY_R], "says": "Back on the road", "in": ["car"], "group": "Move"},
-	{"id": "back_to_car", "keys": [KEY_R], "says": "Back to the car", "in": ["foot"], "group": "Move", "hint": true},
-	{"id": "self", "keys": [KEY_G], "says": "Drive for me", "in": ["car"], "group": "Car", "hint": true},
-	{"id": "where", "keys": [KEY_T], "says": "Where to", "in": ["car"], "group": "Car", "hint": true},
-	{"id": "view", "keys": [KEY_C], "says": "Camera", "in": ["car", "foot"], "group": "Car", "hint": true},
-	{"id": "enter", "keys": [KEY_F], "says": "Get in", "in": ["foot"], "group": "Car"},
-	{"id": "leave", "keys": [KEY_F], "says": "Get out", "in": ["car"], "group": "Car", "hint": true},
-	{"id": "left", "keys": [KEY_Q], "says": "Signal left", "in": ["car"], "group": "Car"},
-	{"id": "right", "keys": [KEY_E], "says": "Signal right", "in": ["car"], "group": "Car"},
-	{"id": "hazard", "keys": [KEY_Z], "says": "Hazard lights", "in": ["car"], "group": "Car"},
-	{"id": "lamps", "keys": [KEY_B], "says": "Headlights", "in": ["car"], "group": "Car"},
-	{"id": "horn", "keys": [KEY_H], "says": "Horn", "in": ["car"], "group": "Car"},
-	{"id": "later", "keys": [KEY_L], "says": "A quarter later", "group": "World", "shift": false},
-	{"id": "hour_later", "keys": [KEY_L], "says": "An hour later", "group": "World", "shift": true},
-	{"id": "dial", "keys": [KEY_Y], "says": "Time and rain", "group": "World"},
-	{"id": "traffic", "keys": [KEY_N], "says": "How much traffic", "group": "World"},
-	{"id": "mute", "keys": [KEY_M], "says": "Mute", "group": "World"},
-	{"id": "save", "keys": [KEY_F5], "says": "Save", "group": "World"},
-	{"id": "load", "keys": [KEY_F9], "says": "Load", "group": "World"},
-	{"id": "numbers", "keys": [KEY_I], "says": "Frame rate and cost", "group": "Picture"},
-	{"id": "photo", "keys": [KEY_P], "says": "Take a photo", "group": "Picture"},
-	{"id": "hide", "keys": [KEY_TAB], "says": "Hide everything", "group": "Picture"},
-	{"id": "guide", "keys": [KEY_SLASH, KEY_F1], "says": "All keys", "group": "Picture", "hint": true, "shows": "?"}])
+## What keys, mouse and fingers do: place/actions.gd. The sandbox puts the whole of it here.
+var keys: Keys = Actions.keys(false)
 var game
 ## Neon's words in both languages. The sandbox puts its own here.
 var loc := preload("loc.gd").new()
@@ -115,7 +91,8 @@ func setup(for_game) -> void:
 ## Everything that a key does, in the language of now.
 func speak() -> void:
 	for row in keys.rows:
-		row.says = loc.t("key." + row.id)
+		row.says = Actions.says(loc, row)
+		if row.has("touch"): row.short = Actions.short_word(loc, row)
 		if not row.has("under"): row.under = row.group.to_lower()
 		row.group = loc.t("group." + row.under)
 	for id in dial.words:
@@ -159,6 +136,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	press(keys.pressed(event, game.state()))
 
 
+# A finger comes as an action and not as a key, but the same lock holds for both.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventAction and is_processing_unhandled_key_input(): _unhandled_key_input(event)
+
+
 func press(id: String) -> void:
 	_since = 1.0
 	match id:
@@ -199,11 +181,12 @@ func show_now(dt: float) -> void:
 			trip.text += "\n%s   ·   %s" % [car.called(car.destination), "%.1f km" % (metres / 1000.0) if metres >= 950 else "%d m" % (roundi(metres / 10.0) * 10)]
 	var rows := []
 	if _left > 0.0: rows.append([["", said, 1.0]])
-	rows.append_array(keys.hint(game.state(), [keys.cap("enter"), loc.t("key.enter")] if ride and ride.near(game.walker.body) else []))
+	# Fingers see what there is to press.
+	if not keys.using_touch(): rows.append_array(keys.hint(game.state(), [keys.cap("enter"), loc.t("key.enter")] if ride and ride.near(game.walker.body) else []))
 	dial.show_now(game.rain)
 	var room := get_viewport().get_visible_rect().size
 	# Laid out anew only when something is said that was not there before.
-	var now := [rows, guide.visible, dial.visible, trip.text, speed.text.length(), unit.text, driving, numbers.visible, numbers.text, credit.text, room].hash()
+	var now := [rows, guide.visible, dial.visible, trip.text, speed.text.length(), unit.text, driving, numbers.visible, numbers.text, credit.text, room, Kit.hand.on, Kit.hand.thumbs, Kit.hand.top, Kit.hand.cut].hash()
 	if now == _laid: return
 	_laid = now
 	hint.show_rows([] if guide.visible else rows)
@@ -225,6 +208,29 @@ func show_now(dt: float) -> void:
 		guide.position.y = maxf(12.0, (room.y - guide.size.y - credit.size.y - 12.0) * 0.5)
 		credit.position = guide.position + Vector2(0, guide.size.y + 12.0)
 	numbers.position = Vector2(16, 24 + trip.size.y)
+	_under_fingers(room)
+
+
+# The lower corners belong to the thumbs: how fast stands at the top beside the buttons, what is told under it, and the map's makers between the thumbs at the very bottom.
+func _under_fingers(room: Vector2) -> void:
+	var hand = Kit.hand
+	speed.add_theme_font_size_override("font_size", 24 if hand.low else 34)
+	unit.add_theme_font_size_override("font_size", 11 if hand.low else 14)
+	speed.custom_minimum_size.x = 46 if hand.low else 62
+	if not hand.on: return
+	gauge.reset_size()
+	var safe: Rect2 = hand.safe()
+	gauge.position = Vector2(safe.end.x - hand.top.x - gauge.size.x - 8.0, safe.position.y)
+	# What is told stands where nothing else does: between the mission and the buttons if that is wide enough.
+	var from: float = safe.position.x + Beside.mission_wide() + 36.0
+	var to: float = gauge.position.x if gauge.visible else safe.end.x - hand.top.x
+	if not hand.low: hint.position.y = room.y * 0.2
+	elif to - from >= hint.size.x + 8.0: hint.position = Vector2((from + to - hint.size.x) * 0.5, safe.position.y)
+	else: hint.position.y = safe.position.y + hand.top.y + 50.0
+	if guide.visible: return
+	credit.add_theme_font_size_override("font_size", 9)
+	credit.reset_size()
+	credit.position = Vector2((safe.position.x + hand.thumbs.x + safe.end.x - hand.thumbs.y - credit.size.x) * 0.5, room.y - maxf(hand.cut.w, 2.0) - credit.size.y)
 
 
 # Over the last second or so, for one frame says little.

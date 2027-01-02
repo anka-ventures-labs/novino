@@ -261,6 +261,8 @@ func fight() -> void:
 			street._look(0.2)
 			street._process(DT)
 			var seen: Array = await look("lesson %d, rival %d" % [i, k], [ui[host.loc.language]["hud.goal.standing"].get_slice(":", 0)])
+			# Whoever strikes went on moving in the pictures just looked at, 11 pixels on the tablet, while the street above does not run. In the game it places the ring for every picture.
+			street._place_cues()
 			var him: Rect2 = street.seen(rival)
 			var ring: Rect2 = (host.hud.dodge if k % 2 else host.hud.counter).get_global_rect()
 			check(not him.has_area() or not ring.intersects(him), "%s: the ring %s lies on the one who strikes %s" % [where, ring, him])

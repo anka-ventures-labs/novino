@@ -45,7 +45,7 @@ func _end(won: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_physics_processing() or street.state != "fight" or not event.is_action_pressed("ui_cancel"): return
+	if not is_physics_processing() or street.state != "fight" or not (event.is_action_pressed("ui_cancel") or street.keys.pressed(event, "fight") == "skip"): return
 	get_viewport().set_input_as_handled()
 	street._end(false)
 
