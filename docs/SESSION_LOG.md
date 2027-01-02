@@ -2927,3 +2927,9 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - The school's letter in the game has the crest. The lobby's slide says Gala Vịnh Muối, as the names table does.
 - Passed on the MacBook: shops, start, story_places, test_pavement, test_sandbox_host, test_screen, test_ui, test_brands, play_missions 0 to 4. `test_sandbox_host.gd` waited for "Get out of my VF 7!", which the names lane had turned into "Very 7", so the test says that now.
 - `tests/ocean_landmarks.gd` and `tests/technopark.gd` are pinned and still look for the old letters. They fail on those, and `test_brands.gd` measures the same things on the new ones.
+
+### 2027-01-02 · 17:54 ICT · Parody signs, emblems, street plates and uniform joined (OR-23)
+- Fast-forward merged Opus's parody signs branch (`74a730c`) onto `feat/living-town-8` with zero conflicts.
+- Inspected before/after pictures (`school_front.jpg`, `mall.jpg`, `gizmopark.jpg`, `uniform.jpg`, `estate_gate.jpg`): day/night lighting, lettering, emblems, mall facade, uniform crest, and estate gate all look clean and sharp.
+- Verified all six static CI checks on the merged head: `ocp1.py check`, `engine.py`, `stage_story.py --check`, `check_story.py --staged`, `check_texts.py`, and `check_brands.py` (`BRANDS OK`). Note: pinned Hanoi tests `ocean_landmarks.gd` and `technopark.gd` still assert old lettering; `test_brands.gd` replaces them for Novino.
+- Three vehicle lanes (VeryFast cars & bus, VeryFast scooters, seven other-maker vehicles) and six browser lanes on `acer-aspire` continue.
