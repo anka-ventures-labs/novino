@@ -2314,3 +2314,9 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 
 - On `acff852`, MacBook, private cast: the cutscene test (16 parts OK), missions 0 to 16 (no failure, no line left unsaid), the whole story on screen-less play (six walks) and the pictures of the screen all pass. Seven runs, no error.
 - Not covered by these runs: the speed of the film lights, and the arena. The first belongs to the second round of the cutscene lane, the second to the review of release eight.
+
+## 2027-01-02 08:38 ICT: Atum World took over our stutter finding, and a fault in it (coordinator)
+
+- Atum World built our finding about far vehicles in the picture for car paint (`22cdcff`) into its fourth round. They measured 12 to 35 ms less in the frame that draws the picture, on an M2. We have not measured it.
+- They also read a fault in our version: plain far vehicles are missing from the picture of the reversing camera, because `_reflect()` leaves them only on the layer which that camera leaves out. Checked in the code (`life.gd`, and `streets/dash.gd` line 210 of the engine): true. The review of release eight had found it too and mended it the same way in `27ea344`, so nothing is changed here; it arrives with that merge.
+- Ledger: a row for the fourth round, with what must be deleted when we move.
