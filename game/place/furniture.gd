@@ -11,6 +11,7 @@ const Lamps := preload("res://addons/anka_world/roadside/lamps.gd")
 const Foot := preload("res://addons/anka_world/lighting/foot.gd")
 const Web := preload("res://web.gd")
 const WebTrim := preload("web_trim.gd")
+const WebWalls := preload("web_walls.gd")
 const DATA := "res://data/ground/"
 ## The same plates in the same cells with the made-up names (tools/parody_plates.py, docs/PARODY_SIGNS.md). The sheet of the town is pinned and not packed.
 const PLATES := "res://data/novino/signs.bin"
@@ -77,7 +78,9 @@ func setup(main) -> void:
 	spread(Kit.pane(3.0, 1.75, 0.35), back, glass, 200.0, "shelter glass", false)
 	var courts := Courts.new()
 	add_child(courts)
-	courts.setup(plan.courts, ware, book.get("courts", {}))
+	var courts_cfg: Dictionary = book.get("courts", {})
+	if Web.simple(): courts_cfg = courts_cfg.merged(WebWalls.courts_budget(), true)
+	courts.setup(plan.courts, ware, courts_cfg)
 	add_child(lamps)
 	add_child(foot)
 	var lit_ := []

@@ -281,8 +281,7 @@ func trading() -> float: return Finish.between(TRADING, main.hour)
 func step(dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	if dt > 0.0: turf.rides(eye.distance_to(_eye) / dt)
-	if Web.simple(): WebTraffic.step_mirror(self, eye)
-	elif finish.middle and finish.mirror: _paint_at_speed(eye)
+	if not Web.simple() and finish.middle and finish.mirror: _paint_at_speed(eye)
 	_eye = eye
 	_soak()
 	finish.follow(eye)
@@ -342,7 +341,6 @@ func fill(eye: Vector3) -> void:
 
 func lit(sun: float) -> void:
 	if finish.how.is_empty(): return
-	if Web.simple(): WebWalls.trim_late(main)
 	finish.light(main.rig, main.hour)
 	# Under a warm lamp all grass turned to mustard. As furniture.gd turns the lamps on, it keeps its green.
 	var lamps := smoothstep(0.03, -0.06, sun)

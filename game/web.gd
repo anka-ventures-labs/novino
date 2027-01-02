@@ -1107,10 +1107,6 @@ static func attach_harness(main: Node) -> void:
 		var ids = JSON.parse_string(list_str)
 		if ids is Array: _ensure_harness_volumes(ids, Callable())
 		api._last = "ok")
-	reg.call("traffic", func(args): api._last = load("res://place/web_traffic.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
-	reg.call("trafficInfo", func(_a): api._traffic = JSON.stringify(load("res://place/web_traffic.gd").info(_main)))
-	reg.call("wallCut", func(args): api._last = load("res://place/web_walls.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", args[1] if args.size() > 1 else null))
-	reg.call("wallBreakdown", func(_a): api._walls = JSON.stringify(load("res://place/web_walls.gd").breakdown(_main)))
 	reg.call("saveNow", func(_a):
 		if _main: _main.autosave()
 		api._last = "ok")
@@ -1434,17 +1430,12 @@ static func walls_budget() -> Dictionary:
 		"fitted": true,
 		"lived": true,
 		"sparing": true,
-		"carved": 1.0,
-		"dressed": 1.0,
-		"mirrors": 1.0,
-		"far_decks": true,
-		"far_bodies": true,
-		"body_shadows": false,
-		"far_strips": true,
-		"deck_cell": 1400.0,
-		"body_cell": 1280.0,
-		"strip_cell": 640.0,
-		"courts": true,
+		"far_tile_merge": 2,
+		"far_body_merge": 4,
+		"far_shadows": false,
+		"move_step": 4.5,
+		"turn_dot": 0.985,
+		"cull_spare": 0.30,
 		"court_surface_cell": 240.0,
 		"court_prop_cell": 160.0,
 		"court_shadow_cell": 80.0,
@@ -1455,12 +1446,8 @@ static func walls_budget() -> Dictionary:
 		"court_shadow_reach": 60.0,
 		"shop_reach": 44.0,
 		"shop_shade": 24.0,
-		"shop_glows": true,
 		"glow_cell": 180.0,
 		"wire_reach": 140.0,
-		"finish_shadows": true,
 		"finish_shadow_reach": 60.0,
 		"bars_reach": 75.0,
-		"hysteresis": true,
-		"fast_signs": true,
 	}

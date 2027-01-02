@@ -49,6 +49,8 @@ var mirror: ReflectionProbe
 var driver := Driver.new()
 var traffic := Traffic.new()
 var fleet := Fleet.new()
+## Cast the player's own vehicle shadow with its distant sealed proxy mesh when fleet.distant has the folder.
+var light_shadows := false
 var _shared_fleet := false
 var seated := false
 ## What the car runs into that can feel it: a bumps.gd with its `space`, or null. Call step() in the physics frame then.
@@ -153,6 +155,13 @@ func setup(on: Town, what: Dictionary) -> bool:
 		if _with.has(key): coat[key] = _with[key]
 		_with.erase(key)
 	if not _available(folder): return false
+	# The initial car may borrow the same shadow mesh as later take() and restore().
+	if not _shared_fleet:
+		fleet.drivers = what.get("drivers", Fleet.people("res://assets/people"))
+		add_child(fleet)
+		if what.get("cars", 0) > 0: traffic.fill(what.cars, Fleet.kinds(models) + what.get("kinds", []))
+		# With no models too: a game may dress the fleet once its road has traffic.
+		fleet.setup(traffic, models)
 	_open(folder, coat, what.get("drive", {}))
 	driver.stuck.connect(stuck.emit)
 	driver.arrived.connect(arrived.emit)
@@ -161,12 +170,6 @@ func setup(on: Town, what: Dictionary) -> bool:
 	driver.rejoined.connect(rejoined.emit)
 	driver.pull_in_aborted.connect(pull_in_aborted.emit)
 	driver.cruise_changed.connect(cruise_changed.emit)
-	if not _shared_fleet:
-		fleet.drivers = what.get("drivers", Fleet.people("res://assets/people"))
-		add_child(fleet)
-		if what.get("cars", 0) > 0: traffic.fill(what.cars, Fleet.kinds(models) + what.get("kinds", []))
-		# With no models too: a game may dress the fleet once its road has traffic.
-		fleet.setup(traffic, models)
 	driver.arrived.connect(func(): _rests = true)
 	return true
 
@@ -190,6 +193,11 @@ func _open(path: String, coat: Dictionary, drive: Dictionary) -> void:
 	if _livery.has("paint") and not _livery.paint is Dictionary: _livery.paint = {"pigment": _livery.paint}
 	var options := _with.merged(_livery, true)
 	options.inside = not _external
+	if light_shadows and fleet and fleet.distant and fleet.distant.models.has(path):
+		var shade_node: MultiMeshInstance3D = fleet.distant.models[path].get("shade")
+		if shade_node and shade_node.multimesh and shade_node.multimesh.mesh:
+			options.shadow_mesh = shade_node.multimesh.mesh
+			options.shadow_material = shade_node.material_override
 	car.open(path, options)
 	car.visible = true
 	if not _livery.get("paint"): _livery.paint = {"pigment": sheet.finishes.get("paint", {}).get("pigment", "#c9cacb")}
