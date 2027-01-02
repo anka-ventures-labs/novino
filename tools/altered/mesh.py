@@ -117,10 +117,52 @@ def match(car, pattern):
     return [k for k in car if any(fnmatch(k, one) for one in pattern.split("|"))]
 
 
-def bend(car, shift, pattern="*"):
+def refine(part, shift, off):
+    """Splits every edge whose middle would end up further than `off` from where a straight edge puts it. Whether an edge is split depends on its place alone, so parts that touch stay closed."""
+    for _ in range(5):
+        v, f = part.v, part.f
+        by = shift(v)
+        near = np.abs(by[f]).max((1, 2)) > 1e-6
+        # Large faces may reach over a bend that none of their corners feels.
+        size = np.sqrt(((v[f] - np.roll(v[f], 1, 1)) ** 2).sum(2)).max(1)
+        some = np.flatnonzero(near | (size > 0.03))
+        if not len(some): return
+        e = np.sort(f[some][:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1)
+        ends, back = np.unique(e, axis=0, return_inverse=True)
+        a, b = v[ends[:, 0]], v[ends[:, 1]]
+        miss = np.zeros(len(ends))
+        for t in (0.25, 0.5, 0.75):
+            miss = np.maximum(miss, np.sqrt(((shift(a * (1 - t) + b * t) - by[ends[:, 0]] * (1 - t) - by[ends[:, 1]] * t) ** 2).sum(1)))
+        split = (miss > off) & (np.sqrt(((a - b) ** 2).sum(1)) > 0.008)
+        if not split.any(): return
+        number = np.full(len(ends), -1)
+        number[split] = len(v) + np.arange(split.sum())
+        new = {}
+        for k, x in part.at.items():
+            m = (x[ends[split, 0]].astype(float) + x[ends[split, 1]]) / 2
+            if k == "NORMAL": m = unit(m)
+            new[k] = np.concatenate([x, (np.round(m) if x.dtype == np.uint8 else m).astype(x.dtype)])
+        mids = number[back.reshape(-1)].reshape(-1, 3)
+        hit = (mids >= 0).any(1)
+        out = []
+        for tri, m in zip(f[some[hit]].tolist(), mids[hit].tolist()):
+            (a, b, c), many = tri, sum(x >= 0 for x in m)
+            if many == 3: out += [(a, m[0], m[2]), (m[0], b, m[1]), (m[2], m[1], c), (m[0], m[1], m[2])]
+            else:
+                while not (m[0] >= 0 and m[2] < 0): a, b, c, m = b, c, a, m[1:] + m[:1]
+                if m[1] >= 0: out += [(m[0], b, m[1]), (a, m[0], m[1]), (a, m[1], c)]
+                else: out += [(a, m[0], c), (m[0], b, c)]
+        keep = np.ones(len(f), bool)
+        keep[some[hit]] = False
+        part.at = new
+        part.f = np.concatenate([f[keep], np.array(out, f.dtype)])
+
+
+def bend(car, shift, pattern="*", off=None):
     """`shift` takes places (n, 3) and returns how far each goes. It must be smooth: a crack can only come from a jump in it, since two parts that touch ask for the same place."""
     for name in match(car, pattern):
         part = car[name]
+        if off and len(part.f): refine(part, shift, off)
         v = part.v
         by = shift(v)
         moved = np.abs(by).max(1) > 1e-9
@@ -129,6 +171,8 @@ def bend(car, shift, pattern="*"):
         turned = moved | (np.abs(slopes).max((1, 2)) > 1e-7)
         if not turned.any(): continue
         m = np.eye(3) + slopes[turned]
+        least = np.linalg.det(m).min()
+        if least < 0.15: raise ValueError(f"{name}: a bend folds the skin over itself ({least:.2f} at {v[turned][np.linalg.det(m).argmin()].round(3)})")
         # A normal goes with the inverse transposed, which is the matrix of the cofactors but for its length.
         cof = np.stack([np.cross(m[:, 1], m[:, 2]), np.cross(m[:, 2], m[:, 0]), np.cross(m[:, 0], m[:, 1])], 1)
         n = part.n.copy()
@@ -179,6 +223,23 @@ def cut(car, pattern, box, when=None):
         keep = ~out[label]
         gone += int((~keep).sum())
         part.f = part.f[keep]
+    return gone
+
+
+def repaint(car, pattern, inside, into):
+    """Gives every face whose middle `inside` says to the part `into`. For light copies, where a lamp or a badge is part of the skin and would leave a hole."""
+    gone = 0
+    for name in match(car, pattern):
+        part = car[name]
+        if not len(part.f) or name == into: continue
+        out = inside(part.v[part.f].mean(1))
+        if not out.any(): continue
+        gone += int(out.sum())
+        f = part.f[out]
+        used, back = np.unique(f, return_inverse=True)
+        part.f = part.f[~out]
+        where, finish = into.split("_", 1)
+        add(car, where, finish, part.v[used], part.n[used], back.reshape(-1, 3), part.at["COLOR_0"][used, :1] if "COLOR_0" in part.at else 230)
     return gone
 
 

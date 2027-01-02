@@ -141,9 +141,11 @@ def fine(shape, most):
     return v, n, f
 
 
-def lay(car, where, finish, shape, side, at, lift=0.0, on="body_paint|body_black|body_gloss|body_trim|body_smoke*|body_lens|body_tint|body_face|body_grille", reach=0.35, most=0.04, open_=235, flat=False, over=None):
+def lay(car, where, finish, shape, side, at, lift=0.0, on="body_paint|body_black|body_gloss|body_trim|body_smoke*|body_lens|body_tint|body_face|body_grille", reach=0.35, most=0.04, open_=235, flat=False, along=0, over=None, own_on="*", into=None):
     """Lays a shape on the outside of the car: each corner goes to where the skin is at its place, `lift` above it. `at` (across, up) on nose and tail, (along, up) on the flanks, in the car's
-    own numbers. `flat` only follows a parabola through the skin below it, for a badge that is stiff. `over` takes the skin of another car, such as the whole body for its light copy."""
+    own numbers. `flat` only follows a parabola through the skin below it, for a badge that is stiff. `along`
+    is for long bars: they follow the outermost skin as a polynomial of that degree across (and a straight one upwards), and run over grooves and steps instead of into them. `over` takes the shape of another car, such as the whole
+    body for its light copy, and only asks the car itself how far out its own coarse skin stands there."""
     v, n, f = fine(shape, most) if most else shape
     axis, sign = {"nose": (2, -1), "tail": (2, 1), "left": (0, -1), "right": (0, 1)}[side]
     right, up, out = SEEN[side]
@@ -162,18 +164,50 @@ def lay(car, where, finish, shape, side, at, lift=0.0, on="body_paint|body_black
     bad = np.isnan(depth)
     if bad.all(): raise ValueError(f"nothing of {on} lies under a {finish} at {at} on the {side}")
     q = p[:, flat_axes] - centre[flat_axes]
-    m = np.c_[np.ones(len(q)), q, q ** 2, q[:, :1] * q[:, 1:]]
-    fit = np.linalg.lstsq(m[~bad], depth[~bad], rcond=1e-9)[0]
-    smooth = m @ fit
-    if flat:
-        depth = smooth + sign * max(0.0, float(np.max((depth[~bad] - smooth[~bad]) * sign)))
-        slopes = np.c_[fit[1] + 2 * fit[3] * q[:, 0] + fit[5] * q[:, 1], fit[2] + 2 * fit[4] * q[:, 1] + fit[5] * q[:, 0]]
+    if flat or along:
+        # The shape's own corners are few. The skin is asked at a net of places between them.
+        low, high = q.min(0), q.max(0)
+        net = np.stack(np.meshgrid(np.linspace(low[0], high[0], 41 if along else 9), np.linspace(low[1], high[1], 7)), -1).reshape(-1, 2)
+        if along:
+            # Only near the line itself, which may climb across its box.
+            least = np.sqrt(((net[:, None] - q[None]) ** 2).sum(2)).min(1)
+            net = net[least < 0.06]
+        asked, _ = skin.at(net + centre[flat_axes])
+        near = ~np.isnan(asked)
+        net, asked = np.concatenate([net[near], q[~bad]]), np.concatenate([asked[near], depth[~bad]])
+        scale = max(float(np.abs(q[:, 0]).max()), 1e-6)
+        if along: terms = lambda q: np.c_[np.stack([(q[:, 0] / scale) ** k for k in range(along + 1)], 1), q[:, 1]]
+        else: terms = lambda q: np.c_[np.ones(len(q)), q, q ** 2, q[:, :1] * q[:, 1:]]
+        m, use = terms(net), np.ones(len(net), bool)
+        fit = np.linalg.lstsq(m, asked, rcond=1e-6)[0]
+        for _ in range(12 if along else 4):
+            # What lies deeper than the surface by more than a millimetre is a groove, and isn't asked again.
+            above = use & ((asked - m @ fit) * sign > -0.001)
+            if above.sum() < 3 * m.shape[1] or (above == use).all(): break
+            use = above
+            fit = np.linalg.lstsq(m[use], asked[use], rcond=1e-6)[0]
+        smooth = terms(q) @ fit
+        most_out = float(np.max((asked - m @ fit) * sign))
+        out_by = min(0.004 if along else 0.015, max(0.0, most_out))
+        depth = smooth + sign * out_by
+        # Its sides go down to the skin, however far it had to be lifted over a step.
+        v = v.copy()
+        if v[:, 2].max() > 0: v[v[:, 2] <= 0, 2] -= out_by + lift + 0.001
+        if along: slopes = np.c_[np.sum([k * fit[k] * (q[:, 0] / scale) ** (k - 1) for k in range(1, along + 1)], axis=0) / scale, np.full(len(q), fit[along + 1])]
+        else: slopes = np.c_[fit[1] + 2 * fit[3] * q[:, 0] + fit[5] * q[:, 1], fit[2] + 2 * fit[4] * q[:, 1] + fit[5] * q[:, 0]]
         ways = np.zeros((len(q), 3))
         ways[:, axis] = sign
         for k, a in enumerate(flat_axes): ways[:, a] = -slopes[:, k] * sign
         ways = unit(ways)
-    else:
-        depth = np.where(bad, smooth, depth)
+    elif bad.any():
+        m = np.c_[np.ones(len(q)), q, q ** 2, q[:, :1] * q[:, 1:]]
+        depth = np.where(bad, m @ np.linalg.lstsq(m[~bad], depth[~bad], rcond=1e-9)[0], depth)
+    if over is not None:
+        q = np.concatenate([p[:, flat_axes], net + centre[flat_axes]])
+        own = Skin(car, side, [lo, hi], own_on).at(q)[0]
+        out_by = (own - np.concatenate([depth, terms(net) @ fit])) * sign
+        out_by = out_by[~np.isnan(out_by) & (np.abs(out_by) < 0.06)]
+        if len(out_by): depth = depth + sign * float(np.max(out_by))
     p[:, axis] = depth
     p = p + ways * (v[:, 2:] + lift)
     # Each corner's own way, turned as the skin there is turned from facing straight out.
@@ -181,5 +215,5 @@ def lay(car, where, finish, shape, side, at, lift=0.0, on="body_paint|body_black
     t2 = np.cross(ways, t1)
     t2 *= np.sign((t2 @ up))[:, None]
     ways = n[:, :1] * t1 + n[:, 1:2] * t2 + n[:, 2:] * ways
-    add(car, where, finish, p, ways, f, open_)
+    add(car if into is None else into, where, finish, p, ways, f, open_)
     return len(f)

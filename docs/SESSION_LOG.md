@@ -2881,3 +2881,15 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Old saves:** `place/altered.gd` maps the old ids in one place, for pinned data and for saves. A save written by the version before (`tests/before_altered.save`) keeps its car and its two scooters.
 - **Three test files** that were pinned to the town's repository name vehicles, so they are ours now (`SEEDS` in `tools/ocp1.py`): `vehicle_pass.gd`, `vehicle_route.gd`, `vehicles.md`.
 - **Checked** on the MacBook with Atum World `0191d3ab`, public cast: `test_sandbox_host`, `test_wheels` (nine parts), `test_bus_ride`, `test_story_runtime`, zero failures. `ocp1.py check`, `engine.py`, `build.py --check`, `check_altered.py`. Not yet tried: the app and the web page with the new folders.
+
+## 2027-01-02 · Every VeryFast car has a design of its own (OR-23, `17:55 ICT`, Opus)
+
+- `tools/altered/cars.py` has a recipe for each of the ten car and van models; the taxis and the Herio take the recipe of the model they are made from. Every one
+  got the new mark (nose, tail, wheel caps, and the steering wheel where the car has an inside), level lines or short brows of light that end before the mark in
+  place of the V that ran into it, a tick of light in each lamp, its new name in raised letters, and one to three changes of shape. The doors of three taxis say
+  VERYGREEN where a blank white stripe was.
+- `tools/altered/mesh.py` bends with a check against folds and cuts big hidden faces first, so that nothing below pokes through the paint. `solids.py` lays badges
+  and bars over grooves as one smooth piece.
+- Triangles: no body, mid or far file grew by more than 3 %. Wheels, seats, door pivots, glass and the sheet with all sizes are as they were.
+- Looked at with a small drawing program on the mini (no Godot): every model from the front, the rear and the side, both light copies, lamps by night, and the four
+  cabins. `tests/check_altered.py` and `build.py --check` pass. Still to come: the bus, and pictures out of the game.
