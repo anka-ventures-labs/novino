@@ -2585,3 +2585,6 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 
 ### 2027-01-02 15:33 ICT · Lane E: add browser texture coverage priority table
 - Added `tools/web_coverage.json` for `pack.mjs --coverage --vram-budget`, prioritizing overhead cloud decks (`assets/skies/decks/high.webp`, `low.webp`) for early shrinking while keeping UI (`ui/pier.png`, `ui/icon.png`) and main-cast faces/hands sharp, alongside runtime VRAM policy notes.
+
+### 2027-01-02 15:36 ICT · Lane E: restore town culling/shelter even when main._process is paused
+- Added `Sandbox._process()` in `game/place/sandbox.gd` so exiting an indoor scene via `scenes.abort()` or switching views with `main.set_process(false)` (as in `game/web.gd:_set_view`) always restores `_shelter(false)` and `_sync_view()`.

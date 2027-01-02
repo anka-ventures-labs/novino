@@ -1070,6 +1070,11 @@ func _finished(_skipped: bool) -> void:
 	_draw()
 
 
+func _process(_dt: float) -> void:
+	if _sheltered and not scenes.playing(): _shelter(false)
+	_sync_view()
+
+
 func _exit_tree() -> void:
 	_shelter(false)
 	if _town_culled and main and is_instance_valid(main) and main.get_viewport():
