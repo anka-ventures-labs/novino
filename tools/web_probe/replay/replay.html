@@ -1,0 +1,185 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>One wall draw again</title>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+// Draws one captured draw again with any pair of shader texts, and says where its corners land.
+const gl = document.getElementById('c').getContext('webgl2', { antialias: false, depth: true })
+gl.getExtension('EXT_color_buffer_float')
+// As Emscripten does for Godot: every extension there is, before any shader is compiled. ?exts=all, or names with commas, or none.
+const wanted = new URLSearchParams(location.search).get('exts') || ''
+const supported = gl.getSupportedExtensions()
+window.extsOn = []
+for (const e of supported) if (wanted === 'all' || wanted.split(',').includes(e) || (wanted.startsWith('not:') && !wanted.slice(4).split(',').includes(e))) { gl.getExtension(e); window.extsOn.push(e) }
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+let CASE = null
+const state = { bufs: {}, ubos: {}, tex: {} }
+async function load(url) {
+  CASE = await (await fetch(url)).json()
+  for (const [k, v] of Object.entries(CASE.bufs)) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, unb64(v), gl.STATIC_DRAW); state.bufs[k] = b }
+  state.vao = gl.createVertexArray()
+  gl.bindVertexArray(state.vao)
+  for (const a of CASE.attrs) {
+    if (!a.on) { gl.disableVertexAttribArray(a.loc); gl.vertexAttrib4f(a.loc, ...a.cur); continue }
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.bufs[a.buf])
+    gl.enableVertexAttribArray(a.loc)
+    if (a.int) gl.vertexAttribIPointer(a.loc, a.n, a.t, a.stride, a.off); else gl.vertexAttribPointer(a.loc, a.n, a.t, a.norm, a.stride, a.off)
+    gl.vertexAttribDivisor(a.loc, a.div)
+  }
+  state.index = gl.createBuffer()
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, state.index)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, unb64(CASE.index), gl.STATIC_DRAW)
+  gl.bindVertexArray(null)
+  for (const b of CASE.blocks) {
+    const buf = gl.createBuffer()
+    gl.bindBuffer(gl.UNIFORM_BUFFER, buf)
+    const data = new Uint8Array(b.size)
+    if (b.bytes) data.set(unb64(b.bytes).subarray(0, b.size))
+    gl.bufferData(gl.UNIFORM_BUFFER, data, gl.STATIC_DRAW)
+    state.ubos[b.name] = { buf, binding: b.binding, size: b.size }
+  }
+  return { attrs: CASE.attrs.length, blocks: CASE.blocks.map((b) => b.name), args: CASE.args, samplers: CASE.samplers.map((s) => s.name + '@' + s.unit + (s.pixels ? `*${s.w}x${s.h}` : '')) }
+}
+const KIND = { 0x8B5E: '2d', 0x8DC1: 'array', 0x8B60: 'cube', 0x8B5F: '3d', 0x8B62: '2dshadow', 0x8DC4: 'arrayshadow', 0x8DC5: 'cubeshadow', 0x8DCA: 'i2d', 0x8DD2: 'u2d' }
+function texture(unit, kind, given) {
+  gl.activeTexture(gl.TEXTURE0 + unit)
+  const t = gl.createTexture()
+  const near = (target) => { gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.NEAREST) }
+  if (kind === '2d') {
+    gl.bindTexture(gl.TEXTURE_2D, t)
+    if (given?.pixels) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, given.w, given.h, 0, gl.RGBA, gl.FLOAT, new Float32Array(unb64(given.pixels).buffer))
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]))
+    near(gl.TEXTURE_2D)
+  } else if (kind === 'array') { gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255])); near(gl.TEXTURE_2D_ARRAY) }
+  else if (kind === '3d') { gl.bindTexture(gl.TEXTURE_3D, t); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255])); near(gl.TEXTURE_3D) }
+  else if (kind === 'cube') { gl.bindTexture(gl.TEXTURE_CUBE_MAP, t); for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255])); near(gl.TEXTURE_CUBE_MAP) }
+  else if (kind === '2dshadow') { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, new Uint32Array([0])); near(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE) }
+  else if (kind === 'arrayshadow') { gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.DEPTH_COMPONENT24, 1, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, new Uint32Array([0])); near(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE) }
+  else if (kind === 'cubeshadow') { gl.bindTexture(gl.TEXTURE_CUBE_MAP, t); for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.DEPTH_COMPONENT24, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, new Uint32Array([0])); near(gl.TEXTURE_CUBE_MAP); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE) }
+  return t
+}
+// One pair of texts. `fs` and `vs` as they go to the card; `tf` false links without asking for the positions back.
+async function replay({ vs, fs, tf = true, names = ['gl_Position'] }) {
+  const res = { }
+  const made = []
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); made.push(s); return s }
+  const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs)
+  const p = gl.createProgram()
+  gl.attachShader(p, f); gl.attachShader(p, v)
+  for (const a of CASE.attrs) gl.bindAttribLocation(p, a.loc, a.name)
+  if (tf) gl.transformFeedbackVaryings(p, names, gl.INTERLEAVED_ATTRIBS)
+  const t0 = performance.now()
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    res.fail = { v: gl.getShaderInfoLog(v)?.slice(0, 600), f: gl.getShaderInfoLog(f)?.slice(0, 600), p: gl.getProgramInfoLog(p)?.slice(0, 600) }
+    return res
+  }
+  res.linkMs = +(performance.now() - t0).toFixed(1)
+  gl.useProgram(p)
+  const nb = gl.getProgramParameter(p, gl.ACTIVE_UNIFORM_BLOCKS)
+  const usedBindings = new Set(Object.values(state.ubos).map((u) => u.binding))
+  const temp = []
+  for (let i = 0; i < nb; i++) {
+    const name = gl.getActiveUniformBlockName(p, i)
+    let u = state.ubos[name]
+    if (!u) {
+      let binding = 20; while (usedBindings.has(binding)) binding++
+      usedBindings.add(binding)
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, buf); gl.bufferData(gl.UNIFORM_BUFFER, gl.getActiveUniformBlockParameter(p, i, gl.UNIFORM_BLOCK_DATA_SIZE), gl.STATIC_DRAW)
+      u = { buf, binding }; temp.push(buf); (res.blank ||= []).push(name)
+    }
+    gl.uniformBlockBinding(p, i, u.binding)
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, u.binding, u.buf)
+  }
+  const nu = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS)
+  const blk = gl.getActiveUniforms(p, [...Array(nu).keys()], gl.UNIFORM_BLOCK_INDEX)
+  const given = Object.fromEntries(CASE.uniforms.map((u) => [u.name, u]))
+  const sam = Object.fromEntries(CASE.samplers.map((s) => [s.name, s]))
+  const units = new Set(CASE.samplers.filter((s) => s.unit !== null).map((s) => s.unit))
+  const textures = []
+  res.samplers = []
+  for (let i = 0; i < nu; i++) {
+    if (blk[i] >= 0) continue
+    const u = gl.getActiveUniform(p, i), loc = gl.getUniformLocation(p, u.name)
+    if (!loc) continue
+    if (KIND[u.type]) {
+      let unit = sam[u.name]?.unit
+      if (unit === null || unit === undefined) { unit = 0; while (units.has(unit)) unit++; units.add(unit) }
+      gl.uniform1i(loc, unit)
+      textures.push(texture(unit, KIND[u.type], sam[u.name]))
+      res.samplers.push(u.name + '@' + unit)
+      continue
+    }
+    const g = given[u.name]
+    if (!g || g.value === null) { (res.unset ||= []).push(u.name); continue }
+    const val = g.value
+    switch (u.type) {
+      case gl.FLOAT: gl.uniform1f(loc, val); break
+      case gl.FLOAT_VEC2: gl.uniform2fv(loc, val); break
+      case gl.FLOAT_VEC3: gl.uniform3fv(loc, val); break
+      case gl.FLOAT_VEC4: gl.uniform4fv(loc, val); break
+      case gl.FLOAT_MAT4: gl.uniformMatrix4fv(loc, false, val); break
+      case gl.FLOAT_MAT3: gl.uniformMatrix3fv(loc, false, val); break
+      case gl.INT: case gl.BOOL: gl.uniform1i(loc, val); break
+      case gl.UNSIGNED_INT: gl.uniform1ui(loc, val); break
+      default: (res.unset ||= []).push(u.name + ':' + u.type)
+    }
+  }
+  gl.bindVertexArray(state.vao)
+  gl.viewport(0, 0, 1280, 720)
+  const [mode, count, type, off, inst] = CASE.args
+  const nV = unb64(CASE.bufs[CASE.attrs.find((a) => a.loc === 6).buf]).length / 16
+  while (gl.getError()) {}
+  if (tf) {
+    const per = names.length * 4
+    const tfo = gl.createTransformFeedback(), buf = gl.createBuffer()
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, tfo)
+    gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, buf)
+    gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, new Float32Array(nV * inst * per).fill(-777), gl.STATIC_READ)
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, buf)
+    gl.enable(gl.RASTERIZER_DISCARD)
+    const q = gl.createQuery()
+    gl.beginQuery(gl.TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN, q)
+    gl.beginTransformFeedback(gl.POINTS)
+    gl.drawArraysInstanced(gl.POINTS, 0, nV, inst)
+    gl.endTransformFeedback()
+    gl.endQuery(gl.TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN)
+    gl.disable(gl.RASTERIZER_DISCARD)
+    const out = new Float32Array(nV * inst * per)
+    gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, out)
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null)
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null)
+    let zero = 0, untouched = 0
+    for (let i = 0; i < out.length; i += per) { if (out[i] === 0 && out[i + 1] === 0 && out[i + 2] === 0 && out[i + 3] === 0) zero++; if (out[i] === -777) untouched++ }
+    res.points = out.length / per; res.zero = zero; res.untouched = untouched
+    res.first = Array.from(out.subarray(0, per * 2)).map((x) => +x.toFixed(3))
+    res.tfErr = gl.getError()
+    gl.deleteTransformFeedback(tfo); gl.deleteBuffer(buf)
+    await new Promise((r) => setTimeout(r, 30))
+    res.written = gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) ? gl.getQueryParameter(q, gl.QUERY_RESULT) : 'n/a'
+    gl.deleteQuery(q)
+  }
+  // The draw itself, with nothing in its way: does any sample come out?
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.clearDepth(0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT)
+  gl.colorMask(false, false, false, false)
+  const q2 = gl.createQuery()
+  gl.beginQuery(gl.ANY_SAMPLES_PASSED, q2)
+  gl.drawElementsInstanced(mode, count, type, off, inst)
+  gl.endQuery(gl.ANY_SAMPLES_PASSED)
+  res.drawErr = gl.getError()
+  gl.colorMask(true, true, true, true)
+  gl.flush()
+  for (let i = 0; i < 40 && !gl.getQueryParameter(q2, gl.QUERY_RESULT_AVAILABLE); i++) await new Promise((r) => setTimeout(r, 25))
+  res.samples = gl.getQueryParameter(q2, gl.QUERY_RESULT_AVAILABLE) ? gl.getQueryParameter(q2, gl.QUERY_RESULT) : 'n/a'
+  gl.deleteQuery(q2)
+  gl.bindVertexArray(null)
+  gl.useProgram(null)
+  for (const t of textures) gl.deleteTexture(t)
+  for (const b of temp) gl.deleteBuffer(b)
+  for (const s of made) gl.deleteShader(s)
+  gl.deleteProgram(p)
+  return res
+}
+window.ready = true
+</script>

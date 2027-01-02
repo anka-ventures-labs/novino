@@ -3129,6 +3129,15 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - `tools/brands.py clean` also takes the old route sign of the bus out of a packed copy.
 - Four lines left over from an older merge conflict in this log are gone.
 
-## 2027-01-02 19:00 ICT: The scooters joined with the cars and living-town-8 (Claude Opus, OR-23, scooters)
+### 2027-01-02 · 18:45 ICT · Chrome missing-walls fix joined (Fable `802afaa`, OR-18) & Browser perf B unblocked
+- Integrated Claude Fable's Chrome near-walls fix (`802afaa`) onto `feat/living-town-8` (Atum World `0191d3ab`):
+  - Root cause: `for (int i = 0; i < 2; i++)` in `anka_bills` (`fronts/front.gdshaderinc`) silently caused the depth and shadow programs to draw nothing on Chrome over NVIDIA OpenGL ES (`--use-angle=gl-egl`).
+  - Added `Web.mend_fronts()` and `Web.bills_as_calls()` in `game/web.gd`, wired cleanly into `game/place/walls.gd:_worded()` (under `Web.simple()` only; Forward+ desktop untouched), added `limits/opengl/max_lights_per_object.web=16` (fixing the dark road patch before VeryCommercial) and `lights_and_shadows/directional_shadow/size.web=2048` in `game/project.godot`, added `tests/test_web_mend.gd`, `tools/web_probe/`, and Engine Wish `09-bills-loop.{md,patch}`.
+  - Verified all 6 static CI checks + `tests/test_web_mend.gd` on MacBook. Archived Fable's finished `mcp:launch:31479084...` thread on `acer-aspire`.
+  - Pushed to `origin/feat/living-town-8`, unblocked and launched Browser performance B (walls & buildings budget) on `acer-aspire`, and sent the Atum World coordinator our Chrome near-walls fix (`09-bills-loop.patch`) plus wishes 07, 08, 09, 10, 11 for their round eight.
+
+## 2027-01-02 18:51 ICT: The scooters joined with the cars and living-town-8 (Claude Opus, OR-23, scooters)
 - **Merged:** `t3/veryfast-cars-and-verybus-altered` at `cb50865`, and `feat/living-town-8` at `ef64695`. The state of living-town-8 that the cars' branch holds does not load: `place/arena.gd` has a constant twice. `ef64695` mends that, so whoever takes the cars' branch alone needs it too.
 - **The locks did not change** with the merge: all twenty vehicles come out with the same bytes.
+- **Checked on the joined tree** on the MacBook, no failures and no script errors: `test_wheels` (all parts), `test_workshop`, `test_sandbox_host`, and M0, M2 and M8 of `play_missions`. `look_rider` and `look_bikes --street` were drawn again and looked at.
+- **Open:** the pictures of the vehicles before the change (`docs/pictures/parody/vehicles_*.jpg`, from the cars' branch) show the real maker's badge. The scooters' sheets leave the old models out for that reason. The owner may want the same for the cars.

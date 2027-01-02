@@ -30,7 +30,6 @@ const Boom := preload("res://addons/anka_world/camera/boom.gd")
 const Passes := preload("res://addons/anka_world/people/passes.gd")
 const Web := preload("res://web.gd")
 const Actions := preload("res://place/actions.gd")
-const Web := preload("res://web.gd")
 const CROWD := "res://addons/anka_world/people/crowd.gd"
 const VOICES := "res://addons/anka_world/audio/"
 const BANK := "res://assets/sounds/everyday/sounds"
