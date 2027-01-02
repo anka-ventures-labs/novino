@@ -461,7 +461,7 @@ func _fit_title(low: bool) -> void:
 	_title.offset_left = hand.safe().position.x + 12.0 if hand.on else 72.0
 	_title.offset_right = _title.offset_left
 	if _legal:
-		_legal.add_theme_font_size_override("font_size", 10 if low else 12)
+		_legal.add_theme_font_size_override("font_size", 12)
 		_legal.offset_left = _title.offset_left
 		_legal.offset_right = hand.safe().end.x - hand.room.x - 12.0 if hand.on else -24.0
 		_legal.offset_bottom = hand.safe().end.y - hand.room.y - 4.0 if hand.on else -12.0
