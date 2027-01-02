@@ -31,8 +31,6 @@ uniform float lamplit = 0.0;"""],
 		}
 	}"""],
 	["	vec2 slope;\n", "	vec2 slope, lumps = vec2(0.0);\n"],
-	# Sunlit fronts throw some of it onto the ground before them: shade.gd.
-	["AO = anka_field(at).x;", "{\n			AO = anka_field(at).x;\n			EMISSION += ALBEDO * novino_thrown * length(novino_shade.zw) * 0.5 * (1.0 - AO);\n		}"],
 	["		vec3 n = normalize(vec3(slope.x * show, 1.0, slope.y * show));", "		vec3 n = normalize(vec3(slope.x * show + lumps.x, 1.0, slope.y * show + lumps.y));"],
 	# A scan of a lawn is one flat green from some metres on. What an eye sees there are tufts that stand up before each other, the dark between them, and soft worn places. Two
 	# looks into the same scan, at the height of the tips and half as high, make them stand. Nearer by, the blades themselves do, and need the even ground whose colour they have.
@@ -67,7 +65,7 @@ uniform float lamplit = 0.0;"""],
 				lumps = ((grown.rg - 0.5) * 2.2 + (wide.rg - 0.5) * 1.8) * vec2(1.0, -1.0) * afar;
 				// Farther than any tuft stands, each still has a lit side and a dark one. Against the sun one sees the dark ones, and light that comes through the tips. With the sun behind one
 				// each hides its own shadow.
-				float facing = dot(way.xz, novino_shade.zw) * novino_shade.x * smoothstep(20.0, 60.0, far);
+				float facing = dot(way.xz, anka_canyon_shade.zw) * anka_canyon_shade.x * smoothstep(20.0, 60.0, far);
 				tuft *= facing > 0.0 ? vec3(1.0 + 0.22 * facing) : mix(vec3(1.0), vec3(0.86, 0.84, 0.66), -facing);
 			}
 		}

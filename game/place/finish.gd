@@ -39,7 +39,6 @@ var _parked_size := Vector3.ZERO
 
 func setup(to: Node) -> void:
 	main = to
-	Shade.lines()
 	turf.setup()
 	finish.fronts.free()
 	finish.fronts = Walls.new()
@@ -69,6 +68,7 @@ func setup(to: Node) -> void:
 	finish.paving.wet_film = true
 	finish.paving.mirror = not finish.cheap and not finish.middle
 	turf.ground(finish.paving)
+	finish.still = shade.still
 	if not finish.open("res://data/finish", "res://assets/finish"):
 		push_error("No data/finish. Run tools/dress.py")
 		return
@@ -111,7 +111,7 @@ func setup(to: Node) -> void:
 	add_child(pits)
 	pits.setup(finish)
 	add_child(shade)
-	shade.setup(main, finish.still, fronts.materials())
+	shade.setup(main)
 
 
 # The sun already has a low-detail wall half a metre inside each front. Let Godot use it to hide what stands behind the house too.

@@ -245,8 +245,7 @@ release before, from the 37 cameras in `tests/switch_views.json`.
 
 `walls.gd` stays with 19 lines, because `shopfronts.gd` must speak between
 the reading of the records and the first thing drawn from them, and the
-engine has no public moment for that. The light that the front across gives
-to ground, people and cars also stays ours (`shade.gd`).
+engine has no public moment for that.
 
 ### Wet streets and the mirror
 
@@ -288,6 +287,7 @@ rain at night.
 | --- | --- |
 | `rig.gd` (white balance, table of exposures, moon, haze, film curve) | the profile of `lighting/light_rig.gd`: `grade`, `air_fog`, `moon_energy`, `night_meter`, `adaptation`, filled in `rig.gd` |
 | `sky.gdshader`, `air.gdshaderinc` | `lighting/sky.gdshader` with `city_glow`, `dusk_glow`, `city_way` |
+| `shade.gd`, text put into `field.gdshaderinc` for ground, people, cars and plants, and a line of `turf.gd` | `environment/canyon.gd`, bound with `environment/still.gd` by a `Still` of `shade.gd` |
 
 `lens` stays ours: a number by which a scene opens the camera on a face. The
 engine's rig has none.

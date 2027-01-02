@@ -2399,3 +2399,10 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Deleted:** 86 lines of `rig.gd`, `sky.gdshader` (12) and `air.gdshaderinc` (22). `lens` stays ours, the number by which a scene opens the camera on a face.
 - **Pictures, `--middle`, old against new, together with the next step:** 21 cameras in the new `tests/evening_views.json`, by day, at half past six, at night and in rain. 20 have no point that differs by more than 4 of 255, and none of these has a mean difference of 0.001. In the last one (`rain-cars-1830`) 0.07 of 100 points differ: two guests of a salon, who move with the clock.
 - **Tests:** every script and shader is read without an error, `tests/start.gd` passes. The rest follows at the end of this part.
+
+## 2027-01-02 12:44 ICT: the shade between houses is Atum World's own (Opus, release nine, second part, second step)
+
+- **Switched on:** `environment/canyon.gd` for everything and not only for walls. Whoever is told how much sky a place sees (`environment/still.gd`) is told of the houses across as well: ground, people, cars, furniture, trunks and leaves. `shade.gd` hands the engine's `finish` such a `Still`, before it opens the town.
+- **Deleted:** the text that `shade.gd` wrote into `environment/field.gdshaderinc` (38 lines less there), one line of `turf.gd`, and three numbers that all shaders of the game could read (`novino_canyon`, `novino_shade`, `novino_thrown` in `project.godot`).
+- **The price of the engine's way:** it tells some hundred materials one by one where ours told all at once. So they are told only when the sun has moved enough to be seen, and a new material at the moment when it is made.
+- **Pictures:** the same 21 cameras as in the step before, which was drawn with both steps together: equal to the last point but for two guests.
