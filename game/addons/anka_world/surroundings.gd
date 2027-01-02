@@ -18,6 +18,18 @@ const SMALL := 1 << 11
 const PAINT := 1 << 20
 ## Metres travelled, or share of light changed, before the picture is stale.
 var stride := 1.2
+## Minimum drawn frames between probe captures.
+var min_frames := 9:
+	set(v): min_frames = maxi(v, 0)
+## Relative brightness change required before a probe refreshes.
+var light_change := 0.02:
+	set(v): light_change = maxf(v, 0.0) if is_finite(v) else 0.02
+## Include individual PAINT-layer vehicles in the 6-face cubemap capture.
+var include_paint := true:
+	set(v):
+		include_paint = v
+		if _there != null:
+			cull_mask = (cull_mask | PAINT) if v else (cull_mask & ~PAINT)
 var _at := Vector3.INF
 var _turn := Basis()
 var _light := 0.0
@@ -70,8 +82,13 @@ func setup(extent: Vector3, middle: Vector3) -> void:
 	ambient_mode = AMBIENT_ENVIRONMENT
 	blend_distance = 0.2
 	update_mode = UPDATE_ONCE
-	cull_mask = (0xFFFFF | PAINT) & ~(LAYER | INSIDE | MIRROR | OTHERS | SMALL)
+	cull_mask = (0xFFFFF | (PAINT if include_paint else 0)) & ~(LAYER | INSIDE | MIRROR | OTHERS | SMALL)
 	reflection_mask = 0
+	_hidden = true
+	_left = WHOLE
+	_asked = false
+	_at = Vector3.INF
+	_rest = 0
 	if _there == null:
 		_there = VisibleOnScreenNotifier3D.new()
 		add_child(_there)
@@ -122,16 +139,17 @@ func sync(light: float, cut := false) -> void: _renew(global_position, global_ba
 
 
 func _renew(here: Vector3, turn: Basis, light: float, cut: bool) -> void:
+	if not is_finite(light): light = _light
 	_rest = maxi(0, _rest - 1)
 	var moved := here.distance_to(_at) > stride or turn.z.dot(_turn.z) < 0.995
-	var lit := absf(light - _light) > 0.02 * maxf(light, 0.01)
+	var lit := absf(light - _light) > light_change * maxf(light, 0.01)
 	if not cut and (_rest > 0 or not (moved or lit)): return
 	_at = here
 	_turn = turn
 	if top_level: position = here
 	_light = light
 	# Six faces, then the blurred copies.
-	_rest = 9
+	_rest = maxi(9, min_frames)
 	# One that is at work finishes first.
 	_left = clampi(_left, 0, WHOLE) + WHOLE if _asked else WHOLE
 	_asked = true

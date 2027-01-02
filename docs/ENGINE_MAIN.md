@@ -393,7 +393,7 @@ changed from `0191d3ab`, so all 27 altered-vehicle source hashes in
 - **Water mirror occlusion:** `ground.gd` now wires `mirror.sight = skyline.sight` right after `mirror.setup(...)` (round 5/6) so the live `--full` planar mirror rests when houses hide the lake.
 - **Far vehicles by stretch:** `vehicles/distant.gd` now defaults to `stretch = 80.0` (round 6); `web_traffic.gd:info()` updated to tally active instances across `m.parts`.
 - **Web tooling & planting compatibility:** Round 8 `pictures.gd` `packed.json` MD5 fallback, `shelf.js` desktop opt-in (`window.atumWeb = { shelf: true }`, desktop remains on `steady.js` + lazy volumes, mobile uses `shelf.js`), Round 9 `lighten.mjs`, and Round 10 `planting/` sloped-terrain uniforms & `turf.gd` narrow-verge detection all verified compatible with Ocean Park 1's flat lawns (`uneven = false`). Novino does not instantiate `audio/acoustics.gd`.
-- **Kept until upstreamed:** `game/place/web_traffic.gd` (Wish 12) and `game/place/web_walls.gd` (Wish 13).
+- **Kept until upstreamed (retired in round 11 below):** `game/place/web_traffic.gd` (Wish 12) and `game/place/web_walls.gd` (Wish 13).
 
 ### Verification on `acer-aspire` (Linux, GTX 1650, public cast)
 
@@ -403,3 +403,27 @@ changed from `0191d3ab`, so all 27 altered-vehicle source hashes in
   - `web_bench.mjs --mode play`: **0 console errors, 0 exceptions, 0 failed requests, `glErr = 0`, `strange = 0`**, `122.74 MB` first visit / `0 B` warm, `258.4 MiB` Title JS heap, `1,046.5 MiB` Title VRAM, `1,680 MiB` fight VRAM, `0.2 ms` max play shader link (`0` pauses ≥ 5 ms), visual inspection clean across all 14 captures.
   - `tests/web_saves.mjs --mode game`: passed 0 ms and 50 ms reloads (`distM: 0`, `hourDiff <= 0.004`, native `atum-keep:`) plus `novino-keep:` → `atum-keep:` one-time migration trial (`ok: true`, 0 errors).
 - **Caveats for MacBook M2 verification:** Forward+ Metal visual/frame-time parity (`--full` `mirror.sight` savings, `vehicles/distant.gd` `stretch` 80 vs 160 vs 1e9, private studio cast suites, and macOS `cars.lock.json`/`bikes.lock.json` exact-hash build without `--any`) must still be verified on Minh's MacBook Air M2.
+
+## Round eleven (`cbe50e90`, PR #161), 2–3 January 2027 (Release Ten, Wishes 12 & 13)
+
+`cbe50e90d25aaaf548217c5611080f789af0a9a6` folds our final two browser
+performance wishes (**Wish 12** traffic/vehicle shadows/reflections and
+**Wish 13** fronts/boards/courts) into Atum World `main` with unchanged
+desktop defaults. Zero asset files under `assets/` changed from `5561e3a2`.
+
+### Retired Novino stand-ins (net −1,066 LOC in `game/`; cumulative Release Ten −2,027 LOC in `game/`)
+
+| Retired stand-in | Native upstream replacement | Notes |
+| --- | --- | --- |
+| `game/place/web_traffic.gd` `PROXY_NAME`, `_sync_ride()`, `step_mirror()`, `_apply_mirror()`, `_orig_*`, `_cuts`, `toggle()`, `info()` (−320 net LOC, +28 / −348) | `streets/ride.gd` `light_shadows`, `vehicles/car.gd` `open()` `mirror_every` / `mirror_across` / `mirror_reach` / `mirror_small`, `surroundings.gd` `min_frames` / `light_change` / `include_paint` | `driving.gd` now sets `ride.light_shadows = true` and passes the mirror throttle options into `ride.setup()` under `Web.simple()` (`life` initializes `fleet` before `driving` in `main.gd`); `web_traffic.gd` retains only non-upstream `fleet`/`around`/`STANDS` distance caps and a 13-line `setup_mirror()` configuring native `Surroundings`. |
+| `game/place/web_walls.gd` `FastBoards`/`build_signs()`, `_batch_far_decks()`, `_batch_far_bodies()`, `_batch_far_strips()`, `_batch_courts()`, `trim_late()`, `_query_*`, `_state`, `toggle()`, `breakdown()` (−620 net LOC, +56 / −676) | `fronts/fronts.gd` `far_tile_merge` / `far_body_merge` / `far_shadows` / `move_step` / `turn_dot` / `cull_spare` / `_wid` cache / `shade > 0`, `fronts/boards.gd` `by_hand_scale` / `by_hand_strip_rows`, `roadside/courts.gd` `batch_cell` / `shadow_reach` | `web_walls.gd` now wires native `Fronts` properties in `prepare_fronts()`, exports `courts_budget()` for `furniture.gd` → `courts.setup()`, and retains only non-upstream post-dress `finish` cuts (`finish.near`, wire reach, `_batch_shop_glows`, `_cap_finish_shadows`, `_cap_near_bars`). Batched courts share the `Courts` node origin (uniform `ware.gdshader` shade). |
+| `game/place/walls.gd` `WEB_STEP`, `WEB_TURN`, `WEB_SPARE`, `web_hysteresis`, `web_fast_signs`, `_next_wid`, `_mesh_sigs`, `_flat_sig`, `reset_web_cache`, `release_memory`, `_show`, `_moved`, `_gather_spared`, `_lay_spared` (−122 net LOC, +8 / −130) | Native `fronts/fronts.gd` hysteresis & `_wid` cache; native `fronts/boards.gd` GPU-merged strips | `walls.gd` shrinks to 28 lines, keeping only `shopfronts` tuning and a 6-line `_enter_tree`/`_tune_boards` hook setting `by_hand_scale = 0.625` and `by_hand_strip_rows = 30` on `Boards` under `Web.simple()`. |
+| `game/place/finish.gd` & `game/web.gd` dead harness/step glue (−15 net LOC combined) | Native `Surroundings` frame/light gating and upstream `Fronts`/`Courts` options | Removed `WebTraffic.step_mirror()` from `finish.step()`, `WebWalls.trim_late()` from `finish.lit()`, and 4 dead harness toggle registrations from `game/web.gd`. |
+
+### Verification on `acer-aspire` (Linux, GTX 1650, public cast)
+
+- **Static CI checks (11/11 PASS):** `build.py --check`, `check_altered.py`, `ocp1.py check`, `engine.py` (`cbe50e90`), `stage_story.py --check`, `check_story.py --staged`, `check_texts.py`, `check_brands.py`, shell syntax, JS syntax, and `node tests/web_recovery.mjs`.
+- **Headless desktop suites (14/14 PASS via `~/tools/heavy.sh`, `NOVINO_MAC=here`):** `start.gd`, `shops.gd` (full & `--cheap`), `test_brands.gd`, `test_story_runtime.gd`, `test_ui.gd`, `test_scenes.gd` (16 shots), `test_bus_ride.gd`, `test_wheels.gd`, `test_sandbox_host.gd -- --spar --court --finish`, `test_touch.gd` (1,635 checks), `test_web_restore.gd`, `test_web_mend.gd`, `test_skyline.gd`.
+- **Combined Web build & Chrome WebGL 2 (`~/novino-web-r10/site`, `v-53492f55e09f`):**
+  - `web_bench.mjs --mode play`: **0 console errors, 0 exceptions, 0 failed requests, `glErr = 0`, `strange = 0`**, `122.73 MB` first visit (25 reqs) / `0 B` warm (14 reqs), `48.30 s` cold / `49.18 s` warm boot, **`234.9 MiB` Title JS heap**, **`1,023.7 MiB` Title VRAM**, **`1,675.3 MiB` fight VRAM**, `914/914` precompiled programs, **`0.1 ms` max play shader link (`0` pauses ≥ 5 ms — no `tools/web_programs.json` refresh needed)**. Visual inspection of Title, Day street, Car ride, Lake shore, Shop street, and GizmoPark Lobby Continue confirmed crisp `640×80` Vietnamese shop signs, intact near walls & shadows, clean car paint reflections, and exact `[-610, 0.1, 621]` Continue.
+  - `tests/web_saves.mjs --mode game`: passed 0 ms (`distM: 0`, `hourDiff: 0.003`, `atum-keep:user://novino.auto` = 3,852 B) and 50 ms (`distM: 0`, `hourDiff: 0.004`, `hand` & `auto` = 3,852 B each) reloads plus `novino-keep:` → `atum-keep:` one-time migration (`ok: true`, `0` errors/exceptions).

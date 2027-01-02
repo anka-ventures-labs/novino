@@ -113,6 +113,11 @@ var _room := Vector2(-INF, INF)
 var _task := -1
 ## Through main memory, as where there is no RenderingDevice.
 var by_hand := RenderingServer.get_rendering_device() == null
+## Scale factor for the `by_hand` (Compatibility / WebGL 2) atlas (e.g. 0.625 -> 640x80 per row, keeping 90 rows <= 8192 px).
+var by_hand_scale := 1.0
+## Rows rendered per GPU-merged strip in `by_hand` mode (30 -> 3 readbacks for 90 rows instead of 90).
+var by_hand_strip_rows := 30
+const _MERGE_SHADER := "shader_type canvas_item;\nrender_mode blend_disabled;\nuniform sampler2D looks : filter_nearest;\nuniform sampler2D shines : filter_nearest;\nvoid fragment() { COLOR = vec4(texture(looks, UV).rgb, texture(shines, UV).r); }\n"
 # Each has textures of its letters in every size that they were cut in.
 var _faces := {}
 var _drawing := false
@@ -129,6 +134,8 @@ var _list: Array[Array] = []
 ## frame behind, so that no frame has much to do. With Forward+ and Mobile all of it stays on the card: nothing is asked back and nothing is handed over, which for a long list made pictures
 ## of a tenth of a second. Keep this node as long as the picture: its two small sheets, and the letters that its fonts have cut, are given back at the price of a wait for the card: see let_go(). Without a RenderingDevice, as in a browser, it goes through main memory.
 func draw(rows: Array, faces: Dictionary) -> Texture2D:
+	if rows.is_empty() or _drawing or not is_inside_tree(): return null
+	if rows.size() > MOST: rows = rows.slice(0, MOST)
 	_faces = faces
 	_drawing = true
 	var large := Vector2i(WIDE, HIGH * rows.size())
@@ -143,6 +150,15 @@ func draw(rows: Array, faces: Dictionary) -> Texture2D:
 			_list = []
 			_board(filled(rows[i], i, faces.keys(), tones), i * HIGH, faces)
 			plans.append(_list))
+	if by_hand:
+		while _task >= 0 and not WorkerThreadPool.is_task_completed(_task): await get_tree().process_frame
+		_wait()
+		_list = []
+		var picture: Texture2D
+		if is_inside_tree(): picture = await _draw_by_hand_merged(plans)
+		_drawing = false
+		if _leave: _faces = {}
+		return picture
 	size = Vector2i(WIDE, strip)
 	disable_3d = true
 	render_target_update_mode = UPDATE_DISABLED
@@ -152,9 +168,7 @@ func draw(rows: Array, faces: Dictionary) -> Texture2D:
 	_shines.render_target_update_mode = UPDATE_DISABLED
 	add_child(_shines)
 	_put([Rect2(0, 0, WIDE, large.y + strip), Color.BLACK, 0.0])
-	var card := not by_hand
-	var pictures: Array[Image] = []
-	while card and (_getting_ready < 0 or not WorkerThreadPool.is_task_completed(_getting_ready)):
+	while _getting_ready < 0 or not WorkerThreadPool.is_task_completed(_getting_ready):
 		prepare()
 		await get_tree().process_frame
 	while _task >= 0 and not WorkerThreadPool.is_task_completed(_task): await get_tree().process_frame
@@ -173,13 +187,12 @@ func draw(rows: Array, faces: Dictionary) -> Texture2D:
 				one.canvas_transform = Transform2D(0.0, Vector2(0, strip - start))
 				one.render_target_update_mode = UPDATE_ONCE
 			await RenderingServer.frame_post_draw
-			if card: RenderingServer.call_on_render_thread(_take.bind(get_texture().get_rid(), _shines.get_texture().get_rid(), start - strip, large))
-			else: for one: SubViewport in [self, _shines]: pictures.append(one.get_texture().get_image())
+			RenderingServer.call_on_render_thread(_take.bind(get_texture().get_rid(), _shines.get_texture().get_rid(), start - strip, large))
 			for one in done: one.queue_free()
 		await get_tree().process_frame
 	_drawing = false
 	if _leave: _faces = {}
-	return out if card else await _by_hand(pictures, large)
+	return out
 
 
 ## Gives the letters back, 70 MB for ninety names, or as soon as all are drawn. On Metal one picture then waits for the card, so the time for it is a cut to somewhere else.
@@ -191,7 +204,9 @@ func let_go() -> void:
 ## The picture for so many names before anything is on it, and draw() then fills this one. Whoever hangs it early changes no texture later: a material that gets another one waits for
 ## the card on Metal, as below. Nothing comes back where it goes through main memory.
 func open(rows: int) -> Texture2D:
-	if by_hand or _picture: return _picture
+	if by_hand or rows <= 0: return null
+	if _picture: return _picture
+	rows = mini(rows, MOST)
 	_lay_out(Vector2i(WIDE, HIGH * rows))
 	_picture = OnCard.new()
 	_picture.parts = _sizes
@@ -265,30 +280,79 @@ class OnCard extends Texture2DRD:
 		for i in range(of.size() - 1, -1, -1): if i < SMALLER + 3 or card.uniform_set_is_valid(of[i]): card.free_rid(of[i])
 
 
-func _by_hand(pictures: Array[Image], large: Vector2i) -> ImageTexture:
-	# Twelve million spots and 60 MB for the longest list, so the game goes on meanwhile.
-	var out: Array[ImageTexture] = [null]
-	_task = WorkerThreadPool.add_task(func() -> void:
-		var whole: Array[Image] = []
-		for k in 2:
-			whole.append(Image.create_empty(large.x, large.y, false, pictures[k].get_format()))
-			for i in range(k, pictures.size(), 2): whole[k].blit_rect(pictures[i], Rect2i(Vector2i.ZERO, pictures[i].get_size()), Vector2i(0, i / 2 * pictures[i].get_height()))
-		out[0] = _shining(whole[0], whole[1]))
-	while _task >= 0 and not WorkerThreadPool.is_task_completed(_task): await RenderingServer.frame_post_draw
-	_wait()
-	return out[0]
-
-
-# How a board looks, and in its alpha how much each spot of it shines.
-static func _shining(looks: Image, shines: Image) -> ImageTexture:
-	looks.convert(Image.FORMAT_RGBA8)
-	shines.convert(Image.FORMAT_R8)
-	var data := looks.get_data()
-	var shine := shines.get_data()
-	for i: int in shine.size(): data[i * 4 + 3] = shine[i]
-	var whole := Image.create_from_data(looks.get_width(), looks.get_height(), false, Image.FORMAT_RGBA8, data)
+func _draw_by_hand_merged(plans: Array[Array]) -> Texture2D:
+	var factor := clampf(by_hand_scale, 0.25, 1.0) if is_finite(by_hand_scale) else 1.0
+	var row_w := roundi(WIDE * factor)
+	var row_h := roundi(HIGH * factor)
+	# Round once. Even a fifth of a pixel per name would lose 19 lines by row 96.
+	var scale_xy := Vector2(float(row_w) / WIDE, float(row_h) / HIGH)
+	var strip_rows := mini(maxi(by_hand_strip_rows, 1), plans.size())
+	var strip_px := Vector2i(row_w, row_h * strip_rows)
+	size = strip_px
+	disable_3d = true
+	render_target_update_mode = UPDATE_DISABLED
+	_shines = SubViewport.new()
+	_shines.size = strip_px
+	_shines.disable_3d = true
+	_shines.render_target_update_mode = UPDATE_DISABLED
+	add_child(_shines)
+	var merge := SubViewport.new()
+	merge.size = strip_px
+	merge.disable_3d = true
+	merge.transparent_bg = true
+	merge.render_target_update_mode = UPDATE_DISABLED
+	var sh := Shader.new()
+	sh.code = _MERGE_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("looks", get_texture())
+	mat.set_shader_parameter("shines", _shines.get_texture())
+	var rect := ColorRect.new()
+	rect.size = Vector2(strip_px)
+	rect.material = mat
+	merge.add_child(rect)
+	add_child(merge)
+	_put([Rect2(0, 0, WIDE, HIGH * plans.size()), Color.BLACK, 0.0])
+	var background := get_child(-1)
+	var whole := Image.create_empty(row_w, row_h * plans.size(), false, Image.FORMAT_RGBA8)
+	for start_row in range(0, plans.size(), strip_rows):
+		var end_row := mini(start_row + strip_rows, plans.size())
+		var h0 := get_child_count()
+		var h1 := _shines.get_child_count()
+		for i in range(start_row, end_row):
+			for one: Array in plans[i]: _put(one)
+		var added := get_children().slice(h0) + _shines.get_children().slice(h1)
+		var offset := start_row * row_h
+		var img := await _read_strip(merge, Transform2D(0.0, scale_xy, 0.0, Vector2(0, -offset)))
+		for n in added: n.free()
+		if not img or img.is_empty() or img.get_size() != strip_px:
+			whole = null
+			break
+		whole.blit_rect(img, Rect2i(0, 0, row_w, (end_row - start_row) * row_h), Vector2i(0, offset))
+	# The atlas owns its pixels. Release both scratch targets even after cancellation.
+	merge.free()
+	_shines.free()
+	_shines = null
+	background.free()
+	canvas_transform = Transform2D.IDENTITY
+	size = Vector2i(2, 2)
+	if not whole: return null
 	whole.generate_mipmaps()
 	return ImageTexture.create_from_image(whole)
+
+
+func _read_strip(merge: SubViewport, xf: Transform2D) -> Image:
+	await get_tree().process_frame
+	if not is_inside_tree(): return null
+	for vp: SubViewport in [self, _shines]:
+		vp.canvas_transform = xf
+		vp.render_target_update_mode = UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree(): return null
+	merge.render_target_update_mode = UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree(): return null
+	return merge.get_texture().get_image()
 
 
 func _wait() -> void:

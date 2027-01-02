@@ -18,15 +18,20 @@ var _dip := 0.0
 var _inside := false
 
 
-func setup(body, rows: Array, across := 320, reach := 650.0) -> void:
+func setup(body, rows: Array, across := 320, reach := 650.0, include_small := true) -> void:
+	across = clampi(across, 16, 4096)
+	reach = maxf(reach, 1.0) if is_finite(reach) else 650.0
 	for row in rows:
+		if not row.has("span") or (row.span is Array and row.span.size() < 2): continue
+		var span := Vector2(row.span[0], row.span[1])
+		if not span.is_finite() or span.x <= 0.0 or span.y <= 0.0: continue
 		var viewport := SubViewport.new()
-		viewport.size = Vector2i(across, roundi(across * row.span[1] / row.span[0]))
+		viewport.size = Vector2i(across, roundi(clampf(across * float(row.span[1]) / row.span[0], 2.0, 4096.0)))
 		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		add_child(viewport)
 		var camera := Camera3D.new()
 		# The middle one looks back through the car, past its seats.
-		camera.cull_mask = 1 | Surroundings.LAYER | Surroundings.SMALL | (0 if row.toe != 0 else Surroundings.INSIDE)
+		camera.cull_mask = 1 | Surroundings.LAYER | (Surroundings.SMALL if include_small else 0) | (0 if row.toe != 0 else Surroundings.INSIDE)
 		camera.near = 0.12
 		camera.far = reach
 		camera.fov = row.fov

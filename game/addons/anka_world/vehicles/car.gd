@@ -142,6 +142,17 @@ func open(folder: String, with := {}) -> void:
 	add_child(lights)
 	lights.setup(sheet.get("lights", {"beam": {"at": [0, 0.62, -axle * 0.5 - 0.9], "reach": 26.0, "low": 0.21}}), with.get("kerb", 1), with.get("throws", true), with.get("glow_day", true))
 	if inside: _furnish(folder, with)
+	if with.get("shadow_mesh") is Mesh:
+		# Plates, displays and other attachments are outside body.parts.
+		for piece: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+			piece.cast_shadow = SHADOWLESS
+		var proxy := MeshInstance3D.new()
+		proxy.name = "shadow_proxy"
+		proxy.mesh = with.shadow_mesh
+		proxy.material_override = with.get("shadow_material")
+		proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_model.add_child(proxy)
+		_shadow_proxy = proxy
 
 
 ## What the dark below a vehicle is made from, by its sheet: numbers for lighting/foot.gd, fitted to light traced under two cars, a bus and a scooter. See tests/ground_shade.gd.
@@ -220,6 +231,7 @@ func _clear() -> void:
 			remove_child(node)
 			node.queue_free()
 	_model = null
+	_shadow_proxy = null
 	under = null
 	lights = null
 	mirrors = null
@@ -277,7 +289,8 @@ func _furnish(folder: String, with: Dictionary) -> void:
 	if plan.has("mirrors"):
 		mirrors = Mirrors.new()
 		add_child(mirrors)
-		mirrors.setup(body, plan.mirrors)
+		mirrors.every = maxi(int(with.get("mirror_every", 1)), 1)
+		mirrors.setup(body, plan.mirrors, int(with.get("mirror_across", 320)), float(with.get("mirror_reach", 650.0)), bool(with.get("mirror_small", true)))
 	if with.get("probe", true):
 		probe = Surroundings.new()
 		add_child(probe)
@@ -379,9 +392,15 @@ func _bent(live := true) -> void:
 
 
 ## Whether it throws a shadow. One far away need not.
+var _shadow_proxy: MeshInstance3D
+
+
 func shadows(on: bool) -> void:
 	if on == _shades: return
 	_shades = on
+	if _shadow_proxy:
+		_shadow_proxy.visible = on
+		return
 	for key in body.parts:
 		for node: MeshInstance3D in body.parts[key]:
 			if node.has_meta("shade") or node.cast_shadow != SHADOWLESS:

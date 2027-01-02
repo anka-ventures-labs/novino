@@ -148,7 +148,7 @@ Every vehicle that is drawn throws exactly one shadow, by a copy that is not see
 | The same, each node with the box of what stands in it | 1.53 | 4.21 | 0.58 |
 
 230 to 330 vehicles were in reach. Compared at 15 to 200 m by a sun at 13°, through a long lens that makes them equally large, less than 1 % of the picture differs by more than a tenth of full brightness: the edges of the shadows. The light copy is drawn in by 25 mm, and by 12 mm on two wheels,
-or it would fall on the whole body that borrows it at 3 to 10 m. A bus lets no light through its windows onto the ground. `fleet.light_shadows = false` gives whole ones their own, and `crowd.light_shadows` does the same for people, who throw none past 26 m. A car that somebody drives (`ride.gd`) throws its own.
+or it would fall on the whole body that borrows it at 3 to 10 m. A bus lets no light through its windows onto the ground. `fleet.light_shadows = false` gives whole ones their own, and `crowd.light_shadows` does the same for people, who throw none past 26 m. A car that somebody drives (`ride.gd`) throws its own by default; set `ride.light_shadows = true` before `setup()` to cast the player vehicle's shadow from its distant hull proxy (`fleet.distant.models[folder].shade`) instead of full detailed body meshes.
 
 Godot draws a node into each of the sun's four maps that its box reaches into. It does not ask for each copy in a MultiMesh, so a vehicle 200 m off is still drawn into the near maps if one of its kind stands near.
 

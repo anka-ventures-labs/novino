@@ -123,10 +123,10 @@ By night a cabin gets the town's light from the rig, and the street lamps' if th
 | `lights.gd` | Daytime lamps, low beam with its cut-off, brake lamps, indicators and their light on the road |
 | `distant.gd`, `distant_plate` | All cars of a folder that are some way off in one draw for each stretch of street, with paint, lamps and number. `fleet.gd` uses it |
 | `car.under` | The dark under and beside a whole car, `lighting/foot.gd`, which light copies have too. `Car.shaded(sheet)` has its numbers |
-| `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
+| `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame (`car.open()` accepts optional `mirror_every`, `mirror_across`, `mirror_reach`, and `mirror_small` to throttle cabin mirror updates and exclude the `SMALL` layer from all mirrors on constrained devices). Width is limited to 16–4096 pixels and height to 2–4096. A pane with a non-positive span keeps its plain glass. |
 | `rear_camera.gd` | The picture behind the car for its screen, mirrored, with lines at one, two and three metres that turn with the wheels |
 | `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
-| `chassis.gd`, `../surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
+| `chassis.gd`, `../surroundings.gd`, `lens.gd` | Springs, what the paint mirrors (opt-in `surroundings.min_frames`, `light_change`, and `include_paint` throttle reflection probe captures and exclude painted bodies from probe faces; the capture interval has a nine-frame floor and changing `include_paint` preserves other visibility bits), the sight through lamp lenses |
 | `wreck.gd`, `crumbs.gd` | What blows have done to a car, and the crumbs of its windows. See below |
 | `free_chassis.gd`, `released.gd`, `fascia.gd` | Jolt body, front doors, wing mirrors and a tethered bumper cover for nearby wrecks |
 | `drive.gd`, `contact.gd`, `way_back.gd`, `manoeuvre.gd` | How it moves, what a knock does, how it gets back to a lane, and low-speed turnarounds and bay parking |
