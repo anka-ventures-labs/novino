@@ -123,6 +123,7 @@ static var _deferred_town := {}        # vol_id -> { town_node, rows: Dictionary
 static var _deferred_visitors := {}    # { visitors, rows, folder, footing, library, done }
 static var _pending_save_ride := {}
 static var _pending_save_trip := {}
+static var _pending_save_at := Vector3.INF
 static var _pending_save_vols: Array = []
 static var _curtain_waiting := false
 static var _last_step_checked := ""
@@ -551,8 +552,9 @@ static func prepare_boot_save(save: Dictionary) -> Dictionary:
 		return save
 	_pending_save_ride = ride_dict.duplicate(true)
 	_pending_save_trip = save.get("trip", {}).duplicate(true)
+	_pending_save_at = save.get("at", Vector3.INF) if save.get("at") is Vector3 else Vector3.INF
 	var copy := save.duplicate(false)
-	copy["ride"] = {}
+	copy["ride"] = {"seated": false}
 	return copy
 
 
@@ -892,10 +894,12 @@ static func ensure_for_play(main: Node) -> bool:
 	if not _pending_save_ride.is_empty():
 		var saved_ride := _pending_save_ride
 		var saved_trip := _pending_save_trip
+		var saved_at: Vector3 = _pending_save_at if _pending_save_at.is_finite() else main.walker.body
 		_pending_save_ride = {}
 		_pending_save_trip = {}
+		_pending_save_at = Vector3.INF
 		if main.ride and FileAccess.file_exists(str(saved_ride.get("folder", "")).path_join("body.glb.bin")):
-			main.ride.restore(saved_ride, main.walker.body)
+			main.ride.restore(saved_ride, saved_at)
 			if main.parts.has("driving"): main.parts.driving.resume(saved_trip)
 	_pending_save_vols.clear()
 	if not need.is_empty():
