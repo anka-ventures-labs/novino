@@ -2217,3 +2217,5 @@ The public cast on MacBook Air M2 and engine 577f2ebb passed the visual comparis
 - **Merged** `f17f505` (Astra) after reading it: 31 lines in `finish.gd`, Godot's own occlusion culling with the walls that the houses already have for their shade. Two tests of timing and pictures count frames properly now. The 44 pairs of pictures look the same.
 - **Left for the engine:** cars that are not before the camera still cost 1.2 to 1.4 ms (`vehicles/distant.gd`). Told to the Atum World thread with the next message.
 - *Robot seven* (`e8f8357`) has come to the last choice on the pier in M16 without a failed mission. *Films in motion* (`3e85927`) has filmed the scenes in cuts.
+- **The colonnade of M9 and the lobby of M10** drawn with occlusion culling and counted frames (`look_places_story.gd` counts them now): 22 pictures, looked at, nothing is missing.
+- **Started 07:14 ICT:** *no stutter on a ride* (Astra, `novino-no-stutter-astra-r1`): the single long pictures of 48 to 52 ms on rides, and the title.

@@ -33,6 +33,8 @@ func save(name: String) -> void:
 
 func run() -> void:
 	view = Capture.attach(root)
+	# Forced draws do not count as frames, and what stands behind houses goes after nine counted ones (finish.gd, _occlude).
+	RenderingServer.render_loop_enabled = true
 	view.size = Vector2i(1600, 900)
 	game = load("res://main.tscn").instantiate()
 	view.add_child(game)
