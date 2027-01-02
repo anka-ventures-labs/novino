@@ -831,9 +831,17 @@ async function runRealGameCheck() {
       { delayMs: 50, x: 752.0, z: 240.0, hour: 17.5, alsoF5: true },
     ]
     for (const sp of spots) {
-      await b.ev(`window.novino.goto(${JSON.stringify(JSON.stringify({ x: sp.x, z: sp.z, hour: sp.hour, rain: 0.0 }))})`)
-      await new Promise((r) => setTimeout(r, 1200))
-      const before = await getState()
+      await b.ev(`window.novino.goto(${JSON.stringify(JSON.stringify({ x: sp.x, z: sp.z, hour: sp.hour, rain: 0.0, vehicle: 'foot' }))})`)
+      // Wait for lazy volumes + goto teleport to finish before saving.
+      let before = await getState()
+      for (let i = 0; i < 120; i++) {
+        await new Promise((r) => setTimeout(r, 250))
+        before = await getState()
+        const d = Math.hypot((before.pos?.[0] ?? 0) - sp.x, (before.pos?.[2] ?? 0) - sp.z)
+        if (before.started && !before.menuVisible && d < 5.0 && Math.abs((before.hour ?? -99) - sp.hour) < 0.2) break
+      }
+      await new Promise((r) => setTimeout(r, 500))
+      before = await getState()
       if (sp.alsoF5) {
         await b.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'F5', key: 'F5', windowsVirtualKeyCode: 116, nativeVirtualKeyCode: 116 })
         await new Promise((r) => setTimeout(r, 60))

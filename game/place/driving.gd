@@ -314,7 +314,7 @@ func _join() -> void:
 
 
 func _safe_car() -> void:
-	wrecks.of("own", ride.folder).mortal = false
+	if ride.folder: wrecks.of("own", ride.folder).mortal = false
 
 
 # Physics: whoever knows why a wheel holds takes a bend better and stops sooner. Every vehicle that is opened comes with a new sheet.

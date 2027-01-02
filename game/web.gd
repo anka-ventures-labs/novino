@@ -620,6 +620,7 @@ static func prepare_boot_save(save: Dictionary) -> Dictionary:
 		"serial": 0,
 		"seated": false,
 	}
+	copy["trip"] = {}
 	return copy
 
 
