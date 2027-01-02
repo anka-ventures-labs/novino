@@ -2624,4 +2624,4 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 
 - `--tight` leaves out what scripts take, so these are times of drawing, and not what a player has. **Accepted** for release nine.
 - **The lawn by day is the heaviest view we know**, before and after: 28 to 30 ms in the first rounds and 37 to 38 as the MacBook got warm. It was in no list of heavy streets until now. Ledger.
-- The robot plays release eight (`66de190`) from New Game to free roam on the MacBook since 15:36, slot `reight0102`, in its own copy.
+- The robot plays release eight (`66de190`) from New Game to free roam on the MacBook since 15:33, slot `reight0102`, in its own copy.
