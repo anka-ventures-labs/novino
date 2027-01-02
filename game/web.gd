@@ -74,6 +74,8 @@ static func patch_shader(code: String, pairs: Array) -> String:
 			code = code.replace(prefix_target, _adapt_snippet(replacement, pictures, colours))
 			continue
 		return ""
+	if turned and code.contains("ALBEDO = anka_to_screen(ALBEDO);") and not code.contains("EMISSION = anka_to_screen(EMISSION);") and code.contains("EMISSION"):
+		code = code.replace("ALBEDO = anka_to_screen(ALBEDO);", "ALBEDO = anka_to_screen(ALBEDO); EMISSION = anka_to_screen(EMISSION);")
 	return code
 
 
@@ -161,6 +163,7 @@ static func attach_harness(main: Node) -> void:
 	reg.call("resumePlay", func(_a): api._last = _resume_play())
 	reg.call("goto", func(args): api._last = _goto(str(args[0]) if args.size() > 0 else "{}"))
 	reg.call("hide", func(args): api._last = _hide_part(str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
+	reg.call("frontsInfo", func(_a): api._fronts = JSON.stringify(_fronts_info()))
 	reg.call("saveNow", func(_a):
 		if _main: _main.autosave()
 		api._last = "ok")
@@ -203,6 +206,7 @@ static func _state() -> Dictionary:
 		"mode": str(m.state()),
 		"scenePlaying": bool(m.sandbox.scenes.playing()) if m.sandbox else false,
 		"curtainBusy": bool(m.load_curtain and m.load_curtain.busy),
+		"frontsNamed": bool(m.parts.finish.fronts.named()) if m.parts.has("finish") and m.parts.finish.fronts and m.parts.finish.fronts.has_method("named") else true,
 		"fightState": str(m.sandbox.street.state) if m.sandbox else "",
 		"arenaState": str(m.sandbox.arena.state) if m.sandbox else "",
 		"mission": str(m.sandbox.story.current_step().get("id", "")) if m.sandbox else "",
@@ -282,14 +286,22 @@ static func _goto(json_str: String) -> String:
 	if req.has("vehicle") and m.parts.has("driving"):
 		var kind := str(req.vehicle)
 		if kind == "foot" and m.ride and m.ride.seated:
-			m.ride.step(0.0, Vector2.ZERO, false, m.rain, m.walker.body, [])
-			m.parts.driving.act("leave")
+			m.ride.driver.place(m.ride.driver.pose.origin, m.ride.driver.pose.basis.get_euler().y)
+			m.ride.seated = false
+			m.ride._door = 9.0
+			m.ride._out = 1.0
 		elif kind in ["scooter", "car"]:
 			var folder := "res://assets/bikes/vinfast_evo200" if kind == "scooter" else "res://assets/cars/vinfast_vf7"
-			var at: Vector3 = m.walker.body + Vector3.FORWARD.rotated(Vector3.UP, float(m.yaw)) * 2.5
+			var way := Vector3.FORWARD.rotated(Vector3.UP, float(m.yaw))
 			if m.ride:
-				m.ride.set_down(Transform3D(Basis(Vector3.UP, m.yaw), at), folder)
-				if not m.ride.seated: m.parts.driving.act("enter")
+				if m.ride.folder != folder:
+					m.ride._open(folder, {}, {})
+					m.parts.driving._dashboard()
+					if m.parts.driving.wrecks: m.parts.driving._safe_car()
+				m.parts.driving.put(m.walker.body, way)
+				m.ride.enter(m.camera)
+				m.parts.driving.shut()
+				m.parts.driving.sit("behind")
 	m.light()
 	m.arrive(m.walker.body)
 	if m.parts.has("landmarks"): m.parts.landmarks.fill(m.walker.body)
@@ -352,3 +364,33 @@ static func _hide_part(kind: String, hidden: bool) -> String:
 			if gnd: gnd.visible = vis
 		_: return "unknown"
 	return "ok"
+
+
+static func _fronts_info() -> Dictionary:
+	if not is_instance_valid(_main) or not _main.parts.has("finish"): return {}
+	var f = _main.parts.finish.fronts
+	if f == null: return {}
+	var seen := []
+	var dict = f.get("_seen_nodes")
+	if dict is Dictionary:
+		for k in dict:
+			var n: MultiMeshInstance3D = dict[k]
+			var mm := n.multimesh
+			var mesh: Mesh = mm.mesh if mm else null
+			var surfs := []
+			if mesh:
+				for s in mesh.get_surface_count():
+					var mat: Material = mesh.surface_get_material(s)
+					var sh_len := mat.shader.code.length() if mat is ShaderMaterial and mat.shader else 0
+					surfs.append({"name": mesh.surface_get_name(s) if mesh is ArrayMesh else "", "mat": "solid" if mat == f._solid else ("panes" if mat == f.get("_panes") else ("clear" if mat == f._clear else "other")), "shLen": sh_len})
+			seen.append({"k": k, "vis": n.visible, "inst": mm.instance_count if mm else 0, "visInst": mm.visible_instance_count if mm else 0, "cast": n.cast_shadow, "surfs": surfs})
+	return {
+		"apart": f.get("apart"),
+		"near": f.near,
+		"shade": f.shade,
+		"named": f.named() if f.has_method("named") else true,
+		"wordRows": f._solid.get_shader_parameter("anka_front_word_rows"),
+		"shownCount": f.shown.size(),
+		"seenCount": seen.size(),
+		"seen": seen.slice(0, 12),
+	}

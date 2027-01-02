@@ -48,6 +48,11 @@
   window.novinoInitialLang = lang
   document.documentElement.lang = lang
 
+  // Keep the sound-unlock hint clear of the top-right HUD clock/wallet and top-left objective box.
+  const style = document.createElement('style')
+  style.textContent = '#sound{top:14px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}'
+  document.head.append(style)
+
   const chosen = COPY[lang]
   window.atumWarming = true
   window.atumWeb = {

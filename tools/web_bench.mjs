@@ -598,7 +598,9 @@ try {
     report.warmBoot = warm
     await b.ev(`window.__novinoInPlay = true`)
     await new Promise((r) => setTimeout(r, 800))
-    // Continue button is second button on title (focus starts on New Story; press ArrowDown then Enter)
+    // Focus canvas safely away from left-side buttons, then ArrowDown -> Enter hits Continue
+    await b.click(1050, 360)
+    await new Promise((r) => setTimeout(r, 200))
     await b.key('ArrowDown', 'ArrowDown', 40)
     await new Promise((r) => setTimeout(r, 200))
     await b.key('Enter', 'Enter', 13)
@@ -617,6 +619,10 @@ try {
   }
 
   if (MODE === 'views' || MODE === 'all') {
+    for (let i = 0; i < 30; i++) {
+      if ((await getState(b)).frontsNamed) break
+      await new Promise((r) => setTimeout(r, 500))
+    }
     const views = JSON.parse(readFileSync(VIEWS_FILE, 'utf8')).views
     const viewStats = {}
     for (const v of views) {
@@ -624,7 +630,11 @@ try {
       await new Promise((r) => setTimeout(r, 1800))
       await b.shot(`views/${v.id}.png`)
       const st = await getState(b)
-      viewStats[v.id] = { draws: st.draws, tris: st.tris, shadowDraws: st.shadowDraws, shadowTris: st.shadowTris, vramMiB: +(st.vramBytes / 1048576).toFixed(1) }
+      viewStats[v.id] = { draws: st.draws, tris: st.tris, shadowDraws: st.shadowDraws, shadowTris: st.shadowTris, vramMiB: +(st.vramBytes / 1048576).toFixed(1), frontsNamed: st.frontsNamed }
+      if (v.id === 's1-plaza') {
+        const rawF = await b.ev(`(() => { if (!window.novino?.frontsInfo) return '{}'; window.novino.frontsInfo(); return window.novino._fronts || '{}' })()`)
+        try { report.frontsInfo = JSON.parse(rawF || '{}') } catch {}
+      }
     }
     report.views = viewStats
   }
@@ -651,7 +661,12 @@ try {
         await new Promise((r) => setTimeout(r, 2500))
       } else if (sc.kind === 'cutscene') {
         await b.ev(`window.novino.resumePlay(); window.novino.newGame()`)
-        await new Promise((r) => setTimeout(r, 2500))
+        for (let i = 0; i < 80; i++) {
+          await new Promise((r) => setTimeout(r, 500))
+          const st = await getState(b)
+          if (!st.curtainBusy && st.scenePlaying && i >= 4) break
+        }
+        await new Promise((r) => setTimeout(r, 1000))
       }
       const base = await sampleScene(b, Math.max(3.0, SAMPLE_SEC))
       let probe = null
