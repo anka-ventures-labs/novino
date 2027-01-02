@@ -2461,3 +2461,7 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - `test_arena` has two new checks. Its limit of time for a tick (99 in 100 under 40 ms) is missed on a busy MacBook by the old base too: 4 of 8 runs there, 6 of 8 here. No other check failed, and on a quiet machine every fight stays within 23 ms.
 - The mend of `body.gd` is offered to Atum World. The third-round lane must keep it when it joins.
 - Static checks pass on the merge. The joined tests follow once the films are in.
+
+### 2027-01-02 12:33 ICT · Atum World takes our mend of the jump while rising
+- It is in `reacting/body.gd` on their `integrate/fifth-round`, with a test (16 of 16 falls leapt before, up to 1.69 m; 2 cm now). Their `main` (`0191d3ab`) still has the fault, so release nine on that pin keeps `game/place/body.gd`. The class goes when we pin the fifth round; they tell us the commit.
+- The fifth round also keeps a phone's picture sharp where less sharpness brings no speed (`display/ladder.gd`), and may change one estimate of texture memory in `tools/play/web`. Where our browser lane changes the same lines, ours count.
