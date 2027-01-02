@@ -304,10 +304,10 @@ async function tourOnce(port, dpr, passKind, isLastPass) {
         await goto(v)
         await wait(950)
         await b.key('KeyW', 'w', 87, 350)
-        await b.key('KeyL', 'l', 76, 70); await wait(250)
-        await b.key('KeyV', 'v', 86, 70); await wait(350)
-        await b.key('KeyV', 'v', 86, 70); await wait(350)
-        await b.key('KeyV', 'v', 86, 70); await wait(300)
+        await b.key('KeyB', 'b', 66, 70); await wait(250)
+        await b.key('KeyC', 'c', 67, 70); await wait(350)
+        await b.key('KeyC', 'c', 67, 70); await wait(350)
+        await b.key('KeyC', 'c', 67, 70); await wait(300)
       }
       await goto({ vehicle: 'foot' })
     }

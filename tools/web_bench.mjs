@@ -617,6 +617,7 @@ try {
 
     // g) Save, reload page (warm load), click Continue, verify persistence
     play.shadersBeforeReload = await b.ev(`window.__novinoShaders || null`)
+    play.aheadBeforeReload = await b.ev(`window.atumAhead ? { all: atumAhead.all, done: atumAhead.done, taken: atumAhead.taken, waited: atumAhead.waited, hurried: atumAhead.hurried, missed: atumAhead.missed, pipesAll: atumAhead.pipesAll, pipesDone: atumAhead.pipesDone, pipesWarmed: atumAhead.pipesWarmed } : null`)
     const savedPos = (await getState(b)).pos || [0, 0, 0]
     const savedHour = (await getState(b)).hour ?? 0
     await b.key('F5', 'F5', 116)

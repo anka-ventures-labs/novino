@@ -2579,3 +2579,7 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 ### 2027-01-02 14:56 ICT · Record complete DPR 1 shader and pipeline catalog (`tools/web_programs.json`)
 - Recorded full DPR 1 tour (`world`, `fight` + `touch`, `scenes` + opening order) via `tools/web_programs.mjs` against `~/novino-web-d/site`: 994 programs (460 early behind `#wait`, 534 play across `drive`, `rain`, `lobby`, `fight`, `touch`, `scene`), 1,956 shaders, 1,156 pipeline tuples, 0 exact duplicate programs, 0 console errors (14.5 MB JSON -> 184 KiB Brotli).
 - Repacked `~/novino-web-d/site` (`v-4bd6b148acb9`) with DPR 1 `programs.json`; next pass adds DPR 2 (`RGBA16F` HDR buffer variants) into the same catalog.
+
+### 2027-01-02 15:10 ICT · Complete DPR 1 + DPR 2 shader & pipeline catalog (`tools/web_programs.json`)
+- Added DPR 2 (`1280x720 @ dpr=2`, triggering `renderer.js` `RGBA16F` HDR render targets) across `world`, `fight`, and `scenes` in `tools/web_programs.json`: 1,010 programs (460 early, 550 play; 990 both DPR 1 & 2, 4 DPR 1-only, 16 DPR 2-only), 1,987 shaders, 8,321 unique lines, 1,866 pipelines across 676 programs, 0 exact duplicate programs, 0 console errors (186 KiB Brotli).
+- Fixed vehicle headlight (`KeyB`) and camera-view (`KeyC`) keys in `tools/web_programs.mjs`, added `aheadBeforeReload` logging to `tools/web_bench.mjs`, and repacked `~/novino-web-d/site` (`v-970a543d33ab`).
