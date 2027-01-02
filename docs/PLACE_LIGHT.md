@@ -464,6 +464,42 @@ On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflection
 
 ## Frame times
 
+### The single long pictures, 2 January 2027
+
+Godot 4.7.2, Metal Forward+ on the MacBook Air M2, Atum World `577f2ebb`, public cast. Use `sh tools/mac.sh draw OUT tests/ride_frames.gd -- --middle`. The test gives the game's scooter a repeatable path on the lane centre line at 8 m/s, with its rider, chase camera, gameplay, moving traffic and pedestrians. It supplies the steering and position directly, so this is a rendering test and cannot check driving or collisions. The window is 2560 × 1440, half scale before MetalFX Temporal. Vsync is off. One step of 1/30 s per ordinary rendered frame. No forced draws.
+
+Each run has four legs of 585 consecutive moving frames, 156 m each. Hải Âu 2 goes west on 2262. At S1 take 1559, 5867 and 1561. Pass Vincom on 2610 and ride along the lagoon on 1767. S1 is at 07:20, the others at 16:00. There is one untimed title and an untimed fill and 60 stationary frames at the start of each leg. All moving frames count, including the first five seconds. This measures riding on each street, not the jumps between districts. The table uses nearest rank, milliseconds and the MacBook's one-minute load at request and return, including any wait for the shared window.
+
+| Run | Load | Seconds | Median | p95 | p99 | Longest | Over 40 | Longest after 5 s | Over 40 after 5 s |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Before A | 6.68 → 4.34 | 71.82 | 29.62 | 41.95 | 54.26 | 58.10 | 118 | 58.10 | 110 |
+| After A | 4.34 → 4.16 | 70.58 | 29.53 | 36.92 | 43.38 | 46.36 | 73 | 46.36 | 65 |
+| Before B | 4.16 → 5.40 | 77.55 | 32.32 | 46.52 | 57.12 | 60.14 | 119 | 60.14 | 111 |
+| After B | 5.40 → 4.77 | 76.54 | 32.79 | 40.03 | 46.59 | 64.93 | 118 | 49.15 | 106 |
+
+The p99 improvement was 10.88 and 10.53 ms. The median did not improve consistently. After the first five seconds the two changed runs still had p99 43.50 and 46.59 ms against medians of 29.64 and 32.91. Both miss the 8 ms spread and 40 ms maximum goals.
+
+**Why it happens.** The original camera-only test had six recurring hitches on Hải Âu at frames 78, 101, 118, 127, 173 and 211, and three at S1 at 79, 110 and 169. Vehicle paint and glass share a reflection probe. Its position changed exactly two frames earlier in every case. On the scooter, when the nearest vehicle remains the scooter, 5 m between refreshes means every 19 steps. The spike is inside the render interval. The work is submitted earlier than the wait for it. The [renderer in this Godot build](https://github.com/godotengine/godot/blob/ed1daf0bf/servers/rendering/renderer_scene_cull.cpp#L3777-L3848) draws **all six faces in step zero** and spreads the filtering over later pictures. The comment about one face per frame in Atum's `surroundings.gd` predates that behaviour.
+
+**Isolating the cost.** At the stationary cafés a deliberate refresh every 16 frames produced a 51.7 and 51.9 ms third frame against about 25.7 otherwise. With the same probe looking at no geometry the third frame took 28.9 both times. A 16 m limit still took 49.6, a mesh LOD threshold of 36 took 51.8, and a 96 pixel face instead of 256 took 49.1. Those switches change the picture and were discarded. Removing distant traffic from the reflection alone saved about 11 ms, plants 3, walls 3.5 and street furniture 1.5. These costs overlap. The earlier 183 ms interval has no per-frame trace. A separate run saw delays over a second while a Metal compiler used several cores and load climbed above 20. That shows how contention can look. It does not identify the cause of the earlier outlier.
+
+**What changed.** [Life](../game/place/life.gd) keeps Atum's batches for the main camera and rear-view mirrors. The renderer used to submit an entire batch on each of six faces because its bounding box covered the world. On middle quality the shared reflection gets reusable instances of the same far meshes, material, pose, paint and lights. Only bounds intersecting the probe's cube are candidates. Godot can then reject each vehicle separately on each face. At the cafés 97 of 348 vehicles intersected that cube. Two alternating stationary trials went from 50.9 to 40.6 and 51.5 to 41.1 ms. There is extra CPU work to update these bounds. No change to distance, occlusion, shadow copies, reflection resolution or refresh interval.
+
+**Reading the trace.** Each `slow` line over 35 ms records the frame number, interval, script time, remaining work to pre-draw, render call and time to the next step in microseconds, then the script breakdown, events, counter changes and shadow draws. `since_probe` counts frames since the probe moved. The stranger update is part of Life. A section arrival, background task or hull creation on the same frame is not proof it blocked drawing. Node and resource counts, additions and removals and net live graphics bytes do not measure disk wait, garbage collection or upload bandwidth. The renderer reports zero GPU timestamps here.
+
+All four runs have the same 117 delayed refreshes over 35 ms. Compare each to the mean of its two neighbours to allow for a whole street running slower. Here is the median extra time per refresh in ms.
+
+| Street | Refresh frames | Before A → after A | Before B → after B |
+|---|---:|---:|---:|
+| Hải Âu | 31 | 22.22 → 11.76 | 24.26 → 11.50 |
+| S1 | 26 | 19.79 → 10.97 | 23.40 → 12.07 |
+| Vincom | 29 | 17.87 → 9.32 | 20.18 → 10.62 |
+| Lagoon | 31 | 22.95 → 11.94 | 23.67 → 12.71 |
+
+Outside those refreshes, before A had two long draws at the lagoon. After A had one slow step at Vincom 85, including 14.36 ms on strangers. In B many ordinary frames crossed 35 ms as the machine slowed. Before B the two other frames over 40 were Hải Âu 316 (7.45 ms after drawing) and S1 583 (bodies and Life). After B, Hải Âu 13 and 16 were still loading the fleet. Frame 16 made 62 geometry nodes, removed 78 nodes and took 49.52 ms in Life. Hải Âu 30, 39 and 180 and S1 498 and 580 had slower script steps across several parts. S1 24 spent 24.95 ms in sound. Those outliers did not repeat consistently. The different frame numbers give no case for delaying any of those things. Use `--strip 24` for an untimed comparison of 25 pictures per leg. The complete slow-frame ledger, pictures and trial patches are under `/Volumes/NovinoBuild/scratch/no-stutter` on the build host.
+
+**Engine work.** Atum World can own this selection in `vehicles/distant.gd:513–540` beside the existing low copy and reuse `_twin` at line 157. Then Life can stop reaching into the batches. The remaining six-face burst belongs to Godot. A trial would spread the faces of the single update-once probe over frames before filtering and extend Atum's completion and refresh counters (`surroundings.gd:27–30,132–137`). Multiple probes sharing a scratch cube and moving objects crossing a face boundary need testing. The game and its pinned engine use the stock renderer. There is no measured saving for that proposed renderer change. The title moves less than two metres over the pier. This repair cannot remove the steady cost of its indirect light and water, which are unchanged.
+
 ### Hidden streets, 2 January 2027
 
 MacBook Air M2, Metal Forward+, Godot 4.7.2, Atum World `577f2ebb`, public cast. The 2560 × 1440 window draws 1280 × 720 before MetalFX Temporal. With `--middle` the camera now uses Godot's occlusion culling. The occluders come from the existing shadow meshes in [fronts.gd](../game/addons/anka_world/fronts/fronts.gd) (`_lay_boxes`, `_stand_boxes`), already half a metre inside the fronts. Sections with the open parking decks or the TechnoPark entrance stay out. These are real rooms. The sun's boxes would close them. This leaves 53,262 triangles for Godot in 79 static pieces. No change to lights, shadows, reflections, weather, drawing distance, meshes shown to the player or simulation.
