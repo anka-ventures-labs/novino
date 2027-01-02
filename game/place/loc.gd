@@ -14,6 +14,14 @@ const LETTER := ("(?:[b-dđghklmnpqrstvx]|[àáảãạằắẳẵặầấẩ�
 	+ "[\u0300\u0301\u0309\u0303\u0323]?|[aeo]\u0323\u0302|a\u0323\u0306)")
 
 
+const NAMES_PATH := "res://data/novino/names.json"
+var _parody_entries := {}
+var _parody_order := []
+var _parody_zones := []
+var _parody_loaded := false
+var _tower_re := RegEx.create_from_string("\\bS([12])(\\.\\d+)?\\b")
+
+
 func _init() -> void:
 	super({
 		"languages": ["en", "vi"],
@@ -30,6 +38,42 @@ func _init() -> void:
 
 func format_vnd(amount: int) -> String:
 	return format_number(amount)
+
+
+## Maps pinned real place, street, or vehicle names through data/novino/names.json.
+func parody(text: String) -> String:
+	if text.is_empty(): return ""
+	_load_parody()
+	if _parody_entries.has(text):
+		var hit: Dictionary = _parody_entries[text]
+		return str(hit.get(language, hit.get("en", text)))
+	var out := text
+	for pair in _parody_zones:
+		if out.findn(pair[0]) >= 0: out = out.replacen(pair[0], pair[1])
+	for key in _parody_order:
+		if out.find(key) >= 0:
+			var row: Dictionary = _parody_entries[key]
+			out = out.replace(key, str(row.get(language, row.get("en", key))))
+	out = _tower_re.sub(out, "B$1$2", true)
+	return out
+
+
+func _load_parody() -> void:
+	if _parody_loaded: return
+	_parody_loaded = true
+	if not FileAccess.file_exists(NAMES_PATH): return
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(NAMES_PATH))
+	if not parsed is Dictionary: return
+	_parody_entries = parsed.get("entries", {})
+	for zone in parsed.get("street_rule", {}).get("zones", []):
+		_parody_zones.append([str(zone.real), str(zone.vi)])
+		_parody_zones.append([str(zone.ascii), str(zone.vi)])
+	# Longest keys first so compound names match before single words, excluding single-code or ambiguous Vietnamese words.
+	var keys := []
+	for key in _parody_entries:
+		if str(key).length() >= 3 and not str(key) in ["S1", "S2", "Evo", "Kia"]: keys.append(str(key))
+	keys.sort_custom(func(a: String, b: String): return a.length() > b.length())
+	_parody_order = keys
 
 
 func _render(template: String, vars: Dictionary, resolve: Callable) -> String:

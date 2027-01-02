@@ -4,19 +4,45 @@
     "name": "Linh",
     "age": 18,
     "home": "sapphire_s1",
-    "role": { "en": "Class 12A1 Vice-Rep · Sapphire S1.02 Neighbor", "vi": "Lớp phó 12A1 · Hàng xóm tòa Sapphire S1.02" },
+    "role": {
+      "en": "Class 12A1 Vice-Rep · BlueGem B1.02 Neighbor",
+      "vi": "Lớp phó 12A1 · Hàng xóm tòa BlueGem B1.02"
+    },
     "unlock": "fact romance.linh.open",
     "schedule": [
-      { "from": 7.0, "to": 12.0, "place": "vinschool_yard" },
-      { "from": 12.0, "to": 16.5, "place": "sapphire_s1_plaza" },
-      { "from": 16.5, "to": 20.5, "place": "ngoc_trai_lake_walk" }
+      {
+        "from": 7.0,
+        "to": 12.0,
+        "place": "vinschool_yard"
+      },
+      {
+        "from": 12.0,
+        "to": 16.5,
+        "place": "sapphire_s1_plaza"
+      },
+      {
+        "from": 16.5,
+        "to": 20.5,
+        "place": "ngoc_trai_lake_walk"
+      }
     ],
-    "favorite_gifts": ["peach_tea", "gel_pen_set", "polaroid_pack"],
-    "date_spots": ["s1_coffee", "ngoc_trai_sunset", "vinschool_bench"],
+    "favorite_gifts": [
+      "peach_tea",
+      "gel_pen_set",
+      "polaroid_pack"
+    ],
+    "date_spots": [
+      "s1_coffee",
+      "ngoc_trai_sunset",
+      "vinschool_bench"
+    ],
     "stages": [
       {
         "level": 1,
-        "title": { "en": "Reluctant Accomplice", "vi": "Đồng Phạm Bất Đắc Dĩ" },
+        "title": {
+          "en": "Reluctant Accomplice",
+          "vi": "Đồng Phạm Bất Đắc Dĩ"
+        },
         "line": {
           "en": "I'm only slipping you BQL patrol times because Khánh's handwriting on the treasurer ledger gave me a headache. Don't read into it.",
           "vi": "Tôi chỉ báo lịch tuần tra BQL cho ông vì nhìn sổ quỹ của thằng Khánh chướng mắt thôi. Đừng có tự tưởng bở."
@@ -24,7 +50,10 @@
       },
       {
         "level": 2,
-        "title": { "en": "Half Sugar, Less Ice", "vi": "Năm Mươi Đường, Ít Đá" },
+        "title": {
+          "en": "Half Sugar, Less Ice",
+          "vi": "Năm Mươi Đường, Ít Đá"
+        },
         "line": {
           "en": "You actually remembered my peach tea order? Okay — maybe you're slightly less hopeless than your conduct slip says.",
           "vi": "Ông nhớ thật công thức trà đào cam sả của tôi à? Thôi được — chắc ông cũng không vô phương cứu chữa như tờ phiếu hạnh kiểm ghi."
@@ -32,7 +61,10 @@
       },
       {
         "level": 3,
-        "title": { "en": "Sunset on Ngọc Trai Lake", "vi": "Hoàng Hôn Hồ Ngọc Trai" },
+        "title": {
+          "en": "Sunset on Vỏ Sò Lake",
+          "vi": "Hoàng Hôn Hồ Vỏ Sò"
+        },
         "line": {
           "en": "Everyone's freaking out about university exams and villas, and you're out here fighting half the township just so Nam's band can play one song. It's kind of... nice.",
           "vi": "Ai cũng cuống cuồng chuyện thi đại học với khoe biệt thự, còn ông lại đi đấm nhau khắp khu chỉ để ban nhạc của Nam được diễn một bài. Nghe cũng... dễ thương phết."
@@ -40,10 +72,13 @@
       },
       {
         "level": 4,
-        "title": { "en": "After the Last Bell", "vi": "Sau Hồi Trống Cuối" },
+        "title": {
+          "en": "After the Last Bell",
+          "vi": "Sau Hồi Trống Cuối"
+        },
         "line": {
-          "en": "Save me a seat on that Evo200 after graduation, {player}. And no jumping any curbs while I'm holding peach tea.",
-          "vi": "Dành cho tôi một chỗ sau yên con Evo200 sau lễ tốt nghiệp nhé, {player}. Cấm leo vỉa hè lúc tôi đang cầm trà đào đấy."
+          "en": "Save me a seat on that Vibo200 after graduation, {player}. And no jumping any curbs while I'm holding peach tea.",
+          "vi": "Dành cho tôi một chỗ sau yên con Vibo200 sau lễ tốt nghiệp nhé, {player}. Cấm leo vỉa hè lúc tôi đang cầm trà đào đấy."
         }
       }
     ]
@@ -53,19 +88,45 @@
     "name": "My",
     "age": 18,
     "home": "haiau_2",
-    "role": { "en": "Hải Âu 2 Barista & Indie Guitarist", "vi": "Pha Chế Quán Cà Phê Hải Âu 2 & Chơi Ghi-ta" },
+    "role": {
+      "en": "Bồ Nông 2 Barista & Indie Guitarist",
+      "vi": "Pha Chế Quán Cà Phê Bồ Nông 2 & Chơi Ghi-ta"
+    },
     "unlock": "fact romance.my.open",
     "schedule": [
-      { "from": 8.0, "to": 12.0, "place": "vinschool_yard" },
-      { "from": 13.0, "to": 21.0, "place": "haiau_cafe" },
-      { "from": 21.0, "to": 23.0, "place": "vincom_plaza" }
+      {
+        "from": 8.0,
+        "to": 12.0,
+        "place": "vinschool_yard"
+      },
+      {
+        "from": 13.0,
+        "to": 21.0,
+        "place": "haiau_cafe"
+      },
+      {
+        "from": 21.0,
+        "to": 23.0,
+        "place": "vincom_plaza"
+      }
     ],
-    "favorite_gifts": ["iced_latte", "guitar_picks", "street_banh_mi"],
-    "date_spots": ["haiau_closing_shift", "haiau_scooter_cruise", "vincom_snacks"],
+    "favorite_gifts": [
+      "iced_latte",
+      "guitar_picks",
+      "street_banh_mi"
+    ],
+    "date_spots": [
+      "haiau_closing_shift",
+      "haiau_scooter_cruise",
+      "vincom_snacks"
+    ],
     "stages": [
       {
         "level": 1,
-        "title": { "en": "Co-Worker & Bouncer", "vi": "Đồng Nghiệp Kiêm Bảo Kê" },
+        "title": {
+          "en": "Co-Worker & Bouncer",
+          "vi": "Đồng Nghiệp Kiêm Bảo Kê"
+        },
         "line": {
           "en": "Best part-timer I've hired all spring. You make terrible latte art, but nobody dares knock over our patio chairs anymore.",
           "vi": "Nhân viên làm thêm xịn nhất mùa xuân này đấy. Vẽ hình bọt sữa thì xấu tệ, nhưng chẳng còn thằng nào dám đá ghế ngoài sân quán nữa."
@@ -73,26 +134,35 @@
       },
       {
         "level": 2,
-        "title": { "en": "Closing Shift Chords", "vi": "Hợp Âm Giờ Đóng Quán" },
+        "title": {
+          "en": "Closing Shift Chords",
+          "vi": "Hợp Âm Giờ Đóng Quán"
+        },
         "line": {
-          "en": "Grab two plastic stools. When Hải Âu goes quiet after nine, the boulevard sounds almost like the ocean.",
-          "vi": "Lấy hai cái ghế nhựa ra đây. Sau chín giờ tối phố Hải Âu vắng hoe, gió thổi nghe gần giống tiếng biển thật ấy."
+          "en": "Grab two plastic stools. When Bồ Nông goes quiet after nine, the boulevard sounds almost like the ocean.",
+          "vi": "Lấy hai cái ghế nhựa ra đây. Sau chín giờ tối phố Bồ Nông vắng hoe, gió thổi nghe gần giống tiếng biển thật ấy."
         }
       },
       {
         "level": 3,
-        "title": { "en": "Midnight Double-Ride", "vi": "Chở Đôi Nửa Đêm" },
+        "title": {
+          "en": "Midnight Double-Ride",
+          "vi": "Chở Đôi Nửa Đêm"
+        },
         "line": {
-          "en": "Go faster — Chú Hùng's buggy can't catch an Evo with a tailwind! Let's loop the Salt Lagoon once before I head home.",
-          "vi": "Phóng nhanh lên — xe điện chú Hùng không đuổi kịp con Evo xuôi gió đâu! Vòng qua Biển Hồ một lượt rồi hãy đưa tớ về."
+          "en": "Go faster — Chú Hùng's buggy can't catch a Vibo with a tailwind! Let's loop Salt Cove once before I head home.",
+          "vi": "Phóng nhanh lên — xe điện chú Hùng không đuổi kịp con Vibo xuôi gió đâu! Vòng qua Vịnh Muối một lượt rồi hãy đưa tớ về."
         }
       },
       {
         "level": 4,
-        "title": { "en": "Encore on the Sand", "vi": "Bản Hát Thêm Trên Bãi Cát" },
+        "title": {
+          "en": "Encore on the Sand",
+          "vi": "Bản Hát Thêm Trên Bãi Cát"
+        },
         "line": {
-          "en": "If we actually crash the Lagoon party, I'm playing the last acoustic song on Nam's speakers — and you owe me the first dance.",
-          "vi": "Nếu tối nay mình quậy tung được tiệc Biển Hồ thật, tớ sẽ lên dàn loa của Nam đánh bài cuối — còn ông nợ tớ một điệu nhảy mở màn."
+          "en": "If we actually crash the Salt Cove party, I'm playing the last acoustic song on Nam's speakers — and you owe me the first dance.",
+          "vi": "Nếu tối nay mình quậy tung được tiệc Vịnh Muối thật, tớ sẽ lên dàn loa của Nam đánh bài cuối — còn ông nợ tớ một điệu nhảy mở màn."
         }
       }
     ]
@@ -102,19 +172,45 @@
     "name": "Chi",
     "age": 18,
     "home": "ngoc_trai_villa",
-    "role": { "en": "Ngọc Trai Villa Rebel · Khánh's Twin Sister", "vi": "Tiểu Thư Nổi Loạn Ngọc Trai · Em Song Sinh Của Khánh" },
+    "role": {
+      "en": "Vỏ Sò Villa Rebel · Khánh's Twin Sister",
+      "vi": "Tiểu Thư Nổi Loạn Vỏ Sò · Em Song Sinh Của Khánh"
+    },
     "unlock": "fact romance.chi.open",
     "schedule": [
-      { "from": 9.0, "to": 14.0, "place": "ngoc_trai_pool" },
-      { "from": 14.0, "to": 18.0, "place": "saobien_promenade" },
-      { "from": 18.0, "to": 22.0, "place": "old_village_noodles" }
+      {
+        "from": 9.0,
+        "to": 14.0,
+        "place": "ngoc_trai_pool"
+      },
+      {
+        "from": 14.0,
+        "to": 18.0,
+        "place": "saobien_promenade"
+      },
+      {
+        "from": 18.0,
+        "to": 22.0,
+        "place": "old_village_noodles"
+      }
     ],
-    "favorite_gifts": ["bun_cha", "grip_tape", "bubble_tea"],
-    "date_spots": ["saobien_smash_yard", "lagoon_dusk_pier", "old_village_bun_cha"],
+    "favorite_gifts": [
+      "bun_cha",
+      "grip_tape",
+      "bubble_tea"
+    ],
+    "date_spots": [
+      "saobien_smash_yard",
+      "lagoon_dusk_pier",
+      "old_village_bun_cha"
+    ],
     "stages": [
       {
         "level": 1,
-        "title": { "en": "Partner in Mischief", "vi": "Cạ Cứng Quậy Phá" },
+        "title": {
+          "en": "Partner in Mischief",
+          "vi": "Cạ Cứng Quậy Phá"
+        },
         "line": {
           "en": "My brother spends forty minutes blow-drying his hair and steals class money. You swing a bat like you mean it. Easy choice who I'm backing.",
           "vi": "Ông anh tớ mất bốn mươi phút sấy tóc rồi đi ôm quỹ lớp. Còn ông vung gậy bóng chày dứt khoát hẳn hoi. Chọn phe dễ ợt."
@@ -122,7 +218,10 @@
       },
       {
         "level": 2,
-        "title": { "en": "Bún Chả Over Fine Dining", "vi": "Bún Chả Ngon Hơn Nhà Hàng" },
+        "title": {
+          "en": "Bún Chả Over Fine Dining",
+          "vi": "Bún Chả Ngon Hơn Nhà Hàng"
+        },
         "line": {
           "en": "Best meal in Gia Lâm is thirty-five thousand on a low blue stool down Chú Tám's alley. Don't tell my dad I sneak out here.",
           "vi": "Bữa ngon nhất Gia Lâm chỉ ba lăm nghìn ngồi ghế nhựa xanh trong ngõ chú Tám. Cấm méc bố tớ chuyện tớ hay trốn ra đây đấy."
@@ -130,7 +229,10 @@
       },
       {
         "level": 3,
-        "title": { "en": "Behind the Villa Gates", "vi": "Sau Cánh Cổng Biệt Thự" },
+        "title": {
+          "en": "Behind the Villa Gates",
+          "vi": "Sau Cánh Cổng Biệt Thự"
+        },
         "line": {
           "en": "Honestly, I hope you beat some sense into Khánh without getting him kicked out of the house. He's an idiot, but he's still my twin.",
           "vi": "Thật lòng thì tớ mong ông đánh cho Khánh tỉnh ngộ nhưng đừng để bố đuổi nó ra khỏi nhà. Nó dở hơi thật, nhưng vẫn là anh song sinh của tớ."
@@ -138,10 +240,13 @@
       },
       {
         "level": 4,
-        "title": { "en": "No More VIP Fences", "vi": "Hết Rào Chắn VIP" },
+        "title": {
+          "en": "No More VIP Fences",
+          "vi": "Hết Rào Chắn VIP"
+        },
         "line": {
-          "en": "Next time you borrow a VF 7, let me drive, {player}. We're heading straight for the Lagoon pier.",
-          "vi": "Lần tới ông mượn chiếc VF 7 nào thì đưa tớ cầm lái nhé, {player}. Mình phóng thẳng ra cầu cảng Biển Hồ."
+          "en": "Next time you borrow a Very 7, let me drive, {player}. We're heading straight for the Salt Cove pier.",
+          "vi": "Lần tới ông mượn chiếc Very 7 nào thì đưa tớ cầm lái nhé, {player}. Mình phóng thẳng ra cầu cảng Vịnh Muối."
         }
       }
     ]
@@ -151,27 +256,56 @@
     "name": "Trang",
     "age": 18,
     "home": "masteri_waterfront",
-    "role": { "en": "Photo Club Lead · Masteri Waterfront", "vi": "Chủ Nhiệm CLB Nhiếp Ảnh · Masteri Waterfront" },
+    "role": {
+      "en": "Photo Club Lead · BossRise Waterfront",
+      "vi": "Chủ Nhiệm CLB Nhiếp Ảnh · BossRise Waterfront"
+    },
     "unlock": "fact romance.trang.open",
     "schedule": [
-      { "from": 8.0, "to": 13.0, "place": "vinuni_lawn" },
-      { "from": 13.0, "to": 17.5, "place": "lagoon_beach" },
-      { "from": 17.5, "to": 21.5, "place": "technopark_fountain" }
+      {
+        "from": 8.0,
+        "to": 13.0,
+        "place": "vinuni_lawn"
+      },
+      {
+        "from": 13.0,
+        "to": 17.5,
+        "place": "lagoon_beach"
+      },
+      {
+        "from": 17.5,
+        "to": 21.5,
+        "place": "technopark_fountain"
+      }
     ],
-    "favorite_gifts": ["film_roll", "coconut_coffee", "vintage_strap"],
-    "date_spots": ["technopark_blue_hour", "vinuni_arches", "lagoon_palm_huts"],
+    "favorite_gifts": [
+      "film_roll",
+      "coconut_coffee",
+      "vintage_strap"
+    ],
+    "date_spots": [
+      "technopark_blue_hour",
+      "vinuni_arches",
+      "lagoon_palm_huts"
+    ],
     "stages": [
       {
         "level": 1,
-        "title": { "en": "Saved the Negative", "vi": "Cứu Cuộn Phim" },
+        "title": {
+          "en": "Saved the Negative",
+          "vi": "Cứu Cuộn Phim"
+        },
         "line": {
-          "en": "Most guys panic when three VinUni gym-bros walk up. You dropped all three in six seconds and didn't even scratch my 50mm lens.",
-          "vi": "Đa số con trai thấy ba ông tập gym VinUni bước tới là chạy mất dép. Ông hạ cả ba trong sáu giây mà còn không làm xước ống kính 50mm của tớ."
+          "en": "Most guys panic when three VeryUni gym-bros walk up. You dropped all three in six seconds and didn't even scratch my 50mm lens.",
+          "vi": "Đa số con trai thấy ba ông tập gym VeryUni bước tới là chạy mất dép. Ông hạ cả ba trong sáu giây mà còn không làm xước ống kính 50mm của tớ."
         }
       },
       {
         "level": 2,
-        "title": { "en": "Blue Hour at TechnoPark", "vi": "Giờ Xanh Dưới Chân TechnoPark" },
+        "title": {
+          "en": "Blue Hour at GizmoPark",
+          "vi": "Giờ Xanh Dưới Chân GizmoPark"
+        },
         "line": {
           "en": "Stand two steps left — right when the tower lights flip on at 18:15, the water turns indigo. Don't blink.",
           "vi": "Bước sang trái hai bước nào — đúng 6 giờ 15 đèn tòa tháp bật lên là mặt nước chuyển xanh thẫm. Đừng chớp mắt."
@@ -179,18 +313,24 @@
       },
       {
         "level": 3,
-        "title": { "en": "Candid Frame", "vi": "Khoảnh Khắc Tự Nhiên" },
+        "title": {
+          "en": "Candid Frame",
+          "vi": "Khoảnh Khắc Tự Nhiên"
+        },
         "line": {
-          "en": "You know I've got forty frames of Ocean Park skyline on this roll, and somehow you ended up in half of them.",
-          "vi": "Ông biết cuộn phim này có bốn mươi kiểu chụp đường chân trời Ocean Park mà chẳng hiểu sao ông lọt vào một nửa rồi không."
+          "en": "You know I've got forty frames of MegaBay Park skyline on this roll, and somehow you ended up in half of them.",
+          "vi": "Ông biết cuộn phim này có bốn mươi kiểu chụp đường chân trời MegaBay Park mà chẳng hiểu sao ông lọt vào một nửa rồi không."
         }
       },
       {
         "level": 4,
-        "title": { "en": "First Frame of Summer", "vi": "Kiểu Ảnh Đầu Mùa Hè" },
+        "title": {
+          "en": "First Frame of Summer",
+          "vi": "Kiểu Ảnh Đầu Mùa Hè"
+        },
         "line": {
-          "en": "Wait till you see the sunset light out in Ocean Park 2 & 3. Pack your sunglasses, {player} — you're still my favorite subject.",
-          "vi": "Chờ ông xem nắng hoàng hôn bên Ocean Park 2 & 3 đi. Mang kính râm sẵn nhé {player} — ông vẫn là mẫu ảnh tớ thích nhất đấy."
+          "en": "Wait till you see the sunset light out in MegaBay Park 2 & 3. Pack your sunglasses, {player} — you're still my favorite subject.",
+          "vi": "Chờ ông xem nắng hoàng hôn bên MegaBay Park 2 & 3 đi. Mang kính râm sẵn nhé {player} — ông vẫn là mẫu ảnh tớ thích nhất đấy."
         }
       }
     ]

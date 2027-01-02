@@ -105,14 +105,19 @@ func speak() -> void:
 	var open := guide.visible
 	guide.show_rows(keys.guide())
 	guide.visible = open
+	if game: credit.text = thanks()
 	_since = 1.0
 
 
 # The licences ask for this wherever the town and the cars are shown: the map's makers always, the cars' beside the guide.
 func thanks() -> String:
 	var out: String = game.town.credit()
-	if not guide.visible: return out
+	var notice: String = loc.t("legal.parody")
+	var show_notice: bool = notice != "legal.parody" and (guide.visible or not Kit.hand.on)
+	if not guide.visible:
+		return (out + "   ·   " + notice) if show_notice and out else (notice if show_notice else out)
 	var lines := PackedStringArray()
+	if show_notice: lines.append(notice)
 	for from in ([game.parts.life.fleet.credits()] if game.parts.has("life") else []) + ([game.ride.car.sheet.get("credit", "")] if game.ride else []):
 		for line in from.split("\n", false):
 			if line not in lines: lines.append(line)
@@ -175,7 +180,7 @@ func show_now(dt: float) -> void:
 	trip.text = "%s   ·   %s" % [game.clock.words(), loc.t("car.itself" if itself else "car.driving" if driving else "car.on_foot")]
 	if game.parts.has("driving"):
 		var car = game.parts.driving
-		var street: String = car.street(dt)
+		var street: String = loc.parody(car.street(dt))
 		if street: trip.text += "   ·   " + street
 		if driving:
 			var metres: float = car.left_to_go()

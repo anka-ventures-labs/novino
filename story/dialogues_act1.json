@@ -2,69 +2,257 @@
   "version": 1,
   "scenes": {
     "open_eighteen": [
-      { "who": "player", "en": "Eighteen today. One crooked convenience-store cupcake, two crisp 500k bills on the fridge, and a sticky note from Mom: 'Keep your conduct clean till graduation.' Easy enough.", "vi": "Hôm nay tròn mười tám. Một cái bánh cupcake cửa hàng tiện lợi cắm nến hơi xiêu, hai tờ năm trăm nghìn kẹp trên tủ lạnh, kèm giấy nhớ của mẹ: 'Giữ hạnh kiểm tốt tới Lễ Trưởng Thành nhé con.' Quá đơn giản." },
-      { "who": "nam", "en": "Happy birthday, {player}! Hop on the Evo — Khánh just cut our band from the Salt Lagoon graduation party and turned the whole beach VIP-only!", "vi": "Chúc mừng sinh nhật, {player}! Lên con Evo nhanh — thằng Khánh vừa gạch tên ban nhạc tụi mình khỏi tiệc tốt nghiệp Biển Hồ rồi biến cả bãi cát thành khu VIP riêng!" },
-      { "who": "player", "en": "Wait — we paid 68 million into the 12A1 class fund so the whole grade could go. What do you mean VIP-only?", "vi": "Khoan — cả khối góp 68 triệu tiền quỹ lớp 12A1 để mọi người cùng đi mà. VIP riêng là sao?" },
-      { "who": "nam", "en": "Relax, bro. We'll post our flyers at Vinschool before first bell. Nobody checks the drop-off lane at 7:20 — park right next to that shiny blue VF 8.", "vi": "Yên tâm đi bạn. Mình dán tờ rơi ở Vinschool trước trống vào lớp. 7 giờ 20 ai soi làn trả khách đâu — đỗ sát con VF 8 xanh bóng loáng kia kìa." },
-      { "who": "player", "en": "Nam, that's Vice Principal Lan's car— wait, what's that fishing line on the canopy?!", "vi": "Nam ơi, xe cô Hiệu phó Lan đấy— khoan, sợi dây cước gì treo trên mái hiên kia?!" },
-      { "who": "khanh", "en": "Oh — caught in 4K! Everybody look what {player} just dumped on Vice Principal Lan's car! Twelve cans of pink party foam!", "vi": "Ồ — quay nét 4K luôn nhé! Cả trường ra xem {player} vừa đổ cái gì lên xe cô Hiệu phó Lan này! Mười hai bình bọt tiệc màu hồng luôn!" },
-      { "who": "duc", "en": "Pink foam and four traffic cones? Bold eighteenth-birthday move, Sapphire boy.", "vi": "Bọt hồng với bốn cái cọc tiêu? Quà sinh nhật tuổi mười tám chơi lớn phết đấy ông em chung cư." },
-      { "who": "chu_hung", "en": "Unit Four, hold the north gate! Kid from S1.02 just turned the Vice Principal's VF 8 into a birthday cake! Watch the flowerbeds!", "vi": "Tổ 4 chốt cổng Bắc ngay! Cậu bên tòa S1.02 vừa biến xe VF 8 cô Hiệu phó thành bánh sinh nhật rồi! Cẩn thận đừng giẫm bồn hoa!" },
-      { "who": "co_lan", "en": "Ten days until graduation, {player}. Three core classes, five hundred thousand VND for detailing, and zero more BQL slips — or you sit out the ceremony. Dismissed.", "vi": "Còn đúng mười ngày nữa là Lễ Trưởng Thành, {player}. Đủ ba tiết chính khóa, bồi hoàn năm trăm nghìn tiền rửa xe, và không thêm biên bản BQL nào nữa — không thì ở nhà khỏi dự lễ. Về chỗ." },
-      { "who": "player", "en": "Ten days, half a million in the hole, framed on camera... happy eighteenth to me.", "vi": "Mười ngày, âm nửa triệu, bị gài bẫy trước ống kính... chúc mừng sinh nhật tuổi mười tám rực rỡ luôn." }
+      {
+        "who": "player",
+        "en": "Eighteen today. One crooked convenience-store cupcake, two crisp 500k bills on the fridge, and a sticky note from Mom: 'Keep your conduct clean till graduation.' Easy enough.",
+        "vi": "Hôm nay tròn mười tám. Một cái bánh cupcake cửa hàng tiện lợi cắm nến hơi xiêu, hai tờ năm trăm nghìn kẹp trên tủ lạnh, kèm giấy nhớ của mẹ: 'Giữ hạnh kiểm tốt tới Lễ Trưởng Thành nhé con.' Quá đơn giản."
+      },
+      {
+        "who": "nam",
+        "en": "Happy birthday, {player}! Hop on the Vibo — Khánh just cut our band from the Salt Cove graduation party and turned the whole beach VIP-only!",
+        "vi": "Chúc mừng sinh nhật, {player}! Lên con Vibo nhanh — thằng Khánh vừa gạch tên ban nhạc tụi mình khỏi tiệc tốt nghiệp Vịnh Muối rồi biến cả bãi cát thành khu VIP riêng!"
+      },
+      {
+        "who": "player",
+        "en": "Wait — we paid 68 million into the 12A1 class fund so the whole grade could go. What do you mean VIP-only?",
+        "vi": "Khoan — cả khối góp 68 triệu tiền quỹ lớp 12A1 để mọi người cùng đi mà. VIP riêng là sao?"
+      },
+      {
+        "who": "nam",
+        "en": "Relax, bro. We'll post our flyers at VeryGoodSchool before first bell. Nobody checks the drop-off lane at 7:20 — park right next to that shiny blue Very 8.",
+        "vi": "Yên tâm đi bạn. Mình dán tờ rơi ở VeryGoodSchool trước trống vào lớp. 7 giờ 20 ai soi làn trả khách đâu — đỗ sát con Very 8 xanh bóng loáng kia kìa."
+      },
+      {
+        "who": "player",
+        "en": "Nam, that's Vice Principal Lan's car— wait, what's that fishing line on the canopy?!",
+        "vi": "Nam ơi, xe cô Hiệu phó Lan đấy— khoan, sợi dây cước gì treo trên mái hiên kia?!"
+      },
+      {
+        "who": "khanh",
+        "en": "Oh — caught in 4K! Everybody look what {player} just dumped on Vice Principal Lan's car! Twelve cans of pink party foam!",
+        "vi": "Ồ — quay nét 4K luôn nhé! Cả trường ra xem {player} vừa đổ cái gì lên xe cô Hiệu phó Lan này! Mười hai bình bọt tiệc màu hồng luôn!"
+      },
+      {
+        "who": "duc",
+        "en": "Pink foam and four traffic cones? Bold eighteenth-birthday move, BlueGem boy.",
+        "vi": "Bọt hồng với bốn cái cọc tiêu? Quà sinh nhật tuổi mười tám chơi lớn phết đấy ông em chung cư."
+      },
+      {
+        "who": "chu_hung",
+        "en": "Unit Four, hold the north gate! Kid from B1.02 just turned the Vice Principal's Very 8 into a birthday cake! Watch the flowerbeds!",
+        "vi": "Tổ 4 chốt cổng Bắc ngay! Cậu bên tòa B1.02 vừa biến xe Very 8 cô Hiệu phó thành bánh sinh nhật rồi! Cẩn thận đừng giẫm bồn hoa!"
+      },
+      {
+        "who": "co_lan",
+        "en": "Ten days until graduation, {player}. Three core classes, five hundred thousand VND for detailing, and zero more BQL slips — or you sit out the ceremony. Dismissed.",
+        "vi": "Còn đúng mười ngày nữa là Lễ Trưởng Thành, {player}. Đủ ba tiết chính khóa, bồi hoàn năm trăm nghìn tiền rửa xe, và không thêm biên bản BQL nào nữa — không thì ở nhà khỏi dự lễ. Về chỗ."
+      },
+      {
+        "who": "player",
+        "en": "Ten days, half a million in the hole, framed on camera... happy eighteenth to me.",
+        "vi": "Mười ngày, âm nửa triệu, bị gài bẫy trước ống kính... chúc mừng sinh nhật tuổi mười tám rực rỡ luôn."
+      }
     ],
     "act1_start_linh": [
-      { "who": "linh", "en": "You lasted exactly eighteen minutes into adulthood before getting stamped in red ink. New Vinschool record.", "vi": "Ông vừa bước sang tuổi trưởng thành được đúng mười tám phút đã ăn ngay dấu đỏ. Kỷ lục mới của Vinschool luôn." },
-      { "who": "player", "en": "I didn't touch Cô Lan's car, Linh. Someone rigged a fishing line over the drop-off lane and Khánh happened to be filming.", "vi": "Tôi có đụng vào xe cô Lan đâu, Linh. Có đứa gài dây cước trên mái hiên rồi thằng Khánh đứng sẵn quay phim." },
-      { "who": "linh", "en": "I know. Which is why I borrowed the S1 north-gate thermal printout from the security desk while Chú Hùng was yelling into his radio.", "vi": "Tôi biết. Nên tôi mới tranh thủ mượn tờ ảnh camera cổng Bắc S1 ở bàn bảo vệ lúc chú Hùng đang gào vào bộ đàm." },
-      { "who": "linh", "en": "06:55. Twelve cans of pink foam. Bright orange high-tops. Ring any bells?", "vi": "6 giờ 55. Mười hai bình bọt hồng. Giày cổ cao màu cam chói. Nghe quen không?" },
-      { "who": "player", "en": "Đức — the varsity basketball captain. Wait, Đức doesn't drop twenty-five million on foam for fun. Someone paid him.", "vi": "Thằng Đức — đội trưởng bóng rổ. Khoan, thằng Đức không bỏ tiền mua chục bình bọt cho vui đâu. Có người thuê nó." },
-      { "who": "linh", "en": "Start with PE so Cô Lan doesn't tear your conduct sheet in half, earn the detailing cash, and stay off BQL's radar. I'll text you patrol gaps.", "vi": "Lo vào học tiết Thể dục trước kẻo cô Lan xé sổ hạnh kiểm, kiếm tiền trả phí rửa xe, rồi né tổ bảo vệ ra. Có khe tuần tra tôi nhắn cho." },
-      { "who": "player", "en": "You're a lifesaver, Vice-Rep. Let me buy you iced tea after fifth period.", "vi": "Đúng là cứu tinh, lớp phó ơi. Tan tiết năm tôi mời bà trà sữa." },
-      { "who": "linh", "en": "Peach tea, half sugar, less ice. And don't make me bail you out twice.", "vi": "Trà đào cam sả, năm mươi đường, ít đá. Đừng để tôi phải cứu bồ lần hai đấy." }
+      {
+        "who": "linh",
+        "en": "You lasted exactly eighteen minutes into adulthood before getting stamped in red ink. New VeryGoodSchool record.",
+        "vi": "Ông vừa bước sang tuổi trưởng thành được đúng mười tám phút đã ăn ngay dấu đỏ. Kỷ lục mới của VeryGoodSchool luôn."
+      },
+      {
+        "who": "player",
+        "en": "I didn't touch Cô Lan's car, Linh. Someone rigged a fishing line over the drop-off lane and Khánh happened to be filming.",
+        "vi": "Tôi có đụng vào xe cô Lan đâu, Linh. Có đứa gài dây cước trên mái hiên rồi thằng Khánh đứng sẵn quay phim."
+      },
+      {
+        "who": "linh",
+        "en": "I know. Which is why I borrowed the B1 north-gate thermal printout from the security desk while Chú Hùng was yelling into his radio.",
+        "vi": "Tôi biết. Nên tôi mới tranh thủ mượn tờ ảnh camera cổng Bắc B1 ở bàn bảo vệ lúc chú Hùng đang gào vào bộ đàm."
+      },
+      {
+        "who": "linh",
+        "en": "06:55. Twelve cans of pink foam. Bright orange high-tops. Ring any bells?",
+        "vi": "6 giờ 55. Mười hai bình bọt hồng. Giày cổ cao màu cam chói. Nghe quen không?"
+      },
+      {
+        "who": "player",
+        "en": "Đức — the varsity basketball captain. Wait, Đức doesn't drop twenty-five million on foam for fun. Someone paid him.",
+        "vi": "Thằng Đức — đội trưởng bóng rổ. Khoan, thằng Đức không bỏ tiền mua chục bình bọt cho vui đâu. Có người thuê nó."
+      },
+      {
+        "who": "linh",
+        "en": "Start with PE so Cô Lan doesn't tear your conduct sheet in half, earn the detailing cash, and stay off BQL's radar. I'll text you patrol gaps.",
+        "vi": "Lo vào học tiết Thể dục trước kẻo cô Lan xé sổ hạnh kiểm, kiếm tiền trả phí rửa xe, rồi né tổ bảo vệ ra. Có khe tuần tra tôi nhắn cho."
+      },
+      {
+        "who": "player",
+        "en": "You're a lifesaver, Vice-Rep. Let me buy you iced tea after fifth period.",
+        "vi": "Đúng là cứu tinh, lớp phó ơi. Tan tiết năm tôi mời bà trà sữa."
+      },
+      {
+        "who": "linh",
+        "en": "Peach tea, half sugar, less ice. And don't make me bail you out twice.",
+        "vi": "Trà đào cam sả, năm mươi đường, ít đá. Đừng để tôi phải cứu bồ lần hai đấy."
+      }
     ],
     "m1_chu_tam_meet": [
-      { "who": "chu_tam", "en": "Easy, kid — duck behind the oil drums. Hùng's electric buggy is twenty centimetres too wide for my alley.", "vi": "Bình tĩnh cháu ơi — nép sau mấy thùng dầu đi. Xe điện của ông Hùng rộng hơn ngõ nhà chú những hai mươi phân." },
-      { "who": "player", "en": "Thanks, Uncle! Didn't expect a boxing mat behind a scooter repair shop.", "vi": "Cháu cảm ơn chú! Không ngờ sau tiệm sửa xe điện lại có cả thảm tập võ." },
-      { "who": "chu_tam", "en": "Thirty years ago I won gold in Boxing, broke shins in Muay Thai, and spent ten winters learning Wing Chun in Chợ Lớn. Now I fix VinFast brakes and teach hotheaded kids how not to get knocked flat.", "vi": "Ba chục năm trước chú đánh Boxing lấy huy chương, sang Thái tập Muay, rồi mất mười mùa đông học Vịnh Xuân trong Chợ Lớn. Giờ sửa phanh xe điện với dạy mấy đứa nóng tính cách đánh cho gọn kẻo ăn đòn oan." },
-      { "who": "player", "en": "Will you teach me? The varsity jocks and half of Ngọc Trai have it out for me.", "vi": "Chú dạy cháu với được không? Đội bóng rổ với nửa đảo Ngọc Trai đang kiếm chuyện với cháu." },
-      { "who": "chu_tam", "en": "One rule: no knives, no hospital bills, no picking on anyone who doesn't swing back. Step on the mat — we start with your jab-cross-hook. Earn some cash and I'll show you Muay Thai and Wing Chun next.", "vi": "Một nguyên tắc thôi: không dao kéo, không đưa ai đi viện, đánh cho chừa chứ không làm quá. Bước lên thảm — bắt đầu bằng đòn đấm Boxing trước. Đi làm thêm có tiền rồi chú dạy tiếp Muay Thái với Vịnh Xuân." }
+      {
+        "who": "chu_tam",
+        "en": "Easy, kid — duck behind the oil drums. Hùng's electric buggy is twenty centimetres too wide for my alley.",
+        "vi": "Bình tĩnh cháu ơi — nép sau mấy thùng dầu đi. Xe điện của ông Hùng rộng hơn ngõ nhà chú những hai mươi phân."
+      },
+      {
+        "who": "player",
+        "en": "Thanks, Uncle! Didn't expect a boxing mat behind a scooter repair shop.",
+        "vi": "Cháu cảm ơn chú! Không ngờ sau tiệm sửa xe điện lại có cả thảm tập võ."
+      },
+      {
+        "who": "chu_tam",
+        "en": "Thirty years ago I won gold in Boxing, broke shins in Muay Thai, and spent ten winters learning Wing Chun in Chợ Lớn. Now I fix VeryFast brakes and teach hotheaded kids how not to get knocked flat.",
+        "vi": "Ba chục năm trước chú đánh Boxing lấy huy chương, sang Thái tập Muay, rồi mất mười mùa đông học Vịnh Xuân trong Chợ Lớn. Giờ sửa phanh xe điện với dạy mấy đứa nóng tính cách đánh cho gọn kẻo ăn đòn oan."
+      },
+      {
+        "who": "player",
+        "en": "Will you teach me? The varsity jocks and half of Vỏ Sò have it out for me.",
+        "vi": "Chú dạy cháu với được không? Đội bóng rổ với nửa đảo Vỏ Sò đang kiếm chuyện với cháu."
+      },
+      {
+        "who": "chu_tam",
+        "en": "One rule: no knives, no hospital bills, no picking on anyone who doesn't swing back. Step on the mat — we start with your jab-cross-hook. Earn some cash and I'll show you Muay Thai and Wing Chun next.",
+        "vi": "Một nguyên tắc thôi: không dao kéo, không đưa ai đi viện, đánh cho chừa chứ không làm quá. Bước lên thảm — bắt đầu bằng đòn đấm Boxing trước. Đi làm thêm có tiền rồi chú dạy tiếp Muay Thái với Vịnh Xuân."
+      }
     ],
     "m2_my_cafe_hire": [
-      { "who": "my", "en": "Let me guess — you're the guy who allegedly foam-bombed the Vice Principal's VF 8 and now needs half a million VND by Friday.", "vi": "Đoán nhé — ông là người 'nghe đồn' vừa phủ bọt hồng xe VF 8 cô Hiệu phó và đang cần gấp nửa củ trước thứ Sáu." },
-      { "who": "player", "en": "News travels faster than the VinBus around here. You still need a part-time barista?", "vi": "Tin đồn ở đây chạy nhanh hơn cả VinBus. Quán mình còn tuyển nhân viên làm thêm không?" },
-      { "who": "my", "en": "Apron's on the hook. Don't burn the milk, don't spill on the guitar case, and if anyone from Khánh's clique acts big at the patio tables, you're officially on bouncer duty too.", "vi": "Tạp dề treo trên móc kia kìa. Đừng làm khét sữa, đừng đổ vào bao đàn ghi-ta, còn nếu đám bạn thằng Khánh ra bàn ngoài sân gây sự thì ông kiêm luôn bảo vệ quán nhé." },
-      { "who": "player", "en": "Barista and bouncer? Do I get double tips?", "vi": "Pha chế kiêm luôn bảo kê? Có được nhân đôi tiền bo không đấy?" },
-      { "who": "my", "en": "Survive the four o'clock rush and I'll make you a free iced latte. Deal?", "vi": "Sống sót qua ca bốn giờ chiều đi rồi tớ pha miễn phí một ly bạc xỉu. Chốt kèo nhé?" }
+      {
+        "who": "my",
+        "en": "Let me guess — you're the guy who allegedly foam-bombed the Vice Principal's Very 8 and now needs half a million VND by Friday.",
+        "vi": "Đoán nhé — ông là người 'nghe đồn' vừa phủ bọt hồng xe Very 8 cô Hiệu phó và đang cần gấp nửa củ trước thứ Sáu."
+      },
+      {
+        "who": "player",
+        "en": "News travels faster than the VeryBus around here. You still need a part-time barista?",
+        "vi": "Tin đồn ở đây chạy nhanh hơn cả VeryBus. Quán mình còn tuyển nhân viên làm thêm không?"
+      },
+      {
+        "who": "my",
+        "en": "Apron's on the hook. Don't burn the milk, don't spill on the guitar case, and if anyone from Khánh's clique acts big at the patio tables, you're officially on bouncer duty too.",
+        "vi": "Tạp dề treo trên móc kia kìa. Đừng làm khét sữa, đừng đổ vào bao đàn ghi-ta, còn nếu đám bạn thằng Khánh ra bàn ngoài sân gây sự thì ông kiêm luôn bảo vệ quán nhé."
+      },
+      {
+        "who": "player",
+        "en": "Barista and bouncer? Do I get double tips?",
+        "vi": "Pha chế kiêm luôn bảo kê? Có được nhân đôi tiền bo không đấy?"
+      },
+      {
+        "who": "my",
+        "en": "Survive the four o'clock rush and I'll make you a free iced latte. Deal?",
+        "vi": "Sống sót qua ca bốn giờ chiều đi rồi tớ pha miễn phí một ly bạc xỉu. Chốt kèo nhé?"
+      }
     ],
     "m4_duc_showdown": [
-      { "who": "duc", "en": "Look who wandered onto Sapphire court! Shouldn't you be scrubbing wax off Cô Lan's bumper?", "vi": "Xem ai mò ra sân bóng Sapphire này! Không lo đi cọ bọt trên cản xe cô Lan đi à?" },
-      { "who": "player", "en": "Funny — the S1 gate camera has you hauling twelve cans of pink foam at 6:55 in those loud orange shoes.", "vi": "Buồn cười ghê — camera cổng S1 quay rõ cảnh mày khiêng mười hai bình bọt hồng lúc 6 giờ 55, đi đúng đôi giày cam chói lọi kia luôn." },
-      { "who": "duc", "en": "You got no proof that matters once we toss your phone in the fountain. Boys — show the birthday kid off the court!", "vi": "Mày có bằng chứng gì cũng vô nghĩa khi điện thoại nằm dưới đài phun nước. Anh em — tiễn nhân vật sinh nhật ra khỏi sân!" },
-      { "who": "player", "en": "Four on one? Chú Tám warned me you guys were bad at math.", "vi": "Bốn đánh một? Chú Tám nói đúng thật, hội tụi mày yếu môn toán." }
+      {
+        "who": "duc",
+        "en": "Look who wandered onto BlueGem court! Shouldn't you be scrubbing wax off Cô Lan's bumper?",
+        "vi": "Xem ai mò ra sân bóng BlueGem này! Không lo đi cọ bọt trên cản xe cô Lan đi à?"
+      },
+      {
+        "who": "player",
+        "en": "Funny — the B1 gate camera has you hauling twelve cans of pink foam at 6:55 in those loud orange shoes.",
+        "vi": "Buồn cười ghê — camera cổng B1 quay rõ cảnh mày khiêng mười hai bình bọt hồng lúc 6 giờ 55, đi đúng đôi giày cam chói lọi kia luôn."
+      },
+      {
+        "who": "duc",
+        "en": "You got no proof that matters once we toss your phone in the fountain. Boys — show the birthday kid off the court!",
+        "vi": "Mày có bằng chứng gì cũng vô nghĩa khi điện thoại nằm dưới đài phun nước. Anh em — tiễn nhân vật sinh nhật ra khỏi sân!"
+      },
+      {
+        "who": "player",
+        "en": "Four on one? Chú Tám warned me you guys were bad at math.",
+        "vi": "Bốn đánh một? Chú Tám nói đúng thật, hội tụi mày yếu môn toán."
+      }
     ],
     "m4_duc_defeated": [
-      { "who": "duc", "en": "Ugh... okay, okay, stop! I'm tapping out! Where the hell did you learn that combo?!", "vi": "Ui... thôi, thôi dừng lại! Tao chịu thua! Mày học bài đánh đó ở đâu ra thế?!" },
-      { "who": "player", "en": "Old Village alley. Now talk, Đức — who paid for the foam prank, and where did the 68 million class fund go?", "vi": "Ngõ làng cũ. Nói mau Đức — ai chi tiền vụ xịt bọt, còn 68 triệu tiền quỹ lớp 12A1 đi đâu rồi?" },
-      { "who": "duc", "en": "Khánh paid me cash straight out of the graduation envelope! Told me to get you suspended so your Sapphire crew couldn't crash the Salt Lagoon VIP night!", "vi": "Thằng Khánh rút tiền mặt từ phong bì quỹ tốt nghiệp trả tao! Nó bảo làm mày bị đình chỉ để hội chung cư Sapphire khỏi phá đêm tiệc VIP Biển Hồ!" },
-      { "who": "player", "en": "What's this gold flyer that fell out of your jacket? 'Hải Âu Scooter Crew — Official Promo'?", "vi": "Tờ rơi ánh vàng rơi từ áo mày là gì đây? 'Hội Xe Điện Hải Âu — Đơn Vị Quảng Bá Chính Thức'?" },
-      { "who": "duc", "en": "Tú 'Theon' outside Vincom Mega Mall! Khánh hired his whole scooter crew to lock down the mall flyers and hype the beach party. Take it — just don't hit me again!", "vi": "Thằng Tú 'Theon' ngoài Vincom Mega Mall! Khánh thuê cả hội xe điện của nó gom hết tờ rơi sảnh trung tâm rồi đẩy sóng tiệc biển. Cầm lấy đi — đừng đấm tao nữa!" },
-      { "who": "nam", "en": "{player}, heads up! Chú Hùng's buggy just rounded Sapphire Boulevard — grab the Evo, we're heading for Vincom!", "vi": "{player} ơi, chạy nhanh! Xe điện chú Hùng vừa cua vào đại lộ Sapphire — nhảy lên con Evo, mình thẳng tiến Vincom!" }
+      {
+        "who": "duc",
+        "en": "Ugh... okay, okay, stop! I'm tapping out! Where the hell did you learn that combo?!",
+        "vi": "Ui... thôi, thôi dừng lại! Tao chịu thua! Mày học bài đánh đó ở đâu ra thế?!"
+      },
+      {
+        "who": "player",
+        "en": "Old Village alley. Now talk, Đức — who paid for the foam prank, and where did the 68 million class fund go?",
+        "vi": "Ngõ làng cũ. Nói mau Đức — ai chi tiền vụ xịt bọt, còn 68 triệu tiền quỹ lớp 12A1 đi đâu rồi?"
+      },
+      {
+        "who": "duc",
+        "en": "Khánh paid me cash straight out of the graduation envelope! Told me to get you suspended so your BlueGem crew couldn't crash the Salt Cove VIP night!",
+        "vi": "Thằng Khánh rút tiền mặt từ phong bì quỹ tốt nghiệp trả tao! Nó bảo làm mày bị đình chỉ để hội chung cư BlueGem khỏi phá đêm tiệc VIP Vịnh Muối!"
+      },
+      {
+        "who": "player",
+        "en": "What's this gold flyer that fell out of your jacket? 'Bồ Nông Scooter Crew — Official Promo'?",
+        "vi": "Tờ rơi ánh vàng rơi từ áo mày là gì đây? 'Hội Xe Điện Bồ Nông — Đơn Vị Quảng Bá Chính Thức'?"
+      },
+      {
+        "who": "duc",
+        "en": "Tú 'Throne' outside VeryCom Mega Mall! Khánh hired his whole scooter crew to lock down the mall flyers and hype the beach party. Take it — just don't hit me again!",
+        "vi": "Thằng Tú 'Throne' ngoài VeryCom Mega Mall! Khánh thuê cả hội xe điện của nó gom hết tờ rơi sảnh trung tâm rồi đẩy sóng tiệc biển. Cầm lấy đi — đừng đấm tao nữa!"
+      },
+      {
+        "who": "nam",
+        "en": "{player}, heads up! Chú Hùng's buggy just rounded BlueGem Boulevard — grab the Vibo, we're heading for VeryCom!",
+        "vi": "{player} ơi, chạy nhanh! Xe điện chú Hùng vừa cua vào đại lộ BlueGem — nhảy lên con Vibo, mình thẳng tiến VeryCom!"
+      }
     ],
     "chu_tam_wingchun_unlock": [
-      { "who": "chu_tam", "en": "Your Boxing is sharp and your Muay Thai knees hit hard. Ready for the style that makes five guys think they walked into a brick wall?", "vi": "Boxing của cháu đã gọn, gối Muay Thái cũng nặng đòn rồi. Sẵn sàng học môn khiến năm thằng cùng lao vào mà tưởng đâm trúng tường gạch chưa?" },
-      { "who": "player", "en": "Wing Chun? Like the rapid chain punches in the old kung fu movies?", "vi": "Vịnh Xuân hả chú? Kiểu đấm liên hoàn như súng máy trong phim chưởng ấy ạ?" },
-      { "who": "chu_tam", "en": "Exactly like the movies — except we measure every centimetre of the bridge. Pak Sao traps the swing, knife-hand chops the shoulder, chain punches march down the centerline, and when they wobble — One-Inch Punch. Watch my feet.", "vi": "Y như phim — nhưng từng phân cầu tay đều phải chuẩn xác. Phách thủ gạt đấm, cạnh bàn tay chặt gọn, liên hoàn quyền ép thẳng trung tuyến, thấy nó loạng choạng thì tung Thốn Kình. Nhìn kỹ chân chú." }
+      {
+        "who": "chu_tam",
+        "en": "Your Boxing is sharp and your Muay Thai knees hit hard. Ready for the style that makes five guys think they walked into a brick wall?",
+        "vi": "Boxing của cháu đã gọn, gối Muay Thái cũng nặng đòn rồi. Sẵn sàng học môn khiến năm thằng cùng lao vào mà tưởng đâm trúng tường gạch chưa?"
+      },
+      {
+        "who": "player",
+        "en": "Wing Chun? Like the rapid chain punches in the old kung fu movies?",
+        "vi": "Vịnh Xuân hả chú? Kiểu đấm liên hoàn như súng máy trong phim chưởng ấy ạ?"
+      },
+      {
+        "who": "chu_tam",
+        "en": "Exactly like the movies — except we measure every centimetre of the bridge. Pak Sao traps the swing, knife-hand chops the shoulder, chain punches march down the centerline, and when they wobble — One-Inch Punch. Watch my feet.",
+        "vi": "Y như phim — nhưng từng phân cầu tay đều phải chuẩn xác. Phách thủ gạt đấm, cạnh bàn tay chặt gọn, liên hoàn quyền ép thẳng trung tuyến, thấy nó loạng choạng thì tung Thốn Kình. Nhìn kỹ chân chú."
+      }
     ],
     "busted_bql": [
-      { "who": "chu_hung", "en": "Sit down, {player}. Drink some iced tea and cool off. Three flowerbeds, two traffic cones, and Mrs. Hạnh from S2.08 nearly dropped her groceries.", "vi": "Ngồi xuống, {player}. Uống ngụm trà đá hạ hỏa đi cháu. Ba bồn hoa, hai cọc tiêu, với cô Hạnh tòa S2.08 suýt rơi cả túi rau." },
-      { "who": "player", "en": "For the record, Chú Hùng, they swung first. Mostly.", "vi": "Nói có sách mách có chứng nha chú Hùng, tụi nó ra tay trước. Phần lớn là vậy." },
-      { "who": "chu_hung", "en": "Save the courtroom drama for Civic Ed. Residential etiquette fine: {fine} VND. Take your helmet, keep both wheels on the asphalt, and let me finish my lunch in peace.", "vi": "Để bài biện hộ đó cho tiết Giáo dục Công dân đi. Phí nhắc nhở nội quy khu đô thị: {fine} đ. Cầm mũ bảo hiểm về, giữ hai bánh trên mặt đường, để chú ăn nốt bát cơm trưa." }
+      {
+        "who": "chu_hung",
+        "en": "Sit down, {player}. Drink some iced tea and cool off. Three flowerbeds, two traffic cones, and Mrs. Hạnh from B2.08 nearly dropped her groceries.",
+        "vi": "Ngồi xuống, {player}. Uống ngụm trà đá hạ hỏa đi cháu. Ba bồn hoa, hai cọc tiêu, với cô Hạnh tòa B2.08 suýt rơi cả túi rau."
+      },
+      {
+        "who": "player",
+        "en": "For the record, Chú Hùng, they swung first. Mostly.",
+        "vi": "Nói có sách mách có chứng nha chú Hùng, tụi nó ra tay trước. Phần lớn là vậy."
+      },
+      {
+        "who": "chu_hung",
+        "en": "Save the courtroom drama for Civic Ed. Residential etiquette fine: {fine} VND. Take your helmet, keep both wheels on the asphalt, and let me finish my lunch in peace.",
+        "vi": "Để bài biện hộ đó cho tiết Giáo dục Công dân đi. Phí nhắc nhở nội quy khu đô thị: {fine} đ. Cầm mũ bảo hiểm về, giữ hai bánh trên mặt đường, để chú ăn nốt bát cơm trưa."
+      }
     ],
     "busted_school": [
-      { "who": "co_lan", "en": "Top corner too, {player}. If you put half as much energy into mock exams as you do into dodging prefects, you'd be valedictorian.", "vi": "Lau cả góc trên cùng nữa, {player}. Em mà dồn một nửa sức lực né sao đỏ vào đề thi thử thì thủ khoa cả khối rồi." },
-      { "who": "player", "en": "Whiteboard is spotless, Cô Lan. Can I keep my conduct points?", "vi": "Bảng trắng tinh như mới rồi cô Lan. Em có bị trừ điểm hạnh kiểm không ạ?" },
-      { "who": "co_lan", "en": "No suspension today — graduation is still on the calendar. Put the eraser down and get back to your afternoon before I change my mind.", "vi": "Hôm nay chưa đình chỉ — tên em vẫn còn trên danh sách tốt nghiệp. Đặt bông lau bảng xuống rồi ra ngoài đi trước khi cô đổi ý." }
+      {
+        "who": "co_lan",
+        "en": "Top corner too, {player}. If you put half as much energy into mock exams as you do into dodging prefects, you'd be valedictorian.",
+        "vi": "Lau cả góc trên cùng nữa, {player}. Em mà dồn một nửa sức lực né sao đỏ vào đề thi thử thì thủ khoa cả khối rồi."
+      },
+      {
+        "who": "player",
+        "en": "Whiteboard is spotless, Cô Lan. Can I keep my conduct points?",
+        "vi": "Bảng trắng tinh như mới rồi cô Lan. Em có bị trừ điểm hạnh kiểm không ạ?"
+      },
+      {
+        "who": "co_lan",
+        "en": "No suspension today — graduation is still on the calendar. Put the eraser down and get back to your afternoon before I change my mind.",
+        "vi": "Hôm nay chưa đình chỉ — tên em vẫn còn trên danh sách tốt nghiệp. Đặt bông lau bảng xuống rồi ra ngoài đi trước khi cô đổi ý."
+      }
     ]
   }
 }

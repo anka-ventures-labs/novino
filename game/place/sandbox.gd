@@ -341,17 +341,17 @@ func _goal_name(goal: Vector3) -> String:
 		"clear_bridge":
 			if spots.rows.has("m.crackers") and goal == spots.rows["m.crackers"].at:
 				var road: Dictionary = main.traffic.net.nearest(goal)
-				if road: return main.traffic.net.lanes[road.lane].name
+				if road: return loc.parody(main.traffic.net.lanes[road.lane].name)
 			if spots.rows.has("m.hung"): return loc.t("speaker.chu_hung")
-		"getaway_vf7": return main.parts.driving.called_by_maker(wheels.VF7)
+		"getaway_vf7": return loc.parody(main.parts.driving.called_by_maker(wheels.VF7))
 		"deliver_village":
-			if not wheels.driving("m.van"): return main.parts.driving.called_by_maker(wheels.BUS if story.line.has_fact("m7.bus") else wheels.VAN)
+			if not wheels.driving("m.van"): return loc.parody(main.parts.driving.called_by_maker(wheels.BUS if story.line.has_fact("m7.bus") else wheels.VAN))
 		"escort_van":
-			if not wheels.driving(wheels._s.get("vehicle", "")): return main.parts.driving.called_by_maker(wheels.VAN)
+			if not wheels.driving(wheels._s.get("vehicle", "")): return loc.parody(main.parts.driving.called_by_maker(wheels.VAN))
 		"chase_vf9":
-			if wheels._s.get("id") == "m11": return main.parts.driving.called_by_maker(wheels.VF9)
-			if main.state() == "foot" and wheels._rows.has("m.vf7"): return main.parts.driving.called_by_maker(wheels.VF7)
-		"wreck_vf9": return main.parts.driving.called_by_maker(wheels.VF9)
+			if wheels._s.get("id") == "m11": return loc.parody(main.parts.driving.called_by_maker(wheels.VF9))
+			if main.state() == "foot" and wheels._rows.has("m.vf7"): return loc.parody(main.parts.driving.called_by_maker(wheels.VF7))
+		"wreck_vf9": return loc.parody(main.parts.driving.called_by_maker(wheels.VF9))
 	var place := place_at(goal, 25.0)
 	return loc.t(place) if place else ""
 
@@ -586,7 +586,7 @@ func _look_round() -> void:
 	if main.state() == "foot" and main.parts.has("driving") and main.parts.driving.wrecks:
 		var driving = main.parts.driving
 		var folder: String = driving.offered_vehicle(main.walker.body)
-		var model: String = driving.called_by_maker(folder)
+		var model: String = loc.parody(driving.called_by_maker(folder))
 		if model: _to_borrow = {"key": "hud.prompt.ride", "vars": {"vehicle": model}}
 	var zone: String = heat.zone_at(story.position).get("id", "")
 	var place := place_at(position(), 14.0) if main.state() == "foot" else ""
