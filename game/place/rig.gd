@@ -4,20 +4,11 @@ extends "res://addons/anka_world/lighting/light_rig.gd"
 
 const DATA := "res://data/look.json"
 const FINE := 256
-## The moon as a light. ground.gd gives it shadows on the full level. They cost what those of the sun cost, and both never shine together.
-var moon := DirectionalLight3D.new()
+## The moon is the engine's light, and so are `now`, `balance`, `opens` and `closed_white`: this only fills them from data/look.json. ground.gd gives the moon shadows on the full level. They cost
+## what those of the sun cost, and both never shine together.
 var look := {}
-var now := {}
-var balance := Vector3.ONE
-## How far the camera opens where no lamp stands near, 1 for a lit street. furniture.gd counts the lamps.
-var opens := 1.0
 ## Set by place/lens.gd while a scene is filmed: a camera on a face opens further than one on a street. 1 at any other time.
 var lens := 1.0
-## Where AgX reaches white under a closed sky by day, 0 for as at any hour. Nothing is brighter than the sky then.
-var closed_white := 0.0
-var _curve := Image.create(FINE, 1, false, Image.FORMAT_RGBAH)
-var _film: ImageTexture
-var _developed := {}
 
 
 func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
@@ -25,21 +16,13 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	var more: Dictionary = look.rig
 	super.setup(overrides.merged({"night_meter": more.twilight_meter, "adaptation": more.adaptation, "gain_range": Vector2(0.85, 9000.0)}, true), sky_shader if sky_shader else preload("sky.gdshader"))
 	moon.light_color = Color(more.moon_tone[0], more.moon_tone[1], more.moon_tone[2])
-	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-	# Water draws its own path of the moon, and on polished metal a real one would be a ball of light.
-	moon.light_specular = 0.0
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	moon.directional_shadow_max_distance = 90.0
-	moon.shadow_blur = 1.5
-	moon.visible = false
-	add_child(moon)
-	moon.look_at_from_position(Vector3.ZERO, -(profile.moon_direction as Vector3))
 	environment.adjustment_enabled = true
 	# The air of a street is in the shade of its houses and short: what lies in it throws no light at the eye. Haze begins behind it, and houses a few streets on stand in it.
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_depth_begin = look.air.begin
 	environment.fog_depth_end = look.air.end
 	environment.fog_depth_curve = look.air.curve
+	_curve = Image.create(FINE, 1, false, Image.FORMAT_RGBAH)
 	_film = ImageTexture.create_from_image(_curve)
 	environment.adjustment_color_correction = _film
 

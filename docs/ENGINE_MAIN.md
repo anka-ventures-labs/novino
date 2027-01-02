@@ -210,3 +210,22 @@ third round incorporates the five release-seven commits, check that
 restoring a peak above `max_stars` also carries the fix from `577f2ebb`.
 Recreate the pin if the published commit differs. Keep the current
 mission queue, UI, visual and date decisions until the respective trials.
+
+## The third round, 2 January 2027
+
+`5f5f0c42b88ec95d4b3152bb0f735514659a7316` is Atum World's third round and
+contains `577f2ebb`. It has most of what Novino used to write into the
+engine's shaders as settings that are off until a game asks for them. We
+take them over one at a time. Each step is compared with the picture of the
+release before, from the 34 cameras in `tests/switch_views.json`.
+
+### What the engine alone needs, with no setting on
+
+- `rig.gd`: the engine's light rig has a moon, a colour balance and a film
+  curve of its own now. Ours with the same names went, and ours fills the
+  engine's.
+- `walls.gd` and `marks.gd`: names that the engine declares itself went, and
+  `_cap_wide()` takes one argument more.
+- `furniture.gd`: the engine's street lamps read `halo` too, from the same
+  table as ours, and drew a second glow round each. They are told 0 as long
+  as `halo.gdshader` is ours.

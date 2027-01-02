@@ -90,7 +90,8 @@ func setup(main) -> void:
 		var style: Dictionary = book.styles[kind]
 		for row in plan.set.get(kind, []):
 			for arm in int(style.get("arms", 1)): lit_.append([pose(row) * Kit.lamp_at(style, arm), style.height])
-	lamps.setup(lit_, book.get("night", {}))
+	# `halo` in data/furniture.json is for halos() below. The engine has such a glow of its own since its third round, and a number there would draw both.
+	lamps.setup(lit_, book.get("night", {}).merged({"halo": 0.0}, true))
 	lamps._look.shader = pool()
 	halos(lit_, book.night)
 	if main.parts.has("finish") and "before" in main.parts.finish.fronts: main.parts.finish.fronts.before.plant(main.parts.finish.finish.grove)

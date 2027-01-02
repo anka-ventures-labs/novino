@@ -29,22 +29,8 @@ const BACK := {"cell": [["AO *= anka_field_wall(v_world, (INV_VIEW_MATRIX * vec4
 					shade *= mix(clamp(mirror / max(tint.a, 1e-3), 0.0, 1.0), 1.0, frame);"]]}
 const BEHIND := 3.0        # metres behind a wall from where nothing of it is seen, balconies included
 
-## The node whose camera looks. Before that is known all stretches count.
-var watched: Node3D
-## False, and every cell is sent as the engine does: to see what that costs.
-var sparing := true:
-	set(to):
-		sparing = to
-		_stale[0] = true
 ## What stands on the paving before the shops, by the names over them.
 var before := Shopfronts.new()
-var _flat := ShaderMaterial.new()
-var _flats: MultiMeshInstance3D
-var _seen_nodes := {}
-var _shade_nodes := {}
-var _stood := Vector3.INF
-var _ahead := Vector3.ZERO
-var _wide := 0.0
 
 
 func _tables(styles: Dictionary, scans: RefCounted) -> void:
@@ -73,18 +59,14 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	else: push_warning("The engine's fronts have changed: water and car mirrors miss some walls near the eye.")
 	super._tables(styles, scans)
 	before.begin(get_parent(), self, styles.signs.slice(0, _most()))
+	# The engine has this choice itself since its third round. Said only now, after it has asked, it leaves the choice to the lines below.
+	sparing = true
 
 
 func _parted() -> bool: return get("apart") == true
 
 
 func _only(part: String) -> Array: return [["render_mode", "#define %s\nrender_mode" % part]] if _parted() else []
-
-
-func materials() -> Array[ShaderMaterial]:
-	var all := super.materials()
-	if _flat.shader: all.append(_flat)
-	return all
 
 
 ## The names hang some fifty frames after the start. Whoever takes a picture waits for them.
