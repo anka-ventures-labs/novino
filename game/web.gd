@@ -757,9 +757,11 @@ static func _on_volume_mounted(id: String, main: Node) -> void:
 		var v = _deferred_visitors.visitors
 		if is_instance_valid(v):
 			_finish_deferred_visitors(v, _deferred_visitors.rows, _deferred_visitors.folder, _deferred_visitors.footing, _deferred_visitors.library)
-	# 3. Refresh traffic fleet when a vehicle volume mounts so far cars upgrade to mid + full body.
+	# 3. Refresh traffic fleet (and BQL buggy model cache) when a vehicle volume mounts.
 	if id in ["bikes", "cars_story", "cars_vinfast", "cars_other"] and main and main.parts.has("life"):
 		_refresh_fleet(main.parts.life.fleet)
+	if id == "cars_vinfast" and main and main.parts.has("guards") and main.parts.guards._model == null:
+		main.parts.guards._model = main.parts.guards.Buggy.Car.kept(main.parts.guards.Buggy.MODEL)
 	# 4. Warm up newly arrived cast roles gently in the background.
 	if _VOL_ROLES.has(id) and main and main.get("sandbox") and main.sandbox._wardrobe:
 		main.sandbox._wardrobe.expect(_VOL_ROLES[id])
@@ -1052,6 +1054,7 @@ static func _state() -> Dictionary:
 		"mode": str(m.state()),
 		"scenePlaying": bool(m.sandbox.scenes.playing()) if m.sandbox else false,
 		"curtainBusy": bool((m.load_curtain and m.load_curtain.busy) or _curtain_waiting or _harness_busy),
+		"curtainText": str(m.load_curtain._note.text) if m.load_curtain else "",
 		"frontsNamed": bool(m.parts.finish.fronts.named()) if m.parts.has("finish") and m.parts.finish.fronts and m.parts.finish.fronts.has_method("named") else true,
 		"fightState": str(m.sandbox.street.state) if m.sandbox else "",
 		"arenaState": str(m.sandbox.arena.state) if m.sandbox else "",
