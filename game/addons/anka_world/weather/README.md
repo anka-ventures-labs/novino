@@ -81,4 +81,22 @@ For long multi-region coasts, pass a `coast_data` dictionary to `mist.setup(rig,
 
 Checked by `tests/anka_sea_mist.gd` (two unlike coasts, direct settings, overcast rain composition, 1,200-step diurnal continuity, 1,000-point cost) and `tests/anka_sea_mist_views.gd` (Forward+ and Compatibility stills).
 
+## Tyre spray on a wet road (`spray.gd`, `spray.gdshader`)
+
+Draws mist plumes and water drops thrown behind rolling wheels of up to `most` (8) nearby vehicles within `reach` (50 m) whenever surface `water > 0.05` and speed `>= slow` (3.5 m/s), in **1 MultiMesh draw call** (hidden with 0 draw calls when dry or stationary).
+
+```gdscript
+const Spray := preload("res://addons/anka_world/weather/spray.gd")
+
+var spray := Spray.new()
+add_child(spray)
+lamps.reach([spray.look])         # street-lamp scatter through mist
+beams.spray = spray               # headlight/tail-lamp forward scatter
+# each drawn frame:
+spray.step(dt, camera.global_position, beams.near, wet.amount, day_light)
+```
+
+- **Samplers & renderers.** Uses 3 samplers (`cloud`, `depth`, `anka_lamp_map`) with renderer-aware depth reconstruction; works in both Forward+ and Compatibility (`gl_compatibility`). Set `spray.warmup = 20` if a game wants zero first-rain shader compile hitch.
+- **Limits.** Plumes use analytic age-based trajectories without collision against kerbs or car bodies, and read `hint_depth_texture` for soft fades.
+
 Not here: snow, thunder, water that runs down gutters, umbrellas. The sound of rain is a bed in `audio/`.

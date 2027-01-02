@@ -142,6 +142,17 @@ The optional profile setting `twilight: 2` blends sky and fill energy separately
 
 `local_level` is daylight where the eye is as a share of daylight outside, one by default. Below one, exposure opens by the same adaptation rule that follows the hour, and fades out at night when the lamps set the level everywhere. `environment/room.gd` supplies it. `sun_light()` and `sky_light()` report the light after `update_light()` for anything that solves its own bounce.
 
+## City evening grading, depth air and moonlight
+
+All opt-in on `LightRig.setup()` and off by default so existing places compile and render identically:
+
+- `grade`: Array of Dictionaries sorted by solar elevation `sun` (degrees) with interpolated camera grading keys: `exposure`, `trust` (auto white-balance 0..1), `tint`, `cloud`, `fill` (daytime bounced street fill), `night_fill`, `city` (warm night horizon dome), `dusk` (blue-hour overhead + sunset rose band), `white` / `contrast` (AgX), `colour` (saturation), `curve` / `low` / `high` (256-entry 1D RGB colour-correction LUT), `haze`, `veil`, `glare`. `sky.gdshaderinc` exposes `anka_sky_air(view)`, `anka_graded_haze(view)`, `anka_graded_distance(view, path)` and `anka_balance` so `sky.gdshader`, `landscape/far_country.gd` and bound water/sky materials stay in step (`tell_air()` updates unbound materials).
+- `air_fog`: `{"begin": 70.0, "end": 1600.0, "curve": 0.6, "closed": 1.15}` switches `Environment` fog to `FOG_MODE_DEPTH` so shaded foreground streets stay clear while haze gathers behind them.
+- `moon_energy`: positive value enables `rig.moon` (`DirectionalLight3D`, `SKY_MODE_LIGHT_ONLY`, zero specular, orthogonal 90 m shadow setup, shadows off by default until caller enables `rig.moon.shadow_enabled = true`). Never shines alongside the sun.
+- `city_way`: normalized XZ `Vector2` pointing toward the brightest city horizon dome glow (defaults to `(1, 0)`).
+- `rig.opens` (default `1.0`) opens night exposure where few street lamps stand near (`roadside/lamps.gd` `exposure_open()` supplies it from the same lamp list); `rig.closed_white` (default `0.0`) overrides `tonemap_agx_white` under overcast daylight.
+- **Compatibility (`gl_compatibility`)**: uses `Image.FORMAT_RGBA8` instead of `FORMAT_RGBAH` for the 1D colour-correction LUT so WebGL 2 / GLES3 renders cleanly; all other settings work in both Forward+ and Compatibility.
+
 ## The dark at the foot of things
 
 `foot.gdshader` reads the depth on the screen. Drawn and compared: MSAA off and 4x, 4x at 0.67 of the size, a mirror's own small picture, a wet road with screen reflections, and the browser's renderer, where it does not know the sun.

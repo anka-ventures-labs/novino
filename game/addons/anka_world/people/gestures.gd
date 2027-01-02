@@ -29,6 +29,8 @@ const LE := Vector3(0.45, -1.0, -0.35)
 const RE := Vector3(-0.45, -1.0, -0.35)
 const ZERO := {"hip": Vector3.ZERO, "lean": 0.0, "twist": 0.0, "side": 0.0, "nod": 0.0, "turn": 0.0, "tilt": 0.0, "sh": 0.0, "Lk": 0.0, "Rk": 0.0}
 ## The body that they were written for: the middle between the shoulders, the head, the hips and the length of an arm to the wrist.
+## Where a tray lies between both palms, a little ahead of them, for that body.
+const TRAY_AHEAD := 0.03
 const WROTE := {"chest": Vector3(0, 1.428, -0.025), "head": Vector3(0, 1.587, 0.008), "hips": 0.895, "arm": 0.557}
 
 static var _known := {}
@@ -91,6 +93,9 @@ static func table() -> Dictionary:
 		[0.38, {"R": v.call(-0.11, 1.36, 0.42), "Rp": v.call(0.35, 0.25, 1), "Rh": "grip", "Re": v.call(-0.7, -1, 0.0)}], [0.66, {"R": v.call(-0.15, 1.12, 0.28), "Rp": v.call(0.75, 0.55, 0.0), "Rh": "grip", "nod": 0.14}], [1.25, {}]]}
 	# --- things
 	var reads := {"R": v.call(-0.07, 1.235, 0.32), "Rp": v.call(0.30, 0.50, -0.80), "Ra": v.call(0.30, 0.80, 0.52), "Rh": "phone", "nod": 0.30, "lean": 0.03}
+	# The fingers look inwards as the forearms do. Straight ahead is more than a wrist has to the side, and then they hang down from the tray.
+	var tray := {"R": v.call(-0.125, 1.10, 0.345), "L": v.call(0.125, 1.10, 0.345), "Rp": Vector3.UP, "Lp": Vector3.UP, "Ra": v.call(0.70, -0.32, 1.0), "La": v.call(-0.70, -0.32, 1.0), "Rh": "flat", "Lh": "flat"}
+	t.tray = {"carries": true, "hold": [0.35, 0.35], "keys": [[0.0, {}], [0.35, tray], [0.75, {}]]}
 	t.hold_phone = {"walk": true, "hold": [0.5, 3.1], "lasts": 5.0, "keys": [[0.0, {}], [0.5, reads], [1.5, reads.merged({"nod": 0.32, "R": v.call(-0.07, 1.23, 0.32)}, true)], [3.1, reads], [3.6, {}]]}
 	var calls := {"R": v.call(-0.108, 1.640, 0.035), "Rp": v.call(1, 0.0, 0.10), "Ra": v.call(0.05, 0.85, -0.45), "Re": v.call(-0.65, -1, 0.35), "Rh": "phone", "tilt": -0.07}
 	t.phone_call = {"walk": true, "to": "head", "hold": [0.55, 4.0], "lasts": 5.0, "keys": [[0.0, {}], [0.55, calls], [1.7, calls.merged({"nod": 0.06}, true)], [2.8, calls.merged({"turn": 0.08}, true)], [4.0, calls], [4.5, {}]]}

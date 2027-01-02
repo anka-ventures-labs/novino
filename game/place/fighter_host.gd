@@ -715,6 +715,8 @@ func _think(dt: float) -> void:
 	var crowd := _crowd.filter(func(r): return eligible(r.actor))
 	if crowd.is_empty() or player.beaten: return
 	var centre := player.global_position
+	# Whoever misses their turn tries again at once. Since its fourth round Atum lets them step aside for a second, and then our rivals would strike less often.
+	for one in crowd: one.peel_until = -INF
 	var lead = turns.active if turns.active != null else turns.choose(crowd, centre, self)
 	for i in crowd.size():
 		var who: Fighter = crowd[i].actor

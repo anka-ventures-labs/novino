@@ -27,13 +27,11 @@ The unmodified [Atum tool](../atum/tools/play/engine.py) expects every file
 in its v2 lock. The root launcher delegates to it and accepts one additional
 offline state, where **all** ignored assets are absent and every other file
 matches. A partial fill fails. Use `python3 engine.py --full` to require all
-files. The post-release-seven candidate is Atum World `577f2ebb` on local
-`feat/novino-on-main`. It joins `main` at `5766681f` with release seven's
-`36a6cab4` and applies the pursuit limit when loading a save. Until that
-commit is published, use the engine checkout containing it for `fill` and
-set `NOVINO_ATUM_LOCAL` to that same checkout for `tools/mac.sh`. The
-offline check works without the assets. A fresh clone of the public engine
-cannot supply a local candidate.
+files. The pin is Atum World `0191d3ab`, its `main` after the fourth round,
+which contains the third round (`5f5f0c42`) and release eight's `577f2ebb`.
+It is published. Any clone of the engine that has fetched `main` can `fill`
+it. Set `NOVINO_ATUM_LOCAL` to a checkout of that commit for
+`tools/mac.sh`. The offline check works without the assets.
 
 For a local trial, run these in a separate copy on the build volume with
 `ENGINE` at the candidate. The empty branch argument on the candidate

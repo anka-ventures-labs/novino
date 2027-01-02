@@ -66,11 +66,11 @@ func shut() -> void:
 # --- what is seen
 
 func _build() -> void:
-	if not settings: return
+	if not settings or _away: return
 	shade()
 	var plate := Look.panel("Sheet")
 	plate.mouse_filter = MOUSE_FILTER_STOP
-	var room := safe(16.0 if low() else 36.0).size
+	var room := safe(edge()).size
 	plate.custom_minimum_size = Vector2(minf(room.x, u(1060) * lerpf(1.0, Look.text_scale, 0.5)), minf(room.y, u(640)))
 	plate.size_flags_horizontal = SIZE_SHRINK_CENTER
 	plate.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -78,43 +78,67 @@ func _build() -> void:
 	var all := Look.stack(u(8 if low() else 16))
 	plate.add_child(all)
 	all.add_child(head(say("ui.menu.settings"), shut))
-	var halves := Look.stack(u(16 if low() else 28), true)
+	# On a phone that stands the names of the pages go above what is on them, as many in a row as fit, for beside them each would have a third of the width.
+	var stacked := plate.custom_minimum_size.x / (unit() * Look.text_scale) < 640.0
+	var halves := Look.stack(u(8 if stacked else 16 if low() else 28), not stacked)
 	halves.size_flags_vertical = SIZE_EXPAND_FILL
 	all.add_child(halves)
-	var names := Look.stack(u(2))
+	var names := Look.stack(u(4 if stacked else 2), stacked)
 	var widest := 0.0
 	for one in settings.pages():
-		var button := entry("page." + one, say("ui.set." + one), "", false, show_page.bind(one), "Row")
+		var button: Button = press("page." + one, say("ui.set." + one), show_page.bind(one), "Row") if stacked else entry("page." + one, say("ui.set." + one), "", false, show_page.bind(one), "Row")
 		if one == page:
 			here(button)
+			button.add_theme_font_override("font", Look.inter(750))
 			for label in button.find_children("*", "Label", true, false): label.add_theme_font_override("font", Look.inter(750))
 		for word in say("ui.set." + one).split(" "): widest = maxf(widest, Look.inter(750).get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, Look.points(18.5, unit())).x)
 		names.add_child(button)
-	var index := roll(names)
-	index.set_meta("id", "pages")
-	index.size_flags_stretch_ratio = 0.4
-	# No name of a page is broken inside a word: its margins and the bar beside it come on top.
-	index.custom_minimum_size.x = minf(widest + u(48), plate.custom_minimum_size.x * 0.45)
-	index.size_flags_vertical = SIZE_EXPAND_FILL
-	halves.add_child(index)
+		# A name that is longer than the row itself, with large letters in a small window, goes on in a second line.
+		if stacked:
+			var most := plate.custom_minimum_size.x - theme.get_stylebox("panel", "Sheet").get_minimum_size().x
+			# Reckoned from the letters, for a button that is not in the tree yet does not know its own.
+			if Look.inter(750).get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, theme.get_font_size("font_size", "Row")).x + theme.get_stylebox("normal", "Row").get_minimum_size().x + 2.0 > most:
+				button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				button.custom_minimum_size.x = floorf(most)
+	if stacked:
+		# One row that a finger pulls sideways, and that follows the focus of keys and gamepads.
+		var across := ScrollContainer.new()
+		across.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		across.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		across.follow_focus = true
+		across.set_meta("id", "pages")
+		across.add_child(names)
+		halves.add_child(across)
+	else:
+		var index := roll(names)
+		index.set_meta("id", "pages")
+		index.size_flags_stretch_ratio = 0.4
+		# No name of a page is broken inside a word: its margins and the bar beside it come on top.
+		index.custom_minimum_size.x = minf(widest + u(48), plate.custom_minimum_size.x * 0.45)
+		index.size_flags_vertical = SIZE_EXPAND_FILL
+		halves.add_child(index)
 	var inside := Look.stack(u(2))
 	if _notice:
 		var told := Look.label(say(_notice))
 		told.add_theme_color_override("font_color", Look.legible(Look.danger, Look.sheet()))
 		inside.add_child(told)
 	# Names beside what sets them, or above it where letters are large or the screen is small.
-	var narrow := plate.custom_minimum_size.x * 0.66 / (unit() * Look.text_scale) < 560.0
+	var narrow := plate.custom_minimum_size.x * (1.0 if stacked else 0.66) / (unit() * Look.text_scale) < 560.0
 	if page == "keys": _keys(inside, narrow)
 	else:
-		for one in settings.rows: if one.page == page and Settings.shown(one): inside.add_child(_row(one, narrow))
+		for one in settings.rows: if one.page == page and Settings.shown(one) and one.get("kind") != "data": inside.add_child(_row(one, narrow))
 	var gap := Control.new()
 	gap.custom_minimum_size.y = u(8)
 	inside.add_child(gap)
-	var all_back := press("reset", "ui.set.reset_page", _ask_reset, "", "undo")
+	# The sign alone in a window that has no room for the words. Whoever cannot see it is told them.
+	var all_back := press_icon("reset", "undo", "ui.set.reset_page", _ask_reset, "") if cramped() else press("reset", "ui.set.reset_page", _ask_reset, "", "undo")
 	all_back.size_flags_horizontal = SIZE_SHRINK_BEGIN
-	inside.add_child(all_back)
+	# In line with the names of the rows above it.
+	var in_line := Look.panel("Line")
+	in_line.add_child(all_back)
+	inside.add_child(in_line)
 	var clear := MarginContainer.new()
-	clear.add_theme_constant_override("margin_right", roundi(u(14)))
+	clear.add_theme_constant_override("margin_right", roundi(u(8 if tight() else 14)))
 	clear.add_theme_constant_override("margin_left", roundi(u(2)))
 	clear.add_theme_constant_override("margin_bottom", roundi(u(4)))
 	clear.add_child(inside)
@@ -159,14 +183,14 @@ func _row(one: Dictionary, narrow: bool) -> Control:
 	var on: Control
 	match one.kind:
 		"slide":
-			control = Look.stack(u(12), true)
+			control = Look.stack(u(6 if tight() else 12), true)
 			var slider := HSlider.new()
 			slider.min_value = one.from
 			slider.max_value = one.to
 			slider.step = one.get("step", 0.05)
 			slider.value = settings.of(one.id)
 			slider.scrollable = false
-			slider.custom_minimum_size = Vector2(u(150), u(48))
+			slider.custom_minimum_size = Vector2(u(64 if tight() else 150), maxf(u(48), least()))
 			slider.size_flags_horizontal = SIZE_EXPAND_FILL
 			slider.mouse_filter = MOUSE_FILTER_PASS
 			slider.set_meta("id", one.id)
@@ -174,14 +198,17 @@ func _row(one: Dictionary, narrow: bool) -> Control:
 			attend(slider)
 			var number := Look.label(_shown(one), "Strong", false)
 			number.name = "Number"
-			number.custom_minimum_size.x = u(62) * Look.text_scale
+			number.custom_minimum_size.x = u(46 if tight() else 62) * Look.text_scale
 			number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			number.size_flags_vertical = SIZE_SHRINK_CENTER
 			control.add_child(slider)
 			control.add_child(number)
 			on = slider
 		"do":
-			control = press(one.id, one.get("button", says), func() -> void: one.does.call())
+			# A button that wants the settings, such as the one that lets the player move the touch buttons and keeps where they are, gets them.
+			control = press(one.id, one.get("button", says), func() -> void:
+				if one.does.get_argument_count() > 0: one.does.call(settings)
+				else: one.does.call())
 			on = control
 		_:
 			control = _pick(one)
@@ -196,7 +223,8 @@ func _row(one: Dictionary, narrow: bool) -> Control:
 	var sample := Look.subtitle(say("ui.set.subtitle_sample"), unit(), settings.of("subtitle_size"), settings.of(one.id))
 	sample.name = "Sample"
 	sample.size_flags_horizontal = SIZE_SHRINK_CENTER
-	sample.custom_minimum_size.x = u(260 if low() else 420)
+	# Never wider than the rows, less the ramp around it.
+	sample.custom_minimum_size.x = minf(u(260 if low() or narrow() else 420), safe(edge()).size.x - u(78 if tight() else 114))
 	# On something bright and something dark, for that is what subtitles stand on.
 	var behind := PanelContainer.new()
 	var ramp := Gradient.new()
@@ -227,17 +255,18 @@ func _pick(one: Dictionary) -> Button:
 		way[0] = 1, "Cap")
 	var inside := MarginContainer.new()
 	inside.mouse_filter = MOUSE_FILTER_IGNORE
-	for side in ["left", "right"]: inside.add_theme_constant_override("margin_" + side, roundi(u(10)))
+	for side in ["left", "right"]: inside.add_theme_constant_override("margin_" + side, roundi(u(4 if tight() else 10)))
 	out.add_child(inside)
 	inside.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var across := Look.stack(u(8), true)
+	var across := Look.stack(u(2 if tight() else 8), true)
 	inside.add_child(across)
+	var arrow := u(14 if tight() else 18)
 	var value := Look.label(_shown(one), "Strong")
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value.size_flags_vertical = SIZE_SHRINK_CENTER
-	across.add_child(Look.sign_of("back", u(18), Look.ink))
+	across.add_child(Look.sign_of("back", arrow, Look.ink))
 	across.add_child(value)
-	across.add_child(Look.sign_of("next", u(18), Look.ink))
+	across.add_child(Look.sign_of("next", arrow, Look.ink))
 	out.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT: way[0] = -1 if event.position.x < out.size.x * 0.4 else 1
 		for to in [["ui_left", -1], ["ui_right", 1]]:
@@ -245,7 +274,7 @@ func _pick(one: Dictionary) -> Button:
 			out.accept_event()
 			# A stick that is held speaks again with every tremble.
 			if not event is InputEventJoypadMotion or Input.is_action_just_pressed_by_event(to[0], event): step.call(to[1]))
-	out.custom_minimum_size.x = u(190)
+	out.custom_minimum_size.x = u(120 if tight() else 190)
 	grow(out, inside, value)
 	return out
 
@@ -293,7 +322,8 @@ func _keys(into: Control, narrow: bool) -> void:
 		into.add_child(over)
 		for row in its.rows:
 			if row.group != group: continue
-			var caps := Look.stack(u(12), true)
+			# Below each other where the name stands above them, or the keys and the buttons of a gamepad would not fit beside each other.
+			var caps := Look.stack(u(8 if narrow else 12), not narrow)
 			var line := _line(say(row.says), "", caps, narrow)
 			# Four keys to walk with want to stand beside each other.
 			if not narrow: caps.size_flags_stretch_ratio = 1.9

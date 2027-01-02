@@ -325,8 +325,13 @@ def unpack(pack, packed, work):
             if not one.isreg() or path in came or len(came) == pack["files"] or size > pack["size"] or left(path, pack["leave"]) or not any(path == top or path.startswith(top + "/") for top in pack["holds"]):
                 raise Trouble(f"{pack['file']} holds {path}, which does not belong there")
             came[path] = work / str(len(came))
-            with open(came[path], "wb") as out: shutil.copyfileobj(tar.extractfile(one), out)
-            sums[path] = digest(came[path])
+            src = tar.extractfile(one)
+            h = hashlib.sha256()
+            with open(came[path], "wb") as out:
+                while chunk := src.read(1 << 20):
+                    out.write(chunk)
+                    h.update(chunk)
+            sums[path] = h.hexdigest()
     apart(sorted(came))
     if len(came) != pack["files"] or size != pack["size"] or together(sums) != pack["contents"]: raise Trouble(f"{pack['file']} does not hold what the list says")
     return came, sums

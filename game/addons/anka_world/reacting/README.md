@@ -21,6 +21,8 @@ var part := body.hit(hit.position, hit.direction, 2.0 * hit.energy / hit.speed) 
 body.pain(part, 1.0)
 body.limp = "HurtLeg"                                     # or "HurtStomach", "HurtBadly"
 body.fall(push); body.die(push); body.rise(); body.reset()
+body.settle_puppet(dt)                                    # blend out a puppet ragdoll when an external host owns standing clips
+body.detach()                                             # remove ragdoll & modifiers cleanly when a borrowed person leaves a fight
 body.fell.connect(...); body.stood_up.connect(...); body.died.connect(...)
 ```
 

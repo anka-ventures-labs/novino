@@ -562,6 +562,9 @@ a depth error. Keep newer mapped buildings if an older photograph shows open sky
 - **Find out what a frame waits for before changing what it draws.** A quarter of the time went to a question to the graphics card that nobody needed, and to looking 170 times a frame for files that were not there.
 - **Safari waits a tenth of a second for each shader that comes too late, Chrome hardly at all.** The same page that passed in Chrome stood still for up to six seconds there. The list of shaders must be complete, down to what only the mirrors draw, and in the order in which a drive needs them. After that the longest pause was 0.2 s.
 - **While something is still coming, the world must stand still.** A curtain only hides. Behind it a car drove on and saved its trip.
+- **Set the density of the screen in the test.** Linux says 1, a Mac 2, many phones 3. Panels that did not ask were right on every build machine and half as large on the player's.
+  The test has to reckon the point itself: one that asks the function under test agrees with whatever that answers.
+- **Look at the pictures after the measurements pass.** 16,000 checks were green while the keys of a talk ran off the smallest window, because the talk was only tried with fingers.
 - **Test at the player's window size.** At 1280 by 720 all was well. On a Retina screen the game filled two thirds of the page.
 - **Listen as well.** The browser build was silent, and nothing had complained.
 - **Look at a whole drive, from outside too.** Every number was good while trees lay across the road and all far cars were white. Six standing views had shown neither, and the owner saw both within minutes. A picture every five seconds, side by side on one sheet, shows it at a glance.

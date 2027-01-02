@@ -3,6 +3,8 @@ render_mode cull_disabled;
 // Saddle, straps and bit. COLOR.a: 0 leather, 0.33 cloth, 0.66 wood, 1 metal.
 #include "per_mesh.gdshaderinc"
 PER_MESH vec4 cloth = vec4(1.0, 1.0, 1.0, 0.0);
+PER_MESH vec4 leather = vec4(1.0, 1.0, 1.0, 0.0);
+PER_MESH vec4 metal = vec4(1.0, 1.0, 1.0, 0.0);
 varying vec3 at;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -24,9 +26,11 @@ void fragment() {
 		c *= 0.86 + 0.22 * noise(at.zy * 420.0) + 0.10 * n;
 		rough = 0.92;
 	} else if (what == 3) {
+		c = mix(c, metal.rgb, metal.a);
 		METALLIC = 0.85;
 		rough = 0.36 + 0.25 * n;
 	} else {
+		if (what == 0) c = mix(c, leather.rgb, leather.a);
 		c *= 0.75 + 0.5 * n;
 		rough = what == 2 ? 0.42 : 0.58 + 0.2 * n;
 	}

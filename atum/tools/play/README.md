@@ -11,7 +11,8 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
 | `place.py` | Pins place packages into a game under `res://places/<id>/` (`places.lock.json`), fetches their `store.py` packs, checks integrity offline, and refuses edits, links or path escapes. See below |
 | `store.py` | Packs large built data outside Git (`put`, `get`, `check`) with SHA-256 verification, immutable `<name>-<sha12>.tar.xz` archives, `--offline` cache reuse and `--mirror` (folder or `https://` address). See below |
 | `try.py` | `sh tools/try.sh` in a place, for whoever has only a clone of it: fetches the engine, makes the place, plays it, brings what is new (`update`), shows it in a browser. After a pull it makes again what is old. See below |
-| `check.py` | `GODOT=... python3 check.py tests/checks.json --together 4`, or `--shard 1/3` on each of three machines. Rows with `"draw": true` run through `draw.py` without `--headless` |
+| `check.py` | `GODOT=... python3 check.py tests/checks.json --together 4`, `--shard 1/3`, or `--resume DIR [--again]` (digest-cached evidence that skips unchanged passing steps, retries failures, and supports `"cmd"`, `"promises"`, `"leaves"`, `"watch"` and `"draw": true` rows) |
+| `files.py` | `python3 files.py [--needs FILE ... | --check-set FILE ...]`: checks [docs/SINGLE_FILES.md](../../docs/SINGLE_FILES.md) and explicit single-file consumer sets against real GDScript `preload`/`load`/`extends`, shader `#include`, and Python imports |
 | `checks/water.gd` | `{"name": "water", "passed": "^WATER OK"}` in `tests/checks.json`: does the water of the town lie open, or has a sheet of plain land under the streets covered it |
 | `checks/stands.gd` | `{"name": "stands", "passed": "^STANDS OK"}`: do trees, lamps, tubs and whatever else a place sets down stand on ground, at its height, and not in a house or a pond |
 | `verify_views.py` | `python3 verify_views.py views.json CAPTURES --require trees.drawn` |
@@ -133,13 +134,13 @@ views can still differ because of those conditions.
 | `display/simple_files.gd` | Every shader file of a copy of the game, turned for the simple renderer |
 | `web/shell.html` | The page: desktop loading and shader warm-up by default; with `window.atumWeb = { phone: true }` adds DPR cap, safe areas, landscape lock, audio unlock, CSS progress bar, watchdog and chapter volume loading |
 | `web/ahead.js` | Shaders made while the files travel, from a list that a run of the game wrote |
-| `web/renderer.js` | Five faults of the simple renderer (4.7) with non-WebGL2 and shader-structure guards, plus opt-in zero-allocation WebGL 2 state/IPC cache (`glCache`) and honest `KHR_parallel_shader_compile` deferred verification (`parallelShaders`, strict switch `strictShaders`) |
+| `web/renderer.js` | Five faults of the simple renderer (4.7) with non-WebGL2 and shader-structure guards, opt-in zero-allocation WebGL 2 state/IPC cache (`glCache`), honest `KHR_parallel_shader_compile` deferred verification (`parallelShaders`, strict switch `strictShaders`), and opt-in WebGL 2 texture-unit clash & limit checker (`checkUnits`, `maxTextureUnits`) |
 | `web/heap.mjs` | Narrows Emscripten's `_emscripten_resize_heap` growth step in `index.js` (~4%, 8–16 MiB) instead of +20% / +96 MiB |
 | `web/own.mjs` | Packs are owned once without a copy, evicted with `ArrayBuffer.transfer(0)` on `null`, or mounted on disk via `shelf.js` (`atumMount`). Applied by `pack.mjs` |
 | `web/horizon.js` | What stands behind the houses, for a game in streets (512 bins on desktop, 256 bins + `Float32Array` on phones via `window.atumMobile` or `{ mobile: true }`; opt-in rebuild movement deadband via `horizonStep` / `horizonPad`) |
 | `web/probe.js` | For measuring: what each kind of drawing costs, by leaving it out while the game runs |
-| `web/pack.mjs`, `web/serve.mjs` | Cuts BOM-safe pieces, patches Godot 4.7.2 (`own`, `heap`, `trackFailures`, `connectAudio`), prepends `bridge.js`, optionally splits volumes (`--volumes`) and strips mobile mips (`--mobile`/`--lighten`), writes incremental Brotli copies, and serves them, with parts of a film for whoever asks for a range |
-| `web/publish.mjs` | A page laid out by version (`v-<hash>/`, `part-<hash>/`) with `versions.json` clean-up; `--lean` keeps only `.br` copies; `--shared` moves pack pieces to a shared `p/<20-hex>` pool and removes unused pieces only once no kept version references them |
+| `web/pack.mjs`, `web/serve.mjs` | Cuts BOM-safe pieces, patches Godot 4.7.2 (`own`, `heap`, `trackFailures`, `connectAudio`), prepends `bridge.js`, optionally unpacks `.gdc` scripts when that shrinks `.br` (`--plain-scripts`), optionally shrinks textures least-coverage-first to fit budgets (`--budget`, `--vram-budget`, `--coverage`), optionally splits volumes (`--volumes`) and strips mobile mips (`--mobile`/`--lighten`), writes incremental Brotli copies, and serves them |
+| `web/publish.mjs` | A page laid out by version (`v-<hash>/`, `part-<hash>/`) with `versions.json` clean-up; `--lean` keeps only `.br` copies; `--shared` moves pack pieces to a shared `p/<20-hex>` pool; `--budget MB` refuses an over-budget first visit before updating `index.html` |
 | `web/steady.js` | Streams pack pieces through a bounded sliding window (6 desktop / 2 phone) with mid-piece resume, single pre-sized buffer (`readPack`), `once()` short-deadline fetch, and versioned Cache Storage (`atumSteady.piece`) |
 | `web/shelf.js` | Phone-only (`window.atumMobile`) IndexedDB piece store with an 80 MiB LRU and synchronous blob-URL reads so large packs stay off RAM |
 | `web/lighten.mjs`, `web/regions.mjs` | Optional Godot 4.7.2 `.pck` v4 chapter splitter and ASTC 4×4 / ETC2 RG11 top-mip stripper, driven by a game's JSON config |
@@ -240,13 +241,19 @@ One set of files in `tools/play/web/` serves both an open-world desktop page and
 | `window.atumWeb` | `parallelShaders` | `false` | Opt-in (`true` or `'mobile'`, also `?parallelShaders=1`/`0`): avoids serial `COMPILE_STATUS`/`LINK_STATUS` stalls when `KHR_parallel_shader_compile` is present, then polls `COMPLETION_STATUS_KHR` asynchronously, checks the real status (deferring `deleteShader`/`deleteProgram` until checked), and reports broken shaders loudly in `console.error`, `window.atumRenderer.shaderErrors`, `atum-shader-error` event and a `#atum-shader-error` page alert |
 | `window.atumWeb` | `strictShaders` | `false` | Forces the old synchronous `COMPILE_STATUS`/`LINK_STATUS` behaviour even when `parallelShaders` is enabled (also `?strictShaders=1`). Synchronous strict checking is already the default when `parallelShaders` is off |
 | `window.atumWeb` | `onShaderError` | unset | Optional callback `({ kind, log, time })` invoked when `parallelShaders` detects a failed compile or link |
+| `window.atumWeb` | `checkUnits` | `false` | Opt-in (`?checkUnits=1`): tracks used WebGL 2 programs and exposes `window.atumRenderer.checkUnits()` to detect two different sampler types sharing one texture unit (`clashes`) or exceeding `MAX_TEXTURE_IMAGE_UNITS` (`overLimit`) |
+| `window.atumWeb` | `maxTextureUnits` | `0` (off) | Opt-in (`?maxTextureUnits=16`): caps reported `MAX_TEXTURE_IMAGE_UNITS` (and combined = 2×) to test constrained 16-unit WebGL 2 devices |
 | `window.atumWeb` | `horizonStep` | `0` | Opt-in wall-horizon rebuild deadband in metres (e.g. `0.35`): rebuilds `horizon.js` only after the camera moves farther than `horizonStep` from the last rebuild |
 | `window.atumWeb` | `horizonPad` | `0.05` (`max(0.05, step + 0.1)` if `horizonStep > 0`) | Outward frustum clip padding in metres for `horizon.js` |
 | `pack.mjs` | `--mobile` | off | 1 MiB BOM-safe pieces, enables `lighten.mjs` (override with `--no-lighten`), Brotli q=5 on binary pieces |
+| `pack.mjs` | `--plain-scripts` | off | Unpacks Zstd-compressed `.gdc` scripts (`script_export_mode=2` -> `1`), measures Brotli `.br` before vs after, and keeps whichever is smaller |
+| `pack.mjs` | `--budget MB` / `--vram-budget MB` | off | Shrinks mip-chained `.ctex` textures (lowest `--coverage` first, down to `--min-texture`, default 64 px) until `.br` transfer and/or VRAM fits; throws a plain error if it cannot fit |
+| `pack.mjs` | `--coverage FILE` | unset | JSON map (`{"name": area}` or `{"maps": {"name": {"area": ...}}}`) ordering which textures shrink first under `--budget` |
 | `pack.mjs` | `--volumes FILE` | off | Splits `index.pck` using a JSON config (`keep`, `volumes`, `plans`, `meshFallback`, `volumePrefix`, `lighten`) |
 | `pack.mjs` | `--lighten` / `--no-lighten` | on with `--mobile` | Strips top ASTC 4×4 / ETC2 RG11 mips inside `.pck` |
 | `pack.mjs` | `--lean` | off | Removes uncompressed copies beside `.br` files (keeps `index.html`). Start from a fresh export before packing again. |
 | `publish.mjs` | `--shared` | off | Moves pack pieces into `p/<20-hex>(.br)` with `versions.json` reference-counted clean-up |
+| `publish.mjs` | `--budget MB` | off | Checks first-visit `.br` transfer size before writing `index.html`; throws a plain error if over budget |
 | `horizon.js` | `create(src, { mobile, width, step, pad })` | `window.atumMobile`, `step: 0`, `pad: 0.05` | 256 bins + `Float32Array` on phone; 512 bins + `Float64Array` on desktop; optional rebuild deadband (`step`) and frustum padding (`pad`) |
 
 **Costs and limits:**
@@ -324,9 +331,11 @@ Games never edit files under `res://places/<id>/`. Keep game-specific overrides 
 ```gdscript
 const Place := preload("res://addons/anka_world/place.gd")
 var doors := Place.load_data("salt_bay", "data/doors.json", "res://data/overlays/salt_bay/doors.json")
+var layered := Place.load_layers("salt_bay", "data/doors.json", ["res://data/overlays/salt_bay/doors.json", "res://data/overlays/salt_bay/night.json"])
+var shader_path := Place.resolve("salt_bay", "assets/sky.gdshader", "res://shaders/sky.gdshader")
 ```
 
-`Place.merge(base, over)` implements RFC 7396 JSON Merge Patch without mutating inputs: dictionaries merge recursively, `null` removes a key, and lists or scalars replace wholesale.
+`Place.merge(base, over)` implements RFC 7396 JSON Merge Patch without mutating inputs: dictionaries merge recursively, `null` removes a key, and lists or scalars replace wholesale. `Place.has(id)` checks whether a place is mounted, `Place.exists(id, rel)` checks a mounted file, `Place.resolve(id, rel, overlay)` prefers an existing game-side file over the mounted one, and `Place.read_json()` logs a parse error via `push_error()` instead of silently returning `null` on malformed JSON.
 
 ### How to take a place in a game
 
@@ -337,7 +346,7 @@ var doors := Place.load_data("salt_bay", "data/doors.json", "res://data/overlays
    python3 atum/tools/play/place.py take ../place-repo FULL_40_HEX_SHA \
      --branch main --store /path/to/store --engine ../atum-world
    ```
-   Omit `--store` for text-only places; omit `--engine` when `atum.lock.json` is at the exact commit named in `place.package.json`. Add `--project .` if `project.godot` sits at the repository root instead of `game/`.
+   Pass `--mirror WHERE`, `--cache DIR` or `--offline` (or set `ATUM_STORE_MIRROR`, `ATUM_STORE_CACHE`, `ATUM_OFFLINE=1`) to use a local mirror folder, HTTPS mirror, or local pack cache without `--store`. Omit `--store` for text-only places; omit `--engine` when `atum.lock.json` is at the exact commit named in `place.package.json`. Add `--project .` if `project.godot` sits at the repository root instead of `game/`.
 4. Import assets in Godot and check integrity:
    ```sh
    "$GODOT" --headless --path game --import
@@ -346,7 +355,7 @@ var doors := Place.load_data("salt_bay", "data/doors.json", "res://data/overlays
 5. Make sure `game/export_presets.cfg` includes `places/*.bin,places/*.txt,*CREDITS.md` (already in `starter/place/game/export_presets.cfg`) and any other non-imported extensions the place carries.
    - **Mac export:** `GODOT="$GODOT" python3 atum/tools/play/package_mac.py game build/app --version 0.1.0` checks left-out files and writes every mounted place's `CREDITS.md` into `NOTICES.txt`.
    - **Web export:** run `python3 atum/tools/play/package_mac.py game --check Web --notices build/web/NOTICES.txt` before `node atum/tools/play/web/pack.mjs build/web` and `publish.mjs`.
-6. To update later, run `place.py take` with the new commit SHA (taking the same commit again does nothing when nothing changed; a broken download or interruption leaves the old mount whole). To remove a place cleanly: `python3 atum/tools/play/place.py drop ID`.
+6. To update later, run `place.py take` with the new commit SHA. Taking the same commit again does nothing when nothing changed; updating to a new commit reuses verified unchanged packs via hard links (`os.link`) without re-fetching or decompressing them, preserves Godot `.import`/`.uid` sidecars for unchanged files (dropping stale sidecars for changed or removed files), and rolls back cleanly on any broken download or interruption. To remove a place cleanly: `python3 atum/tools/play/place.py drop ID`.
 
 ### How to make a place package from an existing game
 
@@ -366,7 +375,7 @@ Use this sequence when splitting a built place (for example a ~190 MB town) out 
 
 ### Costs and limits
 
-- **Cost:** `place.py check` hashes every mounted file with SHA-256 (milliseconds for small places; ~1–2 s for ~190 MB on SSD). Re-running `place.py take` on the same commit skips staging and pack downloads completely. `engine.read_tree()` batches Git blob reads via `git cat-file --batch`.
+- **Cost:** `place.py check` hashes every mounted file with streaming 1 MiB SHA-256 chunks (`~28–32 MiB` peak RSS on 80–190 MB mounts; ~0.4–1.8 s on SSD). `place.py take` deletes each compressed `.tar.xz` immediately after unpacking, moves unpacked files into staging with `os.replace`, and reuses unchanged packs on update via `os.link` (~1.15× final size peak disk on a 190 MB 4-pack first mount or single-pack update, down from 2.4–3.5× before). Re-running `place.py take` on the same commit skips staging and pack downloads completely. `engine.read_tree()` batches Git blob reads via `git cat-file --batch`.
 - **Limits:** `place.py` does not clone or `git fetch` repositories over the network (fetch the place and engine clones first, or use a store `https://` URL for packs). It does not unpack partial subsets of packs from one `store.json` (split optional packs into separate places or wait until a second multi-stretch place needs `--pack`). Files inside `res://places/<id>/` are `0444`, so editing them in the Godot editor is blocked by the OS; change the place repository and take a new commit instead.
 
 ## Linting GDScript (`lint.py`)

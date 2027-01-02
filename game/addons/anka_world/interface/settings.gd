@@ -11,7 +11,8 @@ extends RefCounted
 ##   switch    false or true
 ##   pick      one `of` a list, with `names`
 ##   slide     `from`, `to` and `step`. `shown` is a func(value) -> String, a share of a hundred without it
-##   do        no value: a button that calls `does`
+##   do        no value: a button that calls `does`, with the settings if it takes an argument
+##   data      a value of any plain kind that no control shows, such as where the touch buttons stand. `fits` is a func(value) that gives it as it can be used, or null
 ## `apply` is called with each new value. `reads` says what is true now, for what can also change elsewhere. `risky` is for what could leave the player before a black screen: it is undone unless
 ## the player says that all is well. `on` is a func() -> bool, for rows that make no sense on this machine. `sample` shows a subtitle as it is set.
 
@@ -82,11 +83,14 @@ static func standard(with := {}) -> Array:
 	var touch = with.get("touch")
 	if touch:
 		# A game may ask for more than these in `on`, and nobody without a touch screen has to read them.
-		var there := func() -> bool: return Screen.touch or DisplayServer.is_touchscreen_available()
+		var there := func() -> bool: return Screen.touch or touch.keys != null and touch.keys.device == "touch" or DisplayServer.is_touchscreen_available()
 		out.append({"id": "touch_size", "page": "controls", "kind": "pick", "of": [0.85, 1.0, 1.15, 1.3], "value": 1.0, "on": there, "apply": func(to: float) -> void: touch.large = to})
 		out.append({"id": "touch_clear", "page": "controls", "kind": "slide", "from": 0.0, "to": 1.0, "step": 0.1, "value": 0.5, "help": "ui.set.touch_clear.help", "on": there, "apply": func(to: float) -> void: touch.clear = to})
 		out.append({"id": "touch_left", "page": "controls", "kind": "switch", "value": false, "help": "ui.set.touch_left.help", "on": there, "apply": func(on: bool) -> void: touch.left_handed = on})
 		out.append({"id": "touch_fixed", "page": "controls", "kind": "switch", "value": false, "help": "ui.set.touch_fixed.help", "on": there, "apply": func(on: bool) -> void: touch.fixed = on})
+		out.append({"id": "touch_layout", "page": "controls", "kind": "data", "value": {}, "fits": func(value) -> Variant: return touch.fits_layout(value), "apply": func(to: Dictionary) -> void: touch.layout = to})
+		out.append({"id": "touch_arrange", "page": "controls", "kind": "do", "on": there,
+			"does": func(settings) -> void: touch.arrange(func(layout: Dictionary) -> void: settings.put("touch_layout", layout))})
 	return out
 
 
@@ -148,7 +152,7 @@ func pages() -> Array:
 	return out
 
 
-static func shown(one: Dictionary) -> bool: return not one.has("on") or one.on.call()
+static func shown(one: Dictionary) -> bool: return one.get("kind") != "data" and (not one.has("on") or one.on.call())
 
 
 ## Plain data, and only what differs from the first values: whoever never touched a thing gets the better one that a later version may have.
@@ -207,6 +211,8 @@ static func _fitting(one: Dictionary, value) -> Variant:
 			for option in one.of: if _same(option, value): return option
 		"slide":
 			if (value is float or value is int) and is_finite(value): return clampf(snappedf(value, one.get("step", 0.05)), one.from, one.to)
+		"data":
+			return one.fits.call(value) if one.has("fits") else value
 	return null
 
 

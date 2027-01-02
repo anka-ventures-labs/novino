@@ -181,7 +181,9 @@ static func _bake(rig: Skeleton3D, root: Node, all: Forms = _forms) -> Animation
 	var ours := {"moves": _own, "hits": {}, "contact": {}, "blend_s": {}, "mirrored": false}
 	# Atum finds the palms itself since the book knows wrist rolls. The first fighting/ took the back of the hand for it.
 	var hands := {} if mended(Motions) else palms(rig, Motions.humanoid(), root)
-	if not Motions.teach(out, rig, hands, Motions.humanoid(), all.book, root) or not Motions.teach(out, rig, hands, Motions.humanoid(), ours, root):
+	# Forms closes the hands below, after the collar bones are at rest. Atum would do it before that.
+	var later := {"grip": false}
+	if not Motions.teach(out, rig, hands, Motions.humanoid(), all.book, root, later) or not Motions.teach(out, rig, hands, Motions.humanoid(), ours, root, later):
 		push_error("This skeleton cannot be taught to fight: " + str(rig.name))
 	Forms.collars(out, rig)
 	Forms.grip(out, rig, _moves, root)

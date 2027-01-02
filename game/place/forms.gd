@@ -37,10 +37,15 @@ var wrong: PackedStringArray = []
 func _init(folder := OURS) -> void:
 	book = load(ATUM + "book.gd").new()
 	var rows := {}
+	var theirs := {}
 	for id in ["boxing", "muay_thai"]:
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ATUM + "forms/%s.json" % id))
 		rows[id] = data.rules
 		for hit in data.hits: from[hit] = id
+		for table in ["moves", "hits", "contact", "blend_s"]: theirs.get_or_add(table, {}).merge(data.get(table, {}))
+	# Since its fourth round Atum reads more: our own Wing Chun, bat and broom, which it took over, and holds for a host that Novino does not use. Ours come from our own files, and what nobody
+	# here does need not be baked for every skeleton.
+	for table in theirs: for id in book[table].keys(): if not theirs[table].has(id): book[table].erase(id)
 	for file in DirAccess.get_files_at(folder):
 		if file.get_extension() != "json": continue
 		var data = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(file)))

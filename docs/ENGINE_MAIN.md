@@ -278,3 +278,50 @@ would put the mirror's lines into every road of a level that has none.
 engine's light rig the same glow of the city and the same blue hour
 (`city_glow`, `dusk_glow`, `city_way`), for water to mirror what stands in
 the sky.
+
+## The fourth round, 2 January 2027
+
+`0191d3ab` is Atum World's `main` after its fourth round and contains
+`5f5f0c42`. Nothing under `assets/` differs between the two. Its fight
+host, menus, papers and far country are not used here.
+
+- **Far vehicles in paint.** `vehicles/distant.gd` gives the shared
+  picture for paint its own single copies. `_reflect()` and `_reflected`
+  went from `life.gd`. `_paint_at_speed()` in `finish.gd` stays: the
+  engine still asks for a new picture every 1.2 m.
+- **Books of blows.** `fighting/book.gd` reads every file in `forms/`, and
+  three are new. Two hold our own Wing Chun, bat and broom under the same
+  names. `forms.gd` keeps boxing and Muay Thai of that book, as before,
+  and adds ours.
+- **Hands.** `motions.gd` closes both hands round a bat by itself now,
+  before collar bones are at rest. `taught.gd` turns that off
+  (`grip: false`), because `Forms.grip()` does it after them.
+- **Turns.** A rival who misses their turn now steps aside for 0.85 s. Ours
+  try again at once: `fighter_host.gd` takes that wait back.
+- **Proof.** Every blow, hit, contact, blend time and rule, and all 146
+  clips that are baked for a man and a woman, were written out with both
+  engines. All 354 lines are equal. In the town every vehicle that the
+  picture for paint can see, 1 to 2 nearer than 25 m and 30 or more beyond
+  60 m, stands in it once, and 29 of 34 pictures of our streets are the
+  same to the last point.
+- **Left as the engine has it.** When all five ways round a player are
+  taken, a rival may now come from farther to the side than before.
+
+### What Atum World should know
+
+- `roadside/lamps.gd` reads `halo` from the same table in which a game may
+  keep its own. Ours had one, and every lamp glowed twice.
+- `paving.wet_film` without `paving.mirror` stands still (`f_turn = 0.0`).
+- `fronts.watched` and `mirror.setup()` take a `Camera3D` at its word. In a
+  cutscene another camera is looking, and walls are then chosen for the
+  wrong one. A node at the camera works, which one has to find out.
+- There is no public moment between the reading of the fronts' records and
+  the drawing of them, and none for a game's own lines in the paving, whose
+  `_shader()` is private.
+- `lakes.light()` lets a faint moon lie on the water when none is up. It
+  could not be seen in our pictures.
+- `fighting/book.gd` reads all of `forms/`. A game cannot choose, and one
+  that brings a style of the same name has to take the engine's out again.
+- `motions.teach()` closes the hands before a game can put collar bones
+  right, unless it is told `grip: false`.
+- `turns.gd` has no switch for the rivals who step aside.

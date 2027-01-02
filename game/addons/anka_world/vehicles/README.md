@@ -204,7 +204,10 @@ a car has 12,000 and 2,500 triangles there, a scooter 6,000 and 1,500. `tests/an
 
 A second finish of kind `paint`, such as `roof`, keeps the colour that `finishes` gives it. A colour in `paints` may change it, or any other finish, with `also`: `{"pigment": "#ab1023", "also": {"roof": "same"}}` is a car in one
 colour, `{"also": {"roof": "#101010"}}` one with a black roof. `"same"` is the paint's own colour, with its metal and flake if that finish is paint too. One folder so carries every pair that a maker sells: do not copy a car for it.
+
 From afar all are still one draw. `distant.gd` tells the folder's material each set of other colours once, up to 15 sets of at most four finishes. `distant.put` takes `also` as its last argument.
+
+In the picture that paint mirrors they stand one by one: set `distant.picture` to the shared `surroundings.gd`, as `fleet.gd` does with its `mirror`. All six sides of it are drawn in one frame, and a batch would be drawn whole for each.
 
 ## The same car with other parts
 
@@ -235,7 +238,7 @@ A scooter is such a folder too, `assets/bikes/vinfast_evo200` for one, and `car.
 | `stand` | `stand`: `pivot`, `axis`, `angle`, `lean`, `foot` | Folded in the file. `car.stand = 1.0` swings it out. Lean the scooter by `car.stand_lean()` to the left and the foot is on the ground |
 
 `rider` and `pillion` say where hips, wrists and ankles go, right side given, in the scooter's own metres, as `tools/people/crowd.py` wants them. Name the sheet there (`"ride-ID": "sheet.json#rider"`), and
-`fleet.gd` uses that pose if the model's `riders.clips` lists it. Otherwise it shifts its usual rider by the hips, and the hands may miss the bar by some centimetres. `rider.grips` is where a palm closes, on the middle of the bar's end, and `rider.bar` that end's direction outwards. A colour in `paints` may
+`fleet.gd` uses that pose if the model's `riders.clips` lists it. Otherwise it shifts its usual rider by the hips, and the hands may miss the bar by some centimetres. `rider.grips` is where a palm closes, on the middle of the bar's end, and `rider.bar` that end's direction outwards. Optional `rider.stand` (`side`, `out`, `speed`, `rate`, `lift`) sets which foot drops to the road when slow and how far out for `people/astride.gd`; optional `pillion.rail` or `grab` (`{"at": [x, y, z], "bar": [dx, dy, dz]}`) lets a passenger grip a grab rail instead of the rider's hips. A colour in `paints` may
 bring other finishes along: `"also": {"seat": "#4b3d37"}`. The wheels stand still in the sheet's frame: whoever moves it gives the lean, as `fleet.gd` does from the bend, and nothing rolls outwards on springs.
 `fleet` rows with `empty` stand on their stand, the bar turned to the left. `tests/anka_bike.gd` writes a scooter in 30 lines. `tools/vehicles/twowheel.py` has the parts to build one from photographs.
 
