@@ -510,7 +510,7 @@ func _plain(tone: Color, rough: float, metal := 0.0) -> ShaderMaterial:
 # The name that is on the building already, in letters of steel on the wood behind the desk.
 func _words() -> void:
 	var mesh := TextMesh.new()
-	mesh.text = "TECHNOPARK TOWER"
+	mesh.text = "GIZMOPARK TOWER"
 	mesh.font = Boards.fonts("res://assets/finish/common/fonts").get("be-vietnam-pro")
 	mesh.font_size = 64
 	mesh.pixel_size = 0.27 / (64.0 * 0.7)
@@ -554,7 +554,7 @@ func _shows(what: String) -> void:
 	_shines(look.albedo_color)
 	if what == "deck":
 		# Both names are the story's (missions.json, M10).
-		_screen.add_child(_writes("Gala Biển Hồ" if main.sandbox.loc.language == "vi" else "Web3 Beach Gala", 0.46, Color("f7e3a6"), 0.1))
+		_screen.add_child(_writes("Gala Vịnh Muối" if main.sandbox.loc.language == "vi" else "Web3 Beach Gala", 0.46, Color("f7e3a6"), 0.1))
 		for row in [[-0.62, 2.2, "e9b949"], [-0.72, 1.3, "6fc3d6"]]:
 			var line := MeshInstance3D.new()
 			var bar := QuadMesh.new()

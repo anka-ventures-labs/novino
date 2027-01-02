@@ -142,7 +142,12 @@ vec3 chest(vec3 p) {
 		return mix(top, trim, max(number > 0.5 ? max(ring, bar) : ring, inside(abs(p.x) - 0.185, 0.02)));
 	}
 	if (print == 7) return mix(top, trim, max(ahead * inside(p.x, 0.007) * step(1.2, p.y), smoothstep(1.455, 1.465, p.y)));
-	if (print == 8) return mix(top, trim, max(ahead * inside(length(p.xy - vec2(0.085, 1.33)) - 0.014, 0.003), inside(p.y - 1.452, 0.003)));	// polo with an emblem
+	if (print == 8) {	// the school's polo: a white and a gold line at the collar, and the crest, red over blue with a gold star
+		vec3 c = mix(mix(top, trim, inside(p.y - 1.452, 0.003)), vec3(0.80, 0.42, 0.035), inside(p.y - 1.444, 0.003));
+		vec2 q = p.xy - vec2(0.085, 1.33);
+		c = mix(c, p.y > 1.33 ? vec3(0.56, 0.018, 0.025) : vec3(0.045, 0.10, 0.52), ahead * inside(length(q), 0.016));
+		return mix(c, vec3(0.90, 0.50, 0.035), ahead * inside(length(q), 0.010));
+	}
 	return top;
 }
 

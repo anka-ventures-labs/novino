@@ -2879,3 +2879,11 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Drawn from nothing:** a tick of approval with three lines of wind behind it, in silver. Its corners are numbers in `tools/altered/emblem.py`, which writes `tools/altered/emblem/veryfast_silver.svg`, `_black`, `_white` and `_name` (the mark beside VERYFAST). It is not symmetrical, so a mirrored one is easy to notice. No real logo was traced or opened.
 - **Letters:** Michroma, SIL Open Font License 1.1, fetched from the public Google Fonts repository. Only the outlines of the letters we need are kept (`letters.json`, with the licence beside it), so no build needs the font.
 - **Who uses it:** the scooters and the signs take the same SVG files and the same numbers.
+
+### 2027-01-02 17:30 ICT · Parody signs: the town's boards, gates, towers, plates and the school's crest (OR-23)
+
+- The signs of the town now carry the names of `game/data/novino/names.json` and emblems drawn by us. `game/data/novino/brands.json` says what stands where, `game/place/brands.gd` reads it, and `landmarks.gd`, `named.gd`, `furniture.gd`, `lobby.gd` use it. The pinned files of the Hanoi base are untouched.
+- Street name plates, bus stop plates and the charger's screen come from `game/data/novino/signs.bin`, made by `tools/parody_plates.py` and `tests/pack_plates.gd`. It is as large on the card as the one before.
+- The uniform keeps its navy polo and khaki. Its crest is now ours, with a gold star too large for the shield, and the collar has a gold line beside the white one.
+- `game/place/finish.gd` belongs to another lane. Three lines in `setup()` put our own `grounds.gd` in, which renames the gate boards.
+- Drawn on the MacBook by day and by night without script errors. The tests and the inventory come in the next commits.

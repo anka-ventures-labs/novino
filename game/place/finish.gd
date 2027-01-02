@@ -44,6 +44,9 @@ func setup(to: Node) -> void:
 	finish.fronts.free()
 	finish.fronts = Walls.new()
 	fronts = finish.fronts
+	# The boards of schools say what the made-up firms are called (docs/PARODY_SIGNS.md).
+	finish.grounds.free()
+	finish.grounds = preload("grounds.gd").new()
 	# Only the cells that the eye can see go to the card. `-- --all-walls` sends every one within reach, to compare.
 	main.camera.add_child(seat)
 	fronts.watched = seat

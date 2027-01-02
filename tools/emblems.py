@@ -67,11 +67,39 @@ def tick(x, y, s, wide):
 # --- the emblems: [colour, shape] from below to above
 
 def veryfast():
-    """A V that is a tick of approval in a great hurry: three lines of wind behind it."""
-    left = Polygon([(-0.36, 0.26), (-0.12, 0.26), (0.075, -0.17), (-0.02, -0.46)])
-    right = Polygon([(-0.02, -0.46), (0.17, -0.46), (0.98, 0.5), (0.66, 0.5), (0.075, -0.17)])
-    wind = [Polygon([(-0.98 + 0.13 * k, 0.26 - 0.2 * k), (-0.46 + 0.1 * k, 0.26 - 0.2 * k), (-0.415 + 0.1 * k, 0.16 - 0.2 * k), (-0.86 + 0.13 * k, 0.16 - 0.2 * k)]) for k in range(3)]
-    return [["aebfd0", left], ["f2f5f8", right], ["5f9be0", unary_union(wind)]]
+    """The tick of VeryFast with its three lines of wind, by the same numbers as on the vehicles (tools/altered/emblem.py)."""
+    rows = [Polygon(shape) for shape in vehicles().SHAPES]
+    return [["f2f5f8", rows[0]], ["9fc6f2", unary_union(rows[1:])]]
+
+
+def vehicles():
+    sys.path.insert(0, str(HERE / "tools/altered"))
+    import emblem
+    return emblem
+
+
+def name(say, letters, spacing, tone):
+    """A name as one shape, its capitals one unit high."""
+    x, out = 0.0, Polygon()
+    for c in say:
+        one = Polygon()
+        # An inner outline cuts out of the one round it.
+        for ring in letters[c]["outlines"]: one = one.symmetric_difference(Polygon(ring).buffer(0))
+        out = out.union(affinity.translate(one, x, 0))
+        x += letters[c]["advance"] + spacing
+    out = out.simplify(0.0025)
+    x0, y0, x1, y1 = out.bounds
+    return [[tone, affinity.scale(affinity.translate(out, -(x0 + x1) / 2, -(y0 + y1) / 2), 1 / (y1 - y0), 1 / (y1 - y0), origin=(0, 0))]]
+
+
+def veryfast_name():
+    """VERYFAST in the wide letters of the vehicles (Michroma, SIL OFL 1.1)."""
+    return name("VERYFAST", vehicles().letters(), 0.05, "f2f5f8")
+
+
+def verybighomes_name():
+    """VERYBIGHOMES in letters that think highly of themselves (Marcellus, SIL OFL 1.1)."""
+    return name("VERYBIGHOMES", json.loads((HERE / "sources/emblems/marcellus.json").read_text())["letters"], 0.06, "c9973c")
 
 
 def verybighomes():
@@ -163,7 +191,8 @@ def gizmopark():
     return [["e9eef2", cog], ["123a5c", hole], ["ffd95c", bulb], ["e9eef2", foot], ["a86a12", wire]]
 
 
-MADE = {"veryfast": veryfast, "verybighomes": verybighomes, "verygoodschool": verygoodschool, "veryuni": veryuni, "verycom": verycom, "verybus": verybus, "verybright": verybright, "gizmopark": gizmopark}
+MADE = {"veryfast": veryfast, "verybighomes": verybighomes, "verygoodschool": verygoodschool, "veryuni": veryuni, "verycom": verycom, "verybus": verybus, "verybright": verybright, "gizmopark": gizmopark,
+        "veryfast_name": veryfast_name, "verybighomes_name": verybighomes_name}
 
 
 def parts(shape):
@@ -250,8 +279,12 @@ def main():
     (HERE / "game/data/novino/emblems.json").write_text(json.dumps(book, separators=(",", ":")) + "\n")
     if "--sheet" in sys.argv:
         from PIL import Image
-        page = Image.new("RGB", (1680, 880), (118, 124, 130))
+        page = Image.new("RGB", (1680, 980), (118, 124, 130))
         for i, name in enumerate(MADE):
+            if name.endswith("_name"):
+                one = picture(name, 46)
+                page.paste(one, (60 + (i - 8) * 800, 905), one)
+                continue
             big = picture(name, 300)
             page.paste(big, (i % 4 * 420 + 210 - big.size[0] // 2, i // 4 * 440 + 20), big)
             for k, high in enumerate((64, 32, 16)):
