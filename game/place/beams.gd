@@ -19,8 +19,8 @@ var _hid := {}
 var _turn := 0
 ## The vehicles within reach, nearest first: [metres, pose, vehicle]. Reckoned at night, and by day while the road is wet.
 var near := []
-## Another material that wants to know the lamps, and which way each shines: spray.gd.
-var spray: ShaderMaterial
+## The engine's weather/spray.gd, which wants to know the lamps, and which way each shines.
+var spray: Node3D
 
 
 ## `paving` draws the lamps in the water.
@@ -116,11 +116,4 @@ func _tell(seen: Array) -> void:
 		tones.append(one[2])
 		ways.append(one[3])
 	_paving.car_lamps(lamps, tones)
-	if spray == null: return
-	lamps.resize(IN_WATER)
-	tones.resize(IN_WATER)
-	ways.resize(IN_WATER)
-	spray.set_shader_parameter("car_ways", ways)
-	spray.set_shader_parameter("cars", _told)
-	spray.set_shader_parameter("car_lamps", lamps)
-	spray.set_shader_parameter("car_tones", tones)
+	if spray: spray.set_car_lamps(lamps, tones, ways)

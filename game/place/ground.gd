@@ -8,7 +8,7 @@ const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
 const Mirror := preload("res://addons/anka_world/environment/mirror.gd")
 const Skyline := preload("res://addons/anka_world/environment/skyline.gd")
 const Beams := preload("beams.gd")
-const Spray := preload("spray.gd")
+const Spray := preload("res://addons/anka_world/weather/spray.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const SCANS := "res://assets/scans"
 const DATA := "res://data/ground/"
@@ -63,8 +63,10 @@ func setup(main) -> void:
 	beams.setup(main, paving)
 	if not finish.cheap:
 		spray = Spray.new()
+		# One wheel without water is drawn in the first pictures: nothing can be seen of it, and the first rain has nothing left to compile.
+		spray.warmup = 20
 		add_child(spray)
-		beams.spray = spray.look
+		beams.spray = spray
 	around(main, finish)
 
 

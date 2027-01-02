@@ -289,6 +289,7 @@ rain at night.
 | `sky.gdshader`, `air.gdshaderinc` | `lighting/sky.gdshader` with `city_glow`, `dusk_glow`, `city_way` |
 | `shade.gd`, text put into `field.gdshaderinc` for ground, people, cars and plants, and a line of `turf.gd` | `environment/canyon.gd`, bound with `environment/still.gd` by a `Still` of `shade.gd` |
 | `halo.gdshader`, and in `furniture.gd` the text put into `pool.gdshader`, the weaker pools in the wet and the count of lamps near the eye | `halo`, `cull_pools`, `wet_pool`, `wet_specular`, `dark_stop` in `night` of `data/furniture.json`, `lamps.damp`, `lamps.wet`, `lamps.exposure_open()` |
+| `spray.gd`, `spray.gdshader` | `weather/spray.gd` with `warmup`, set up and moved on by `ground.gd` |
 
 `lens` stays ours: a number by which a scene opens the camera on a face. The
 engine's rig has none.

@@ -2410,5 +2410,11 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 ## 2027-01-02 12:52 ICT: the glow round street lamps and the pools of far ones are Atum World's own (Opus, release nine, second part, third step)
 
 - **Switched on** in `night` of `data/furniture.json`: `cull_pools` (no sheet of light where a real lamp does the work), `wet_pool` 0.12 and `wet_specular` 0.3 (what the wet leaves of pools and of the gloss of real lamps). `halo` and `dark_stop` stood there before, and the engine reads them now. `furniture.gd` tells its lamps how damp and how wet it is, and asks them how far the camera opens.
-- **Deleted:** `halo.gdshader` (30 lines) and 75 lines of `furniture.gd`: the glow round each lamp, the text put into the engine's pools, and the count of lamps near the eye.
+- **Deleted:** `halo.gdshader` (30 lines) and 79 lines of `furniture.gd`: the glow round each lamp, the text put into the engine's pools, and the count of lamps near the eye.
 - **Pictures, `--middle`:** the 21 cameras of `tests/evening_views.json` against the state before this part. All are equal to the last point or differ by one of 255 in a few, but for guests and drops of rain. This was drawn together with the next two steps.
+
+## 2027-01-02 12:56 ICT: the spray behind wheels is Atum World's own (Opus, release nine, second part, fourth step)
+
+- **Switched on:** `weather/spray.gd` in `ground.gd`, with `warmup` 20, the wheel without water that lets the first rain start without a stutter.
+- **Deleted:** `spray.gd` (94 lines) and `spray.gdshader` (77), which the engine has taken over. `beams.gd` hands it the lamps of the traffic by `set_car_lamps()` until the next step.
+- **Pictures** (`tests/look_spray.gd`, a car and a scooter at 11 m/s, at half past four and at eight in the evening, from behind and from beside, drawn with this step and the next together): by day 0.007 of 255 at most. At eight 0.1 to 0.5: the spokes and the edges of the moving car itself, and streaks of far lamps in the road, which a second thread reckons while the game runs. Mist, drops and the red light in them are the same. Godot prints "indexing did not unpair geometries from light" 62 times in this test, before this step as well as after it.
