@@ -76,9 +76,9 @@
     },
   })
 
-  // Compile all recorded play ('drive') programs in parallel behind the loading curtain before
-  // bootDone, while preserving bit 2 ('drive') so over('early') never evicts play shaders and
-  // leaving urgentMask = 0 so open play is never throttled by background pipeline draws.
+  // Compile all recorded programs (boot + play) in parallel behind the loading curtain before
+  // bootDone, and set bit 2 ('drive') on every row so over('early') at t=22s never evicts
+  // warm-up shaders (night/rain/lobby/fight) that play needs later, while urgentMask stays 0.
   Object.defineProperty(window, 'atumAhead', {
     configurable: true,
     set(ahead) {
@@ -91,7 +91,7 @@
             const plan = JSON.parse(text)
             if (Array.isArray(plan.programs) && plan.programs.length) {
               for (const row of plan.programs) {
-                if (Array.isArray(row) && typeof row[3] === 'number' && (row[3] & 2) !== 0) row[3] |= 1
+                if (Array.isArray(row) && typeof row[3] === 'number') row[3] |= 3
               }
               plan.first = plan.programs.length
               text = JSON.stringify(plan)
