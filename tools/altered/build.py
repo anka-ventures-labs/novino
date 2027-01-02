@@ -81,7 +81,7 @@ def build(engine, out, only=(), write_lock=False, store=None):
         maker = __import__(kind)
         rows, lock = table()[kind], locked(kind)
         new_lock = {"about": "Written by tools/altered/build.py --lock: a number for the files of each source in the engine and of each vehicle made from it", "sources": {}, "made": {}}
-        tools = sha("".join(sha((HERE / n).read_bytes()) for n in SHARED + [f"{kind}.py"]).encode() + NAMES.read_bytes())
+        tools = sha("".join(sha((HERE / n).read_bytes()) for n in SHARED + [f"{kind}.py"] + getattr(maker, "NEEDS", [])).encode() + NAMES.read_bytes())
         sources = {old: digest(source / kind / old) for old in rows}
         for old, new in rows.items():
             to = out / kind / new

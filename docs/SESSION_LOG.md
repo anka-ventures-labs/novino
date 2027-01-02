@@ -2870,6 +2870,7 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Fixed owner names kept verbatim:** VinFast → VeryFast, Vinschool → VeryGoodSchool, Vinhomes → VeryBigHomes; other real vehicle makers listed in a separate unapplied section of `docs/NAMES.md` for the owner's decision.
 - **Checked:** `python3 -m json.tool game/data/novino/names.json` and `python3 tests/check_texts.py` pass with zero errors.
 
+
 ## 2027-01-02 17:20 ICT: apply parody names across all player-visible texts and docs for OR-23 (Gemini Neon)
 - **Applied the parody names from `game/data/novino/names.json`** across all 11 files in `story/` and `story/loc/` (keeping all IDs, keys, ordinary words such as *Pearl White* / *Trắng Ngọc Trai*, and public Hanoi place names intact, and keeping UI button/plate/stop lengths within 10% of the prior category maxima). Added `Royal Wave Park`, `Grand World`, and `Crystal Lagoon` entries to `names.json` and `docs/NAMES.md`.
 - **Updated design docs** (`docs/STORY.md`, `docs/MISSIONS_AND_MECHANICS.md`, `story/director_briefs.md`) with the new names while leaving `research/`, `sources/`, and the source attributions in `CREDITS.md` with their true names.
@@ -3076,6 +3077,13 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Three test files** that were pinned to the town's repository name vehicles, so they are ours now (`SEEDS` in `tools/ocp1.py`): `vehicle_pass.gd`, `vehicle_route.gd`, `vehicles.md`.
 - **Checked** on the MacBook with Atum World `0191d3ab`, public cast: `test_sandbox_host`, `test_wheels` (nine parts), `test_bus_ride`, `test_story_runtime`, zero failures. `ocp1.py check`, `engine.py`, `build.py --check`, `check_altered.py`. Not yet tried: the app and the web page with the new folders.
 
+## 2027-01-02 17:54 ICT: Five scooters of our own (Claude Opus, OR-23, scooters)
+- **The recipes:** `tools/altered/bikes.py` now reshapes all five scooters: new lamps with a tick of light, new front, flanks, mirrors, spokes and rails, and our own badges and letters. What is different on each is in `docs/ALTERED_SCOOTERS.md`. `stand_scooter` stays as it is: it is an invented shape without a badge.
+- **Helpers:** `bike_shapes.py`, `bike_solids.py` and `bike_thin.py`. `build.py` asks a maker for its `NEEDS`, so a change in these also makes the scooters anew.
+- **Guards in the tool:** it stops if a part or material is missing, if a copy has more than 3 % more triangles, or if a face folds.
+- **Found on the way:** in the copies for a distance the panel has a hole where the old badge was. Those faces now stay and take the panel's finish.
+- **Checked:** two Pythons (3.9 with numpy 2.0.2, 3.13 with numpy 2.5.5) make the same bytes. All copies were looked at in a small drawing program of my own. Not yet seen in the game.
+
 ## 2027-01-02 · Every VeryFast car has a design of its own (OR-23, `17:55 ICT`, Opus)
 
 - `tools/altered/cars.py` has a recipe for each of the ten car and van models; the taxis and the Herio take the recipe of the model they are made from. Every one
@@ -3094,6 +3102,17 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
   on the edge of the roof and behind, the mark on nose, tail and both flanks, level lines of light and ticks, and a bumper with lifted corners. The old bus's hotline
   number is gone. Body +1.3 %, light copies +2.2 % triangles. Both light copies show the same drawing; the farthest leaves out the word on the roof.
 - Looked at from all sides with the drawing program on the mini. Next: pictures and tests in the game.
+
+## 2027-01-02 18:25 ICT: The scooters seen in Godot, and the cars' branch merged (Claude Opus, OR-23, scooters)
+- **Merged:** `t3/veryfast-cars-and-verybus-altered` at `50b39e3`. Its `mesh.bend` now refuses a bend that folds. One bend of the E200, round the turn lamps, did; it is softer now.
+- **Found in Godot and mended:** the name picture showed a grey box behind VERYFAST (it is saved in colour now), and the old V was still on the hub of the E200 under our tick.
+- **New:** `tests/look_bikes.gd` draws any scooter from thirteen sides on a plain floor, by day, by night and with a rider. One paint of the E200 was named after a taxi company and is called `turquoise` now; nothing reads that name.
+
+## 2027-01-02 18:45 ICT: The scooters in the street, by day and by night (Claude Opus, OR-23, scooters)
+- **Two flaws seen in the street and mended:** the middle copy of the E200 had a stain on the flank, since the pressed line is finer than its faces; the lines of E200, T and V are on the nearest copy only now. By night the small lens behind the tick shone into it; the tick has a dark edge now.
+- **`tests/look_bikes.gd`** also draws in the street of the game (`--street`), and each copy before and after the distance at which it changes (`--street --steps`).
+- **Checked** on the MacBook with Atum World `0191d3ab`, no failures: `test_wheels` (all parts), `test_workshop`, and M0, M2 and M8 of `play_missions`. `look_workshop` shows all paints and stickers as before. Hands, feet, lamps and letters were looked at on all five, with the old model beside each.
+- **Measured:** grips, seat, tyres and stand are where they were to within 2 mm, and `sheet.json` differs in the id, the name picture and the name of one paint only.
 
 ## 2027-01-02 · The new vehicles seen in the game (OR-23, `18:39 ICT`, Opus)
 
@@ -3116,6 +3135,12 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
   - Added `Web.mend_fronts()` and `Web.bills_as_calls()` in `game/web.gd`, wired cleanly into `game/place/walls.gd:_worded()` (under `Web.simple()` only; Forward+ desktop untouched), added `limits/opengl/max_lights_per_object.web=16` (fixing the dark road patch before VeryCommercial) and `lights_and_shadows/directional_shadow/size.web=2048` in `game/project.godot`, added `tests/test_web_mend.gd`, `tools/web_probe/`, and Engine Wish `09-bills-loop.{md,patch}`.
   - Verified all 6 static CI checks + `tests/test_web_mend.gd` on MacBook. Archived Fable's finished `mcp:launch:31479084...` thread on `acer-aspire`.
   - Pushed to `origin/feat/living-town-8`, unblocked and launched Browser performance B (walls & buildings budget) on `acer-aspire`, and sent the Atum World coordinator our Chrome near-walls fix (`09-bills-loop.patch`) plus wishes 07, 08, 09, 10, 11 for their round eight.
+
+## 2027-01-02 18:51 ICT: The scooters joined with the cars and living-town-8 (Claude Opus, OR-23, scooters)
+- **Merged:** `t3/veryfast-cars-and-verybus-altered` at `cb50865`, and `feat/living-town-8` at `ef64695`. The state of living-town-8 that the cars' branch holds does not load: `place/arena.gd` has a constant twice. `ef64695` mends that, so whoever takes the cars' branch alone needs it too.
+- **The locks did not change** with the merge: all twenty vehicles come out with the same bytes.
+- **Checked on the joined tree** on the MacBook, no failures and no script errors: `test_wheels` (all parts), `test_workshop`, `test_sandbox_host`, and M0, M2 and M8 of `play_missions`. `look_rider` and `look_bikes --street` were drawn again and looked at.
+- **Open:** the pictures of the vehicles before the change (`docs/pictures/parody/vehicles_*.jpg`, from the cars' branch) show the real maker's badge. The scooters' sheets leave the old models out for that reason. The owner may want the same for the cars.
 
 ## 2027-01-02 18:51 · Altered vehicles: the base branch once more (OR-23)
 - `feat/living-town-8` is merged again (head ef64695). Its state from before carried the constant `Web` twice in `arena.gd`, so that the game did not load at all; the base branch has mended that.
