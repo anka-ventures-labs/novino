@@ -11,6 +11,7 @@ def sheet_of(source, ids):
     sheet = json.loads((source / "sheet.json").read_text())
     sheet["id"] = ids.get(sheet["id"], sheet["id"])
     if "base" in sheet: sheet["base"] = ids.get(sheet["base"], sheet["base"])
+    if "paints" in sheet: sheet["paints"] = {name.replace("VinFast", "VeryFast").replace("VinBus", "VeryBus"): how for name, how in sheet["paints"].items()}
     sheet["credit"] = CREDIT
     return sheet
 

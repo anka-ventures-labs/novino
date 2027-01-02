@@ -2900,3 +2900,11 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
   on the edge of the roof and behind, the mark on nose, tail and both flanks, level lines of light and ticks, and a bumper with lifted corners. The old bus's hotline
   number is gone. Body +1.3 %, light copies +2.2 % triangles. Both light copies show the same drawing; the farthest leaves out the word on the roof.
 - Looked at from all sides with the drawing program on the mini. Next: pictures and tests in the game.
+
+## 2027-01-02 · The new vehicles seen in the game (OR-23, `18:39 ICT`, Opus)
+
+- `tests/look_altered.gd` draws every model in the town, before and after, by day and by night, with its light copies, and a bus and taxis in traffic. Drawn on the
+  MacBook, all looked at: no cracks, no floating or mirrored marks, lamps shine by day and night, light copies agree with the whole cars. Three contact sheets lie in
+  `docs/pictures/parody/`.
+- The bus's route sign said OCP1 OCEAN PARK. It is MBP1 MEGABAY 01 now: a picture of ours, `game/data/routes/mbp1.bin`, through the same table as the vehicles.
+- The names of paints in the sheets no longer hold a real brand.

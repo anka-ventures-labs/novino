@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # The table itself, and the tools that leave the engine's folders out.
-MAY = {"game/data/novino/vehicles.json", "game/place/altered.gd", "tests/check_altered.py", "tests/before_altered.save", "tests/test_sandbox_host.gd",
+MAY = {"game/data/novino/vehicles.json", "game/place/altered.gd", "tests/check_altered.py", "tests/before_altered.save", "tests/test_sandbox_host.gd", "tests/look_altered.gd",
        "tools/mac.sh", "tools/mac_app.sh", "tools/try.sh", "tools/web.sh"}
 KINDS = {".gd", ".json", ".sh", ".py", ".mjs", ".tscn", ".godot"}
 
