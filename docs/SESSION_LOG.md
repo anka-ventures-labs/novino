@@ -3284,3 +3284,43 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ### 2027-01-02 · 20:30 ICT · MacBook 12/12 desktop verification passed & Atum World round 9 (`eff9bf2f`) logged
 - Verified all 12 MacBook headless suites on `70dbb00` (10 public cast + 2 private studio cast: `test_web_mend`, `shops`, `test_brands`, `start`, `test_story_runtime`, `test_ui`, `test_scenes`, `test_bus_ride`, `test_wheels`, `test_sandbox_host`, private `start`, private `test_sandbox_host`) — all passed with 0 failures.
 - Logged Atum World ninth round (`eff9bf2f`, PR #159: pure `tools/play/web/lighten.mjs` tooling update) for release ten. Combined Release-Nine Web build & Chrome verification continues on `acer-aspire`.
+
+---
+
+## 2027-01-02 · 90-Minute Coordination Sweep (`21:14 ICT` / `14:14 UTC`)
+
+### Telemetry, Quota, Disk & Cost Snapshot (`2027-01-02 21:15 ICT` / `14:15 UTC`)
+- **Provider Quota (`~/.t3/caches/{codex,claudeAgent,antigravity}.json`):**
+  - **Codex (`codex` / `gpt-6.3-astra`):** Weekly **96% used** (4% remaining), resets `2027-01-08 08:34 ICT` (`2027-01-08T01:34:57Z`), `resetCredits: 0`. `codex-resets.com/api/v1/status`: no scheduled/active reset watch (last reset `2027-01-01T01:10:43Z`). **Preserving remaining 4% strictly for Release Nine's single-pass cross-family checkpoint review-and-fix** (overflow to OpenCode `console-openai/...` only if confirmed ≥99% used / ≤1% left or a real quota error occurs).
+  - **Claude (`claudeAgent`):** Weekly **15% used** (85% remaining), Fable **13% used** (87% remaining), both reset `2027-01-09 08:00 ICT` (`2027-01-09T01:00:00Z`).
+  - **Antigravity (`antigravity`):** `gemini-5h` **42.2% used** (resets `21:56 ICT` / `14:56:05Z`), `gemini-weekly` **36.5% used** (resets `2027-01-03 04:51 ICT` / `2027-01-02T21:51:39Z`); separate 3P pool `3p-5h` **0% used**, `3p-weekly` **59.1% used** (resets `2027-01-08 22:41 ICT` / `15:41:00Z`).
+  - *Routing audit:* Compliant with owner split (Neon = browser perf A–F & combined Web verification; Opus = signs & all 27 altered vehicles; Fable = Chrome near-walls fix; Astra preserved for single-pass checkpoint review-and-fix).
+- **Disk & Host Health:**
+  - **Mac mini (`nms-mac-mini`, hub — 0 Godot runs):** `/` **5.3 GiB free** (`0` leftover worktrees; `build/altered` `157M`; `~/Library/Caches` >3d caches all <6M); `/Volumes/NovinoBuild` **38 GiB free**; `/Volumes/My Book` **1.4 TiB free**.
+  - **MacBook Air M2 (`nm-macbook`):** `/` **6.6 GiB free**.
+  - **Acer (`acer-aspire`):** `/` **66 GiB free**; **7.1 GiB RAM** (`2.4 GiB` avail, `999 MiB` swap, load `8.40`).
+- **PRs, Threads & Cost:** `anka-ventures-labs/novino` has **0 open PRs** (`feat/living-town-8` at `545d17d`). **0 finished `mcp:*` top-level threads** to archive. **$0 paid/idle cloud resources**.
+
+### Completed & Joined Since 19:44 ICT Sweep (`feat/living-town-8` = `545d17d`)
+- **OR-20 Browser performance F (`ae083db` / `2d26610`):** driving p50 **−38.6% to −44.7%**, 6-face ReflectionProbe spikes **6.5 → 0**, player-vehicle shadow proxy, Engine Wish 12; thread archived.
+- **OR-20 Browser performance B (`70dbb00` / `6bf49e1`):** draws **−33% to −49%** (`s1-plaza −700`, `title-pier −704` pixel-identical), `glReadPixels` **112 → 25**, steady VRAM **−51 MiB**, driving uploads **−36.5%**, Engine Wish 13; thread archived. **All 6/6 browser perf parts (A–F) now joined.**
+- **MacBook 12/12 desktop verification passed on `70dbb00`:** 10 public-cast suites (`test_web_mend`, `shops`, `test_brands`, `start`, `test_story_runtime`, `test_ui`, `test_scenes`, `test_bus_ride`, `test_wheels`, `test_sandbox_host`) + 2 private studio-cast suites (`start`, `test_sandbox_host`) — all green with 0 failures.
+- **Atum World round 9 (`eff9bf2f`, PR #159):** pure `lighten.mjs` tooling update logged for release ten (`545d17d`).
+
+### Active Lanes (1 running, 0 stalled)
+1. **`mcp:launch:a5948a503aa550afc29f523d95f77e4718ddd66213714cc2820d5a086b9b87a8`** (`acer-aspire`, Neon, `running`, updated `14:10:20Z`, `hasPendingQuestion: false`, `pendingApproval: null`): *Release 9 combined Web build, shader catalog refresh & Chrome verification*. Already caught & fixed deferred-vehicle `ride.folder == ""` JSON parse error (`8f777ad`), passed `tests/web_saves.mjs --mode game` (0 ms & 50 ms, `distM: 0`) and `--mode play` (`v-f23d7de87755`, 0 errors/exceptions/glErr/strange, 122.45 MB first visit, 0 B warm, 254 MiB JS heap, 1,053 MiB Title VRAM, 0 pauses ≥5 ms, `play_13_continued.png` verified inside GizmoPark Lobby); running final `--mode measure` across all 6 scenes now.
+
+### Idle Eligible Work & Concrete Constraints
+- **Single-pass Codex Astra checkpoint review-and-fix (`VERDICT: SHIP <SHA>`), PR #10 & Mac mini `~/Applications/Novino.app` install:** waits only on the combined Web verification commit (`tools/web_programs.json` + `8f777ad` bugfix) merging onto `feat/living-town-8` in a few minutes so Astra reviews the exact final release-nine head in one pass within our remaining 4% Codex weekly quota.
+- **Forwarding Engine Wishes 12 & 13 to Atum World:** will push with `feat/living-town-8` once combined Web verification merges.
+- **Before/after parody doc images (`docs/pictures/parody/`):** still awaiting owner preference before opening public PR #10 (defaulting to keeping the documented sheets unless owner asks to strip "before" halves).
+- **Atum World `eff9bf2f` pin upgrade:** deferred to release ten until release nine lands on `main`.
+
+### Sweep Schedule & Next 90-Minute Queue
+- **Last Sweep:** `2027-01-02 21:14 ICT` (`2027-01-02T14:14:47Z`)
+- **Next Sweep:** `2027-01-02 22:44 ICT` (`2027-01-02T15:44:47Z`)
+- **Next 90-Min Queue:**
+  1. Fetch & merge combined Web verification (`tools/web_programs.json`, `8f777ad` deferred-vehicle fix, updated `docs/WEB.md`) from `acer-aspire` and archive its finished `mcp:launch:a5948a50...` thread.
+  2. Run **single-pass cross-family Codex Astra checkpoint review-and-fix** on the assembled release-nine branch (`VERDICT: SHIP <SHA>`).
+  3. Push final reviewed head to `origin/feat/living-town-8`, forward Engine Wishes 12 & 13 to Atum World, open & link **PR #10**, wait for green GitHub CI on exact head, and merge PR #10 to `main`.
+  4. Build & install updated `~/Applications/Novino.app` (release nine, private cast) on the Mac mini with rollback backup, verify startup cleanly, and close OR-22 / OR-23 (and Mac-app parts of OR-21) to **live on `main`**.
