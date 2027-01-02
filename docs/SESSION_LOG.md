@@ -2408,6 +2408,44 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Private cast:** never on a page that is open to the internet.
 - Both first lanes run on acer-aspire. Release eight does not wait for them.
 
+### 2027-01-02 10:53 ICT · Touch controls, first part: one table of actions, and fingers on it
+- **One table:** `game/place/actions.gd` holds every action with its keys, mouse buttons, and place for a finger. Fight, street, questions and town ask it for a name; the raw key codes in `arena.gd`, `street.gd`, `choice.gd`, `sandbox.gd` are gone. No key of the desktop changed: `tests/test_touch.gd` keeps what each key did in each state.
+- **Fingers:** `game/place/fingers.gd` on Atum World's `touch.gd`. Under fingers one unit of the picture is one point of the glass, so every screen can be laid out for 44 points and a notch; the first key puts the picture of the desk back.
+- **Found on the way:** a finger that pulled the settings list moved the sliders it passed (own list `game/ui/roll.gd`, and a wish for the engine); a question on a phone grew by two points at every order and left the glass in the end, because its plate was measured by the container that it stretches.
+- **Checked:** `test_touch` OK with 1585 checks, `test_screen`, `test_ui` and `test_sandbox_host` OK (the desk is as it was), `test_touch_screen` OK for walking, riding and the race. Its other states had 26 faults, which this commit mends and the next run has to confirm.
+
+### 2027-01-02 11:00 ICT · Touch controls: steering measured, and a wish for the engine
+- **Steering:** `tests/compare_steering.gd` rides with a stick and with two pads. The pads that are pressed in no time keep to the line better than the stick in every row. With a thumb's delay of 0.07 seconds, which the stick's thumb had from the start, they are off the line more than twice as often at 27 km/h. The stick stays; the table, how it came about and what it does not show are in `docs/TOUCH.md`.
+- **Engine:** the pulled list as a patch on `integrate/fifth-round` 5160eac8, `docs/engine-wishes/01-pulled-list.patch`. Its case fails without it (slider from 20 to 65, list not moved) and all 2612 checks of `tests/anka_touch.gd` pass with it. Two more wishes are described without a patch.
+- **Words wanted:** `docs/TOUCH_WORDS_WANTED.md`.
+- **Mended in `game/ui/roll.gd`:** a list that still glides gives way to whoever scrolls it in another way.
+
+### 2027-01-02 11:11 ICT · Touch controls: a robot plays with two thumbs
+- `tests/play_touch.gd` sends touches and nothing else, and a guard fails it if anything else comes in. On a glass of 844 x 390 points it has played the prologue and the first mission from the title to the save (6.2 minutes of play). In the town it saved, rode 1 km among 90 vehicles, fought three in the street and loaded.
+- **The robot found:** whoever stands 12 to 40 m from their scooter had no button for the way back (now from 12 m on). Its other stops were its own faults: it did not know that a paper is read from the seat too, and it waited for that button where one walks.
+- **The newer engine:** `test_touch` passes with the interface of 5f5f0c42 over the engine of now. Its page for moving buttons would have opened under the menu; now the menu steps out of the picture meanwhile. Its way of moving crowded buttons took the gas from under the thumb at 667 x 375; large buttons come first in the table now, and it is a wish for the engine. The whole newer engine does not run with this game yet (`light_rig.gd`, another lane); `marks.gd` here now takes the one argument more that it needs.
+
+### 2027-01-02 11:24 ICT · Touch controls: faults put in by hand, and what they said about the tests
+- `tests/touch_faults.py` puts 34 faults into the copy of the run folder, one at a time. Three were not noticed at first: a horn without a button (the test asked the table what should be there, now it has a list of its own), a list that does not move (the fault was in code that no longer did anything; that code is gone), and a dodge that is helped to aim (the test never pressed both at once). All three are noticed now.
+- **New:** a finger that pulls the settings from any slider or button changes nothing. Practice is drawn with every pixel of a sharp glass. The row for the engine's page of moving buttons has the size of the others. Phones turn the app to either landscape side (`window/handheld/orientation`).
+- **Checked:** `test_touch` OK with 1604 checks; `test_screen`, `test_ui`, `test_sandbox_host` with and without sparring, `test_story_runtime`, `test_activities` and both halves of `test_touch_screen` OK. `test_arena` fails once in two of its four parts, only on "99 of 100 ticks are short", as it does without these changes on this busy machine.
+
+### 2027-01-02 11:32 ICT · Touch controls: what the first pictures showed
+- `tests/look_touch.gd` drew 168 pictures of 20 states on a phone, one with a notch and a tablet, by day and night, in both languages. Looked at, and mended: the mission shone through the titles of papers, menus and cards; a question could show "[E]" to somebody without keys; on a tablet saving and loading stood under "Quit"; one row of the settings had a dot for a picture.
+- The question that grew out of the glass of a phone was the worst fault so far and was found by the test, not by the pictures.
+- The picture script itself ended a ride with the cutscenes' `view({})`, which hides the scooter, and photographed cutscenes while they were still dark. Both are mended there; the game was right.
+- `test_screen.gd`: one pixel of allowance between the ring of a blow and whoever strikes, for they move on for three pictures after the ring is placed. It failed once by 0.2 pixels in a run on the tablet.
+- The sixteen cutscenes of `test_scenes` in four parts: all OK. In one run they do not finish on this machine within ten minutes, with or without these changes.
+
+### 2027-01-02 12:44 ICT · Touch controls: the last round, and a thrown brick that misses in the old code too
+- **Mended:** in Vietnamese the settings for the thumbs had pictures and no names. Until the texts are there they have the engine's English words; `docs/TOUCH_WORDS_WANTED.md` puts those five rows first. `test_touch` now asks for a name in both languages.
+- **Pictures:** cutscenes, talks and settings drawn again and looked at. The whole set is 168 pictures of 21 states.
+- **The desk is as it was:** every control of the interface in 1572 states of the old and the new code compared. 1484 are the same apart from colours that are fading. 88 differ by one or two pixels in the ring of a blow, as the old code differs from itself from run to run.
+- **With fingers only, once more on the last code:** prologue and mission 1 (6.2 minutes of play), mission 2 (7.0 minutes), and the town with a save, a ride of 1 km, a fight against three and a load: OK.
+- **Checked:** `test_story_runtime`, `test_scenes`, `test_screen`, `test_ui`, `test_sandbox_host`, `test_activities`, `test_wheels`, `play_missions` 0 to 8, `test_touch`, `test_touch_screen`: OK.
+- **Not ours, and open:** `test_arena` failed once, on a brick thrown from 5 m that lands on nobody. With `--fixed-fps 60 -- --only styles,props,brick` it fails every time, in the code before the touch controls as well (5f64246), with the same numbers to the last digit. Alone, `--only brick` passes. By the ordinary clock that check or "with a still beat first" failed in 5 of 8 runs of the new code and 1 of 8 of the old, on a busy machine. The whole logs at the fixed clock are the same, and the same frames cost as much processor time (median of five: 15.6 s old, 15.8 s new), so no reason in the touch controls was found, and chance is not ruled out as the reason for 5 against 1. Nothing was changed for it here: whoever owns the fight should look at `_fly()`.
+- **Once more on the last code:** all 36 faults put in by hand are noticed. With the interface of 5f5f0c42 over the engine of now, `test_touch` (1620 checks, the page for moving buttons among them) and `test_touch_screen` are OK.
+
 ### 2027-01-02 09:47 ICT · What Atum World says about the browser and fingers
 - Nobody there is changing `tools/play/web`, `simple_files.gd`, `simple.gd`, `touch.gd` or `touch_arrange.gd`; they keep their lanes off them. The browser tools are the same in our pin `577f2ebb` and in `5f5f0c42`. `touch.gd` is newer in the third round.
 - Their fourth round (`921c6bd3`, their pull request 150, not merged when they wrote) adds budgets and a check of texture units to the browser tools. Nobody has run it, or the third round, in a real browser: ours would be the first.
@@ -2465,3 +2503,10 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 ### 2027-01-02 12:33 ICT · Atum World takes our mend of the jump while rising
 - It is in `reacting/body.gd` on their `integrate/fifth-round`, with a test (16 of 16 falls leapt before, up to 1.69 m; 2 cm now). Their `main` (`0191d3ab`) still has the fault, so release nine on that pin keeps `game/place/body.gd`. The class goes when we pin the fifth round; they tell us the commit.
 - The fifth round also keeps a phone's picture sharp where less sharpness brings no speed (`display/ladder.gd`), and may change one estimate of texture memory in `tools/play/web`. Where our browser lane changes the same lines, ours count.
+
+## 2027-01-02 12:45 ICT: touch controls are merged, and the fight test passes on a quiet MacBook (coordinator)
+- **Merged** `60b2237` (Opus, touch controls, 39 files) after reading its changes of the game and looking at pictures of the phone in eight states. Keys and pictures of the desktop stay as they are. Design, numbers and open points: `docs/TOUCH.md`. No real phone has played it yet.
+- The lane chose a steering stick, by a close margin: pads with a thumb's delay left the line twice as often at 27 km/h and a little less often at 43 km/h. A real thumb decides.
+- **Words:** five rows of the settings are in English in the Vietnamese game until Neon has written them (`docs/TOUCH_WORDS_WANTED.md`); Neon writes them now.
+- **`test_arena` in full, both casts, on the merge of the first review** (`37a6e18`, MacBook at a load of 4 to 8): ARENA OK twice, every fight within 31.1 ms for 99 in 100 ticks (limit 40). The six printed errors are the test's broken books.
+- The touch lane saw bricks from 5 m miss on `5f64246`. The first review had found and mended the same fault in parallel (`_lead()`); its check with `--fixed-fps 60` is repeated on this merge.

@@ -25,6 +25,14 @@ var _view := SubViewport.new()
 var _bike: Car
 var _eye: Camera3D
 var _clock := 0.0
+var _plate: PanelContainer
+var _content: BoxContainer
+var _sides: BoxContainer
+var _frame: Panel
+var _pair: BoxContainer
+var _roll: ScrollContainer
+var _foot := []
+var _title: Label
 
 
 func setup(language) -> void:
@@ -41,13 +49,17 @@ func setup(language) -> void:
 	add_child(Kit.full(center))
 	var plate := Kit.panel(Kit.plate(Color(Kit.PLATE, .98), 18, Vector2(24, 22)))
 	center.add_child(plate)
+	_plate = plate
 	var content := Kit.box(false, 14)
+	_content = content
 	plate.add_child(content)
 	var title := Kit.label(28)
 	_words[title] = "custom.workshop.title"
 	content.add_child(title)
+	_title = title
 	var sides := Kit.box(true, 24)
 	content.add_child(sides)
+	_sides = sides
 	var preview := TextureRect.new()
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	# Fills the frame when the lines about locked choices make the panel taller.
@@ -58,6 +70,7 @@ func setup(language) -> void:
 	frame.add_theme_stylebox_override("panel", Kit.plate(Color.WHITE, 12))
 	frame.add_child(Kit.full(preview))
 	sides.add_child(frame)
+	_frame = frame
 	_view.size = Vector2i(1156, 912)
 	_view.own_world_3d = true
 	_view.msaa_3d = Viewport.MSAA_2X
@@ -68,6 +81,7 @@ func setup(language) -> void:
 	sides.add_child(controls)
 	var pair := Kit.box(true, 12)
 	controls.add_child(pair)
+	_pair = pair
 	pair.add_child(_column("decal", "custom.decal.title", DECALS))
 	pair.add_child(_column("paint", "custom.paint.title", PAINTS))
 	for key in ["custom.locked.art", "custom.locked.tu"]:
@@ -80,6 +94,7 @@ func setup(language) -> void:
 		var button := Kit.button(19, Vector2(250, 48))
 		_words[button] = key
 		foot.add_child(button)
+		_foot.append(button)
 		if key == "custom.apply":
 			button.add_theme_stylebox_override("normal", Kit.plate(Kit.GOLD))
 			button.add_theme_stylebox_override("hover", Kit.plate(Kit.GOLD.lightened(.25)))
@@ -88,6 +103,50 @@ func setup(language) -> void:
 				button.add_theme_color_override(color, Kit.NIGHT)
 		button.pressed.connect(close.bind(key == "custom.apply"))
 	_redraw()
+	Kit.hand.changed.connect(_fit)
+	if Kit.hand.on: _fit()
+
+
+# A phone shows the scooter smaller, and the two lists are pulled beside it.
+func _fit() -> void:
+	var hand := Kit.hand
+	var low: bool = hand.low
+	_plate.add_theme_stylebox_override("panel", Kit.plate(Color(Kit.PLATE, .98), 18, Vector2(14, 10) if low else Vector2(24, 22)))
+	_content.add_theme_constant_override("separation", 6 if low else 14)
+	_sides.add_theme_constant_override("separation", 12 if low else 24)
+	_title.add_theme_font_size_override("font_size", 20 if low else 28)
+	var high: float = hand.least() + 2.0 if hand.on else 45.0
+	var wide := 250.0
+	if low: wide = clampf((hand.safe().size.x - 28.0 - 24.0 - 10.0) * 0.34, 215.0, 250.0)
+	for kind in buttons: for button in buttons[kind].values():
+		button.custom_minimum_size = Vector2(wide, high)
+		if low: button.add_theme_font_size_override("font_size", 15)
+		else: button.add_theme_font_size_override("font_size", 17)
+	for button in _foot: button.custom_minimum_size = Vector2(wide, maxf(48.0, high) if not low else high)
+	_frame.custom_minimum_size = Vector2(maxf(180.0, hand.safe().size.x - 28.0 - 12.0 - wide * 2.0 - 12.0 - 16.0), 0.0) if low else Vector2(578, 456)
+	if low and not _roll:
+		_roll = Kit.roll()
+		var controls := _pair.get_parent()
+		controls.remove_child(_pair)
+		_roll.add_child(_pair)
+		controls.add_child(_roll)
+		controls.move_child(_roll, 0)
+	elif not low and _roll:
+		var controls := _roll.get_parent()
+		_roll.remove_child(_pair)
+		controls.add_child(_pair)
+		controls.move_child(_pair, 0)
+		_roll.queue_free()
+		_roll = null
+	_height()
+
+
+func _height() -> void:
+	if not _roll: return
+	var rest: float = 20.0 + _title.get_combined_minimum_size().y + 6.0 + _foot[0].custom_minimum_size.y + 10.0
+	for label in _words: if label.get_parent() == _roll.get_parent() and label.visible: rest += label.get_combined_minimum_size().y + 10.0
+	var wants := _pair.get_combined_minimum_size()
+	_roll.custom_minimum_size = Vector2(wants.x + 10.0, minf(wants.y, Kit.hand.safe().size.y - rest))
 
 
 func _column(kind: String, heading: String, names: Dictionary) -> Control:
@@ -150,7 +209,8 @@ func open(saved: Dictionary, locks: Dictionary) -> void:
 	show()
 	set_process(true)
 	_process(0)
-	buttons.decal[decal].grab_focus()
+	_height()
+	if not Kit.hand.on: buttons.decal[decal].grab_focus()
 
 
 func _try(kind: String, id: String) -> void:

@@ -22,6 +22,8 @@ var _left := 0.0
 var _missions := {}
 var _artifacts := {}
 var _tween: Tween
+# What a finger can choose on the card, where a key would: [[pair or key, Callable]].
+var _choices := Kit.box(true, 12)
 
 
 func _init() -> void:
@@ -38,7 +40,8 @@ func _init() -> void:
 	rewards.alignment = FlowContainer.ALIGNMENT_CENTER
 	rewards.add_theme_constant_override("h_separation", 10)
 	rewards.add_theme_constant_override("v_separation", 8)
-	for part in [kicker, _bar, title, note, rewards]:
+	_choices.alignment = BoxContainer.ALIGNMENT_CENTER
+	for part in [kicker, _bar, title, note, rewards, _choices]:
 		if part is Label: part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rows.add_child(part)
 
@@ -48,6 +51,7 @@ func setup(for_loc) -> void:
 	_missions = Kit.by_id(Kit.story("missions").missions)
 	_artifacts = Kit.by_id(Kit.story("artifacts"))
 	loc.changed.connect(func(_lang): _redraw())
+	Kit.hand.changed.connect(_redraw)
 
 
 ## `gained` has the shape of a mission's `rewards`: vnd, and unlock words of which `begin` and `artifact` can be shown.
@@ -84,6 +88,13 @@ func show_busted(kind: String, fine_vnd := 0, seconds := 5.0) -> void:
 ## The end of a bout: where it was, how it went and one line under it. Pairs or keys.
 func show_bout(won: bool, place: Variant, title_: Variant, note_: Variant, seconds := 5.0) -> void:
 	_add({"kind": "won" if won else "lost", "accent": Kit.GOLD if won else Kit.RED, "kicker": place, "title": title_, "note": note_, "chips": [], "seconds": seconds})
+
+
+## What can be chosen while this card stands. A keyboard has its own keys for it, and only fingers see buttons.
+func offers(rows: Array) -> void:
+	if _cards.is_empty(): return
+	_cards[-1].offers = rows
+	_redraw()
 
 
 func showing() -> String:
@@ -134,7 +145,11 @@ func _redraw() -> void:
 	var card: Dictionary = _cards[0]
 	_accent = card.accent
 	_bar.queue_redraw()
-	plate.add_theme_stylebox_override("panel", Kit.plate(Color(Kit.PLATE, 0.96), 16, Vector2(34, 26), _accent, 3))
+	var low: bool = Kit.hand.low
+	plate.add_theme_stylebox_override("panel", Kit.plate(Color(Kit.PLATE, 0.96), 16, Vector2(26, 16) if low else Vector2(34, 26), _accent, 3))
+	for label in [kicker, title, note]: label.custom_minimum_size.x = minf(620.0, Kit.hand.safe().size.x - 60.0) if Kit.hand.on else 620.0
+	title.add_theme_font_size_override("font_size", 28 if low else 36)
+	_offer(card.get("offers", []) if Kit.hand.on else [])
 	kicker.add_theme_color_override("font_color", _accent)
 	kicker.visible = card.has("kicker")
 	if kicker.visible: kicker.text = Kit.words(loc, card.kicker) + (" · " + Kit.words(loc, card.over) if card.has("over") else "")
@@ -152,3 +167,13 @@ func _redraw() -> void:
 		row.add_child(text)
 		pill.add_child(row)
 		rewards.add_child(pill)
+
+
+func _offer(rows: Array) -> void:
+	Kit.empty(_choices)
+	_choices.visible = not rows.is_empty()
+	for row in rows:
+		var button := Kit.button(18, Vector2(190, Kit.hand.least() + 4.0))
+		button.text = Kit.bare(Kit.words(loc, row[0]))
+		button.pressed.connect(row[1])
+		_choices.add_child(button)

@@ -53,6 +53,7 @@ var spent := 0.0
 
 func join(owner_) -> void:
 	sandbox = owner_
+	keys = sandbox.main.hud.keys
 	loc = sandbox.loc
 	hud = sandbox.hud
 	menu = sandbox.menu
@@ -74,10 +75,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if state:
 		super(event)
 		return
-	if not event is InputEventMouseButton or not event.pressed or event.button_index != BINDINGS.strike: return
+	if not (event is InputEventMouseButton or event is InputEventAction) or keys.pressed(event, "foot") != "strike": return
 	if _called or sandbox.blocked() or sandbox.falling() or sandbox.main.state() != "foot": return
 	if not sandbox.story.line.has_fact("sandbox.open") or sandbox.main.hud.dial.visible or sandbox.main.hud.guide.visible: return
-	if DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return
+	if DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not Kit.hand.on: return
 	var target := _before_me()
 	if not target: return
 	get_viewport().set_input_as_handled()
@@ -504,22 +505,23 @@ func _count_flow() -> void:
 # The keys of a first fight, and that of the styles once there is a second one. Each is shown for one fight only.
 func _new_keys() -> Array:
 	var line = sandbox.story.line
-	var keys := []
+	var ids := []
 	if not line.has_fact("shown.fight"):
 		line.set_fact("shown.fight")
-		keys = ["strike", "counter", "dodge", "heavy", "prop"]
+		ids = ["strike", "counter", "dodge", "heavy", "prop"]
 	elif not line.has_fact("shown.styles") and STYLES.filter(sandbox.knows_style).size() > 1:
 		line.set_fact("shown.styles")
-		keys = ["styles"]
-	return keys.map(func(id): return {"key": _pair("help." + id, "[%s] " % cap({"styles": "style", "prop": "grab"}.get(id, id)))})
+		ids = ["styles"]
+	var of := {"styles": "style", "prop": "grab"}
+	return ids.map(func(id): return {"key": _pair("help." + id, "[%s] " % cap(of.get(id, id))), "id": of.get(id, id)})
 
 
 # What lies in reach, and one lesson. How the fight stands is said at the top.
 func _show_reach() -> void:
 	var there = host.within_reach()
-	var rows := [{"key": _pair("prop." + there.get_meta("prop"), "[%s] " % cap("grab"))}] if there else []
+	var rows := [{"key": _pair("prop." + there.get_meta("prop"), "[%s] " % cap("grab")), "id": "grab"}] if there else []
 	if host.player.prop and host.player.prop.kind == "brick":
-		hud.show_prompts([{"key": _pair("help.prop", "[%s] " % cap("grab"))}])
+		hud.show_prompts([{"key": _pair("help.prop", "[%s] " % cap("grab")), "id": "grab"}])
 		return
 	# One key at a time, or they would hide the fight.
 	hud.show_prompts(rows + _tips.slice(int(_shown / 3.0), int(_shown / 3.0) + 1))
@@ -544,7 +546,7 @@ func _lost() -> void:
 	hud.hush()
 	card.show_bout(false, retry.get("title", "arena.title"), "fail.fight.title", "fail.fight.text", 3600.0)
 	hud.aside(false)
-	hud.show_prompts([{"key": "fail.retry"}, {"key": {"en": "[Esc] " + _words.en["hud.prompt.leave"].trim_prefix("[E] "), "vi": "[Esc] " + _words.vi["hud.prompt.leave"].trim_prefix("[E] ")}}])
+	_offers([{"key": "fail.retry", "id": "again"}, {"key": {"en": "[Esc] " + _words.en["hud.prompt.leave"].trim_prefix("[E] "), "vi": "[Esc] " + _words.vi["hud.prompt.leave"].trim_prefix("[E] ")}, "id": "skip"}])
 
 
 func _end(won: bool) -> void:
