@@ -85,6 +85,8 @@ static func icon(kind: String, z: Vector2, c: Color) -> Array:
 		"quality": return bars(z, 3, c)
 		"language": return [_ring(z * 0.5, w * .42, c, thick * .8), ["line", _oval(z * 0.5, z * Vector2(.18, .42)) + PackedVector2Array([z * Vector2(.68, .5)]), c, thick * .8], ["line", _at([.08, .5, .92, .5], z), c, thick * .8]]
 		"close": return [["line", _at([.2, .2, .8, .8], z), c, thick], ["line", _at([.8, .2, .2, .8], z), c, thick]]
+		"bus": return [["rect", Rect2(z * Vector2(.1, .14), z * Vector2(.8, .62)), c], ["rect", Rect2(z * Vector2(.18, .24), z * Vector2(.28, .24)), Color("0b1220")], ["rect", Rect2(z * Vector2(.54, .24), z * Vector2(.28, .24)), Color("0b1220")],
+			["disc", z * Vector2(.28, .62), w * .05, Color("0b1220")], ["disc", z * Vector2(.72, .62), w * .05, Color("0b1220")], ["rect", Rect2(z * Vector2(.18, .76), z * Vector2(.16, .12)), c], ["rect", Rect2(z * Vector2(.66, .76), z * Vector2(.16, .12)), c]]
 		"back": return [["line", _at([.66, .14, .3, .5, .66, .86], z), c, thick]]
 		"next": return [["line", _at([.34, .14, .7, .5, .34, .86], z), c, thick]]
 		"paper": return [["poly", _at([.18, .06, .62, .06, .84, .28, .84, .94, .18, .94], z), c], ["line", _at([.32, .5, .7, .5], z), Color("0b1220"), thick * .7], ["line", _at([.32, .7, .7, .7], z), Color("0b1220"), thick * .7]]

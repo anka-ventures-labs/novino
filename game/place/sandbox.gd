@@ -71,6 +71,8 @@ var _zone := ""
 var _been_at := {}
 var _to_borrow := {}
 var _bus := -INF
+## The VinBus from stop to stop.
+var bus := preload("res://place/bus_ride.gd").new()
 var vista: Node3D
 # Whether the player has been in the town since the game was opened. Until then the title has its own view of it.
 var _been := false
@@ -165,6 +167,8 @@ func setup(place) -> void:
 	if main.parts.has("driving"): main.parts.driving.bus_wanted.connect(_bus_wanted)
 	add_child(speech)
 	speech.setup(self)
+	add_child(bus)
+	bus.setup(self)
 	loc.changed.connect(_language)
 	var prefs: Dictionary = main.keep.read("settings")
 	menu.apply_settings(prefs)
@@ -279,7 +283,7 @@ func _left() -> void:
 
 
 func layout() -> void:
-	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "ask" if choice.visible else "walk")
+	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "ask" if choice.visible or bus.screen.visible else "walk")
 	# Hanoi recalculates these positions whenever the gear or viewport changes.
 	hud.visible = not main.hud.guide.visible
 	if not Kit.hand.on:
@@ -289,15 +293,14 @@ func layout() -> void:
 	# Nobody on foot has a speed to read, and nobody in a fight or before a question can get on anything.
 	if street.state or main.state() != "car": main.hud.gauge.visible = false
 	if street.state: _to_borrow = {}
-	if choice.visible: hud.clear_prompts()
+	if choice.visible or bus.screen.visible: hud.clear_prompts()
 	main.hud.hint.visible = not street.state and not choice.visible and not main.hud.hint.rows.is_empty() and (_apart(main.hud.hint) if Kit.hand.on else not hud.spoken.visible and not hud.prompt_box.get_child_count())
 	# On a small screen what is told goes under the pills instead.
 	if Kit.hand.low and main.hud.hint.rows and not main.hud.hint.visible and not street.state and not choice.visible:
 		main.hud.hint.position.y = hud.pills_end() + 6.0
 		main.hud.hint.visible = _apart(main.hud.hint)
 	var marks := []
-	var goal: Vector3 = missions.goal() if started and missions._key.get_slice("/", 1) == _mission else Vector3.INF
-	if not goal.is_finite() and _target: goal = _frame(_target).origin
+	var goal := goal_now()
 	if goal.is_finite() and not blocked():
 		if _mission in ["swap_usb", "exit_plaza"]: goal = missions.lobby_marker(goal)
 		var label := "%d m" % roundi(position().distance_to(goal))
@@ -309,8 +312,15 @@ func layout() -> void:
 		if spots.rows.has("m.tu"):
 			var tu: Vector3 = spots.rows["m.tu"].at.global_position
 			marks.append({"at": tu + Vector3.UP * 2.0, "label": loc.t("speaker.tu") + "  ·  %d m" % roundi(position().distance_to(tu)), "key": "•", "near": 1.0})
+	if not blocked(): marks.append_array(bus.marks())
 	main.hud.marks.taken = taken() + (activities.marks.marks.map(activities.marks.plate_of) if activities and activities.marks.visible else [])
 	main.hud.marks.show_marks(main.camera, marks)
+
+
+## Where the plate of the mission stands now, or an infinite vector without one.
+func goal_now() -> Vector3:
+	var goal: Vector3 = missions.goal() if started and missions._key.get_slice("/", 1) == _mission else Vector3.INF
+	return _frame(_target).origin if not goal.is_finite() and _target else goal
 
 
 # Nothing else of the screen lies there. Under fingers what is told waits only then.
@@ -357,7 +367,7 @@ func taken() -> Array:
 func blocked() -> bool:
 	# A click behind the closed curtain struck whoever had just turned up there.
 	if main.load_curtain and main.load_curtain.busy: return true
-	return not started or menu.visible or artifact.visible or card.visible or choice.visible or workshop.screen.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or not story.pending.is_empty()
+	return not started or menu.visible or artifact.visible or card.visible or choice.visible or workshop.screen.visible or arena.state != "" or street.state != "" or scenes.playing() or _orbit or bus.busy() or not story.pending.is_empty()
 
 
 func _input(event: InputEvent) -> void:
@@ -373,7 +383,7 @@ func _input(event: InputEvent) -> void:
 	elif street.state and not menu.visible:
 		street._unhandled_input(event)
 		if event is InputEventKey or event is InputEventAction: get_viewport().set_input_as_handled()
-	elif choice.visible or workshop.screen.visible: pass
+	elif choice.visible or workshop.screen.visible or bus.busy(): pass
 	elif cinema and cinema.playing() and keys.pressed(event, "scene") == "skip":
 		cinema.request_skip()
 		get_viewport().set_input_as_handled()
@@ -458,6 +468,7 @@ func restore(data: Dictionary) -> void:
 	street.stop()
 	choice.close()
 	spots.clear()
+	bus.clear()
 	if wheels: wheels.stop()
 	if activities: activities.clear()
 	missions.clear()
@@ -529,6 +540,7 @@ func tick(dt: float) -> void:
 		_asked = 0.25
 		_look_round()
 	workshop.tick(dt)
+	bus.tick(dt)
 	_prompts()
 
 
@@ -796,6 +808,9 @@ func present(dt: float) -> void:
 		layout()
 		main.seen_from(dt, main.camera)
 		return
+	if bus.busy():
+		bus.present(dt)
+		return
 	if scenes.playing():
 		scenes.tick(dt)
 		if not scenes.playing(): return
@@ -933,7 +948,7 @@ func fought(at: Vector3) -> void:
 	_resume()
 
 
-const HEARD := {"splash": ["pour", 78.0], "stamp": ["door_shut", 82.0], "shutter": ["shutter", 74.0], "whistle": ["horn", 60.0], "pop": ["breaker", 84.0], "smash": ["crunch", 84.0], "load": ["door_shut", 78.0], "plug": ["plug", 76.0], "serve": ["cup", 74.0], "wrong": ["slide", 66.0], "paid": ["till", 74.0]}
+const HEARD := {"splash": ["pour", 78.0], "stamp": ["door_shut", 82.0], "shutter": ["shutter", 74.0], "whistle": ["horn", 60.0], "pop": ["breaker", 84.0], "smash": ["crunch", 84.0], "load": ["door_shut", 78.0], "plug": ["plug", 76.0], "serve": ["cup", 74.0], "wrong": ["slide", 66.0], "paid": ["till", 74.0], "bus": ["door_open", 84.0]}
 
 
 func sound(key: String, at := Vector3.INF) -> void:

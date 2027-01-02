@@ -3,11 +3,13 @@ extends "res://tests/test_wheels.gd"
 ## chase and wins its fights. It proves that every step of story/missions.json can be reached and finished, and that every line Neon wrote for the
 ## missions is said. How it looks and how hard it is, only a person can say.
 ##
-##   NOVINO_LIMIT=80 sh tools/mac.sh test tests/play_missions.gd -- --from 0 --to 4 [--ending deal] [--decoy] [--release-six]
+##   NOVINO_LIMIT=80 sh tools/mac.sh test tests/play_missions.gd -- --from 0 --to 4 [--ending deal] [--decoy] [--release-six] [--by-bus]
+## `--by-bus` takes the VinBus wherever a goal is over 600 m away and the step lets one, and every step has to go on from there.
 ## `--release-six` saves twice in every step as release six did, without what it did not know yet, and goes on from that save.
 class Quiet extends Fixture:
 	func light() -> void: pass
 	func fill(_eye: Vector3) -> void: pass
+	func arrive(_at: Vector3) -> void: pass
 	func seen_from(_dt: float, _eye: Camera3D) -> void: pass
 
 
@@ -30,6 +32,8 @@ var drilled := 0.0
 var drill_saved := false
 var orders := 0
 var restored := {}
+var by_bus := false
+var rode := {}
 
 
 func run() -> void:
@@ -39,6 +43,7 @@ func run() -> void:
 	var last: int = number.call("--to", 16)
 	if args.has("--ending"): ending = args[args.find("--ending") + 1]
 	decoy = args.has("--decoy")
+	by_bus = args.has("--by-bus")
 	create_timer(60).timeout.connect(func():
 		quit(1)
 		push_error("Out of time at " + str(host.story.line.current_step_key() if host else "the start")))
@@ -310,6 +315,7 @@ func play(step: String, waited: int) -> void:
 		for id in ["m.tu", "m.crackers"]: if host.spots.rows.has(id):
 			var row = host.spots.rows[id].at
 			goal = row.global_position if row is Node3D else row
+	if by_bus and goes_by_bus(step, goal): return
 	# Nobody arrives sooner than they could: at a run nearby, at town speed further off. That leaves everybody the time to say what they have to say.
 	if goal.is_finite() and (not _to.is_finite() or _to.distance_to(goal) > 12.0):
 		var far: float = host.position().distance_to(goal)
@@ -366,6 +372,31 @@ func play(step: String, waited: int) -> void:
 		use.physical_keycode = KEY_E
 		use.pressed = true
 		root.push_input(use)
+
+
+# The whole way of a player: to the nearest stop, E, the first of the list, and off at the other end.
+func goes_by_bus(step: String, goal: Vector3) -> bool:
+	var bus = host.bus
+	if not goal.is_finite() or host.position().distance_to(goal) < 600.0 or bus.refusal() != "": return false
+	var trip := "%s %s" % [step, goal.snapped(Vector3.ONE * 50)]
+	if rode.has(trip): return false
+	var from: int = bus.nearest_to(host.position())
+	if bus.nearest_to(goal) == from: return false
+	if ride.seated: ride.leave()
+	game.walker.place(bus.stand(from))
+	bus._look = 0.0
+	host.tick(0.1)
+	if host.blocked(): return true
+	rode[trip] = bus.nearest_to(goal)
+	if host.spots.near(host.position()).get("id") != "bus": print("    at ", bus.stops[from].id, " there is ", host.spots.near(host.position()), " ", game.state(), " gap ", bus.gap, " ", bus.nearest, " of ", from, " blocked ", host.blocked(), " at ", host.position(), " ", bus.stand(from))
+	check(host.spots.near(host.position()).get("id") == "bus" and host.spots.use(host.position()), "the bus is offered in " + step)
+	# In M14 two people wait at once, and the list begins with the first of them. Whoever wants to go to the other one looks for the stop.
+	if host.goal_now().distance_to(goal) < 30.0: check(bus.screen.visible and bus.screen._now.rows[0].goal and bus.screen.picked == rode[trip], "the stop nearest to the goal is first in " + step)
+	bus.screen._since = 1.0
+	bus.screen._choose(rode[trip])
+	check(not bus.busy() and bus._between(host.position(), bus.stops[rode[trip]].at) < 14.0, "at the other stop in " + step)
+	print("    by bus to ", bus.stops[rode[trip]].id, " in ", step, ", ", roundi(host.position().distance_to(goal)), " m left")
+	return true
 
 
 # Up to a parked vehicle, on one side and then the other, and into it.

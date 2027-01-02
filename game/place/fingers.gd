@@ -116,7 +116,7 @@ func _device() -> void:
 		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif Kit.hand.on and DisplayServer.get_name() != "headless":
 		# The first key may arrive during a film. Give the camera back unless a screen needs the pointer.
-		if not (host.menu.visible or host.artifact.visible or host.choice.visible or host.workshop.screen.visible or main.hud.dial.visible):
+		if not (host.menu.visible or host.artifact.visible or host.choice.visible or host.workshop.screen.visible or host.bus.screen.visible or main.hud.dial.visible):
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_fit()
 	# Caps become buttons, and letters again.
@@ -233,7 +233,7 @@ func _process(dt: float) -> void:
 		host.hud.root.visible = true
 		return
 	# What a whole screen covers would only shine through its title.
-	host.hud.root.visible = not (host.artifact.visible or host.menu.visible or host.workshop.screen.visible or Kit.hand.low and host.card.visible)
+	host.hud.root.visible = not (host.artifact.visible or host.menu.visible or host.workshop.screen.visible or Kit.hand.low and (host.card.visible or host.bus.screen.visible))
 	var cut := Screen.cut_off(touch, Kit.hand.room)
 	if cut != Kit.hand.cut: Kit.hand.take(true, Kit.hand.room, cut, Kit.hand.px)
 	var fights: bool = host.street.state == "fight" or host.arena.state == "fight"
@@ -253,7 +253,7 @@ func _process(dt: float) -> void:
 ## Which of the states of place/actions.gd it is. "" leaves the fingers to screens with buttons of their own.
 func state() -> String:
 	if upright or main.load_curtain and main.load_curtain.busy: return ""
-	if host.menu.visible or host.artifact.visible or host.choice.visible or host.workshop.screen.visible: return ""
+	if host.menu.visible or host.artifact.visible or host.choice.visible or host.workshop.screen.visible or host.bus.busy(): return ""
 	for one in [host.arena, host.street]: if one.state: return "fight" if one.state == "fight" else ""
 	# The guards' card stays as long as the guards want.
 	if host.card.visible: return "card" if host.card.showing() != "busted" else ""

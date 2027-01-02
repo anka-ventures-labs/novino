@@ -78,6 +78,7 @@ def families(story):
         ("place.", 'loc._ui.en.has("place." + id)', set(data("novino/anchors"))),
         ("place.", '"place." + route.place', parcels),
         ("district.", '"district." + ', set(data("novino/zones"))),
+        ("stop.", '"stop." + ', {row["id"] for row in data("novino/bus_stops")["stops"]}),
         ("item.", '"item." + ', set(life["cafe_prices_vnd"]) | set(life["gift_prices_vnd"])),
         ("speaker.", '"speaker." + ', speakers),
         ("hud.style.", '"hud.style." + ', {"boxing", "muay_thai", "wing_chun"}),
