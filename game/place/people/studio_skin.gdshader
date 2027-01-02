@@ -175,7 +175,8 @@ void fragment() {
 	locks *= skin;
 	skin -= locks;
 	if (skin > 0.001) NORMAL = normalize(smooth_normal + TANGENT * slope.x + BINORMAL * slope.y);
-	c = mix(c, roots, locks);
+	// What is seen of the skin between roots lies in their shade and is hardly red any more. Left as it was, each thin place in dark hair was an orange patch.
+	c = mix(mix(c, dot(c, SEEN) * vec3(1.06, 1.0, 0.94), 0.75 * locks) * (1.0 - 0.65 * locks), roots, locks);
 	ALBEDO = mix(c * mix(0.90, 1.0, eye), hair * 0.4, mane_ * 0.92);
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * 0.2);
@@ -185,7 +186,7 @@ void fragment() {
 	// Light goes through teeth and from one to the next, so the gaps between them are not black.
 	float open_ = mix(COLOR.r, max(COLOR.r, 0.55), tooth);
 	misc = vec4(mix(open_, 1.0, eye) * 0.25, 0.0, 0.0, 0.0);
-	wrap = clamp(FREE_PATH * max(COLOR.g * 200.0 * (1.0 - eye), 14.0), vec3(0.0), vec3(0.55));
+	wrap = clamp(FREE_PATH * max(COLOR.g * 200.0 * (1.0 - eye), 14.0), vec3(0.0), vec3(0.55)) * (1.0 - 0.8 * locks);
 	LIGHT_VERTEX = VERTEX + smooth_normal * 0.010;
 	SPECULAR = 0.418 * skin * (1.0 - 0.8 * drawn) * (1.0 - 0.9 * inside) + 0.08 * locks + 0.395 * eye + 0.42 * tooth;
 	ROUGHNESS = clamp(mix(0.62, 0.36, shine) + 0.15 * fold + (pore - 0.5) * 0.14 + 0.25 * drawn - sweat * 0.16, 0.2, 0.8) * skin + 0.5 * locks + 0.09 * eye + 0.24 * tooth;

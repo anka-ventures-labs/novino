@@ -345,6 +345,8 @@ func step(dt: float, eye: Vector3) -> void:
 func _reflect() -> void:
 	var probe := fleet.mirror
 	if not probe or not fleet.distant or not main.parts.finish.finish.middle: return
+	# Once the probe has finished, the next capture will put the current fleet here again.
+	if probe.whole(): return
 	var extent := Vector3.ONE * probe.max_distance
 	var reach := AABB(probe.global_position - extent, extent * 2.0)
 	for model: Dictionary in fleet.distant.models.values():
@@ -402,7 +404,9 @@ func _seated(dt: float, eye: Vector3) -> Array:
 					who = (who + k) % crowd.people.size()
 					break
 			if not crowd.people[who].clips.has(row[0]): continue
-			_guests.append({"id": -1 - i, "who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": row[0], "phase": dice % 101 / 101.0, "helmet": false, "tint": strollers.tints[dice / 7 % strollers.tints.size()]})
+			# At each table in front of a café one drinks and the other only sits there. Half of those drink too.
+			var does: String = "sit_eat" if row[0] == "sit" and dice / 13 % 2 and crowd.people[who].clips.has("sit_eat") else row[0]
+			_guests.append({"id": -1 - i, "who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": does, "phase": dice % 101 / 101.0, "helmet": false, "tint": strollers.tints[dice / 7 % strollers.tints.size()]})
 	for one in _guests: one.phase = fmod(one.phase + dt / maxf(crowd.people[one.who].clips[one.clip].seconds, 0.1), 1.0)
 	return _guests
 

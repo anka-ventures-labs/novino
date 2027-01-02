@@ -2298,6 +2298,52 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **Merged** `22cdcff` (Astra) after reading it. Long pictures on rides came from the reflections in car paint. Their cost is halved, the aim of 40 ms is not met. It also mended a crash of the dashboard when a game outside the campaign is loaded (only tests do that). The game's memory does not grow in ten minutes.
 - **`test_arena` with the private cast failed once in the full run on `d182cc8`** (433 s, beside other lanes): a brick thrown from 5 m did not hit Chú Tám, and one fight had 99 of 100 ticks within 52 ms. The part `brick` passed four times out of four afterwards, and nothing in the code of throwing has changed since release seven. It goes to the review of release eight together with the fall beyond the kerb.
 - The reset of Claude's week is at 08:00. Two Opus lanes start then.
+
+## 2027-01-02 08:20 ICT: hair from near, first part (Opus, branch `t3/people-seen-close-up-hair-without-strips`)
+
+- **What was wrong**, seen in 250 pictures of thirteen people of the story and six of the crowd at 0.4, 0.8 and 1.5 m, by day, against a low sun, in the shade and under a lamp: each strip of hair had one flat tone, ends were cut square, strips changed places in steps, long hair had corners, the outline of the crown was a saw, and a grey strip stood for five grey hairs.
+- **What is different:** `studio_hair.gdshader` paints single hairs on each strip from near, each with its own tone, gloss, root and tip; strips lean to either side and are thinner at the outline; `groom.py` lays a curve through the studio's corners. Shape, length and colour of every head are the same as before.
+- **Packs:** all 37 have new hair in `/Volumes/NovinoBuild/cast32/closer`. `street` beside it is untouched. `play_cast.sh` takes `closer` first.
+- **Tools:** `look_people.gd` has the shots `h40` to `hb150`, the lights `against`, `shade` and `lamp`, `--gathers` and `--strip`. `time_people.gd` has a row at 0.5 m, `--rows`, `--who` and `--gathers`. `NOVINO_STUDIO_AT` in `mac.sh` tries packs beside those that other lanes use.
+- **Open:** on the MacBook the close-up at 0.5 m costs 8.6 ms instead of 6.1 (one round, busy machine). That is over the limit of 1.0 ms more and comes down next.
+
+## 2027-01-02 08:36 ICT: the crowd talks and drinks (Opus, same branch)
+
+- `game/place/chatter.gd` changes the text of the engine's crowd shader: whoever talks opens the mouth and moves the head, those who face each other take turns, and whoever listens nods. The engine is untouched. Whoever drinks within 30 m holds a glass, all in one draw call. Half of those who only sat at a café table now drink (`life.gd`, two lines).
+- **The change to the near figure:** the crowd no longer has what no near figure has: two prints, two tattoos, a bracelet, a watch, and arms dyed with the clothes. Its skin has the hue of whoever will take the place.
+- **Decided:** no chopsticks for the crowd, for 4 mm are a fifth of a pixel at 15 m. Guests behind panes stay as they are, because `shops.gd` belongs to another lane; docs/PEOPLE.md says what it would need.
+- **Verified:** `test_speech.gd` with the public cast checks that every changed line of the engine's shader is still there, the turns and where glasses go. `look_near.gd -- --only talk` shows a pair who talks and one who drinks.
+
+## 2027-01-02 09:19 ICT: what changes when somebody of the crowd comes near (Opus, same branch)
+
+- **Hair that hangs or is tied** goes to where whoever takes the place has it: `Stock.loose` measures it from the pack, `chatter.gd` moves the points of the crowd's meshes once. Nothing about a performer is written down in the code.
+- **Skin and prints:** the crowd's skin has the hue of whoever takes the place, and red letters no longer show beside the patch on the dark shirt.
+- **Hair from near, second part:** the shader does less where hairs are smaller than a pixel, skin between roots lies in shade, hair that falls over an ear covers it (`off_ears` in `groom.py`), and packs have fewer points than this morning. All 37 in `/Volumes/NovinoBuild/cast32/closer` are made anew.
+- **Cost of the crowd**, in turns with the engine's own program within one run (`cost_place.gd -- --off "crowd_talks,nothing_too"`, MacBook, `--middle`): 0.5 ms while every point of everybody was asked whether it talks. Now only those within 26 m are, and it is 0.0 ms at the plaza and at Vincom, good to 0.1 ms.
+- **Verified:** `look_near.gd -- --only pairs` and `come` with both casts, `test_speech.gd` with the public cast.
+
+## 2027-01-02 09:45 ICT: one light for crowd and near figures, and faces clean to the ear (Opus, same branch)
+
+- **The step in the shade** at the change was older than this branch: the crowd took the whole sky over the street, near figures about six tenths of it. A blue shirt under a parasol near by had 0.35 to 0.4 of the light that it had in the crowd. With `AO = street * .6` in `chatter.gd` it has 0.7 to 0.85. The crowd's hair no longer turns brown against a low sun.
+- **The edge before the ears** came from hair in the photographs, at the same place on each sheet. `fit.py` puts the cheek there (`LOCKS`), and has `--face` for pictures alone. All 37 in `/Volumes/NovinoBuild/cast32/closer` have new pictures.
+- **Cost of hair from near**, old against new in turns within one run on the MacBook, MetalFX: 0.8 to 0.9 ms more at 0.5 m, 0.2 to 0.5 ms more at 1.5 m. The table is in docs/PEOPLE.md.
+- **Decided:** hands stay smooth. At one metre, the nearest a scene shows them, a line on a finger is less than a pixel.
+- **Verified:** `look_strangers.gd` with `--seats` and `--walk` in the town with both casts, before and after.
+
+## 2027-01-02 08:16:53 ICT · Hold the scooter reflection between updates
+
+On middle quality there are now 16 shared paint captures on the 2,340-frame ride, previously 117. The probe follows a moving scooter or an inside camera every 150 drawn frames or 40 m and resumes at low speed. The first 135-frame trial visibly changed the reflected sky on the roof of a car seen from outside. For that camera keep the original area and ask again after 8 m or when a building hides the sun. Rear-view cameras still run as before. Life reuses the last set of reflected vehicles until the probe needs them.
+
+The four-leg test checks that the scooter stays within the probe's blend border and that cuts, jumps and slowing bring fresh requests. On the public ride after five seconds p99 was 38.18 ms against 43.52 before. The maximum remains over 40 ms. PLACE_LIGHT.md records the busy run too, the comparison strips and the costs of nearby actors. No change to people, shaders, the pinned engine or player text. The headless suite follows on this commit.
+
+## 2027-01-02 08:24:36 ICT · Take the shared reflection above the scooter rider
+
+The scooter strip exposed a problem with using the vehicle roof as the centre of a long-lived reflection. Silver paint and glass went almost black at S1 frame 168. Moving the probe from 1.277 m to 2.1 m above the scooter restored the reflected sky without moving any vehicle. The box is two metres taller while held so that the scooter stays clear of its vertical blend edges. The ride test checks capture height too. The paired public pictures are in the second no-stutter study. Both arena groups, the campaign and all requested headless checks passed on 8d84263. Repeat on this correction before handoff.
+
+## 2027-01-02 08:46:50 ICT · Prepare the seven short passing-car clips at setup
+
+In the repeated S1 sound hitch the bank fetched two new clips in one update. Sound now uses Bank.stream once for each of the seven entries while setting up. The same frame did no clip reads, and 50 choices against a fresh bank came out in the same order. The existing cache holds about 1 MiB of audio sooner. No new sounds or audio engine changes. See PLACE_LIGHT.md for the measurements and limits. All requested headless checks and static checks passed at ef854c4. Repeat them on this commit.
+
 - **Started about 07:58 ICT:** *people seen close up* (Opus, `novino-people-close-up-opus-r1`: hair, mouths in the crowd, cups), the *review of release eight* of what Astra built (Opus, `novino-review-eight-opus-r1`, from `fdaad4f`, with the two rare faults of the arena), and a second round on the stutter (Astra, `novino-no-stutter-astra-r2`: fewer new pictures for car paint on a ride, and the private cast). Four lanes run with *films in motion*.
 - **The run on `d182cc8` with the private cast is complete:** eight of ten parts pass. The arena failed as written above. `test_lobby_load` was started without its two arguments, so it stopped with an error of its own after the first lines and ran on until the limit of 900 s. Run as it is meant to be (`-- --play --prepare`, then `-- --play --test-fade`) on `55862ae`, both parts pass.
 
@@ -2327,3 +2373,77 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **Vietnamese:** all 14 scenes were drawn at two pictures a second and watched. Mended: the towers across the lake are seen when Chi names them (before, the cut to the faces came then), Chú Hùng's head had touched the upper bar at the tea table, Khánh's phone burnt out his white jacket once he lowered it, and behind Phong's last words on the pier the background jumped into focus.
 - `tests/pace_scenes.gd` measures beside a fixed view (`--beside`), because the MacBook is shared.
 - Next: bring in the new hair (`d570fe8`) and measure with it.
+
+## 2027-01-02 08:34 ICT: the merged cutscenes pass with the private cast (coordinator)
+
+- On `acff852`, MacBook, private cast: the cutscene test (16 parts OK), missions 0 to 16 (no failure, no line left unsaid), the whole story on screen-less play (six walks) and the pictures of the screen all pass. Seven runs, no error.
+- Not covered by these runs: the speed of the film lights, and the arena. The first belongs to the second round of the cutscene lane, the second to the review of release eight.
+
+## 2027-01-02 08:38 ICT: Atum World took over our stutter finding, and a fault in it (coordinator)
+
+- Atum World built our finding about far vehicles in the picture for car paint (`22cdcff`) into its fourth round. They measured 12 to 35 ms less in the frame that draws the picture, on an M2. We have not measured it.
+- They also read a fault in our version: plain far vehicles are missing from the picture of the reversing camera, because `_reflect()` leaves them only on the layer which that camera leaves out. Checked in the code (`life.gd`, and `streets/dash.gd` line 210 of the engine): true. The review of release eight had found it too and mended it the same way in `27ea344`, so nothing is changed here; it arrives with that merge.
+- Ledger: a row for the fourth round, with what must be deleted when we move.
+
+## 2027-01-02 08:59 ICT: the second round on the stutter is merged (coordinator)
+
+- **Merged** `b225bc7` (Astra) after reading it. It joins release eight, because it was done before the review of that release ended. The reviewer (Opus) is asked to cover it too.
+- Measured by the lane on the MacBook, 2,340 pictures a ride, the first five seconds left out: with the private cast 99 of 100 pictures within 34.2 ms (before: 45.0), 13 longer than 40 ms (before: 108), longest 47.7. With the public cast 35.3 (43.5), 15 (65), 47.2. The median stays near 30 ms.
+- **Price:** reflections on a scooter are up to 40 m old on the way. The lane compared 100 pairs of pictures: some differ visibly, nothing pops in. Outside a car they are renewed every 8 m.
+- **Not solved:** one picture of 1,074 ms was seen once, while Metal built its shaders; it did not come back on the last ride. Chú Tám was beyond the kerb once more and back inside one tick later; that is told to the reviewer.
+
+## 2027-01-02 09:19 ICT: 90-minute sweep (began 09:15 ICT / 02:15 UTC, coordinator)
+
+- **Playbook** read in full, unchanged (`f482ae4a`). Ledger and the log since 05:00 read. Of the architecture plan only the contents and sections 0 and 1 were read this time; it has not changed since 2026-12-31. Routing followed the playbook.
+- **Merged since the last sweep:** the cutscenes in cuts (Opus, `84bba68`), the second round on the stutter (Astra, `b225bc7`). Head `755df12`, CI green on it, no pull request open.
+- **Three lanes run since before, none is stalled or asks for anything:** *films in motion*, round two (Opus, `94c361c`: visor, whistle, six scooters, the Evo and the red star are in; the cost of the lamps of the forecourt is being lowered, they and not the film lights cost 10 to 24 ms a cut), *people seen close up* (Opus, `98f2642`), *review of release eight* (Opus, `75c804f`, now with the second round on the stutter).
+- **Started 09:25 ICT:** release nine's first work, on acer-aspire: the game on Atum World `5f5f0c42`, then our copies of its shaders replaced by its settings, step by step with pairs of pictures (Opus, `novino-third-round-opus-r1`). It touches no file of the other three.
+- **Quota:** Codex weekly 69 % used at 08:45 (reset 2027-01-08 08:34 ICT, no banked reset), Claude weekly 2 % and Fable 2 % at 09:11 (reset 2027-01-09 08:00 ICT), Gemini weekly 6 % and five hours 17 % at 09:10 (weekly reset 2027-01-03 04:51 ICT), Antigravity's Claude and GPT weekly 59 %. Codex Resets: the last global reset was announced on 2027-01-01 08:10 ICT, none is planned.
+- **Machines:** the mini had 4.1 GB free and 6.2 GB of swap in use, so no new lane starts there. MacBook 3.6 GB, 4.4 GB after eight test copies of merged lanes were looked at and removed. NovinoBuild 40 GB, My Book 1.4 TB, acer-aspire 84 GB and 2.5 to 3.5 GB of memory available. The cache of `uv` on the mini (2.3 GB) could not be pruned, because another program uses it; nothing was freed there. No paid machine runs. No finished top-level thread is left.
+- **Ready work that does not run, and why:** the evening light of Atum World (it changes the same files as the lane on walls and streets, so it follows it); feet, wrists, words and faces on the engine's own code (the cutscene and people lanes edit those files); Astra's review of what Opus built for release eight (needs the finished cutscenes).
+- **Next 90 minutes:** merge the cutscenes and the review, start Astra's review, then the joined tests of release eight.
+- **Next sweep:** 10:44 ICT / 03:44 UTC.
+
+### 2027-01-02 09:45 ICT · Owner asks for a browser version, touch controls and a performance pass
+- Owner's words are in the ledger, OR-18 to OR-20, the same turn.
+- **Read first:** Veil `b904774` (`docs/WEB.md` and its speed branches), Atum World `5f5f0c42` (`tools/play/web`, `tools/play/README.md`, `interface/touch.gd`, `PLAYBOOK.md` "Making the browser build faster", `LESSONS.md`). The foundation already has nearly everything Veil and Wanderlust learned: the page, packs in pieces, a phone's storage on disk, shaders turned for the simple renderer, mended faults of that renderer, a probe that leaves one kind of drawing out, and controls for fingers.
+- **Novino's start is good:** town, cars, public people and sounds are about 420 MB unpacked, where Veil's first page sent 596 MB.
+- **Order of work:** (1) one real way from the page through the title into play, with matched pictures and a table of costs; beside it the touch controls; (2) several Neon workers, one for each kind of cost in that table; (3) review by another family, then a real phone. Cutting before measuring is what Veil's log advises against: lamp shadows, smoothing and glow cost it almost nothing, face shapes that never change cost a quarter of a fight's picture.
+- **Private cast:** never on a page that is open to the internet.
+- Both first lanes run on acer-aspire. Release eight does not wait for them.
+
+### 2027-01-02 09:47 ICT · What Atum World says about the browser and fingers
+- Nobody there is changing `tools/play/web`, `simple_files.gd`, `simple.gd`, `touch.gd` or `touch_arrange.gd`; they keep their lanes off them. The browser tools are the same in our pin `577f2ebb` and in `5f5f0c42`. `touch.gd` is newer in the third round.
+- Their fourth round (`921c6bd3`, their pull request 150, not merged when they wrote) adds budgets and a check of texture units to the browser tools. Nobody has run it, or the third round, in a real browser: ours would be the first.
+- Patches from us (`docs/engine-wishes/`) are to be based on `integrate/fifth-round`, or on `main` once pull request 150 is in, each with a case that fails before it if possible.
+- Both running lanes were told, and start Godot and Chrome through `~/tools/wait-memory.sh`, since three lanes of Atum World share acer-aspire.
+
+### 2027-01-02 09:48 ICT · Atum World's fourth round is in its `main`
+- `0191d3ab` (their pull request 150). Checked here: it contains our pin `577f2ebb`, and no file under `assets/` differs from the third round `5f5f0c42`.
+- The third-round lane on acer-aspire takes it as its last step, in commits of its own, after walls, shop windows, wet streets and water on `5f5f0c42`. `_reflect()` in `game/place/life.gd` goes then. The fourth round also changes fighting code and adds forms that our arena could pick up, so the step is left out if the fights do not stay as they are.
+- Release eight stays on `577f2ebb`. Their plans for screens, far country and fights: `docs/plans/novino-screens.md`, `novino-far-country.md` and `fights.md` in Atum World.
+
+### 2027-01-02 10:21 ICT · The title runs in a browser
+- The browser lane's first page drew the title in Chrome on acer-aspire's graphics card at 10:19, in English and Vietnamese. Looked at both pictures: pier, lake, sky, palms and player are right, the houses across the lake are flat pink to red, and the lake mirrors hardly anything. Nothing after the title has been tried yet.
+- First size: 551 MB unpacked, 373 MB compressed for a first visit. That is a job for the performance pass.
+- The worker had ended its turn while its run was still going, with nothing committed. It was sent on with the same brief, told to commit first, and to write its measuring script so that it runs on the MacBook: acer-aspire had 16 GB of swap in use, so its times say little.
+
+### 2027-01-02 10:24 ICT · *People close up* is merged for release eight (coordinator)
+- Opus, `62b175a`, 19 files. Looked at the sheets with the private cast by day and by lamp light, before over after: the strips in the hair are gone, cuts and lengths are the same, and so are the faces, without the streaks before the ears. In the café picture glasses are lifted.
+- It was meant for release nine. Release eight waits for the cutscenes and their review anyway, and this is reviewed in the same go (Astra, with *picture pass thirteen* and the cutscenes), so it costs no time.
+- Cost by the lane: 0.2 to 0.9 ms for one person within 1.5 m, nothing measurable for the crowd. The street is to be measured once more on a quiet MacBook.
+- Only this log was in conflict. The new private packs are copied with the release, not now: the lanes that run still draw with the old ones.
+
+### 2027-01-02 10:28 ICT · No Godot branding, and a correction about the red houses
+- The owner's wish reached us through the Atum World thread (OR-21). Looked at the icon in the installed app and at the pictures of the first browser page: app and start picture are ours, the page's tab icon was Godot's. Given to the browser lane.
+- The note at the first browser title called the far houses wrongly red. The desktop's own picture of that view (`game/ui/pier.png`) has the same colours, so this is no fault of the browser. What differs is brightness, the lake and the far towers in the haze. The lane was told.
+
+## 2027-01-02 10:46 ICT: 90-minute sweep (began 10:44 ICT / 03:44 UTC, coordinator)
+- **Read:** the playbook in full (unchanged, md5 `f482ae4a`), ledger, log and plan outline.
+- **Workers, none stalled, no question or approval open:** films (Opus, round 2), review of release eight (Opus, `2306b86`, only the repeat of the arena test is left), third round (Opus, acer-aspire, `4842dcf` and two steps written), browser (Neon, acer-aspire, `3e2a152`), touch (Opus, acer-aspire, not committed yet, 1,585 checks of touch pass).
+- **Since 09:15:** owner requests OR-18 to OR-21 taken in; *people close up* merged (`d570fe8`) and four tests pass on the merge; the title runs in Chrome; the fourth round of Atum World is in its `main` and is the last step of the third-round lane.
+- **Steered:** films was making the old hair cheaper, which *people close up* had replaced. It merges `feat/living-town-7` first and uses the new packs in a folder of their own, so that the review is not disturbed.
+- **Quota (10:37 to 10:42 ICT):** Codex weekly 73 % (reset 2027-01-08 08:34 ICT, no banked reset), Claude weekly 4 %, Fable 2 % (2027-01-09 08:00 ICT), Gemini 5 h 33 %, weekly 11 % (2027-01-03 04:51 ICT), Antigravity's Claude and GPT weekly 59 %. Routing followed the split: browser and its words with Neon, controls, films, people and picture with Opus, and no review by the builder's family.
+- **Machines:** Mac mini 18 GB free (5.1 GB of swap in use), NovinoBuild 40 GB, My Book 1.4 TB, MacBook 8.6 GB, acer-aspire 82 GB but only 0.6 GB of memory available at a load of 24. No pull request open, CI green on `feat/living-town-7`, no paid machine.
+- **Not started, and why:** the Neon pass for performance waits for the browser's table of costs, and acer-aspire has no memory for more lanes of ours. Evening light and the feet wait for the third-round lane, whose files they change. Astra's review of release eight waits for films. The bus as fast travel waits for the owner's view after playing.
+- **Next:** films done, Astra reviews *picture pass thirteen*, *films in motion* and *people close up* in one go, then joined tests, pull request, app on the Mac mini. Next sweep 12:14 ICT / 05:14 UTC.
