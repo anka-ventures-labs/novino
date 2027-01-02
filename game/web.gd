@@ -1048,6 +1048,8 @@ static func attach_harness(main: Node) -> void:
 		if ids is Array: _ensure_harness_volumes(ids, Callable())
 		api._last = "ok")
 	reg.call("cut", func(args): api._last = load("res://place/web_trim.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
+	reg.call("traffic", func(args): api._last = load("res://place/web_traffic.gd").toggle(_main, str(args[0]) if args.size() > 0 else "", bool(args[1]) if args.size() > 1 else true))
+	reg.call("trafficInfo", func(_a): api._traffic = JSON.stringify(load("res://place/web_traffic.gd").info(_main)))
 	reg.call("saveNow", func(_a):
 		if _main: _main.autosave()
 		api._last = "ok")
@@ -1151,6 +1153,9 @@ static func _set_view(json_str: String) -> String:
 	m.set_physics_process(false)
 	m.camera.make_current()
 	m.show_view(view)
+	if m.parts.has("life"):
+		m.parts.life.step(0.0, m.camera.global_position)
+		m.parts.life.step(0.0, m.camera.global_position)
 	if m.parts.has("landmarks"): m.parts.landmarks.fill(m.camera.global_position)
 	if m.parts.has("lobby"): m.parts.lobby.fill(m.camera.global_position)
 	m.light()
@@ -1224,6 +1229,7 @@ static func _goto(json_str: String) -> String:
 					m.parts.driving._dashboard()
 					if m.parts.driving.wrecks: m.parts.driving._safe_car()
 				m.parts.driving.put(m.walker.body, way)
+				m.ride.car.visible = true
 				m.ride.enter(m.camera)
 				m.parts.driving.shut()
 				m.parts.driving.sit("behind")
