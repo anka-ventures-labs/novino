@@ -547,3 +547,64 @@ On acer-aspire the public cast passed `test_fences -- --play --cheap`, `test_lob
 An earlier guard test exceeded its 1 ms budget in all three measurements. The final `test_guards` run on 2 January at 07:36 ICT reported zero errors and quiet stretches of 0.52, 0.52 and 0.57 ms. The Acer’s one-, five- and fifteen-minute loads were 2.84, 4.28 and 9.66 at the start and 2.90, 4.20 and 9.52 at the end. These are test conditions only.
 
 **Open in practice.** An intermediate full arena run stopped when Chú Tám’s fallen hips measured (−1.31, 0.50, −10.62). The three subsequent failures were the missing surrender and end checks for that interrupted fight. The 24 deliberate edge throws passed in the same process. Fourteen focused replays (eight at fixed 60 Hz and six at normal speed) and the next full run passed. The original failure stopped the test before the next physics update, so it is unknown whether he would have stayed outside. The test still fails at the same threshold and now records the following six physics samples for diagnosis. This did not occur in the campaign.
+
+## Release eight in the living town
+
+The public-cast slot `reight0102` went from New Game through all 42 objectives, the broadcast, the last bus and movement in free roam on 2 January 2027, 15:33 to 16:16 ICT. Godot 4.7.2 ran on the MacBook with Atum World `577f2ebb` and the code of `main` (`66de190`). Legs 0 to 10 are that code alone. Leg 11 stopped in the lobby of M10 three times out of three; from there on the copy had the mended marker below. At the start the town had 82 drivers, 236 parked vehicles and 72 walkers. The decoy of M14 and the two other endings (`pier_clean`, `deal`) were played from saves of the same run.
+
+**About 126 minutes of play** (454,436 frames at 60 Hz), of which about 99 were walking, riding or driving. The columns mean what they mean in the table of release seven.
+
+| Step | Play min | Tries | Road R | Foot R |
+| --- | ---: | ---: | ---: | ---: |
+| M0 ride_school | 2.05 | 1 | 0 | 0 |
+| M0 read_probation | 0.79 | 1 | 0 | 0 |
+| M1 check_cam | 1.23 | 1 | 0 | 0 |
+| M1 pe_class | 1.08 | 1 | 0 | 0 |
+| M1 chase_snitch | 4.46 | 1 | 0 | 2 |
+| M1 spar_tam | 1.27 | 1 | 0 | 0 |
+| M2 meet_my | 9.00 | 1 | 1 | 1 |
+| M2 barista_shift | 1.07 | 1 | 0 | 0 |
+| M2 patio_brawl | 0.59 | 1 | 0 | 0 |
+| M2 escape_scooter | 0.62 | 1 | 0 | 1 |
+| M3 go_brighton | 12.87 | 1 | 3 | 2 |
+| M3 distract_brick | 0.09 | 1 | 0 | 0 |
+| M3 scrap_ringers | 0.90 | 1 | 0 | 0 |
+| M4 meet_court | 0.70 | 1 | 0 | 0 |
+| M4 defeat_duc | 0.81 | 1 | 0 | 0 |
+| M4 inspect_flyer | 0.74 | 1 | 0 | 0 |
+| M5 swap_four | 1.35 | 1 | 0 | 0 |
+| M5 lose_bql | 0.50 | 1 | 0 | 1 |
+| M6 meet_chi | 6.35 | 1 | 0 | 0 |
+| M6 smash_scooters | 0.16 | 1 | 0 | 0 |
+| M6 getaway_vf7 | 0.84 | 1 | 0 | 0 |
+| M7 grab_rig | 4.81 | 1 | 1 | 0 |
+| M7 deliver_village | 5.27 | 1 | 1 | 0 |
+| M8 race_tu | 15.07 | 4 | 0 | 1 |
+| M8 brawl_crew | 2.39 | 1 | 0 | 0 |
+| M9 brawl_vinuni | 2.67 | 1 | 0 | 0 |
+| M9 return_card | 0.53 | 1 | 0 | 0 |
+| M10 wear_vest | 0.20 | 1 | 0 | 0 |
+| M10 swap_usb | 2.16 | 1 | 0 | 0 |
+| M10 exit_plaza | 0.39 | 1 | 0 | 0 |
+| M11 chase_vf9 | 7.93 | 1 | 1 | 0 |
+| M11 shake_lockdown | 4.00 | 1 | 1 | 0 |
+| M12 brawl_fountain | 0.98 | 1 | 0 | 0 |
+| M12 wreck_vf9 | 0.16 | 1 | 0 | 0 |
+| M12 read_invoice | 1.05 | 1 | 0 | 0 |
+| M13 raid_saobien | 4.67 | 1 | 0 | 1 |
+| M13 take_bands | 1.66 | 1 | 0 | 1 |
+| M14 clear_bridge | 8.75 | 1 | 1 | 3 |
+| M15 escort_van | 11.90 | 1 | 3 | 1 |
+| M15 clear_gate | 0.61 | 1 | 0 | 0 |
+| M16 sand_brawl | 0.84 | 1 | 0 | 0 |
+| M16 confront_khanh | 0.93 | 1 | 0 | 0 |
+| Epilogue | 1.80 | 1 | 0 | 0 |
+| Total | 126.23 | 46 | 12 | 14 |
+
+### What it found
+
+- **M10, the marker on the lobby's stair** jumped between "up the stair" and "the foot of the stair" on the first step, and again at the top. The robot followed it up and down and never arrived. A person can climb on. Mended, and `test_lobby` follows the marker from nine directions of the view.
+- **M8, the race took four tries.** It was lost at the last gate each time, by 30 to 130 m, and Tú rode as hard after each loss. The run of release seven won the first try with the same robot, so a little traffic decides it. Now each loss makes him 4 % slower, three times at most (93, 97, 100 and 104 seconds for his lap), until the player wins. `test_wheels` checks it.
+- **M11, two errors "The target vector can't be zero"**: Long's VF 9 looked for a gap in the traffic past the end of its road, where the road had no direction. Mended with a check in `test_wheels`.
+- **M3, the ride to Brighton took 12.87 minutes instead of 5.41.** No road is blocked. The robot takes the corner near (1330, 278) too wide and hits the street furniture, R puts it on the opposite carriageway, and it goes around the same block four times. That is a limit of the robot.
+- Every process still reports four resources in use at its exit, as before.

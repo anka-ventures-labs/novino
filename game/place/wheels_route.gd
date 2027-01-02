@@ -49,6 +49,8 @@ func at(s: float) -> Vector3:
 
 
 func way(s: float) -> Vector3:
+	# Who looks ahead past the end still looks along the road there.
+	s = clampf(s, 0, length)
 	return (at(s + 1.5) - at(s - 1.5)).slide(Vector3.UP).normalized()
 
 

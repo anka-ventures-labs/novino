@@ -144,6 +144,18 @@ func race() -> void:
 		if wheels.state().result: break
 	print("Idle ", wheels.state())
 	check(events == [["m8", "beaten"]], "rival wins")
+	# Each loss makes him a little slower, up to three of them.
+	var times: Array[float] = [wheels.state().time]
+	for lost in 4:
+		wheels.retry()
+		for i in 3000:
+			wheels.tick(0.05)
+			if wheels.state().result: break
+		times.append(wheels.state().time)
+	print("Tú's times after 0 to 4 losses ", times)
+	check(wheels.beaten == 5 and times[1] > times[0] * 1.02 and times[2] > times[1] * 1.02 and times[3] > times[2] * 1.02 and absf(times[4] / times[3] - 1.0) < 0.02, "he slows down for who loses")
+	wheels.beaten = 0
+	check(wheels.course.pose(wheels.course.length + 9).basis.is_equal_approx(wheels.course.pose(wheels.course.length).basis), "past its end the road still has a direction")
 	wheels.stop()
 	check(not game.town.footing.blocks.has(Wheels.RIVAL) and not drive.story_road and wheels.get_child_count() == 0, "clean grid")
 

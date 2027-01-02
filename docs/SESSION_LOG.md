@@ -2821,3 +2821,9 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Mended:** both lines (before the cheek, and at the top where the marker turns to the projector) lean now, by more than the 22 degrees that eight directions of keys can be beside the way, so nobody who goes on crosses them twice. It still needs no memory for a save.
 - **`tests/test_lobby.gd` follows the marker** from the gate to the projector with the view held at nine angles. Release eight's rule: four of nine fail, the marker moves up to 673 times. Now: all nine arrive, and it moves 5 to 9 times. Passes with the engines of release eight and release nine.
 - The robot goes on from stage 11 with this mend in its copy of release eight.
+
+## 2027-01-02 16:20 ICT: release eight is played through (coordinator)
+- **All 42 steps and all three endings** of release eight, by the robot on the MacBook, slot `reight0102`: 126 minutes of play in 43 minutes. The table and what it found are in `docs/PLAYTHROUGH.md`.
+- **Three faults mended for release nine:** the marker on the lobby's stair (entry above); Tú rides 4 % slower after each lost race of M8 (the robot needed four tries); a road has a direction past its end, so the chase in M11 no longer reports an error.
+- **Checked** on the MacBook with Atum World `0191d3ab`: `test_wheels` (all parts, zero failures, with the new checks) and `test_lobby -- --play`.
+- **Not a fault of the game:** the robot's ride to Brighton in M3 took 13 minutes because it kept missing one corner.
