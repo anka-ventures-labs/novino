@@ -555,6 +555,7 @@ func _load_hand(from: Dictionary) -> void:
 		viewport.disable_3d = true
 		_incoming = from
 		if not await Web.ensure_for_save(from, self): _incoming = {}; viewport.disable_3d = disabled; return
+		Web.clear_pending_save()
 		await restore(from, true)
 		_incoming = {}
 		await get_tree().process_frame
@@ -691,7 +692,7 @@ func snapshot() -> Dictionary:
 		"trip": parts.driving.trip() if parts.has("driving") else kept.get("trip", {})}, true)
 	if sandbox: save.novino = sandbox.snapshot()
 	if parts.has("shoulder"): save.first_person = parts.shoulder.first
-	return save
+	return Web.merge_pending_save(save)
 
 
 func restore(from: Dictionary, spread := false) -> void:

@@ -139,7 +139,7 @@ copy_base() {
 }
 copy_base "$BASE/data" "$STAGE/data"
 # Cars and scooters one by one: Novino's own are made out of the engine's (docs/ALTERED_VEHICLES.md), and none that bears a real badge comes along.
-sh "$ROOT/tools/altered/make.sh" "$ENGINE" "$ROOT/build/altered"
+sh "$ROOT/tools/altered/make.sh" "$ENGINE" "$ROOT/build/altered" ${NOVINO_ALTERED_ANY:+--any}
 for kind in cars bikes; do
     mkdir -p "$STAGE/assets/$kind"
     for old in "$STAGE/assets/$kind"/*; do

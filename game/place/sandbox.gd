@@ -241,6 +241,7 @@ func _asked_by_finger(what: String) -> void:
 
 func start_new_game(config: Dictionary) -> void:
 	menu.close()
+	Web.clear_pending_save()
 	if started: main.restore(_initial.duplicate(true))
 	loc.set_player_name(config.player_name)
 	story.hair = config.hair
