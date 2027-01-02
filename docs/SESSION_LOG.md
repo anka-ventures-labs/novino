@@ -2354,3 +2354,11 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Ready work that does not run, and why:** the evening light of Atum World (it changes the same files as the lane on walls and streets, so it follows it); feet, wrists, words and faces on the engine's own code (the cutscene and people lanes edit those files); Astra's review of what Opus built for release eight (needs the finished cutscenes).
 - **Next 90 minutes:** merge the cutscenes and the review, start Astra's review, then the joined tests of release eight.
 - **Next sweep:** 10:44 ICT / 03:44 UTC.
+
+### 2027-01-02 09:45 ICT · Owner asks for a browser version, touch controls and a performance pass
+- Owner's words are in the ledger, OR-18 to OR-20, the same turn.
+- **Read first:** Veil `b904774` (`docs/WEB.md` and its speed branches), Atum World `5f5f0c42` (`tools/play/web`, `tools/play/README.md`, `interface/touch.gd`, `PLAYBOOK.md` "Making the browser build faster", `LESSONS.md`). The foundation already has nearly everything Veil and Wanderlust learned: the page, packs in pieces, a phone's storage on disk, shaders turned for the simple renderer, mended faults of that renderer, a probe that leaves one kind of drawing out, and controls for fingers.
+- **Novino's start is good:** town, cars, public people and sounds are about 420 MB unpacked, where Veil's first page sent 596 MB.
+- **Order of work:** (1) one real way from the page through the title into play, with matched pictures and a table of costs; beside it the touch controls; (2) several Neon workers, one for each kind of cost in that table; (3) review by another family, then a real phone. Cutting before measuring is what Veil's log advises against: lamp shadows, smoothing and glow cost it almost nothing, face shapes that never change cost a quarter of a fight's picture.
+- **Private cast:** never on a page that is open to the internet.
+- Both first lanes run on acer-aspire. Release eight does not wait for them.
