@@ -2869,3 +2869,8 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Wrote `game/data/novino/names.json` and `docs/NAMES.md`** with the full bilingual parody name table for the Vingroup family, estate, quarters, towers, numbered streets, 39 bus stops, car parks, depots, vehicles, scooters, Tú's nickname, and the game subtitle (*Last Bell at MegaBay Park* / *Hồi Trống Cuối ở MegaBay Park*, plus two alternatives).
 - **Fixed owner names kept verbatim:** VinFast → VeryFast, Vinschool → VeryGoodSchool, Vinhomes → VeryBigHomes; other real vehicle makers listed in a separate unapplied section of `docs/NAMES.md` for the owner's decision.
 - **Checked:** `python3 -m json.tool game/data/novino/names.json` and `python3 tests/check_texts.py` pass with zero errors.
+
+## 2027-01-02 17:16 ICT: The mark of VeryFast (Claude Opus, OR-23, cars)
+- **Drawn from nothing:** a tick of approval with three lines of wind behind it, in silver. Its corners are numbers in `tools/altered/emblem.py`, which writes `tools/altered/emblem/veryfast_silver.svg`, `_black`, `_white` and `_name` (the mark beside VERYFAST). It is not symmetrical, so a mirrored one is easy to notice. No real logo was traced or opened.
+- **Letters:** Michroma, SIL Open Font License 1.1, fetched from the public Google Fonts repository. Only the outlines of the letters we need are kept (`letters.json`, with the licence beside it), so no build needs the font.
+- **Who uses it:** the scooters and the signs take the same SVG files and the same numbers.
