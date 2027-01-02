@@ -12,6 +12,7 @@ const People := preload("res://addons/anka_world/people/people.gd")
 const Visitors := preload("res://addons/anka_world/people/visitors.gd")
 const Crowd := preload("res://addons/anka_world/people/crowd.gd")
 const Shopfronts := preload("shopfronts.gd")
+const Altered := preload("altered.gd")
 ## Metres to which scooters stand before the houses.
 const STANDS := 75.0
 const FOLDERS := ["res://assets/cars/", "res://assets/bikes/"]
@@ -48,7 +49,7 @@ var _models: Array
 
 ## Prepare the two groups off the tree while the streets are being dressed.
 func read(traffic) -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/life.json"))
+	data = Altered.all(JSON.parse_string(FileAccess.get_file_as_string("res://data/life.json")))
 	_level = int(data.level)
 	crowd.open("res://assets/people")
 	_models = the_models()
@@ -229,10 +230,10 @@ func the_models() -> Array:
 	var theirs := 0.0
 	var private: Array = data.moving.filter(func(row): return row.get("as", "car") == "car" and not row.has("use"))
 	for row in private:
-		if row.model.begins_with("vinfast_"): ours += row.share
+		if Altered.ours(row.model): ours += row.share
 		else: theirs += row.share
 	var scale: float = 0.0 if theirs <= 0.0 else ours * data.others.share / (1.0 - data.others.share) / theirs
-	for row in private: if not row.model.begins_with("vinfast_"): row.share *= scale
+	for row in private: if not Altered.ours(row.model): row.share *= scale
 	var weights := _bikes()
 	for row in data.moving + [data.bus]:
 		var sort: String = row.get("as", "car")
@@ -269,14 +270,14 @@ func _folder(id: String) -> String:
 	return at if FileAccess.file_exists(Fleet.Car.Folder.files(at, "far.glb.bin")[0]) else ""
 
 
-# Whatever two-wheelers there are, by folder: how much of all of them each kind is. `others.two_wheelers` in the data says how many are not VinFast's.
+# Whatever two-wheelers there are, by folder: how much of all of them each kind is. `others.two_wheelers` in the data says how many are not VeryFast's.
 func _bikes() -> Dictionary:
 	var how: Dictionary = data.others.two_wheelers
 	var ours := []
 	var theirs := {}
 	for name in DirAccess.get_directories_at(FOLDERS[1]):
 		if not FileAccess.file_exists(FOLDERS[1] + name + "/far.glb.bin"): continue
-		if name.begins_with("vinfast_"): ours.append(name)
+		if Altered.ours(name): ours.append(name)
 		elif how.models.has(name): theirs[name] = float(how.models[name])
 	var out := {}
 	var total: float = theirs.values().reduce(func(a, b): return a + b, 0.0)

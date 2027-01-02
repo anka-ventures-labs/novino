@@ -74,7 +74,7 @@ class RoadCamera extends "res://main.gd":
 				fail("No such stop on the dash: " + place)
 				return
 			stops.append(choice)
-		if not stops or car.sheet.get("id","") != "vinfast_vf7":
+		if not stops or car.sheet.get("id","") != "veryfast_7":
 			fail("Need the VF 7 and a destination")
 			return
 		var leg := 0

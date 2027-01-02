@@ -12,7 +12,7 @@ const Colonnade := preload("res://place/colonnade.gd")
 const Actor := preload("res://place/actor.gd")
 const Things := preload("res://place/things.gd")
 const FLAT := Vector3(1, 0, 1)
-const EVO := "res://assets/bikes/vinfast_evo200"
+const EVO := "res://assets/bikes/veryfast_e200"
 ## Where a talk of the story is held.
 const TALKS := {"my.hire": "haiau_cafe", "chi.bat": "haiau_2", "trang.card": "vinuni_arches", "m1_chu_tam_meet": "old_village_shack",
 	"m4_duc_showdown": "sapphire_court", "chu_tam_wingchun_unlock": "old_village_shack"}
@@ -853,7 +853,7 @@ func _chase_vf9() -> void:
 	var run := _run
 	var spot := point("ngoc_trai_lake_walk")
 	while run == _run:
-		var car := stand("res://assets/cars/vinfast_vf7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
+		var car := stand("res://assets/cars/veryfast_7", at("technopark_fountain", 6, 5), 0.0, {"id": "m.vf7", "locked": false})
 		_goal = spot
 		while not sandbox.wheels.saved_chase and (gap(spot) > 45.0 or not seated()):
 			_goal = sandbox.wheels.vehicle(car).origin if sandbox.wheels._rows.has(car) and not seated() else spot
