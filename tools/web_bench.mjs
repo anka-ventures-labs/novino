@@ -46,9 +46,11 @@ function findProbe() {
   return null
 }
 const PROBE_FILE = findProbe()
-const VSYNC_OFF = has('--vsync-off') || MODE === 'measure' || MODE === 'all'
+const VSYNC_OFF = has('--vsync-off') || MODE === 'measure' || MODE === 'all' || MODE === 'bench'
 const ROUNDS = Number(opt('--rounds', '3'))
 const SAMPLE_SEC = Number(opt('--sample-sec', '2.0'))
+const MIN_FRAMES = Number(opt('--min-frames', '0'))
+const NO_PROBE = has('--no-probe')
 const SOAK_SEC = Number(opt('--soak-sec', '0'))
 const EXTRA_QUERY = opt('--query', '')
 
@@ -333,12 +335,14 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
 }
 
 async function waitReady(b, url, timeoutSec = 420, { captureLoading = false } = {}) {
+  await b.ev(`window.__prevBenchPage = true`).catch(() => {})
   const t0 = Date.now()
   let capturedLoading = false
   await b.send('Page.navigate', { url })
   for (let i = 0; i < timeoutSec * 2; i++) {
     await new Promise((r) => setTimeout(r, 500))
     const st = await b.ev(`(() => ({
+      prev: !!window.__prevBenchPage,
       wait: !!document.getElementById('wait'),
       retry: document.getElementById('retry') ? !document.getElementById('retry').hidden : false,
       say: document.getElementById('say')?.textContent || '',
@@ -353,6 +357,7 @@ async function waitReady(b, url, timeoutSec = 420, { captureLoading = false } = 
       soundHintHidden: document.getElementById('sound')?.hidden ?? true,
       soundHintText: document.getElementById('sound')?.textContent || '',
     }))()`)
+    if (!st || st.prev) continue
     if (captureLoading && !capturedLoading && st && st.wait && st.heading) {
       await b.shot('play_00_loading.png')
       capturedLoading = true
@@ -415,7 +420,16 @@ function pct(arr, p) {
 async function sampleScene(b, seconds = 3.0) {
   await new Promise((r) => setTimeout(r, 600))
   await b.ev(`window.__sampleFrames = { dt: [], cpu: [] }`)
-  await new Promise((r) => setTimeout(r, seconds * 1000))
+  const t0 = Date.now()
+  const minMs = seconds * 1000
+  const maxMs = Math.max(minMs, MIN_FRAMES > 0 ? 15000 : minMs)
+  while (Date.now() - t0 < maxMs) {
+    await new Promise((r) => setTimeout(r, 250))
+    if (Date.now() - t0 < minMs) continue
+    if (MIN_FRAMES <= 0) break
+    const n = await b.ev(`window.__sampleFrames?.dt?.length || 0`)
+    if (n >= MIN_FRAMES) break
+  }
   const got = await b.ev(`(() => { const d = window.__sampleFrames; window.__sampleFrames = null; return d })()`)
   const probeLast = await b.ev(`window.atumProbe?.last || null`)
   const st = await getState(b)
@@ -492,7 +506,7 @@ try {
   report.memoryAtTitle = { ...(await getMem(b)), vramMiB: +(titleState.vramBytes / 1048576).toFixed(1), staticMemMiB: +(titleState.staticMemBytes / 1048576).toFixed(1) }
   await b.ev(`window.__novinoInPlay = true`)
 
-  if (MODE === 'play' || MODE === 'all') {
+  if (MODE === 'play' || MODE === 'all' || MODE === 'bench') {
     const play = {}
     // a) Title in EN and VI + audio unlock
     await new Promise((r) => setTimeout(r, 800))
@@ -654,7 +668,7 @@ try {
     report.views = viewStats
   }
 
-  if (MODE === 'measure' || MODE === 'all') {
+  if (MODE === 'measure' || MODE === 'all' || MODE === 'bench') {
     const scenes = [
       { id: 'street-day', kind: 'view', view: { at: [-640, 1.65, 44], look: [-596, 9, 14], hour: 9.5, fov: 60 }, extras: ['reflections', 'leaves', 'glass'] },
       { id: 'street-night', kind: 'view', view: { at: [-640, 1.65, 44], look: [-596, 9, 14], hour: 20.5, fov: 60 }, extras: ['reflections', 'leaves', 'glass'] },
@@ -685,18 +699,18 @@ try {
       }
       const base = await sampleScene(b, Math.max(3.0, SAMPLE_SEC))
       let probe = null
-      const hasProbe = await b.ev(`!!window.atumProbe`)
+      const hasProbe = !NO_PROBE && await b.ev(`!!window.atumProbe`)
       if (hasProbe) {
         try {
           probe = await b.ev(`window.atumProbe.compare(['skin', 'sun', 'lamp', 'main'], { seconds: ${SAMPLE_SEC}, rounds: ${ROUNDS} })`)
         } catch (e) { probe = { error: String(e) } }
       }
       let extra = null
-      if (sc.extras.length) {
+      if (!NO_PROBE && sc.extras.length) {
         extra = await compareExtraPasses(b, sc.extras, SAMPLE_SEC, Math.min(2, ROUNDS))
       }
       measured[sc.id] = { base, probe, extra }
-      console.log(`Measured ${sc.id}: p50=${base.p50Ms}ms p95=${base.p95Ms}ms worst=${base.worstMs}ms cpu=${base.cpuP50Ms}ms draws=${base.draws}+${base.shadowDraws} tris=${(base.tris/1e6).toFixed(2)}M+${(base.shadowTris/1e6).toFixed(2)}M`)
+      console.log(`Measured ${sc.id}: n=${base.n} p50=${base.p50Ms}ms p95=${base.p95Ms}ms p99=${base.p99Ms}ms worst=${base.worstMs}ms cpu=${base.cpuP50Ms}ms draws=${base.draws}+${base.shadowDraws} tris=${(base.tris/1e6).toFixed(2)}M+${(base.shadowTris/1e6).toFixed(2)}M`)
       if (sc.kind === 'practice') {
         await b.key('Escape', 'Escape', 27)
         await new Promise((r) => setTimeout(r, 300))

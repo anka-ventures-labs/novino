@@ -2571,3 +2571,7 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - `game/place/finish.gd` (single line): disabled `litter_last` under `Web.simple()` where SSR is off, removing 6 byte-identical duplicate `fallen.shader` (`ware_wet`) WebGL 2 programs with no visual change on Web or Mac.
 - `game/place/arena.gd` (single helper `_windows`): cached `_window_shader` statically so switching between the 4 practice rooms reuses one shader instead of recompiling 6 duplicate programs per room (eliminating 18 redundant links and a 109.6 ms stall in `fight:lagoon16`).
 - `game/place/wheels_props.gd` (`marker`): cached `_marker_shader` statically so race/mission checkpoints reuse one shader instead of allocating `Shader.new()` on every marker.
+
+### 2027-01-02 14:19 ICT · Split `web_programs.mjs` passes for low RAM and add `--mode bench` / `--min-frames` to `web_bench.mjs`
+- Split `tools/web_programs.mjs` into three separate Chrome launches (`world`, `fight`, `scenes`) per DPR so each run stays well within acer-aspire's 7 GB memory budget and merges incrementally via `ahead.js`.
+- Added `--mode bench`, `--no-probe`, `--min-frames`, and reload-guard (`__prevBenchPage`) to `tools/web_bench.mjs` so alternating `old, new, new, old` comparisons sample at least 100 frames per scene cleanly within a short lock hold.
