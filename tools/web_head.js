@@ -3,8 +3,8 @@
   const COPY = {
     en: {
       title: 'NOVINO',
-      subtitle: 'Last Bell at Ocean Park',
-      loading: 'Loading Vinhomes Ocean Park…',
+      subtitle: 'Last Bell at MegaBay Park',
+      loading: 'Loading VeryBigHomes MegaBay Park…',
       retrying: 'Connection dropped. Trying to download again…',
       preparing: 'Preparing graphics for the street',
       starting: 'Opening the gates…',
@@ -22,8 +22,8 @@
     },
     vi: {
       title: 'NOVINO',
-      subtitle: 'Hồi Trống Cuối ở Ocean Park',
-      loading: 'Đang tải Vinhomes Ocean Park…',
+      subtitle: 'Hồi Trống Cuối ở MegaBay Park',
+      loading: 'Đang tải VeryBigHomes MegaBay Park…',
       retrying: 'Mạng bị gián đoạn. Đang thử tải lại…',
       preparing: 'Đang chuẩn bị đồ họa cho khu phố',
       starting: 'Đang mở cổng vào khu đô thị…',

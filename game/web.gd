@@ -583,24 +583,62 @@ static func defer_visitors(visitors: Node, rows: Array, folder: String, footing,
 	}
 
 
-## On Web boot, if the autosave sits in a vehicle whose volume is not in `index`, strip `ride`
-## temporarily so boot-time `restore()` does not try to open an unmounted `body.glb.bin`, and
-## queue the save's volumes to mount behind the curtain on Continue.
+static func _ride_needs_volumes(ride_dict: Dictionary) -> bool:
+	var folder: String = str(ride_dict.get("folder", ""))
+	if not folder.is_empty() and not FileAccess.file_exists(folder.path_join("body.glb.bin")):
+		return true
+	for row in ride_dict.get("parked", []):
+		if row is Dictionary:
+			var pf := str(row.get("folder", ""))
+			if not pf.is_empty() and not FileAccess.file_exists(pf.path_join("body.glb.bin")):
+				return true
+	return false
+
+
+## On Web boot, if the autosave references a vehicle whose volume is not in `index`, defer `ride`
+## so boot-time `restore()` does not try to open an unmounted `body.glb.bin`, while passing an
+## explicit unseated empty-folder pose so `ride.restore()` actually unseats and `main.restore()`
+## places the walker at the saved foot coordinates rather than keeping the default boot Evo200.
 static func prepare_boot_save(save: Dictionary) -> Dictionary:
 	if not _browser or save.is_empty() or not _init_volumes(): return save
 	_pending_save_vols = volumes_for_save(save)
 	var ride_dict: Dictionary = save.get("ride", {})
-	var folder: String = str(ride_dict.get("folder", ""))
-	if folder.is_empty() or FileAccess.file_exists(folder.path_join("body.glb.bin")):
-		_pending_save_ride = {}
-		_pending_save_trip = {}
+	if not _ride_needs_volumes(ride_dict):
+		clear_pending_save()
+		_pending_save_vols = volumes_for_save(save)
 		return save
 	_pending_save_ride = ride_dict.duplicate(true)
 	_pending_save_trip = save.get("trip", {}).duplicate(true)
 	_pending_save_at = save.get("at", Vector3.INF) if save.get("at") is Vector3 else Vector3.INF
 	var copy := save.duplicate(false)
-	copy["ride"] = {"seated": false}
+	copy["ride"] = {
+		"pose": ride_dict.get("pose", Transform3D.IDENTITY),
+		"folder": "",
+		"parked": [],
+		"claimed": [],
+		"identity": "",
+		"serial": 0,
+		"seated": false,
+	}
 	return copy
+
+
+static func clear_pending_save() -> void:
+	_pending_save_ride = {}
+	_pending_save_trip = {}
+	_pending_save_at = Vector3.INF
+	_pending_save_vols.clear()
+
+
+## Preserve deferred boot-save vehicle/position data if autosave runs on the title screen before Continue.
+static func merge_pending_save(save: Dictionary) -> Dictionary:
+	if _pending_save_ride.is_empty(): return save
+	save["ride"] = _pending_save_ride.duplicate(true)
+	if not _pending_save_trip.is_empty():
+		save["trip"] = _pending_save_trip.duplicate(true)
+	if _pending_save_at.is_finite():
+		save["at"] = _pending_save_at
+	return save
 
 
 ## Volumes required by a world position (town block + TechnoPark lobby).
@@ -633,6 +671,10 @@ static func volumes_for_save(save: Dictionary) -> Array:
 		for v in volumes_for_pos(at): add.call(v)
 	var folder := str(ride_dict.get("folder", ""))
 	if not folder.is_empty(): add.call(volume_for_vehicle(folder))
+	for row in ride_dict.get("parked", []):
+		if row is Dictionary:
+			var pf := str(row.get("folder", ""))
+			if not pf.is_empty(): add.call(volume_for_vehicle(pf))
 	var novino: Dictionary = save.get("novino", {})
 	var story_data: Dictionary = novino.get("story", {})
 	var line_data: Dictionary = story_data.get("line", {})
@@ -920,6 +962,11 @@ static func ensure_volumes(ids: Array, main: Node) -> bool:
 static func ensure_for_play(main: Node) -> bool:
 	if not _browser or not main: return true
 	var need: Array = volumes_for_pos(main.walker.body)
+	if _pending_save_at.is_finite():
+		for v in volumes_for_pos(_pending_save_at):
+			if v not in need: need.append(v)
+	for v in _pending_save_vols:
+		if v not in need: need.append(v)
 	if main.get("sandbox") and main.sandbox.story:
 		var stop: Dictionary = main.sandbox.story.line.current_stop()
 		var step: Dictionary = main.sandbox.story.current_step()
@@ -934,22 +981,31 @@ static func ensure_for_play(main: Node) -> bool:
 	if not is_new_game and not _pending_save_ride.is_empty():
 		var v := volume_for_vehicle(str(_pending_save_ride.get("folder", "")))
 		if not v.is_empty() and v not in need: need.append(v)
+		for row in _pending_save_ride.get("parked", []):
+			if row is Dictionary:
+				var pv := volume_for_vehicle(str(row.get("folder", "")))
+				if not pv.is_empty() and pv not in need: need.append(pv)
 	var ok := await ensure_volumes(need, main)
 	if not ok: return false
 	if not _pending_save_ride.is_empty():
 		var saved_ride := _pending_save_ride
 		var saved_trip := _pending_save_trip
 		var saved_at: Vector3 = _pending_save_at if _pending_save_at.is_finite() else main.walker.body
-		_pending_save_ride = {}
-		_pending_save_trip = {}
-		_pending_save_at = Vector3.INF
-		if main.ride and FileAccess.file_exists(str(saved_ride.get("folder", "")).path_join("body.glb.bin")):
+		clear_pending_save()
+		if main.ride and not _ride_needs_volumes(saved_ride):
 			main.ride.restore(saved_ride, saved_at)
 			if main.parts.has("driving"): main.parts.driving.resume(saved_trip)
-	_pending_save_vols.clear()
+		if not saved_ride.get("seated", false) and saved_at.is_finite():
+			if main.parts.has("lobby"): main.parts.lobby.restore(saved_at)
+			if main.walker.body.distance_to(saved_at) > 0.5:
+				main.walker.place(saved_at)
+	else:
+		_pending_save_vols.clear()
 	if not need.is_empty():
-		main.arrive(main.walker.body)
-		if main.parts.has("lobby"): main.parts.lobby.fill(main.walker.body)
+		var focus: Vector3 = main.ride.car.position if main.ride and main.ride.seated else main.walker.body
+		main.arrive(focus)
+		if main.parts.has("lobby"): main.parts.lobby.fill(focus)
+		main.look_out(0.0)
 	return true
 
 
