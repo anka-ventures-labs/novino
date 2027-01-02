@@ -377,5 +377,7 @@
   "place.sapphire": "Khu Sapphire",
   "place.technopark": "Tòa TechnoPark",
   "place.vinuni": "VinUni",
-  "place.haiau": "Hải Âu 2"
+  "place.haiau": "Hải Âu 2",
+  "web.loading": "Đang mở chặng tiếp theo ở Ocean Park… {percent}%",
+  "web.offline": "Mất kết nối mạng — nhấn Enter hoặc chạm để thử lại, Esc để quay lại."
 }

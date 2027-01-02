@@ -225,6 +225,7 @@ func step(dt: float, eye: Vector3) -> void:
 	if _headless: return
 	_away = eye.distance_to(_frame.origin)
 	if _away < READ and _task < 0 and _book.is_empty() and _prep.is_empty() and not built:
+		if not FileAccess.file_exists(BOOK): Web.want_volume("lobby"); return
 		if Web.threaded(): _task = Threads.loading(_read)
 		else: _begin_read()
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): _take()
@@ -249,6 +250,7 @@ func step(dt: float, eye: Vector3) -> void:
 func fill(eye: Vector3) -> void:
 	if _headless or eye.distance_to(_frame.origin) > NEAR: return
 	if _task < 0 and _book.is_empty() and _prep.is_empty() and not built:
+		if not FileAccess.file_exists(BOOK): Web.want_volume("lobby"); return
 		if Web.threaded(): _task = Threads.loading(_read)
 		else: _begin_read()
 	if _task >= 0:

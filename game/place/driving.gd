@@ -1,6 +1,7 @@
 extends Node3D
 # The player's car. All of it is Atum World's streets/ride.gd. Which car, where it can take itself and from where it is seen is data/driving.json.
 
+const Web := preload("res://web.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
 const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
@@ -441,6 +442,7 @@ func borrow(at: Vector3) -> bool:
 		if _within_reach(at) and ride.away(at) <= row.gap: break
 		var donor: Dictionary = row.v
 		var occupied := donor.has("kind")
+		if Web.borrow_needs_volume(row.folder, main): return false
 		if donor.get("locked", false) or not ride.take(donor, {}): continue
 		_dashboard()
 		_safe_car()

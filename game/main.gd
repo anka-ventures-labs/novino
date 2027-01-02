@@ -190,6 +190,7 @@ func _ready() -> void:
 	town.block = 256.0
 	town.reach = 900.0
 	town.open("res://data/town")
+	Web.defer_town(town)
 	_mark("town")
 	# Lamp posts, benches, signs and trunks, for feet and wheels: tools/furniture.py.
 	var solids: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/furniture_solids.json"))
@@ -264,7 +265,7 @@ func _ready() -> void:
 	_mark("sandbox")
 	var last := keep.read("auto", {} if sandbox else snapshot())
 	if keep.trouble: hud.say(hud.loc.saving(keep.trouble))
-	if last or not sandbox: restore(last if last else older())
+	if last or not sandbox: restore(Web.prepare_boot_save(last) if last else older())
 	look_out(0.0)
 	_mark("restore")
 	# The title opens at the pier. Keep the same first traffic and pedestrians, but build the street meshes only where the camera is.
@@ -552,6 +553,7 @@ func _load_hand(from: Dictionary) -> void:
 		var disabled := viewport.disable_3d
 		viewport.disable_3d = true
 		_incoming = from
+		if not await Web.ensure_for_save(from, self): _incoming = {}; viewport.disable_3d = disabled; return
 		await restore(from, true)
 		_incoming = {}
 		await get_tree().process_frame
@@ -586,6 +588,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	if load_curtain and load_curtain.busy: return
+	Web.step_volumes(dt, self)
 	if sandbox and sandbox.blocked():
 		sandbox.present(dt)
 		return

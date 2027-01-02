@@ -28,6 +28,7 @@ const Card := preload("res://ui/card.gd")
 const Kit := preload("res://ui/kit.gd")
 const Boom := preload("res://addons/anka_world/camera/boom.gd")
 const Actions := preload("res://place/actions.gd")
+const Web := preload("res://web.gd")
 const CROWD := "res://addons/anka_world/people/crowd.gd"
 const VOICES := "res://addons/anka_world/audio/"
 const BANK := "res://assets/sounds/everyday/sounds"
@@ -181,6 +182,7 @@ func play(id: String) -> bool:
 		if id != "": push_error("No arena called " + id)
 		if not menu.visible: menu.open()
 		return false
+	if Web.curtain_arena(id, self): return true
 	var new := _opened()
 	if not new:
 		if not menu.visible: menu.open()

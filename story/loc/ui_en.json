@@ -377,5 +377,7 @@
   "place.sapphire": "Sapphire Towers",
   "place.technopark": "TechnoPark Tower",
   "place.vinuni": "VinUni",
-  "place.haiau": "Hải Âu 2"
+  "place.haiau": "Hải Âu 2",
+  "web.loading": "Opening the next stretch of Ocean Park… {percent}%",
+  "web.offline": "Connection lost — press Enter or tap to retry, Esc to go back."
 }

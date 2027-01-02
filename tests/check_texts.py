@@ -32,7 +32,7 @@ def data(name):
 
 def living_code(steps):
     """Our own scripts without comments and without functions that nobody calls."""
-    files = [ROOT / "game/main.gd", *(ROOT / "game/place").rglob("*.gd"), *(ROOT / "game/ui").rglob("*.gd")]
+    files = [ROOT / "game/main.gd", ROOT / "game/web.gd", *(ROOT / "game/place").rglob("*.gd"), *(ROOT / "game/ui").rglob("*.gd")]
     parts = []
     for path in sorted(files):
         lines = [line for line in path.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#")]
