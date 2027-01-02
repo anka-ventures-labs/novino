@@ -181,6 +181,7 @@
   "car.save_partial": "Game loaded, but part couldn't be read and starts fresh.",
   "car.save_locked": "Can't open last save. Left untouched — game won't save over it.",
   "car.save_newer": "This save is from a newer version — update the game to use it.",
+  "car.save_browser_blocked": "This browser is blocking saves, so progress will not be kept after you close this page.",
   "help.title": "Controls",
   "help.move": "Move / Steer",
   "help.run": "Sprint / Accelerate",

@@ -61,6 +61,9 @@ node tools/web_bench.mjs --page /path/to/site --out /path/to/out --mode measure 
 
 # Run play + views + measure in one browser launch (saves extra cold shader builds)
 node tools/web_bench.mjs --page /path/to/site --out /path/to/out --mode all --vsync-off --rounds 3
+
+# Verify browser save persistence across 50+ immediate/busy/pagehide reloads and deletions
+node tests/web_saves.mjs --mode fixed --out /path/to/out
 ```
 
 Pass `--chrome /path/to/chrome` or `--probe /path/to/probe.js` if not auto-detected. On Linux without a display server, prefix with `xvfb-run -a -s "-screen 0 1280x720x24"`.

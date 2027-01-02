@@ -181,6 +181,7 @@
   "car.save_partial": "Đã tải tiến trình, nhưng một phần không đọc được sẽ bắt đầu từ đầu.",
   "car.save_locked": "Không mở được bản lưu gần nhất. Đã giữ nguyên và sẽ không ghi đè.",
   "car.save_newer": "Bản lưu thuộc phiên bản mới hơn — hãy cập nhật để sử dụng.",
+  "car.save_browser_blocked": "Trình duyệt đang chặn lưu dữ liệu nên tiến trình sẽ không được giữ lại sau khi đóng trang.",
   "help.title": "Phím Điều Khiển",
   "help.move": "Di chuyển / Lái xe",
   "help.run": "Chạy nhanh / Tăng ga",
