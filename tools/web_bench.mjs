@@ -305,7 +305,7 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
       Wrapped.prototype = origAC.prototype;
       window.AudioContext = Wrapped;
     }
-    // Frame sampler (wall interval + main-thread callback duration).
+    // Frame sampler (wall interval + total main-thread rAF duration per distinct animation frame).
     const origRaf = window.requestAnimationFrame.bind(window);
     window.__sampleFrames = null;
     let lastT = 0;
@@ -313,11 +313,16 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
       const t0 = performance.now();
       try { return cb(now); } finally {
         const cpu = performance.now() - t0;
-        if (window.__sampleFrames) {
-          if (lastT > 0) window.__sampleFrames.dt.push(now - lastT);
-          window.__sampleFrames.cpu.push(cpu);
+        const sf = window.__sampleFrames;
+        if (sf) {
+          if (now === lastT && sf.cpu.length > 0) {
+            sf.cpu[sf.cpu.length - 1] += cpu;
+          } else {
+            if (lastT > 0 && now > lastT) sf.dt.push(now - lastT);
+            sf.cpu.push(cpu);
+          }
         }
-        lastT = now;
+        if (now > lastT) lastT = now;
       }
     });
   })();`
@@ -564,6 +569,7 @@ try {
     play.scooterMode = (await getState(b)).mode || ''
     play.scooterDeltaM = +Math.hypot(afterScooter[0] - beforeScooter[0], afterScooter[2] - beforeScooter[2]).toFixed(2)
     await b.shot('play_07_scooter.png')
+    await goto({ vehicle: 'foot' })
 
     await goto({ x: 755, z: 245, yaw: -1.55, hour: 16.0, rain: 0.0, vehicle: 'car' })
     await new Promise((r) => setTimeout(r, 1500))
