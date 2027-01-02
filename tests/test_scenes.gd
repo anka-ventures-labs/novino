@@ -71,7 +71,8 @@ func watched(id: String, ending: String, real: bool) -> void:
 		var now: Dictionary = look_.now()
 		var cut := "%s/%s cut at %.1f" % [name_, now.shot, host.scenes.lens.on.get("t", 0.0)]
 		var eye: Vector3 = host.cinema.camera.global_position
-		if real and not now.insert and ground.taken(eye, 0.05): inside[cut + " stands in a wall"] = true
+		if real and not now.insert:
+			for what: String in stands_in(ground, eye): inside[cut + what] = true
 		for one in now.people: if one.away < 0.35: inside[cut + " stands in " + one.who] = true
 		if now.line < 0 or now.who == "" or now.insert or not now.words: continue
 		var key := "%s/%s line %d %s" % [name_, now.shot, now.line, now.who]
@@ -120,3 +121,20 @@ func left(id: String, ending: String) -> void:
 			check(false, "%s skipped after %.1f s leaves %s" % [name_, moment, ", ".join(still)])
 			return
 		moment += 2.3
+
+
+## A scooter on the pavement is no wall for a lens above it. A wall is, as is one between the lens and the face that the picture is about.
+func stands_in(ground, eye: Vector3) -> Array:
+	var out := []
+	var lens = host.scenes.lens
+	if ground.hit(eye, eye, 0.05) >= 0: out.append(" stands in a wall")
+	if lens.on.has("on") and ground.hit(lens.at.middle, eye, 0.02) >= 0: out.append(" has a wall before it")
+	# A scene hides the visitors round it, and only what they stand on stays: whoever can still be seen counts.
+	for one in game.parts.life.visitors.people:
+		if one.visible and Vector2(one.position.x - eye.x, one.position.z - eye.z).length() < 0.35: out.append(" stands in a visitor")
+	for of: Dictionary in [ground.blocks, ground.bodies]:
+		for id in of:
+			var b: Dictionary = of[id]
+			if str(id).begins_with("visitor ") or not ground.holds(b, eye, 0.05): continue
+			if b.at.y + b.size.y * 0.5 > eye.y: out.append(" stands in %s, %.1f m high" % [id, b.size.y])
+	return out

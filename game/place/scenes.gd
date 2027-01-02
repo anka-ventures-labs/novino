@@ -410,7 +410,7 @@ func _cut(i: int) -> void:
 		# The last shot may have ended on a page, with everybody out of the picture.
 		cinema.cast[tag].visible = cinema._placed.has(tag)
 		# Somebody who stays goes on with what they do. Whoever stands elsewhere now begins anew.
-		if now.cuts and cinema._shot.put.any(func(row): return row[0] == tag): cinema.cast[tag].reset()
+		if now.cuts and cinema._shot.get("put", []).any(func(row): return row[0] == tag): cinema.cast[tag].reset()
 		cinema.cast[tag].hold(null, "right")
 		cinema.cast[tag].hold(null, "left")
 		cinema.cast[tag].wears_on_face(null)

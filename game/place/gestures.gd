@@ -142,8 +142,10 @@ static func table() -> Dictionary:
 	# The same with a hand that explains, and with both of them up before the next blow.
 	var weighs := func(y: float, more: Dictionary) -> Dictionary: return sits.merged({"R": v.call(-0.235, y, 0.20), "Rp": v.call(0.45, 0.85, 0.0), "Re": v.call(-0.8, -1, -0.2), "Rh": "open", "lean": 0.34}, true).merged(more, true)
 	t.sit_talk = {"to": "knees", "seat": true, "hold": [0.9, 4.1], "lasts": 6.0, "keys": [[0.0, {}], [0.9, sits], [1.35, weighs.call(0.82, {"nod": -0.16})], [1.8, weighs.call(0.76, {"nod": -0.06})], [2.3, weighs.call(0.83, {"nod": -0.14, "turn": 0.06})], [3.1, sits], [4.1, sits], [4.9, {}]]}
-	var spares := sits.merged({"R": v.call(-0.31, 0.99, 0.15), "L": v.call(0.31, 0.99, 0.15), "Rp": v.call(0.15, 0.1, 1), "Lp": v.call(-0.15, 0.1, 1), "Re": v.call(-1, -0.9, -0.1), "Le": v.call(1, -0.9, -0.1), "Rh": "open", "Lh": "open", "lean": 0.16, "nod": -0.08, "sh": 0.10}, true)
-	t.sit_hands_up = {"to": "knees", "seat": true, "hold": [0.68, 2.3], "lasts": 2.5, "keys": [[0.0, sits], [0.68, spares], [1.4, spares.merged({"lean": 0.12}, true)], [2.3, spares], [3.0, sits]]}
+	# Up beside the face, so they go with the chest. They start and end at the knees.
+	var down := sits.merged({"Lk": 1.0, "Rk": 1.0})
+	var spares := sits.merged({"R": v.call(-0.32, 1.60, 0.30), "L": v.call(0.32, 1.60, 0.30), "Rp": v.call(0.15, 0.1, 1), "Lp": v.call(-0.15, 0.1, 1), "Re": v.call(-1, -0.9, -0.1), "Le": v.call(1, -0.9, -0.1), "Rh": "open", "Lh": "open", "lean": 0.16, "nod": -0.08, "sh": 0.08}, true)
+	t.sit_hands_up = {"to": "chest", "seat": true, "hold": [0.68, 2.3], "lasts": 2.5, "keys": [[0.0, down], [0.68, spares], [1.4, spares.merged({"lean": 0.12}, true)], [2.3, spares], [3.0, down]]}
 	# The people at the stalls sit as the crowd does: on a low stool or a chair, with the hands on the knees, over a bowl or in talk. Their round is the crowd's,
 	# see poses in its crowd.json. A second to sit down comes before it.
 	var rests := {"R": v.call(-0.125, 0.575, 0.030), "L": v.call(0.125, 0.575, 0.030), "Rp": v.call(0.25, -1, 0.0), "Lp": v.call(-0.25, -1, 0.0), "Re": v.call(-1, -0.5, -0.4), "Le": v.call(1, -0.5, -0.4), "Rh": "relaxed", "Lh": "relaxed"}

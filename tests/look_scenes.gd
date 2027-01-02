@@ -52,7 +52,8 @@ func run() -> void:
 		if not walls.has_method("named") or walls.named(): break
 		await Capture.draw(self)
 	print("Ready after %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
-	if args.has("--lang"): host.loc.set_language(said.call("--lang", "en")[0])
+	# The language is a setting that stays, so a film in Vietnamese would make the next one Vietnamese too.
+	host.loc.set_language(said.call("--lang", "en")[0])
 	if args.has("--close"): host.story.counters["regard." + said.call("--close", "")[0]] = 3
 	var stops: Array = Array(said.call("--at", "0.3,0.8")).map(func(s): return float(s))
 	var scenes: PackedStringArray = said.call("--scenes", ",".join(host.scenes.written.keys()))
