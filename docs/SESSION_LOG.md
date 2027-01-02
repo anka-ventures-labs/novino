@@ -2877,7 +2877,6 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Added bilingual fiction/parody disclaimer (`legal.parody`)** to `CREDITS.md`, to the bottom of the title screen (`game/ui/menu.gd`), and to the HUD/guide credit line (`game/place/hud.gd`).
 - **Wired pinned-data pass-through** via `loc.parody()` in `game/place/loc.gd`, called from `game/place/hud.gd` (road lane names) and `game/place/sandbox.gd` (road lane names and vehicle names); updated `game/ui/workshop.gd` stock paint label to `Vibo200` and `tests/test_ui.gd` expected title and Tú nickname (`Tú "Throne"`). Left `driving.gd`, `landmarks.gd`, `lobby.gd`, `story_places.json`, and all pinned town files untouched.
 - **Checked:** `python3 tools/ocp1.py check`, `python3 engine.py`, `python3 tools/stage_story.py`, `python3 tools/stage_story.py --check`, `python3 tests/check_story.py --staged`, and `python3 tests/check_texts.py` all pass (433 UI keys, 1332 of 1378 texts shown).
-
 ### 2027-01-02 · 17:21 ICT · Owner approves parodying other vehicle makers too (OR-23)
 - Owner confirmed *"yes"* to applying the same parody names, emblems and altered designs to the other real vehicle makers in Novino's town.
 - Checked `atum.lock.json` and `game/data/life.json`: exactly seven non-VinFast vehicles are pinned and used in Novino: five cars (`toyota_vios` -> `rollota_velo`, `hyundai_grand_i10` -> `hypeday_i10`, `kia_morning` -> `cya_sunrise`, `mazda_cx5` -> `zoomda_z5`, `model_y` -> `sparkla_why`) and two two-wheelers (`honda_wave_alpha` -> `honkda_surf`, `honda_vision` -> `honkda_blur`). Porsche, Volvo, Land Rover, Jeep and VW exist in Atum World's engine repo but are not in Novino's lockfile or town.
@@ -3170,3 +3169,21 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ## 2027-01-02 19:15 · Altered vehicles: base branch taken in (OR-23)
 - `feat/living-town-8` is merged (head 81d6212): only the browser's list of programs, its head script and notes. Nothing of the game changed, so the game tests of the entry above still hold; the static checks were run again.
 - **Next:** the coordinator joins the scooter designs (`tools/altered/bikes.py` and `bikes.lock.json` of the other branch).
+
+## 2027-01-02 17:42 ICT: four cars of the other makers (Claude Opus, OR-23, other makers; work in progress)
+- **Wrote `tools/altered/other_makes.py`** and its table `game/data/novino/other_vehicles.json`. The tool makes Novino's own versions of the seven vehicles that are not VinFast's. It works like `cars.py`, and it uses the same `mesh.py`, `carry.py` and `emblem.py`.
+- **Ready as designs:** Rollota Velo, HypeDay Little i10, Cya Sunrise and Zoomda Z5, in all their levels of detail. Each has its own mark, letters, lamps, nose, wheels and one or two changes of the body. Still to come: Sparkla Model Why and the two Honkda motorbikes.
+- **Seen so far** only in a small software renderer of our own, by day, by night and as light copies. Not yet locked, and not yet tried in Godot.
+
+## 2027-01-02 17:51 ICT: all seven vehicles of the other makers are designed and locked (Claude Opus, OR-23, other makers)
+- **New recipes:** Sparkla Model Why (a bar of light broken into dashes and stars), Honkda Surf Alpha and Honkda Blur (head and tail lamps that show the sound of a horn). The Sparkla has its mark on the steering wheel too.
+- **Six marks** are drawn as SVG files in `tools/altered/emblem/other/`. `other_makes.lock.json` holds the hashes. Two builds in a row gave the same bytes.
+- **Measured against the originals:** glass, doors, seats, grips, stands and tyres are where they were. No vehicle is more than 8 mm longer or wider. No file has more than 3 % more triangles, and none has a new part or finish.
+- **Checked:** `other_makes.py --check`, `ocp1.py check`, `engine.py`, `check_story.py`, `check_texts.py`. Godot on the MacBook comes next.
+
+## 2027-01-02 18:25 ICT: the seven vehicles of the other makers are ready to join (Claude Opus, OR-23, other makers)
+- **Changed since 17:51:** the letters ROLLOTA, ZOOMDA and Z5 sit better on their lids, and the Sparkla has a thicker dark edge behind its star and seven stars in the colour of the car in its mouth. The lock is written anew. A later build gave the same bytes.
+- **Wrote `docs/ALTERED_OTHER_VEHICLES.md`** with every change, the measurements, the tests and the five steps that join the seven to the game. Before and after: `docs/pictures/parody/other_cars.jpg`, `other_bikes.jpg`, `other_night.jpg`. In the street: `other_street.jpg`.
+- **Checked** on the MacBook with the final models: `vehicle_pass` with all seven, without drawing and drawn, and `test_wheels`, zero failures. Two warnings of Godot at exit also appear without our vehicles. All static checks pass.
+- **Not done here:** the game in this branch still drives the engine's seven, because `build.py`, `vehicles.json` and the scripts belong to the coordinator. Not tried: the app, the web page, a phone.
+- **For the others:** the MacBook has only 1.5 GB free. This lane removed its own models and captures there.
