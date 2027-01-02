@@ -195,7 +195,8 @@ func mow() -> void:
 	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones), "radius": 9.0 if finish.middle else 12.0, "lush": true}.merged(finish.drifting()))
 	tufts = Tufts.new()
 	add_child(tufts)
-	tufts.setup(finish.lawn.material)
+	# A little higher and broader than the engine has them: with those, no blade could be told from the next from some five metres on.
+	tufts.setup(finish.lawn.material, Tufts.DEFAULT_RINGS.map(func(ring): return ring.merged({"tall": ring.tall * 1.4, "blade": ring.blade * 1.4}, true)))
 	for look in tufts.looks:
 		if finish.still: finish.still.bind(look)
 	turf.tufts = tufts

@@ -353,3 +353,14 @@ host, menus, papers and far country are not used here.
 - `motions.teach()` closes the hands before a game can put collar bones
   right, unless it is told `grip: false`.
 - `turns.gd` has no switch for the rivals who step aside.
+- The light rig has no factor for a scene that opens the camera on a face.
+  We multiply the exposure after `update_light()`.
+- A row of `grade` knows the height of the sun and no clouds, and `city`
+  grows under a closed sky. A red in the west has to be taken away by us.
+- `detailed_lawns` has no cheaper kind without worn places and rows of
+  tufts, and `turf` blades fall together into flat leaves from two metres
+  on, because their smaller pictures lose the gaps between them.
+- Filled holes in asphalt can be a third darker than the road, with a hard
+  edge, and nothing sets how dark.
+- `canyon.gd` tells every material by itself. Whoever calls `light()` in
+  every frame should do so only when the sun has moved.
