@@ -26,7 +26,13 @@ When the goal is more than 600 m away, the bus helps and a stop is within 200 m,
 fact `shown.bus_hint` in the save remembers it. Without a far goal the plate shows from 30 m. The plate of the goal stays the only one that follows the
 player round the edge of the picture. The nearest stop is looked for four times a second. Nothing else costs anything where no stop is near.
 
+![A stop by day, with its plate](pictures/bus/stop_day.jpg)
+![A stop at night](pictures/bus/stop_night.jpg)
+
 ## The list
+
+![The list](pictures/bus/list_en.jpg)
+![The list on a phone, in Vietnamese](pictures/bus/phone_vi.jpg)
 
 The stop nearest to the goal is on top with a flag. The others follow by their distance from the goal, or from here if there is none. The
 metres are from the stop to the goal, in a straight line. Whatever is looked at is on the map. With a mouse or a finger the first press looks and the second
@@ -40,6 +46,9 @@ one rides, as does the yellow button. With keys and a gamepad Enter or A rides a
 
 The bus is a real one of `life.gd`, with the doors and the leaving of Atum World's `streets/buses.gd`. Cars in its place are sent off behind the curtain.
 The game saves itself after the arrival.
+
+![Getting on](pictures/bus/boarding.jpg)
+![The other end](pictures/bus/arrival.jpg)
 
 **The own vehicle comes along**, scooter or car, whatever R leads to. It is parked on free pavement beside the stop, in view if there is room. A vehicle of a
 mission stays where it is, and then the own scooter comes. The line about the scooter is said only if it is a scooter or a bike. If there is no free
@@ -98,6 +107,8 @@ that must arrive. "Until" means: until the thing named is done, then no longer.
 | `m16_last_bell_pier/sand_brawl` | yes | The fight begins within 12 m of the huts |
 | `m16_last_bell_pier/confront_khanh` | yes | Khánh waits on the pier |
 
+In M14 two people wait at once. The list then begins with the stop of the first plate. The other stops are on the map.
+
 The lagoon and the village have no stop in the town's data. The nearest ones are at their edges.
 
 ## How to check it
@@ -107,5 +118,5 @@ export NOVINO_ATUM_LOCAL=/Volumes/NovinoBuild/atum-fourth
 sh tools/mac.sh test tests/test_bus_ride.gd                     # all parts, or -- --only stops|list|rides|refused|saved|words|steps
 sh tools/mac.sh test tests/play_missions.gd -- --by-bus         # the missions, with the bus wherever it is allowed
 sh tools/mac.sh draw OUT tests/look_bus.gd -- --play --middle   # the pictures
-sh tools/play_through.sh bus court --bus                        # the robot takes it too
+sh tools/mac.sh test tests/play_through.gd --fixed-fps 60 -- --bus ...   # the robot takes it too, docs/PLAYTHROUGH.md
 ```

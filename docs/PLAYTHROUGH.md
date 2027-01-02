@@ -608,3 +608,27 @@ The public-cast slot `reight0102` went from New Game through all 42 objectives, 
 - **M11, two errors "The target vector can't be zero"**: Long's VF 9 looked for a gap in the traffic past the end of its road, where the road had no direction. Mended with a check in `test_wheels`.
 - **M3, the ride to Brighton took 12.87 minutes instead of 5.41.** No road is blocked. The robot takes the corner near (1330, 278) too wide and hits the street furniture, R puts it on the opposite carriageway, and it goes around the same block four times. That is a limit of the robot.
 - Every process still reports four resources in use at its exit, as before.
+
+## The same steps with the VinBus
+
+`--bus` lets the robot take the VinBus for every trip over 600 m on which the game allows it and the stops help. It goes to a stop on its own ride or on foot, presses
+E and Enter, and goes on from the other stop. Seven steps were played on 2 January 2027, 16:45 to 16:58 ICT, each from release eight's save at its start, once with the bus and once
+without, on the same code (branch of OR-22, Atum World `0191d3ab`, living town, public cast, cutscenes skipped).
+
+| Step | Without, min | With the bus, min | Saved |
+| --- | ---: | ---: | ---: |
+| M2 meet_my | 6.71 | 3.41 | 3.30 |
+| M3 go_brighton | 4.72 | 0.47 | 4.24 |
+| M6 meet_chi | 5.50 | 1.66 | 3.84 |
+| M7 grab_rig | 4.68 | 0.75 | 3.93 |
+| M8 race_tu | 8.21 | 5.30 | 2.91 |
+| M13 raid_saobien | 4.03 | 1.90 | 2.12 |
+| M14 clear_bridge (radio) | 7.51 | 4.79 | 2.73 |
+| **Together** | **41.36** | **18.28** | **23.07** |
+
+These are single runs, and the robot's driving varies: release eight needed 12.87 minutes for go_brighton. In meet_my and race_tu it starts in the village, which has no stop, so it rides
+some minutes to the first one. In raid_saobien it first has to lose the guards. Time behind the curtain counts as a few frames here; on the MacBook a whole ride with its loading took four seconds.
+
+```sh
+sh tools/mac.sh test tests/play_through.gd --fixed-fps 60 -- --play --slot NAME --screen --bus --from-save m2_clock_in-meet_my --skip --stop barista_shift
+```
