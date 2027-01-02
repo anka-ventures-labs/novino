@@ -631,8 +631,12 @@ static func _small(name: String) -> Array:
 		var side := maxi(image.get_width(), image.get_height())
 		var is_face := name.begins_with("face_") or name.ends_with("_face") or name.ends_with("_face_relief")
 		var is_street := name.begins_with("face_street_")
-		# Keep main-cast faces and face reliefs at full 1024; halve street faces, garment reliefs, and 2048 garment maps on WebGL 2.
+		var is_street_cloth := name in ["f_tee", "f_band", "f_straps", "f_tank", "f_belt", "m_knit", "m_vest"]
+		# Keep main-cast faces and face reliefs at full 1024; halve street faces/garments, garment reliefs, and 2048 garment maps on WebGL 2.
 		if is_street and side > 512: image.shrink_x2()
+		elif is_street_cloth and side > 512:
+			image.shrink_x2()
+			if maxi(image.get_width(), image.get_height()) > 512: image.shrink_x2()
 		elif name.ends_with("_relief") and not is_face and side > 512: image.shrink_x2()
 		elif has(name) and not is_face and side > 1024: image.shrink_x2()
 	var out := [image]

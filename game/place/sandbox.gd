@@ -289,6 +289,7 @@ func _ui(open: bool) -> void:
 
 func _entered(_id: String) -> void:
 	vista.leave()
+	if main.parts.has("finish") and main.parts.finish.fronts.has_method("signs_done"): main.parts.finish.fronts.signs_done()
 	hud.mode("fight")
 	hud.visible = true
 	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -1071,6 +1072,8 @@ func _finished(_skipped: bool) -> void:
 
 
 func _process(_dt: float) -> void:
+	if Web.simple() and main and main.parts.has("finish") and main.parts.finish.fronts.has_method("signs_done") and main.parts.finish.fronts.named():
+		main.parts.finish.fronts.signs_done()
 	if _sheltered and not scenes.playing(): _shelter(false)
 	_sync_view()
 

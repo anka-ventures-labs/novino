@@ -3,11 +3,11 @@
   "maps": {
     "assets/skies/decks/high.webp": {
       "area": 0.12,
-      "note": "High cirrus deck (2048x1024, 16 MiB); soft overhead clouds tolerate halving to 1024x512 without visible loss."
+      "note": "High cirrus deck (4096x1024, 21.3 MiB RGBA8 / 5.3 MiB compressed); soft overhead clouds tolerate halving to 2048x512 without visible loss."
     },
     "assets/skies/decks/low.webp": {
       "area": 0.15,
-      "note": "Low cloud deck (2048x1024, 16 MiB); soft cloud layer tolerates halving to 1024x512."
+      "note": "Low cloud deck (4096x1024, 21.3 MiB RGBA8 / 5.3 MiB compressed); soft cloud layer tolerates halving to 2048x512."
     },
     "ui/pier.png": {
       "area": 0.9,

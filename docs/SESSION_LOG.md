@@ -2591,3 +2591,8 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 
 ### 2027-01-02 15:39 ICT · Lane E: trim Web practice-arena spectator shadow & batch draws
 - In `game/place/arena.gd:_people()` on `Web.simple()`, kept all 18 cheering spectators behind the fence while batching them into 4 crowd prototypes (instead of 8) and disabling their distant shadow MultiMeshes.
+
+### 2027-01-02 16:56 ICT · Lane E: release shopfront font glyphs on practice/Web and cap street-only garment maps to 512
+- Called `fronts.signs_done()` in `game/place/sandbox.gd:_entered()` (so entering practice directly from the title frees the 72 MiB shopfront font glyph cache) and on `Web.simple()` once `fronts.named()` finishes in `Sandbox._process()`.
+- Capped the 7 street-only stranger garment maps (`f_tee`, `f_band`, `f_straps`, `f_tank`, `f_belt`, `m_knit`, `m_vest`) to 512×512 on `Web.simple()` in `game/place/people/stock.gd:_small()`, keeping all main-cast faces, face reliefs, and story garments sharp.
+- Updated cloud deck dimensions (`4096×1024`) in `tools/web_coverage.json`.
