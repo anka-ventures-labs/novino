@@ -4,12 +4,13 @@ This page explains how a picture of Ocean Park gets its light, where the numbers
 
 ## The camera: `game/place/rig.gd` and `game/data/look.json`
 
-Atum World's `lighting/light_rig.gd` works out how strong and what colour the sun, the sky and the haze are at a given hour, and then behaves like a camera that photographs that light. This was ours until January 2027. `rig.gd` has 24 lines left: it gives the engine the numbers of `look.json`, says where Hanoi lies, and multiplies the exposure by `lens` while a scene is filmed.
+Atum World's `lighting/light_rig.gd` works out how strong and what colour the sun, the sky and the haze are at a given hour, and then behaves like a camera that photographs that light. This was ours until January 2027. `rig.gd` has 33 lines left: it gives the engine the numbers of `look.json`, says where Hanoi lies, adds the last red of the day, and multiplies the exposure by `lens` while a scene is filmed.
 
 - **White balance.** The colour of the light on a grey card is measured, and a share of it (`trust`) is taken out of the sun, the sky and the haze. Lamps keep their own colour. This is what removed the brown veil from the morning.
 - **Exposure by the height of the sun.** `by_sun` in `look.json` is a table with one row for each height of the sun in degrees. Values between two rows are found on a straight line. The keys are explained in the file.
 - **Exposure by the lamps near the eye.** On a lit street the camera stands at the value of the table. Where few lamps stand near, as on the dark beach, it opens by up to `night.dark_stop` in `data/furniture.json`. The engine's lamps count those within 50 m.
 - **The blue hour.** The engine's model of the air goes dark too soon after sunset. `dusk` puts back the blue that a camera sees until about 50 minutes after it, with a band of rose in the west.
+- **The last red of the day.** At half past six on the evening of the story the sun stands 14.7 degrees below the horizon. `dusk` was nearly gone by then, and the sky was a plain night sky. `last_red` in `look.json` adds a red to the glow over Hanoi, which lies in the west, strongest at 14 degrees and gone at 18, a quarter of an hour later. `rig.gd` takes it away under a closed sky. By eye, from `lagoon-west-1830` in `tests/evening_views.json`: a real sky has less of it so late, and a camera that is open for a street at night shows more than an eye sees.
 - **The glow of the city** on the night sky (`city`), and what it throws on the ground (`night_fill`).
 - **Moonlight**, only when there is no sun. It has shadows on the full level.
 - **A last curve** on the finished picture (`curve`, `low`, `high`), drawn into a small table that Godot applies to every pixel.

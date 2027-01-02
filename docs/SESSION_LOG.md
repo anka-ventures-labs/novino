@@ -2433,3 +2433,9 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Pictures, `--middle`:** 22 cameras against the state before this part. 21 have no mean difference of 0.001 of 255, and the last one (0.03) differs in two guests of a salon. Number of draws, objects and triangles are the same in all 22 views, and the memory of the card differs by 0.1 MB at most.
 - **Not seen here:** how dots of tufts are gathered by MetalFX, which this machine does not have. `tufts.set_temporal()` is told the same two numbers that our shader read.
 - **Timing tool:** `tests/cost_place.gd` has a switch `halos` of its own, for they are children of the lamps now and would have gone with `lamp pools`. `ground:NAME` is gone, since `turf.gd` no longer writes the ground.
+
+## 2027-01-02 13:16 ICT: the sky has its last red at half past six again (Opus, release nine, second part, a known fault)
+
+- **Cause:** the sun stands at 14.7 degrees below the horizon then. The model of the air is dark, and `dusk` in `data/look.json` had only 0.034 of blue left there, a third of what it has at 8 degrees.
+- **Mended** with a red over the western horizon (`last_red`, five new lines of numbers in `look.json`, eight lines in `rig.gd`), strongest at 14 degrees and gone at 18, and a little more of the blue in that row. Put into the table alone it also dyed the closed sky of a rainy evening orange, so `rig.gd` takes it away behind clouds.
+- **Looked at** by the lagoon toward the west at 17:45, 18:00, 18:15, 18:30, 18:40 and 19:00, in drizzle and in rain, and toward the east, and in six other streets at 18:30. At six o'clock and at night the pictures are as before. In the seven dry views at 18:30 the picture is lighter by 2 to 13 of 255 in the mean, most where the sky fills it. No draw and no light was added.

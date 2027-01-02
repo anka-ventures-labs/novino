@@ -296,7 +296,8 @@ rain at night.
 | `tufts.gd`, `tufts.gdshader` | `planting/tufts.gd`, set up in `finish.gd` |
 
 `lens` stays ours: a number by which a scene opens the camera on a face. The
-engine's rig has none.
+engine's rig has none. `last_red` is ours too, a red in the west at half past
+six that hides behind clouds: a row of `grade` knows the sun and no clouds.
 
 On `--cheap` the ground of a lawn has no worn places and no rows of tufts,
 as before. `detailed_lawns` has no switch for them alone, so `PLAIN` in

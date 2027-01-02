@@ -7,7 +7,7 @@
   "cloud": "share of the photographed fair weather clouds",
   "fill": "light that walls and paving round about throw into the shade: red, green, blue, linear, times the light of that hour. By day shade.gd reckons most of it, so little is left here",
   "night_fill": "the same by night, in units of the picture",
-  "city": "the dome of light over the town at night",
+  "city": "the dome of light over the town at night, strongest toward Hanoi, which lies in the west",
   "dusk": "the blue of the sky between sunset and night, which the model of the air has fade twice as fast as a camera sees it, red green blue overhead",
   "white": "where AgX reaches white",
   "contrast": "of AgX",
@@ -19,10 +19,15 @@
   "veil": "how much of what stands at `air.end` and beyond has gone into the haze, 0 to 1. `haze` only gives its colour since this is here",
   "glare": "how much brighter that haze is toward the sun"
 },
+ "last_red": {
+  "about": "The last red of the day in the west, added to `city` in the row of this height of the sun and weaker toward its neighbours. The model of the air has lost it by then, and a camera has not. By eye. None of it under a closed sky",
+  "sun": -14,
+  "tone": [0.165, 0.062, 0.026]
+ },
  "by_sun": [
   {"sun": -90, "exposure": 1.05, "trust": 0.0, "tint": [0.95, 0.98, 1.05], "cloud": 0.5, "fill": [0, 0, 0], "night_fill": [0.056, 0.05, 0.047], "city": [0.044, 0.029, 0.024], "dusk": [0, 0, 0], "white": 12.0, "contrast": 1.35, "colour": 1.0, "curve": 0.28, "low": [0.0, 0.002, 0.006], "high": [1.0, 0.99, 0.97], "haze": 1.7, "veil": 0.5, "glare": 0},
   {"sun": -18, "exposure": 1.05, "trust": 0.0, "tint": [0.95, 0.98, 1.05], "cloud": 0.5, "fill": [0, 0, 0], "night_fill": [0.056, 0.05, 0.047], "city": [0.044, 0.029, 0.024], "dusk": [0, 0, 0], "white": 12.0, "contrast": 1.35, "colour": 1.0, "curve": 0.28, "low": [0.0, 0.002, 0.006], "high": [1.0, 0.99, 0.97], "haze": 1.7, "veil": 0.5, "glare": 0},
-  {"sun": -14, "exposure": 1.05, "trust": 0.0, "tint": [0.95, 0.98, 1.05], "cloud": 0.5, "fill": [0, 0, 0], "night_fill": [0.056, 0.05, 0.047], "city": [0.044, 0.029, 0.024], "dusk": [0.006, 0.013, 0.034], "white": 12.0, "contrast": 1.35, "colour": 1.0, "curve": 0.28, "low": [0.0, 0.002, 0.006], "high": [1.0, 0.99, 0.97], "haze": 1.7, "veil": 0.5, "glare": 0},
+  {"sun": -14, "exposure": 1.05, "trust": 0.0, "tint": [0.95, 0.98, 1.05], "cloud": 0.5, "fill": [0, 0, 0], "night_fill": [0.056, 0.05, 0.047], "city": [0.044, 0.029, 0.024], "dusk": [0.0145, 0.022, 0.0545], "white": 12.0, "contrast": 1.35, "colour": 1.0, "curve": 0.28, "low": [0.0, 0.002, 0.006], "high": [1.0, 0.99, 0.97], "haze": 1.7, "veil": 0.5, "glare": 0},
   {"sun": -8, "exposure": 1.1, "trust": 0.1, "tint": [0.96, 0.99, 1.04], "cloud": 0.5, "fill": [0.03, 0.03, 0.03], "night_fill": [0.034, 0.031, 0.032], "city": [0.026, 0.018, 0.015], "dusk": [0.016, 0.04, 0.105], "white": 13.0, "contrast": 1.35, "colour": 1.0, "curve": 0.28, "low": [0.0, 0.002, 0.008], "high": [1.0, 0.99, 0.97], "haze": 1.7, "veil": 0.55, "glare": 0},
   {"sun": -2, "exposure": 1.15, "trust": 0.5, "tint": [1.0, 1.0, 1.0], "cloud": 0.55, "fill": [0.035, 0.034, 0.032], "night_fill": [0, 0, 0], "city": [0, 0, 0], "dusk": [0, 0, 0], "white": 15.0, "contrast": 1.35, "colour": 1.02, "curve": 0.2, "low": [0.0, 0.002, 0.007], "high": [1.0, 0.99, 0.97], "haze": 1.9, "veil": 0.72, "glare": 0},
   {"sun": 8, "exposure": 1.42, "trust": 0.88, "tint": [0.935, 1.0, 1.085], "cloud": 0.5, "fill": [0.025, 0.0235, 0.021], "night_fill": [0, 0, 0], "city": [0, 0, 0], "dusk": [0, 0, 0], "white": 16.3, "contrast": 1.42, "colour": 1.04, "curve": 0.32, "low": [0.0, 0.002, 0.006], "high": [1.0, 0.995, 0.98], "haze": 2.2, "veil": 0.8, "glare": 0.12},
