@@ -2898,3 +2898,10 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Six marks** are drawn as SVG files in `tools/altered/emblem/other/`. `other_makes.lock.json` holds the hashes. Two builds in a row gave the same bytes.
 - **Measured against the originals:** glass, doors, seats, grips, stands and tyres are where they were. No vehicle is more than 8 mm longer or wider. No file has more than 3 % more triangles, and none has a new part or finish.
 - **Checked:** `other_makes.py --check`, `ocp1.py check`, `engine.py`, `check_story.py`, `check_texts.py`. Godot on the MacBook comes next.
+
+## 2027-01-02 18:25 ICT: the seven vehicles of the other makers are ready to join (Claude Opus, OR-23, other makers)
+- **Changed since 17:51:** the letters ROLLOTA, ZOOMDA and Z5 sit better on their lids, and the Sparkla has a thicker dark edge behind its star and seven stars in the colour of the car in its mouth. The lock is written anew. A later build gave the same bytes.
+- **Wrote `docs/ALTERED_OTHER_VEHICLES.md`** with every change, the measurements, the tests and the five steps that join the seven to the game. Before and after: `docs/pictures/parody/other_cars.jpg`, `other_bikes.jpg`, `other_night.jpg`. In the street: `other_street.jpg`.
+- **Checked** on the MacBook with the final models: `vehicle_pass` with all seven, without drawing and drawn, and `test_wheels`, zero failures. Two warnings of Godot at exit also appear without our vehicles. All static checks pass.
+- **Not done here:** the game in this branch still drives the engine's seven, because `build.py`, `vehicles.json` and the scripts belong to the coordinator. Not tried: the app, the web page, a phone.
+- **For the others:** the MacBook has only 1.5 GB free. This lane removed its own models and captures there.

@@ -647,7 +647,7 @@ def velo(w):
         w.pair("beam", disc((x, y), r * 0.55, 12 if w.near else 4), side="nose", at=(0, 0), on="lens" if w.near else SKIN, thick=0.008, lift=-0.008)
 
     w.badge("rollota", "tail", (0, 0.974), 0.084)
-    w.says("ROLLOTA", "tail", (-0.452, 0.800), 0.021, part="name")
+    w.says("ROLLOTA", "tail", (-0.440, 0.801), 0.0185, part="name")
     w.says("VELO", "tail", (0.462, 0.800), 0.025, part="name")
     bed = dict(on="lens" if w.near else SKIN, thick=0.008, lift=0.000)
     w.pair("tail", w.ring((0.645, 0.938), 0.036, 0.014) + stroke([(0.645, 0.902), (0.585, 0.902)], 0.013), "tail", (0, 0), **bed, stiff=True)
@@ -788,8 +788,8 @@ def zoom(w):
     w.pair("silver", ring((0.737, 0.825), 0.026, 0.008, 20), "nose", (0, 0), lift=-0.010, mid=False, far=False, **glass)
     w.pair("beam", disc((0.737, 0.825), 0.020, 14 if w.near else 6), "nose", (0, 0), lift=-0.008, lifts=0.008, **glass)
     w.badge("zoomda", "tail", (0, 1.142), 0.112)
-    w.says("ZOOMDA", "tail", (-0.50, 0.935), 0.026, part="name")
-    w.says("Z5", "tail", (0.535, 0.935), 0.030, part="name")
+    w.says("ZOOMDA", "tail", (-0.535, 0.983), 0.0195, part="name")
+    w.says("Z5", "tail", (0.575, 0.981), 0.026, part="name")
     for x, b in ((0.652, 0.030), (0.692, 0.030)): w.pair("tail", stroke(arrow(x, 1.105, 0.034, b), 0.013), "tail", (0, 0), lift=-0.006, lifts=0.008, far=x > 0.68, **glass)
     for side, s in (("turn-rl", -1), ("turn-rr", 1)): w.lay(side, moved(stroke([(0.648, 1.064), (0.722, 1.066)], 0.010), flip=s < 0), "tail", (0, 0), lift=-0.006, lifts=0.008, **glass)
     w.caps("zoomda", 0.036, "chrome", "chrome", 0.030)
@@ -800,7 +800,7 @@ def sparkle(w):
     The mark is a twinkle, a star with four long points and a little sister. It sits on the hatch, on the wheels and on the steering wheel. The hatch says SPARKLA and MODEL WHY.
     The bar of light across the nose is broken into dashes with small stars between them, and a large star shines in the middle, which is the only badge in front.
     Behind, the same dashes and stars lead to a large star in each corner.
-    Nose: the low mouth smiles and has a row of stars in it, and the slots for the head lamps slant up towards the outside.
+    Nose: the low mouth smiles and has a row of stars in the colour of the car, and the slots for the head lamps slant up towards the outside.
     Body: a ridge down the middle of the bonnet, and a spoiler that curls up. Wheels: spokes that lean into the turn.
     """
     w.take("black", (-0.23, 1.010, 2.25), (0.23, 1.045, 2.30), light="paint")               # the old letters
@@ -816,21 +816,21 @@ def sparkle(w):
            z=lambda x, y, z: 0.006 * rise(z, 2.17, 2.36) * rise(y, 1.13, 1.19))
     w.wheels(lambda r, a: 0.34 * rise(r, 0.18, 0.84))
 
-    star = lambda at, high, wide=0.62: moved(shape((0, 0.5), (0.085, 0.085), (0.5 * wide, 0), (0.085, -0.085), (0, -0.5), (-0.085, -0.085), (-0.5 * wide, 0), (-0.085, 0.085)), size=high, by=at)
+    star = lambda at, high, wide=0.62, w_=0.085: moved(shape((0, 0.5), (w_, w_), (0.5 * wide, 0), (w_, -w_), (0, -0.5), (-w_, -w_), (-0.5 * wide, 0), (-w_, w_)), size=high, by=at)
     if lamps:
         bed = dict(on="lens" if w.near else SKIN, thick=0.005, most=0.05 if w.near else 9)
-        w.lay("black", star((0, 0), 0.105, 0.9), "nose", (0, 0.716), stiff=True, thick=0.004, lift=0.002, far=False)
-        w.lay("drl", star((0, 0), 0.078, 0.85), "nose", (0, 0.716), stiff=True, thick=0.008, lift=0.002, lifts=0.008)
-        for a, b in ((0.065, 0.225), (0.315, 0.515)): w.pair("drl", stroke([(a, 0.715), (b, 0.715 + 0.004 * (b > 0.4))], 0.012, tip=0.014), "nose", (0, 0), **bed, lift=-0.003)
+        w.lay("black", star((0, 0), 0.118, 1.0, 0.165), "nose", (0, 0.716), stiff=True, thick=0.004, lift=0.002, lifts=0.005, far=False)
+        w.lay("drl", star((0, 0), 0.078, 0.85), "nose", (0, 0.716), stiff=True, thick=0.008, lift=0.002, lifts=0.010)
+        for a, b in ((0.070, 0.225), (0.315, 0.515)): w.pair("drl", stroke([(a, 0.715), (b, 0.715 + 0.004 * (b > 0.4))], 0.012, tip=0.014), "nose", (0, 0), **bed, lift=-0.003)
         w.pair("drl", star((0.270, 0.716), 0.030, 1.0), "nose", (0, 0), **bed, lift=-0.002, far=False)
         for a, b in (((0.045, 1.097), (0.265, 1.090)), ((0.385, 1.086), (0.575, 1.074))): w.pair("tail", stroke([a, b], 0.013, tip=0.016), "tail", (0, 0), **bed, lift=-0.002)
         w.pair("tail", star((0.325, 1.088), 0.030, 1.0), "tail", (0, 0), **bed, lift=-0.002, far=False)
         w.pair("tail", star((0.728, 1.042), 0.108, 0.9), "tail", (0, 0), **bed, lift=0.002)
         w.pair("tail", stroke([(0.505, 0.968), (0.620, 0.966)], 0.011, tip=0.014), "tail", (0, 0), **bed, lift=-0.002, far=False)
         for x in (0, 0.125, 0.250, 0.375):
-            one = dict(form=(-0.45, 0.27, 0.45, 0.36), on="black|trim", stiff=True, thick=0.005, lift=0.002, far=False)
-            if x: w.pair("trim", star((x, 0.315 + 0.05 * x), 0.070, 0.9), "nose", (0, 0), **one)
-            else: w.lay("trim", star((0, 0.315), 0.070, 0.9), "nose", (0, 0), **one)
+            one = dict(form=(-0.45, 0.27, 0.45, 0.36), on="black|trim", stiff=True, thick=0.010, lift=0.008, far=False)
+            if x: w.pair("paint", star((x, 0.315 + 0.05 * x), 0.060, 0.9), "nose", (0, 0), **one)
+            else: w.lay("paint", star((0, 0.315), 0.060, 0.9), "nose", (0, 0), **one)
     if w.level != "plain": w.badge("sparkla", "tail", (0, 0.915), 0.085, finish="black", thick=0.004, bevel=0)
     w.says("SPARKLA", "tail", (0, 1.016), 0.024, finish="black", part=None, spacing=1.6)
     w.says("MODEL WHY", "tail", (0.435, 0.905), 0.022, finish="black", part=None)
