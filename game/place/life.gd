@@ -345,6 +345,8 @@ func step(dt: float, eye: Vector3) -> void:
 func _reflect() -> void:
 	var probe := fleet.mirror
 	if not probe or not fleet.distant or not main.parts.finish.finish.middle: return
+	# Once the probe has finished, the next capture will put the current fleet here again.
+	if probe.whole(): return
 	var extent := Vector3.ONE * probe.max_distance
 	var reach := AABB(probe.global_position - extent, extent * 2.0)
 	for model: Dictionary in fleet.distant.models.values():

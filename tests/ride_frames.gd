@@ -56,6 +56,12 @@ func run() -> void:
 	node_removed.connect(func(_node): _gone += 1)
 	print("ride pid ", OS.get_process_id(), " window ", root.size, " scale ", root.scaling_3d_scale, " culling ", root.use_occlusion_culling)
 	var all := []
+	var last_leg := []
+	var parked := Vector3.ZERO
+	var probe: ReflectionProbe = main.parts.finish.finish.mirror
+	var check_paint: bool = probe != null and main.parts.finish.finish.middle
+	var outside := 0
+	if check_paint: parked = probe.size
 	var strip := int(said("--strip", "0"))
 	for leg in LEGS:
 		if said("--only") and leg != said("--only"): continue
@@ -72,7 +78,8 @@ func run() -> void:
 		var life = main.parts.life
 		print(leg, " vehicles ", main.traffic.vehicles.size(), " walkers ", life.strollers.people.size(), " video MB ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1e6)
 		var frames := []
-		var probe: ReflectionProbe = main.parts.finish.finish.mirror
+		var updates := []
+		last_leg = lanes
 		_refresh = -100
 		var slow := []
 		var last := Time.get_ticks_usec()
@@ -80,10 +87,15 @@ func run() -> void:
 			_events.clear()
 			_made = 0
 			_gone = 0
-			var position: Vector3 = probe.position if probe else Vector3.ZERO
+			var distance := probe.max_distance if probe else 0.0
 			var before := counters()
 			step(lanes, (i + 1) * SPEED * DT, SPEED)
-			if probe and probe.position != position: _refresh = i
+			# Atum toggles max_distance even when the new picture is from the same position.
+			if probe and probe.max_distance != distance:
+				_refresh = i
+				updates.append(i)
+			if check_paint and not AABB(-probe.size * 0.5, probe.size).grow(-probe.blend_distance).has_point(probe.to_local(main.ride.car.global_position)):
+				outside += 1
 			var done := Time.get_ticks_usec()
 			await process_frame
 			var now := Time.get_ticks_usec()
@@ -110,6 +122,11 @@ func run() -> void:
 					slow.append([i, now - last, done - last, _pre - done, _post - _pre, now - _post,
 						_cost, _events.duplicate(), changes, shadows()])
 			last = now
+		print("paint ", leg, " ", updates)
+		if check_paint and (updates.is_empty() or updates.size() * 100 >= FRAMES or outside):
+			push_error("Unexpected paint refresh rate or scooter outside reflection area on " + leg)
+			quit(1)
+			return
 		if not strip:
 			for row in slow: print("slow ", leg, " ", JSON.stringify(row))
 			report(leg, frames)
@@ -119,6 +136,18 @@ func run() -> void:
 		push_error("No legs selected")
 		quit(1)
 		return
+	if check_paint:
+		# None of the following frames count in the ride.
+		for event in ["cut", "jump", "slow"]:
+			var before := probe.max_distance
+			if event == "cut": main.ride._cut = true
+			step(last_leg, FRAMES * SPEED * DT if event == "cut" else 0.0, 2.0 if event == "slow" else SPEED)
+			await process_frame
+			if probe.max_distance == before or (event == "slow" and probe.size != parked):
+				push_error("Paint did not catch up after " + event)
+				quit(1)
+				return
+		print("PAINT OK")
 	quit()
 
 

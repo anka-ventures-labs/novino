@@ -30,6 +30,8 @@ var tufts: Tufts
 ## What the trees of a street stand in.
 var pits := Pits.new()
 var _eye := Vector3.INF
+var _paint_frame := -1
+var _parked_size := Vector3.ZERO
 
 
 func setup(to: Node) -> void:
@@ -243,10 +245,45 @@ func trading() -> float: return Finish.between(TRADING, main.hour)
 func step(dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	if dt > 0.0: turf.rides(eye.distance_to(_eye) / dt)
+	if finish.middle and finish.mirror: _paint_at_speed(eye)
 	_eye = eye
 	_soak()
 	finish.follow(eye)
 	if tufts: tufts.update(eye)
+
+
+# Moving a ReflectionProbe, even without asking for an update, makes Godot draw all six faces.
+# Keep the rider inside the blend boundary until the next picture. Rear-view cameras run independently.
+func _paint_at_speed(eye: Vector3) -> void:
+	var probe = finish.mirror
+	var ride = main.ride
+	var riding := _paint_frame >= 0
+	var driven: bool = ride and ride.seated and main.camera.current and not main.capturing
+	var fast: bool = driven and absf(ride.driver.speed()) > (3.5 if riding else 4.0)
+	if not fast and not riding: return
+	var frame := Engine.get_frames_drawn()
+	# A whole roof shows a change of street clearly. Refresh sooner there, especially at a sun boundary.
+	var roof: bool = fast and not ride.bike and ride.outside
+	var limit := 8.0 if roof else 40.0
+	var cut: bool = driven and (ride._cut or eye.distance_to(_eye) >= 8.0)
+	# ground._shaded marks the light stale in the shade of buildings.
+	if roof and probe._light < 0.0: cut = true
+	if fast and riding and not cut and frame - _paint_frame < 150 and ride.car.global_position.distance_to(probe.global_position) < limit:
+		# about() still consumes the offers. It decrements _rest before checking it.
+		probe._rest = maxi(probe._rest, 2)
+		return
+	if fast and not riding: _parked_size = probe.size
+	var area := Vector3(96.0, _parked_size.y, 96.0) if fast and not roof else _parked_size
+	if probe.size != area:
+		probe.size = area
+		probe._there.aabb = AABB(-probe.size * 0.5, probe.size)
+	_paint_frame = frame if fast else -1
+	# The offers belong to the preceding frame, possibly on the other side of town.
+	probe._spots.clear()
+	if driven:
+		probe.offer(ride.car.global_position + Vector3.UP * (ride.car.sheet.size[2] + 0.15))
+	probe._rest = 0
+	probe._at = Vector3.INF
 
 
 func _soak() -> void:

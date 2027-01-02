@@ -2276,3 +2276,9 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **Merged** `22cdcff` (Astra) after reading it. Long pictures on rides came from the reflections in car paint. Their cost is halved, the aim of 40 ms is not met. It also mended a crash of the dashboard when a game outside the campaign is loaded (only tests do that). The game's memory does not grow in ten minutes.
 - **`test_arena` with the private cast failed once in the full run on `d182cc8`** (433 s, beside other lanes): a brick thrown from 5 m did not hit Chú Tám, and one fight had 99 of 100 ticks within 52 ms. The part `brick` passed four times out of four afterwards, and nothing in the code of throwing has changed since release seven. It goes to the review of release eight together with the fall beyond the kerb.
 - The reset of Claude's week is at 08:00. Two Opus lanes start then.
+
+## 2027-01-02 08:16:53 ICT · Hold the scooter reflection between updates
+
+On middle quality there are now 16 shared paint captures on the 2,340-frame ride, previously 117. The probe follows a moving scooter or an inside camera every 150 drawn frames or 40 m and resumes at low speed. The first 135-frame trial visibly changed the reflected sky on the roof of a car seen from outside. For that camera keep the original area and ask again after 8 m or when a building hides the sun. Rear-view cameras still run as before. Life reuses the last set of reflected vehicles until the probe needs them.
+
+The four-leg test checks that the scooter stays within the probe's blend border and that cuts, jumps and slowing bring fresh requests. On the public ride after five seconds p99 was 38.18 ms against 43.52 before. The maximum remains over 40 ms. PLACE_LIGHT.md records the busy run too, the comparison strips and the costs of nearby actors. No change to people, shaders, the pinned engine or player text. The headless suite follows on this commit.

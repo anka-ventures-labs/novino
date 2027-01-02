@@ -464,6 +464,24 @@ On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflection
 
 ## Frame times
 
+### Fewer reflection updates while riding, 2 January 2027
+
+On `--middle` the shared vehicle probe now stays at the last capture point for up to 150 drawn frames or 40 m of travel, whichever comes first. This is for scooters and the view from inside a car above 4 m/s. Slowing to 3.5 m/s, leaving the vehicle, a camera cut or a jump brings a new request. The two speeds keep small changes at 4 m/s from continually restarting it. [Finish](../game/place/finish.gd) lets Atum collect and clear the roof offers each step and holds the update until then. Godot would redraw on moving the probe itself. The horizontal box widens from 28 to 96 m while held, so the player stays inside the 5 m blend border. [Life](../game/place/life.gd) stops updating reflection-only copies while the probe is complete. The renderer still takes all six views together when it updates.
+
+**A car seen from outside needs a shorter interval.** At 8 m/s a 135-frame hold carried the bright sky of Vincom onto a shaded roof 36 m away. In the comparison strip the roof went dark over frames 137–139. The outside view now asks again after 8 m, or earlier when the existing sun visibility test changes. The large jump was gone in the same strip. Reflections still change in steps, and an exterior car view can still hitch more often than the scooter. No rear-view camera was slowed. The three mirrors have their own viewports. The comparisons include the Vincom canopy and S1 in daylight and at night, a turn of the eye towards the driver's mirror and the first pictures at a stop. The earlier interval of 135 frames was used for the cabin comparison.
+
+**Scooter measurements.** Repeat the four-leg test below with the same 2,340 moving frames. It now checks the update count, that the scooter stays within the probe, and the response to a camera cut, jump and slowing. Each new request toggles Atum's `max_distance`, even at the same position. The count dropped from 117 to 16 (0.68%). All four legs requested at frames 0, 150, 300 and 450. Frame times below exclude the first five seconds of the first leg, in ms. The before build is `fdaad4f`. Each load pair is taken at the request and return of the shared MacBook window.
+
+| Public run | Load | Seconds after warm-up | Median | p95 | p99 | Maximum | Over 40 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Before | 5.65 → 3.48 | 65.56 | 29.58 | 36.85 | 43.52 | 48.64 | 65 |
+| First trial, 135 frames, busy host | 20.44 → 7.90 | 77.50 | 34.02 | 50.20 | 59.11 | 85.06 | 439 |
+| Final, 150 frames | 4.23 → 2.82 | 67.60 | 30.56 | 35.43 | 38.18 | 51.74 | 14 |
+
+The final run came within 7.62 ms of its median at p99. It missed the 40 ms maximum. Ten of the remaining 14 long intervals followed a probe request. The others were at Hải Âu 459, 465 and 479 (traffic and street activity) and lagoon 100 (including 13.98 ms between post-draw and the next step). The peak on the first trial coincided with a spell of heavy host load. Metal compilation used several cores. That run does not establish a speed change. The drop in refresh count repeated even there. The long frame is still possible because Godot draws all six faces in the same step.
+
+**People.** A separate diagnostic on two held views alternated the whole picture with one group hidden at a time while continuing the poses. Four rounds, ten settled frames per sample, regular draw loop. S1 had four nearby actors plus two riders. The lagoon had eight plus two. On the public run hiding all those figures saved 0.74 and 1.24 ms. Hair alone saved 0.26 and 0.75, clothes 0.10 and 0.27, remaining body meshes 0.08 and 0.23, shadows 0.01 and 0.34. The repeated control differed by 0.12 and 0.09. These overlap. The normal pose step took 2.37 and 4.34 ms of CPU time and expressions another 0.10 and 0.26. None explains a repeatable 100 ms stall. No reduction in nearby people, animation, hair, clothing or shadows. The full timings, frames over 35 ms, diagnostic scripts and public strips are under `/Volumes/NovinoBuild/scratch/no-stutter/second`.
+
 ### The single long pictures, 2 January 2027
 
 Godot 4.7.2, Metal Forward+ on the MacBook Air M2, Atum World `577f2ebb`, public cast. Use `sh tools/mac.sh draw OUT tests/ride_frames.gd -- --middle`. The test gives the game's scooter a repeatable path on the lane centre line at 8 m/s, with its rider, chase camera, gameplay, moving traffic and pedestrians. It supplies the steering and position directly, so this is a rendering test and cannot check driving or collisions. The window is 2560 × 1440, half scale before MetalFX Temporal. Vsync is off. One step of 1/30 s per ordinary rendered frame. No forced draws.
