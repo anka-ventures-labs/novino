@@ -353,6 +353,7 @@ def e200(b):
     b.drop("body_alloy", ((-0.195, 0.48, 0.59), (-0.14, 0.55, 0.77)))                      # the model's name on both flanks
     b.drop("body_alloy", ((0.14, 0.48, 0.59), (0.195, 0.55, 0.77)))
     for side in (-1, 1): b.drop("arm_groove", ((min(side * 0.153, side * 0.16), 0.17, 0.39), (max(side * 0.153, side * 0.16), 0.3, 0.71)))  # lettering and V on the motor
+    for side in (-1, 1): b.drop("arm_metal", ((min(side * 0.16, side * 0.172), 0.21, 0.62), (max(side * 0.16, side * 0.172), 0.255, 0.66)))  # the V in metal on the hub
 
     # Head lamp: a cushion in place of the circle.
     b.bend("bar_*", s.outline(lamp, 0.079, s.square(3.4, 1.06, 1.0, 0.955), 0.135, (-0.285, -0.345)))
@@ -595,6 +596,8 @@ def make(source, out, old, new, ids):
         if "picture" in row:                            # the maker's name on the front
             shutil.copyfile(HERE / "bike_name.png.bin", out / "name.png.bin")
             row["picture"] = "name.png.bin"
+    # One paint is named after a taxi company. Nothing reads the names of the paints of these five, so it only says its colour.
+    sheet["paints"] = {"turquoise" if name == "green sm" else name: paint for name, paint in sheet["paints"].items()}
     carry.save_sheet(sheet, out)
     lines = [" ".join(line.split()) for line in MODELS[new].__doc__.strip().split("\n\n")]
     carry.pages(source, out, old, new, "VeryFast " + name_of(old)["en"], lines)
