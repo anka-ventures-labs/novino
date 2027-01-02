@@ -2278,3 +2278,7 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - The reset of Claude's week is at 08:00. Two Opus lanes start then.
 - **Started about 07:58 ICT:** *people seen close up* (Opus, `novino-people-close-up-opus-r1`: hair, mouths in the crowd, cups), the *review of release eight* of what Astra built (Opus, `novino-review-eight-opus-r1`, from `fdaad4f`, with the two rare faults of the arena), and a second round on the stutter (Astra, `novino-no-stutter-astra-r2`: fewer new pictures for car paint on a ride, and the private cast). Four lanes run with *films in motion*.
 - **The run on `d182cc8` with the private cast is complete:** eight of ten parts pass. The arena failed as written above. `test_lobby_load` was started without its two arguments, so it stopped with an error of its own after the first lines and ran on until the limit of 900 s. Run as it is meant to be (`-- --play --prepare`, then `-- --play --test-fade`) on `55862ae`, both parts pass.
+
+## 2027-01-02 08:05 ICT: Atum World's third round is in its main line (coordinator)
+
+- The Atum World thread gave the commit: `5f5f0c42` (PR 149, four green checks). It contains `577f2ebb`. A copy to read and test with is `/Volumes/NovinoBuild/atum-third`. Release eight keeps `577f2ebb`; the move is the first work of release nine (ledger, "third round"). It starts when *films in motion* has finished, because four lanes share one drawing MacBook now.
