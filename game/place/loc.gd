@@ -68,10 +68,10 @@ func _load_parody() -> void:
 	for zone in parsed.get("street_rule", {}).get("zones", []):
 		_parody_zones.append([str(zone.real), str(zone.vi)])
 		_parody_zones.append([str(zone.ascii), str(zone.vi)])
-	# Longest keys first so compound names match before single words, excluding single-code keys handled by regex.
+	# Longest keys first so compound names match before single words, excluding single-code or ambiguous Vietnamese words.
 	var keys := []
 	for key in _parody_entries:
-		if str(key).length() >= 3 and not str(key) in ["S1", "S2", "Evo"]: keys.append(str(key))
+		if str(key).length() >= 3 and not str(key) in ["S1", "S2", "Evo", "Kia"]: keys.append(str(key))
 	keys.sort_custom(func(a: String, b: String): return a.length() > b.length())
 	_parody_order = keys
 

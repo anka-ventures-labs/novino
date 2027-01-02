@@ -199,22 +199,36 @@ Files intentionally left untouched for the other two parallel workers (signs/log
 
 ---
 
-## 8. Proposed Names for Other Real Makers (NOT Applied Yet — For Owner Decision)
+## 8. Other Real Vehicle Makers in the Town (Active — Owner Approved)
 
-These other real vehicle makers appear in the town's background traffic or engine catalog. None of these names is applied anywhere yet; they are listed here so the owner can decide whether to include them in a later pass.
+The owner approved parodying the other real vehicle makers seen in the town's traffic and engine catalog as well. All eleven maker brands and all seven non-VeryFast pinned vehicle models are active entries in `game/data/novino/names.json` (`entries` and `vehicles_by_id`) and are enforced by `tests/check_texts.py`.
 
 We also checked `game/data/finish.json`, `story/`, and `sources/ocean-park/map.osm` for real banks and cafés shown to the player and found none: all shopfront signs in `finish.json` use generic trades or fictional local owners (such as *BÚN CHẢ CÔ NGA* and *TRÀ SỮA MÈO Ú*).
 
-| Real Maker (Models in Town) | Proposed Parody Name | Proposed Model Names | Joke / Reason |
+### Active Other-Maker Brands
+
+| Real Maker | EN & VI Shown Name | Short / Badge | Joke / Reason |
 |---|---|---|---|
-| Honda (Wave Alpha, Vision) | Honkda | Honkda Surf Alpha, Honkda Blur | Celebrates Hanoi's favourite horn-happy commuter bikes. |
-| Hyundai (Grand i10) | HypeDay | HypeDay Little i10 | Upbeat phonetic wink at Hyundai. |
-| Kia (Morning) | Cya | Cya Sunrise | "See ya" at sunrise — a breezy nod to the Kia Morning. |
-| Mazda (CX-5) | Zoomda | Zoomda Z5 | Playful nod to speedy compact crossovers. |
-| Toyota (Vios) | Rollota | Rollota Velo | Unstoppable sedans that just keep rolling past 300,000 km. |
-| Tesla (Model Y) | Sparkla | Sparkla Model Why | Electric buzz plus a deadpan question-mark model name. |
-| Porsche | Posher | — | Tells you how fancy the sports car thinks it is. |
-| Volvo | Boxvo | — | Affectionate nod to classic sturdy Swedish boxiness. |
-| Land Rover | MudRover | — | Off-road luxury SUV that mostly climbs Hanoi kerbs. |
-| Jeep | Jolt | — | Four-letter punchy nod to bumpy off-road suspension. |
-| Volkswagen | FolksWagon | — | Literal English translation of *Volkswagen* ("people's car"). |
+| Honda | Honkda | HONKDA | Celebrates Hanoi's favourite horn-happy commuter bikes. |
+| Hyundai | HypeDay | HYPEDAY | Upbeat phonetic wink at Hyundai. |
+| Kia | Cya | CYA | "See ya" as the compact hatchback zips through traffic. |
+| Mazda | Zoomda | ZOOMDA | Playful nod to speedy compact crossovers. |
+| Toyota | Rollota | ROLLOTA | Unstoppable sedans that just keep rolling past 300,000 km. |
+| Tesla | Sparkla | SPARKLA | Electric buzz for the stand-in EV crossover. |
+| Porsche | Posher | POSHER | Tells you how fancy the sports car thinks it is. |
+| Volvo | Boxvo | BOXVO | Affectionate nod to classic sturdy Swedish boxiness. |
+| Land Rover | MudRover | MUDROVER | Off-road luxury SUV that mostly climbs Hanoi kerbs. |
+| Jeep | Jolt | JOLT | Four-letter punchy nod to bumpy off-road suspension. |
+| Volkswagen | FolksWagon | FOLKSWAGON | Literal English translation of *Volkswagen* ("people's car"). |
+
+### Active Non-VeryFast Pinned Vehicle Models (`vehicles_by_id`)
+
+| Asset ID (`atum.lock.json`) | Real Name | EN & VI Shown Name | Short / Badge | Brand | Kind |
+|---|---|---|---|---|---|
+| `toyota_vios` | Toyota Vios | Rollota Velo | VELO | Rollota | car |
+| `hyundai_grand_i10` | Hyundai Grand i10 | HypeDay Little i10 | LITTLE i10 | HypeDay | car |
+| `kia_morning` | Kia Morning | Cya Sunrise | SUNRISE | Cya | car |
+| `mazda_cx5` | Mazda CX-5 | Zoomda Z5 | Z5 | Zoomda | car |
+| `model_y` | Tesla Model Y | Sparkla Model Why | MODEL WHY | Sparkla | car |
+| `honda_wave_alpha` | Honda Wave Alpha | Honkda Surf Alpha | SURF ALPHA | Honkda | scooter |
+| `honda_vision` | Honda Vision | Honkda Blur | BLUR | Honkda | scooter |

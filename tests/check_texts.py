@@ -219,6 +219,12 @@ ORDINARY_PHRASES = (
 )
 
 
+# Case-sensitive checks for short tokens that collide with ordinary Vietnamese words when lowercased (e.g. "kia" = "over there").
+EXACT_CASE_REAL_NAMES = (
+    re.compile(r"(?<![A-Za-z0-9_])KIA(?![A-Za-z0-9_])"),
+)
+
+
 def real_name_patterns():
     """Compile word-boundary regexes from game/data/novino/names.json for every forbidden real name."""
     table = data("novino/names")
@@ -228,7 +234,9 @@ def real_name_patterns():
         if "\n" in key:
             continue
         folded = fold(key).strip()
-        if not folded or '"' in folded:
+        # Never match plain "kia" case-insensitively (ordinary Vietnamese word "kia kìa" / "bên kia");
+        # "kia morning" is matched case-insensitively and all-caps "KIA" is matched via EXACT_CASE_REAL_NAMES.
+        if not folded or '"' in folded or folded == "kia":
             continue
         terms.add(folded)
     for zone in table.get("street_rule", {}).get("zones", []):
@@ -252,8 +260,12 @@ def find_real_names(text, patterns):
     cleaned = text
     for ordinary in ORDINARY_PHRASES:
         cleaned = ordinary.sub(" ", cleaned)
-    folded = fold(cleaned)
     hits = []
+    for pat in EXACT_CASE_REAL_NAMES:
+        match = pat.search(cleaned)
+        if match:
+            hits.append(match.group(0))
+    folded = fold(cleaned)
     for pat in patterns:
         match = pat.search(folded)
         if match:
