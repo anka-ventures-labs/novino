@@ -50,3 +50,53 @@ save written by the game before the change, with one car and two scooters. `test
 
 `build.py` refuses an engine whose files aren't the ones in `atum.lock.json`. After moving the pin, run `make.sh ENGINE build/altered --lock`, look at the
 vehicles whose hashes changed, and commit the locks.
+
+## What was changed on each model
+
+Every model keeps its class, size, colours, wheelbase, track, seats, doors, glass and physics, and the same finishes, so the number of draw calls is the same.
+All of them share one family:
+
+- **The mark**, a lopsided tick with three lines of wind, on nose, tail, wheel caps and, where the car has an inside, on the steering wheel.
+- **The light.** The real cars wear a V of light that falls into the badge. Ours have level lines or short brows that end before the mark, and a tick of light in
+  every lamp, in front and behind. The tick is the same way round on both sides, like a letter.
+- **The lines of wind** as three small silver bars behind the last window.
+- **The name** in raised letters on the tail, from `names.json`.
+
+| Model | What is its own besides that |
+| --- | --- |
+| VERY 3 (`veryfast_3`) | The silver wings that fell to the badge are level bars. Taller slot in the bumper, the roof's rear edge kicks up |
+| VERY 5 (`veryfast_5`) | Flat black panel behind the marks instead of a beard, deeper mouth, leaning spokes |
+| VERY 6 (`veryfast_6`) | The mouth lifts its corners, the sill climbs to the rear, the spoiler kicks up, leaning spokes |
+| VERY 7 (`veryfast_7`) | A tick in place of the hook in each lamp, the sill climbs, leaning spokes |
+| VERY 8 (`veryfast_8`) | Wider mouth with lifted corners, two ridges on the bonnet, climbing sill, kicked spoiler, VERYFAST across the tail, leaning spokes |
+| VERY 9 (`veryfast_9`) | No silver collar: a level line above an open mouth. The mark on the rear pillars, kicked spoiler, leaning spokes |
+| VERY e34 (`veryfast_34`) | Short brows instead of the silver V, a fold in the doors, kicked spoiler, leaning spokes |
+| BRAVIO (`veryfast_herio`) | As the VERY 5, with its own wheel covers and roof sign |
+| LONGIO (`veryfast_limo`) | Mouth with lifted corners, broad lines of wind on the long rear pillar, kicked spoiler, straighter blades in the wheels |
+| TINYO (`veryfast_minio`) | Short level bars instead of silver wings, lifted bumper, lines of wind behind the front wheel, longer roof edge |
+| EZ VAN (`veryfast_ecvan`) | Two short thick lines of light in a black frame, lifted bumper, three broad black lines on the load bay |
+| The three taxis | As their models. VERYGREEN stands on the rear doors where a blank stripe was |
+| VERYBUS (`veryfast_bus`) | The same lime and black drawn anew: the green wedge is combed into three lines, three more fly between the wheels, the blue zigzag is gone, VERYBUS large on the edge of the roof. Lifted corners of the bumper, a red level line behind, no real hotline number. Its route sign reads MBP1 MEGABAY 01 (`data/routes/mbp1.bin`) |
+
+Pictures before and after, from the same places in the game: [VERY 3 to VERY 9](pictures/parody/vehicles_1.jpg), [the other models and the
+bus](pictures/parody/vehicles_2.jpg), [by night with the lamps on](pictures/parody/vehicles_night.jpg).
+
+`tests/look_altered.gd` draws them again: each model from the front and the rear at any hour, `--far` with the whole car beside its two light copies, `--traffic` a
+bus and taxis as they come along the road. In a checkout from before the change it draws the unaltered ones under the same file names.
+
+## How to change a design
+
+Each model has one function in `tools/altered/cars.py`. It is run once for each file of the model (whole, near copy, far copy, inside), so the levels of detail agree by
+themselves. The steps are words such as `cut` (take out old pieces), `bend` (move the surface smoothly, as a formula), `bar`, `tick`, `mark`, `word` and `gills`
+(lay something new on the skin). All numbers are metres in the car's own space: x right, y up, -z forward.
+
+Things worth knowing:
+
+- Hidden dark surfaces below the paint have very large faces. `bend` splits those that would not follow, or they poke through.
+- A bend that folds the surface over stops the build with an error.
+- A light copy is a single skin. What is a piece of its own in the whole car is part of the body there, so `cut` only repaints it.
+- No file may grow by more than 3 % in triangles. The build prints the numbers.
+- After a change run `sh tools/altered/make.sh ENGINE build/altered --lock` and commit the lock with it.
+
+What stays as it was: `stand_bus` and `stand_scooter`, the engine's plain stand-ins, and the guards' buggy, which is Novino's own. None of them bears a brand.
+Cars of other makers are not altered.

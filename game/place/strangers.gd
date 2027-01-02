@@ -19,6 +19,7 @@ const Astride := preload("res://place/astride.gd")
 const Gestures := preload("res://place/gestures.gd")
 const Meal := preload("res://place/meal.gd")
 const Chatter := preload("res://place/chatter.gd")
+const Web := preload("res://web.gd")
 ## How many at once, and from which distance until which. Nobody changes in plain sight nearer than PLAIN. From KNOWN on it is settled who will be whom.
 const MOST := 8
 const NEAR := 22.0
@@ -27,6 +28,8 @@ const PLAIN := 13.0
 const KNOWN := 34.0
 ## The same for --cheap, which has one of them.
 const CHEAP := {"most": 1, "near": 13.0, "gone": 17.0, "plain": 7.0, "riding": 0}
+## Browser WebGL 2 budget: fewer near-field detailed figures and smaller prebuilt company to cut skinning passes and VRAM.
+const WEB := {"most": 4, "near": 16.0, "gone": 20.0, "plain": 10.0, "riding": 2}
 ## How many of them may ride.
 const RIDING := 4
 ## Metres a second below which whoever rides puts a foot down.
@@ -111,6 +114,12 @@ func setup(host) -> void:
 		gone = CHEAP.gone
 		plain = CHEAP.plain
 		riding = CHEAP.riding
+	elif Web.simple():
+		most = WEB.most
+		near = WEB.near
+		gone = WEB.gone
+		plain = WEB.plain
+		riding = WEB.riding
 	add_child(chatter)
 	if main.parts.has("life"): chatter.setup(main.parts.life.crowd, CLOTHES)
 	# Never seen. early.gd prepares the graphics card for whatever hangs in the tree.
@@ -120,7 +129,7 @@ func setup(host) -> void:
 			one.hide()
 	if main.parts.has("finish"): _tables = main.parts.finish.finish.poses("low_table")
 	# Women and men in turns, so that whoever comes early finds one of either.
-	for i in 2 if cheap else COMPANY.f.size():
+	for i in 2 if cheap else 3 if Web.simple() else COMPANY.f.size():
 		for sex: String in COMPANY:
 			var one := Member.new()
 			one.id = COMPANY[sex][i]
@@ -601,7 +610,13 @@ func _match(member: Member) -> void:
 	var people: Array = main.parts.life.crowd.people
 	for who in people.size():
 		var person: String = people[who].person
-		if not LIKE.has(person) or LIKE[person][0] != member.id: continue
+		if not LIKE.has(person): continue
+		var primary := ""
+		for id: String in LIKE[person]:
+			if _company.has(id):
+				primary = id
+				break
+		if primary != member.id: continue
 		var near_: Vector3 = _skin(member.figure, person)[1]
 		var hair: String = member.figure.shape + "_hair"
 		var goal := Color(SKIN[person]).srgb_to_linear()

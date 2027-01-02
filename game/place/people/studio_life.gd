@@ -10,6 +10,9 @@ func setup(skeleton: Skeleton3D, eyes: Array, lifted: Vector3, faces: Array, own
 	for i in 3: _lid[i] = _names.find(["lid_half", "lid", "wide"][i])
 
 
+func _can_bake() -> bool: return false
+
+
 func _lids(lid: float, gaze: Vector2) -> void:
 	for i in 2: _around(EYES[i], _middles[i], Basis.from_euler(Vector3(gaze.y, gaze.x, 0.0)))
 	# An eye that looks down takes the upper lid with it.

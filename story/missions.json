@@ -4,75 +4,128 @@
   "acts": [
     {
       "id": 1,
-      "name": { "en": "Act One", "vi": "Hồi Một" },
-      "title": { "en": "Probation & Petty Justice", "vi": "Treo Hạnh Kiểm & Công Lý Vặt" },
-      "place": { "en": "Sapphire S1/S2 & Vinschool", "vi": "Sapphire S1/S2 & Vinschool" },
+      "name": {
+        "en": "Act One",
+        "vi": "Hồi Một"
+      },
+      "title": {
+        "en": "Probation & Petty Justice",
+        "vi": "Treo Hạnh Kiểm & Công Lý Vặt"
+      },
+      "place": {
+        "en": "BlueGem B1/B2 & VeryGoodSchool",
+        "vi": "BlueGem B1/B2 & VeryGoodSchool"
+      },
       "line": {
-        "en": "Framed on your 18th birthday for foam-bombing Vice Principal Lan's VF 8. Clear your name, meet Chú Tám down the Old Village alley, and break Đức's grip on the Sapphire court.",
-        "vi": "Vừa tròn 18 tuổi đã bị đổ vấy vụ xịt bọt hồng lên xe VF 8 cô Hiệu phó Lan. Gỡ oan, gặp chú Tám trong ngõ làng cũ, rồi dẹp yên đám tay chân của Đức ở sân bóng Sapphire."
+        "en": "Framed on your 18th birthday for foam-bombing Vice Principal Lan's Very 8. Clear your name, meet Chú Tám down the Old Village alley, and break Đức's grip on the BlueGem court.",
+        "vi": "Vừa tròn 18 tuổi đã bị đổ vấy vụ xịt bọt hồng lên xe Very 8 cô Hiệu phó Lan. Gỡ oan, gặp chú Tám trong ngõ làng cũ, rồi dẹp yên đám tay chân của Đức ở sân bóng BlueGem."
       },
       "cutscene_start": "act1_start",
       "cutscene_end": "act1_end",
       "boss": {
         "mission": "m4_court_rules",
         "name": "Đức",
-        "what": { "en": "varsity captain & Khánh's hired muscle", "vi": "đội trưởng bóng rổ & tay sai của Khánh" }
+        "what": {
+          "en": "varsity captain & Khánh's hired muscle",
+          "vi": "đội trưởng bóng rổ & tay sai của Khánh"
+        }
       }
     },
     {
       "id": 2,
-      "name": { "en": "Act Two", "vi": "Hồi Hai" },
-      "title": { "en": "Cash, Chaos & Scooters", "vi": "Tiền Tươi, Quậy Phá & Xe Điện" },
-      "place": { "en": "Hải Âu Shophouses & Vincom Mega Mall", "vi": "Dãy Shophouse Hải Âu & Vincom Mega Mall" },
+      "name": {
+        "en": "Act Two",
+        "vi": "Hồi Hai"
+      },
+      "title": {
+        "en": "Cash, Chaos & Scooters",
+        "vi": "Tiền Tươi, Quậy Phá & Xe Điện"
+      },
+      "place": {
+        "en": "Bồ Nông Shophouses & VeryCommercial Mega Mall",
+        "vi": "Dãy Shophouse Bồ Nông & VeryCommercial Mega Mall"
+      },
       "line": {
-        "en": "The missing class fund is bankrolling Tú 'Theon' and the Hải Âu Scooter Crew to run hype outside Vincom. Out-prank, out-race, and out-brawl them until they ride on your side.",
-        "vi": "Tiền quỹ lớp bị bòn rút để thuê hội xe điện của Tú 'Theon' làm trò trước sảnh Vincom. Quậy lại, đua thắng và đánh sòng phẳng cho tới khi cả hội quay xe về phe bạn."
+        "en": "The missing class fund is bankrolling Tú 'Throne' and the Bồ Nông Scooter Crew to run hype outside VeryCommercial. Out-prank, out-race, and out-brawl them until they ride on your side.",
+        "vi": "Tiền quỹ lớp bị bòn rút để thuê hội xe điện của Tú 'Throne' làm trò trước sảnh VeryCommercial. Quậy lại, đua thắng và đánh sòng phẳng cho tới khi cả hội quay xe về phe bạn."
       },
       "cutscene_start": "act2_start",
       "cutscene_end": "act2_end",
       "boss": {
         "mission": "m8_midnight_haiau",
-        "name": "Tú \"Theon\"",
-        "what": { "en": "leader of the Hải Âu Scooter Crew", "vi": "thủ lĩnh Hội Xe Điện Hải Âu" }
+        "name": "Tú \"Throne\"",
+        "what": {
+          "en": "leader of the Bồ Nông Scooter Crew",
+          "vi": "thủ lĩnh Hội Xe Điện Bồ Nông"
+        }
       }
     },
     {
       "id": 3,
-      "name": { "en": "Act Three", "vi": "Hồi Ba" },
-      "title": { "en": "The Flex & The Receipt", "vi": "Màn Phông Bạt & Tờ Hóa Đơn" },
-      "place": { "en": "TechnoPark Tower & VinUni", "vi": "Tòa Nhà TechnoPark & VinUni" },
+      "name": {
+        "en": "Act Three",
+        "vi": "Hồi Ba"
+      },
+      "title": {
+        "en": "The Flex & The Receipt",
+        "vi": "Màn Phông Bạt & Tờ Hóa Đơn"
+      },
+      "place": {
+        "en": "GizmoPark Tower & VeryUni",
+        "vi": "Tòa Nhà GizmoPark & VeryUni"
+      },
       "line": {
-        "en": "Khánh's slick VinUni cousin Anh Long blew all 68 million VND on his leased VF 9 and club tabs. Bluff into TechnoPark, outrun a 3-star BQL lockdown, and pull the signed invoice from his trunk.",
-        "vi": "Ông anh họ VinUni của Khánh là anh Long đã nướng sạch 68 triệu quỹ lớp vào nợ thuê VF 9 và quán bar. Cải trang lọt vào TechnoPark, thoát chốt loa BQL 3 sao, rồi thu tờ hóa đơn có chữ ký ngay trong cốp xe."
+        "en": "Khánh's slick VeryUni cousin Anh Long blew all 68 million VND on his leased Very 9 and club tabs. Bluff into GizmoPark, outrun a 3-star BQL lockdown, and pull the signed invoice from his trunk.",
+        "vi": "Ông anh họ VeryUni của Khánh là anh Long đã nướng sạch 68 triệu quỹ lớp vào nợ thuê Very 9 và quán bar. Cải trang lọt vào GizmoPark, thoát chốt loa BQL 3 sao, rồi thu tờ hóa đơn có chữ ký ngay trong cốp xe."
       },
       "cutscene_start": "act3_start",
       "cutscene_end": "act3_end",
       "boss": {
         "mission": "m12_under_the_star",
         "name": "Anh Long",
-        "what": { "en": "VinUni 'event founder' & class-fund hustler", "vi": "'nhà sáng lập sự kiện' VinUni & kẻ cuỗm quỹ lớp" }
+        "what": {
+          "en": "VeryUni 'event founder' & class-fund hustler",
+          "vi": "'nhà sáng lập sự kiện' VeryUni & kẻ cuỗm quỹ lớp"
+        }
       }
     },
     {
       "id": 4,
-      "name": { "en": "Act Four", "vi": "Hồi Bốn" },
-      "title": { "en": "Crash the Lagoon", "vi": "Quậy Tung Biển Hồ" },
-      "place": { "en": "Ngọc Trai Villas & Crystal Salt Lagoon", "vi": "Biệt Thự Ngọc Trai & Biển Hồ Nước Mặn" },
+      "name": {
+        "en": "Act Four",
+        "vi": "Hồi Bốn"
+      },
+      "title": {
+        "en": "Crash Salt Cove",
+        "vi": "Quậy Tung Vịnh Muối"
+      },
+      "place": {
+        "en": "Vỏ Sò Villas & Sparkle Salt Cove",
+        "vi": "Biệt Thự Vỏ Sò & Vịnh Muối Lấp Lánh"
+      },
       "line": {
-        "en": "Graduation Night. Khánh doubled the security gates around Ngọc Trai Island. Rally your crews, punch Nam's speakers through the barricades, and settle the score on the Salt Lagoon pier.",
-        "vi": "Đêm Lễ Trưởng Thành. Khánh thuê gấp đôi bảo vệ chốt kín cầu đảo Ngọc Trai. Tập hợp anh em, đưa dàn loa của Nam vượt rào chắn, rồi chốt sổ với Khánh trên cầu cảng biển hồ."
+        "en": "Graduation Night. Khánh doubled the security gates around Vỏ Sò Island. Rally your crews, punch Nam's speakers through the barricades, and settle the score on the Salt Cove pier.",
+        "vi": "Đêm Lễ Trưởng Thành. Khánh thuê gấp đôi bảo vệ chốt kín cầu đảo Vỏ Sò. Tập hợp anh em, đưa dàn loa của Nam vượt rào chắn, rồi chốt sổ với Khánh trên cầu cảng Vịnh Muối."
       },
       "cutscene_start": "act4_start",
       "cutscene_end": "act4_end",
       "boss": {
         "mission": "m16_last_bell_pier",
         "name": "Khánh",
-        "what": { "en": "Student Council President of Class 12A1", "vi": "Lớp trưởng 12A1, con nhà biệt thự Ngọc Trai" },
+        "what": {
+          "en": "Student Council President of Class 12A1",
+          "vi": "Lớp trưởng 12A1, con nhà biệt thự Vỏ Sò"
+        },
         "ends": [
           {
             "id": "broadcast_receipts",
-            "when": ["fact finale.broadcast"],
-            "head": { "en": "Exposed on the Big Screen", "vi": "Lên Màn Hình Lớn Cho Cả Khối Xem" },
+            "when": [
+              "fact finale.broadcast"
+            ],
+            "head": {
+              "en": "Exposed on the Big Screen",
+              "vi": "Lên Màn Hình Lớn Cho Cả Khối Xem"
+            },
             "text": {
               "en": "Nam's HDMI cable did the talking. Cô Lan tore up your probation slip on the sand while the whole class cheered.",
               "vi": "Sợi dây HDMI của Nam nói hộ tất cả. Cô Lan xé luôn tờ theo dõi hạnh kiểm ngay trên bãi cát giữa tiếng hò reo của cả khối."
@@ -80,8 +133,13 @@
           },
           {
             "id": "clean_pier_fight",
-            "when": ["fact finale.pier_clean"],
-            "head": { "en": "Settled on the Round Pier", "vi": "Sòng Phẳng Trên Cầu Cảng Tròn" },
+            "when": [
+              "fact finale.pier_clean"
+            ],
+            "head": {
+              "en": "Settled on the Round Pier",
+              "vi": "Sòng Phẳng Trên Cầu Cảng Tròn"
+            },
             "text": {
               "en": "You beat Khánh clean without blowing him up in front of his dad. He opened the south gate himself and paid back Nam's PA rig.",
               "vi": "Bạn thắng Khánh sòng phẳng mà không bêu rếu trước mặt bố nó. Nó tự mở toang cổng Nam và đền đủ tiền dàn loa cho Nam."
@@ -89,8 +147,13 @@
           },
           {
             "id": "cut_deal",
-            "when": ["fact finale.deal"],
-            "head": { "en": "Hostile Takeover, Open Gates", "vi": "Bắt Tay Chia Phần, Mở Toang Cổng Tiệc" },
+            "when": [
+              "fact finale.deal"
+            ],
+            "head": {
+              "en": "Hostile Takeover, Open Gates",
+              "vi": "Bắt Tay Chia Phần, Mở Toang Cổng Tiệc"
+            },
             "text": {
               "en": "Khánh refunded the class fund backstage and handed the mic to Nam's band. Maximum cash, zero detention, everybody on the beach.",
               "vi": "Khánh hoàn tiền quỹ lớp ngay hậu trường và nhường sân khấu cho ban nhạc của Nam. Tiền đầy túi, hạnh kiểm sạch bong, cả khối vào quẩy."
@@ -104,17 +167,47 @@
     {
       "id": "m0_eighteen",
       "act": 0,
-      "title": { "en": "Happy 18th, Don't Mess Up", "vi": "Mừng Tuổi 18, Đừng Gây Họa" },
+      "title": {
+        "en": "Happy 18th, Don't Mess Up",
+        "vi": "Mừng Tuổi 18, Đừng Gây Họa"
+      },
       "why": {
-        "en": "Make it from Sapphire S1.02 to Vinschool before the morning bell without triggering a disaster.",
-        "vi": "Phóng xe từ tòa Sapphire S1.02 tới Vinschool trước tiếng trống đầu giờ mà không gây ra thảm họa nào."
+        "en": "Make it from BlueGem B1.02 to VeryGoodSchool before the morning bell without triggering a disaster.",
+        "vi": "Phóng xe từ tòa BlueGem B1.02 tới VeryGoodSchool trước tiếng trống đầu giờ mà không gây ra thảm họa nào."
       },
       "cutscene_on_start": "open_eighteen",
       "steps": [
-        { "id": "ride_school", "text": { "en": "Ride your Evo200 with Nam to Vinschool main gate.", "vi": "Chở Nam trên chiếc Evo200 tới cổng chính Vinschool." }, "mark": { "place": "vinschool_gate" }, "done": ["near vinschool_gate 10"] },
-        { "id": "read_probation", "text": { "en": "Inspect the Probation Notice Cô Lan stamped for you.", "vi": "Xem tờ Phiếu Nhắc Nhở Hạnh Kiểm cô Lan vừa đóng dấu." }, "done": ["artifact probation_notice"] }
+        {
+          "id": "ride_school",
+          "text": {
+            "en": "Ride your Vibo200 with Nam to VeryGoodSchool main gate.",
+            "vi": "Chở Nam trên chiếc Vibo200 tới cổng chính VeryGoodSchool."
+          },
+          "mark": {
+            "place": "vinschool_gate"
+          },
+          "done": [
+            "near vinschool_gate 10"
+          ]
+        },
+        {
+          "id": "read_probation",
+          "text": {
+            "en": "Inspect the Probation Notice Cô Lan stamped for you.",
+            "vi": "Xem tờ Phiếu Nhắc Nhở Hạnh Kiểm cô Lan vừa đóng dấu."
+          },
+          "done": [
+            "artifact probation_notice"
+          ]
+        }
       ],
-      "rewards": { "vnd": 1000000, "unlock": ["fact intro.started", "begin m1_first_bell"] },
+      "rewards": {
+        "vnd": 1000000,
+        "unlock": [
+          "fact intro.started",
+          "begin m1_first_bell"
+        ]
+      },
       "stinger": {
         "en": "Ten days to graduation, 500k detailing fine, and every BQL radio has your face on it. Great birthday so far.",
         "vi": "Mười ngày nữa tốt nghiệp, nợ 500 nghìn tiền rửa xe, còn bộ đàm bảo vệ thì phát ảnh mình khắp khu. Sinh nhật mở màn đỉnh cao."
@@ -123,116 +216,374 @@
     {
       "id": "m1_first_bell",
       "act": 1,
-      "title": { "en": "First Bell & First Fist", "vi": "Tiết Đầu Tiên & Cú Đấm Đầu Tiên" },
+      "title": {
+        "en": "First Bell & First Fist",
+        "vi": "Tiết Đầu Tiên & Cú Đấm Đầu Tiên"
+      },
       "why": {
         "en": "Linh slipped you CCTV proof tying Đức to the foam prank. Survive PE period, chase down a prefect snitch, and meet Chú Tám in the Old Village alley.",
         "vi": "Linh vừa lén đưa ảnh camera chứng minh Đức dàn dựng vụ xịt bọt. Học xong tiết Thể dục, đuổi bắt tên sao đỏ mách lẻo rồi làm quen chú Tám trong ngõ làng cũ."
       },
       "cutscene_on_start": "act1_start",
       "steps": [
-        { "id": "check_cam", "text": { "en": "Inspect Linh's BQL Gate-Cam Printout.", "vi": "Xem tờ Ảnh In Camera Cổng S1 của Linh." }, "done": ["artifact gate_cam_slip"] },
-        { "id": "pe_class", "text": { "en": "Attend Vinschool PE sparring class (learn Counter & Dodge).", "vi": "Dự tiết Thể dục ở Vinschool (học Phản đòn & Né đòn)." }, "mark": { "place": "vinschool_yard" }, "done": ["class.pe.1"] },
-        { "id": "chase_snitch", "text": { "en": "Corner the prefect snitch and dodge your first 1-star BQL guard into the Old Village lane.", "vi": "Chặn đầu tên sao đỏ và cắt đuôi chú bảo vệ 1 sao vào con ngõ làng cũ." }, "mark": { "place": "old_village_shack" }, "done": ["near old_village_shack 8", "heat 0"] },
-        { "id": "spar_tam", "text": { "en": "Run a 30-second Boxing drill on Chú Tám's mat.", "vi": "Tập bài Boxing 30 giây trên thảm của chú Tám." }, "mark": { "who": "chu_tam" }, "done": ["move boxing_12hook"] }
+        {
+          "id": "check_cam",
+          "text": {
+            "en": "Inspect Linh's BQL Gate-Cam Printout.",
+            "vi": "Xem tờ Ảnh In Camera Cổng B1 của Linh."
+          },
+          "done": [
+            "artifact gate_cam_slip"
+          ]
+        },
+        {
+          "id": "pe_class",
+          "text": {
+            "en": "Attend VeryGoodSchool PE sparring class (learn Counter & Dodge).",
+            "vi": "Dự tiết Thể dục ở VeryGoodSchool (học Phản đòn & Né đòn)."
+          },
+          "mark": {
+            "place": "vinschool_yard"
+          },
+          "done": [
+            "class.pe.1"
+          ]
+        },
+        {
+          "id": "chase_snitch",
+          "text": {
+            "en": "Corner the prefect snitch and dodge your first 1-star BQL guard into the Old Village lane.",
+            "vi": "Chặn đầu tên sao đỏ và cắt đuôi chú bảo vệ 1 sao vào con ngõ làng cũ."
+          },
+          "mark": {
+            "place": "old_village_shack"
+          },
+          "done": [
+            "near old_village_shack 8",
+            "heat 0"
+          ]
+        },
+        {
+          "id": "spar_tam",
+          "text": {
+            "en": "Run a 30-second Boxing drill on Chú Tám's mat.",
+            "vi": "Tập bài Boxing 30 giây trên thảm của chú Tám."
+          },
+          "mark": {
+            "who": "chu_tam"
+          },
+          "done": [
+            "move boxing_12hook"
+          ]
+        }
       ],
-      "rewards": { "vnd": 200000, "unlock": ["fact village.unlocked", "fact gym.open", "begin m2_clock_in"] },
+      "rewards": {
+        "vnd": 200000,
+        "unlock": [
+          "fact village.unlocked",
+          "fact gym.open",
+          "begin m2_clock_in"
+        ]
+      },
       "stinger": {
-        "en": "Chú Tám's alley is invisible to BQL buggies — and his hands are faster than anyone in Ocean Park.",
-        "vi": "Ngõ nhà chú Tám là điểm mù của xe điện bảo vệ — còn tay chú thì nhanh hơn bất cứ ai ở Ocean Park."
+        "en": "Chú Tám's alley is invisible to BQL buggies — and his hands are faster than anyone in MegaBay Park.",
+        "vi": "Ngõ nhà chú Tám là điểm mù của xe điện bảo vệ — còn tay chú thì nhanh hơn bất cứ ai ở MegaBay Park."
       }
     },
     {
       "id": "m2_clock_in",
       "act": 1,
-      "title": { "en": "Clock In, Cash Out", "vi": "Chấm Công, Nhận Lương" },
+      "title": {
+        "en": "Clock In, Cash Out",
+        "vi": "Chấm Công, Nhận Lương"
+      },
       "why": {
-        "en": "You need cash to pay Cô Lan's detailing fine and fund a real counter-move. Take a shift at My's Hải Âu 2 café — and handle the uninvited guests.",
-        "vi": "Cần tiền trả phí rửa xe cho cô Lan và nuôi kế hoạch lật kèo. Nhận ca làm thêm ở quán cà phê Hải Âu 2 của My — rồi tiếp đón mấy vị khách không mời."
+        "en": "You need cash to pay Cô Lan's detailing fine and fund a real counter-move. Take a shift at My's Bồ Nông 2 café — and handle the uninvited guests.",
+        "vi": "Cần tiền trả phí rửa xe cho cô Lan và nuôi kế hoạch lật kèo. Nhận ca làm thêm ở quán cà phê Bồ Nông 2 của My — rồi tiếp đón mấy vị khách không mời."
       },
       "steps": [
-        { "id": "meet_my", "text": { "en": "Meet My at the Hải Âu 2 coffee bar.", "vi": "Gặp My tại quầy cà phê dãy Hải Âu 2." }, "mark": { "place": "haiau_cafe" }, "done": ["talk my.hire"] },
-        { "id": "barista_shift", "text": { "en": "Serve 4 coffee orders during the afternoon rush.", "vi": "Pha và phục vụ 4 ly cà phê giờ cao điểm chiều." }, "done": ["job.barista.1"] },
-        { "id": "patio_brawl", "text": { "en": "Clear Đức's three jocks off the café patio using fists or a broomstick.", "vi": "Dọn ba thằng đàn em của Đức khỏi sân quán bằng nắm đấm hoặc cán chổi." }, "done": ["fight.m2_patio.won"] },
-        { "id": "escape_scooter", "text": { "en": "Hop on any VinFast scooter or car and lose the 1-star BQL patrol.", "vi": "Nhảy lên bất kỳ chiếc xe máy hay ô tô VinFast nào và cắt đuôi tổ bảo vệ 1 sao." }, "done": ["heat 0", "fact m2.escaped"] }
+        {
+          "id": "meet_my",
+          "text": {
+            "en": "Meet My at the Bồ Nông 2 coffee bar.",
+            "vi": "Gặp My tại quầy cà phê dãy Bồ Nông 2."
+          },
+          "mark": {
+            "place": "haiau_cafe"
+          },
+          "done": [
+            "talk my.hire"
+          ]
+        },
+        {
+          "id": "barista_shift",
+          "text": {
+            "en": "Serve 4 coffee orders during the afternoon rush.",
+            "vi": "Pha và phục vụ 4 ly cà phê giờ cao điểm chiều."
+          },
+          "done": [
+            "job.barista.1"
+          ]
+        },
+        {
+          "id": "patio_brawl",
+          "text": {
+            "en": "Clear Đức's three jocks off the café patio using fists or a broomstick.",
+            "vi": "Dọn ba thằng đàn em của Đức khỏi sân quán bằng nắm đấm hoặc cán chổi."
+          },
+          "done": [
+            "fight.m2_patio.won"
+          ]
+        },
+        {
+          "id": "escape_scooter",
+          "text": {
+            "en": "Hop on any VeryFast scooter or car and lose the 1-star BQL patrol.",
+            "vi": "Nhảy lên bất kỳ chiếc xe máy hay ô tô VeryFast nào và cắt đuôi tổ bảo vệ 1 sao."
+          },
+          "done": [
+            "heat 0",
+            "fact m2.escaped"
+          ]
+        }
       ],
-      "rewards": { "vnd": 350000, "unlock": ["fact sandbox.open", "fact jobs.all_open", "fact romance.linh.open", "fact romance.my.open", "fact training.muay_thai.open", "begin m3_brighton"] },
+      "rewards": {
+        "vnd": 350000,
+        "unlock": [
+          "fact sandbox.open",
+          "fact jobs.all_open",
+          "fact romance.linh.open",
+          "fact romance.my.open",
+          "fact training.muay_thai.open",
+          "begin m3_brighton"
+        ]
+      },
       "stinger": {
-        "en": "First paycheck in your pocket, café still standing, and all of Ocean Park 1 is yours to roam.",
-        "vi": "Lương ca đầu gọn túi, quán cà phê còn nguyên vẹn, và cả khu Ocean Park 1 giờ đã mở toang cho bạn tự do quậy."
+        "en": "First paycheck in your pocket, café still standing, and all of MegaBay Park 1 is yours to roam.",
+        "vi": "Lương ca đầu gọn túi, quán cà phê còn nguyên vẹn, và cả khu MegaBay Park 1 giờ đã mở toang cho bạn tự do quậy."
       }
     },
     {
       "id": "m3_brighton",
       "act": 1,
-      "title": { "en": "Brighton Scrimmage", "vi": "Giao Hữu Cổng Brighton" },
+      "title": {
+        "en": "VeryBright Scrimmage",
+        "vi": "Giao Hữu Cổng VeryBright"
+      },
       "why": {
-        "en": "Đức stashed the pink foam receipt with his scrimmage buddies by Brighton College. Distract the fence guard, grab the proof, and scrap your way out.",
-        "vi": "Đức gửi hóa đơn mua bọt hồng chỗ hội giao hữu bóng rổ bên cổng Brighton College. Đánh lạc hướng bảo vệ, lấy bằng chứng rồi mở đường rút lui."
+        "en": "Đức stashed the pink foam receipt with his scrimmage buddies by VeryBright College. Distract the fence guard, grab the proof, and scrap your way out.",
+        "vi": "Đức gửi hóa đơn mua bọt hồng chỗ hội giao hữu bóng rổ bên cổng VeryBright College. Đánh lạc hướng bảo vệ, lấy bằng chứng rồi mở đường rút lui."
       },
       "steps": [
-        { "id": "go_brighton", "text": { "en": "Head to Brighton College side gate.", "vi": "Tới cổng phụ trường Brighton College." }, "mark": { "place": "brighton_gate" }, "done": ["near brighton_gate 15"] },
-        { "id": "distract_brick", "text": { "en": "Toss a stone or bottle to pull the gate guard off the bench.", "vi": "Ném viên đá hoặc chai nước dụ chú bảo vệ rời khỏi ghế." }, "done": ["fact m3.guard_lured"] },
-        { "id": "scrap_ringers", "text": { "en": "Win the 4-on-1 street scrap against the Brighton ringers and take Đức's bag.", "vi": "Thắng trận hỗn chiến 4 chọi 1 trước đám tuyển thủ Brighton và lấy túi đồ của Đức." }, "done": ["fight.m3_brighton.won"] }
+        {
+          "id": "go_brighton",
+          "text": {
+            "en": "Head to VeryBright College side gate.",
+            "vi": "Tới cổng phụ trường VeryBright College."
+          },
+          "mark": {
+            "place": "brighton_gate"
+          },
+          "done": [
+            "near brighton_gate 15"
+          ]
+        },
+        {
+          "id": "distract_brick",
+          "text": {
+            "en": "Toss a stone or bottle to pull the gate guard off the bench.",
+            "vi": "Ném viên đá hoặc chai nước dụ chú bảo vệ rời khỏi ghế."
+          },
+          "done": [
+            "fact m3.guard_lured"
+          ]
+        },
+        {
+          "id": "scrap_ringers",
+          "text": {
+            "en": "Win the 4-on-1 street scrap against the VeryBright ringers and take Đức's bag.",
+            "vi": "Thắng trận hỗn chiến 4 chọi 1 trước đám tuyển thủ VeryBright và lấy túi đồ của Đức."
+          },
+          "done": [
+            "fight.m3_brighton.won"
+          ]
+        }
       ],
-      "rewards": { "vnd": 400000, "unlock": ["fact training.wing_chun_1.open", "begin m4_court_rules"] },
+      "rewards": {
+        "vnd": 400000,
+        "unlock": [
+          "fact training.wing_chun_1.open",
+          "begin m4_court_rules"
+        ]
+      },
       "stinger": {
-        "en": "Brighton ringers flat on the grass, foam receipt secured. Now Đức has nowhere left to hide.",
-        "vi": "Hội Brighton nằm thở trên bãi cỏ, hóa đơn bọt hồng đã trong tay. Thằng Đức hết đường chối rồi."
+        "en": "VeryBright ringers flat on the grass, foam receipt secured. Now Đức has nowhere left to hide.",
+        "vi": "Hội VeryBright nằm thở trên bãi cỏ, hóa đơn bọt hồng đã trong tay. Thằng Đức hết đường chối rồi."
       }
     },
     {
       "id": "m4_court_rules",
       "act": 1,
-      "title": { "en": "Court Rules", "vi": "Luật Sân Bóng" },
+      "title": {
+        "en": "Court Rules",
+        "vi": "Luật Sân Bóng"
+      },
       "why": {
-        "en": "Call out Đức on the Sapphire sports court and find out who is actually bankrolling the VIP Lagoon party.",
-        "vi": "Gọi thẳng mặt Đức ra sân thể thao Sapphire để hỏi xem ai đang chi tiền cho bữa tiệc Biển Hồ VIP."
+        "en": "Call out Đức on the BlueGem sports court and find out who is actually bankrolling the VIP Salt Cove party.",
+        "vi": "Gọi thẳng mặt Đức ra sân thể thao BlueGem để hỏi xem ai đang chi tiền cho bữa tiệc Vịnh Muối VIP."
       },
       "steps": [
-        { "id": "meet_court", "text": { "en": "Walk onto the Sapphire S1 sports court.", "vi": "Bước vào sân thể thao Sapphire S1." }, "mark": { "place": "sapphire_court" }, "done": ["near sapphire_court 10"] },
-        { "id": "defeat_duc", "text": { "en": "Beat Đức and his varsity crew in a full freeflow brawl.", "vi": "Hạ Đức cùng đội bóng rổ trong trận hỗn chiến tay không." }, "done": ["boss.duc.beaten"] },
-        { "id": "inspect_flyer", "text": { "en": "Inspect the crumpled VIP Lagoon Flyer Đức dropped.", "vi": "Xem tờ rơi Tiệc Biển Hồ VIP rơi ra từ túi Đức." }, "done": ["artifact vip_lagoon_flyer"] }
+        {
+          "id": "meet_court",
+          "text": {
+            "en": "Walk onto the BlueGem B1 sports court.",
+            "vi": "Bước vào sân thể thao BlueGem B1."
+          },
+          "mark": {
+            "place": "sapphire_court"
+          },
+          "done": [
+            "near sapphire_court 10"
+          ]
+        },
+        {
+          "id": "defeat_duc",
+          "text": {
+            "en": "Beat Đức and his varsity crew in a full freeflow brawl.",
+            "vi": "Hạ Đức cùng đội bóng rổ trong trận hỗn chiến tay không."
+          },
+          "done": [
+            "boss.duc.beaten"
+          ]
+        },
+        {
+          "id": "inspect_flyer",
+          "text": {
+            "en": "Inspect the crumpled VIP Salt Cove Flyer Đức dropped.",
+            "vi": "Xem tờ rơi Tiệc Vịnh Muối VIP rơi ra từ túi Đức."
+          },
+          "done": [
+            "artifact vip_lagoon_flyer"
+          ]
+        }
       ],
       "cutscene_on_end": "act1_end",
-      "rewards": { "vnd": 600000, "unlock": ["fact act1.done", "fact training.wing_chun_2.open", "begin m5_banner_swap"] },
+      "rewards": {
+        "vnd": 600000,
+        "unlock": [
+          "fact act1.done",
+          "fact training.wing_chun_2.open",
+          "begin m5_banner_swap"
+        ]
+      },
       "stinger": {
-        "en": "Sapphire court is yours — and the purple stamp on Đức's flyer points straight to Vincom Mega Mall.",
-        "vi": "Sân bóng Sapphire về tay bạn — còn dấu mực tím trên tờ rơi của Đức chỉ thẳng ra sảnh Vincom Mega Mall."
+        "en": "BlueGem court is yours — and the purple stamp on Đức's flyer points straight to VeryCommercial Mega Mall.",
+        "vi": "Sân bóng BlueGem về tay bạn — còn dấu mực tím trên tờ rơi của Đức chỉ thẳng ra sảnh VeryCommercial Mega Mall."
       }
     },
     {
       "id": "m5_banner_swap",
       "act": 2,
-      "title": { "en": "Banner Swap", "vi": "Đánh Tráo Biển Quảng Cáo" },
+      "title": {
+        "en": "Banner Swap",
+        "vi": "Đánh Tráo Biển Quảng Cáo"
+      },
       "why": {
-        "en": "Tú 'Theon' tore down Nam's posters. Return the favor by replacing Khánh's four VIP banners around Vincom Mega Mall while dodging 2-star BQL patrols.",
-        "vi": "Tú 'Theon' vừa xé sạch áp phích của Nam. Đáp lễ bằng cách thay bốn tấm băng rôn VIP của Khánh quanh Vincom Mega Mall trong lúc né tổ bảo vệ 2 sao."
+        "en": "Tú 'Throne' tore down Nam's posters. Return the favor by replacing Khánh's four VIP banners around VeryCommercial Mega Mall while dodging 2-star BQL patrols.",
+        "vi": "Tú 'Throne' vừa xé sạch áp phích của Nam. Đáp lễ bằng cách thay bốn tấm băng rôn VIP của Khánh quanh VeryCommercial Mega Mall trong lúc né tổ bảo vệ 2 sao."
       },
       "cutscene_on_start": "act2_start",
       "steps": [
-        { "id": "swap_four", "text": { "en": "Swap 4 VIP standees outside Vincom Mega Mall with Nam's posters.", "vi": "Đổi 4 biển đứng VIP trước Vincom Mega Mall sang áp phích của Nam." }, "mark": { "place": "vincom_plaza" }, "done": ["count m5.banners 4"] },
-        { "id": "lose_bql", "text": { "en": "Outrun the 2-star BQL scooter response.", "vi": "Cắt đuôi tổ bảo vệ đi xe điện 2 sao." }, "done": ["heat 0"] }
+        {
+          "id": "swap_four",
+          "text": {
+            "en": "Swap 4 VIP standees outside VeryCommercial Mega Mall with Nam's posters.",
+            "vi": "Đổi 4 biển đứng VIP trước VeryCommercial Mega Mall sang áp phích của Nam."
+          },
+          "mark": {
+            "place": "vincom_plaza"
+          },
+          "done": [
+            "count m5.banners 4"
+          ]
+        },
+        {
+          "id": "lose_bql",
+          "text": {
+            "en": "Outrun the 2-star BQL scooter response.",
+            "vi": "Cắt đuôi tổ bảo vệ đi xe điện 2 sao."
+          },
+          "done": [
+            "heat 0"
+          ]
+        }
       ],
-      "rewards": { "vnd": 500000, "unlock": ["begin m6_bat_plastic"] },
+      "rewards": {
+        "vnd": 500000,
+        "unlock": [
+          "begin m6_bat_plastic"
+        ]
+      },
       "stinger": {
-        "en": "Every shopper leaving Vincom just saw Nam's giant cartoon of Khánh in a gold bathrobe.",
-        "vi": "Khách đi Vincom ra ai cũng vừa chiêm ngưỡng bức biếm họa Khánh mặc áo choàng tắm dát vàng của Nam."
+        "en": "Every shopper leaving VeryCommercial just saw Nam's giant cartoon of Khánh in a gold bathrobe.",
+        "vi": "Khách đi VeryCommercial ra ai cũng vừa chiêm ngưỡng bức biếm họa Khánh mặc áo choàng tắm dát vàng của Nam."
       }
     },
     {
       "id": "m6_bat_plastic",
       "act": 2,
-      "title": { "en": "Bat Meets Plastic", "vi": "Gậy Bóng Chày Gặp Nhựa Xe" },
+      "title": {
+        "en": "Bat Meets Plastic",
+        "vi": "Gậy Bóng Chày Gặp Nhựa Xe"
+      },
       "why": {
-        "en": "Khánh's rebellious twin sister Chi hands you an aluminum baseball bat to ruin Tú's livestreamed scooter showcase on Hải Âu 2.",
-        "vi": "Chi — em gái song sinh nổi loạn của Khánh — đưa tận tay bạn cây gậy bóng chày nhôm để phá tan buổi livestream khoe xe của Tú trên phố Hải Âu 2."
+        "en": "Khánh's rebellious twin sister Chi hands you an aluminum baseball bat to ruin Tú's livestreamed scooter showcase on Bồ Nông 2.",
+        "vi": "Chi — em gái song sinh nổi loạn của Khánh — đưa tận tay bạn cây gậy bóng chày nhôm để phá tan buổi livestream khoe xe của Tú trên phố Bồ Nông 2."
       },
       "steps": [
-        { "id": "meet_chi", "text": { "en": "Meet Chi behind the Hải Âu 2 shophouses.", "vi": "Gặp Chi sau dãy shophouse Hải Âu 2." }, "mark": { "who": "chi" }, "done": ["talk chi.bat"] },
-        { "id": "smash_scooters", "text": { "en": "Smash 5 parked show-scooters with your bat while Tú's crew scrambles.", "vi": "Dùng gậy đập nát 5 chiếc xe trưng bày trong lúc hội của Tú cuống cuồng." }, "done": ["count m6.smashed 5"] },
-        { "id": "getaway_vf7", "text": { "en": "Borrow a parked VF 7 with Chi and lose the 2-star BQL chase.", "vi": "Mượn tạm một chiếc VF 7 cùng Chi và cắt đuôi bảo vệ 2 sao." }, "done": ["heat 0", "fact m6.escaped"] }
+        {
+          "id": "meet_chi",
+          "text": {
+            "en": "Meet Chi behind the Bồ Nông 2 shophouses.",
+            "vi": "Gặp Chi sau dãy shophouse Bồ Nông 2."
+          },
+          "mark": {
+            "who": "chi"
+          },
+          "done": [
+            "talk chi.bat"
+          ]
+        },
+        {
+          "id": "smash_scooters",
+          "text": {
+            "en": "Smash 5 parked show-scooters with your bat while Tú's crew scrambles.",
+            "vi": "Dùng gậy đập nát 5 chiếc xe trưng bày trong lúc hội của Tú cuống cuồng."
+          },
+          "done": [
+            "count m6.smashed 5"
+          ]
+        },
+        {
+          "id": "getaway_vf7",
+          "text": {
+            "en": "Borrow a parked Very 7 with Chi and lose the 2-star BQL chase.",
+            "vi": "Mượn tạm một chiếc Very 7 cùng Chi và cắt đuôi bảo vệ 2 sao."
+          },
+          "done": [
+            "heat 0",
+            "fact m6.escaped"
+          ]
+        }
       ],
-      "rewards": { "vnd": 650000, "unlock": ["fact romance.chi.open", "artifact group_chat_leak", "begin m7_bus_hijink"] },
+      "rewards": {
+        "vnd": 650000,
+        "unlock": [
+          "fact romance.chi.open",
+          "artifact group_chat_leak",
+          "begin m7_bus_hijink"
+        ]
+      },
       "stinger": {
         "en": "Chi laughs all the way down the boulevard — and drops a leaked chat screenshot naming Anh Long.",
         "vi": "Chi cười vỡ bụng suốt dọc đại lộ — rồi quăng cho bạn ảnh chụp tin nhắn vạch mặt anh Long."
@@ -241,111 +592,309 @@
     {
       "id": "m7_bus_hijink",
       "act": 2,
-      "title": { "en": "Bus Hijink", "vi": "Phi Vụ Mượn VinBus" },
+      "title": {
+        "en": "Bus Hijink",
+        "vi": "Phi Vụ Mượn VeryBus"
+      },
       "why": {
-        "en": "Nam's PA speakers are sitting impounded at the mall service bay. Borrow an electric VinBus or EC Van, haul them out, and stash them at Chú Tám's.",
-        "vi": "Dàn loa của Nam bị giữ ở kho hậu cần Vincom. Mượn tạm một chiếc VinBus hoặc EC Van, chở thẳng về giấu ở xưởng chú Tám."
+        "en": "Nam's PA speakers are sitting impounded at the mall service bay. Borrow an electric VeryBus or EZ Van, haul them out, and stash them at Chú Tám's.",
+        "vi": "Dàn loa của Nam bị giữ ở kho hậu cần VeryCommercial. Mượn tạm một chiếc VeryBus hoặc EZ Van, chở thẳng về giấu ở xưởng chú Tám."
       },
       "steps": [
-        { "id": "grab_rig", "text": { "en": "Load Nam's speakers onto a VinBus or EC Van at Vincom bay.", "vi": "Chất dàn loa của Nam lên VinBus hoặc EC Van tại bãi xe Vincom." }, "mark": { "place": "vincom_bay" }, "done": ["fact m7.loaded"] },
-        { "id": "deliver_village", "text": { "en": "Drive through the BQL roadblocks and park outside the Old Village lane.", "vi": "Lái vượt chốt bảo vệ và đỗ sát đầu ngõ làng cũ." }, "mark": { "place": "old_village_edge" }, "done": ["near old_village_edge 15", "heat 0"] }
+        {
+          "id": "grab_rig",
+          "text": {
+            "en": "Load Nam's speakers onto a VeryBus or EZ Van at VeryCommercial bay.",
+            "vi": "Chất dàn loa của Nam lên VeryBus hoặc EZ Van tại bãi xe VeryCommercial."
+          },
+          "mark": {
+            "place": "vincom_bay"
+          },
+          "done": [
+            "fact m7.loaded"
+          ]
+        },
+        {
+          "id": "deliver_village",
+          "text": {
+            "en": "Drive through the BQL roadblocks and park outside the Old Village lane.",
+            "vi": "Lái vượt chốt bảo vệ và đỗ sát đầu ngõ làng cũ."
+          },
+          "mark": {
+            "place": "old_village_edge"
+          },
+          "done": [
+            "near old_village_edge 15",
+            "heat 0"
+          ]
+        }
       ],
-      "rewards": { "vnd": 700000, "unlock": ["begin m8_midnight_haiau"] },
+      "rewards": {
+        "vnd": 700000,
+        "unlock": [
+          "begin m8_midnight_haiau"
+        ]
+      },
       "stinger": {
-        "en": "Nobody in Ocean Park history has ever drifted a green VinBus past Hải Âu 2. Until tonight.",
-        "vi": "Lịch sử Ocean Park chưa ai từng drift nguyên chiếc VinBus xanh lá qua phố Hải Âu 2. Cho tới tối nay."
+        "en": "Nobody in MegaBay Park history has ever drifted a green VeryBus past Bồ Nông 2. Until tonight.",
+        "vi": "Lịch sử MegaBay Park chưa ai từng drift nguyên chiếc VeryBus xanh lá qua phố Bồ Nông 2. Cho tới tối nay."
       }
     },
     {
       "id": "m8_midnight_haiau",
       "act": 2,
-      "title": { "en": "Midnight on Hải Âu 2", "vi": "Nửa Đêm Phố Hải Âu 2" },
+      "title": {
+        "en": "Midnight on Bồ Nông 2",
+        "vi": "Nửa Đêm Phố Bồ Nông 2"
+      },
       "why": {
-        "en": "Tú 'Theon' challenges you to settle it the street way: a midnight scooter race followed by fists on the Vincom forecourt.",
-        "vi": "Tú 'Theon' thách bạn giải quyết theo luật đường phố: một vòng đua xe điện nửa đêm rồi đọ tay không ngay trước sảnh Vincom."
+        "en": "Tú 'Throne' challenges you to settle it the street way: a midnight scooter race followed by fists on the VeryCommercial forecourt.",
+        "vi": "Tú 'Throne' thách bạn giải quyết theo luật đường phố: một vòng đua xe điện nửa đêm rồi đọ tay không ngay trước sảnh VeryCommercial."
       },
       "steps": [
-        { "id": "race_tu", "text": { "en": "Beat Tú 'Theon' in the Hải Âu 2 midnight scooter loop.", "vi": "Đua thắng Tú 'Theon' trên cung đường nửa đêm Hải Âu 2." }, "mark": { "place": "haiau_start" }, "done": ["race.m8.won"] },
-        { "id": "brawl_crew", "text": { "en": "Defeat Tú and his five riders in the Vincom forecourt brawl.", "vi": "Hạ Tú cùng năm tay lái trong trận hỗn chiến trước sảnh Vincom." }, "done": ["boss.tu.beaten"] }
+        {
+          "id": "race_tu",
+          "text": {
+            "en": "Beat Tú 'Throne' in the Bồ Nông 2 midnight scooter loop.",
+            "vi": "Đua thắng Tú 'Throne' trên cung đường nửa đêm Bồ Nông 2."
+          },
+          "mark": {
+            "place": "haiau_start"
+          },
+          "done": [
+            "race.m8.won"
+          ]
+        },
+        {
+          "id": "brawl_crew",
+          "text": {
+            "en": "Defeat Tú and his five riders in the VeryCommercial forecourt brawl.",
+            "vi": "Hạ Tú cùng năm tay lái trong trận hỗn chiến trước sảnh VeryCommercial."
+          },
+          "done": [
+            "boss.tu.beaten"
+          ]
+        }
       ],
       "cutscene_on_end": "act2_end",
-      "rewards": { "vnd": 900000, "unlock": ["fact act2.done", "fact crew.haiau_allied", "fact garage.custom_paint", "begin m9_golden_hour"] },
+      "rewards": {
+        "vnd": 900000,
+        "unlock": [
+          "fact act2.done",
+          "fact crew.haiau_allied",
+          "fact garage.custom_paint",
+          "begin m9_golden_hour"
+        ]
+      },
       "stinger": {
-        "en": "The Hải Âu Scooter Crew rides for you now — and Chú Tám's spray booth is open for custom paint.",
-        "vi": "Hội Xe Điện Hải Âu giờ về phe bạn — còn buồng sơn chú Tám đã mở khóa sơn xe tùy chọn."
+        "en": "The Bồ Nông Scooter Crew rides for you now — and Chú Tám's spray booth is open for custom paint.",
+        "vi": "Hội Xe Điện Bồ Nông giờ về phe bạn — còn buồng sơn chú Tám đã mở khóa sơn xe tùy chọn."
       }
     },
     {
       "id": "m9_golden_hour",
       "act": 3,
-      "title": { "en": "Golden Hour Frame", "vi": "Khung Hình Giờ Vàng" },
+      "title": {
+        "en": "Golden Hour Frame",
+        "vi": "Khung Hình Giờ Vàng"
+      },
       "why": {
-        "en": "Anh Long's VinUni gym-bros snatched Trang's memory card after she caught him arguing with Khánh. Get her photos back.",
-        "vi": "Đám đàn em tập gym của anh Long ở VinUni vừa giật thẻ nhớ của Trang vì cô chụp được cảnh Long cãi nhau với Khánh. Đòi lại ảnh cho cô ấy."
+        "en": "Anh Long's VeryUni gym-bros snatched Trang's memory card after she caught him arguing with Khánh. Get her photos back.",
+        "vi": "Đám đàn em tập gym của anh Long ở VeryUni vừa giật thẻ nhớ của Trang vì cô chụp được cảnh Long cãi nhau với Khánh. Đòi lại ảnh cho cô ấy."
       },
       "cutscene_on_start": "act3_start",
       "steps": [
-        { "id": "brawl_vinuni", "text": { "en": "Clear Long's gym-bros off the VinUni colonnade.", "vi": "Dọn đám đàn em của Long khỏi hành lang mái vòm VinUni." }, "mark": { "place": "vinuni_lawn" }, "done": ["fight.m9_vinuni.won"] },
-        { "id": "return_card", "text": { "en": "Hand the memory card back to Trang by the arches.", "vi": "Trả lại thẻ nhớ cho Trang bên dãy mái vòm." }, "mark": { "who": "trang" }, "done": ["talk trang.card"] }
+        {
+          "id": "brawl_vinuni",
+          "text": {
+            "en": "Clear Long's gym-bros off the VeryUni colonnade.",
+            "vi": "Dọn đám đàn em của Long khỏi hành lang mái vòm VeryUni."
+          },
+          "mark": {
+            "place": "vinuni_lawn"
+          },
+          "done": [
+            "fight.m9_vinuni.won"
+          ]
+        },
+        {
+          "id": "return_card",
+          "text": {
+            "en": "Hand the memory card back to Trang by the arches.",
+            "vi": "Trả lại thẻ nhớ cho Trang bên dãy mái vòm."
+          },
+          "mark": {
+            "who": "trang"
+          },
+          "done": [
+            "talk trang.card"
+          ]
+        }
       ],
-      "rewards": { "vnd": 600000, "unlock": ["fact romance.trang.open", "begin m10_intern"] },
+      "rewards": {
+        "vnd": 600000,
+        "unlock": [
+          "fact romance.trang.open",
+          "begin m10_intern"
+        ]
+      },
       "stinger": {
-        "en": "Trang's shots prove Long is hosting his fake pitch inside TechnoPark tonight. Time for a disguise.",
-        "vi": "Loạt ảnh của Trang cho thấy tối nay Long làm buổi gọi vốn giả trong TechnoPark. Đến lúc cải trang rồi."
+        "en": "Trang's shots prove Long is hosting his fake pitch inside GizmoPark tonight. Time for a disguise.",
+        "vi": "Loạt ảnh của Trang cho thấy tối nay Long làm buổi gọi vốn giả trong GizmoPark. Đến lúc cải trang rồi."
       }
     },
     {
       "id": "m10_intern",
       "act": 3,
-      "title": { "en": "Intern of the Month", "vi": "Thực Tập Sinh Tiêu Biểu" },
+      "title": {
+        "en": "Intern of the Month",
+        "vi": "Thực Tập Sinh Tiêu Biểu"
+      },
       "why": {
-        "en": "Put on a borrowed courier vest, walk straight past TechnoPark lobby security, and swap Long's investor deck with Nam's meme reel.",
-        "vi": "Khoác áo giao hàng mượn tạm, hiên ngang đi qua lễ tân TechnoPark, rồi đánh tráo bài thuyết trình của Long bằng video meme của Nam."
+        "en": "Put on a borrowed courier vest, walk straight past GizmoPark lobby security, and swap Long's investor deck with Nam's meme reel.",
+        "vi": "Khoác áo giao hàng mượn tạm, hiên ngang đi qua lễ tân GizmoPark, rồi đánh tráo bài thuyết trình của Long bằng video meme của Nam."
       },
       "steps": [
-        { "id": "wear_vest", "text": { "en": "Pick up the TechnoPark Visitor Badge & coffee tray.", "vi": "Nhận Thẻ Khách TechnoPark và khay cà phê." }, "done": ["artifact technopark_badge"] },
-        { "id": "swap_usb", "text": { "en": "Slip past the lobby guards and plug Nam's USB into the mezzanine projector.", "vi": "Lách qua bảo vệ sảnh và cắm USB của Nam vào máy chiếu tầng lửng." }, "mark": { "place": "technopark_lobby" }, "done": ["fact m10.deck_swapped"] },
-        { "id": "exit_plaza", "text": { "en": "Step outside as the investors burst out laughing.", "vi": "Bước ra ngoài quảng trường trong tiếng cười ầm ĩ của hội trường." }, "done": ["near technopark_fountain 18"] }
+        {
+          "id": "wear_vest",
+          "text": {
+            "en": "Pick up the GizmoPark Visitor Badge & coffee tray.",
+            "vi": "Nhận Thẻ Khách GizmoPark và khay cà phê."
+          },
+          "done": [
+            "artifact technopark_badge"
+          ]
+        },
+        {
+          "id": "swap_usb",
+          "text": {
+            "en": "Slip past the lobby guards and plug Nam's USB into the mezzanine projector.",
+            "vi": "Lách qua bảo vệ sảnh và cắm USB của Nam vào máy chiếu tầng lửng."
+          },
+          "mark": {
+            "place": "technopark_lobby"
+          },
+          "done": [
+            "fact m10.deck_swapped"
+          ]
+        },
+        {
+          "id": "exit_plaza",
+          "text": {
+            "en": "Step outside as the investors burst out laughing.",
+            "vi": "Bước ra ngoài quảng trường trong tiếng cười ầm ĩ của hội trường."
+          },
+          "done": [
+            "near technopark_fountain 18"
+          ]
+        }
       ],
-      "rewards": { "vnd": 750000, "unlock": ["begin m11_lake_loop"] },
+      "rewards": {
+        "vnd": 750000,
+        "unlock": [
+          "begin m11_lake_loop"
+        ]
+      },
       "stinger": {
         "en": "Nothing ruins a 'Web3 Beach Gala' pitch quite like Nam's remix of Anh Long's unpaid club receipts.",
-        "vi": "Chẳng gì phá nát buổi thuyết trình 'Gala Biển Hồ' gọn bằng bản remix hóa đơn nợ bar của Nam."
+        "vi": "Chẳng gì phá nát buổi thuyết trình 'Gala Vịnh Muối' gọn bằng bản remix hóa đơn nợ bar của Nam."
       }
     },
     {
       "id": "m11_lake_loop",
       "act": 3,
-      "title": { "en": "Lake Loop Pursuit", "vi": "Rượt Đuổi Vòng Hồ Ngọc Trai" },
+      "title": {
+        "en": "Lake Loop Pursuit",
+        "vi": "Rượt Đuổi Vòng Hồ Vỏ Sò"
+      },
       "why": {
-        "en": "Panicked, Anh Long floors his white VF 9 around Ngọc Trai Lake. Chase him down while dodging Chú Hùng's 3-star megaphone roadblocks.",
-        "vi": "Cuống quá, anh Long đạp ga chiếc VF 9 trắng chạy vòng quanh hồ Ngọc Trai. Bám đuổi sát nút trong lúc né loa phóng thanh 3 sao của chú Hùng."
+        "en": "Panicked, Anh Long floors his white Very 9 around Vỏ Sò Lake. Chase him down while dodging Chú Hùng's 3-star megaphone roadblocks.",
+        "vi": "Cuống quá, anh Long đạp ga chiếc Very 9 trắng chạy vòng quanh hồ Vỏ Sò. Bám đuổi sát nút trong lúc né loa phóng thanh 3 sao của chú Hùng."
       },
       "steps": [
-        { "id": "chase_vf9", "text": { "en": "Keep pace with Long's white VF 9 around Ngọc Trai Lake and force him toward TechnoPark.", "vi": "Bám sát chiếc VF 9 trắng của Long vòng quanh hồ Ngọc Trai và ép hắn về hướng TechnoPark." }, "done": ["fact m11.cornered"] },
-        { "id": "shake_lockdown", "text": { "en": "Weave past the 3-star BQL cone barricades without getting boxed in.", "vi": "Lách qua hàng rào cọc tiêu BQL 3 sao mà không bị kẹt góc." }, "done": ["fact m11.plaza_reached"] }
+        {
+          "id": "chase_vf9",
+          "text": {
+            "en": "Keep pace with Long's white Very 9 around Vỏ Sò Lake and force him toward GizmoPark.",
+            "vi": "Bám sát chiếc Very 9 trắng của Long vòng quanh hồ Vỏ Sò và ép hắn về hướng GizmoPark."
+          },
+          "done": [
+            "fact m11.cornered"
+          ]
+        },
+        {
+          "id": "shake_lockdown",
+          "text": {
+            "en": "Weave past the 3-star BQL cone barricades without getting boxed in.",
+            "vi": "Lách qua hàng rào cọc tiêu BQL 3 sao mà không bị kẹt góc."
+          },
+          "done": [
+            "fact m11.plaza_reached"
+          ]
+        }
       ],
-      "rewards": { "vnd": 800000, "unlock": ["begin m12_under_the_star"] },
+      "rewards": {
+        "vnd": 800000,
+        "unlock": [
+          "begin m12_under_the_star"
+        ]
+      },
       "stinger": {
-        "en": "Long's VF 9 just jumped the fountain kerb under the giant LED star. No more running.",
-        "vi": "Chiếc VF 9 của Long vừa leo thẳng lên vỉa đài phun nước dưới ngôi sao đèn LED. Hết đường chạy."
+        "en": "Long's Very 9 just jumped the fountain kerb under the giant LED star. No more running.",
+        "vi": "Chiếc Very 9 của Long vừa leo thẳng lên vỉa đài phun nước dưới ngôi sao đèn LED. Hết đường chạy."
       }
     },
     {
       "id": "m12_under_the_star",
       "act": 3,
-      "title": { "en": "Under the Star", "vi": "Dưới Ánh Sao TechnoPark" },
+      "title": {
+        "en": "Under the Star",
+        "vi": "Dưới Ánh Sao GizmoPark"
+      },
       "why": {
-        "en": "Take down Long's entourage beneath TechnoPark's glowing star and pry the signed 68M VND invoice out of his VF 9 trunk.",
-        "vi": "Hạ gục đám vệ sĩ tập gym của Long dưới ngôi sao đèn LED TechnoPark và thu tờ hóa đơn 68 triệu trong cốp chiếc VF 9."
+        "en": "Take down Long's entourage beneath GizmoPark's glowing star and pry the signed 68M VND invoice out of his Very 9 trunk.",
+        "vi": "Hạ gục đám vệ sĩ tập gym của Long dưới ngôi sao đèn LED GizmoPark và thu tờ hóa đơn 68 triệu trong cốp chiếc Very 9."
       },
       "steps": [
-        { "id": "brawl_fountain", "text": { "en": "Defeat Long and his entourage at the TechnoPark fountain.", "vi": "Hạ Long và đám đàn em ngay sân đài phun nước TechnoPark." }, "done": ["boss.long.beaten"] },
-        { "id": "wreck_vf9", "text": { "en": "Bash Long's leased VF 9 until he pops the trunk and surrenders.", "vi": "Đập chiếc VF 9 thuê của Long tới khi hắn chịu bật cốp đầu hàng." }, "done": ["fact m12.trunk_open"] },
-        { "id": "read_invoice", "text": { "en": "Inspect the Signed 68M VND Event Invoice.", "vi": "Xem tờ Hóa Đơn Tiệc Biển 68 Triệu Có Chữ Ký." }, "done": ["artifact signed_invoice"] }
+        {
+          "id": "brawl_fountain",
+          "text": {
+            "en": "Defeat Long and his entourage at the GizmoPark fountain.",
+            "vi": "Hạ Long và đám đàn em ngay sân đài phun nước GizmoPark."
+          },
+          "done": [
+            "boss.long.beaten"
+          ]
+        },
+        {
+          "id": "wreck_vf9",
+          "text": {
+            "en": "Bash Long's leased Very 9 until he pops the trunk and surrenders.",
+            "vi": "Đập chiếc Very 9 thuê của Long tới khi hắn chịu bật cốp đầu hàng."
+          },
+          "done": [
+            "fact m12.trunk_open"
+          ]
+        },
+        {
+          "id": "read_invoice",
+          "text": {
+            "en": "Inspect the Signed 68M VND Event Invoice.",
+            "vi": "Xem tờ Hóa Đơn Tiệc Biển 68 Triệu Có Chữ Ký."
+          },
+          "done": [
+            "artifact signed_invoice"
+          ]
+        }
       ],
       "cutscene_on_end": "act3_end",
-      "rewards": { "vnd": 1200000, "unlock": ["fact act3.done", "begin m13_wristband_run"] },
+      "rewards": {
+        "vnd": 1200000,
+        "unlock": [
+          "fact act3.done",
+          "begin m13_wristband_run"
+        ]
+      },
       "stinger": {
         "en": "Sixty-eight million VND accounted for — down to the pink foam canisters. Graduation Night starts tomorrow.",
         "vi": "Sáu mươi tám triệu đã rõ từng xu — kể cả tiền mua bình bọt hồng. Tối mai là đêm Lễ Trưởng Thành."
@@ -354,34 +903,81 @@
     {
       "id": "m13_wristband_run",
       "act": 4,
-      "title": { "en": "Wristband Run", "vi": "Cướp Vòng Tay Vàng" },
+      "title": {
+        "en": "Wristband Run",
+        "vi": "Cướp Vòng Tay Vàng"
+      },
       "why": {
-        "en": "Khánh ordered gold wristbands from the Sao Biển print shop to lock Sapphire kids out. Liberate the whole box.",
-        "vi": "Khánh đặt in vòng tay vàng ở tiệm in Sao Biển để chặn hội nhà chung cư Sapphire. Giải cứu nguyên thùng vòng tay."
+        "en": "Khánh ordered gold wristbands from the Cua Biển print shop to lock BlueGem kids out. Liberate the whole box.",
+        "vi": "Khánh đặt in vòng tay vàng ở tiệm in Cua Biển để chặn hội nhà chung cư BlueGem. Giải cứu nguyên thùng vòng tay."
       },
       "cutscene_on_start": "act4_start",
       "steps": [
-        { "id": "raid_saobien", "text": { "en": "Beat Khánh's villa prefects outside the Sao Biển print shop.", "vi": "Hạ đám sao đỏ biệt thự trước tiệm in khu Sao Biển." }, "mark": { "place": "saobien_shop" }, "done": ["fight.m13_saobien.won"] },
-        { "id": "take_bands", "text": { "en": "Grab the Gold Wristband Bundle and escape through Ngọc Trai pool gardens.", "vi": "Lấy xấp Vòng Tay Vàng và rút qua vườn bể bơi Ngọc Trai." }, "done": ["artifact lagoon_wristband", "heat 0"] }
+        {
+          "id": "raid_saobien",
+          "text": {
+            "en": "Beat Khánh's villa prefects outside the Cua Biển print shop.",
+            "vi": "Hạ đám sao đỏ biệt thự trước tiệm in khu Cua Biển."
+          },
+          "mark": {
+            "place": "saobien_shop"
+          },
+          "done": [
+            "fight.m13_saobien.won"
+          ]
+        },
+        {
+          "id": "take_bands",
+          "text": {
+            "en": "Grab the Gold Wristband Bundle and escape through Vỏ Sò pool gardens.",
+            "vi": "Lấy xấp Vòng Tay Vàng và rút qua vườn bể bơi Vỏ Sò."
+          },
+          "done": [
+            "artifact lagoon_wristband",
+            "heat 0"
+          ]
+        }
       ],
-      "rewards": { "vnd": 800000, "unlock": ["begin m14_tea_break"] },
+      "rewards": {
+        "vnd": 800000,
+        "unlock": [
+          "begin m14_tea_break"
+        ]
+      },
       "stinger": {
-        "en": "Fifty gold wristbands secured. Everybody from S1.02 to Hải Âu walks in like royalty.",
-        "vi": "Năm chục chiếc vòng vàng đã đủ. Từ S1.02 tới Hải Âu tối nay ai cũng đi cổng chính như khách quý."
+        "en": "Fifty gold wristbands secured. Everybody from B1.02 to Bồ Nông walks in like royalty.",
+        "vi": "Năm chục chiếc vòng vàng đã đủ. Từ B1.02 tới Bồ Nông tối nay ai cũng đi cổng chính như khách quý."
       }
     },
     {
       "id": "m14_tea_break",
       "act": 4,
-      "title": { "en": "Chú Hùng's Tea Break", "vi": "Giờ Trà Đá Của Chú Hùng" },
+      "title": {
+        "en": "Chú Hùng's Tea Break",
+        "vi": "Giờ Trà Đá Của Chú Hùng"
+      },
       "why": {
-        "en": "Ngọc Trai south bridge is packed with BQL buggies. Either do Chú Hùng a favor so he steps away for tea, or pull a huge scooter decoy with Tú.",
-        "vi": "Cầu Nam Ngọc Trai đang kín xe điện bảo vệ. Chọn giúp chú Hùng một việc để chú 'tình cờ' đi uống trà đá, hoặc kéo hội của Tú đánh lạc hướng."
+        "en": "Vỏ Sò south bridge is packed with BQL buggies. Either do Chú Hùng a favor so he steps away for tea, or pull a huge scooter decoy with Tú.",
+        "vi": "Cầu Nam Vỏ Sò đang kín xe điện bảo vệ. Chọn giúp chú Hùng một việc để chú 'tình cờ' đi uống trà đá, hoặc kéo hội của Tú đánh lạc hướng."
       },
       "steps": [
-        { "id": "clear_bridge", "text": { "en": "Help Chú Hùng retrieve his towed patrol radio OR stage Tú's firecracker decoy at San Hô.", "vi": "Giúp chú Hùng tìm lại bộ đàm thất lạc HOẶC cùng Tú đốt pháo giấy đánh lạc hướng bên San Hô." }, "done": ["any fact.hung_tea fact.tu_decoy"] }
+        {
+          "id": "clear_bridge",
+          "text": {
+            "en": "Help Chú Hùng retrieve his towed patrol radio OR stage Tú's firecracker decoy at Rong Biển.",
+            "vi": "Giúp chú Hùng tìm lại bộ đàm thất lạc HOẶC cùng Tú đốt pháo giấy đánh lạc hướng bên Rong Biển."
+          },
+          "done": [
+            "any fact.hung_tea fact.tu_decoy"
+          ]
+        }
       ],
-      "rewards": { "vnd": 600000, "unlock": ["begin m15_speakers_sand"] },
+      "rewards": {
+        "vnd": 600000,
+        "unlock": [
+          "begin m15_speakers_sand"
+        ]
+      },
       "stinger": {
         "en": "South bridge is wide open. Roll the speakers out of Chú Tám's alley.",
         "vi": "Cầu Nam trống trơn rồi. Đẩy dàn loa ra khỏi ngõ chú Tám thôi."
@@ -390,16 +986,45 @@
     {
       "id": "m15_speakers_sand",
       "act": 4,
-      "title": { "en": "Speakers on the Sand", "vi": "Chở Loa Ra Bãi Cát" },
+      "title": {
+        "en": "Speakers on the Sand",
+        "vi": "Chở Loa Ra Bãi Cát"
+      },
       "why": {
-        "en": "Drive Nam's PA rig in an EC Van through Khánh's last security cordon straight to the Crystal Salt Lagoon boardwalk.",
-        "vi": "Lái chiếc EC Van chở dàn loa của Nam vượt qua vòng chốt cuối cùng của Khánh thẳng ra bờ cát Biển Hồ Nước Mặn."
+        "en": "Drive Nam's PA rig in an EZ Van through Khánh's last security cordon straight to the Sparkle Salt Cove boardwalk.",
+        "vi": "Lái chiếc EZ Van chở dàn loa của Nam vượt qua vòng chốt cuối cùng của Khánh thẳng ra bờ cát Vịnh Muối Lấp Lánh."
       },
       "steps": [
-        { "id": "escort_van", "text": { "en": "Drive the speaker van from the Old Village edge to the Crystal Salt Lagoon gate under 3-star heat.", "vi": "Lái xe loa từ rìa làng cũ tới cổng Biển Hồ Nước Mặn giữa vòng vây 3 sao." }, "mark": { "place": "lagoon_gate" }, "done": ["near lagoon_gate 18"] },
-        { "id": "clear_gate", "text": { "en": "Knock aside the last villa bouncers holding the boardwalk entrance.", "vi": "Gạt nốt đám bảo kê biệt thự đang chắn lối vào bãi cát." }, "done": ["fight.m15_gate.won"] }
+        {
+          "id": "escort_van",
+          "text": {
+            "en": "Drive the speaker van from the Old Village edge to the Sparkle Salt Cove gate under 3-star heat.",
+            "vi": "Lái xe loa từ rìa làng cũ tới cổng Vịnh Muối Lấp Lánh giữa vòng vây 3 sao."
+          },
+          "mark": {
+            "place": "lagoon_gate"
+          },
+          "done": [
+            "near lagoon_gate 18"
+          ]
+        },
+        {
+          "id": "clear_gate",
+          "text": {
+            "en": "Knock aside the last villa bouncers holding the boardwalk entrance.",
+            "vi": "Gạt nốt đám bảo kê biệt thự đang chắn lối vào bãi cát."
+          },
+          "done": [
+            "fight.m15_gate.won"
+          ]
+        }
       ],
-      "rewards": { "vnd": 1000000, "unlock": ["begin m16_last_bell_pier"] },
+      "rewards": {
+        "vnd": 1000000,
+        "unlock": [
+          "begin m16_last_bell_pier"
+        ]
+      },
       "stinger": {
         "en": "Speakers plugged in, string lights glowing, and the whole class is pouring onto the sand.",
         "vi": "Loa đã cắm điện, dây đèn đã sáng, còn cả khối thì đang tràn xuống bãi cát trắng."
@@ -408,21 +1033,55 @@
     {
       "id": "m16_last_bell_pier",
       "act": 4,
-      "title": { "en": "Last Bell on the Pier", "vi": "Hồi Trống Cuối Trên Cầu Cảng" },
+      "title": {
+        "en": "Last Bell on the Pier",
+        "vi": "Hồi Trống Cuối Trên Cầu Cảng"
+      },
       "why": {
-        "en": "Settle everything with Khánh on the Crystal Salt Lagoon white sand and round pier — your call how the night ends.",
-        "vi": "Chốt sổ mọi ân oán với Khánh giữa bãi cát trắng và cầu cảng tròn Biển Hồ Nước Mặn — đêm nay kết thúc thế nào là do bạn chọn."
+        "en": "Settle everything with Khánh on the Sparkle Salt Cove white sand and round pier — your call how the night ends.",
+        "vi": "Chốt sổ mọi ân oán với Khánh giữa bãi cát trắng và cầu cảng tròn Vịnh Muối Lấp Lánh — đêm nay kết thúc thế nào là do bạn chọn."
       },
       "steps": [
-        { "id": "sand_brawl", "text": { "en": "Fight alongside your allies across the palm huts against Khánh's villa clique.", "vi": "Sát cánh cùng anh em hạ gục đám tay chân nhà biệt thự giữa những chòi lá dừa." }, "mark": { "place": "lagoon_beach" }, "done": ["fight.m16_sand.won"] },
-        { "id": "confront_khanh", "text": { "en": "Confront Khánh on the round pier: Broadcast the Invoice, Beat Him Clean 1-on-1, or Cut a Deal.", "vi": "Đối mặt Khánh trên cầu cảng tròn: Chiếu Hóa Đơn Lên Màn Hình, Đấu Tay Đôi Sòng Phẳng, hoặc Bắt Tay Chia Phần." }, "mark": { "place": "lagoon_pier" }, "done": ["any fact.finale.broadcast fact.finale.pier_clean fact.finale.deal"] }
+        {
+          "id": "sand_brawl",
+          "text": {
+            "en": "Fight alongside your allies across the palm huts against Khánh's villa clique.",
+            "vi": "Sát cánh cùng anh em hạ gục đám tay chân nhà biệt thự giữa những chòi lá dừa."
+          },
+          "mark": {
+            "place": "lagoon_beach"
+          },
+          "done": [
+            "fight.m16_sand.won"
+          ]
+        },
+        {
+          "id": "confront_khanh",
+          "text": {
+            "en": "Confront Khánh on the round pier: Broadcast the Invoice, Beat Him Clean 1-on-1, or Cut a Deal.",
+            "vi": "Đối mặt Khánh trên cầu cảng tròn: Chiếu Hóa Đơn Lên Màn Hình, Đấu Tay Đôi Sòng Phẳng, hoặc Bắt Tay Chia Phần."
+          },
+          "mark": {
+            "place": "lagoon_pier"
+          },
+          "done": [
+            "any fact.finale.broadcast fact.finale.pier_clean fact.finale.deal"
+          ]
+        }
       ],
       "cutscene_on_end": "act4_end",
       "epilogue": "epilogue",
-      "rewards": { "vnd": 2000000, "unlock": ["fact act4.done", "artifact epilogue_ticket", "fact freeroam.forever"] },
+      "rewards": {
+        "vnd": 2000000,
+        "unlock": [
+          "fact act4.done",
+          "artifact epilogue_ticket",
+          "fact freeroam.forever"
+        ]
+      },
       "stinger": {
-        "en": "Fireworks over the Salt Lagoon, probation torn up, and a whole summer waiting east toward Ocean Park 2 & 3.",
-        "vi": "Pháo hoa nở rực trên Biển Hồ Nước Mặn, phiếu hạnh kiểm xé làm đôi, và cả một mùa hè đang chờ phía đông hướng Ocean Park 2 & 3."
+        "en": "Fireworks over Salt Cove, probation torn up, and a whole summer waiting east toward MegaBay Park 2 & 3.",
+        "vi": "Pháo hoa nở rực trên Vịnh Muối Lấp Lánh, phiếu hạnh kiểm xé làm đôi, và cả một mùa hè đang chờ phía đông hướng MegaBay Park 2 & 3."
       }
     }
   ]

@@ -11,6 +11,7 @@ const Beams := preload("res://addons/anka_world/roadside/beams.gd")
 const Spray := preload("res://addons/anka_world/weather/spray.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const Web := preload("res://web.gd")
+const WebTrim := preload("web_trim.gd")
 const SCANS := "res://assets/scans"
 const DATA := "res://data/ground/"
 const FINISH := "res://data/finish/"
@@ -38,6 +39,7 @@ var spray: Spray
 var lamps := 0.0
 var _rim := MeshInstance3D.new()
 var _main
+var _web_shadows := false
 
 
 static func colour(v: Array) -> Color:
@@ -59,6 +61,8 @@ func setup(main) -> void:
 	lakes.reflections = true
 	lakes.detailed_shore = true
 	lakes.open(DATA + "shores.glb.bin", surfaces.water, SCANS)
+	var budget := Web.outdoor_budget()
+	if not budget.is_empty(): WebTrim.water(lakes, budget)
 	sand(finish)
 	waters(finish)
 	add_child(beams)
@@ -133,6 +137,10 @@ func _settle() -> void:
 
 
 func lit(_sun: float) -> void:
+	if not _web_shadows:
+		_web_shadows = true
+		var budget := Web.outdoor_budget()
+		if not budget.is_empty(): WebTrim.furniture_shadows(_main.parts.get("furniture"), budget)
 	# As furniture.gd turns them on.
 	lamps = smoothstep(0.03, -0.06, _sun)
 	var rig = _main.rig

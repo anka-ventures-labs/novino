@@ -46,10 +46,13 @@ function findProbe() {
   return null
 }
 const PROBE_FILE = findProbe()
-const VSYNC_OFF = has('--vsync-off') || MODE === 'measure' || MODE === 'all'
+const VSYNC_OFF = has('--vsync-off') || MODE === 'measure' || MODE === 'all' || MODE === 'bench'
 const ROUNDS = Number(opt('--rounds', '3'))
 const SAMPLE_SEC = Number(opt('--sample-sec', '2.0'))
+const MIN_FRAMES = Number(opt('--min-frames', '0'))
+const NO_PROBE = has('--no-probe')
 const SOAK_SEC = Number(opt('--soak-sec', '0'))
+const EXTRA_QUERY = opt('--query', '')
 
 if (!PAGE || !OUT) {
   console.error('Usage: node tools/web_bench.mjs --page FOLDER --out FOLDER [--mode play|views|measure|all] [--views FILE] [--probe FILE] [--chrome BIN] [--vsync-off] [--rounds 3] [--soak-sec 0]')
@@ -267,7 +270,7 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
 
   // Inject probe.js (if measuring) and WebGL adapter / shader-link / audio / frame-timing hooks.
   let initScript = ''
-  if (VSYNC_OFF && PROBE_FILE && existsSync(PROBE_FILE)) initScript += readFileSync(PROBE_FILE, 'utf8') + ';\n'
+  if (!NO_PROBE && VSYNC_OFF && PROBE_FILE && existsSync(PROBE_FILE)) initScript += readFileSync(PROBE_FILE, 'utf8') + ';\n'
   initScript += `(() => {
     const shaderStats = window.__novinoShaders = { bootLinks: 0, bootMs: 0, playLinks: 0, playMs: 0, maxPlayMs: 0, pauses: [] };
     window.__novinoInPlay = false;
@@ -332,12 +335,14 @@ async function launchChrome(profile, { vsyncOff = false } = {}) {
 }
 
 async function waitReady(b, url, timeoutSec = 420, { captureLoading = false } = {}) {
+  await b.ev(`window.__prevBenchPage = true`).catch(() => {})
   const t0 = Date.now()
   let capturedLoading = false
   await b.send('Page.navigate', { url })
   for (let i = 0; i < timeoutSec * 2; i++) {
     await new Promise((r) => setTimeout(r, 500))
     const st = await b.ev(`(() => ({
+      prev: !!window.__prevBenchPage,
       wait: !!document.getElementById('wait'),
       retry: document.getElementById('retry') ? !document.getElementById('retry').hidden : false,
       say: document.getElementById('say')?.textContent || '',
@@ -352,6 +357,7 @@ async function waitReady(b, url, timeoutSec = 420, { captureLoading = false } = 
       soundHintHidden: document.getElementById('sound')?.hidden ?? true,
       soundHintText: document.getElementById('sound')?.textContent || '',
     }))()`)
+    if (!st || st.prev) continue
     if (captureLoading && !capturedLoading && st && st.wait && st.heading) {
       await b.shot('play_00_loading.png')
       capturedLoading = true
@@ -414,7 +420,16 @@ function pct(arr, p) {
 async function sampleScene(b, seconds = 3.0) {
   await new Promise((r) => setTimeout(r, 600))
   await b.ev(`window.__sampleFrames = { dt: [], cpu: [] }`)
-  await new Promise((r) => setTimeout(r, seconds * 1000))
+  const t0 = Date.now()
+  const minMs = seconds * 1000
+  const maxMs = Math.max(minMs, MIN_FRAMES > 0 ? 15000 : minMs)
+  while (Date.now() - t0 < maxMs) {
+    await new Promise((r) => setTimeout(r, 250))
+    if (Date.now() - t0 < minMs) continue
+    if (MIN_FRAMES <= 0) break
+    const n = await b.ev(`window.__sampleFrames?.dt?.length || 0`)
+    if (n >= MIN_FRAMES) break
+  }
   const got = await b.ev(`(() => { const d = window.__sampleFrames; window.__sampleFrames = null; return d })()`)
   const probeLast = await b.ev(`window.atumProbe?.last || null`)
   const st = await getState(b)
@@ -422,6 +437,7 @@ async function sampleScene(b, seconds = 3.0) {
     n: got.dt.length,
     p50Ms: pct(got.dt, 0.5),
     p95Ms: pct(got.dt, 0.95),
+    p99Ms: pct(got.dt, 0.99),
     worstMs: got.dt.length ? +Math.max(...got.dt).toFixed(2) : 0,
     cpuP50Ms: pct(got.cpu, 0.5),
     cpuP95Ms: pct(got.cpu, 0.95),
@@ -470,7 +486,7 @@ async function compareExtraPasses(b, parts, seconds = 2.0, rounds = 2) {
 
 const { server, port } = await startServer(PAGE)
 const profile = mkdtempSync(join(tmpdir(), 'novino-bench-'))
-const url = `http://127.0.0.1:${port}/?harness=1`
+const url = `http://127.0.0.1:${port}/?harness=1${EXTRA_QUERY ? '&' + EXTRA_QUERY : ''}`
 const report = { page: resolve(PAGE), mode: MODE, vsyncOff: VSYNC_OFF, hostStart: hostStats() }
 
 let b
@@ -490,7 +506,7 @@ try {
   report.memoryAtTitle = { ...(await getMem(b)), vramMiB: +(titleState.vramBytes / 1048576).toFixed(1), staticMemMiB: +(titleState.staticMemBytes / 1048576).toFixed(1) }
   await b.ev(`window.__novinoInPlay = true`)
 
-  if (MODE === 'play' || MODE === 'all') {
+  if (MODE === 'play' || MODE === 'all' || MODE === 'bench') {
     const play = {}
     // a) Title in EN and VI + audio unlock
     await new Promise((r) => setTimeout(r, 800))
@@ -601,6 +617,7 @@ try {
 
     // g) Save, reload page (warm load), click Continue, verify persistence
     play.shadersBeforeReload = await b.ev(`window.__novinoShaders || null`)
+    play.aheadBeforeReload = await b.ev(`window.atumAhead ? { all: atumAhead.all, done: atumAhead.done, taken: atumAhead.taken, waited: atumAhead.waited, hurried: atumAhead.hurried, missed: atumAhead.missed, pipesAll: atumAhead.pipesAll, pipesDone: atumAhead.pipesDone, pipesWarmed: atumAhead.pipesWarmed } : null`)
     const savedPos = (await getState(b)).pos || [0, 0, 0]
     const savedHour = (await getState(b)).hour ?? 0
     await b.key('F5', 'F5', 116)
@@ -652,7 +669,7 @@ try {
     report.views = viewStats
   }
 
-  if (MODE === 'measure' || MODE === 'all') {
+  if (MODE === 'measure' || MODE === 'all' || MODE === 'bench') {
     const scenes = [
       { id: 'street-day', kind: 'view', view: { at: [-640, 1.65, 44], look: [-596, 9, 14], hour: 9.5, fov: 60 }, extras: ['reflections', 'leaves', 'glass'] },
       { id: 'street-night', kind: 'view', view: { at: [-640, 1.65, 44], look: [-596, 9, 14], hour: 20.5, fov: 60 }, extras: ['reflections', 'leaves', 'glass'] },
@@ -683,18 +700,18 @@ try {
       }
       const base = await sampleScene(b, Math.max(3.0, SAMPLE_SEC))
       let probe = null
-      const hasProbe = await b.ev(`!!window.atumProbe`)
+      const hasProbe = !NO_PROBE && await b.ev(`!!window.atumProbe`)
       if (hasProbe) {
         try {
           probe = await b.ev(`window.atumProbe.compare(['skin', 'sun', 'lamp', 'main'], { seconds: ${SAMPLE_SEC}, rounds: ${ROUNDS} })`)
         } catch (e) { probe = { error: String(e) } }
       }
       let extra = null
-      if (sc.extras.length) {
+      if (!NO_PROBE && sc.extras.length) {
         extra = await compareExtraPasses(b, sc.extras, SAMPLE_SEC, Math.min(2, ROUNDS))
       }
       measured[sc.id] = { base, probe, extra }
-      console.log(`Measured ${sc.id}: p50=${base.p50Ms}ms p95=${base.p95Ms}ms worst=${base.worstMs}ms cpu=${base.cpuP50Ms}ms draws=${base.draws}+${base.shadowDraws} tris=${(base.tris/1e6).toFixed(2)}M+${(base.shadowTris/1e6).toFixed(2)}M`)
+      console.log(`Measured ${sc.id}: n=${base.n} p50=${base.p50Ms}ms p95=${base.p95Ms}ms p99=${base.p99Ms}ms worst=${base.worstMs}ms cpu=${base.cpuP50Ms}ms draws=${base.draws}+${base.shadowDraws} tris=${(base.tris/1e6).toFixed(2)}M+${(base.shadowTris/1e6).toFixed(2)}M`)
       if (sc.kind === 'practice') {
         await b.key('Escape', 'Escape', 27)
         await new Promise((r) => setTimeout(r, 300))
@@ -720,6 +737,7 @@ try {
   }
 
   report.shaders = await b.ev(`window.__novinoShaders || null`)
+  report.ahead = await b.ev(`window.atumAhead ? { all: atumAhead.all, done: atumAhead.done, taken: atumAhead.taken, waited: atumAhead.waited, hurried: atumAhead.hurried, missed: atumAhead.missed, pipesAll: atumAhead.pipesAll, pipesDone: atumAhead.pipesDone, pipesWarmed: atumAhead.pipesWarmed } : null`)
   report.renderer = await b.ev(`window.atumRenderer || null`)
   report.glErr = await b.ev(`window.__novinoGL ? window.__novinoGL.getError() : -1`)
   report.console = {
@@ -766,5 +784,5 @@ try {
 } finally {
   if (b) await b.close()
   server.close()
-  rmSync(profile, { recursive: true, force: true })
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 250 }) } catch {}
 }

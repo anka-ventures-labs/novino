@@ -16,7 +16,7 @@ static var _names := {}
 static func ids() -> Dictionary:
 	if _ids.is_empty():
 		var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
-		_ids = table.cars.merged(table.bikes)
+		_ids = table.cars.merged(table.bikes).merged(table.signs)
 	return _ids
 
 

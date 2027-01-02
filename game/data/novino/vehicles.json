@@ -23,5 +23,7 @@
     "vinfast_klara_s": "veryfast_k",
     "vinfast_theon_s": "veryfast_t",
     "vinfast_vento_s": "veryfast_v"
-  }
+  },
+  "signs_about": "The lit sign in front of the bus: MBP1 MEGABAY 01, drawn with Atum World's tools/vehicles/shows.py \"*MBP1* MEGABAY *01*\" --size 1.45 0.271.",
+  "signs": {"ocp1.bin": "mbp1.bin"}
 }

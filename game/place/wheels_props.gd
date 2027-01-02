@@ -124,6 +124,9 @@ static func throwable(kind: String) -> Node3D:
 	return prop
 
 
+static var _marker_shader: Shader
+
+
 static func marker() -> Node3D:
 	var root := Node3D.new()
 	var ring := TorusMesh.new()
@@ -139,8 +142,9 @@ static func marker() -> Node3D:
 	column.cap_top = false
 	column.cap_bottom = false
 	var veil := mesh(root, column, Vector3.UP * 4.5, Color.WHITE)
-	var shader := Shader.new()
-	shader.code = preload("res://web.gd").adapt_shader("""shader_type spatial;
+	if _marker_shader == null:
+		_marker_shader = Shader.new()
+		_marker_shader.code = preload("res://web.gd").adapt_shader("""shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_add;
 varying float height;
 void vertex() { height = VERTEX.y / 9.0 + 0.5; }
@@ -149,7 +153,7 @@ void fragment() {
 	ALPHA = 0.51 * pow(max(0.0, 1.0 - height), 2.0);
 }""")
 	var mat := ShaderMaterial.new()
-	mat.shader = shader
+	mat.shader = _marker_shader
 	column.material = mat
 	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root

@@ -10,6 +10,8 @@ const Courts := preload("res://addons/anka_world/roadside/courts.gd")
 const Lamps := preload("res://addons/anka_world/roadside/lamps.gd")
 const Foot := preload("res://addons/anka_world/lighting/foot.gd")
 const DATA := "res://data/ground/"
+## The same plates in the same cells with the made-up names (tools/parody_plates.py, docs/PARODY_SIGNS.md). The sheet of the town is pinned and not packed.
+const PLATES := "res://data/novino/signs.bin"
 ## What takes the sky from the ground at its foot and is round enough, or thin enough, to pass for a post.
 const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_alley", "lamp_scroll", "lamp_park", "post", "signal", "bollard", "cable_pole", "bin", "planter", "hut", "parasol"]
 ## And what stands square on it, or on several feet.
@@ -44,7 +46,7 @@ func setup(main) -> void:
 	main.town.footing.furnish([], added)
 	ware.shader = preload("ware.gdshader")
 	plates.shader = preload("res://addons/anka_world/roadside/plate.gdshader")
-	plates.set_shader_parameter("map", Grove.picture(DATA + "signs.bin"))
+	plates.set_shader_parameter("map", Grove.picture(PLATES if FileAccess.file_exists(PLATES) else DATA + "signs.bin"))
 	for kind in plan.set:
 		var poses: Array[Transform3D] = []
 		for row in plan.set[kind]: poses.append(pose(row))

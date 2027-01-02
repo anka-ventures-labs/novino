@@ -186,7 +186,7 @@ func hud_works() -> void:
 	hud.say(long, 4.0)
 	hud.bark({"who": "linh", "en": "Hey", "vi": "Này"}, 1.0)
 	var page_one: String = hud.spoken_text.text
-	check(hud.spoken_name.text == 'Tú "Theon"', "Tú speaks: " + hud.spoken_name.text)
+	check(hud.spoken_name.text == 'Tú "Throne"', "Tú speaks: " + hud.spoken_name.text)
 	hud._process(3.9)
 	check(hud.spoken_text.text != page_one and hud.spoken_text.text, "the page turns")
 	hud._process(0.2)
@@ -228,7 +228,7 @@ func menu_works() -> void:
 			loc.set_language(lang)
 			check(other != text_of(menu), "%s changes language where it stands" % panel)
 		loc.set_language("vi")
-	check(menu.buttons.new.text == "Chơi Mới" and menu.game_line.text == "Hồi Trống Cuối ở Ocean Park" and menu.game_name.text == "NOVINO", "title in Vietnamese")
+	check(menu.buttons.new.text == "Chơi Mới" and menu.game_line.text == "Hồi Trống Cuối ở MegaBay Park" and menu.game_name.text == "NOVINO", "title in Vietnamese")
 	menu.show_panel("title")
 	heard.clear()
 	menu.buttons.language.pressed.emit()

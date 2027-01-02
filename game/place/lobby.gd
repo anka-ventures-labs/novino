@@ -225,6 +225,7 @@ func step(dt: float, eye: Vector3) -> void:
 	if _headless: return
 	_away = eye.distance_to(_frame.origin)
 	if _away < READ and _task < 0 and _book.is_empty() and _prep.is_empty() and not built:
+		if not FileAccess.file_exists(BOOK): Web.want_volume("lobby"); return
 		if Web.threaded(): _task = Threads.loading(_read)
 		else: _begin_read()
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): _take()
@@ -249,6 +250,7 @@ func step(dt: float, eye: Vector3) -> void:
 func fill(eye: Vector3) -> void:
 	if _headless or eye.distance_to(_frame.origin) > NEAR: return
 	if _task < 0 and _book.is_empty() and _prep.is_empty() and not built:
+		if not FileAccess.file_exists(BOOK): Web.want_volume("lobby"); return
 		if Web.threaded(): _task = Threads.loading(_read)
 		else: _begin_read()
 	if _task >= 0:
@@ -510,7 +512,7 @@ func _plain(tone: Color, rough: float, metal := 0.0) -> ShaderMaterial:
 # The name that is on the building already, in letters of steel on the wood behind the desk.
 func _words() -> void:
 	var mesh := TextMesh.new()
-	mesh.text = "TECHNOPARK TOWER"
+	mesh.text = "GIZMOPARK TOWER"
 	mesh.font = Boards.fonts("res://assets/finish/common/fonts").get("be-vietnam-pro")
 	mesh.font_size = 64
 	mesh.pixel_size = 0.27 / (64.0 * 0.7)
@@ -554,7 +556,7 @@ func _shows(what: String) -> void:
 	_shines(look.albedo_color)
 	if what == "deck":
 		# Both names are the story's (missions.json, M10).
-		_screen.add_child(_writes("Gala Biển Hồ" if main.sandbox.loc.language == "vi" else "Web3 Beach Gala", 0.46, Color("f7e3a6"), 0.1))
+		_screen.add_child(_writes("Gala Vịnh Muối" if main.sandbox.loc.language == "vi" else "Web3 Beach Gala", 0.46, Color("f7e3a6"), 0.1))
 		for row in [[-0.62, 2.2, "e9b949"], [-0.72, 1.3, "6fc3d6"]]:
 			var line := MeshInstance3D.new()
 			var bar := QuadMesh.new()
