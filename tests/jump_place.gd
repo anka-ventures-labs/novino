@@ -72,7 +72,7 @@ func jumps(views: Dictionary, fleet) -> void:
 				times.append((Time.get_ticks_usec() - from) / 1000.0)
 				each.append(times[-1])
 				if each.size() == 60 and OS.get_cmdline_user_args().has("--again"): again()
-				if hung < 0 and main.parts.finish.fronts._solid.get_shader_parameter("anka_front_word_rows"): hung = each.size()
+				if hung < 0 and main.parts.finish.fronts.named(): hung = each.size()
 			var sum := 0.0
 			for t in times: sum += t
 			times.sort()

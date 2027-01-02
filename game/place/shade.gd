@@ -7,14 +7,12 @@ extends Node
 ## - A front sees over the houses across only as it rises. `canyon.gdshader` draws once, at the start, how high these stand before each side of each wall.
 ## - Where the sun lies on the wall across, its light comes back from there (`novino_thrown`), warm, on fronts that look away from the sun and on the ground before them.
 ##
+## The walls take all three from the engine itself (environment/canyon.gd), which has them from here. The map of that is the one that the ground and everything else read too.
+##
 ## By night all is as the engine has it: lamps stand low, and the glow over the city is weak. A few lines go into the engine's text at the start, as in turf.gd.
 
+const Canyon := preload("res://addons/anka_world/environment/canyon.gd")
 const FIELD := "res://addons/anka_world/environment/field.gdshaderinc"
-## Share of the sky's light that comes from a house that hides it. The engine has 0.4.
-const THROWS := 0.2
-## Of sunlight on the wall across: what its paint gives back, times the part of such a wall that no other house shades.
-const PAINT := 0.16
-const SIZE := Vector2i(2048, 1024)
 const CHANGES := [
 	["uniform sampler2D anka_field_near :", """global uniform sampler2D novino_canyon : filter_linear, repeat_disable;
 // x: how far all this is up, 1 by day. y: what a house gives back of the sky it hides. zw: where the sun stands, on the ground.
@@ -38,12 +36,6 @@ float novino_over(vec3 world, vec3 normal, float ground) {
 	return mix(1.0, 1.0 - steep / sqrt(1.0 + steep * steep), novino_shade.x);
 }
 
-// Sunlight that comes from the front across onto a wall that looks away from the sun.
-vec3 novino_back(vec3 world, vec3 normal) {
-	float away = max(-dot(normal.xz, novino_shade.zw), 0.0);
-	return away > 0.0 && novino_shade.x > 0.0 ? novino_thrown * away * (1.0 - novino_over(world, normal, 0.0)) : vec3(0.0);
-}
-
 // How much of the answer at this place comes from each level."""],
 	["		field = mix(field, near, reach.x);\n	}\n	return field;", "		field = mix(field, near, reach.x);\n	}\n	field.x = novino_sees(field.x);\n	return field;"],
 	["	field.x = mix(field.x, min(field.x / anka_field_foot, 1.0), side);\n	float over = mix(max(field.z, 0.5), mix(2.5, 0.6, smoothstep(0.2, 0.6, field.x)), side);\n	float lift = clamp((world.y - field.w) / over, 0.0, 1.0);\n	return vec2(mix(field.x, 1.0, lift * lift), mix(field.y, 1.0, lift));\n}\n\n// The same for a tall plain wall", """	// The houses across are reckoned below. What is left here is the dark in the corner between wall and ground.
@@ -58,8 +50,9 @@ vec3 novino_back(vec3 world, vec3 normal) {
 ]
 
 var on := true
-var throws := THROWS
-var paint := PAINT
+## Its `throws` is the share of the sky's light that comes from a house that hides it, 0.2 where the plain engine has 0.4. Its `paint` is what the paint of the wall across gives back of the sun,
+## times the part of such a wall that no other house shades.
+var canyon := Canyon.new()
 var _main: Node
 static var _field: ShaderInclude
 
@@ -76,29 +69,16 @@ static func lines() -> void:
 	_field.code = code
 
 
-func setup(main: Node, still: RefCounted) -> void:
+func setup(main: Node, still: RefCounted, walls: Array) -> void:
 	_main = main
-	if still.map == null or DisplayServer.get_name() == "headless": return
-	var view := SubViewport.new()
-	view.size = SIZE
-	view.disable_3d = true
-	view.use_hdr_2d = true
-	view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var look := ShaderMaterial.new()
-	look.shader = preload("canyon.gdshader")
-	look.set_shader_parameter("heights", still.map)
-	look.set_shader_parameter("metres", 1.0 / still.frame.z)
-	var sheet := ColorRect.new()
-	sheet.size = SIZE
-	sheet.material = look
-	view.add_child(sheet)
-	add_child(view)
-	RenderingServer.global_shader_parameter_set("novino_canyon", view.get_texture())
+	add_child(canyon)
+	canyon.setup(still)
+	canyon.bind(walls)
+	if canyon.texture(): RenderingServer.global_shader_parameter_set("novino_canyon", canyon.texture())
 
 
 func lit() -> void:
-	var rig = _main.rig
-	var up: float = smoothstep(0.25, 0.9, rig.day) if on else 0.0
-	var to: Vector3 = rig.sun_direction
-	RenderingServer.global_shader_parameter_set("novino_shade", Vector4(up, throws, to.x, to.z))
-	RenderingServer.global_shader_parameter_set("novino_thrown", rig.sun_light() * paint * up)
+	canyon.on = on
+	canyon.light(_main.rig)
+	RenderingServer.global_shader_parameter_set("novino_shade", canyon.shade)
+	RenderingServer.global_shader_parameter_set("novino_thrown", canyon.thrown)

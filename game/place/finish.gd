@@ -29,6 +29,9 @@ var _wet := -1.0
 var tufts: Tufts
 ## What the trees of a street stand in.
 var pits := Pits.new()
+## Goes where the player's camera goes. The engine asks it which camera its window looks through just now, which in a cutscene or a fight is another one. Given the camera itself, it would
+## choose the walls and the mirror for that one all the time.
+var seat := Node3D.new()
 var _eye := Vector3.INF
 var _paint_frame := -1
 var _parked_size := Vector3.ZERO
@@ -38,17 +41,23 @@ func setup(to: Node) -> void:
 	main = to
 	Shade.lines()
 	turf.setup()
-	# `-- --all-walls` sends every cell of the fronts to the card, as the engine does, to compare.
-	if not OS.get_cmdline_user_args().has("--all-walls"):
-		finish.fronts.free()
-		finish.fronts = Walls.new()
-		finish.fronts.watched = main.camera
-		# Walls and panes as two programs, where the engine has that. `-- --whole-walls` leaves them in one, to compare.
-		finish.fronts.set("apart", not OS.get_cmdline_user_args().has("--whole-walls"))
-		finish.fronts.set("fitted", not OS.get_cmdline_user_args().has("--cheap"))
-		# What people have on their balconies also past 62 m. `-- --bare-walls` leaves it out, to compare.
-		finish.fronts.set("lived", not (OS.get_cmdline_user_args().has("--cheap") or OS.get_cmdline_user_args().has("--bare-walls")))
+	finish.fronts.free()
+	finish.fronts = Walls.new()
 	fronts = finish.fronts
+	# Only the cells that the eye can see go to the card. `-- --all-walls` sends every one within reach, to compare.
+	main.camera.add_child(seat)
+	fronts.watched = seat
+	fronts.sparing = not OS.get_cmdline_user_args().has("--all-walls")
+	# Walls and panes as two programs. `-- --whole-walls` leaves them in one, to compare.
+	fronts.apart = not OS.get_cmdline_user_args().has("--whole-walls")
+	fronts.fitted = not OS.get_cmdline_user_args().has("--cheap")
+	# What people have on their balconies also past 62 m. `-- --bare-walls` leaves it out, to compare.
+	fronts.lived = not (OS.get_cmdline_user_args().has("--cheap") or OS.get_cmdline_user_args().has("--bare-walls"))
+	# Shops are lit rooms behind clear glass by day too, paint ages in large fields, panes mirror neither what houses hide nor lamps that stand for paving, guests move, and a strip of light is no
+	# white bar for who stands before it.
+	for what in ["shops", "weathered_paint", "dull_glass", "occlude_panes", "living_guests", "calm_strips"]: fronts.set(what, true)
+	# Most shops here have plain white walls and an air conditioner over the shelves. Brick with pictures is for cafés and noodle shops, not for everybody.
+	fronts.upper_walls = {"books": "plain", "clothes": "plain"}
 	add_child(finish)
 	finish.cheap = OS.get_cmdline_user_args().has("--cheap")
 	finish.middle = OS.get_cmdline_user_args().has("--middle")
@@ -90,14 +99,15 @@ func setup(to: Node) -> void:
 	carve(1.0)
 	_guests()
 	turf.lay(finish.paving)
-	if finish._spill.shader: finish._spill.shader = preload("spill.gdshader")
+	# In an alley without lamps the shops are the only light there is, and its paving lies higher than their door sills.
+	for row in [["reach", 2.3], ["lift", 0.05], ["strength", 0.4]]: finish._spill.set_shader_parameter("anka_spill_" + row[0], row[1])
 	_put_on(said.get("shows", {}))
 	mow()
 	finish.sky(main.rig)
 	add_child(pits)
 	pits.setup(finish)
 	add_child(shade)
-	shade.setup(main, finish.still)
+	shade.setup(main, finish.still, fronts.materials())
 
 
 # The sun already has a low-detail wall half a metre inside each front. Let Godot use it to hide what stands behind the house too.
@@ -310,5 +320,4 @@ func lit(sun: float) -> void:
 	shade.lit()
 	# Shops burn their lamps while they are open. By day the camera stands less open than at night, and so they look a good deal weaker than the street.
 	var outside: Vector3 = main.rig.sky_light() + main.rig.sun_light() * 0.15 * maxf(main.rig.sun_direction.y, 0.0)
-	fronts.tell("anka_front_trading", trading())
-	fronts.tell("anka_front_shop_lamp", SHOP_LAMP * outside.y * main.rig.day)
+	fronts.trading(trading(), SHOP_LAMP * outside.y * main.rig.day)

@@ -229,3 +229,21 @@ release before, from the 34 cameras in `tests/switch_views.json`.
 - `furniture.gd`: the engine's street lamps read `halo` too, from the same
   table as ours, and drew a second glow round each. They are told 0 as long
   as `halo.gdshader` is ours.
+
+### Walls and shop windows
+
+| Ours until now | The engine's, and where it is turned on |
+| --- | --- |
+| `shops.gd` (lit rooms behind clear panes, tubes, plain upper walls) | `fronts.shops`, `fronts.upper_walls`, `fronts.trading()` in `finish.gd` |
+| `shops.gd`, fields of bleached and damp paint | `fronts.weathered_paint` |
+| `shops.gd`, `DULL` (a light without gloss stays out of panes) | `fronts.dull_glass` |
+| `shops.gd`, `anka_guest()` and `anka_heads` | `fronts.living_guests`, with `assets/cast/guests/heads.json` |
+| `shops.gd`, strips of light by the size of a point | `fronts.calm_strips` |
+| `walls.gd` (only the cells that the eye sees, panes that mirror no hidden sky) | `fronts.watched`, `fronts.sparing`, `fronts.occlude_panes` |
+| `spill.gdshader` | `anka_spill_reach`, `anka_spill_lift`, `anka_spill_strength` |
+| `canyon.gdshader` and its lines in the walls | `environment/canyon.gd`, bound in `shade.gd` |
+
+`walls.gd` stays with 19 lines, because `shopfronts.gd` must speak between
+the reading of the records and the first thing drawn from them, and the
+engine has no public moment for that. The light that the front across gives
+to ground, people and cars also stays ours (`shade.gd`).

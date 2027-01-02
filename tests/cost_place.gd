@@ -214,7 +214,7 @@ func scripts() -> void:
 		print("script %-16s %6.2f ms, worst %6.2f" % [name, took[name][30], took[name][59]])
 
 
-# As the engine draws them, without shops.gd or turf.gd.
+# As the engine draws them, without any of the settings in finish.gd.
 func engine_shops() -> Callable:
 	var fronts = main.parts.finish.fronts
 	var back := []
@@ -222,16 +222,14 @@ func engine_shops() -> Callable:
 	return func(): for one in back: one.call()
 
 
-# Walls without the fields of bleached and damp paint that shops.gd adds.
+# Walls without the fields of bleached and damp paint.
 func even_walls() -> Callable:
 	var fronts = main.parts.finish.fronts
 	var back := []
 	for mat: ShaderMaterial in fronts.materials().filter(func(one): return one != fronts.get("_flat")):
 		if not _even.has(mat):
-			var code: String = mat.shader.code
-			var from := code.find("	float on = world.x")
 			_even[mat] = Shader.new()
-			_even[mat].code = code.erase(from, code.find("	float joint = anka_wall_line", from) - from)
+			_even[mat].code = mat.shader.code.replace("#define ANKA_WEATHERED_PAINT\n", "")
 		back.append(put(mat, "shader", _even[mat]))
 	return func(): for one in back: one.call()
 
@@ -573,21 +571,18 @@ func tight(frames: int) -> Dictionary:
 	return {"median": (Time.get_ticks_usec() - began) / 1000.0 / frames}
 
 
-# Walls by the programs in tests/programs/NAME, with everything that shops.gd and walls.gd put into them.
+# Walls by the programs in tests/programs/NAME, with every setting that the running ones have.
 func walls_by(name: String) -> Callable:
 	var fronts = main.parts.finish.fronts
 	var folder := "res://tests/programs/%s/" % name
 	if not _programs.has("walls " + name):
-		var Shops: GDScript = preload("res://place/shops.gd")
-		var Walls: Dictionary = fronts.get_script().get_script_constant_map()
 		var made := []
 		for kind in ["cell", "shell"]:
-			var shared: String = Shops._change(FileAccess.get_file_as_string(folder + "front.gdshaderinc"), Shops.CHANGES)
-			var code: String = Shops._change(FileAccess.get_file_as_string(folder + kind + ".gdshader"), Shops.PANES[kind] + [["#include \"front.gdshaderinc\"", shared], ["#include \"../", "#include \"res://addons/anka_world/"]] + Walls.BACK[kind])
-			if code.is_empty(): push_error("The lines of shops.gd do not fit " + folder + kind)
-			# What the running walls were told to leave out or to add counts here as well, as far as these programs know the word.
-			for word in ["ANKA_PLAIN", "ANKA_FITTED", "ANKA_LIVED"]:
-				if code.contains("def " + word) and (fronts._shell if kind == "shell" else fronts._solid).shader.code.contains("#define %s\n" % word): code = code.replace("render_mode", "#define %s\nrender_mode" % word)
+			var code := FileAccess.get_file_as_string(folder + kind + ".gdshader").replace("#include \"front.gdshaderinc\"", FileAccess.get_file_as_string(folder + "front.gdshaderinc"))
+			code = code.replace("#include \"../", "#include \"res://addons/anka_world/")
+			# What the running walls were told counts here as well, as far as these programs know the word.
+			for line: String in (fronts._shell if kind == "shell" else fronts._solid).shader.code.get_slice("render_mode", 0).split("\n"):
+				if line.begins_with("#define ANKA_") and line != "#define ANKA_WALLS": code = code.replace("shader_type spatial;", "shader_type spatial;\n" + line)
 			made.append(Shader.new())
 			made[-1].code = code
 		_programs["walls " + name] = made
