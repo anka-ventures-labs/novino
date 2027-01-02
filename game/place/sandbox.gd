@@ -243,6 +243,7 @@ func _resume() -> void:
 func _first_street() -> void:
 	# Without a screen nothing is ever drawn, and this would wait for good.
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+	if not await Web.ensure_for_play(main): title(started); return
 	_back()
 	# The opening film begins in the dark as well, or the street would stand there for a moment and go black again.
 	if not story.pending.is_empty(): present(0.0)
@@ -508,6 +509,7 @@ func position() -> Vector3:
 func tick(dt: float) -> void:
 	if _unread and floorf(now_s + dt) > floorf(now_s): _wardrobe.expect([_unread.pop_front()])
 	if not Web.threaded(): Wardrobe.Stock.step_pending(3.0)
+	Web.step_sandbox(self)
 	now_s += dt
 	if falling():
 		_down += dt
@@ -822,6 +824,7 @@ func present(dt: float) -> void:
 		return
 	var event := story.presentation()
 	if not event: return
+	if Web.curtain_event(event, main): return
 	_token = event.token
 	if event.kind == "card":
 		var mission: Dictionary = story.line.stop_by_id(event.id)

@@ -45,7 +45,7 @@ func setup(sandbox) -> void:
 	net = host.main.traffic.net
 	# Keep one shared body through retirement so a fresh dispatch never
 	# imports a multi-megabyte vehicle mesh during a physics tick.
-	_model = Buggy.Car.kept(Buggy.MODEL)
+	if FileAccess.file_exists(Buggy.MODEL + "/body.glb.bin"): _model = Buggy.Car.kept(Buggy.MODEL)
 
 
 func _add(post: String, at: Vector3, who := "bql_guard") -> Dictionary:

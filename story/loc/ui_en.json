@@ -432,5 +432,7 @@
   "stop.vinschool": "VeryGoodSchool MegaBay",
   "stop.opp_vinschool": "Opposite VeryGoodSchool",
   "stop.hai_dang_parking": "Đèn Biển Car Park",
-  "legal.parody": "Work of fiction and parody — not affiliated with any real company, school, or estate."
+  "legal.parody": "Work of fiction and parody — not affiliated with any real company, school, or estate.",
+  "web.loading": "Opening the next stretch of MegaBay Park… {percent}%",
+  "web.offline": "Connection lost — press Enter or tap to retry, Esc to go back."
 }

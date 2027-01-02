@@ -65,7 +65,8 @@ func setup(to: Node) -> void:
 	finish.cheap = OS.get_cmdline_user_args().has("--cheap")
 	finish.middle = OS.get_cmdline_user_args().has("--middle") or (Web.simple() and not finish.cheap and not OS.get_cmdline_user_args().has("--full"))
 	# Without white spots before every leaf on a wet road. An engine without that draws them as before.
-	finish.set("litter_last", not OS.get_cmdline_user_args().has("--litter-first"))
+	# Only needed where SSR is active (off in Compatibility/WebGL 2, where it otherwise compiles a duplicate ware shader).
+	finish.set("litter_last", not Web.simple() and not OS.get_cmdline_user_args().has("--litter-first"))
 	# A plant that gets another's number on the card loses what MetalFX had gathered of it. Keeping the numbers costs more in every picture than it mends (docs/PLACE_LIGHT.md), so it is only there to be tried.
 	finish.set("steady_plants", OS.get_cmdline_user_args().has("--plants-kept"))
 	# A film of rain lies on the whole of a street, and only the full level draws the town a second time for what is mirrored in it (ground.gd).

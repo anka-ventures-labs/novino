@@ -432,5 +432,7 @@
   "stop.vinschool": "Trường VeryGoodSchool MegaBay",
   "stop.opp_vinschool": "Đối diện VeryGoodSchool",
   "stop.hai_dang_parking": "Nhà để xe Đèn Biển",
-  "legal.parody": "Tác phẩm hư cấu và châm biếm — không liên kết với bất kỳ công ty, trường học hay khu đô thị nào."
+  "legal.parody": "Tác phẩm hư cấu và châm biếm — không liên kết với bất kỳ công ty, trường học hay khu đô thị nào.",
+  "web.loading": "Đang mở chặng tiếp theo ở MegaBay Park… {percent}%",
+  "web.offline": "Mất kết nối mạng — nhấn Enter hoặc chạm để thử lại, Esc để quay lại."
 }
