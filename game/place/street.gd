@@ -184,6 +184,7 @@ func fight(how: Dictionary) -> bool:
 	add_child(_cut)
 	_middle = _down(Vector3(ground[0], 0, ground[1]))
 	_along = Vector3.RIGHT.rotated(Vector3.UP, ground[4]) if ground.size() == 5 else Vector3.ZERO
+	if sandbox.strangers: sandbox.strangers.clear()
 	_floor()
 	host.camera = camera
 	host.voices = _sounds()
@@ -256,6 +257,7 @@ func _readies() -> void:
 	if state:
 		super()
 		return
+	if Web.simple() and not sandbox.started: return
 	if sandbox.strangers.made:
 		_rests = 0.0
 		return
@@ -288,7 +290,7 @@ func _expected() -> Array:
 		var roles := {}
 		for row: Array in near: if roles.size() < 2: roles[row[1] if row[1] is String else sandbox.role_of(row[1])] = true
 		for role: String in roles: out.append([role, {}])
-	return (out + later).slice(0, MOST)
+	return (out + later).slice(0, 3 if Web.simple() else MOST)
 
 
 # The friends of a fight are actors, for they only help.

@@ -11,6 +11,7 @@ const Feet := preload("res://place/feet.gd")
 const Taught := preload("res://place/taught.gd")
 const Wrists := preload("res://place/wrists.gd")
 const Gestures := preload("res://place/gestures.gd")
+const Web := preload("res://web.gd")
 const BODY := "res://addons/anka_world/reacting/body.gd"
 const CLIPS := Taught.CLIPS
 const FLAT := Vector3(1, 0, 1)
@@ -61,6 +62,8 @@ var _lids := []
 var _mouths := []
 var _blink := 2.0
 var _reach := {}
+var _pose_dt := 1.0
+var _was_visible := false
 static var _shade_mesh: PlaneMesh
 ## Kept, or everybody who comes on would have all clips copied for their skeleton anew.
 static var _clips: AnimationLibrary
@@ -214,6 +217,7 @@ func lays(place: Transform3D, share: float, hand := "right") -> void:
 func reset() -> void:
 	_last = Vector3.INF
 	_plays.clear()
+	_pose_dt = 1.0
 
 
 ## Has walked like this before anybody looked: how fast, and at which share of the clip.
@@ -262,8 +266,15 @@ func step(dt: float) -> void:
 	if DisplayServer.get_name() == "headless" and OS.get_cmdline_user_args().has("--no-poses"):
 		_gesture(dt)
 		return
-	_advance(dt)
 	_gesture(dt)
+	var vis := is_visible_in_tree()
+	var cadence := _pose_cadence(vis)
+	_was_visible = vis
+	_pose_dt += dt
+	if cadence > 0.0 and _pose_dt < cadence: return
+	var pdt := minf(_pose_dt, 0.08)
+	_pose_dt = 0.0
+	_advance(pdt)
 	var poses := []
 	for one in _plays: poses.append(Gestures.pose(one.one, one.t))
 	var how := _body(poses)
@@ -273,13 +284,36 @@ func step(dt: float) -> void:
 		var ahead := place.basis.z.signed_angle_to(_velocity, Vector3.UP) if _velocity.length() > 0.05 else 0.0
 		how.merge({"gait": _gaits[player.current_animation], "phase": _shown(), "stretch": _stretch(), "way": wrapf(ahead * 2.0, -PI, PI) * 0.5})
 	if air: how.air = true
-	feet.step(dt, place, floor_at, _velocity, how)
-	_head(dt, poses)
-	_arms(dt, poses)
+	feet.step(pdt, place, floor_at, _velocity, how)
+	_head(minf(pdt, 0.05), poses)
+	_arms(pdt, poses)
 	if doing() == "tray": lays(Transform3D(Basis.IDENTITY, Gestures.TRAY), 1.0)
 	wrists.limit()
-	_face(dt)
+	_face(pdt)
 	_ground()
+
+
+# Far, off-screen or still actors update their skeleton less often while keeping
+# travel and gestures smooth; close, speaking or newly visible actors run every frame.
+func _pose_cadence(vis: bool) -> float:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree(): return 0.0
+	if _cut or (vis and not _was_visible): return 0.0
+	if not vis: return 0.25
+	if talking or (figure and figure.says != null) or air or speed > 1.0: return 0.0
+	for one in _plays:
+		if not one.ends and one.weight < 0.99: return 0.0
+	var cam := get_viewport().get_camera_3d()
+	if not cam: return 0.0
+	var at := global_position
+	var dist := cam.global_position.distance_to(at + Vector3.UP)
+	if dist < 9.0: return 0.0
+	var seen := cam.is_position_in_frustum(at + Vector3.UP * 0.9) or cam.is_position_in_frustum(at + Vector3.UP * 1.6)
+	if not seen: return 0.15 if Web.simple() else 0.10
+	if dist > 18.0: return 0.08 if speed < STROLL else 0.05
+	if Web.simple():
+		if dist > 12.0: return 0.05 if speed < STROLL else 0.033
+		if speed < STROLL: return 0.033
+	return 0.0
 
 
 # --- going
