@@ -3369,3 +3369,46 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
   - **Headless desktop (14/14 PASS via `~/tools/heavy.sh`, `NOVINO_MAC=here`):** `start.gd`, `shops.gd` (full & `--cheap`), `test_brands.gd`, `test_story_runtime.gd`, `test_ui.gd`, `test_scenes.gd`, `test_bus_ride.gd`, `test_wheels.gd`, `test_sandbox_host.gd -- --spar --court --finish`, `test_touch.gd` (1,635 checks), `test_web_restore.gd`, `test_web_mend.gd`, `test_skyline.gd`.
   - **Chrome WebGL 2 (`~/novino-web-r10/site`, `v-305dc4910128`):** `web_bench.mjs --mode play` (`0` errors/exceptions/failed reqs/`glErr`/`strange`, `122.74 MB` first visit / `0 B` warm, `258.4 MiB` Title JS heap, `1,046.5 MiB` Title VRAM, `0.2 ms` max play shader link, all screenshots inspected clean) and `tests/web_saves.mjs --mode game` (0 ms & 50 ms reloads `distM: 0` + `novino-keep:` → `atum-keep:` migration `ok: true`, `0` errors).
 - Cleaned up disposable `~/novino-web-r10/{stage,export}` (~980 MiB reclaimed); kept `site`, `bench-play`, and `bench-saves`. Merged `24805ce` onto `feat/living-town-10` and continued the same worker to bump `5561e3a2` → `cbe50e90` (Wishes 12 & 13).
+
+---
+
+## 2027-01-02 · 90-Minute Coordination Sweep (`22:44 ICT` / `15:44 UTC`)
+
+### Telemetry, Quota, Disk & Cost Snapshot (`2027-01-02 22:45 ICT` / `15:45 UTC`)
+- **Provider Quota (`~/.t3/caches/{codex,claudeAgent,antigravity}.json`):**
+  - **Codex (`codex`):** Weekly **99% used (1% remaining — at the 1% switch-over threshold!)**, resets `2027-01-08 08:34 ICT` (`2027-01-08T01:34:57Z`), `resetCredits: 0`. `codex-resets.com/api/v1/status`: no scheduled/active watch (last reset `2027-01-01T01:10:43Z`). Per PLAYBOOK: do NOT redeem a banked reset; new Codex-family tasks overflow to OpenCode `console-openai/...` until Jan 8 reset, and Neon-built Release Ten checkpoints can use direct Claude Fable/Opus cross-family review without spending console credits.
+  - **Claude (`claudeAgent`):** Weekly **16% used** (84% remaining), Fable **14% used** (86% remaining), both reset `2027-01-09 08:00 ICT` (`2027-01-09T01:00:00Z`).
+  - **Antigravity (`antigravity`):** `gemini-5h` **13.5% used** (fresh window, resets `2027-01-03 02:56 ICT` / `19:56:05Z`), `gemini-weekly` **40.0% used** (resets `2027-01-03 04:51 ICT` / `2027-01-02T21:51:39Z`); separate 3P pool `3p-5h` **0% used**, `3p-weekly` **59.1% used** (resets `2027-01-08 22:41 ICT` / `15:41:00Z`).
+  - *Routing audit:* Compliant with owner split (Astra performed Release Nine single-pass checkpoint review-and-fix `SHIP 34a6cac`; Neon performed Release Ten Atum World pin upgrade & stand-in cleanup).
+- **Disk & Host Health:**
+  - **Mac mini (`nms-mac-mini`, hub — 0 Godot runs):** `/` dipped briefly to `381 MiB` during another project's build (`~/.cache/veil-phone` `9.5G`) and recovered to **4.4 GiB free**; Novino footprint is lean (`0` leftover worktrees, `Novino.app` `505M`, `build/altered` `157M`). `/Volumes/NovinoBuild` **37 GiB free**, `/Volumes/My Book` **1.4 TiB free**.
+  - **MacBook Air M2 (`nm-macbook`):** `/` **5.8 GiB free**.
+  - **Acer (`acer-aspire`):** `/` **67 GiB free**; **7.1 GiB RAM** (`1.8 GiB` avail, `3.5 GiB` swap, load `5.97`).
+- **PRs, Threads & Cost:** `anka-ventures-labs/novino` has **0 open PRs** (**PR #10 merged to `main` at `20c2880`**). **0 finished `mcp:*` top-level threads** to archive. **$0 paid/idle cloud resources**.
+
+### Completed & Shipped Since 21:14 ICT Sweep
+- **Release Nine SHIPPED (`20c2880`, PR #10) & installed on Mac mini (`~/Applications/Novino.app`, 21:40 ICT):**
+  - Combined Release Nine Web verification passed (`4e2007c` / `v-f23d7de87755`, 0 errors, 122.45 MB first visit / 0 B warm, draws −32% to −96%, saves `distM: 0`).
+  - Single-pass Codex Astra review-and-fix returned **`VERDICT: SHIP 34a6cac`** (fixing P1 browser pre-parody save planning, `KeepWeb` quota preservation, multi-volume retry, deferred patrol buggy fallback, and `tools/mac.sh` app/rollback symlink protection; added `tests/test_web_restore.gd` & `tests/web_recovery.mjs`).
+  - Merged PR #10 to `main` (`20c2880`, green GitHub CI), forwarded Engine Wishes 12 & 13 to Atum World, installed self-contained `505M` Release Nine `Novino.app` on Mac mini (release eight backed up at `/Volumes/NovinoBuild/rollback/novino-r8-66de190`, temporary MacBook bundle removed). **OR-07, OR-22, OR-23 are now live on `main` and installed on Mac mini.**
+- **Release Ten started (`feat/living-town-10` = `94bd4d3`):**
+  - Merged first pin upgrade (`24805ce`, Atum World `5561e3a2`, rounds 5–10): **−954 net LOC deleted in `game/`**, 11/11 static CI checks + 14/14 headless desktop suites + Chrome WebGL 2 `play` & `web_saves` (including `novino-keep:` → `atum-keep:` migration) all green.
+  - Logged Atum World rounds 11 (`cbe50e90`, Wishes 12 & 13) and 12 (`bc7e816d`, opt-in `beam_shadows: false` & foliage exclusion). Prepared `/Volumes/NovinoBuild/atum-r10` at `cbe50e90`.
+
+### Active Lane (1 running, 0 stalled)
+1. **`mcp:launch:53f219d20783a89d10b05e1b32f85b0aed60fc5447b3c9d4ca113d571f060e90`** (`acer-aspire`, Neon, `waiting` on `run_headless.sh`, updated `15:40:52Z`, `hasPendingQuestion: false`, `pendingApproval: null`): stacking Atum World round 11 (`cbe50e90`, Wishes 12 & 13) on top of `24805ce` and retiring superseded parts of `web_traffic.gd` and `web_walls.gd`.
+
+### Idle Eligible Work & Concrete Constraints
+- **MacBook M2 verification & timings for Release Ten (`mirror.sight`, `distant.stretch` 80 vs 160 vs 1e9, private studio cast, macOS strict altered-vehicle locks):** waits on the active `cbe50e90` worker finishing on `acer-aspire` so we verify the final `cbe50e90` tree once.
+- **Public browser version hosting & real phone/Safari testing (OR-18, OR-19, browser OR-21):** awaiting owner's hosting decision (asked at 22:43 ICT).
+- **Before/after vs parody-only `docs/pictures/parody/`:** awaiting owner preference (asked at 22:43 ICT).
+- **Cross-family Release Ten checkpoint review-and-fix:** waits on `cbe50e90` + MacBook M2 pass; with Codex weekly at 99% used, route Neon-built Release Ten review to direct Claude Fable (14% weekly) / Opus (16% weekly) or OpenCode `console-openai/...`.
+
+### Sweep Schedule & Next 90-Minute Queue
+- **Last Sweep:** `2027-01-02 22:44 ICT` (`2027-01-02T15:44:45Z`)
+- **Next Sweep:** `2027-01-03 00:14 ICT` (`2027-01-02T17:14:45Z`)
+- **Next 90-Min Queue:**
+  1. Integrate `cbe50e90` (Wishes 12 & 13 retirement) from `acer-aspire` onto `feat/living-town-10` and archive `mcp:launch:53f219d2...`.
+  2. Run MacBook M2 verification on `/Volumes/NovinoBuild/atum-r10` (`cbe50e90`): full public + private studio cast suites, strict macOS altered-vehicle lock check, and `--full` `mirror.sight` / `distant.stretch` (80 vs 160 vs 1e9) frame timings (sharing stretch numbers back with Atum World).
+  3. Act on any owner feedback from Release Nine playtesting and hosting decision for the public browser/phone version.
+  4. Run single-pass cross-family checkpoint review-and-fix (Claude Fable/Opus against Neon's Release Ten pin upgrade, since Codex weekly is at 99%), open PR #11, merge on green CI, and install Release Ten on the Mac mini.
