@@ -2368,3 +2368,8 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - Their fourth round (`921c6bd3`, their pull request 150, not merged when they wrote) adds budgets and a check of texture units to the browser tools. Nobody has run it, or the third round, in a real browser: ours would be the first.
 - Patches from us (`docs/engine-wishes/`) are to be based on `integrate/fifth-round`, or on `main` once pull request 150 is in, each with a case that fails before it if possible.
 - Both running lanes were told, and start Godot and Chrome through `~/tools/wait-memory.sh`, since three lanes of Atum World share acer-aspire.
+
+### 2027-01-02 09:48 ICT · Atum World's fourth round is in its `main`
+- `0191d3ab` (their pull request 150). Checked here: it contains our pin `577f2ebb`, and no file under `assets/` differs from the third round `5f5f0c42`.
+- The third-round lane on acer-aspire takes it as its last step, in commits of its own, after walls, shop windows, wet streets and water on `5f5f0c42`. `_reflect()` in `game/place/life.gd` goes then. The fourth round also changes fighting code and adds forms that our arena could pick up, so the step is left out if the fights do not stay as they are.
+- Release eight stays on `577f2ebb`. Their plans for screens, far country and fights: `docs/plans/novino-screens.md`, `novino-far-country.md` and `fights.md` in Atum World.
