@@ -4,7 +4,7 @@ extends Node3D
 ##
 ##   pier.setup(main)     once, after the town is there
 
-const Mirror := preload("res://place/mirror.gd")
+const Mirror := preload("res://addons/anka_world/environment/mirror.gd")
 const MIDDLE := Vector3(930.6, 0.2, 118.0)
 const R := 8.8
 const SHORE := 140.2        # z where the boardwalk meets the sand

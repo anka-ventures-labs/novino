@@ -18,10 +18,10 @@ Light, weather, sound, picture, finish, measure, keys and feet, for whatever sta
 | Module | Is |
 | --- | --- |
 | [audio](audio/README.md) | Recordings played where and when the thing happens |
-| [camera](camera/README.md) | Follow boom, analytic sight, data-driven multi-mode camera (`view.gd`) and opt-in night face light (`face_light.gd`) |
-| [display](display/README.md) | A sharp picture on dense screens |
+| [camera](camera/README.md) | Follow boom, analytic sight, data-driven multi-mode camera (`view.gd`), architectural cutaway plan (`cutaway.gd`) and opt-in night face light (`face_light.gd`) |
+| [display](display/README.md) | Sharp pictures on dense screens, pixel-budget rendering scale and opt-in adaptive quality ladder |
 | [dressing](dressing/README.md) | Finishes put on a model by the names of its parts |
-| [environment](environment/README.md) | How much sky each spot sees, bounced light and lamps in rooms and under roofs, an eye that adapts, scanned surfaces |
+| [environment](environment/README.md) | How much sky each spot sees, narrow-street canyon shade and wall bounce (`canyon.gd`), bounced light and lamps in rooms and under roofs, planar mirrors and skyline rings, an eye that adapts, scanned surfaces |
 | [interface](interface/README.md) | Keys and their hints, standing spots, marks, languages, lesson cards, saves, photographs, and the screens of a story: choices, cards, papers, menu, settings, and the controls for fingers |
 | [interior](interior/README.md) | Light that comes in through glass, and furnished rooms out of a file |
 | [journey](journey/README.md) | Needs, scaled clock, wallet, range, rest, notices, and a data-driven line of stops, steps, and contextual lessons |
@@ -33,7 +33,7 @@ Light, weather, sound, picture, finish, measure, keys and feet, for whatever sta
 | [spatial](spatial/README.md) | Neighbours in the horizontal plane, safe arrivals and reach through open space |
 | [stealth](stealth/README.md) | Senses, guards, group hunts, disguise evaluation, zones, offences and pursuit cooling |
 | [walking](walking/README.md) | A body on foot, and its way round things |
-| [weather](weather/README.md) | Rain, what it wets, and coastal sea mist |
+| [weather](weather/README.md) | Rain, what it wets, wet-road tyre spray (`spray.gd`), and coastal sea mist |
 
 ## Things
 
@@ -74,6 +74,7 @@ Several kinds of things, joined and kept going.
 | --- | --- |
 | [finish](finish/README.md) | A mapped town that opens with aged ground, weathered fronts, stocked shops, trees and litter |
 | [onward](onward/README.md) | A road longer than one place, driven without a stop |
+| [story](story/README.md) | Shared host for data-driven story games: missions, cast, talks with moods and gestures, journal, touch, menus, settings and versioned saves |
 | [streets](streets/README.md) | A town out of a map: its lanes, its traffic, the player's car, its car parks and bridges, and the ground under all of them |
 
 ## The place

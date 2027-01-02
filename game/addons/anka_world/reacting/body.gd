@@ -411,6 +411,38 @@ func _rest(dt: float) -> void:
 	_unhide()
 
 
+## Public helper for external hosts (such as fighting/host.gd) to blend out a puppet ragdoll.
+func settle_puppet(dt: float) -> void:
+	if ragdoll and ragdoll.is_puppet():
+		_rest(dt)
+
+
+## Cleanly stops ragdoll physics and removes every helper node added to `skeleton`,
+## restoring `who`'s collision layer and metadata so a borrowed person can leave a fight.
+func detach() -> void:
+	if ragdoll:
+		if is_instance_valid(skeleton) and skeleton.skeleton_updated.is_connected(ragdoll._on_skeleton_updated):
+			skeleton.skeleton_updated.disconnect(ragdoll._on_skeleton_updated)
+		ragdoll.stop()
+	_stop_rising()
+	if is_instance_valid(flinch):
+		flinch.stop()
+	_unhide()
+	if is_instance_valid(who):
+		if who.has_meta("reacting") and who.get_meta("reacting") == self:
+			who.remove_meta("reacting")
+		if Blow.feeler(who) == self:
+			who.remove_meta(Blow.FEELS)
+	if is_instance_valid(skeleton):
+		for node in [flinch, _shown, ragdoll.simulator if ragdoll else null, ragdoll._target_mod if ragdoll else null, ragdoll._lean_mod if ragdoll else null, skeleton.get_node_or_null("BoneLengthGuard"), ragdoll]:
+			if is_instance_valid(node):
+				if node.get_parent(): node.get_parent().remove_child(node)
+				node.queue_free()
+	ragdoll = null
+	if get_parent(): get_parent().remove_child(self)
+	queue_free()
+
+
 func _stand() -> void:
 	state = STANDS
 	_calm = 0.0

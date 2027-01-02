@@ -641,7 +641,7 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 			if row.has(key): its[key] = row[key]
 		car.show_at(dt, camera, now.merged(its, true))
 	if distant:
-		distant.for_paint = mirror != null
+		distant.picture = mirror
 		distant.finish()
 
 

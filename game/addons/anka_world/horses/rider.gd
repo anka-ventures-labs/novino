@@ -1,4 +1,4 @@
-extends RefCounted
+extends "../people/boarding.gd"
 ## Saddle, stirrup and rein contacts for people/controller.gd (`person.seat`), plus
 ## smooth mounting and dismounting from either side that can be reversed halfway
 ## without a jump.
@@ -24,8 +24,6 @@ const RUNS := 1.5
 ## Offset from stirrup tread to ankle bone, and from fist centre back to wrist bone.
 const ANKLE := Vector3(0, 0.105, 0.075)
 const FIST := 0.085
-## Fraction of k over which person.seat weight `w` ramps 0 -> 1 on mount (and 1 -> 0 on dismount).
-const BLEND := 0.28
 
 ## Getting on from the near side (`side` -1 left, +1 right).
 ## [k, hip, turn toward horse, lean, near foot, far foot, near hand, far hand].
@@ -38,214 +36,67 @@ const KEYS := [
 	[0.82, [0.05, 0.19, -0.02], 0.10, 0.50, "S", [-0.34, 0.02, 0.38], [0.04, 0.16, -0.36], [-0.04, 0.15, -0.30]],
 	[1.00, "C", 0.0, 0.12, "S", "S", "R", "R"]]
 
-enum { IDLE, MOUNTING, RIDING, DISMOUNTING }
-
-signal mounted
-signal dismounted
-
 var mount_node: Node3D
-var person: Node3D
-var state := IDLE
-## Progress from 0 (on foot) to 1 (fully seated).
-var progress := 0.0
-## -1 left side, +1 right side.
-var side := -1.0
-var up_time := UP
-var down_time := DOWN
 ## Optional per-frame sit options: {"aim": Vector3, "low": float, "kick": float, "wring": float}.
 var options := {}
-## Optional func(world: Vector3) -> bool checking if a standing spot is clear for the rider.
-var spot_clear := Callable()
 
-var _prev_seat := Callable()
-var _bound := false
-var _stand_at := Vector3.ZERO
-var _stand_yaw := 0.0
-var _off_side := 0.0
-var _waited := 0.0
 var _probe: PhysicsShapeQueryParameters3D
 
 
 func _init(of_mount: Node3D = null, of_person: Node3D = null) -> void:
 	mount_node = of_mount
 	person = of_person
+	up_time = UP
+	down_time = DOWN
+	run_speed = RUNS
+	stand_speed = STANDS
+	wait_time = WAITS
 
 
-func active() -> bool:
-	return state != IDLE
-
-
-func seated() -> bool:
-	return state == RIDING
-
-
-func _has_mount() -> bool:
+func _has_vehicle() -> bool:
 	return is_instance_valid(mount_node) and is_instance_valid(mount_node.get("body"))
 
 
-## Starts mounting from `side_sign` (-1 left, +1 right) and holds the horse meanwhile. If currently
-## dismounting, reverses smoothly back into the saddle without a jump. False on a horse that runs.
-func mount(side_sign := -1.0) -> bool:
-	if not _has_mount() or not is_instance_valid(person): return false
-	if state == RIDING: return true
-	if state == DISMOUNTING:
-		if progress >= 1.0:
-			state = RIDING
-			_hold(false)
-		else:
-			state = MOUNTING
-		return true
-	if state == MOUNTING: return true
-	if absf(_speed()) > RUNS: return false
-	side = -1.0 if side_sign < 0.0 else 1.0
-	if not _spot_ok(_stand_spot(side)) and _spot_ok(_stand_spot(-side)):
-		side = -side
-	_stand_at = _stand_spot(side)
-	_stand_yaw = _mount_yaw() + 0.95 * side
-	if person.global_position.distance_to(_stand_at) > 0.35:
-		person.global_position = _stand_at
-		person.global_rotation = Vector3(0.0, _stand_yaw, 0.0)
-		if person.has_method("reset"): person.reset()
-	else:
-		_stand_at = person.global_position
-		_stand_yaw = person.global_rotation.y
-	if not _bound:
-		_prev_seat = person.seat
-		person.seat = pose
-		person.tree_exiting.connect(_finish_dismount)
-		_bound = true
-	progress = 0.0
-	state = MOUNTING
-	_hold(true)
-	if mount_node.get("cart") == null and is_instance_valid(mount_node.get("body")):
-		mount_node.body.act("mount_dip")
-	return true
-
-
-## Starts dismounting (on `side_sign` if nonzero, else current/left side, falling back
-## to opposite side, behind the horse, or the horse's own position so nobody is ever stuck).
-## The horse is reined in first and the rider sits until it stands.
-## If called mid-mount, smoothly reverses back to standing without a jump.
-func dismount(side_sign := 0.0) -> bool:
-	if state == IDLE: return false
-	if not _has_mount():
-		_finish_dismount()
-		return true
-	if state == DISMOUNTING: return true
-	if state == MOUNTING:
-		state = DISMOUNTING
-		return true
-	_off_side = side if absf(side_sign) < 0.1 else (-1.0 if side_sign < 0.0 else 1.0)
-	_waited = 0.0
-	_hold(true)
-	state = DISMOUNTING
-	if _stands(): _swing_off()
-	return true
-
-
-func _speed() -> float:
+func _vehicle_speed() -> float:
 	var v: Variant = mount_node.get("speed") if is_instance_valid(mount_node) else null
 	return float(v) if v != null else 0.0
+
+
+func _vehicle_stands() -> bool:
+	return absf(_vehicle_speed()) < stand_speed and mount_node.get("flying") != true
+
+
+func _vehicle_pose() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, _mount_yaw()), mount_node.global_position)
 
 
 func _hold(on: bool) -> void:
 	if is_instance_valid(mount_node) and "halt" in mount_node: mount_node.halt = on
 
 
-func _stands() -> bool:
-	return absf(_speed()) < STANDS and mount_node.get("flying") != true
+func _on_mount_start() -> void:
+	if mount_node.get("cart") == null and is_instance_valid(mount_node.get("body")):
+		mount_node.body.act("mount_dip")
 
 
-## The horse stands: pick the spot and let go of the saddle.
-func _swing_off() -> void:
-	var spot := _pick_dismount_spot(_off_side)
-	side = spot[1]
-	_stand_at = spot[0]
-	_stand_yaw = _mount_yaw() + 0.95 * side
-	# Place the ground root now while w == 1.0 so the blend back to 0 lands here with zero jump.
-	if is_instance_valid(person):
-		person.global_position = _stand_at
-		person.global_rotation = Vector3(0.0, _stand_yaw, 0.0)
+func _on_mounted() -> void:
+	if is_instance_valid(mount_node) and mount_node.has_method("manned"):
+		mount_node.manned(true)
+
+
+func _on_swing_off() -> void:
 	if is_instance_valid(mount_node) and mount_node.has_method("manned"):
 		mount_node.manned(false)
-	_waited = INF
 
 
-## Immediately puts the rider safely on their feet beside the horse.
-func dismount_now(side_sign := 0.0) -> void:
-	if state == IDLE: return
-	if not _has_mount():
-		_finish_dismount()
-		return
-	var want := side if absf(side_sign) < 0.1 else (-1.0 if side_sign < 0.0 else 1.0)
-	var spot := _pick_dismount_spot(want)
-	_stand_at = spot[0]
-	_stand_yaw = _mount_yaw() + 0.95 * float(spot[1])
-	_finish_dismount()
-
-
-## Advances mount/dismount progress, places the person root and steps `person.step(dt)`.
-## Call once per frame right after `mount.drive(dt, ...)` or `mount.step(dt)`.
-func step(dt: float) -> void:
-	if dt <= 0.0 or not is_instance_valid(person): return
-	if state != IDLE and not _has_mount():
-		_finish_dismount()
-		person.step(dt)
-		return
-	match state:
-		MOUNTING:
-			progress = minf(1.0, progress + dt / maxf(up_time, 0.05))
-			if progress >= 1.0:
-				state = RIDING
-				_hold(false)
-				if mount_node.has_method("manned"): mount_node.manned(true)
-				person.global_position = mount_node.global_position
-				person.global_rotation = Vector3(0.0, _mount_yaw(), 0.0)
-				mounted.emit()
-			else:
-				person.global_position = _stand_at
-				person.global_rotation = Vector3(0.0, _stand_yaw, 0.0)
-		RIDING:
-			person.global_position = mount_node.global_position
-			person.global_rotation = Vector3(0.0, _mount_yaw(), 0.0)
-		DISMOUNTING:
-			if progress >= 1.0 and is_finite(_waited):
-				_waited += dt
-				if _stands() or _waited > WAITS:
-					_swing_off()
-				else:
-					person.global_position = mount_node.global_position
-					person.global_rotation = Vector3(0.0, _mount_yaw(), 0.0)
-					person.step(dt)
-					return
-			progress = maxf(0.0, progress - dt / maxf(down_time, 0.05))
-			person.global_position = _stand_at
-			person.global_rotation = Vector3(0.0, _stand_yaw, 0.0)
-			if progress <= 0.0:
-				_finish_dismount()
-	person.step(dt)
-
-
-func _finish_dismount() -> void:
-	progress = 0.0
-	state = IDLE
-	_hold(false)
+func _on_dismounted() -> void:
 	if is_instance_valid(mount_node) and mount_node.has_method("manned"):
 		mount_node.manned(false)
-	if is_instance_valid(person):
-		if _bound:
-			person.tree_exiting.disconnect(_finish_dismount)
-			person.seat = _prev_seat
-			_prev_seat = Callable()
-			_bound = false
-		person.global_position = _stand_at
-		person.global_rotation = Vector3(0.0, _stand_yaw, 0.0)
-	dismounted.emit()
 
 
 ## Callable bound to `person.seat`. Returns the world-space contact dictionary for this frame.
 func pose() -> Dictionary:
-	if state == IDLE or not _has_mount():
+	if state == IDLE or not _has_vehicle():
 		return {}
 	var cart: Node3D = mount_node.get("cart")
 	if is_instance_valid(cart):
@@ -265,6 +116,10 @@ func _mount_yaw() -> float:
 	var cart: Node3D = mount_node.get("cart")
 	if is_instance_valid(cart): return float(cart.yaw)
 	return float(mount_node.yaw)
+
+
+func _stand_yaw_for(side_sign: float) -> float:
+	return _mount_yaw() + 0.95 * side_sign
 
 
 func _stand_spot(side_sign: float) -> Vector3:
@@ -295,8 +150,7 @@ func _spot_ok(at: Vector3) -> bool:
 		for id in blocks:
 			if mount_node._box_hit(blocks[id], at, at.y, 0.28, false).x > 0.0: return false
 	if not _physics_clear(at): return false
-	if spot_clear.is_valid() and not bool(spot_clear.call(at)): return false
-	return true
+	return super._spot_ok(at)
 
 
 ## Room for somebody standing at `at` between the walls of the physics world.
@@ -330,6 +184,13 @@ func _pick_dismount_spot(want_side: float) -> Array:
 			if is_finite(y): cand.y = y
 		if _spot_ok(cand): return [cand, want_side]
 	return [mount_node.global_position, want_side]
+
+
+func _ground_y(at: Vector3, fallback: float) -> float:
+	if is_instance_valid(mount_node) and mount_node.has_method("_floor"):
+		var y: float = mount_node._floor(at, fallback)
+		if is_finite(y): return y
+	return super._ground_y(at, fallback)
 
 
 # ----------------------------------------------------------- pure pose solvers

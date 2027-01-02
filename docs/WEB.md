@@ -1,0 +1,286 @@
+# Browser Version of *Novino* (WebGL 2 / Compatibility)
+
+*Novino* runs in a desktop browser using Godot 4.7.2's single-threaded WebAssembly export and the WebGL 2 / Compatibility renderer (`gl_compatibility`), requiring no cross-origin isolation (`SharedArrayBuffer` / COOP / COEP).
+
+**Public cast only.** `tools/web.sh` always clears `ATUM_HUMANS` and `NOVINO_PRIVATE` and refuses to write inside the repository. The local server always binds strictly to `127.0.0.1`. Nothing is uploaded or deployed.
+
+---
+
+## Build, Run, and Verify
+
+### Prerequisites
+- Godot 4.7.2 Standard + Web export templates (`4.7.2.stable`, `web_nothreads_release.zip`)
+- Node.js 20+ (22+ recommended for built-in WebSocket in `tools/web_bench.mjs`)
+- Python 3
+- Atum World engine checkout (`NOVINO_ATUM_LOCAL`, pinned to the commit in `atum.lock.json`, `0191d3ab` since release nine)
+- Public town/vehicle/cast base assembled via `sh tools/mac.sh base` (`~/novino-run/base` or `NOVINO_BASE`)
+
+### One-command build, publish, and serve
+
+Run from the repository root:
+
+```sh
+# Build desktop WebGL 2 page, publish outside repo (~/novino-web/site), serve on 127.0.0.1:8070
+sh tools/web.sh
+
+# Build and publish only (no server)
+sh tools/web.sh --build-only
+
+# Serve an already-published folder on loopback
+sh tools/web.sh --serve-only --port 8070
+
+# Mobile ETC2/ASTC build (1 MiB chunks, pack.mjs --mobile, publish.mjs --shared)
+sh tools/web.sh --mobile --build-only
+```
+
+Options:
+- `--out FOLDER`: output directory outside the repository (defaults to `~/novino-web` for desktop, `~/novino-web-mobile` for `--mobile`).
+- `--port N`: loopback port on `127.0.0.1` (default `8070`).
+- `NOVINO_ATUM_LOCAL`: path to the Atum World checkout providing `addons/anka_world/display/simple_files.gd`, `tools/play/package_mac.py`, and `tools/play/web/*`.
+- `GODOT`: path to the Godot 4.7.2 binary.
+
+`tools/web.sh` reuses Atum World's browser toolchain directly rather than copying it:
+1. Stages locked EN/VI story files (`tools/stage_story.py`) and assembles a disposable project copy in `$OUT/stage` using hardlinks to `$BASE`.
+2. Configures the Web preset (`tools/web_preset.py`) with Atum World's `tools/play/web/shell.html`.
+3. Rewrites shaders in the disposable copy for linear-in-Compatibility rendering (`addons/anka_world/display/simple_files.gd`), runs `godot --import`, and verifies asset completeness (`tools/play/package_mac.py --check Web`).
+4. Exports the single-threaded Web release (`--export-release Web`), copies foundation scripts (`renderer.js`, `ahead.js`, `horizon.js`, `courier.js`, `steady.js`, `shelf.js`) and `tools/web_head.js` (`novino-web.js`), slices and Brotli-compresses packs (`tools/play/web/pack.mjs`), and publishes versioned immutable assets (`tools/play/web/publish.mjs`).
+
+### Automated verification and benchmarking (Linux & macOS)
+
+`tools/web_bench.mjs` is a self-contained Node + Chrome script with no hardcoded machine paths. It serves any published folder on an ephemeral `127.0.0.1` port, launches headless Chrome on the real GPU (Metal on macOS, NVIDIA EGL/X11 on Linux), and cleans up both Chrome and the server on exit:
+
+```sh
+# Full gameplay check (EN/VI title, branding/icons, prologue, street day/18:30, fight, scooter, car, lake, rain, shop, lobby, save/reload/continue)
+node tools/web_bench.mjs --page /path/to/site --out /path/to/out --mode play
+
+# Capture the 10 matched 1280x720 views (tests/web_views.json)
+node tools/web_bench.mjs --page /path/to/site --out /path/to/out --mode views
+
+# Measure steady frame times, CPU thread time, draws, triangles, and pass leave-outs (vsync off)
+node tools/web_bench.mjs --page /path/to/site --out /path/to/out --mode measure --vsync-off --rounds 3
+
+# Run play + views + measure in one browser launch (saves extra cold shader builds)
+node tools/web_bench.mjs --page /path/to/site --out /path/to/out --mode all --vsync-off --rounds 3
+```
+
+Pass `--chrome /path/to/chrome` or `--probe /path/to/probe.js` if not auto-detected. On Linux without a display server, prefix with `xvfb-run -a -s "-screen 0 1280x720x24"`.
+
+---
+
+## Architecture: Single Browser Boundary (`game/web.gd`)
+
+All browser / Compatibility renderer decisions live behind `game/web.gd` so Forward+ desktop rendering and desktop tests remain unchanged:
+
+- `Web.in_browser()` (`OS.has_feature("web")`) and `Web.simple()` (`RenderingServer.get_current_rendering_method() == "gl_compatibility"`).
+- `Web.threaded()` (`not _browser`): single-threaded Web exports have no background worker threads, so `WorkerThreadPool` workloads in `main.gd`, `skyline.gd`, `lobby.gd`, `shopfronts.gd`, `taught.gd`, and `people/stock.gd` run incrementally per frame instead of blocking or spawning stalled worker tasks.
+- `Web.adapt_shader(code)` and `Web.patch_shader(code, pairs)`: converts runtime-authored shaders (`wardrobe.gd`, `arena.gd`, `wheels_props.gd`) via `display/simple.gd`, lets `turf.gd` patch shaders already rewritten by `display/simple_files.gd`, and works around upstream `addons/anka_world/planting/lawn.gdshaderinc`'s `textureQueryLod` call (see `docs/engine-wishes/05-lawn-texturequerylod.patch`).
+- `Web.can_quit()`: hides the Quit button in `game/ui/menu.gd` on Web.
+- `Web.safe_text(text)`: replaces the 4 UI glyphs absent from bundled fonts (`◀ ▶ ↔ ★` -> `< > — *`) on Web where no system font fallback exists. All English and Vietnamese letters and diacritics (and `· — ’ • … ₫`) are covered natively by `be-vietnam-pro`.
+- `Web.progress()`, `Web.ready()`, `Web.sync_language()`, `Web.default_language()`, `Web.on_page_hide()`: drive `shell.html`'s loading bar, bilingual page strings (`tools/web_head.js`, synced to F8 / Settings language), audio unlock hint, and `pagehide` / `beforeunload` autosave flush to IndexedDB (`user://`).
+- `Web.attach_harness(main)`: opt-in `?harness=1` JS bridge used only by `tools/web_bench.mjs` for deterministic camera views, gameplay checks, and pass leave-out toggles.
+
+### Branding and Icons
+- `game/ui/icon.png` (256×256 PNG) uses the exact 480×480 crop of `game/ui/pier.png` (offset 704 left, 226 top) as the Mac app (`tools/mac_app.sh` remains untouched).
+- `config/icon="res://ui/icon.png"` and `boot_splash/image="res://ui/pier.png"` in `game/project.godot` ensure `index.icon.png`, `index.apple-touch-icon.png`, and `index.png` show only *Novino* imagery with zero Godot branding.
+
+### Compatibility Renderer Fixes Applied
+- **Depth of beams, halos and spray:** since release nine these are Atum World's own (`roadside/beams.gdshader`, `roadside/halo.gdshader`, `weather/spray.gdshader`), which read the depth of the simple renderer rightly by themselves. Our copies with the same mend are gone.
+- **Blades on lawns** (`game/place/turf.gd`, `setup()`): in the simple renderer the engine's `planting/lawn.gdshaderinc` goes once through `Web.patch_shader()`, which takes `textureQueryLod` out of it. It can go with wish 05.
+- **Skyline reflection texture** (`game/place/skyline_web.gd`, used only in the simple renderer): uses `Image.FORMAT_RGH` (`RG16F`, linearly filterable in core WebGL 2) instead of the engine's `FORMAT_RGF` (`RG32F`), which WebGL 2 treats as texture-incomplete when sampled with `filter_linear` in the engine's `lagoon/still.gdshader`. It also spreads the work over several pictures, for there is no second thread. It extends the engine's `environment/skyline.gd` and goes with [wish 06](engine-wishes/06-skyline-in-a-browser.md).
+- **Paving runtime emission conversion** (`game/web.gd:patch_shader()`): until release eight `turf.gd` put `EMISSION` into `laid.gdshader` after `simple_files.gd`. Since release nine these lines are the engine's own (`wet_film`, `detailed_lawns` and others), and `simple_files.gd` turns them with the rest. For text that we still put in, `patch_shader()` appends `EMISSION = anka_to_screen(EMISSION);` so ground bounce and wet reflections stay in the same tonal space as Forward+.
+- **Sound-unlock banner placement** (`tools/web_head.js`): repositions `#sound` to top-center (`left: 50%; transform: translateX(-50%)`) so it never overlaps the top-right HUD clock/wallet/heat cluster or top-left mission box.
+- **Web project settings** (`game/project.godot`): `renderer/rendering_method.web="gl_compatibility"`, `anti_aliasing/quality/msaa_3d.web=0`, `anti_aliasing/quality/screen_space_aa.web=0`, `audio/general/default_playback_type.web=0` (Stream), `audio/driver/output_latency.web=130`.
+- **Engine wish patch**: `docs/engine-wishes/05-lawn-texturequerylod.patch` (based on `origin/integrate/fifth-round`) fixes `textureQueryLod` in `addons/anka_world/planting/lawn.gdshaderinc`.
+
+### Touch Controls & Mobile Browser
+- Merged `origin/feat/living-town-7` (`65dbec8`: full two-thumb touch controls, `game/place/fingers.gd`, `game/place/actions.gd`, and bilingual EN/VI touch strings; see `docs/TOUCH.md`).
+- **On-screen keyboard:** `html/experimental_virtual_keyboard=true` is enabled in `game/export_presets.cfg` so focusing the player-name `LineEdit` on mobile browsers raises the system keyboard.
+- **Auto-enabling touch on phones:** `game/web.gd:starts_with_touch()` (called by `game/place/fingers.gd:starts_with_fingers()`) switches the UI into touch layout before the first tap when running on `mobile`/`web_android`/`web_ios`, on any browser reporting `is_touchscreen_available()` with `(pointer: coarse)`, or on a `--mobile` web export (`window.atumMobile || window.novinoMobile`). Desktop browsers stay on mouse + keyboard until touched.
+- **Mobile build path:** `sh tools/web.sh --mobile --build-only` switches `export_presets.cfg` to ETC2/ASTC (`for_mobile=true`), sets `window.novinoMobile = true` (which enables `shell.html`'s phone layout and `shelf.js` IndexedDB storage), packs 1 MiB pieces via `pack.mjs --mobile`, and publishes via `publish.mjs --shared`.
+
+### Water Reflections in the Simple Renderer
+In *Novino*, water reflections have three tiers. Since release nine all of them are Atum World's own: `environment/mirror.gd`, `environment/skyline.gd` and `lagoon/still.gdshader` (`open_air()` is `anka_water_open_air()` there). `game/place/ground.gd` only turns them on. The file names below are those of release eight:
+1. **Sky-only fallback** (if `skyline` texture is absent/incomplete): `water.gdshader:open_air()` integrates 5 rays of `anka_atmosphere` / `anka_sky` plus Cox–Munk sun/moon glint. Zero extra render passes, cheapest option, but the lake looks like a pale featureless sheet with no reflected shoreline or towers.
+2. **Skyline silhouette + analytical lamp streaks** (active in `--middle` and WebGL 2): `game/place/skyline.gd` projects nearby building footprints into a 256×1 `RG16F` horizon profile (`skyline`, tangent height + distance) plus a 512×1 `RGBA32F` `filter_nearest` lamp table (`lamps`, plus 256×1 `over_streets` for wet roads), updated incrementally only when the camera moves 10 m (`_houses_spread`) or 2.5 m (`_lamps_spread`). Zero extra 3D render passes; `open_air()` blends the shaded/hazed town silhouette under the sky and adds analytical lamp streaks at night. This matches desktop `--middle` water closely while keeping lake-shore water draw cost to a single pass.
+3. **Planar reflection viewport (`game/place/mirror.gd`, `--full` desktop only)**: renders the entire town a second time upside-down into a half-resolution HDR `SubViewport` (`use_hdr_2d = true`, excluding `MIRROR | SMALL | INSIDE` layers). Gives crisp inverted palms and buildings in the lake, at the cost of a full second scene geometry + shadow/lighting pass (roughly +35–60% frame time and an extra HDR framebuffer, disabled in `--middle` and WebGL 2).
+
+### Atum World Fourth-Round Web Tools (`integrate/fourth-round`, `921c6bd3`)
+Tested from a detached worktree (`~/Projects/novino-engine-web-r4`) against our published build:
+- `renderer.js?checkUnits=1`: ran cleanly in Chrome WebGL 2 on the full *Novino* scene (`unitCheck: true`, `unitClashes: []`, `strange: 0`, `brokenShaders: 0`) — zero sampler-type clashes on any texture unit.
+- `publish.mjs --budget 100MB`: cleanly refused publishing before writing any files (`Publish refused: first visit transfers 373.56 MB (budget 100.00 MB, 273.56 MB over)`).
+- `pack.mjs --plain-scripts` / `--budget` / `--vram-budget` / `--coverage`: inspected and ready for the follow-up asset-cutting workers once `parts/` volume configs are authored.
+
+---
+
+## Asset Size & First-Visit Breakdown
+
+### Unpacked Stage vs Published Transfer Size
+
+Total first-visit payload (desktop WebGL 2 build, public cast only, single monolithic `index.pck` before volume splitting):
+- **Stage assets (`~/novino-web/stage`, excluding `.godot`):** ~511 MB
+- **Exported `index.pck` + `index.wasm` + support files:** ~551 MB unpacked (`index.pck` ~510 MB, `index.wasm` 39.5 MB)
+- **Brotli-compressed transfer (first visit):** ~373 MB (`index.wasm.br` 7.6 MB + 31 × `index.pck.*.br` ~365 MB)
+
+### Largest Folders & Files (Unpacked)
+
+| Directory | Unpacked MB | Notes |
+| --- | ---: | --- |
+| `assets/cars/` | 136.62 | 21 vehicles (`body.glb.bin` + 21.10 MB `cabin.glb.bin` + 4.98 MB interior `scans/`) |
+| `data/pictures/` | 99.72 | 64 pre-packed BPTC (BC7) textures & `Texture2DArray`s |
+| `assets/cast/` | 63.17 | 20 cast members (`46.59 MB` `.cast.bin` + `15.64 MB` `.webp.bin` + `0.93 MB` `guests/`) |
+| `data/finish/` | 39.12 | `fronts/records.bin` (21.08 MB), `near.bin` (3.74 MB), `seams.bin` (3.43 MB), `sky.bin` (3.36 MB), `plants.bin` (3.06 MB) |
+| `assets/plants/` | 29.19 | `street/far_n.bin` (4.24 MB), `far.bin` (1.62 MB), palm/tree `.glb.bin` & leaf/bark textures |
+| `assets/people/` | 25.55 | `lookout/` motions (13.41 MB), `players/` rigs (4.20 MB), `rocketbox/` (3.18 MB), `summer_1..8` crowd (4.76 MB) |
+| `assets/bikes/` | 25.04 | 8 scooters/motorbikes (`3.35–3.75 MB` each) |
+| `data/town/` | 22.40 | 2,089 section `.bin` files (12.16 MB) + `levels.bin` (4.58 MB) + `buildings.json` / lanes |
+| `assets/finish/` | 16.67 | `common/` scans (9.88 MB) + `tropical_city/` (6.79 MB) |
+| `data/ground/` | 9.46 | `near.bin` (3.74 MB — byte-identical duplicate of `data/finish/near.bin`), `shores.glb.bin` (2.23 MB), `lawn.bin`, `plants.bin` |
+| `addons/anka_world/` | 7.90 | Engine scripts, shaders, audio impact kit |
+| `assets/sounds/` | 7.41 | `everyday/sounds.bin` (7.36 MB) |
+| `assets/lobby/` | 5.47 | `lobby.bin` (TechnoPark interior — only needed in late story / lobby visit) |
+| Other (`scans`, `skies`, `walkers`, `plates`, `sand`, `data/*.json`, `place`) | ~23.3 | Misc data, scans, skies, plates, scripts |
+
+**Key structural bloat findings (before any optimization):**
+1. **129 raw source texture files (32.91 MB)** remain in `index.pck` even though their pre-packed BPTC copies are already in `data/pictures/` (99.72 MB).
+2. **`data/finish/near.bin` and `data/ground/near.bin` are byte-identical (3.74 MB duplicated).**
+3. **21.10 MB of `assets/cars/*/cabin.glb.bin` + 4.98 MB interior `scans/`** are bundled for all vehicles, even though AI traffic cars never render interiors.
+4. **Top single files:** `data/finish/fronts/records.bin` (21.08 MB), `vinfast_vf7/body.glb.bin` (12.31 MB), `data/pictures/efea19f6...bin` (10.70 MB, 8×1024² BPTC array), `model_y/body.glb.bin` (10.48 MB), `vinfast_vf8/body.glb.bin` (8.71 MB), `data/pictures/2c92daa9...bin` (8.23 MB), `data/pictures/c6a28bd1...bin` (8.02 MB), `vinfast_vf9/body.glb.bin` (7.73 MB), `data/pictures/11056f42...bin` (7.39 MB), `assets/sounds/everyday/sounds.bin` (7.36 MB).
+
+### What the Title and Prologue Actually Need (~140 MB unpacked / ~95 MB compressed)
+
+- **Required at Title + Prologue (`open_eighteen`):**
+  - Engine + game scripts + UI + `pier.png` + `icon.png` + `everyday/sounds.bin` (~19 MB)
+  - Core town metadata + pier/S1–S2 town sections (`~30%` of `data/town` + `data/finish` + `data/ground` without duplicate `near.bin`, ~55 MB)
+  - Shared ground/wall/plant `data/pictures/` without raw duplicates (~50 MB)
+  - 5 prologue cast members (`player`, `nam`, `khanh`, `duc`, `chu_hung`: 10.12 MB) + uniform clothing (~3 MB)
+  - 1 scooter (`vinfast_evo200`, 3.64 MB) + at most 1–2 traffic cars (~12 MB)
+- **Deferrable to lazy `parts/` volumes (~355 MB unpacked / ~255 MB Brotli saved on first visit):**
+  - 19–20 non-prologue cars (`~125 MB`, including `21.1 MB` cabins)
+  - 7 non-prologue bikes (`~21.4 MB`)
+  - 15 non-prologue cast members (`42.94 MB`) + non-uniform outfits (`~6 MB`)
+  - `assets/people/lookout/` (`13.41 MB`) + `assets/lobby/lobby.bin` (`5.47 MB`)
+  - Raw source duplicates covered by `data/pictures/` (`32.91 MB`) + duplicate `near.bin` (`3.74 MB`) + unused `assets/finish/tropical_city/` (`6.79 MB`, verify before stripping)
+  - Distant district town sections & non-prologue shop interior textures (~100 MB)
+
+---
+
+## Live Verification, Matched Views & Measurements
+
+### Matched 10-View Comparison: Forward+ (`--middle`) vs Chrome WebGL 2 (GTX 1650, 1280×720)
+
+Reference captures: `~/novino-web/matched/forward_plus/*.png` (Godot 4.7.2 Forward+, `--middle --play`, 1280×720) vs `~/novino-web/matched/web/views/*.png` (Chrome 159 WebGL 2 on NVIDIA GeForce GTX 1650, `tests/web_views.json`, same hour/camera/FOV). Every pair was inspected side-by-side:
+
+| View (`tests/web_views.json`) | Verdict | What matches | What differs & why |
+| --- | --- | --- | --- |
+| `title-pier` (17:22) | **Close match** | Pier planks, rope rails, string lights, palm silhouettes, pink far towers in haze, red-brown resort facades across lake, peach-to-blue water skyline reflection (`FORMAT_RGH` fix). | Forward+ has slightly warmer HDR sun-side bloom; Compatibility runs LDR glow without HDR bloom. |
+| `lagoon-beach` (09:30) | **Near-identical** | Sculpted beach sand footprints (`sand_relief`), thatched huts, loungers, people, lush foreground grass/tufts, turquoise lagoon water with skyline reflection. | No MSAA/SSAA on Web (`msaa_3d.web=0`); fine palm-frond edges slightly crisper on Forward+. |
+| `vinuni-arches` (14:30) | **Near-identical** | White neoclassical arches & plaster joints (`ware.gdshader`), curved colonnade, red/white barrier arm, guard booth, blue bench, lawn & foliage shadows. | Slightly sharper shadow edges / no MSAA on Web; overall colour and exposure match closely. |
+| `techno-lobby` (14:00) | **Near-identical** | Marble reception desk, wood-slat wall, `"TECHNOPARK TOWER"` lettering, elevators, turnstiles, mezzanine, ceiling LED strips, glass door mullions, BQL guard & staff. | Slightly softer specular sheen on tiled floor without SSR; lighting and characters match cleanly. |
+| `vincom-dusk` (18:30) | **Good (1 known bug)** | Gold/silver vertical mall fins, lit multi-story mall interiors (`_panes`/`_clear`), curved entrance canopy, palms, shoppers, food cart, warm dusk asphalt near palms (`EMISSION` fix). | Dark vertical storefront mullions (on `fronts._solid` surface 0) are missing in WebGL 2; right-side foreground road receives fewer street lamps due to Compatibility's 8-light-per-mesh limit. |
+| `rain-haiau` (17:36, rain 0.7) | **Good (1 known bug)** | Warm glowing wet-asphalt lamp streaks (`EMISSION = anka_to_screen(EMISSION)` fix), tactile yellow paving, falling rain streaks, palm fronds, `"QUÁN CÀ PHÊ HẢI ÂU 2"` awning, mid/far villas (>62 m `_shell`). | Near-camera (<62 m) villa exterior wall panels (`fronts._solid` surface 0) are missing; street-lamp halos appear slightly larger/brighter under LDR glow. |
+| `s1-plaza` (09:30) | **Degraded (1 known bug)** | Road, kerbs, foreground hedges, trees, open garage concrete interior/columns/lights, far towers (`_shell`), stocked ground-floor shop interiors (`_panes`/`_clear`). | Exterior garage colour bands (`g band`), S1 tower concrete facade panels, and shop sign boards (all on `fronts._solid` surface 0) do not rasterize in WebGL 2. |
+| `s1-dusk` (18:30) | **Degraded (1 known bug)** | Warm street-lamp-lit asphalt & grass, glowing garage strip lights, warm lit apartment windows and ground-floor shop shelves (`_panes`/`_clear`), far tower night lights. | Same `fronts._solid` surface 0 omission on near garage exterior bands, tower facade walls, and shop signs. |
+| `s1-night` (20:30) | **Degraded (1 known bug)** | Warm night lamp pools on street, garage interior lighting, lit apartment windows and ground-floor shops, distant illuminated towers. | Same `fronts._solid` surface 0 omission on near garage bands, tower walls, and shop signs. |
+| `s1-street` (11:00) | **Degraded (1 known bug)** | Garage interior columns/hazard stripes/ceiling lights on right, stocked supermarket & bookstore interiors (`_panes`/`_clear`) and outdoor tables on left, distant tower ahead. | Same `fronts._solid` surface 0 omission on near shopfront walls & signs; shaded road slightly darker without indirect wall bounce from missing facades. |
+
+### Open WebGL 2 Bug Diagnosis: Missing Near `fronts._solid` (Surface 0)
+Six street views share one single root bug: within the 62 m near-front radius, `fronts` surface 0 (`_solid`: building walls, car-park colour bands, window mullions, and shop sign boards) draws zero visible pixels in Chrome WebGL 2, while surface 1 (`_panes`), surface 2 (`_clear`) on the **same `MultiMeshInstance3D`**, and far `_shell` strips (>62 m) render cleanly.
+
+**Ruled out by bisection (for the follow-up worker):**
+1. **`simple_files.gd` shader rewriting & `shops.gd`/`walls.gd` patches:** Desktop Godot 4.7.2 `--rendering-method gl_compatibility` on `~/novino-web/stage` renders 100% of solid walls, garage bands, and mullions (`~/novino-web/matched/gl_compat/apart/s1-plaza.png` and `whole/s1-plaza.png`).
+2. **Import cache & Web `.pck` export filter:** Desktop Godot `--rendering-method gl_compatibility --main-pack` on the reassembled exported `index.pck` renders 100% of solid walls (`~/novino-web/matched/gl_compat/pck/s1-plaza.png`).
+3. **`renderer.js` & `CULL_FACE`:** Bypassing `renderer.js` (`s1_no_renderer.png`) and forcing `gl.disable(gl.CULL_FACE)` (`s1_nocull.png`) in Chrome leave solid walls identically missing.
+4. **WebGL 2 program limits / compilation / texture-unit clashes:** Instrumented in Chrome (`~/novino-web/matched/web/solid_inspect.json`): `MAX_TEXTURE_IMAGE_UNITS=32`, `MAX_VARYING_VECTORS=31`, `MAX_TEXTURE_SIZE=32768`; all 10 `SOLID` programs compile & link cleanly (`ok=true`, `nSamplers=12..15`), `renderer.js?checkUnits=1` reports `unitClashes: []`, and `SOLID` issues 666 `drawElementsInstanced` calls (`maxCount=810`, `totalInst=23,328`, `type=UNSIGNED_SHORT`, `err=0`).
+5. **Fragment shader logic & `#define ANKA_WALLS`:**
+   - Patching `SOLID`'s GLSL fragment shader at the end of `main()` to unconditionally write `frag_color = vec4(1.0, 0.0, 1.0, 1.0)` still produced **0 magenta pixels** (`s1_magenta_solid3.png`), pointing squarely to vertex stage / instance data / clip rejection / FBO state on surface 0's `drawElementsInstanced` calls in WebGL 2.
+   - Setting `apart = false` (merging walls + panes into surface 0 `_solid`) did **not** restore walls and additionally made `_panes` vanish — confirming the fault is specific to surface 0 (`_solid`) itself, not `#define ANKA_WALLS`. Reverted to `apart = true` so panes and shop interiors stay visible.
+- **Next concrete check for follow-up worker:** Inside the running page at `s1-plaza`, `window.novino.frontsInfo()` confirms `apart: true`, `named: true`, `wordRows: 90`, `shownCount: 6`, `seenCount: 22`, with visible `MultiMeshInstance3D` nodes (`vis: true`, `visInst: 36..260`, `surfs: [solid (83,521 B), panes (83,521 B), clear (2,086 B)]`), ruling out missing worker-thread loads. Compare the vertex shader (`solid_vs.glsl` vs `panes_vs.glsl`) and bound VAO / `CUSTOM0`/`CUSTOM1` / `INSTANCE_CUSTOM` / transform buffer attributes between surface 0 (`_solid`) and surface 1 (`_panes`) in Chrome WebGL 2 (e.g., whether surface 0's `vertex()` computes `NaN`/out-of-clip `gl_Position` in ANGLE WebGL 2 that desktop OpenGL 3.3 tolerates).
+
+### Live Gameplay Proof (Chrome 159, GeForce GTX 1650, `v-ddf3b8ba60c5`)
+
+Run command: `~/tools/wait-memory.sh xvfb-run -a -s "-screen 0 1280x720x24" node tools/web_bench.mjs --page ~/novino-web/site --out ~/novino-web/matched/web --mode all --vsync-off --rounds 3 --sample-sec 2.0 --soak-sec 60` (`~/novino-web/matched/web/report.json`, 19m 01s continuous session).
+
+- **GPU Adapter:** `ANGLE (NVIDIA Corporation, NVIDIA GeForce GTX 1650/PCIe/SSE2, OpenGL ES 3.2)` (`MAX_TEXTURE_IMAGE_UNITS = 32`, real hardware GPU — no SwiftShader/llvmpipe).
+- **Zero Errors & Branding:** `console.errors = 0`, `console.exceptions = 0`, `console.failedReq = 0`, `glErr = 0`, `atumRenderer.strange = 0`. Zero Godot branding (`title: "Novino"`, `mentionsGodot: false`, custom `index.icon.png` / `index.apple-touch-icon.png` / `index.png` all HTTP 200).
+- **Console Warnings (280 total, non-fatal):** Predominantly `GL_INVALID_OPERATION: glBlitFramebuffer: Depth/stencil buffer format combination not allowed for blit` from Godot 4.7.2 WebGL 2 default-FBO depth copy on `hint_depth_texture` shaders, plus 1 transient pointer-lock re-acquire warning after Escape and 1 `link preload` hint for `index.wasm`.
+- **Every gameplay step verified with real key/mouse events + screenshots (`~/novino-web/matched/web/play_00_loading.png` .. `play_13_continued.png`):**
+  - **a) Loading & EN/VI Title + Audio:** Custom `play_00_loading.png`, EN (`play_01_title_en.png`) & VI (`play_02_title_vi.png`, F8 toggle `lang="vi"`, all Vietnamese diacritics crisp, Quit button hidden, `#sound` centered top and synced to `"Nhấn chuột hoặc phím bất kỳ để bật âm thanh."`). AudioContext unlocked on click (`suspended` → `running`).
+  - **b) New Game & Prologue Cutscene:** `play_03_prologue.png` (`scenePlaying: true`, `curtainBusy: false`, `frontsNamed: true`, Phong with birthday cupcake & candle, fridge notes, letterbox bars, subtitles; Escape×2 skips cleanly).
+  - **c) Street by Day & 18:30:** Real `W` walk + mouse look on foot (`walkDayDeltaM = 0.66 m`, `play_04_street_day.png`) and evening street lighting at 18:30 (`play_05_street_1830.png`).
+  - **d) Fight (Brawl Practice `sapphire4`):** Real combat inputs (`W`, LMB, `R` heavy, `Space` dodge; `arenaState = "fight"`, `play_06_fight.png`, 4 rivals, Boxing stance & HUD, counter ring).
+  - **e) Scooter & Car through Traffic:** Real `W` drive on VinFast Evo200 (`play_07_scooter.png`, `10 km/h`, `scooterDeltaM = 4.65 m`) and VinFast VF 7 (`play_08_car.png`, `31 km/h`, `carDeltaM = 10.99 m`) down Hải Âu past sidewalk cafés & traffic.
+  - **f) Lake Shore, Rain, Shop Street, TechnoPark Lobby:** `play_09_lake.png` (Crystal Salt Lagoon shore + attendant prompt), `play_10_rain.png` (17:36 rain 0.7 with glowing wet asphalt, rain streaks & traffic), `play_11_shop.png` (Sapphire S1.02 lit shops & garage), `play_12_lobby.png` (TechnoPark Lobby; streams in asynchronously over ~2 s, fully populated in `play_13_continued.png` and `views/techno-lobby.png`).
+  - **g) Save, Reload, Continue:** Saved at TechnoPark Lobby `[-610, 0.1, 621]` at `14.01 h`, reloaded the page cleanly, selected **Continue** via real keyboard events (`ArrowDown` + `Enter`) — restored exact saved position `[-610, 0.1, 621]`, exact hour `14.01`, closed menu (`menuClosed: true`, `started: true`, `play_13_continued.png`).
+
+### Boot Time, Transfer, Memory & Runtime Shaders (GTX 1650)
+
+| Metric | Measured Value | Host Load / Swap / Notes |
+| --- | --- | --- |
+| **First-visit transfer (Brotli)** | **356.17 MB** transferred (`526.04 MB` decoded via browser requests; full published pack `373 MB` Br / `552 MB` unpacked) | `hostStart`: load `4.32 / 6.36`, `2,825 MiB` avail, `1,395 MiB` swap |
+| **Cold boot to title** | **70.93 s** | Godot ticks: `roads` 7.2 s, `town` 7.8 s, `finish` 18.6 s, `ground` 19.7 s, `landmarks` 20.2 s, `furniture` 21.8 s, `life` 30.2 s, `driving` 31.7 s, `early` 32.4 s, `ready` 54.2 s (+16.7 s download/Wasm/shader startup) |
+| **Warm reload to title** | **53.13 s** | Cache Storage hits pieces, but still mounts 552 MB pack into MEMFS + runs `main._ready()` + links 320 boot programs |
+| **Memory at Title** | JS heap **571.2 MiB** used (`596.8 MiB` total), **VRAM 1,234.9 MiB** | Single-threaded Wasm + MEMFS holds full monolithic `.pck` |
+| **Memory after 19 min play + 60 s soak** | JS heap **558.8 MiB** used (`560.0 MiB` total), **VRAM 1,936.6 MiB** (peak `1,947.8 MiB` in fight) | `hostEnd`: load `6.77 / 10.20`, `1,987 MiB` avail, `7,254 MiB` swap. **Zero JS heap growth/leak**; VRAM grew `+702 MiB` from cast + town streaming |
+| **Shaders linked (cold session / post-reload)** | Boot: **383 / 320** links (`57.6 / 11.5 ms`); Play: **427 / 476** links (`13.8 / 139.3 ms`) | Max single `linkProgram` pause during play: **45.9 ms** (8 pauses ≥ 5 ms: `45.9, 15.8, 10.2, 8.7, 8.1, 8.0, 7.8, 6.4 ms`) |
+
+### Per-Scene Frame Cost, Draws, Triangles & Pass Leave-Outs (Vsync Off, 3 Rounds)
+
+> **Machine load note:** `acer-aspire` ran with concurrent Atum World lanes (`load1 = 8.5–15.1`, `swap = 8.5–11.6 GiB`). Wall-clock ms (especially `traffic-ride` under 11 GiB swap) rank relative bottlenecks on this machine only and are **not** player verdicts; use **draws, triangles, VRAM, bytes, and `probe.js` pass ratios** to rank cuts, and run `node tools/web_bench.mjs --page FOLDER --out FOLDER --mode measure --vsync-off` on a quiet MacBook for authoritative wall ms.
+>
+> **Sampler note:** During this capture, multiple same-timestamp `rAF` callbacks split `p50` wall ms in `sampleScene`; `p50` below is `atumProbe.compare`'s true rendered-frame median (`probe.frame.median`), while `p95`, `worst`, and `CPU p95` come from `sampleScene`. (`tools/web_bench.mjs` has since been updated to merge same-timestamp `rAF` callbacks for future runs.)
+
+| Scene | Host Load1 / Swap | Frame p50 (`probe`) / p95 / Worst (ms) | CPU Thread p95 (ms) | WebGL 2 Draws (`main` + `sun` + `skin`/`shape` + other) | WebGL 2 Triangles (`main` + `sun`) | VRAM (MiB) | `probe.js` Median Savings (ms): `skin` / `sun` / `lamp` / `main` | Extra Pass Leave-Outs (Godot Draws / Tris Saved) |
+| --- | --- | ---: | ---: | --- | --- | ---: | --- | --- |
+| **street-day** (S1 plaza, 09:30) | `12.87` / `8.5 GiB` | **25.05** / 46.6 / 55.8 | 38.3 | **1,953** (`1,704` + `239` + `0`/`0` + `10`) | **4.49 M** + **0.45 M** | 1,583 | `+0.31` / `-0.11` / `-5.87` / **+6.52** | `leaves`: **-231 draws / -363 K tris** (-65 K shadow); `reflections`: 0; `glass`: 0 |
+| **street-night** (S1 plaza, 20:30) | `15.12` / `11.6 GiB` | **20.87** / 57.5 / 984.0 | 45.5 | **1,864** (`1,854` + `0` + `0`/`0` + `10`) | **4.51 M** + **0** | 1,583 | `-1.66` / `+1.14` / `-1.78` / **+2.16** | `leaves`: **-185 draws / -363 K tris**; `reflections`: 0; `glass`: 0 |
+| **lake-shore** (Lagoon, 09:30) | `12.40` / `9.8 GiB` | **30.21** / 235.9 / 367.4 | 122.7 | **1,105** (`945` + `150` + `0`/`0` + `10`) | **4.40 M** + **0.90 M** | 1,577 | `-4.97` / **+8.22** / `+3.48` / **+3.31** | `leaves`: **-138 draws / -353 K tris** (-133 K shadow); `water`: -4 draws / -2.7 K tris |
+| **traffic-ride** (Hải Âu scooter, 15:00) | `14.63` / `11.0 GiB` | **240.20*** / 776.8 / 14,500 | 759.3* | **1,562** (`1,142` + `307` + `6`/`10` + `97`) | **4.18 M** + **0.50 M** | 1,573 | **+83.72*** / `-166.3*` / `+33.6*` / `+12.1*` | `leaves`: **-154 draws / -304 K tris** (-77 K sh); `glass`: **-47 / -43 K**; `refl`: **-43 / -42 K** |
+| **fight** (Sapphire 4 practice) | `11.75` / `9.4 GiB` | **32.55** / 37.8 / 94.1 | 28.8 | **2,134** (`1,524` + `411` + `16`/`70` + `113`) | **5.23 M** + **0.67 M** | 1,948 | **+5.90** / `-1.91` / `-7.09` / **+4.73** | *(Arena `SubViewport` renders over full active town — see Rank 6!)* |
+| **cutscene** (`open_eighteen`) | `8.55` / `8.8 GiB` | **43.03** / 53.9 / 89.6 | 49.3 | **1,157** (`846` + `267` + `10`/`16` + `18`) | **2.34 M** + **0.54 M** | 1,944 | `+0.62` / `-10.4` / `+1.69` / `+0.15` | *(10 skin + 16 blend-shape TF draws + 544 K shadow tris)* |
+
+*\*`traffic-ride` overlapped a heavy swap spike (`11.0 GiB` swap, `load1 = 14.63`), inflating its wall-clock ms and probe variance; rely on its exact draw/triangle/pass counts (`1,562` draws, `4.18 M + 0.50 M` tris, `307` sun draws, `25` glow, `70` UI) and re-time on a quiet MacBook.*
+
+**Top measured bottlenecks revealed by the numbers:**
+1. **First-visit bytes & VRAM ceiling:** `356–373 MB` Brotli first visit (`552 MB` unpacked) + `1.23 → 1.95 GiB` VRAM (peak during fight/cutscene) + `70.9 s` cold / `53.1 s` warm boot.
+2. **Main-pass draw & triangle volume:** Streets push **1,704–1,854 WebGL 2 main draws and 4.49–4.51 M triangles** per frame (`1,953` total draws/frame), keeping `main` the #1 steady frame cost on streets (`+6.52 ms` saved when omitted).
+3. **Sun shadow triangles on open shores & traffic:** `lake-shore` pushes **900,508 sun-shadow triangles** (`150` draws), costing **8.22 ms median** (`+4.93` to `+20.22 ms`) — over 27% of the entire lake-shore frame!
+4. **Fight `skin` + `shape` (70 blend-shape TF draws) + background town still rendering behind Brawl Practice:** `fight` pushes **2,134 draws / 5.23 M main tris / 670 K shadow tris** because the full Ocean Park world stays active under `_practice` (`SubViewport`), and `skin`/`shape` (`16` skin + `70` blend-shape draws) alone costs **5.90 ms median** (~18% of fight frame time, mirroring Veil's #1 fight finding).
+5. **Foliage (`leaves`):** Leaving out `grove` + `lawn` + `tufts` immediately cuts **138–231 Godot draw calls**, **304–363 K visible triangles**, and **65–133 K shadow triangles** across every outdoor scene.
+6. **Runtime shader links:** `427–476` `linkProgram` calls happen during play (up to **45.9 ms** single pause; 8 pauses ≥ 5 ms), because `programs.json` is currently empty and `parallelShaders`/`glCache` are not pre-populated.
+
+---
+
+### The same page after the merge with release nine (Atum World `0191d3ab`, 2027-01-02)
+
+Built once with `sh tools/web.sh` and played in Chrome on the GTX 1650. All numbers were taken while other lanes used the machine.
+
+- **Errors:** no console error, exception, failed request or WebGL error in three runs of Chrome. `strange` is 0.
+- **Pictures:** the ten views look as in the first build, with the walls of near houses missing as before. Halos in rain are smaller and nearer to the desktop's. The sky at 18:30 has the red of release nine. What one sees of the towers of S1 behind the missing walls is darker. In `techno-lobby` the people had not come in yet when the picture was taken.
+- **Counts in the ten views:** 32 to 223 draws fewer, 9 to 25 % fewer triangles in the picture, and 98 to 152 MiB less video memory. Triangles in the sun's shadow went up by 5 to 11 % in three views and down by 3 to 9 % in three.
+- **Start:** 73 s cold and 58 s after a reload on a free machine, as before (71 and 53 s). The very first start of a new build took 174 s: the scripts were not slower, but the graphics driver met every shader for the first time and had 109 s to do until the first picture. A player who comes for the first time is in that case too, so a start should also be measured with new shaders.
+- **Dusk straight after a view by day is lit white for some seconds.** The simple renderer takes the light of the sky over step by step. `s1-dusk` of the first build has the same fault. After 8 s the picture is right. `web_bench.mjs` waits 1.8 s between views, which is too short when the machine is busy.
+- **Saving:** in the first run of the proof "Continue" was grey after the reload, two seconds after the save and with 587 MiB of memory left. In a second run the save stood in the browser's store and "Continue" brought back place and hour. The likely reason is that the browser had not finished storing it. This was not proved.
+
+## Ranked "What to Cut Next" (6-Worker Parallel Plan)
+
+> Written for release eight. Since release nine `shops.gd`, `mirror.gd`, `water.gdshader`, `tufts.gd` and `skyline.gd` of `game/place` no longer exist. What they did is set in `finish.gd`, `ground.gd`, `turf.gd` and `rig.gd` as settings of the engine, so a cut in them is now a setting there.
+
+Ranked by first-visit transfer, boot time, runtime shader pauses, and GPU/CPU frame cost (draws, triangles, shaders, page thread time). Workers 1–6 have **disjoint primary file ownership** except where explicitly noted in the collision table below.
+
+| Rank | Cut | Measured Basis & Expected Saving | Files Touched | Collisions |
+| --- | --- | --- | --- | --- |
+| **1** | **Split `index.pck` into lazy `parts/` volumes (`regions.mjs` + `pack.mjs --volumes`) & strip duplicate assets** (129 raw source textures duplicated by `data/pictures/` = 32.9 MB, duplicate `data/ground/near.bin` = 3.74 MB, 26.1 MB AI car cabins+scans, non-prologue cars/bikes/cast/lookout/lobby deferred to `parts/`). | Today: **356–373 MB Br** first visit, **552 MB** MEMFS, **70.9 s** cold / **53.1 s** warm boot, **1.23→1.95 GiB** VRAM. Expected: **-255 MB Brotli first-visit transfer** (→ ~115 MB), **-355 MB unpacked MEMFS/JS heap**, cold/warm boot cut **~55–65%**. | `tools/web.sh`, `tools/web_preset.py`, new `tools/web_volumes.json`, `game/web.gd` (volume fetch hooks) | Shares `tools/web.sh` with Rank 3 & Rank 6; land Rank 1's `tools/web.sh` first or use separate config files. |
+| **2** | **Fix & trim near building `fronts` / `walls` & `shell` WebGL 2 draw/triangle cost** (fix surface 0 `_solid` missing-walls WebGL 2 vertex/attribute bug; tune Web `fronts` reach 62 m → 42–48 m & `shade` 28 m → 20 m; cap `Boards.MOST` / sign atlas height ≤ 8192 px for broad GPU support). | Today: `street-day` pushes **1,704 main draws / 4.49 M tris** (`main` saves **+6.52 ms**), `street-night` **1,854 draws / 4.51 M tris**, `wordRows = 90` (11,520 px atlas). Expected: restores missing exterior walls + **-25–40% street draws & triangles** (-400 to -700 draws/frame). | `game/place/finish.gd`, `game/place/walls.gd`, `game/place/shops.gd` (plus engine wish if `fronts/boards.gd` or `cell.gdshader` needs a fix) | **Coordinate with `third round` lane** on `walls.gd` / `finish.gd` / `shops.gd`; disjoint from Ranks 1, 3, 5, 6. |
+| **3** | **Foliage, lawn, sun-shadow & water budget on Web** (shorten `grove` near/mid/shade radii and disable sun-shadow casting on distant palm/hut LODs; halve or disable `tufts` blades under `Web.simple()`; reduce `water.gdshader` `ripples()` octaves 13 → 7 and `open_air()` rays 5 → 3). | Today: `lake-shore` `sun` pass pushes **900,508 shadow tris** costing **+8.22 ms median** (27% of frame); `leaves` adds **138–231 draws**, **304–363 K visible tris**, and **65–133 K shadow tris** in every outdoor view. Expected: **-5 to -8 ms** on lake shore & **-150–230 draws** on streets. | `game/place/turf.gd`, `game/place/tufts.gd`, `game/place/water.gdshader`, `game/place/ground.gd`, `game/place/rig.gd` (Web directional shadow distance/splits) | Disjoint from Ranks 1, 2, 4, 6; **coordinate with `third round` lane** on `water.gdshader` / `ground.gd`. |
+| **4** | **Pre-record `programs.json` shader warm-up & enable `renderer.js` `parallelShaders` + `glCache`** (`ahead.js` + `KHR_parallel_shader_compile`, plus behind-curtain warm-up of cutscene/fight/traffic/rain materials via `fronts.rehearse()`). | Today: **320–383 boot links** + **427–476 play links** causing **45.9 ms max pause** (8 pauses ≥ 5 ms) and ~30–40 s of cold shader compile. Expected: **-35–55% cold shader boot time**, eliminates mid-play shader stalls (~0 play links). | `tools/web_head.js`, `tools/web.sh`, new `tools/web_programs.mjs` + `tools/web_programs.json`, `game/main.gd` (curtain rehearse) | Shares `tools/web.sh` with Rank 1; keep generator isolated in `tools/web_programs.mjs`. |
+| **5** | **People / fight skinning, idle blend shapes, Brawl Practice background town & VRAM texture budget** (hide/pause main 3D town viewport while `_practice` `SubViewport` covers screen; skip unchanged facial blend-shape TF draws on static/idle fighters & spectators; apply fourth-round `pack.mjs --plain-scripts --vram-budget --coverage` + cap crowd/visitor counts on Web). | Today: `fight` pushes **2,134 draws / 5.23 M main tris / 670 K shadow tris** (main town still renders behind `_practice`!), **70 blend-shape + 16 skin draws** costing **+5.90 ms median** (~18% of fight frame), and **1,948 MiB peak VRAM**. Expected: **-50–70% Brawl Practice draws/tris**, **-4 to -6 ms** on fight skinning/shapes, **-400–600 MiB VRAM**. | `game/place/sandbox.gd` (`_practice` hides town viewport), `game/place/arena.gd`, `game/place/people/stock.gd`, `game/place/wardrobe.gd`, `tools/web_coverage.json` | **Coordinate with `people close-up` lane** on `game/place/people/*`; disjoint from Ranks 1–4 & 6 except 1 flag in `tools/web.sh`. |
+| **6** | **Web vehicle & traffic fleet / reflection budget** (cap `fleet.most` to 1–2 on Web, strip `cabin.glb.bin` from AI traffic cars, disable or coarsen `ReflectionProbe` `_paint_at_speed` updates on Web where `skyline` already reflects). | Today: `traffic-ride` pushes **1,562 WebGL draws** (`307` sun draws, `25` glow, `70` UI) with `reflections` = **43 draws / 41.5 K tris** and `glass` = **47 draws / 42.8 K tris**, plus **26.1 MB** of unused AI car cabins/scans. Expected: **-15–25% traffic draws & shadow cost**, removes 6-face probe spikes while riding. | `game/place/life.gd`, `game/place/driving.gd`, `game/place/finish.gd` (`_paint_at_speed` only) | Slight overlap with Rank 2 on `game/place/finish.gd` (Rank 2 owns `setup()`, Rank 6 owns `_paint_at_speed()` — or keep `_paint_at_speed` in `driving.gd`). |
+
+### Safe 6-Worker File Assignment (Zero File Collisions)
+- **Worker A (Rank 1 — Volumes & Deduplication):** `tools/web_volumes.json`, `tools/web_preset.py`, `game/web.gd` (volume hooks).
+- **Worker B (Rank 2 — Fronts `_solid` WebGL Fix & Wall Budget):** `game/place/finish.gd` (`setup`), `game/place/walls.gd`, `game/place/shops.gd`.
+- **Worker C (Rank 3 — Foliage, Sun Shadows & Water):** `game/place/turf.gd`, `game/place/tufts.gd`, `game/place/water.gdshader`, `game/place/ground.gd`, `game/place/rig.gd`.
+- **Worker D (Rank 4 — Shader Warm-up & `glCache`/`parallelShaders`):** `tools/web_head.js`, `tools/web_programs.mjs`, `game/main.gd`.
+- **Worker E (Rank 5 — Fight Skinning/Shapes, Practice Viewport & VRAM Budget):** `game/place/sandbox.gd`, `game/place/arena.gd`, `game/place/people/stock.gd`, `game/place/wardrobe.gd`, `tools/web_coverage.json`.
+- **Worker F (Rank 6 — Traffic Fleet & Driving Reflections):** `game/place/life.gd`, `game/place/driving.gd`.
+- **Single integration touchpoint:** `tools/web.sh` (Workers A, D, E append CLI flags sequentially after Worker A lands).

@@ -495,6 +495,11 @@ func set_mode(name: String) -> bool:
 	return true
 
 
+# How far to the side the camera stands. In a picture narrower than 1.3 to 1, such as a phone that stands, less in step with the width, or the person is at the edge of it.
+func _side_in(spec: Dictionary, state: Dictionary) -> float:
+	return float(spec.side) * (shoulder_side if bool(spec.use_shoulder_side) else 1.0) * clampf(float(state.get("aspect", 1.3)) / 1.3, 0.3, 1.0)
+
+
 func set_shoulder(side: float) -> void:
 	shoulder_side = -1.0 if side < 0.0 else 1.0
 
@@ -754,7 +759,7 @@ func _snap_to_mode(spec: Dictionary, subj_pos: Vector3, subj_eyes: Vector3, head
 	_vel_dist = 0.0
 	_cur_height = float(spec.height)
 	_vel_height = 0.0
-	_cur_side = float(spec.side) * (shoulder_side if bool(spec.use_shoulder_side) else 1.0)
+	_cur_side = _side_in(spec, state)
 	_vel_side = 0.0
 	_cur_fov = _target_mode_fov(spec, 0.0, state)
 	_vel_fov = 0.0
@@ -815,7 +820,7 @@ func _substep(dt: float, spec: Dictionary, subj_pos: Vector3, subj_eyes: Vector3
 	# 1. Mode-specific framing goals: focus offset, extra distance, auto-yaw/pitch, shoulder side.
 	var want_focus_off := Vector3.ZERO
 	var want_dist := float(spec.indoor_distance) if indoor else float(spec.distance)
-	var want_side := float(spec.side) * (shoulder_side if bool(spec.use_shoulder_side) else 1.0)
+	var want_side := _side_in(spec, state)
 	var want_fov_extra := 0.0
 	var want_roll := 0.0
 

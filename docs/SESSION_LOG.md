@@ -2426,6 +2426,56 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Private cast:** never on a page that is open to the internet.
 - Both first lanes run on acer-aspire. Release eight does not wait for them.
 
+### 2027-01-02 09:47 ICT · What Atum World says about the browser and fingers
+- Nobody there is changing `tools/play/web`, `simple_files.gd`, `simple.gd`, `touch.gd` or `touch_arrange.gd`; they keep their lanes off them. The browser tools are the same in our pin `577f2ebb` and in `5f5f0c42`. `touch.gd` is newer in the third round.
+- Their fourth round (`921c6bd3`, their pull request 150, not merged when they wrote) adds budgets and a check of texture units to the browser tools. Nobody has run it, or the third round, in a real browser: ours would be the first.
+- Patches from us (`docs/engine-wishes/`) are to be based on `integrate/fifth-round`, or on `main` once pull request 150 is in, each with a case that fails before it if possible.
+- Both running lanes were told, and start Godot and Chrome through `~/tools/wait-memory.sh`, since three lanes of Atum World share acer-aspire.
+
+### 2027-01-02 09:48 ICT · Atum World's fourth round is in its `main`
+- `0191d3ab` (their pull request 150). Checked here: it contains our pin `577f2ebb`, and no file under `assets/` differs from the third round `5f5f0c42`.
+- The third-round lane on acer-aspire takes it as its last step, in commits of its own, after walls, shop windows, wet streets and water on `5f5f0c42`. `_reflect()` in `game/place/life.gd` goes then. The fourth round also changes fighting code and adds forms that our arena could pick up, so the step is left out if the fights do not stay as they are.
+- Release eight stays on `577f2ebb`. Their plans for screens, far country and fights: `docs/plans/novino-screens.md`, `novino-far-country.md` and `fights.md` in Atum World.
+
+### 2027-01-02 10:21 ICT · The title runs in a browser
+- The browser lane's first page drew the title in Chrome on acer-aspire's graphics card at 10:19, in English and Vietnamese. Looked at both pictures: pier, lake, sky, palms and player are right, the houses across the lake are flat pink to red, and the lake mirrors hardly anything. Nothing after the title has been tried yet.
+- First size: 551 MB unpacked, 373 MB compressed for a first visit. That is a job for the performance pass.
+- The worker had ended its turn while its run was still going, with nothing committed. It was sent on with the same brief, told to commit first, and to write its measuring script so that it runs on the MacBook: acer-aspire had 16 GB of swap in use, so its times say little.
+
+### 2027-01-02 10:22 ICT · First browser title checkpoint (acer-aspire, GTX 1650)
+- Added `game/web.gd` as the single browser/Compatibility boundary (`in_browser()`, `simple()`, `threaded()`, `can_quit()`, `adapt_shader()`, `patch_shader()`, `safe_text()`, page progress/ready/language/pagehide hooks), plus `tools/web.sh`, `tools/web_head.js`, `tools/web_preset.py`, and the Web export preset in `game/export_presets.cfg` and `game/project.godot`.
+- Adapted single-threaded `WorkerThreadPool` paths (`main.gd`, `skyline.gd`, `shopfronts.gd`, `lobby.gd`, `taught.gd`, `people/stock.gd`), Compatibility depth NDC Z (`beams.gdshader`, `halo.gdshader`, `spray.gdshader`), inline shaders (`wardrobe.gd`, `arena.gd`, `wheels_props.gd`), UI quit/glyph fallbacks (`menu.gd`, `hud.gd`, `loc.gd`, `sandbox.gd`), and `turf.gd` patching after `display/simple_files.gd`.
+- First export built cleanly with Atum World `577f2ebb` (`Turned 132 of 223 shader files`, `Web export check OK`, 551 MB unpacked / 373 MB Brotli-compressed in `~/novino-web/site`).
+- Loaded in Chrome 159 on GeForce GTX 1650 (`ANGLE (NVIDIA Corporation, NVIDIA GeForce GTX 1650/PCIe/SSE2, OpenGL ES 3.2)`): `atumRenderer.strange == 0`, EN & VI title rendered cleanly, audio unlocked on click and sound hint synced to language.
+- Next: fix `lawn.gdshaderinc` `textureQueryLod` (+ engine wish patch), `turf.gd` `ROUND` match, `glBlitFramebuffer` depth/stencil warning, pink/red far buildings & pale water reflection, then prove full gameplay, matched Forward+ vs Web pictures, and portable benchmark script.
+
+### 2027-01-02 10:24 ICT · *People close up* is merged for release eight (coordinator)
+- Opus, `62b175a`, 19 files. Looked at the sheets with the private cast by day and by lamp light, before over after: the strips in the hair are gone, cuts and lengths are the same, and so are the faces, without the streaks before the ears. In the café picture glasses are lifted.
+- It was meant for release nine. Release eight waits for the cutscenes and their review anyway, and this is reviewed in the same go (Astra, with *picture pass thirteen* and the cutscenes), so it costs no time.
+- Cost by the lane: 0.2 to 0.9 ms for one person within 1.5 m, nothing measurable for the crowd. The street is to be measured once more on a quiet MacBook.
+- Only this log was in conflict. The new private packs are copied with the release, not now: the lanes that run still draw with the old ones.
+
+### 2027-01-02 10:28 ICT · No Godot branding, and a correction about the red houses
+- The owner's wish reached us through the Atum World thread (OR-21). Looked at the icon in the installed app and at the pictures of the first browser page: app and start picture are ours, the page's tab icon was Godot's. Given to the browser lane.
+- The note at the first browser title called the far houses wrongly red. The desktop's own picture of that view (`game/ui/pier.png`) has the same colours, so this is no fault of the browser. What differs is brightness, the lake and the far towers in the haze. The lane was told.
+
+### 2027-01-02 10:35 ICT · Browser fixes, Novino tab icon, and portable Chrome verifier/bench
+- Added `game/ui/icon.png` (256×256 PNG from the exact Mac app 480×480 crop of `game/ui/pier.png` at left 704, top 226) and wired `config/icon="res://ui/icon.png"` in `game/project.godot` so `index.icon.png`, `index.apple-touch-icon.png`, and `index.png` (boot splash) carry only Novino branding with zero Godot icons; kept Mac app icon generation in `tools/mac_app.sh` unchanged.
+- Added `docs/engine-wishes/01-lawn-texturequerylod.patch` (based on `origin/integrate/fifth-round` `1f9f24de`) and `docs/engine-wishes/README.md`, plus game workaround in `game/web.gd:patch_shader()` replacing `textureQueryLod(turf, place).x` with `ANKA_SMALLER(turf, place)` and prefix-matching `turf.gd` `ROUND` after `display/simple_files.gd`.
+- Switched `game/place/skyline.gd` skyline picture to `Image.FORMAT_RGH` (`RG16F`, linearly filterable in core WebGL 2) under `Web.simple()` so `water.gdshader`'s `open_air()` renders the reflected town silhouette band instead of sampling an incomplete `RG32F` texture.
+- Disabled `msaa_3d.web=0` and `screen_space_aa.web=0` in `game/project.godot` to eliminate the WebGL `glBlitFramebuffer` depth/stencil warning and Compatibility screen-space AA warning; added empty `programs.json` creation in `tools/web.sh` to avoid 404 console errors; updated VI subtitle in `tools/web_head.js` to Neon's `"Hồi Trống Cuối ở Ocean Park"`.
+- Added `?harness=1` inspection/camera/pass-toggle bridge in `game/web.gd`, `tests/web_views.json` (10 matched 1280×720 views), and portable `tools/web_bench.mjs` (`--page FOLDER --out FOLDER`, zero machine paths, Linux + macOS Chrome support, branding check, full gameplay script, matched views, and `probe.js` + extra Novino pass measurements).
+
+## 2027-01-02 10:46 ICT: 90-minute sweep (began 10:44 ICT / 03:44 UTC, coordinator)
+- **Read:** the playbook in full (unchanged, md5 `f482ae4a`), ledger, log and plan outline.
+- **Workers, none stalled, no question or approval open:** films (Opus, round 2), review of release eight (Opus, `2306b86`, only the repeat of the arena test is left), third round (Opus, acer-aspire, `4842dcf` and two steps written), browser (Neon, acer-aspire, `3e2a152`), touch (Opus, acer-aspire, not committed yet, 1,585 checks of touch pass).
+- **Since 09:15:** owner requests OR-18 to OR-21 taken in; *people close up* merged (`d570fe8`) and four tests pass on the merge; the title runs in Chrome; the fourth round of Atum World is in its `main` and is the last step of the third-round lane.
+- **Steered:** films was making the old hair cheaper, which *people close up* had replaced. It merges `feat/living-town-7` first and uses the new packs in a folder of their own, so that the review is not disturbed.
+- **Quota (10:37 to 10:42 ICT):** Codex weekly 73 % (reset 2027-01-08 08:34 ICT, no banked reset), Claude weekly 4 %, Fable 2 % (2027-01-09 08:00 ICT), Gemini 5 h 33 %, weekly 11 % (2027-01-03 04:51 ICT), Antigravity's Claude and GPT weekly 59 %. Routing followed the split: browser and its words with Neon, controls, films, people and picture with Opus, and no review by the builder's family.
+- **Machines:** Mac mini 18 GB free (5.1 GB of swap in use), NovinoBuild 40 GB, My Book 1.4 TB, MacBook 8.6 GB, acer-aspire 82 GB but only 0.6 GB of memory available at a load of 24. No pull request open, CI green on `feat/living-town-7`, no paid machine.
+- **Not started, and why:** the Neon pass for performance waits for the browser's table of costs, and acer-aspire has no memory for more lanes of ours. Evening light and the feet wait for the third-round lane, whose files they change. Astra's review of release eight waits for films. The bus as fast travel waits for the owner's view after playing.
+- **Next:** films done, Astra reviews *picture pass thirteen*, *films in motion* and *people close up* in one go, then joined tests, pull request, app on the Mac mini. Next sweep 12:14 ICT / 05:14 UTC.
+
 ### 2027-01-02 10:53 ICT · Touch controls, first part: one table of actions, and fingers on it
 - **One table:** `game/place/actions.gd` holds every action with its keys, mouse buttons, and place for a finger. Fight, street, questions and town ask it for a name; the raw key codes in `arena.gd`, `street.gd`, `choice.gd`, `sandbox.gd` are gone. No key of the desktop changed: `tests/test_touch.gd` keeps what each key did in each state.
 - **Fingers:** `game/place/fingers.gd` on Atum World's `touch.gd`. Under fingers one unit of the picture is one point of the glass, so every screen can be laid out for 44 points and a notch; the first key puts the picture of the desk back.
@@ -2455,50 +2505,12 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - `test_screen.gd`: one pixel of allowance between the ring of a blow and whoever strikes, for they move on for three pictures after the ring is placed. It failed once by 0.2 pixels in a run on the tablet.
 - The sixteen cutscenes of `test_scenes` in four parts: all OK. In one run they do not finish on this machine within ten minutes, with or without these changes.
 
-### 2027-01-02 12:44 ICT · Touch controls: the last round, and a thrown brick that misses in the old code too
-- **Mended:** in Vietnamese the settings for the thumbs had pictures and no names. Until the texts are there they have the engine's English words; `docs/TOUCH_WORDS_WANTED.md` puts those five rows first. `test_touch` now asks for a name in both languages.
-- **Pictures:** cutscenes, talks and settings drawn again and looked at. The whole set is 168 pictures of 21 states.
-- **The desk is as it was:** every control of the interface in 1572 states of the old and the new code compared. 1484 are the same apart from colours that are fading. 88 differ by one or two pixels in the ring of a blow, as the old code differs from itself from run to run.
-- **With fingers only, once more on the last code:** prologue and mission 1 (6.2 minutes of play), mission 2 (7.0 minutes), and the town with a save, a ride of 1 km, a fight against three and a load: OK.
-- **Checked:** `test_story_runtime`, `test_scenes`, `test_screen`, `test_ui`, `test_sandbox_host`, `test_activities`, `test_wheels`, `play_missions` 0 to 8, `test_touch`, `test_touch_screen`: OK.
-- **Not ours, and open:** `test_arena` failed once, on a brick thrown from 5 m that lands on nobody. With `--fixed-fps 60 -- --only styles,props,brick` it fails every time, in the code before the touch controls as well (5f64246), with the same numbers to the last digit. Alone, `--only brick` passes. By the ordinary clock that check or "with a still beat first" failed in 5 of 8 runs of the new code and 1 of 8 of the old, on a busy machine. The whole logs at the fixed clock are the same, and the same frames cost as much processor time (median of five: 15.6 s old, 15.8 s new), so no reason in the touch controls was found, and chance is not ruled out as the reason for 5 against 1. Nothing was changed for it here: whoever owns the fight should look at `_fly()`.
-- **Once more on the last code:** all 36 faults put in by hand are noticed. With the interface of 5f5f0c42 over the engine of now, `test_touch` (1620 checks, the page for moving buttons among them) and `test_touch_screen` are OK.
-
-### 2027-01-02 09:47 ICT · What Atum World says about the browser and fingers
-- Nobody there is changing `tools/play/web`, `simple_files.gd`, `simple.gd`, `touch.gd` or `touch_arrange.gd`; they keep their lanes off them. The browser tools are the same in our pin `577f2ebb` and in `5f5f0c42`. `touch.gd` is newer in the third round.
-- Their fourth round (`921c6bd3`, their pull request 150, not merged when they wrote) adds budgets and a check of texture units to the browser tools. Nobody has run it, or the third round, in a real browser: ours would be the first.
-- Patches from us (`docs/engine-wishes/`) are to be based on `integrate/fifth-round`, or on `main` once pull request 150 is in, each with a case that fails before it if possible.
-- Both running lanes were told, and start Godot and Chrome through `~/tools/wait-memory.sh`, since three lanes of Atum World share acer-aspire.
-
-### 2027-01-02 09:48 ICT · Atum World's fourth round is in its `main`
-- `0191d3ab` (their pull request 150). Checked here: it contains our pin `577f2ebb`, and no file under `assets/` differs from the third round `5f5f0c42`.
-- The third-round lane on acer-aspire takes it as its last step, in commits of its own, after walls, shop windows, wet streets and water on `5f5f0c42`. `_reflect()` in `game/place/life.gd` goes then. The fourth round also changes fighting code and adds forms that our arena could pick up, so the step is left out if the fights do not stay as they are.
-- Release eight stays on `577f2ebb`. Their plans for screens, far country and fights: `docs/plans/novino-screens.md`, `novino-far-country.md` and `fights.md` in Atum World.
-
-### 2027-01-02 10:21 ICT · The title runs in a browser
-- The browser lane's first page drew the title in Chrome on acer-aspire's graphics card at 10:19, in English and Vietnamese. Looked at both pictures: pier, lake, sky, palms and player are right, the houses across the lake are flat pink to red, and the lake mirrors hardly anything. Nothing after the title has been tried yet.
-- First size: 551 MB unpacked, 373 MB compressed for a first visit. That is a job for the performance pass.
-- The worker had ended its turn while its run was still going, with nothing committed. It was sent on with the same brief, told to commit first, and to write its measuring script so that it runs on the MacBook: acer-aspire had 16 GB of swap in use, so its times say little.
-
-### 2027-01-02 10:24 ICT · *People close up* is merged for release eight (coordinator)
-- Opus, `62b175a`, 19 files. Looked at the sheets with the private cast by day and by lamp light, before over after: the strips in the hair are gone, cuts and lengths are the same, and so are the faces, without the streaks before the ears. In the café picture glasses are lifted.
-- It was meant for release nine. Release eight waits for the cutscenes and their review anyway, and this is reviewed in the same go (Astra, with *picture pass thirteen* and the cutscenes), so it costs no time.
-- Cost by the lane: 0.2 to 0.9 ms for one person within 1.5 m, nothing measurable for the crowd. The street is to be measured once more on a quiet MacBook.
-- Only this log was in conflict. The new private packs are copied with the release, not now: the lanes that run still draw with the old ones.
-
-### 2027-01-02 10:28 ICT · No Godot branding, and a correction about the red houses
-- The owner's wish reached us through the Atum World thread (OR-21). Looked at the icon in the installed app and at the pictures of the first browser page: app and start picture are ours, the page's tab icon was Godot's. Given to the browser lane.
-- The note at the first browser title called the far houses wrongly red. The desktop's own picture of that view (`game/ui/pier.png`) has the same colours, so this is no fault of the browser. What differs is brightness, the lake and the far towers in the haze. The lane was told.
-
-## 2027-01-02 10:46 ICT: 90-minute sweep (began 10:44 ICT / 03:44 UTC, coordinator)
-- **Read:** the playbook in full (unchanged, md5 `f482ae4a`), ledger, log and plan outline.
-- **Workers, none stalled, no question or approval open:** films (Opus, round 2), review of release eight (Opus, `2306b86`, only the repeat of the arena test is left), third round (Opus, acer-aspire, `4842dcf` and two steps written), browser (Neon, acer-aspire, `3e2a152`), touch (Opus, acer-aspire, not committed yet, 1,585 checks of touch pass).
-- **Since 09:15:** owner requests OR-18 to OR-21 taken in; *people close up* merged (`d570fe8`) and four tests pass on the merge; the title runs in Chrome; the fourth round of Atum World is in its `main` and is the last step of the third-round lane.
-- **Steered:** films was making the old hair cheaper, which *people close up* had replaced. It merges `feat/living-town-7` first and uses the new packs in a folder of their own, so that the review is not disturbed.
-- **Quota (10:37 to 10:42 ICT):** Codex weekly 73 % (reset 2027-01-08 08:34 ICT, no banked reset), Claude weekly 4 %, Fable 2 % (2027-01-09 08:00 ICT), Gemini 5 h 33 %, weekly 11 % (2027-01-03 04:51 ICT), Antigravity's Claude and GPT weekly 59 %. Routing followed the split: browser and its words with Neon, controls, films, people and picture with Opus, and no review by the builder's family.
-- **Machines:** Mac mini 18 GB free (5.1 GB of swap in use), NovinoBuild 40 GB, My Book 1.4 TB, MacBook 8.6 GB, acer-aspire 82 GB but only 0.6 GB of memory available at a load of 24. No pull request open, CI green on `feat/living-town-7`, no paid machine.
-- **Not started, and why:** the Neon pass for performance waits for the browser's table of costs, and acer-aspire has no memory for more lanes of ours. Evening light and the feet wait for the third-round lane, whose files they change. Astra's review of release eight waits for films. The bus as fast travel waits for the owner's view after playing.
-- **Next:** films done, Astra reviews *picture pass thirteen*, *films in motion* and *people close up* in one go, then joined tests, pull request, app on the Mac mini. Next sweep 12:14 ICT / 05:14 UTC.
+### 2027-01-02 12:18 ICT · Matched 10-view audit, WebGL 2 fronts diagnosis checkpoint, and docs/WEB.md draft
+- Captured all 10 Forward+ (`--middle --play`, 1280×720) reference views in `~/novino-web/matched/forward_plus/` and all 10 Chrome WebGL 2 views on GTX 1650 in `~/novino-web/matched/web/views/` (`errors=0`, `exceptions=0`, `failedReq=0`, `glErr=0`, `atumRenderer.strange=0`, zero Godot branding verified on icons + splash + loading screen).
+- Tested Atum World fourth-round tools (`integrate/fourth-round` `921c6bd3`): `renderer.js?checkUnits=1` reports `unitClashes: []`, `strange: 0`, `brokenShaders: 0`; `publish.mjs --budget 100MB` cleanly refuses oversize publish (`373.56 MB`).
+- Fixed Godot 4 `JavaScriptBridge.create_callback` return-value handling in `game/web.gd` (writing `_state` / `_last`), added `curtainBusy` to `_state()`, updated `hide("glass", ...)` to swap `_clear`/`_panes` surfaces cleanly, hardened `tools/web_bench.mjs` (`00_loading.png`, branding check, `probeLast`, prologue curtain wait, error-safe report write, 60s DevTools wait), and drafted `docs/WEB.md` with full asset-size and title+prologue transfer breakdown.
+- Isolated the 6 broken matched views (`s1-plaza`, `s1-dusk`, `s1-night`, `s1-street`, `vincom-dusk`, `rain-haiau`): surface 0 (`_solid` walls + garage bands + sign boards) is missing in Chrome WebGL 2 while surface 1 (`_panes`) and surface 2 (`_clear`) and far `_shell` render; desktop OpenGL 3.3 `gl_compatibility` on `~/novino-web/stage` renders all solid walls cleanly (`gl_compat/apart/s1-plaza.png` and `gl_compat/whole/s1-plaza.png`), and bypassing `CULL_FACE` or `renderer.js` in Chrome does not change it.
+- Next: test desktop `gl_compatibility --main-pack ~/novino-web/export/index.pck` to separate export/pck from WebGL 2, finish diagnosing/fixing missing solid walls (within 45-min cap), move `#sound` hint off the top-right clock, then run full play + measure suite and final tests.
 
 ## 2027-01-02 12:04 ICT: what each shot of the films takes, and the last looks (second round of the cutscenes, Opus)
 
@@ -2529,6 +2541,20 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 ### 2027-01-02 12:33 ICT · Atum World takes our mend of the jump while rising
 - It is in `reacting/body.gd` on their `integrate/fifth-round`, with a test (16 of 16 falls leapt before, up to 1.69 m; 2 cm now). Their `main` (`0191d3ab`) still has the fault, so release nine on that pin keeps `game/place/body.gd`. The class goes when we pin the fifth round; they tell us the commit.
 - The fifth round also keeps a phone's picture sharp where less sharpness brings no speed (`display/ladder.gd`), and may change one estimate of texture memory in `tools/play/web`. Where our browser lane changes the same lines, ours count.
+
+### 2027-01-02 12:44 ICT · Touch controls: the last round, and a thrown brick that misses in the old code too
+- **Mended:** in Vietnamese the settings for the thumbs had pictures and no names. Until the texts are there they have the engine's English words; `docs/TOUCH_WORDS_WANTED.md` puts those five rows first. `test_touch` now asks for a name in both languages.
+- **Pictures:** cutscenes, talks and settings drawn again and looked at. The whole set is 168 pictures of 21 states.
+- **The desk is as it was:** every control of the interface in 1572 states of the old and the new code compared. 1484 are the same apart from colours that are fading. 88 differ by one or two pixels in the ring of a blow, as the old code differs from itself from run to run.
+- **With fingers only, once more on the last code:** prologue and mission 1 (6.2 minutes of play), mission 2 (7.0 minutes), and the town with a save, a ride of 1 km, a fight against three and a load: OK.
+- **Checked:** `test_story_runtime`, `test_scenes`, `test_screen`, `test_ui`, `test_sandbox_host`, `test_activities`, `test_wheels`, `play_missions` 0 to 8, `test_touch`, `test_touch_screen`: OK.
+- **Not ours, and open:** `test_arena` failed once, on a brick thrown from 5 m that lands on nobody. With `--fixed-fps 60 -- --only styles,props,brick` it fails every time, in the code before the touch controls as well (5f64246), with the same numbers to the last digit. Alone, `--only brick` passes. By the ordinary clock that check or "with a still beat first" failed in 5 of 8 runs of the new code and 1 of 8 of the old, on a busy machine. The whole logs at the fixed clock are the same, and the same frames cost as much processor time (median of five: 15.6 s old, 15.8 s new), so no reason in the touch controls was found, and chance is not ruled out as the reason for 5 against 1. Nothing was changed for it here: whoever owns the fight should look at `_fly()`.
+- **Once more on the last code:** all 36 faults put in by hand are noticed. With the interface of 5f5f0c42 over the engine of now, `test_touch` (1620 checks, the page for moving buttons among them) and `test_touch_screen` are OK.
+
+### 2027-01-02 12:45 ICT · Exported PCK check, WebGL 2 SOLID bisection, sound hint & emission fixes
+- Proved desktop `gl_compatibility --main-pack` on the reassembled exported `index.pck` renders all solid building walls, garage bands, and mullions cleanly (`~/novino-web/matched/gl_compat/pck/s1-plaza.png`), ruling out `simple_files.gd`, import, and `.pck` export filters.
+- Instrumented WebGL 2 in Chrome (`inspect_solid_webgl.mjs`): confirmed all 10 `SOLID` (`#define ANKA_WALLS`) programs compile & link cleanly (`ok=true`, `nSamplers=12..15`, within `MAX_TEXTURE_IMAGE_UNITS=32`, `MAX_VARYING_VECTORS=31`, `MAX_TEXTURE_SIZE=32768`) and issue 666 `drawElementsInstanced` calls (`maxCount=810`, `err=0`), yet even forcing `frag_color = vec4(1.0, 0.0, 1.0, 1.0)` at the end of `main()` produces 0 magenta pixels while `PANES` on the same `MultiMesh` renders. Testing `apart = false` under `Web.simple()` in `game/place/finish.gd` in the next build.
+- Moved `#sound` hint to top-center in `tools/web_head.js` (clear of top-right clock/wallet HUD), added `EMISSION = anka_to_screen(EMISSION)` handling for runtime-patched shaders (`turf.gd` / `laid.gdshader`) in `game/web.gd:patch_shader()`, fixed `ride` scooter/car switching in `game/web.gd:_goto()`, added `frontsNamed` + `frontsInfo()` to `game/web.gd`, and documented water reflection tiers, fourth-round tool checks, and the 6-worker ranked cut list skeleton in `docs/WEB.md`.
 
 ## 2027-01-02 12:45 ICT: touch controls are merged, and the fight test passes on a quiet MacBook (coordinator)
 - **Merged** `60b2237` (Opus, touch controls, 39 files) after reading its changes of the game and looking at pictures of the phone in eight states. Keys and pictures of the desktop stay as they are. Design, numbers and open points: `docs/TOUCH.md`. No real phone has played it yet.
@@ -2588,6 +2614,163 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - `Length of buffer cannot be smaller than 0` was printed when two runs of that test used one save file at the same time. It does not appear in single runs.
 - **acer-aspire ran out of memory at 13:57.** One Chrome held 5 GB for its graphics process, and the kernel stopped four of our workers, since agents rank below Chrome there: Atum World's settings, and parts A, D and E of the performance pass. All commits and changed files are still there. `tools/heavy.sh` (installed there as `~/tools/heavy.sh`) makes the heavy program the first to go and stops it before the memory ends. The settings lane and part D run again since 14:02; E and A follow one by one.
 
+### 2027-01-02 13:07 ICT · Browser play proof checkpoint, `apart=false` finding, and wish renumbering
+- Ran rebuilt WebGL 2 export (`v-99d249c705d4`) in Chrome on GTX 1650: verified zero-Godot-branding loading screen (`play_00_loading.png`), EN & VI titles with centered `#sound` banner (`play_01_title_en.png`, `play_02_title_vi.png`), prologue cutscene (`play_03_prologue.png`), street day & 18:30 with garage interiors and warm street lighting (`play_04_street_day.png`, `play_05_street_1830.png`), Sapphire brawl practice fight (`play_06_fight.png`), save/reload/continue restoring TechnoPark lobby at 14:00 (`play_13_continued.png`), and updated `EMISSION = anka_to_screen(EMISSION)` bringing back warm wet-road lamp streaks in `rain-haiau.png`.
+- `apart = false` WebGL 2 diagnostic (within 45-min cap): merging walls and panes back into surface 0 (`_solid`) did **not** restore missing exterior walls and also caused window panes/shop interiors to disappear — proving the WebGL 2 issue is on `fronts._solid` (surface 0) itself rather than `#define ANKA_WALLS`. Reverted `apart` to `true` in `game/place/finish.gd` so window panes and shop interiors continue rendering while handing off the exact bisection to a follow-up worker.
+- Fixed three harness bugs found during the run: `game/web.gd` (`var sh_len: int`, exiting `arena` cleanly inside `_set_view`/`_goto`), and `tools/web_bench.mjs` (missing semicolon after `probe.js` IIFE that prevented `__sampleFrames`/`__novinoShaders`/`__glAdapter` hooks from installing, double-Escape arena exit, `vehicle: 'foot'` on street walk, and `drawsSaved`/`trisSaved` in `compareExtraPasses`).
+- Renumbered our upstream shader wish from `01` to `05` (`docs/engine-wishes/05-lawn-texturequerylod.patch` + `.md`) ahead of merging `origin/feat/living-town-7` (`0555e4c`, which owns wishes `01`–`04`).
+- Ran public-cast headless Godot tests: `tests/test_story_runtime.gd` and `tests/test_screen.gd` passed; `tests/test_scenes.gd` hit the 240 s `LIMIT` under concurrent `pack.mjs` CPU load and will rerun with `NOVINO_LIMIT=600` after the touch merge.
+
+### 2027-01-02 13:09 ICT · Merged `origin/feat/living-town-7` (touch controls + release 8 review) and wired browser touch
+- Merged `origin/feat/living-town-7` (`65dbec8`: touch controls, bilingual EN/VI touch copy, and first review of release eight) cleanly with zero code conflicts; preserved both sides of `docs/SESSION_LOG.md` and combined `docs/engine-wishes/README.md` (`01`–`05`).
+- Enabled `html/experimental_virtual_keyboard=true` in `game/export_presets.cfg` so the player-name input opens the on-screen keyboard on mobile browsers.
+- Centralized browser touch auto-detection in `game/web.gd:starts_with_touch()` (covering `mobile`/`web_android`/`web_ios`, coarse-pointer touchscreens, and `--mobile` web builds via `window.atumMobile || window.novinoMobile`) and delegated `game/place/fingers.gd:starts_with_fingers()` to it.
+
+### 2027-01-02 13:38 ICT · Full post-merge Chrome play proof, 10 matched views, cost table, and all required tests green
+- Rebuilt post-merge browser page (`v-ddf3b8ba60c5`, 552 MB unpacked / 373 MB Brotli in `~/novino-web/site`, public cast only) and ran `tools/web_bench.mjs --mode all --vsync-off --rounds 3 --sample-sec 2.0 --soak-sec 60` in Chrome 159 on GeForce GTX 1650 (19 m 01 s continuous session): `adapter="ANGLE (NVIDIA Corporation, NVIDIA GeForce GTX 1650/PCIe/SSE2, OpenGL ES 3.2)"`, `strange=0`, `glErr=0`, `errors=0`, `exceptions=0`, `failedReq=0`, zero Godot branding.
+- Verified every gameplay step a–g with real key/mouse events and screenshots (`~/novino-web/matched/web/play_00_loading.png`..`play_13_continued.png`): EN/VI title + audio unlock, prologue cutscene, street walk day & 18:30, Sapphire brawl practice, Evo200 scooter & VF 7 car through traffic, lagoon shore, rain, shop street, TechnoPark lobby, and IndexedDB save/reload/Continue restoring exact lobby coordinates and hour (`14.01`).
+- Inspected all 10 matched Forward+ vs WebGL 2 pairs (`~/novino-web/matched/forward_plus/` vs `~/novino-web/matched/web/views/`) and wrote the complete measurement table (with host load/swap beside every number), open `fronts._solid` surface 0 WebGL 2 bisection, and 6-worker zero-collision ranked cut list into `docs/WEB.md`. Fixed same-timestamp `rAF` merging in `tools/web_bench.mjs` for future MacBook runs.
+- Passed all `.github/workflows/ci.yml` static checks and all 5 public-cast headless Godot suites (`test_story_runtime.gd`, `test_screen.gd`, `test_touch.gd` 1,615 checks, `test_scenes.gd` 16/16, `play_missions.gd --from 0 --to 4` 0 failures / 0 unsaid lines).
+
+## 2027-01-02 09:51 ICT: the game runs on Atum World's third round (Opus, first step of release nine)
+
+- **Engine:** `5f5f0c42` in place of `577f2ebb`, tried here with `NOVINO_ATUM_LOCAL`. The pin in `engine.py` and `docs/BOOTSTRAP.md` are not changed; the coordinator does that. No setting of the new engine is switched on in this step.
+- **Mended, because the engine has the same names now:** `rig.gd` lost its own moon, balance and film curve and fills the engine's; `walls.gd` lost the names that `fronts.gd` declares; `marks.gd` takes the new argument of `_cap_wide()`.
+- **One thing was seen only in the pictures:** the engine's `roadside/lamps.gd` also reads `halo` in `data/furniture.json` and drew a second glow round every street lamp. At night the pictures were up to one step of 255 lighter in the mean. `furniture.gd` now tells it 0, and ours stays until halos are moved.
+- **Pictures:** 34 cameras on our own streets in `tests/switch_views.json`, by day, at dusk, at night and in rain, `--middle`. Old against new: the largest mean difference is 0.07 of 255 (the Old Village in rain at night, where the clock of the guests runs on), 0.03 at the lagoon's shore, and 19 of the 34 pictures are the same to the last point. Two runs of the old engine differ by up to 0.02 in that alley, and 24 of 34 are the same. So the shore, by day and by night, is the one place where the new engine draws a trace differently: nobody can see it.
+- **Tests on acer-aspire, public cast:** start, shops (also `--cheap`), story places, lobby, loading in the lobby (both runs), missions 0 to 4, and the four static checks pass. The second run of the loading test prints "4 resources still in use at exit", with the old engine too.
+
+## 2027-01-02 09:52 ICT: walls and shop windows are Atum World's own (Opus, second step of release nine)
+
+- **Switched on in `finish.gd`:** `shops`, `upper_walls`, `weathered_paint`, `dull_glass`, `occlude_panes`, `living_guests`, `calm_strips`, `sparing` with `watched`, and the three numbers for the light of shops. `shade.gd` uses the engine's map of the houses across (`environment/canyon.gd`).
+- **Deleted:** `shops.gd` (149 lines), `spill.gdshader` (44), `canyon.gdshader` (42) and 286 lines of `walls.gd`. 19 lines of `walls.gd` stay, because `shopfronts.gd` needs a moment between the reading of the records and the first thing that is drawn from them. Where the heads of the guests are is data now: `assets/cast/guests/heads.json`.
+- **The camera:** the engine takes a camera that it is given at its word. In a cutscene or a fight another one is looking, so it is given a node at the camera (`finish.seat`), and then it asks which camera the window looks through.
+- **Pictures**, the same 34 cameras: 17 are the same to the last point. The largest mean differences are 0.05 of 255 (the Old Village in rain at night, guests) and 0.03 (the shore, which the step before changed). Shop streets by day and by night, near and far, the villa street, S1 and the TechnoPark tower look the same side by side. The guests of a café and a salon were drawn six times in a row: heads and hands move, chairs and plants stand still.
+- **Tests on acer-aspire, public cast:** start, shops (also `--cheap`), story places, lobby, loading in the lobby (both runs), missions 5 to 8 and the static checks pass. `tests/shops.gd` now asks whether each setting reached every program of the walls. What it costs has to be measured on the MacBook.
+
+## 2027-01-02 10:54 ICT: wet streets and the mirror are Atum World's own (Opus, third step of release nine)
+
+- **Switched on:** `paving.wet_film` at every level and `paving.mirror` on the full level (`finish.gd`), the engine's `environment/mirror.gd` (`ground.gd`), `paving.street_lamps()` and `paving.car_lamps()` for the streaks (`ground.gd`, `beams.gd`), and `wet` of `roadside/ware.gdshader` for leaves and litter.
+- **Deleted:** `mirror.gd` (180 lines), `mirror.gdshaderinc` (28) and the part of `turf.gd` that drew the film, the small puddles, the streaks and what is mirrored (about 80 lines).
+- **One line stays ours:** with the film and no mirror the engine never moves the pattern that smears what is mirrored, and that was a weave of dots. `turf.gd` lets it turn on `--middle` (`STIR`). The mirror itself is not turned on there, because its lines would make every road's program larger.
+- **Pictures, `--middle`:** 34 cameras against the engine and game of release eight. The largest mean difference is 0.07 of 255, in the Old Village in rain at night, where the clock of the guests runs on. Every other wet street is within 0.006, and the shore within 0.03, as since the first step.
+- **Pictures, full level, with the mirror:** 17 cameras with water or a wet street. The Old Village 0.07 again, the shore and the lagoon 0.02 to 0.03, and all others within 0.005. Hải Âu and Vincom in rain at night are the same to the last point.
+- **Tests on acer-aspire, public cast:** start, shops, story places, lobby, loading in the lobby (both runs) and missions 9 to 12 pass. `tests/start.gd` also asks now whether walls and mirror follow the camera that is looking, as in a cutscene, and not only the player's. What it costs has to be measured on the MacBook.
+
+## 2027-01-02 10:59 ICT: skyline, water and shore are Atum World's own (Opus, fourth step of release nine)
+
+- **Switched on in `ground.gd`:** `lakes.reflections` and `lakes.detailed_shore`, with `bind_rig()`, `bind_skyline()`, `bind_sand()`, `set_water_layer()` and `light()`, and the engine's `environment/skyline.gd` for everybody who asked ours. `rig.gd` tells the engine the glow of Hanoi and the blue hour (`city_glow`, `dusk_glow`, `city_way`), so that water mirrors the sky that stands over it.
+- **Deleted:** `skyline.gd` (207 lines), `water.gdshader` (171), `shore.gdshader` (68) and 34 lines of `ground.gd`, among them `_faces()` and the loop that told the water its light.
+- **Pictures, `--middle`:** 34 cameras against the engine and game of release eight. The lagoon and its shore differ by 0.02 to 0.03 of 255 in the mean, as since the first step, the lakes of VinUni and the TechnoPark by 0.001 at most.
+- **Pictures, full level:** 17 cameras. This step draws every one of them like the step before, but for guests and lights that run by the clock.
+- **Closed sky and dusk on the lakes,** which no camera of the list has: the lagoon after sunset 0.02, the lagoon and the lake of the TechnoPark in rain at night 0.007 and less. The engine lets a faint moon lie on the water when none is up, which was looked for there and cannot be seen. The three cameras are in `tests/switch_views.json` now.
+- **Tests on acer-aspire, public cast:** start, shops, story places, lobby, loading in the lobby (both runs) and missions 13 to 16 pass. What it costs has to be measured on the MacBook.
+
+## 2027-01-02 11:36 ICT: the game runs on Atum World's fourth round (Opus, last step of this lane)
+
+- **Pin moved** to `0191d3ab`, Atum World's `main` (`atum.lock.json`, `atum/`, `game/addons/anka_world`, all written by `engine.py update`). `docs/BOOTSTRAP.md` says so. If this step is not wanted, `0e9d91e` is the whole lane without it, for the engine `5f5f0c42`.
+- **Deleted:** `_reflect()` and `_reflected` in `life.gd` (39 lines). The engine puts every far vehicle into the picture for car paint by itself. In the town 40 to 50 vehicles stand in it, near and far, each once. The reversing camera shows vehicles far down the road again, which ours had left out.
+- **Kept:** `_paint_at_speed()` in `finish.gd`, because the engine still asks for a new picture every 1.2 m.
+- **Fights play as before**, which took three small changes: `forms.gd` takes only boxing and Muay Thai from the engine's book, since that brings our own styles under the same names now; `taught.gd` closes the hands itself, after the collar bones; `fighter_host.gd` takes back the 0.85 s for which a rival who misses their turn now steps aside. All blows, hits, rules and 146 baked clips are equal with both engines, and six fights drawn phase by phase look the same (0.03 to 0.07 of 255 in the mean).
+- **Pictures against the step before:** 29 of 34 cameras the same to the last point, the largest difference 0.065 of 255 (guests of the Old Village in rain at night). A ride on the scooter through S1, 13 pictures: 0.05 at most.
+- **Tests on acer-aspire, public cast, all pass:** start, shops (also `--cheap`), story places, lobby, loading in the lobby (both runs), missions 0 to 16, `test_arena` whole, `test_guards`, `test_guard_pairs`, `test_scenes` (`--all` and `--play --cheap`), `test_sandbox_host -- --spar --court --finish`, `test_load -- --play --cheap --test-fade`, `test_story_runtime`, `test_screen`, bears, wheels, heat, swing and pier. While eight other programs ran beside it, the arena's tick times and the cost budget of the guards failed, with the third round as well; on a calmer machine they pass.
+- **Not measured:** frame times. The MacBook could not be reached from here.
+
+## 2027-01-02 12:23 ICT: two programs can be timed in turns with one command (Opus)
+
+- **New:** `tools/cost_pair.sh`, described under *What a frame costs* in `docs/PLACE_LIGHT.md`. `tools/mac.sh` lets only one program draw, so `cost_place.gd --turn` could not be started twice through it. The script takes the one lock for both, gives the old program the list of views of the new one, and prints old, new and their difference for each view.
+- **Tried on acer-aspire** with release eight and `22d7f3d` at the lagoon by night. It ran to its end. Its numbers (13.9 and 14.8 ms, four rounds) say nothing, because other programs used the machine.
+
+## 2027-01-02 12:43 ICT: the light of the evening is Atum World's own (Opus, release nine, second part, first step)
+
+- **Done before already** in `22d7f3d` and the commits under it: the wet film, the mirror, the streaks of lamps and cars in wet streets, skyline, lakes and shore. What is left are light and sky, shade between houses, halos, beams, spray and lawns. Each gets a commit of its own.
+- **Switched on:** white balance, exposure by the height of the sun, moon, haze from 70 m on and the film curve of `lighting/light_rig.gd`, and the engine's sky with the glow of Hanoi and the blue hour. `rig.gd` gives it the numbers of `data/look.json`, which did not change.
+- **Deleted:** 86 lines of `rig.gd`, `sky.gdshader` (12) and `air.gdshaderinc` (22). `lens` stays ours, the number by which a scene opens the camera on a face.
+- **Pictures, `--middle`, old against new, together with the next step:** 21 cameras in the new `tests/evening_views.json`, by day, at half past six, at night and in rain. 20 have no point that differs by more than 4 of 255, and none of these has a mean difference of 0.001. In the last one (`rain-cars-1830`) 0.07 of 100 points differ: two guests of a salon, who move with the clock.
+- **Tests:** every script and shader is read without an error, `tests/start.gd` passes. The rest follows at the end of this part.
+
+## 2027-01-02 12:44 ICT: the shade between houses is Atum World's own (Opus, release nine, second part, second step)
+
+- **Switched on:** `environment/canyon.gd` for everything and not only for walls. Whoever is told how much sky a place sees (`environment/still.gd`) is told of the houses across as well: ground, people, cars, furniture, trunks and leaves. `shade.gd` hands the engine's `finish` such a `Still`, before it opens the town.
+- **Deleted:** the text that `shade.gd` wrote into `environment/field.gdshaderinc` (38 lines less there), one line of `turf.gd`, and three numbers that all shaders of the game could read (`novino_canyon`, `novino_shade`, `novino_thrown` in `project.godot`).
+- **The price of the engine's way:** it tells some hundred materials one by one where ours told all at once. So they are told only when the sun has moved enough to be seen, and a new material at the moment when it is made.
+- **Pictures:** the same 21 cameras as in the step before, which was drawn with both steps together: equal to the last point but for two guests.
+
+## 2027-01-02 12:52 ICT: the glow round street lamps and the pools of far ones are Atum World's own (Opus, release nine, second part, third step)
+
+- **Switched on** in `night` of `data/furniture.json`: `cull_pools` (no sheet of light where a real lamp does the work), `wet_pool` 0.12 and `wet_specular` 0.3 (what the wet leaves of pools and of the gloss of real lamps). `halo` and `dark_stop` stood there before, and the engine reads them now. `furniture.gd` tells its lamps how damp and how wet it is, and asks them how far the camera opens.
+- **Deleted:** `halo.gdshader` (30 lines) and 79 lines of `furniture.gd`: the glow round each lamp, the text put into the engine's pools, and the count of lamps near the eye.
+- **Pictures, `--middle`:** the 21 cameras of `tests/evening_views.json` against the state before this part. All are equal to the last point or differ by one of 255 in a few, but for guests and drops of rain. This was drawn together with the next two steps.
+
+## 2027-01-02 12:56 ICT: the spray behind wheels is Atum World's own (Opus, release nine, second part, fourth step)
+
+- **Switched on:** `weather/spray.gd` in `ground.gd`, with `warmup` 20, the wheel without water that lets the first rain start without a stutter.
+- **Deleted:** `spray.gd` (94 lines) and `spray.gdshader` (77), which the engine has taken over. `beams.gd` hands it the lamps of the traffic by `set_car_lamps()` until the next step.
+- **Pictures** (`tests/look_spray.gd`, a car and a scooter at 11 m/s, at half past four and at eight in the evening, from behind and from beside, drawn with this step and the next together): by day 0.007 of 255 at most. At eight 0.1 to 0.5: the spokes and the edges of the moving car itself, and streaks of far lamps in the road, which a second thread reckons while the game runs. Mist, drops and the red light in them are the same. Godot prints "indexing did not unpair geometries from light" 62 times in this test, before this step as well as after it.
+
+## 2027-01-02 12:56 ICT: the lamps of the traffic are Atum World's own (Opus, release nine, second part, fifth step)
+
+- **Switched on:** `roadside/beams.gd` in `ground.gd`: the glow round each lamp of a moving vehicle, its light on the road, the red behind it, and the list of lamps for wet streets and for the spray. `step_traffic()` is told the traffic, the rain, how wet it is and the skyline that hides lamps behind houses.
+- **Deleted:** `beams.gd` (119 lines) and `beams.gdshader` (31).
+- **Pictures:** those of the step before, and `haiau-west-rain` and `rain-cars-1830` in `tests/evening_views.json`: as before.
+
+## 2027-01-02 13:01 ICT: lawns, roads and tufts of grass are Atum World's own (Opus, release nine, second part, sixth step)
+
+- **Switched on:** `paving.detailed_lawns` and `detailed_roads` with our map of lawns and our picture of blades (`turf.gd`), `lush` of `planting/lawn.gd`, and the engine's `planting/tufts.gd` (`finish.gd`). The sand of the lagoon, into which a lawn runs out, reads the engine's `paving/sward.gdshaderinc`.
+- **Deleted:** `tufts.gd` (111 lines), `tufts.gdshader` (104), `sward.gdshaderinc` (39), `rows.gdshaderinc` (26), `thin.gdshaderinc` (12) and 154 lines of `turf.gd` for 35 new ones.
+- **Stays ours:** crowns, hedges, trunks and the dots in which plants change their form, which were not part of this work; one line that lets streaks on wet streets move without a mirror; and for `--cheap` the removal of worn places and rows of tufts, for which the engine has no switch of its own.
+- **Pictures, `--middle`:** 22 cameras against the state before this part. 21 have no mean difference of 0.001 of 255, and the last one (0.03) differs in two guests of a salon. Number of draws, objects and triangles are the same in all 22 views, and the memory of the card differs by 0.1 MB at most.
+- **Not seen here:** how dots of tufts are gathered by MetalFX, which this machine does not have. `tufts.set_temporal()` is told the same two numbers that our shader read.
+- **Timing tool:** `tests/cost_place.gd` has a switch `halos` of its own, for they are children of the lamps now and would have gone with `lamp pools`. `ground:NAME` is gone, since `turf.gd` no longer writes the ground.
+
+## 2027-01-02 13:16 ICT: the sky has its last red at half past six again (Opus, release nine, second part, a known fault)
+
+- **Cause:** the sun stands at 14.7 degrees below the horizon then. The model of the air is dark, and `dusk` in `data/look.json` had only 0.034 of blue left there, a third of what it has at 8 degrees.
+- **Mended** with a red over the western horizon (`last_red`, five new lines of numbers in `look.json`, eight lines in `rig.gd`), strongest at 14 degrees and gone at 18, and a little more of the blue in that row. Put into the table alone it also dyed the closed sky of a rainy evening orange, so `rig.gd` takes it away behind clouds.
+- **Looked at** by the lagoon toward the west at 17:45, 18:00, 18:15, 18:30, 18:40 and 19:00, in drizzle and in rain, and toward the east, and in six other streets at 18:30. At six o'clock and at night the pictures are as before. In the seven dry views at 18:30 the picture is lighter by 2 to 13 of 255 in the mean, most where the sky fills it. No draw and no light was added.
+
+## 2027-01-02 13:17 ICT: blades can be told apart on a lawn in the sun, and what the dark patch is (Opus, release nine, second part, known faults)
+
+- **Lawns:** the tufts of the engine stand four tenths higher and have blades four tenths broader (one line in `finish.gd`, which gives `tufts.setup()` its own table of rings). In the sun single blades can be seen from some five metres on, and in the shade a little more than before. Draws, objects and triangles are the same; what the taller tufts cost in points has to be measured on the MacBook.
+- **What stays:** within four metres the pictures of scanned blades fall together into small flat leaves. Lighter and taller ones were tried (`tips` and `strip` of the engine's blades) and looked like litter on the lawn, so they stay as they were. This needs other blades near by, which is work for Atum World.
+- **The dark patch on the villa road:** very likely a filled hole in the asphalt, 1.5 m wide, before the drain in the view `tree-road` of `tests/day_views.json`. It is dark at every hour, with a hard edge. The engine gives a filled hole between 0.66 and 1.16 of the light of the road (`laid.gdshader`), by a dice that is baked into the town's `mend.bin`, and has no setting for it. Not mended: it would take our own text in the engine's shader, or a new build of the town.
+
+## 2027-01-02 14:11 ICT: the evening light as a whole, tested (Opus, release nine, second part)
+
+- **Pictures of the six steps together, before the two mended faults, against `1bbadb6`:** 22 evening views and 37 street views on `--middle`, 22 on `--cheap`, 8 on the full level with its mirror. Where anything differs by more than 0.001 of 255 in the mean it is a place with guests or lights that run by the clock (at most 0.10, the Old Village). Draws, objects and triangles are equal in all 52 evening pictures that were counted.
+- **Each commit** of the six steps was loaded and started by itself.
+- **Tests of `79982dd` on acer-aspire, public cast, all pass:** start, shops (also `--cheap`), story places, lobby, loading in the lobby (both runs), missions 0 to 16, `test_scenes` (`--all` and `--play --cheap`), `test_sandbox_host -- --spar --court --finish`, `test_load`, story runtime, screen, bears, wheels, heat, swing, pier, guards, guard pairs, the four static checks and all parts of `test_arena`.
+- **The arena needed more than one run.** Its first one fell into the minutes in which a Chrome used up the memory of this machine, and was killed. In it and in one later run four checks of time failed (three of how long a tick takes, one that looks for a beat of 65 ms). Each of them passed when its part was run again.
+- **`tools/cost_pair.sh`** takes another list of views now (`LIST=evening_views`). Tried with a stand-in for Godot only.
+- **Not measured:** frame times, and everything that MetalFX gathers, such as the dots of tufts on a ride.
+
+## 2027-01-02 14:16 ICT: release eight is merged into the branch of release nine (Opus, third part, first step)
+
+- Merged `origin/main` at `66de190`, which is release eight, into the branch that runs on Atum World `0191d3ab`. The pin stays `0191d3ab`, and `game/addons/anka_world` is exactly that commit.
+- **`life.gd`:** the newest change in `main` to `_reflect()` (far vehicles on the layer `OTHERS` as well, for the camera that looks back) is not taken, because the whole function is gone here. The engine puts its far vehicles on that layer itself (`vehicles/distant.gd`). Guests who drink at their table came along.
+- **`body.gd` stays:** the engine at our pin has no mend for the jump while somebody rises. It goes with Atum World's fifth round.
+- **Ledgers:** both sides of this log are kept, first what `main` had written since the two parted, then ours. The two rows about the third and the fourth round say how things stand now, with what `main` knew and we had not written.
+- **Checked:** the four static checks, every script loads, and the start test. The long tests run after the browser version is merged as well.
+
+## 2027-01-02 14:30 ICT: the browser version is merged into the branch of release nine (Opus, third part, second step)
+
+- Merged `origin/feat/browser` at `db2ae3e` (Neon). What a browser needs is looked up in the engine first, because release nine deleted five of the files that Neon had changed.
+- **Beams, halos and spray:** deleted here, changed there, for the depth that the simple renderer counts from -1 to 1. They stay deleted. The engine's `roadside/beams.gdshader`, `roadside/halo.gdshader` and `weather/spray.gdshader` have the same mend themselves. Git wanted to put the change for our old `halo.gdshader` into the engine's file of that name; the addon stays exactly Atum World `0191d3ab`.
+- **Skyline:** our file stays deleted. The engine's has nothing for a browser: its picture of the roofs has numbers of 32 bits, which WebGL 2 cannot blend, so lakes would mirror no town, and without a second thread it reckons everything within one picture. Timed without a window: 3 to 6 ms for the roofs every ten metres, and 1 to 19 ms for the lamps by the water after every metre; a browser is slower. So there is `game/place/skyline_web.gd`, which extends the engine's file, calls its functions for an eighth of the work in each picture, and is only used in the simple renderer. Wish 06 with a patch asks the engine for the same.
+- **Lawns:** the engine's blades ask for `textureQueryLod`, which the simple renderer does not know (wish 05, Neon). `turf.gd` used to change that text anyway, and no longer does. Now it does so for the simple renderer alone, through Neon's `Web.patch_shader()`.
+- **No conflict, but looked at:** `life.gd` and `finish.gd` (the walls that hide things are left out in a browser, as Neon had it), `main.gd`, `tools/web.sh`. Nothing was tidied in them, since others work there.
+- **Log:** both sides are kept. Neon's three entries stand before the first one of release nine.
+- **Checked:** the four static checks, every script loads, `tests/start.gd`, `test_touch.gd`, `test_touch_screen.gd`, and the new `test_skyline.gd`: the parts together are the same as the whole, to the last bit. The patch of wish 06 passes the same test. The long tests, pictures and the proof in Chrome follow.
+
+## 2027-01-02 15:49 ICT: both merges are tested, on the desktop and in Chrome (Opus, third part, last step)
+
+- **Desktop, public cast:** start, shops with and without `--cheap`, story places, the lobby and both its loads, missions 0 to 16 (no failure, no line left unsaid), all scenes on the flat street and in the real town, sandbox host, `test_load`, touch, touch screen, screen, skyline, speech, story runtime, bears, wheels, heat, swing, pier, guards, guard pairs, fences, courier, actors, workshop, pavement, words and the whole arena pass. Two practice fights of the arena first failed on ticks that took too long (63 and 84 ms) while Chrome ran beside them, and passed on the second run.
+- **Ten views on the desktop** (`tests/web_views.json`, `--middle`) against `2ed078d`: nine are the same to the last bit, and in the tenth only the falling rain differs (0.03 % of the points).
+- **Browser:** built once. The short proof and ten views in Chrome show no error. Pictures, counts and times are in `docs/WEB.md`, "The same page after the merge with release nine". Walls of near houses are missing, as known.
+- **Two things that looked like faults of the merge:** a white Vincom at dusk is the day's sky light, which the simple renderer lets go over some seconds, and the first build does the same in `s1-dusk`. A very long first start came from shaders that the graphics driver had not met before.
+- **Open:** in the first proof "Continue" was grey after the reload, with the machine short of memory. In the second run it worked. Whoever works on the start or on saving in a browser should look whether a page that is closed within two seconds of a save can lose it.
+- **Not confirmed:** frame times, what MetalFX makes of it, the private cast, phones, and the rounds of the skyline in parts while riding along a lake in Chrome.
+
 ## 2027-01-02 14:17 ICT: release eight is live, and on the owner's mini (coordinator)
 - **PR #9 is merged** as `66de190`, with green checks on its exact head `83c814f`.
 - **The new private packs** are on the MacBook, acer-aspire and the mini, 227 files each with equal checksums. With them and the released code on the MacBook: `test_scenes`, missions 5 to 12, `test_sandbox_host`, and the fights at Sapphire 4 (sticks) and the lagoon pass (99 of 100 ticks within 22.2 ms).
@@ -2625,3 +2808,8 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - `--tight` leaves out what scripts take, so these are times of drawing, and not what a player has. **Accepted** for release nine.
 - **The lawn by day is the heaviest view we know**, before and after: 28 to 30 ms in the first rounds and 37 to 38 as the MacBook got warm. It was in no list of heavy streets until now. Ledger.
 - The robot plays release eight (`66de190`) from New Game to free roam on the MacBook since 15:33, slot `reight0102`, in its own copy.
+
+## 2027-01-02 15:50 ICT: release nine has its base (coordinator)
+- **Merged** `f2204f9` (Opus: Atum World's fourth round with all its settings, release eight and the browser version in one) into `feat/living-town-8` after reading its changes of the game. The code is the same as the one tested there; only the ledger and the log were joined by hand. The engine is `0191d3ab`, in Atum World's public `main`.
+- **Two faults of the browser version go to lanes:** "Continue" was grey once after a reload two seconds after saving, so a save can be lost when the page closes soon (Neon, now); the first start of a new build takes 174 s, because the graphics driver has never seen its programs (part D of the performance pass, in work).
+- **The missing walls in Chrome have a cause** (Fable, `ac51b33`, local): the programs that write the depth and the shadow of near walls draw nothing there. The mend is in work.

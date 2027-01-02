@@ -85,7 +85,7 @@ func live(trade: String, shop: Transform3D, many: int, out: String) -> void:
 
 # A pane on the ground with nothing of the shop's before it.
 func _find(fronts, trade: String, near: Vector3, skip: int) -> Variant:
-	var words: Array = fronts._styles.signs.slice(0, fronts._most())
+	var words: Array = fronts._styles.signs.slice(0, fronts.Boards.MOST)
 	var found := []
 	var records: PackedFloat32Array = fronts._records
 	for i in Shopfronts.shops(fronts):

@@ -95,8 +95,7 @@ func setup(sandbox) -> void:
 
 ## A phone or a tablet begins with fingers, before anybody touched it: the title would otherwise stand there as on a desk until the first tap.
 static func starts_with_fingers() -> bool:
-	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"): return true
-	return OS.has_feature("web") and DisplayServer.is_touchscreen_available() and bool(JavaScriptBridge.eval("matchMedia('(pointer: coarse)').matches", true))
+	return preload("res://web.gd").starts_with_touch()
 
 
 func _exit_tree() -> void:

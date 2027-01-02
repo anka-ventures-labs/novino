@@ -5,7 +5,6 @@ extends Node3D
 
 const Around := preload("res://addons/anka_world/streets/around.gd")
 const Buses := preload("res://addons/anka_world/streets/buses.gd")
-const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 const Parked := preload("res://addons/anka_world/streets/parked.gd")
 const Strollers := preload("res://addons/anka_world/streets/strollers.gd")
@@ -24,7 +23,6 @@ var buses := Buses.new()
 var parked := Parked.new()
 var strollers := Strollers.new()
 var fleet := Fleet.new()
-var _reflected := {}
 var crowd := Crowd.new()
 ## Those who stand and look, data/people.json.
 var visitors := Visitors.new()
@@ -323,7 +321,6 @@ func step(dt: float, eye: Vector3) -> void:
 	visitors.step(dt, eye)
 	fleet.eyes = main.ride.car.mirrors.eyes() if main.ride and main.ride.car.mirrors else []
 	fleet.show_at(dt, main.camera, {"daylight": main.rig.day, "rain": main.rain})
-	_reflect()
 	if crowd.people:
 		var here: Array = strollers.people.filter(func(one): return not _filmed(one.at.origin)) + _seated(dt, eye)
 		# Street fights pause the town. Keep passing walkers outside the ring
@@ -338,42 +335,6 @@ func step(dt: float, eye: Vector3) -> void:
 			faces.step(dt, eye, here, fleet)
 			here = here.filter(func(one): return not faces.has(one))
 		crowd.show_people(eye, here + (fleet.riders.filter(func(one): return not faces.has(one)) if faces else fleet.riders))
-
-
-# A street-wide MultiMesh intersects all six faces of the paint probe. Keep it for the eye and the
-# rear-view mirrors. Give the probe the same vehicles with individual bounds, so Godot culls each face.
-func _reflect() -> void:
-	var probe := fleet.mirror
-	if not probe or not fleet.distant or not main.parts.finish.finish.middle: return
-	# Once the probe has finished, the next capture will put the current fleet here again.
-	if probe.whole(): return
-	var extent := Vector3.ONE * probe.max_distance
-	var reach := AABB(probe.global_position - extent, extent * 2.0)
-	for model: Dictionary in fleet.distant.models.values():
-		var source: MultiMeshInstance3D = model.node
-		# The regular far batch and the reflection-only copy of the nearer batch use this same mesh.
-		# OTHERS as on the nearer batch: the camera that looks back while a car reverses leaves out all that is on LAYER alone.
-		source.layers = Surroundings.LAYER | Surroundings.OTHERS
-		if model.low: model.low.visible = false
-		var pool: Array = _reflected.get_or_add(source, [])
-		var box := source.multimesh.mesh.get_aabb()
-		var used := 0
-		for row in model.kept.rows + model.rows + model.kept.mids + model.mids:
-			var at: Transform3D = row[0]
-			var bounds := at * box
-			if not reach.intersects(bounds): continue
-			if used == pool.size():
-				var copy := fleet.distant._twin(source, source.multimesh.mesh)
-				copy.layers = Surroundings.PAINT
-				copy.multimesh.instance_count = 1
-				pool.append(copy)
-			var node: MultiMeshInstance3D = pool[used]
-			node.visible = true
-			node.custom_aabb = bounds
-			node.multimesh.set_instance_transform(0, at)
-			node.multimesh.set_instance_custom_data(0, Fleet.Distant.told(row))
-			used += 1
-		for i in range(used, pool.size()): pool[i].visible = false
 
 
 ## Passers-by and parked things leave this much room for a scene. Without a place all of them are back.
@@ -509,7 +470,6 @@ func fill(eye: Vector3) -> void:
 	# A picture shows whole cars where a player sees them, not the copies that stand there until their turn comes.
 	for i in 4: step(1.0 / 60, eye)
 	fleet.complete(main.camera, {"daylight": main.rig.day, "rain": main.rain})
-	_reflect()
 
 
 func act(id: String) -> bool:

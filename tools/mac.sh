@@ -78,7 +78,7 @@ if [ "$what" = draw ]; then out=$1; shift; fi
 prepare "$far/lanes/$lane/addons" "$far/lanes/$lane/data" "$far/lanes/$lane/assets" "$far/lanes/$lane/.godot" "$far/lanes/$lane/out"
 if [ -z "${NOVINO_SYNCED:-}" ]; then
 python3 tools/stage_story.py >/dev/null
-copy --exclude '*.uid' game/place game/ui game/story tests game/main.gd game/main.tscn game/project.godot "$at$far/lanes/$lane/"
+copy --exclude '*.uid' game/place game/ui game/story tests game/main.gd game/main.tscn game/web.gd game/project.godot "$at$far/lanes/$lane/"
 copy --exclude '*.uid' "$engine/addons/anka_world" "$at$far/lanes/$lane/addons/"
 copy game/assets/cast game/assets/lobby "$at$far/lanes/$lane/assets/"
 copy game/data/ "$at$far/lanes/$lane/data/"

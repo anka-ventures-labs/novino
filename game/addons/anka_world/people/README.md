@@ -139,7 +139,8 @@ func move_person(at: Transform3D, dt: float) -> void:
   `sits_at` for seat height above the soles and `sits("")` to clear it. Optional `table_at`,
   `wall_at` and `wall_gap` (all `NAN` by default) pass caller-supplied table height and wall
   height/distance to `"table"` and `"wall"` gestures (`lean`, `stool`, `chair`). Gesture rows
-  marked `"carries": true` keep running while walking even when held indefinitely.
+  marked `"carries": true` keep running while walking even when held indefinitely. `serve(tray)` carries a
+  tray level on both palms, standing and walking, until `rest()`. It stays in the right hand afterwards.
 - For moods and speech, attach a configured [Face](face.gd) directly to the figure before setup.
   The controller takes over its clock. Set `talking` or supply `says` and advance the line yourself.
   Without a fitted face only simple blink and jaw shapes move. Set `poses = false` to run gesture
@@ -161,6 +162,30 @@ func move_person(at: Transform3D, dt: float) -> void:
 
 On the same controller, let the machine supply the contacts after moving and settling its springs.
 The host still places the upright −Z root on the ground and calls `person.step(dt)` once.
+
+### Two wheels (`astride.gd`, `seat.gd`, `boarding.gd`)
+
+`astride.gd` puts a `Controller` (or a bare `Actor`) on a scooter, moped or motorcycle as rider or pillion passenger, using the shared two-sided mount/dismount/ejection state machine in `boarding.gd` (also used by `horses/rider.gd`).
+
+```gdscript
+const Astride := preload("res://addons/anka_world/people/astride.gd")
+
+var astride := Astride.new(bike, person)        # car.gd, streets/ride.gd, or null + set_frame() for a light street copy
+astride.floor_at = ground_fn
+astride.set_helmet(Color("e0b93c"))             # Color, Dictionary spec, game Node3D, or null
+astride.mount(-1.0)                             # -1 left, +1 right; reversible mid-way without a jump
+# Each frame after moving the bike:
+astride.step(dt)
+astride.dismount()                              # picks a clear standing spot with guaranteed fallback
+```
+
+- **Rider pose (`Seat.pose`)**: hips, feet, grips, bar direction, lean and knee splay from `sheet.rider`, hands closed round the bar and turning with `car`'s fork, back leaned, head up. Works with a whole `vehicles/car.gd` (`springs`, steered `fork`), a `streets/ride.gd` (automatically connects `fell(at, kick)` to `eject()`), or a light street copy (`set_frame(at, speed, sheet)` with straight bar and no springs).
+- **Foot on the road when slow**: lowers one foot smoothly from the footboard/peg to real ground height (`floor_at`, with shoe sole height from `feet.gd` and flat road alignment so the sole does not sink in; short legs that cannot reach flat-footed from a tall saddle stand on the ball of the foot via `Seat.lacks()` and `Seat.tiptoe()` with the heel lifted and the toes flat on the road) and lifts it again once moving. Which foot, lateral/longitudinal offset, speed threshold and lift arc are data in `sheet.rider.stand` (`side`, `out`, `speed`, `rate`, `lift`) or properties on `Astride`.
+- **Passenger (`pillion: true`)**: sits from `sheet.pillion` with hands cupped at the rider's hips, or closed in a grip round a grab rail when `sheet.pillion` gives `rail` / `grab` (`{"at": [x, y, z], "bar": [dx, dy, dz]}`).
+- **Boarding and never stuck (`boarding.gd`)**: `mount(side)` and `dismount(side)` are reversible at any point with zero jump (`Seat.climb`). Checks clear standing spots (`spot_clear`, `ride.town.footing`, 3D physics) and falls back to the opposite side, behind, ahead or bike origin so nobody gets stuck. Freeing the bike, freeing the person or receiving `fell(at, kick)` / `eject(at, kick)` releases both bike and person on the ground. `sit_now(stands)` begins a ride already in progress; `give_back()` releases and restores a borrowed bare `Actor`.
+- **Helmet**: `set_helmet()` attaches a procedural half-shell or a game-supplied `Node3D` to `Head` and updates `covered` and `shell` on any hair `ShaderMaterial` offering them (`person.gdshaderinc` and `performer_hair.gdshaderinc` press grown/strand hair under the shell).
+- **Cost & limits**: headless on a shared Linux host (Godot 4.7.2, 4 alternating turns × 800 steps): `Seat.pose` baseline `217.6–288.3 µs/step`, `Astride` riding with helmet `264.8–366.8 µs/step`, `Astride` stopped with foot on road `296.0–362.2 µs/step` (ranges include shared-host noise). Procedural half-shell helmet is a stand-in until a game passes its own `Node3D`; `StandIn` figures use `StandardMaterial3D` rather than the hair shader, so hair pressing only takes effect on characters using `person.gdshaderinc` or `performer_hair.gdshaderinc`. No in-game motion review or phone timing here.
+- **Direct `Seat.pose()`**: still usable directly on `person.seat` as before:
 
 ```gdscript
 # On the machine. fork_turn is the local rotation about the fork pivot.
@@ -319,6 +344,7 @@ shapes and cuts one garment to two bodies in different frames and units.
 `tests/anka_person_talk.gd` checks `words.gd`, `face.gd` (bone lids, shape lids, partial shapes, distances and timed moods) and `gestures/play.gd` with two invented languages.
 `tests/anka_person_walk.gd` checks travel, foot contact, crowd handoff, gestures and the final pose at draw time.
 `tests/anka_person_seat.gd` checks moving seats, fork travel, interrupted blends, a late wrist turn and the return to planted feet.
+`tests/anka_two_wheels.gd` checks `astride.gd`, `boarding.gd` and `seat.gd` on two invented two-wheelers (right-hand electric scooter and left-hand tall motorcycle) at 20, 60 and 144 Hz: palm-to-grip, sole-to-board, sole-to-ground without sink, short-rider tiptoe on the ball of the foot, pillion hips and grab rails, reversible/interruptible boarding, boxed-in dismount fallback, ejection, freed bike/person cleanup, light street copies, bare `Actor` borrow and helmet hair pressing.
 `tests/person_maps.py` checks the maps on a drawn atlas. `tests/stand_person.py` and `tests/anka_visitors.gd` check who stands about, and `tests/anka_visitors_views.gd`, which needs a GPU, that nobody leaves their way
 between two recorded frames.
 `tests/anka_passes.gd` holds baked and merged meshes against their sources. Run it once more with a window and `--rendering-method gl_compatibility` for the pose at rest, which needs a graphics card.

@@ -8,6 +8,8 @@ uniform float lit = 0.0;
 // How grainy earth, stone and concrete are, which is to say all with a roughness over 0.8. Off for places that were judged without.
 uniform float grain = 0.0;
 uniform vec3 lamp : source_color = vec3(1.0, 0.86, 0.66);
+// Surface wetness (0 = dry, unchanged by default).
+uniform float wet = 0.0;
 varying vec3 at;
 varying float dice;
 
@@ -39,6 +41,7 @@ void fragment() {
 		float g = speck(q * 9.0) * 0.5 + speck(q * 41.0) * (1.0 - smoothstep(0.01, 0.03, pixel)) + speck(q * 170.0) * (1.0 - smoothstep(0.002, 0.008, pixel));
 		colour *= 1.0 + g * grain * mix(0.45, 1.1, earth);
 	}
+	if (wet > 0.0) colour *= 1.0 - wet * mix(0.15, 0.55, up);
 	if (a < 0.02) {
 		ALBEDO = vec3(0.6);
 		ROUGHNESS = 0.2;
@@ -46,6 +49,7 @@ void fragment() {
 	} else {
 		ALBEDO = colour;
 		ROUGHNESS = clamp(a + 0.15 * low, 0.2, 1.0);
+		if (wet > 0.0) ROUGHNESS = mix(ROUGHNESS, 0.4, 0.7 * wet * step(0.3, a));
 		METALLIC = a < 0.3 ? 0.85 : 0.0;
 		EMISSION = colour * anka_lamplight(at, CAMERA_POSITION_WORLD);
 	}

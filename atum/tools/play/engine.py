@@ -36,10 +36,13 @@ TREES = {
     "tools": "atum/tools",
     "AGENTS.md": "atum/AGENTS.md",
     "PLAYBOOK.md": "atum/PLAYBOOK.md",
+    "GAME_PLAYBOOK.md": "atum/GAME_PLAYBOOK.md",
     "LESSONS.md": "atum/LESSONS.md",
     "SOURCES.md": "atum/SOURCES.md",
     "LICENSE": "atum/LICENSE",
 }
+# Not in every commit that a game may pin or go back to.
+LATER = {"GAME_PLAYBOOK.md"}
 
 
 class Pin(Exception):
@@ -48,6 +51,14 @@ class Pin(Exception):
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def digest_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def normalize_repo(url):
@@ -86,7 +97,7 @@ def scan_files(root, places, *, ignore_suffixes=(".uid", ".pyc", ".import"),
                     continue
             elif path.suffix in ignore_suffixes:
                 continue
-            found[rel] = digest(path.read_bytes())
+            found[rel] = digest_file(path)
     return found
 
 
@@ -168,6 +179,8 @@ def check_ancestor(repo, older, newer):
 def read_tree(git, commit, source):
     """Read plain blobs from `source` in `commit`. Returns [(path, mode, bytes)]. Refuses links and unsafe paths."""
     rows = [r for r in git("ls-tree", "-rz", commit, "--", source).decode().split("\0") if r]
+    if not rows and source in LATER:
+        return []
     if not rows:
         raise Pin(f"{commit[:7]} has no {source}")
     entries = []

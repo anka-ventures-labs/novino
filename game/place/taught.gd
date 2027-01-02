@@ -14,6 +14,7 @@ extends RefCounted
 const Stock := preload("res://place/people/stock.gd")
 const Forms := preload("res://place/forms.gd")
 const Threads := preload("res://addons/anka_world/threads.gd")
+const Web := preload("res://web.gd")
 const FIGHTING := "res://addons/anka_world/fighting/"
 const CLIPS := "res://assets/walkers/rocketbox/clips.res"
 # Poses of the same kind as fighting/forms, for what a fight itself does not need.
@@ -39,6 +40,7 @@ const SHUFFLE := [[0.0, {}], [0.115, {"lf": [0.13, 0.15, 0.31], "hip": [0, -0.11
 	[0.345, {"rf": [-0.19, 0.15, -0.19], "hip": [0, -0.11, 0.01]}], [0.46, {}]]
 
 static var _task := -1
+static var _queue: Array = []
 ## Whether expect() has begun. A fight that came before it has the books and its own clips, and the rest is still to be baked beside the game.
 static var _asked := false
 static var _forms: Forms
@@ -81,22 +83,43 @@ static func expect() -> void:
 	# The skeletons are made here, for the packs of the cast are read on this thread. Nobody else has them.
 	var moulds := []
 	if Stock.has("player"): for sex: String in ["m", "f"]: moulds.append(_mould(sex))
-	_task = WorkerThreadPool.add_task(_learn.bind(moulds), false, "fight clips")
+	if Web.threaded():
+		_task = WorkerThreadPool.add_task(_learn.bind(moulds), false, "fight clips")
+	else:
+		_queue = ["forms"] + moulds
 
 
 static func there() -> bool:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): rest()
-	return _task < 0 and _forms != null
+	elif not _queue.is_empty(): _step_one()
+	return _task < 0 and _queue.is_empty() and _forms != null
+
+
+static func _step_one() -> void:
+	if _queue.is_empty(): return
+	var item = _queue.pop_front()
+	if item is String:
+		_learn([])
+	elif item is Skeleton3D:
+		if not _forms: _learn([])
+		if not _libraries.has(_key(item)): _libraries[_key(item)] = _bake(item, item.get_parent(), _forms)
+		item.get_parent().free()
 
 
 static func rest() -> void:
-	if _task < 0: return
-	Threads.finish(_task)
-	_task = -1
+	if _task >= 0:
+		Threads.finish(_task)
+		_task = -1
+	while not _queue.is_empty(): _step_one()
 
 
 static func forget() -> void:
-	rest()
+	if _task >= 0:
+		Threads.finish(_task)
+		_task = -1
+	for item in _queue:
+		if item is Skeleton3D and is_instance_valid(item.get_parent()): item.get_parent().free()
+	_queue.clear()
 	_asked = false
 	_forms = null
 	_clips = null
@@ -181,7 +204,9 @@ static func _bake(rig: Skeleton3D, root: Node, all: Forms = _forms) -> Animation
 	var ours := {"moves": _own, "hits": {}, "contact": {}, "blend_s": {}, "mirrored": false}
 	# Atum finds the palms itself since the book knows wrist rolls. The first fighting/ took the back of the hand for it.
 	var hands := {} if mended(Motions) else palms(rig, Motions.humanoid(), root)
-	if not Motions.teach(out, rig, hands, Motions.humanoid(), all.book, root) or not Motions.teach(out, rig, hands, Motions.humanoid(), ours, root):
+	# Forms closes the hands below, after the collar bones are at rest. Atum would do it before that.
+	var later := {"grip": false}
+	if not Motions.teach(out, rig, hands, Motions.humanoid(), all.book, root, later) or not Motions.teach(out, rig, hands, Motions.humanoid(), ours, root, later):
 		push_error("This skeleton cannot be taught to fight: " + str(rig.name))
 	Forms.collars(out, rig)
 	Forms.grip(out, rig, _moves, root)

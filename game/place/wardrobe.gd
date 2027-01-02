@@ -21,6 +21,7 @@ const Swing := preload("people/swing.gd")
 const Studio := preload("people/studio.gd")
 const StudioLife := preload("people/studio_life.gd")
 const PEOPLE := "res://addons/anka_world/people/people.gd"
+const Web := preload("res://web.gd")
 
 ## Cloth and trim of the player's four are those of the portrait in the menu. `print` is what is drawn on the chest, see PRINTS. Long legs and sleeves also
 ## dye the skin that the public figure shows there.
@@ -552,7 +553,7 @@ static func _load(file: String) -> Node3D:
 static func _paint(picture: Texture2D, cards: bool) -> ShaderMaterial:
 	if not _shader:
 		_shader = Shader.new()
-		_shader.code = LOOK
+		_shader.code = Web.adapt_shader(LOOK)
 	var out := ShaderMaterial.new()
 	out.shader = _shader
 	out.set_shader_parameter("painted", picture != null)
