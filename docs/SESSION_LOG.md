@@ -2515,3 +2515,6 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - Added all 24 touch UI keys (`touch.turn`, five `ui.set.touch_*` settings rows, four `ui.touch.*` arrange buttons, and 14 short `touch.*` button labels from `touch.use` to `touch.skip`) to `story/loc/ui_en.json` and `story/loc/ui_vi.json`, staged them into `game/story/loc/`, and updated `docs/TOUCH_WORDS_WANTED.md` with the final table.
 - Added the two missing built-key tables (`touch.*` from `Actions.short_word` in `game/place/actions.gd`, and `ui.touch.{smaller,larger,reset,done}` from `touch.arrange(` in `game/place/fingers.gd`) to `families()` in `tests/check_texts.py` without loosening any check.
 - Checked locally (no Godot run on this machine): `tools/stage_story.py`, `tools/stage_story.py --check`, `tests/check_story.py --staged`, and `tests/check_texts.py` all pass.
+
+### 2027-01-02 12:52 ICT · Neon's words for touch are in
+- `04721d3` (Gemini Neon): 24 words in both languages, no other text changed. Drawn on the MacBook in Vietnamese: scooter, fight, talk and the upright phone. Every word stands whole on its button. `test_touch` (1,615 checks) and `test_touch_screen` pass with them.
