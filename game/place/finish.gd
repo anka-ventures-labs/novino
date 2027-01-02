@@ -13,6 +13,7 @@ const Tufts := preload("res://addons/anka_world/planting/tufts.gd")
 const Shade := preload("shade.gd")
 const Pits := preload("pits.gd")
 const Web := preload("res://web.gd")
+const WebTraffic := preload("web_traffic.gd")
 ## Share of shops that are open, by the hour, and how strong their lamps are by day against the light in the shade outside.
 const TRADING := [[0, 0.0], [6, 0.1], [7, 0.6], [8.5, 0.9], [21, 0.9], [22, 0.5], [23, 0.1], [24, 0.0]]
 const SHOP_LAMP := 0.8
@@ -117,6 +118,7 @@ func setup(to: Node) -> void:
 	pits.setup(finish)
 	add_child(shade)
 	shade.setup(main)
+	if Web.simple(): WebTraffic.setup_mirror(self)
 
 
 # The sun already has a low-detail wall half a metre inside each front. Let Godot use it to hide what stands behind the house too.
@@ -264,7 +266,8 @@ func trading() -> float: return Finish.between(TRADING, main.hour)
 func step(dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	if dt > 0.0: turf.rides(eye.distance_to(_eye) / dt)
-	if finish.middle and finish.mirror: _paint_at_speed(eye)
+	if Web.simple(): WebTraffic.step_mirror(self, eye)
+	elif finish.middle and finish.mirror: _paint_at_speed(eye)
 	_eye = eye
 	_soak()
 	finish.follow(eye)

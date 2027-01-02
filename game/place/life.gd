@@ -12,6 +12,7 @@ const People := preload("res://addons/anka_world/people/people.gd")
 const Visitors := preload("res://addons/anka_world/people/visitors.gd")
 const Crowd := preload("res://addons/anka_world/people/crowd.gd")
 const Web := preload("res://web.gd")
+const WebTraffic := preload("web_traffic.gd")
 const Shopfronts := preload("shopfronts.gd")
 const Altered := preload("altered.gd")
 ## Metres to which scooters stand before the houses.
@@ -140,6 +141,7 @@ func setup(place) -> void:
 	buses.unseen = main.unseen
 	if not buses.setup(main.traffic, kinds.filter(func(k): return k.as == "bus")[0], JSON.parse_string(FileAccess.get_file_as_string("res://data/buses.json")).stops, int(data.bus.count), data.bus.stands, int(data.seed)):
 		push_error("The town is newer than data/buses.json. Run tools/buses.gd")
+	if Web.simple(): WebTraffic.setup_life(self)
 
 
 # This isolated 6.4 m path crosses the school carriageway. Neither end has a
@@ -219,6 +221,7 @@ func _share(what: String) -> float:
 func _numbers() -> void:
 	around.count = roundi(data.levels[_level] * _share("traffic"))
 	strollers.count = roundi(data.walkers * _share("walkers"))
+	if Web.simple(): WebTraffic.scale_numbers(self)
 
 
 # data/life.json as streets/fleet.gd wants it: one model for each row that drives.
@@ -393,9 +396,10 @@ func _park(eye: Vector3) -> void:
 		fleet.standing.append({"id": id, "model": _bus.model, "at": at, "awake": false})
 		if at.origin.distance_to(eye) < 95.0: blocks[id] = {"at": at.origin + Vector3.UP * 1.5, "size": Vector3(_bus.width, 3.0, _bus.length), "rotation": at.basis.get_euler().y}
 	# Scooters in rows before the houses, by tools/dress.py.
+	var stands_reach: float = WebTraffic.stands_reach(STANDS) if Web.simple() else STANDS
 	for i in _stands.size():
 		var at := Transform3D(Basis(Vector3.UP, _stands[i][3]), Vector3(_stands[i][0], _stands[i][1], _stands[i][2]))
-		if at.origin.distance_to(eye) > STANDS: continue
+		if at.origin.distance_to(eye) > stands_reach: continue
 		var id := "parked scooter %d" % i
 		if main.sandbox and fleet.claimed.has(id): continue
 		fleet.standing.append({"id": id, "model": _scooters[i * 7 % _scooters.size()].model, "at": at, "awake": false, "lean": 0.14, "empty": true})
