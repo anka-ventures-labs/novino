@@ -88,7 +88,7 @@ Written down while watching all 28 shots from the first to the last picture on 2
 | `probation_stamp_title` | Phong from behind, stamp and notice out of sight | The stamp comes down on the paper, his face answers, then the title |
 | `gate_two_shot` | One wide picture for 21 s | Both come closer with what they say |
 | `cctv_slip_insert` | Linh from behind, and gone before her joke | The slip, her face as she says it, his as he hears it |
-| `duc_confession` | Đức stands up while he surrenders, Nam never seen | He stays down with both hands up, and Nam has his reaction |
+| `duc_confession` | Đức stands up while he surrenders, Nam never seen | He stays down with both hands up, and Nam shakes his head at the end, alone in the picture |
 | `purple_stamp_and_buggy` | Đức up and down and up, no Hùng, no buggy | The stamp on the flyer, then Hùng with the radio beside his buggy |
 | `scooter_crescent_roll` | Two people cover what happens, the poster a blank board | The kick, the rip across a poster with Long's picture on it, Nam's face |
 | `visor_flip_challenge` | Phong's answer outside the picture | Chi and Phong in turn. There is no visor to flip, see below |
@@ -99,11 +99,25 @@ Written down while watching all 28 shots from the first to the last picture on 2
 | `khanh_villa_panic` | One far picture | Khánh's panic from near |
 | `alley_hand_wrap_dolly` | Five in a row, Tám wraps his own hand | Tám wraps Phong's fist, and everybody who came has a picture |
 | `ally_sendoff` | The row again | One face for each goodbye |
-| `pier_standoff_a`, `hdmi_projector_fireworks` | All of them small before the screen for 30 s, the rip of the notice invisible | Faces, the plug, the big screen, the rip, the fireworks |
+| `pier_standoff_a`, `hdmi_projector_fireworks` | All of them small before the screen for 30 s, the rip of the notice invisible | Faces, the invoice in Phong's hand, the big screen, the notice in two halves, Khánh on the radio, the fireworks |
 | `pier_standoff_b`, `pull_up_and_open_gates` | Phong hangs on a bar, which "pull up" does not mean | He holds out a hand and pulls Khánh to his feet |
-| `backstage_deal_and_chi` | One far picture | The envelope, Chi who has seen it, and his face |
+| `backstage_deal_and_chi` | One take of 36 s with three small people. Chi stands there from the start, so her joke is no surprise | The invoice, the keys, both faces. Chi walks in on her own line |
 | `graduation_polaroid` | Trang at the edge, a pole behind his head | The photographer, then what her camera sees, and the photograph is that picture |
 | `township_vignettes` | Three people before the same dark shack, Cô Lan wipes the air | Each at home: she polishes her car at the school, Hùng drinks his tea beside the buggy, Tám looks at the gloves and the class photo |
 | `ocp23_bus_east_hook` | Small, with a pole between them and a long empty end | The bus arrives behind them, the ticket, both faces, the bump, and the bus leaves |
 | `bql_desk_lecture` | "Sit down", and both stand | Both sit over the iced tea, and Hùng gives the helmet back |
 | `whiteboard_wipe` | Two backs | Words vanish under the eraser, and Cô Lan's face says that she is not that angry |
+
+### What the films do not show
+
+- `visor_flip_challenge` has no visor: the riders wear no helmets in this scene, so nothing can be flipped.
+- Nobody gets on the Evo in `plaza_evo_handoff`. The scene ends as both walk to it, and the player rides.
+- Hùng has a radio where the script of `vf8_foam_trap` speaks of a whistle: he calls Unit Four in that line.
+- The endings with fireworks close on backs. Whoever watches fireworks looks at them.
+
+### Talks in missions
+
+Watched as well, at three pictures a second: the meeting with Tám (M1), the court (M4), Chi and the bat, Trang's card, Tám's Wing Chun lesson, and the guard in the lobby (M10).
+Their cuts come from `_covers()`. What is done in them stands under `"talk/<id>"`: Chi throws the bat, Đức's friends close in, the card changes hands, Tám throws one punch at "One-inch Punch".
+Seen alone with `tests/look_scenes.gd`, the M10 talk shows two guards in one place. In the mission there is one, because `lobby.gd` sends its own away in that step. The light in the lobby needs nothing.
+Where the sun already shines in a face, the film light of a talk is down to a third (`_light()` in `lens.gd`). The staged scenes keep what their cuts say.
