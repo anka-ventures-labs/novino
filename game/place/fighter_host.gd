@@ -25,7 +25,7 @@ const Actor := preload("res://place/actor.gd")
 const Footwork := preload("res://place/footwork.gd")
 const Taught := preload("res://place/taught.gd")
 const FIGHTING := Taught.FIGHTING
-const BODY := "res://addons/anka_world/reacting/body.gd"
+const BODY := "res://place/body.gd"
 const FLAT := Vector3(1, 0, 1)
 ## Physics layers: scenery that also stops a look, people, and the edge of the ground, which only stops feet.
 const SCENERY := 1
@@ -927,7 +927,7 @@ func _let_fly() -> void:
 	var body: RigidBody3D = loose.back()
 	body.linear_damp = 0.0
 	body.angular_velocity = player.global_basis.x * 9.0
-	flying.append({"body": body, "from": body.global_position, "until": now() + 3.0})
+	flying.append({"body": body, "from": body.global_position, "until": now() + 3.0, "on": on, "due": now() + long, "goes": body.linear_velocity})
 
 
 # From the hips to below the collar. The neck and the head are nobody's target, as with every blow.
@@ -938,6 +938,19 @@ func _trunk(who: Fighter) -> Array[Vector3]:
 	return out
 
 
+# Air and the length of a tick let a brick fall short: from 10 or 12 m it came down before the feet of somebody who stood still. And whoever is getting up or
+# walks is elsewhere when it comes. So until just before it lands it goes on to where they are now, unless it has met something on the way.
+func _lead(one: Dictionary) -> void:
+	var body: RigidBody3D = one.body
+	var left: float = one.due - now()
+	if left < 0.1 or not is_instance_valid(one.on) or one.on.beaten or body.linear_velocity.distance_to(one.goes) > 1.0:
+		one.on = null
+		return
+	var fall: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+	one.goes = (_trunk(one.on)[1] - body.global_position) / left + Vector3.UP * 0.5 * fall * left
+	body.linear_velocity = one.goes
+
+
 # What a brick brings is what a body of its mass and speed has. landed() adds what Physics taught.
 func _fly() -> void:
 	for one: Dictionary in flying.duplicate():
@@ -946,6 +959,7 @@ func _fly() -> void:
 			flying.erase(one)
 			if is_instance_valid(body): body.linear_damp = 0.4
 			continue
+		_lead(one)
 		for who in standing():
 			var trunk := _trunk(who)
 			var near := Geometry3D.get_closest_points_between_segments(one.from, body.global_position, trunk[0], trunk[1])
