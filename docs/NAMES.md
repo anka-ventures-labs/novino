@@ -44,8 +44,10 @@ Nothing here insults real people, uses obscenity, or accuses any real company of
 |---|---|---|---|---|
 | Ocean Park (1, 2, 3) / VinOcean Park | MegaBay Park (1, 2, 3) | MegaBay Park (1, 2, 3) | MEGABAY / MBP 1 | Over-the-top developer brochure name for a huge inland bay. |
 | OCP / OCP1 / OCP 2-3 | MBP / MBP1 / MBP 2-3 | MBP / MBP1 / MBP 2-3 | MBP / MBP 2-3 | Matches MegaBay Park so bus routes and tickets stay three letters. |
-| Crystal Salt Lagoon / Biển Hồ Nước Mặn | Sparkle Salt Cove | Vịnh Muối Lấp Lánh | SALT COVE | Pokes gentle fun at a sparkling man-made salt beach in Gia Lâm. |
+| Crystal Salt Lagoon / Crystal Lagoon / Biển Hồ Nước Mặn | Sparkle Salt Cove | Vịnh Muối Lấp Lánh | SALT COVE | Pokes gentle fun at a sparkling man-made salt beach in Gia Lâm. |
 | Salt Lagoon / Hồ Biển Mặn | Salt Cove | Vịnh Muối | SALT COVE | Short everyday name for the beach, south gate, and round pier. |
+| Royal Wave Park | Mega Splash Park | Công viên Sóng Lớn | MEGA SPLASH | Matches the Sóng Lớn name for the eastern summer wave-park teaser. |
+| Grand World | VeryGrand World | VeryGrand World | VERYGRAND | Fits the eastern expansion teaser right into the "Very-" family. |
 | Sapphire (S1, S2, S1.02–S2.19) | BlueGem (B1, B2, B1.02–B2.19) | BlueGem (B1, B2, B1.02–B2.19) | BLUEGEM / B1.02 | Precious-stone tower branding stripped down to plain "BlueGem". |
 | Ruby | RedGem | RedGem | REDGEM | The matching red jewel block across the road from BlueGem. |
 | Zenpark (R1.01–R1.05) | ChillPark (C1.01–C1.05) | ChillPark (C1.01–C1.05) | CHILLPARK | Turns serene Japanese "Zen" into plain teen slang "Chill". |
@@ -181,26 +183,52 @@ None of the chosen names is a well-known global brand. Two small notes to keep i
 
 ## 7. Runtime Pass-Through for Pinned Town Data
 
-Pinned town files (`game/data/stops.json`, `game/data/driving.json`, and the road network lanes generated from `sources/ocean-park/map.osm`) stay untouched so `tools/ocp1.py check` continues to verify them. Where code reads a player-facing street or pinned name from those files, it passes through `names.json` in one small helper (to be listed here as applied in Step 2).
+Pinned town files (`game/data/stops.json`, `game/data/driving.json`, and the road network lanes generated from `sources/ocean-park/map.osm`) stay untouched so `tools/ocp1.py check` continues to verify them. Where code reads a player-facing name from those files, it passes through `loc.parody()` in `game/place/loc.gd` (which reads `game/data/novino/names.json`):
+
+- `game/place/loc.gd` (`parody()`): loads `res://data/novino/names.json` once and maps exact entries, numbered street zone roots (accented and unaccented), compound place names, and `S1`/`S2` tower codes.
+- `game/place/hud.gd` (`show_now()`): passes `car.street(dt)` (road lane names from the pinned street network) through `loc.parody()`.
+- `game/place/sandbox.gd` (`_goal_name()`, `_look_round()`): passes pinned lane names and `driving.called_by_maker()` outputs through `loc.parody()`.
+- `game/ui/workshop.gd` (`PAINTS`): shows `"Vibo200"` for the stock scooter paint.
+- `game/ui/menu.gd` (`_build_title()`) and `game/place/hud.gd` (`thanks()`): show the bilingual fiction and parody notice (`legal.parody`) on the title screen, on the desktop HUD credit line, and in the F1 keys/credits overlay.
+
+Files intentionally left untouched for the other two parallel workers (signs/logos and vehicles):
+- `game/place/driving.gd` (`NAMES` table and `dash.show_now` destination name from `driving.json`).
+- `game/place/lobby.gd` (`TECHNOPARK TOWER` 3D letters on line 513 and `Gala Biển Hồ` slide title on line 557).
+- `game/data/novino/story_places.json` (3D drawn signs built by `game/place/named.gd`).
+- `game/place/landmarks.gd`, `game/data/landmarks.json`, `game/data/finish.json`, shopfront drawing, and vehicle assets.
 
 ---
 
-## 8. Proposed Names for Other Real Makers (NOT Applied Yet — For Owner Decision)
+## 8. Other Real Vehicle Makers in the Town (Active — Owner Approved)
 
-These other real vehicle makers appear in the town's background traffic or engine catalog. None of these names is applied anywhere yet; they are listed here so the owner can decide whether to include them in a later pass.
+The owner approved parodying the other real vehicle makers seen in the town's traffic and engine catalog as well. All eleven maker brands and all seven non-VeryFast pinned vehicle models are active entries in `game/data/novino/names.json` (`entries` and `vehicles_by_id`) and are enforced by `tests/check_texts.py`.
 
 We also checked `game/data/finish.json`, `story/`, and `sources/ocean-park/map.osm` for real banks and cafés shown to the player and found none: all shopfront signs in `finish.json` use generic trades or fictional local owners (such as *BÚN CHẢ CÔ NGA* and *TRÀ SỮA MÈO Ú*).
 
-| Real Maker (Models in Town) | Proposed Parody Name | Proposed Model Names | Joke / Reason |
+### Active Other-Maker Brands
+
+| Real Maker | EN & VI Shown Name | Short / Badge | Joke / Reason |
 |---|---|---|---|
-| Honda (Wave Alpha, Vision) | Honkda | Honkda Surf Alpha, Honkda Blur | Celebrates Hanoi's favourite horn-happy commuter bikes. |
-| Hyundai (Grand i10) | HypeDay | HypeDay Little i10 | Upbeat phonetic wink at Hyundai. |
-| Kia (Morning) | Cya | Cya Sunrise | "See ya" at sunrise — a breezy nod to the Kia Morning. |
-| Mazda (CX-5) | Zoomda | Zoomda Z5 | Playful nod to speedy compact crossovers. |
-| Toyota (Vios) | Rollota | Rollota Velo | Unstoppable sedans that just keep rolling past 300,000 km. |
-| Tesla (Model Y) | Sparkla | Sparkla Model Why | Electric buzz plus a deadpan question-mark model name. |
-| Porsche | Posher | — | Tells you how fancy the sports car thinks it is. |
-| Volvo | Boxvo | — | Affectionate nod to classic sturdy Swedish boxiness. |
-| Land Rover | MudRover | — | Off-road luxury SUV that mostly climbs Hanoi kerbs. |
-| Jeep | Jolt | — | Four-letter punchy nod to bumpy off-road suspension. |
-| Volkswagen | FolksWagon | — | Literal English translation of *Volkswagen* ("people's car"). |
+| Honda | Honkda | HONKDA | Celebrates Hanoi's favourite horn-happy commuter bikes. |
+| Hyundai | HypeDay | HYPEDAY | Upbeat phonetic wink at Hyundai. |
+| Kia | Cya | CYA | "See ya" as the compact hatchback zips through traffic. |
+| Mazda | Zoomda | ZOOMDA | Playful nod to speedy compact crossovers. |
+| Toyota | Rollota | ROLLOTA | Unstoppable sedans that just keep rolling past 300,000 km. |
+| Tesla | Sparkla | SPARKLA | Electric buzz for the stand-in EV crossover. |
+| Porsche | Posher | POSHER | Tells you how fancy the sports car thinks it is. |
+| Volvo | Boxvo | BOXVO | Affectionate nod to classic sturdy Swedish boxiness. |
+| Land Rover | MudRover | MUDROVER | Off-road luxury SUV that mostly climbs Hanoi kerbs. |
+| Jeep | Jolt | JOLT | Four-letter punchy nod to bumpy off-road suspension. |
+| Volkswagen | FolksWagon | FOLKSWAGON | Literal English translation of *Volkswagen* ("people's car"). |
+
+### Active Non-VeryFast Pinned Vehicle Models (`vehicles_by_id`)
+
+| Asset ID (`atum.lock.json`) | Real Name | EN & VI Shown Name | Short / Badge | Brand | Kind |
+|---|---|---|---|---|---|
+| `toyota_vios` | Toyota Vios | Rollota Velo | VELO | Rollota | car |
+| `hyundai_grand_i10` | Hyundai Grand i10 | HypeDay Little i10 | LITTLE i10 | HypeDay | car |
+| `kia_morning` | Kia Morning | Cya Sunrise | SUNRISE | Cya | car |
+| `mazda_cx5` | Mazda CX-5 | Zoomda Z5 | Z5 | Zoomda | car |
+| `model_y` | Tesla Model Y | Sparkla Model Why | MODEL WHY | Sparkla | car |
+| `honda_wave_alpha` | Honda Wave Alpha | Honkda Surf Alpha | SURF ALPHA | Honkda | scooter |
+| `honda_vision` | Honda Vision | Honkda Blur | BLUR | Honkda | scooter |

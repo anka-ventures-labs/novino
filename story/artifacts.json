@@ -9,12 +9,12 @@
       "vi": "THEO DÕI 10 NGÀY"
     },
     "title": {
-      "en": "Vinschool Conduct Probation Slip",
-      "vi": "Phiếu Nhắc Nhở Hạnh Kiểm Vinschool"
+      "en": "VeryGoodSchool Conduct Probation Slip",
+      "vi": "Phiếu Nhắc Nhở Hạnh Kiểm VeryGoodSchool"
     },
     "heading": {
-      "en": "VINSCHOOL OCEAN PARK — OFFICE OF STUDENT AFFAIRS",
-      "vi": "VINSCHOOL OCEAN PARK — BAN GIÁM HIỆU & CÔNG TÁC HỌC SINH"
+      "en": "VERYGOODSCHOOL MEGABAY PARK — OFFICE OF STUDENT AFFAIRS",
+      "vi": "VERYGOODSCHOOL MEGABAY PARK — BAN GIÁM HIỆU & CÔNG TÁC HỌC SINH"
     },
     "about": {
       "en": "Stamped yellow probation slip handed to {player} by Vice Principal Cô Lan on his 18th birthday.",
@@ -22,16 +22,34 @@
     },
     "rows": [
       {
-        "label": { "en": "Student", "vi": "Học sinh" },
-        "value": { "en": "{player} — Class 12A1 (Sapphire S1.02)", "vi": "{player} — Lớp 12A1 (Tòa Sapphire S1.02)" }
+        "label": {
+          "en": "Student",
+          "vi": "Học sinh"
+        },
+        "value": {
+          "en": "{player} — Class 12A1 (BlueGem B1.02)",
+          "vi": "{player} — Lớp 12A1 (Tòa BlueGem B1.02)"
+        }
       },
       {
-        "label": { "en": "Incident", "vi": "Sự việc" },
-        "value": { "en": "Pink party foam & 4 traffic cones deposited on Vice Principal's VF 8 (07:22)", "vi": "Phủ bọt hồng và đặt 4 cọc tiêu lên nắp capo xe VF 8 của cô Hiệu phó (07:22)" }
+        "label": {
+          "en": "Incident",
+          "vi": "Sự việc"
+        },
+        "value": {
+          "en": "Pink party foam & 4 traffic cones deposited on Vice Principal's Very 8 (07:22)",
+          "vi": "Phủ bọt hồng và đặt 4 cọc tiêu lên nắp capo xe Very 8 của cô Hiệu phó (07:22)"
+        }
       },
       {
-        "label": { "en": "Conditions", "vi": "Điều kiện giữ Hạnh Kiểm Tốt" },
-        "value": { "en": "Attend at least 3 core classes · Repay 500,000 VND detailing fee · Zero further BQL citations before Graduation Night", "vi": "Đi học đủ tối thiểu 3 tiết chính khóa · Bồi hoàn 500.000đ phí rửa xe · Không thêm biên bản BQL trước đêm Lễ Trưởng Thành" },
+        "label": {
+          "en": "Conditions",
+          "vi": "Điều kiện giữ Hạnh Kiểm Tốt"
+        },
+        "value": {
+          "en": "Attend at least 3 core classes · Repay 500,000 VND detailing fee · Zero further BQL citations before Graduation Night",
+          "vi": "Đi học đủ tối thiểu 3 tiết chính khóa · Bồi hoàn 500.000đ phí rửa xe · Không thêm biên bản BQL trước đêm Lễ Trưởng Thành"
+        },
         "mark": true
       }
     ],
@@ -43,7 +61,9 @@
       "en": "Wait — look at the bottom corner. Cô Lan doesn't totally buy Khánh's story either. She just needs proof.",
       "vi": "Khoan — nhìn góc dưới kìa. Cô Lan cũng đâu có tin hẳn thằng Khánh. Cô chỉ cần bằng chứng thôi."
     },
-    "gives": ["fact probation.active"]
+    "gives": [
+      "fact probation.active"
+    ]
   },
   {
     "id": "gate_cam_slip",
@@ -51,30 +71,32 @@
     "kind": "photo_print",
     "visual": "cctv_still",
     "stamp": {
-      "en": "S1-NORTH CAM 04",
-      "vi": "CAM CỔNG BẮC S1 - 04"
+      "en": "B1-NORTH CAM 04",
+      "vi": "CAM CỔNG BẮC B1 - 04"
     },
     "title": {
       "en": "BQL Gate-Cam Printout (06:55)",
-      "vi": "Ảnh In Camera Cổng S1 (06:55)"
+      "vi": "Ảnh In Camera Cổng B1 (06:55)"
     },
     "heading": {
-      "en": "SAPPHIRE S1.02 NORTH DROP-OFF — 06:55:14",
-      "vi": "SẢNH BẮC SAPPHIRE S1.02 — 06:55:14"
+      "en": "BLUEGEM B1.02 NORTH DROP-OFF — 06:55:14",
+      "vi": "SẢNH BẮC BLUEGEM B1.02 — 06:55:14"
     },
     "about": {
       "en": "Grainy thermal printout Linh slipped to {player} outside detention.",
       "vi": "Tờ ảnh in nhiệt hơi mờ mà Linh lén đưa cho {player} ngay trước cửa phòng giám thị."
     },
     "text": {
-      "en": "Two blurred figures in varsity basketball jerseys hauling a cardboard crate labeled 'PARTY FOAM — PINK x12' behind the Vinschool overhang twenty-seven minutes before {player} even left his apartment.\n\nThe taller kid is wearing bright orange high-tops — the exact pair Đức was flexing at lunch yesterday.",
-      "vi": "Hai bóng người mặc áo đội bóng rổ đang khiêng thùng giấy in chữ 'BỌT XỊT TIỆC — HỒNG x12' vòng ra mái hiên cổng Vinschool từ 27 phút trước khi {player} còn chưa bước khỏi nhà.\n\nĐứa cao hơn đi đôi giày cổ cao màu cam chói — y hệt đôi mà thằng Đức vừa khoe khắp căng-tin hôm qua."
+      "en": "Two blurred figures in varsity basketball jerseys hauling a cardboard crate labeled 'PARTY FOAM — PINK x12' behind the VeryGoodSchool overhang twenty-seven minutes before {player} even left his apartment.\n\nThe taller kid is wearing bright orange high-tops — the exact pair Đức was flexing at lunch yesterday.",
+      "vi": "Hai bóng người mặc áo đội bóng rổ đang khiêng thùng giấy in chữ 'BỌT XỊT TIỆC — HỒNG x12' vòng ra mái hiên cổng VeryGoodSchool từ 27 phút trước khi {player} còn chưa bước khỏi nhà.\n\nĐứa cao hơn đi đôi giày cổ cao màu cam chói — y hệt đôi mà thằng Đức vừa khoe khắp căng-tin hôm qua."
     },
     "reaction": {
       "en": "06:55. I was still trying to light a convenience-store cupcake at 06:55. Time to go have a polite chat with Đức.",
-      "vi": "6 giờ 55. Giờ đó mình còn đang hì hụi châm nến cái bánh cupcake mua ở WinMart. Tới lúc ra sân bóng nói chuyện phải quấy với thằng Đức rồi."
+      "vi": "6 giờ 55. Giờ đó mình còn đang hì hụi châm nến cái bánh cupcake mua ở VeryMart. Tới lúc ra sân bóng nói chuyện phải quấy với thằng Đức rồi."
     },
-    "gives": ["fact proof.duc_foam"]
+    "gives": [
+      "fact proof.duc_foam"
+    ]
   },
   {
     "id": "vip_lagoon_flyer",
@@ -86,26 +108,28 @@
       "vi": "CHỈ KHÁCH VIP"
     },
     "title": {
-      "en": "Crystal Lagoon VIP Afterparty Flyer",
-      "vi": "Tờ Rơi Tiệc Biển Hồ VIP"
+      "en": "Sparkle Salt Cove VIP Afterparty Flyer",
+      "vi": "Tờ Rơi Tiệc Vịnh Muối VIP"
     },
     "heading": {
-      "en": "OCEAN PARK SENIOR GALA — PRIVATE SALT LAGOON EDITION",
-      "vi": "ĐÊM GALA KHỐI 12 — PHIÊN BẢN VIP BIỂN HỒ NƯỚC MẶN"
+      "en": "MEGABAY PARK SENIOR GALA — PRIVATE SALT COVE EDITION",
+      "vi": "ĐÊM GALA KHỐI 12 — PHIÊN BẢN VIP VỊNH MUỐI LẤP LÁNH"
     },
     "about": {
-      "en": "Crumpled gold-on-navy flyer dropped by Đức after the Sapphire sports court brawl.",
-      "vi": "Tờ rơi xanh đen ép nhũ vàng nhàu nát rơi ra từ túi Đức sau trận hỗn chiến ở sân thể thao Sapphire."
+      "en": "Crumpled gold-on-navy flyer dropped by Đức after the BlueGem sports court brawl.",
+      "vi": "Tờ rơi xanh đen ép nhũ vàng nhàu nát rơi ra từ túi Đức sau trận hỗn chiến ở sân thể thao BlueGem."
     },
     "text": {
-      "en": "Hosted by Student Council President Khánh & Long Events.\nDress code: White & Gold. Strict wristband entry at Ngọc Trai South Gate.\n\n[Purple rubber stamp on the back:]\nPROMO & STREET DISTRIBUTION: HẢI ÂU SCOOTER CREW — ASK FOR TÚ 'THEON' AT VINCOM PLAZA.",
-      "vi": "Tổ chức bởi Lớp trưởng Khánh & Long Events.\nTrang phục: Trắng & Vàng. Kiểm soát vòng tay nghiêm ngặt tại cổng Nam Ngọc Trai.\n\n[Dấu mực tím đóng sau lưng:]\nPHÁT TỜ RƠI & BẢO KÊ QUẢNG BÁ: HỘI XE ĐIỆN HẢI ÂU — TÌM TÚ 'THEON' TRƯỚC SẢNH VINCOM."
+      "en": "Hosted by Student Council President Khánh & Long Events.\nDress code: White & Gold. Strict wristband entry at Vỏ Sò South Gate.\n\n[Purple rubber stamp on the back:]\nPROMO & STREET DISTRIBUTION: BỒ NÔNG SCOOTER CREW — ASK FOR TÚ 'THRONE' AT VERYCOM PLAZA.",
+      "vi": "Tổ chức bởi Lớp trưởng Khánh & Long Events.\nTrang phục: Trắng & Vàng. Kiểm soát vòng tay nghiêm ngặt tại cổng Nam Vỏ Sò.\n\n[Dấu mực tím đóng sau lưng:]\nPHÁT TỜ RƠI & BẢO KÊ QUẢNG BÁ: HỘI XE ĐIỆN BỒ NÔNG — TÌM TÚ 'THRONE' TRƯỚC SẢNH VERYCOM."
     },
     "reaction": {
-      "en": "So Khánh is paying Tú's scooter crew out of our class fund to run hype for a party half the class isn't allowed into. Vincom Plaza it is.",
-      "vi": "Hóa ra thằng Khánh lấy tiền quỹ lớp đi thuê hội xe điện của Tú chạy truyền thông cho bữa tiệc mà nửa lớp bị gạch tên. Thẳng tiến sảnh Vincom thôi."
+      "en": "So Khánh is paying Tú's scooter crew out of our class fund to run hype for a party half the class isn't allowed into. VeryCom Plaza it is.",
+      "vi": "Hóa ra thằng Khánh lấy tiền quỹ lớp đi thuê hội xe điện của Tú chạy truyền thông cho bữa tiệc mà nửa lớp bị gạch tên. Thẳng tiến sảnh VeryCom thôi."
     },
-    "gives": ["fact trail.haiau_crew"]
+    "gives": [
+      "fact trail.haiau_crew"
+    ]
   },
   {
     "id": "chu_tam_receipt",
@@ -125,18 +149,20 @@
       "vi": "SỬA XE & VÕ ĐƯỜNG CHÚ TÁM — XE ĐIỆN BQL KHÔNG LỌT QUA CỘT NÀY"
     },
     "about": {
-      "en": "Hand-drawn repair ticket showing the three 2-metre Old Village cut-throughs around Ocean Park 1.",
+      "en": "Hand-drawn repair ticket showing the three 2-metre Old Village cut-throughs around MegaBay Park 1.",
       "vi": "Tờ phiếu sửa xe vẽ tay chỉ rõ ba con ngõ rộng đúng 2 mét ở rìa làng Đa Tốn để cắt đuôi xe điện bảo vệ."
     },
     "text": {
-      "en": "1. Behind Sapphire S2 garage -> narrow brick gap -> Old Village noodle stall.\n2. Hải Âu 2 back service lane -> dead-end bollard (scooters squeeze right through; BQL buggies scrape paint).\n3. Paint spray booth in back: fresh coat drops 2-star heat in ten seconds.\n\n[Scrawled at bottom:] Stop dropping your left hand when you throw the right hook.",
-      "vi": "1. Sau nhà để xe S2 -> khe tường gạch hẹp -> thẳng ra quán bún chả đầu làng.\n2. Hẻm kỹ thuật sau dãy Hải Âu 2 -> cọc chắn xe (xe máy lách lọt, xe điện BQL kẹt cứng).\n3. Buồng sơn sau nhà: đổi màu sơn xe xong là bảo vệ hết nhận ra trong mười giây.\n\n[Ghi thêm bên dưới:] Đấm móc phải thì giữ cao tay trái lên, cứ hay hạ tay."
+      "en": "1. Behind BlueGem B2 garage -> narrow brick gap -> Old Village noodle stall.\n2. Bồ Nông 2 back service lane -> dead-end bollard (scooters squeeze right through; BQL buggies scrape paint).\n3. Paint spray booth in back: fresh coat drops 2-star heat in ten seconds.\n\n[Scrawled at bottom:] Stop dropping your left hand when you throw the right hook.",
+      "vi": "1. Sau nhà để xe B2 -> khe tường gạch hẹp -> thẳng ra quán bún chả đầu làng.\n2. Hẻm kỹ thuật sau dãy Bồ Nông 2 -> cọc chắn xe (xe máy lách lọt, xe điện BQL kẹt cứng).\n3. Buồng sơn sau nhà: đổi màu sơn xe xong là bảo vệ hết nhận ra trong mười giây.\n\n[Ghi thêm bên dưới:] Đấm móc phải thì giữ cao tay trái lên, cứ hay hạ tay."
     },
     "reaction": {
       "en": "Chú Tám's handwriting looks like a doctor's prescription, and his shortcuts are pure gold.",
       "vi": "Chữ chú Tám như đơn thuốc bác sĩ, nhưng mấy con ngõ tắt này đúng là vàng ròng."
     },
-    "gives": ["fact village.shortcuts"]
+    "gives": [
+      "fact village.shortcuts"
+    ]
   },
   {
     "id": "group_chat_leak",
@@ -152,33 +178,53 @@
       "vi": "Ảnh Chụp Tin Nhắn Quỹ Lớp 12A1 Bị Lộ"
     },
     "heading": {
-      "en": "DIRECT MESSAGES — KHÁNH ↔ ANH LONG (VINUNI)",
-      "vi": "TIN NHẮN RIÊNG — KHÁNH ↔ ANH LONG (VINUNI)"
+      "en": "DIRECT MESSAGES — KHÁNH ↔ ANH LONG (VERYUNI)",
+      "vi": "TIN NHẮN RIÊNG — KHÁNH ↔ ANH LONG (VERYUNI)"
     },
     "about": {
-      "en": "Screenshot Chi snapped off her brother's unlocked iPad on the Ngọc Trai kitchen counter.",
-      "vi": "Ảnh chụp màn hình mà Chi chụp trộm từ cái iPad quên khóa của ông anh trên bàn bếp biệt thự Ngọc Trai."
+      "en": "Screenshot Chi snapped off her brother's unlocked iPad on the Vỏ Sò kitchen counter.",
+      "vi": "Ảnh chụp màn hình mà Chi chụp trộm từ cái iPad quên khóa của ông anh trên bàn bếp biệt thự Vỏ Sò."
     },
     "rows": [
       {
-        "label": { "en": "Khánh (Tue 22:14)", "vi": "Khánh (Thứ 3, 22:14)" },
-        "value": { "en": "Anh Long, you swore the 68,000,000 VND was just a 5-day deposit. Class treasurer is asking for the bank slip.", "vi": "Anh Long ơi, anh hứa 68 triệu tiền quỹ lớp chỉ đặt cọc 5 ngày thôi mà. Thủ quỹ đang đòi sao kê kìa." }
+        "label": {
+          "en": "Khánh (Tue 22:14)",
+          "vi": "Khánh (Thứ 3, 22:14)"
+        },
+        "value": {
+          "en": "Anh Long, you swore the 68,000,000 VND was just a 5-day deposit. Class treasurer is asking for the bank slip.",
+          "vi": "Anh Long ơi, anh hứa 68 triệu tiền quỹ lớp chỉ đặt cọc 5 ngày thôi mà. Thủ quỹ đang đòi sao kê kìa."
+        }
       },
       {
-        "label": { "en": "Anh Long (Tue 22:19)", "vi": "Anh Long (Thứ 3, 22:19)" },
-        "value": { "en": "Chill bro. Sell 40 VIP lagoon tickets at 2 mil each and we're in profit. Tell the Sapphire broke kids it's full.", "vi": "Bình tĩnh em. Bán 40 vé VIP biển hồ mỗi vé 2 củ là dư tiền trả lại ngay. Cứ bảo hội nhà chung cư Sapphire là hết suất rồi." },
+        "label": {
+          "en": "Anh Long (Tue 22:19)",
+          "vi": "Anh Long (Thứ 3, 22:19)"
+        },
+        "value": {
+          "en": "Chill bro. Sell 40 VIP lagoon tickets at 2 mil each and we're in profit. Tell the BlueGem broke kids it's full.",
+          "vi": "Bình tĩnh em. Bán 40 vé VIP Vịnh Muối mỗi vé 2 củ là dư tiền trả lại ngay. Cứ bảo hội nhà chung cư BlueGem là hết suất rồi."
+        },
         "mark": true
       },
       {
-        "label": { "en": "Khánh (Tue 22:21)", "vi": "Khánh (Thứ 3, 22:21)" },
-        "value": { "en": "If Dad finds out I lost the class fund he'll cancel my summer car.", "vi": "Bố mà biết em làm hụt quỹ lớp là bố cắt suất xe mùa hè luôn đấy." }
+        "label": {
+          "en": "Khánh (Tue 22:21)",
+          "vi": "Khánh (Thứ 3, 22:21)"
+        },
+        "value": {
+          "en": "If Dad finds out I lost the class fund he'll cancel my summer car.",
+          "vi": "Bố mà biết em làm hụt quỹ lớp là bố cắt suất xe mùa hè luôn đấy."
+        }
       }
     ],
     "reaction": {
-      "en": "Sixty-eight million VND. So Khánh wasn't even a mastermind — his slick VinUni cousin played him like a drum. Time to pay Anh Long a visit at TechnoPark.",
-      "vi": "Sáu mươi tám triệu. Hóa ra thằng Khánh cũng chẳng cao tay gì — bị ông anh họ VinUni dắt mũi như trẻ con. Sang TechnoPark hỏi thăm anh Long thôi."
+      "en": "Sixty-eight million VND. So Khánh wasn't even a mastermind — his slick VeryUni cousin played him like a drum. Time to pay Anh Long a visit at GizmoPark.",
+      "vi": "Sáu mươi tám triệu. Hóa ra thằng Khánh cũng chẳng cao tay gì — bị ông anh họ VeryUni dắt mũi như trẻ con. Sang GizmoPark hỏi thăm anh Long thôi."
     },
-    "gives": ["fact proof.long_scam"]
+    "gives": [
+      "fact proof.long_scam"
+    ]
   },
   {
     "id": "technopark_badge",
@@ -190,16 +236,16 @@
       "vi": "THẺ GIAO HÀNG"
     },
     "title": {
-      "en": "TechnoPark Temporary Courier Badge",
-      "vi": "Thẻ Khách Giao Hàng Tòa TechnoPark"
+      "en": "GizmoPark Temporary Courier Badge",
+      "vi": "Thẻ Khách Giao Hàng Tòa GizmoPark"
     },
     "heading": {
-      "en": "TECHNOPARK TOWER — VISITOR / DELIVERY PASS #118",
-      "vi": "TÒA NHÀ TECHNOPARK — THẺ KHÁCH / GIAO HÀNG SỐ 118"
+      "en": "GIZMOPARK TOWER — VISITOR / DELIVERY PASS #118",
+      "vi": "TÒA NHÀ GIZMOPARK — THẺ KHÁCH / GIAO HÀNG SỐ 118"
     },
     "about": {
-      "en": "Borrowed orange lanyard + courier vest that lets {player} stroll past TechnoPark lobby turnstiles without raising eyebrows.",
-      "vi": "Dây đeo thẻ màu cam kèm áo gile giao hàng mượn tạm, giúp {player} hiên ngang đi qua cửa từ sảnh TechnoPark."
+      "en": "Borrowed orange lanyard + courier vest that lets {player} stroll past GizmoPark lobby turnstiles without raising eyebrows.",
+      "vi": "Dây đeo thẻ màu cam kèm áo gile giao hàng mượn tạm, giúp {player} hiên ngang đi qua cửa từ sảnh GizmoPark."
     },
     "text": {
       "en": "Valid: Lobby, Mezzanine Event Hall & Fountain Terrace.\nRule: Carry a coffee tray, look mildly annoyed, and nobody asks for ID.\nWarning: Running, throwing punches, or knocking over potted ficus voids pass immediately.",
@@ -209,7 +255,9 @@
       "en": "A clip-on lanyard and four iced Americanos. Basically an invisibility cloak in an office tower.",
       "vi": "Một cái thẻ đeo cổ với bốn ly Americano đá. Coi như áo choàng tàng hình trong tòa văn phòng."
     },
-    "gives": ["fact disguise.technopark"]
+    "gives": [
+      "fact disguise.technopark"
+    ]
   },
   {
     "id": "signed_invoice",
@@ -229,30 +277,62 @@
       "vi": "LONG EVENTS & LIFESTYLE — BẢNG KÊ CHI TIÊU"
     },
     "about": {
-      "en": "Recovered straight from the trunk of Anh Long's smoking white VF 9 beneath the TechnoPark holiday star.",
-      "vi": "Thu giữ nóng hổi từ cốp chiếc VF 9 trắng đang bốc khói của anh Long ngay dưới ngôi sao đèn LED TechnoPark."
+      "en": "Recovered straight from the trunk of Anh Long's smoking white Very 9 beneath the GizmoPark holiday star.",
+      "vi": "Thu giữ nóng hổi từ cốp chiếc Very 9 trắng đang bốc khói của anh Long ngay dưới ngôi sao đèn LED GizmoPark."
     },
     "columns": {
-      "en": ["Line Item", "Amount (VND)", "Actual Destination"],
-      "vi": ["Hạng mục", "Số tiền (VNĐ)", "Tiền đi đâu thật sự"]
+      "en": [
+        "Line Item",
+        "Amount (VND)",
+        "Actual Destination"
+      ],
+      "vi": [
+        "Hạng mục",
+        "Số tiền (VNĐ)",
+        "Tiền đi đâu thật sự"
+      ]
     },
     "rows": [
       {
         "cells": {
-          "en": ["Stage & Lighting Deposit", "24,000,000", "VF 9 monthly lease arrears"],
-          "vi": ["Đặt cọc sân khấu & đèn", "24.000.000", "Trả nợ thuê xe VF 9 quá hạn"]
+          "en": [
+            "Stage & Lighting Deposit",
+            "24,000,000",
+            "Very 9 monthly lease arrears"
+          ],
+          "vi": [
+            "Đặt cọc sân khấu & đèn",
+            "24.000.000",
+            "Trả nợ thuê xe Very 9 quá hạn"
+          ]
         }
       },
       {
         "cells": {
-          "en": ["Catering & Mocktails", "19,000,000", "Unpaid club tab in Hoàn Kiếm"],
-          "vi": ["Tiệc ngọt & đồ uống", "19.000.000", "Trả nợ quán bar trên phố cổ"]
+          "en": [
+            "Catering & Mocktails",
+            "19,000,000",
+            "Unpaid club tab in Hoàn Kiếm"
+          ],
+          "vi": [
+            "Tiệc ngọt & đồ uống",
+            "19.000.000",
+            "Trả nợ quán bar trên phố cổ"
+          ]
         }
       },
       {
         "cells": {
-          "en": ["Security & Street Promo", "25,000,000", "Tú's crew + pink foam prank budget"],
-          "vi": ["An ninh & truyền thông", "25.000.000", "Thuê hội của Tú + vụ xịt bọt hồng"]
+          "en": [
+            "Security & Street Promo",
+            "25,000,000",
+            "Tú's crew + pink foam prank budget"
+          ],
+          "vi": [
+            "An ninh & truyền thông",
+            "25.000.000",
+            "Thuê hội của Tú + vụ xịt bọt hồng"
+          ]
         },
         "mark": true
       }
@@ -262,10 +342,12 @@
       "vi": "Ký tên: N. H. Long · Ghi chú bút chì của Khánh bên lề: 'LÀM ƠN ĐỪNG ĐỂ BỐ EM HAY CÔ LAN THẤY TỜ NÀY.'"
     },
     "reaction": {
-      "en": "Game, set, and match. Not only did Long burn the whole class fund, the pink foam prank is literally a line item. Wait till the Salt Lagoon sees this.",
+      "en": "Game, set, and match. Not only did Long burn the whole class fund, the pink foam prank is literally a line item. Wait till Salt Cove sees this.",
       "vi": "Hết chối nhé. Không chỉ anh Long nướng sạch quỹ lớp mà vụ xịt bọt hồng cũng ghi rành rành thành một dòng chi tiêu. Chờ cả bãi biển nước mặn xem tờ này đi."
     },
-    "gives": ["fact proof.invoice_signed"]
+    "gives": [
+      "fact proof.invoice_signed"
+    ]
   },
   {
     "id": "lagoon_wristband",
@@ -273,20 +355,20 @@
     "kind": "pass",
     "visual": "wristband",
     "stamp": {
-      "en": "NGỌC TRAI VIP",
-      "vi": "VIP NGỌC TRAI"
+      "en": "VỎ SÒ VIP",
+      "vi": "VIP VỎ SÒ"
     },
     "title": {
-      "en": "Crystal Lagoon Gold Wristband Bundle",
-      "vi": "Xấp Vòng Tay Vàng Biển Hồ Nước Mặn"
+      "en": "Sparkle Salt Cove Gold Wristband Bundle",
+      "vi": "Xấp Vòng Tay Vàng Vịnh Muối Lấp Lánh"
     },
     "heading": {
-      "en": "CRYSTAL LAGOON GRADUATION NIGHT — ALL-ACCESS",
-      "vi": "ĐÊM TRƯỞNG THÀNH BIỂN HỒ — VÉ VÀO CỔNG TỰ DO"
+      "en": "SPARKLE SALT COVE GRADUATION NIGHT — ALL-ACCESS",
+      "vi": "ĐÊM TRƯỞNG THÀNH VỊNH MUỐI — VÉ VÀO CỔNG TỰ DO"
     },
     "about": {
-      "en": "Fifty shiny gold-foil wristbands liberated from the Sao Biển print shop — enough for the whole Sapphire crew, Nam's band, and Tú's riders.",
-      "vi": "Năm chục chiếc vòng tay nhũ vàng vừa 'giải cứu' từ tiệm in Sao Biển — đủ phát cho cả hội Sapphire, ban nhạc của Nam và hội xe điện của Tú."
+      "en": "Fifty shiny gold-foil wristbands liberated from the Cua Biển print shop — enough for the whole BlueGem crew, Nam's band, and Tú's riders.",
+      "vi": "Năm chục chiếc vòng tay nhũ vàng vừa 'giải cứu' từ tiệm in Cua Biển — đủ phát cho cả hội BlueGem, ban nhạc của Nam và hội xe điện của Tú."
     },
     "text": {
       "en": "UV-stamped with a tiny palm tree and 'CLASS OF 2026 — VIP'.\nNow everybody gets sand in their shoes tonight.",
@@ -296,7 +378,9 @@
       "en": "Fifty wristbands. Even Nam's bass player gets in without climbing a fence this time.",
       "vi": "Năm chục cái vòng tay. Tối nay đến cả thằng đánh bass của Nam cũng đi cổng chính chứ không phải trèo rào."
     },
-    "gives": ["fact lagoon.wristbands"]
+    "gives": [
+      "fact lagoon.wristbands"
+    ]
   },
   {
     "id": "epilogue_ticket",
@@ -308,25 +392,27 @@
       "vi": "HÈ PHÍA ĐÔNG"
     },
     "title": {
-      "en": "Lagoon Polaroid & OCP 2-3 VinBus Ticket",
-      "vi": "Ảnh Kỷ Yếu Biển Hồ & Vé Xe VinBus OCP 2-3"
+      "en": "Salt Cove Polaroid & MBP 2-3 VeryBus Ticket",
+      "vi": "Ảnh Kỷ Yếu Vịnh Muối & Vé Xe VeryBus MBP 2-3"
     },
     "heading": {
-      "en": "BẾN TRẢ OCP 2-3 (CẠNH VINUNI) — ONE WAY TO SUMMER",
-      "vi": "BẾN TRẢ OCP 2-3 (CẠNH VINUNI) — CHUYẾN XE ĐẦU HÈ"
+      "en": "BẾN TRẢ MBP 2-3 (CẠNH VERYUNI) — ONE WAY TO SUMMER",
+      "vi": "BẾN TRẢ MBP 2-3 (CẠNH VERYUNI) — CHUYẾN XE ĐẦU HÈ"
     },
     "about": {
-      "en": "Trang's instant print from Graduation Night clipped to a fresh green VinBus shuttle ticket heading east to Ocean Park 2 & 3.",
-      "vi": "Tấm ảnh chụp lấy ngay của Trang trong đêm Lễ Trưởng Thành, kẹp chung với tấm vé xe điện VinBus xanh lá chạy thẳng sang Ocean Park 2 & 3."
+      "en": "Trang's instant print from Graduation Night clipped to a fresh green VeryBus shuttle ticket heading east to MegaBay Park 2 & 3.",
+      "vi": "Tấm ảnh chụp lấy ngay của Trang trong đêm Lễ Trưởng Thành, kẹp chung với tấm vé xe điện VeryBus xanh lá chạy thẳng sang MegaBay Park 2 & 3."
     },
     "text": {
-      "en": "Back of photo (in Trang's neat marker): 'Ten days, zero felonies, one very loud graduation. Same crew next month in Ocean Park 2 & 3?'\n\nBus route: OCP1 VinUni Stop -> Royal Wave Park (OCP2) -> Grand World (OCP3).",
-      "vi": "Mặt sau ảnh (nét bút dạ ngay ngắn của Trang): 'Mười ngày, không án tích, một đêm tốt nghiệp ồn nhất lịch sử. Tháng sau hội mình sang quậy tiếp Ocean Park 2 & 3 chứ?'\n\nTuyến xe: Bến VinUni OCP1 -> Công viên Sóng OCP2 -> Grand World OCP3."
+      "en": "Back of photo (in Trang's neat marker): 'Ten days, zero felonies, one very loud graduation. Same crew next month in MegaBay Park 2 & 3?'\n\nBus route: MBP1 VeryUni Stop -> Mega Splash Park (MBP2) -> VeryGrand World (MBP3).",
+      "vi": "Mặt sau ảnh (nét bút dạ ngay ngắn của Trang): 'Mười ngày, không án tích, một đêm tốt nghiệp ồn nhất lịch sử. Tháng sau hội mình sang quậy tiếp MegaBay Park 2 & 3 chứ?'\n\nTuyến xe: Bến VeryUni MBP1 -> Công viên Sóng Lớn MBP2 -> VeryGrand World MBP3."
     },
     "reaction": {
       "en": "First let's finish our iced coffee. Then we'll see what trouble is waiting across the ring road.",
       "vi": "Uống hết cốc cà phê sữa đá đã. Rồi tính tiếp xem bên kia đường vành đai có trò gì vui."
     },
-    "gives": ["fact epilogue.complete"]
+    "gives": [
+      "fact epilogue.complete"
+    ]
   }
 ]

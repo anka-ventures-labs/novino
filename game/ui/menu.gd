@@ -78,6 +78,7 @@ var _inner := {}
 var _rolls := {}
 var _grid: GridContainer
 var _title: BoxContainer
+var _legal: Label
 var _knob: Texture2D
 
 
@@ -257,6 +258,21 @@ func _build_title() -> void:
 		rows.add_child(button)
 	buttons.continue.disabled = true
 	if not Web.can_quit(): buttons.quit.visible = false
+	_legal = Kit.label(12, Kit.MUTE)
+	_legal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_legal.add_theme_color_override("font_outline_color", Color(Kit.NIGHT, 0.8))
+	_legal.add_theme_constant_override("outline_size", 4)
+	_legal.anchor_left = 0.0
+	_legal.anchor_right = 1.0
+	_legal.anchor_top = 1.0
+	_legal.anchor_bottom = 1.0
+	_legal.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_legal.offset_left = 72.0
+	_legal.offset_right = -24.0
+	_legal.offset_top = -12.0
+	_legal.offset_bottom = -12.0
+	_texts.append([_legal, "legal.parody"])
+	page.add_child(_legal)
 
 
 func _build_practice() -> void:
@@ -444,6 +460,12 @@ func _fit_title(low: bool) -> void:
 	_title.add_theme_constant_override("separation", 5 if low else 10)
 	_title.offset_left = hand.safe().position.x + 12.0 if hand.on else 72.0
 	_title.offset_right = _title.offset_left
+	if _legal:
+		_legal.add_theme_font_size_override("font_size", 12)
+		_legal.offset_left = _title.offset_left
+		_legal.offset_right = hand.safe().end.x - hand.room.x - 12.0 if hand.on else -24.0
+		_legal.offset_bottom = hand.safe().end.y - hand.room.y - 4.0 if hand.on else -12.0
+		_legal.offset_top = _legal.offset_bottom
 	if hand.on:
 		buttons.quit.visible = not (OS.has_feature("web") or OS.has_feature("mobile"))
 		for id in ["save", "load"]: buttons[id].visible = plays
