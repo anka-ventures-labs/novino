@@ -1,5 +1,5 @@
 extends Node3D
-## Vehicles some way off: all of one folder are one draw, each with its own paint, lamps and number. For streets/fleet.gd.
+## Vehicles some way off: all of one folder in one stretch of street are one draw, each with its own paint, lamps and number. For streets/fleet.gd.
 ##
 ##   distant.add("res://assets/cars/van")                       # far.glb.bin by tools/vehicles/far.py, or drawn by hand
 ##   distant.begin()
@@ -36,6 +36,8 @@ const ACROSS := 8
 var models := {}
 ## How rough the clear coat of a copy is, 0.05 as on a whole car to 1. Set it before add(). See distant.gdshader.
 var coat_rough := 0.35
+## How many metres of street share a draw. Each stretch has a box of its own, so the engine leaves out those behind the eye, and in each shadow map those out of its light. Set it before add().
+var stretch := 80.0
 ## Who takes a picture of the street for paint to mirror (a surroundings.gd that vehicles share), or nobody. Near vehicles are light copies in it too. All of them stand there one by one, each with a
 ## box of its own: all six sides of such a picture are drawn in one frame, and a batch as large as the street was drawn whole in each.
 var picture: ReflectionProbe:
@@ -54,15 +56,31 @@ var _feet := []
 var _feet_kept := []
 ## Copies, shadows and plates written to the card since the last begin(), for a test: most of a street stands and is not among them.
 var written := 0
-# { id: { folder, rows, mids, thrown, hulls, signs } } of those that stand, whom put() speaks of now, if not of one for this frame alone, of which folders one has come or gone.
+# { id: { folder, rows, mids, thrown, hulls, signs } } of those that stand, whom put() speaks of now, if not of one for this frame alone, whether one has come or gone.
 var _held := {}
 var _now = null
 var _signs_kept := []
-var _touched := {}
+var _touched := false
 # What lies on the card for those that stand, by node.
 var _card := {}
 var _boxes := {}
-const LISTS := ["rows", "mids", "thrown", "hulls"]
+# Each list of a folder, and the node that the draws of its stretches are made after. That one is never drawn itself.
+const LISTS := {"rows": "node", "mids": "mid", "thrown": "shade", "hulls": "plain"}
+# The stretches with somebody who moves, or where one has come or gone.
+var _busy := {}
+
+
+# What one draw holds: those of one list of a folder that are in one stretch.
+class Part:
+	var folder: String
+	var list: String
+	var where: Vector2i
+	var node: MultiMeshInstance3D
+	var long := 0.0
+	var say := Callable()
+	var kept := []
+	var rows := []
+	var changed := false
 
 
 func _init() -> void:
@@ -106,8 +124,7 @@ func add(folder: String, later := false, ready := []) -> bool:
 	node.material_override = ShaderMaterial.new()
 	node.material_override.shader = Look
 	node.material_override.set_shader_parameter("coat_rough", coat_rough)
-	# They are where their transforms say, which the engine would have to add up each frame: _bound() tells it.
-	node.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	node.visible = false
 	# Shadows have a copy of their own: it also stands where a whole vehicle does, and only as far off as somebody sees a shadow.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
@@ -121,14 +138,10 @@ func add(folder: String, later := false, ready := []) -> bool:
 	# Two wheels are thin, and would lose half their shadow.
 	shade.material_override.set_shader_parameter("inset", 0.012 if sheet.has("rider") else 0.025)
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	shade.custom_aabb = node.custom_aabb
+	shade.visible = false
 	add_child(shade)
-	var plain: MultiMeshInstance3D = shade.duplicate()
-	plain.multimesh = MultiMesh.new()
-	plain.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	plain.multimesh.mesh = box
-	add_child(plain)
-	models[folder] = {"node": node, "mid": null, "single": [], "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
+	var plain := _twin(shade, box)
+	models[folder] = {"node": node, "mid": null, "single": [], "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "parts": {"rows": {}, "mids": {}, "thrown": {}, "hulls": {}}, "spare": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
 	_dress(models[folder])
 	var numbers := Car.shaded(sheet)
@@ -148,6 +161,12 @@ static func richer(folder: String) -> String:
 ## The richer copy of a folder that was added without it, made by `whole` on another thread. It wears the same finishes and throws no shadow: the light one does.
 func give(folder: String, mesh: ArrayMesh) -> void:
 	var model: Dictionary = models[folder]
+	# A fleet can dress again with the same folder. Keep its draws, including those waiting for another stretch.
+	if model.mid:
+		model.mid.multimesh.mesh = mesh
+		for part: Part in model.parts.mids.values(): part.node.multimesh.mesh = mesh
+		for spare in model.spare.mids: spare.multimesh.mesh = mesh
+		return
 	var node: MultiMeshInstance3D = model.node
 	var mid := _twin(node, mesh)
 	# Paint mirrors the light copy in its place.
@@ -158,6 +177,7 @@ func give(folder: String, mesh: ArrayMesh) -> void:
 # They mirror the street as whole ones do, and are light enough to be in that picture themselves, if nobody stands there for them.
 func _dress(model: Dictionary) -> void:
 	model.node.layers = Surroundings.LAYER | (Surroundings.OTHERS if picture else 1)
+	for node in model.parts.rows.values().map(func(part): return part.node) + model.spare.rows: node.layers = model.node.layers
 	if picture: return
 	for one in model.single: one.queue_free()
 	model.single.clear()
@@ -192,7 +212,7 @@ func _twin(node: MultiMeshInstance3D, mesh: ArrayMesh) -> MultiMeshInstance3D:
 	var out: MultiMeshInstance3D = node.duplicate()
 	out.multimesh = MultiMesh.new()
 	out.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	out.multimesh.use_custom_data = true
+	out.multimesh.use_custom_data = node.multimesh.use_custom_data
 	out.multimesh.use_colors = node.multimesh.use_colors
 	out.multimesh.mesh = mesh
 	add_child(out)
@@ -383,6 +403,7 @@ func begin() -> void:
 		models[folder].mids.clear()
 		models[folder].thrown.clear()
 		models[folder].hulls.clear()
+	for part: Part in _busy: part.rows.clear()
 	_signs.clear()
 	_feet.clear()
 
@@ -395,7 +416,44 @@ func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also = {}, s
 	if how == SHADE: return
 	# A hundred metres off nobody sees it.
 	if how == FINE and models[folder].foot != null: (_feet if _now == null else _now.feet).append([at, models[folder].foot])
-	(models[folder] if _now == null else _now)["mids" if near and models[folder].mid else "rows"].append([at, paint, lamps, _coats(folder, also) if also is Dictionary and also else 0])
+	_go(folder, "mids" if near and models[folder].mid else "rows", [at, paint, lamps, _coats(folder, also) if also is Dictionary and also else 0], at.origin)
+
+
+func _go(folder: String, list: String, row, at: Vector3) -> void:
+	if _now != null:
+		_now[list].append(row)
+		return
+	var model: Dictionary = models[folder]
+	model[list].append(row)
+	# Some hundred times a frame, so it looks itself before it asks.
+	var part: Part = model.parts[list].get(Vector2i(roundi(at.x / stretch), roundi(at.z / stretch)))
+	if part == null: part = _part(folder, list, at)
+	if part.rows.is_empty(): _busy[part] = true
+	part.rows.append(row)
+
+
+# The draw that holds whoever stands there.
+func _part(folder: String, list: String, at: Vector3) -> Part:
+	var model: Dictionary = models[folder]
+	var where := Vector2i(roundi(at.x / stretch), roundi(at.z / stretch))
+	var part: Part = model.parts[list].get(where)
+	if part: return part
+	part = Part.new()
+	part.folder = folder
+	part.list = list
+	part.where = where
+	part.long = model.long
+	if list == "rows" or list == "mids": part.say = told
+	var like: MultiMeshInstance3D = model[LISTS[list]]
+	part.node = model.spare[list].pop_back() if model.spare[list] else _twin(like, like.multimesh.mesh)
+	part.node.visible = true
+	model.parts[list][where] = part
+	return part
+
+
+func _stir(part: Part) -> void:
+	part.changed = true
+	_busy[part] = true
 
 
 ## Until done(), put() and sign_() speak of one vehicle that stands, and stays as it is.
@@ -406,10 +464,15 @@ func hold(folder: String, id) -> void:
 
 
 func done() -> void:
-	for list in LISTS: models[_now.folder].kept[list].append_array(_now[list])
+	for list: String in LISTS:
+		models[_now.folder].kept[list].append_array(_now[list])
+		for row in _now[list]:
+			var part := _part(_now.folder, list, row.origin if row is Transform3D else row[0].origin)
+			part.kept.append(row)
+			_stir(part)
 	_signs_kept.append_array(_now.signs)
 	_feet_kept.append_array(_now.feet)
-	_touched[_now.folder] = true
+	_touched = true
 	_now = null
 
 
@@ -418,10 +481,15 @@ func let(id) -> void:
 	if not _held.has(id): return
 	var one: Dictionary = _held[id]
 	_held.erase(id)
-	for list in LISTS: _take(models[one.folder].kept[list], one[list])
+	for list: String in LISTS:
+		_take(models[one.folder].kept[list], one[list])
+		for row in one[list]:
+			var part := _part(one.folder, list, row.origin if row is Transform3D else row[0].origin)
+			_take(part.kept, [row])
+			_stir(part)
 	_take(_signs_kept, one.signs)
 	_take(_feet_kept, one.feet)
-	_touched[one.folder] = true
+	_touched = true
 
 
 # The last one goes where the one that leaves was, so that nobody else has to be written again.
@@ -434,7 +502,7 @@ static func _take(from: Array, rows: Array) -> void:
 
 ## The shadow of a whole vehicle of that folder. A light copy throws its own: see `put`. `plain`: that of its hull, for one so far off that nobody sees the difference.
 func throw(folder: String, at: Transform3D, plain := false) -> void:
-	(models[folder] if _now == null else _now)["hulls" if plain else "thrown"].append(at)
+	_go(folder, "hulls" if plain else "thrown", at, at.origin)
 
 
 ## The same shape with one corner in each place, and there the mean of all the ways that it faces. A copy has several where two finishes or the two sides of a crease meet, and the shadow, which is
@@ -548,17 +616,20 @@ func finish() -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): _wait()
 	# Nobody else sees them, so between two pictures they may stand where they were.
 	var posing: bool = picture != null and not picture.whole()
-	for folder in models:
-		var model: Dictionary = models[folder]
-		var changed := _touched.has(folder)
-		_lay(model.node, model.kept.rows, model.rows, model.long, changed, told)
-		if model.mid: _lay(model.mid, model.kept.mids, model.mids, model.long, changed, told)
-		_lay(model.shade, model.kept.thrown, model.thrown, model.long, changed)
-		_lay(model.plain, model.kept.hulls, model.hulls, model.long, changed)
-		if posing: _pose(model)
-	_write(_plates, _signs_kept, _signs, not _touched.is_empty(), func(row): return row[1])
-	_write(_foot, _feet_kept, _feet, not _touched.is_empty(), func(row): return row[1])
-	_touched.clear()
+	for part: Part in _busy.keys():
+		_lay(part.node, part.kept, part.rows, part.long, part.changed, part.say)
+		part.changed = false
+		if part.rows: continue
+		_busy.erase(part)
+		if part.kept: continue
+		# Nobody is left there. The next stretch takes the node.
+		part.node.visible = false
+		models[part.folder].spare[part.list].append(part.node)
+		models[part.folder].parts[part.list].erase(part.where)
+	if posing: for folder in models: _pose(models[folder])
+	_write(_plates, _signs_kept, _signs, _touched, func(row): return row[1])
+	_write(_foot, _feet_kept, _feet, _touched, func(row): return row[1])
+	_touched = false
 
 
 func _lay(node: MultiMeshInstance3D, kept: Array, rows: Array, long: float, changed: bool, say := Callable()) -> void:

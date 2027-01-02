@@ -43,6 +43,7 @@ var keep_clear := []:
 func _init() -> void:
 	super()
 	guard = 0.3
+	settles = 0.6
 
 
 func show_card(card: Dictionary) -> void: _add(card.duplicate(true), Callable())
@@ -144,7 +145,7 @@ func _enter() -> void:
 func _back() -> void: _go_on()
 
 
-func _go_on() -> void: if _age >= maxf(guard, _least()): dismiss()
+func _go_on() -> void: if not early() and _age >= _least(): dismiss()
 
 
 func _least() -> float: return clampf(float(showing().get("least", 0.0)), 0.0, 10.0)
@@ -170,7 +171,7 @@ func _tick(dt: float) -> void:
 
 # Whoever reads on, or puts a finger on the words, wants it to stay. Keys of the game that is behind it do not count.
 func _take(event: InputEvent) -> bool:
-	if not is_finite(_left) or _age < guard: return false
+	if not is_finite(_left) or early(): return false
 	for action in ["ui_up", "ui_down", "ui_left", "ui_right", "ui_page_up", "ui_page_down", "ui_focus_next", "ui_focus_prev"]: if event.is_action_pressed(action): hold()
 	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_RIGHT_Y and absf(event.axis_value) > 0.5: hold()
 	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed and not (is_instance_valid(_go) and _go.get_global_rect().has_point(event.position)): hold()
@@ -180,7 +181,7 @@ func _take(event: InputEvent) -> bool:
 func _process(dt: float) -> void:
 	super(dt)
 	if is_open() or not visible or _waiting.is_empty(): return
-	_age += dt
+	_age += _real(dt)
 	if _stale: _renew()
 	# Under a menu it would be read by nobody.
 	if any_open() or get_tree().paused: return
@@ -214,7 +215,7 @@ func _build() -> void:
 		for one in keep_clear: if one is Rect2 and one.intersects(column): top = maxf(top, one.end.y + u(8))
 		around.add_theme_constant_override("margin_top", roundi(top))
 		plate.mouse_filter = MOUSE_FILTER_STOP
-		plate.gui_input.connect(func(event: InputEvent) -> void: if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT: dismiss())
+		plate.gui_input.connect(func(event: InputEvent) -> void: if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not early(): dismiss())
 		var close: StyleBoxFlat = theme.get_stylebox("panel", "Sheet").duplicate()
 		close.content_margin_top = u(14)
 		close.content_margin_bottom = u(14)

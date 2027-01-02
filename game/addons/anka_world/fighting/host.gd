@@ -863,13 +863,14 @@ func _release_fighter(f: Fighter) -> void:
 	if is_instance_valid(f.skeleton):
 		f.skeleton.motion_scale = rec.motion_scale
 		f.skeleton.reset_bone_poses()
-	var final_xform := f.global_transform
+	var final_xform := f.global_transform if f.is_inside_tree() else f.transform
 	if rec.get("kind") == "person" and is_instance_valid(rec.node):
 		var ctrl := rec.node as Controller
 		if is_instance_valid(rec.parent):
 			if ctrl.get_parent() == f: f.remove_child(ctrl)
 			rec.parent.add_child(ctrl)
-			ctrl.global_transform = final_xform
+			if ctrl.is_inside_tree(): ctrl.global_transform = final_xform
+			else: ctrl.transform = final_xform
 			if is_instance_valid(ctrl.figure):
 				ctrl.figure.rotation.y = PI
 				ctrl.figure.set_process(bool(rec.was_fig_proc))
@@ -894,7 +895,9 @@ func _release_fighter(f: Fighter) -> void:
 		if is_instance_valid(rec.parent):
 			if fig.get_parent() == f: f.remove_child(fig)
 			rec.parent.add_child(fig)
-			fig.global_transform = final_xform * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+			var out_xf := final_xform * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+			if fig.is_inside_tree(): fig.global_transform = out_xf
+			else: fig.transform = out_xf
 	f.queue_free()
 
 

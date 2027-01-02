@@ -47,6 +47,14 @@ var seat := Callable()
 var perform := Callable()
 var speed := 0.0
 
+## True when the camera stands right behind the head: draw only shadows so the body never fills the lens.
+var visible_only_as_shadow := false:
+	set(to):
+		if visible_only_as_shadow == to: return
+		visible_only_as_shadow = to
+		_apply_shadow_only()
+var _saved_shadows := {}
+
 var _serves := false
 var _seated_share := 0.0
 var _standing := Transform3D.IDENTITY
@@ -86,6 +94,21 @@ func _hang(body: Node3D) -> void:
 	figure.rotation.y = PI
 	if figure.get_parent() != self: add_child(figure)
 	_standing = figure.transform
+	if visible_only_as_shadow: _apply_shadow_only()
+
+
+func _apply_shadow_only() -> void:
+	if figure == null or not is_instance_valid(figure): return
+	if visible_only_as_shadow:
+		for node in figure.find_children("*", "GeometryInstance3D", true, false):
+			var gi := node as GeometryInstance3D
+			if not _saved_shadows.has(gi): _saved_shadows[gi] = gi.cast_shadow
+			if _saved_shadows[gi] != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	else:
+		for gi in _saved_shadows.keys():
+			if is_instance_valid(gi): gi.cast_shadow = _saved_shadows[gi]
+		_saved_shadows.clear()
 
 
 ## On a new root, give a still figure with one humanoid skeleton and clips fitted to its name.

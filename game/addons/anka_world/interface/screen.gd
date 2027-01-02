@@ -30,6 +30,7 @@ const LEAST := 44.0
 static var insets = null
 ## The last thing that touched the game was a finger.
 static var touch := false
+const FITTED := "anka_points"
 static var _pile: Array = []
 static var _holding := false
 static var _was_paused := false
@@ -45,6 +46,8 @@ var keys: set = _with_keys
 var first := ""
 ## For a moment after opening nothing can be chosen, so that a key pressed for the last line of a talk does not answer the question after it.
 var guard := 0.0
+## The same for a finger, which strikes, steers and answers with one and the same tap: whoever taps five times a second has pressed again before anybody saw what came up.
+var settles := 0.0
 
 var _before := {}
 var _stale := false
@@ -108,6 +111,49 @@ func least() -> float: return LEAST * point(self, _room())
 static func point(on: Control, room: Vector2) -> float: return maxf(_density(on), minf(room.x / 1280.0, room.y / 720.0))
 
 
+## Makes one unit of every screen and of whatever else lies over the game one point of the glass, and fills all of it, for a game that is drawn for one size and stretched (`canvas_items`): there a phone shows
+## letters of 9 points between black bars. Call it when a finger begins to play and `unfit` when a key does. It follows the window until then. A screen of fewer points than `low` in height gets everything a little
+## smaller. One with room for it, such as a tablet, is laid out at least `wide` units across, or the picture would be emptier than it was drawn. `real` is how many pixels a point has, 0 asks the screen.
+static func fit_points(window: Window, wide := 1280.0, low_ := 360.0, real := 0.0) -> void:
+	if not window.has_meta(FITTED):
+		var again := _fit_again.bind(window)
+		window.set_meta(FITTED, {"size": window.content_scale_size, "aspect": window.content_scale_aspect, "density": density, "again": again})
+		window.size_changed.connect(again)
+	window.get_meta(FITTED).how = [wide, low_, real]
+	_fit_again(window)
+
+
+## The window as it was before `fit_points`.
+static func unfit(window: Window) -> void:
+	if not window.has_meta(FITTED): return
+	var was: Dictionary = window.get_meta(FITTED)
+	# First, for the window tells that its size changed, which comes back here.
+	window.remove_meta(FITTED)
+	window.size_changed.disconnect(was.again)
+	window.content_scale_size = was.size
+	window.content_scale_aspect = was.aspect
+
+
+static func _fit_again(window: Window) -> void:
+	var how: Array = window.get_meta(FITTED).how
+	var real: float = how[2] if how[2] > 0.0 else DisplayServer.screen_get_scale() if DisplayServer.get_name() != "headless" else 1.0
+	var fits := units(Vector2(window.size) / maxf(1.0, real), how[0], how[1])
+	if fits == Vector3.ZERO: return
+	window.get_meta(FITTED).density = fits.z
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	# Setting it tells that the size changed, and that comes back here until nothing is new.
+	if window.content_scale_size != Vector2i(Vector2(fits.x, fits.y).round()): window.content_scale_size = Vector2i(Vector2(fits.x, fits.y).round())
+
+
+## How many units a glass of so many points is laid out as, and how many of them are a point, see `fit_points`.
+static func units(points: Vector2, wide := 1280.0, low_ := 360.0) -> Vector3:
+	if points.x < 2.0 or points.y < 2.0: return Vector3.ZERO
+	var across := maxf(points.x, points.y)
+	var high := minf(points.x, points.y)
+	var k := maxf(1.0, low_ / high if high < 540.0 else wide / across)
+	return Vector3(points.x * k, points.y * k, k)
+
+
 ## How much smaller a layout gets in a window of so many points: 1 from 360 by 320, less below, but never so much that the smallest kind of letters (14 points) falls under `SMALLEST`.
 static func compact(room_points: Vector2) -> float:
 	return clampf(minf(room_points.x / 360.0, room_points.y / 320.0), minf(1.0, SMALLEST / (14.0 * Look.text_scale)), 1.0)
@@ -133,6 +179,7 @@ func _room() -> Vector2: return size if size.x > 1.0 and size.y > 1.0 else Vecto
 
 
 static func _density(on: Control) -> float:
+	if on.is_inside_tree() and on.get_viewport().has_meta(FITTED): return on.get_viewport().get_meta(FITTED).density
 	if density > 0.0: return density
 	if not on.is_inside_tree() or not on.get_viewport() is Window or DisplayServer.get_name() == "headless": return 1.0
 	# What the project's own stretching already does is not done twice.
@@ -202,7 +249,7 @@ func press(id: String, what, does: Callable, kind := "", icon := "") -> Button:
 	if icon: made.add_theme_constant_override("icon_max_width", roundi(u(20) * Look.text_scale))
 	made.button_down.connect(made.set_meta.bind("held", true))
 	made.button_up.connect(made.remove_meta.bind("held"))
-	made.pressed.connect(func() -> void: if _age >= guard: does.call())
+	made.pressed.connect(func() -> void: if not early(): does.call())
 	return attend(made)
 
 
@@ -224,7 +271,7 @@ func attend(control: Control) -> Control:
 
 ## Something that may be longer than the screen, in a window of its own. `fit` says how high that is. With a meta "id" it stays where it was when the screen is built anew.
 func roll(inside: Control) -> ScrollContainer:
-	var made := ScrollContainer.new()
+	var made: ScrollContainer = load("res://addons/anka_world/interface/pulled.gd").new()
 	made.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	made.follow_focus = true
 	made.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -408,6 +455,10 @@ func appear(what: CanvasItem, seconds := 0.18) -> void:
 # --- opening and closing
 
 func is_open() -> bool: return _pile.has(self)
+
+
+## It has only just come up, and nothing can be chosen yet.
+func early() -> bool: return _age < (maxf(guard, settles) if fingers() else guard)
 
 
 func is_on_top() -> bool: return not _pile.is_empty() and _pile.back() == self
@@ -629,6 +680,10 @@ func _input(event: InputEvent) -> void:
 	if finger != touch:
 		touch = finger
 		refresh()
+	# Refuse the press too, or a tap begun too soon can answer on release. Its mouse comes first.
+	if (event is InputEventScreenTouch or event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION) and event.pressed and _age < maxf(guard, settles):
+		get_viewport().set_input_as_handled()
+		return
 	if _take(event) or _common(event): get_viewport().set_input_as_handled()
 
 
@@ -674,13 +729,17 @@ func _process(dt: float) -> void:
 	if not is_open(): return
 	if _stale and not _in_hand(): _renew()
 	if not is_on_top(): return
-	_age += dt
+	_age += _real(dt)
 	var on := get_viewport().gui_get_focus_owner()
 	if on == null or not is_ancestor_of(on): _focus_again()
 	# Godot hides the focus from a mouse. Here it is the only light there is.
 	elif not on.has_focus(true): on.grab_focus()
 	_sticks(dt)
 	_tick(dt)
+
+
+# A fight may end in slow motion, and a hand does not slow down with it.
+static func _real(dt: float) -> float: return dt / Engine.time_scale if Engine.time_scale > 0.0 else 1.0 / 60.0
 
 
 # A held direction goes on after a moment, as a key does. Sliders do that by themselves.

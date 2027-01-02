@@ -5,6 +5,7 @@ extends Node3D
 ##   var mirror := Mirror.new()
 ##   add_child(mirror)
 ##   mirror.setup(camera, rig.environment, places)   # places: [{"faces": PackedVector3Array, "level": -0.1, "look": ShaderMaterial}, ...]
+##   mirror.sight = skyline.sight                    # optional: water behind houses claims nothing
 ##   mirror.street(paving.materials())               # wet street materials (paving.mirror = true)
 ##   mirror.step(wet.amount)                         # each drawn frame
 ##
@@ -20,6 +21,11 @@ var on := true
 var fine := 0.5
 ## Maximum ground distance (m) at which a water surface claims the mirror.
 var reach := 60.0
+## (eye: Vector3, way: Vector2, far: float) -> float: how far one sees from `eye` along `way` before a house stands there.
+## Water that lies wholly behind claims no mirror. Empty: all water in the frustum counts as seen.
+var sight := Callable()
+## Directions around the eye in which `sight` is asked, and only those that water lies in.
+var ways := 256
 ## Grid cell size (m) for spatial lookup of water triangles.
 var cell := 8.0
 ## Far clip plane of the mirror camera (m).
@@ -62,6 +68,7 @@ func setup(camera_node: Node3D, env: Environment, places: Array = []) -> void:
 	_stop()
 	_streets.clear()
 	_found = {}
+	sight = Callable()
 	_turn = 0
 	_air = null
 	_eye.environment = null
@@ -232,6 +239,7 @@ func _look(seen: Camera3D, at: Vector3) -> void:
 	if _places.is_empty():
 		return
 	var planes := seen.get_frustum()
+	var free := {}
 	var around := ceili(reach / cell)
 	var here := Vector2i((Vector2(at.x, at.z) / cell).floor())
 	for x in range(-around, around + 1):
@@ -243,8 +251,22 @@ func _look(seen: Camera3D, at: Vector3) -> void:
 			var away := maxf(Vector2(middle.x - at.x, middle.z - at.z).length() - cell * 0.7, 0.0)
 			if away >= _least or planes.any(func(plane: Plane): return plane.distance_to(middle) > cell * 0.75):
 				continue
+			if sight.is_valid() and not _seen_from(at, middle, free):
+				continue
 			_least = away
 			_found = _places[row]
+
+
+## Whether any corner or the middle of a cell of water can be seen past the houses. `free` keeps what was asked in this look.
+func _seen_from(at: Vector3, middle: Vector3, free: Dictionary) -> bool:
+	for corner: Vector2 in [Vector2.ZERO, Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5)]:
+		var to := Vector2(middle.x - at.x, middle.z - at.z) + corner * cell
+		var way := floori(to.angle() / TAU * ways)
+		# One direction to either side as well, so that it is there just before it comes around a corner.
+		for beside in [way, way - 1, way + 1]:
+			if not free.has(beside): free[beside] = sight.call(at, Vector2.from_angle((beside + 0.5) / ways * TAU), reach + cell)
+			if free[beside] >= to.length(): return true
+	return false
 
 
 func _lay(faces: PackedVector3Array, row: int) -> void:

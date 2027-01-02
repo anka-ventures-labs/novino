@@ -2,6 +2,7 @@ extends Node3D
 # The player's car. All of it is Atum World's streets/ride.gd. Which car, where it can take itself and from where it is seen is data/driving.json.
 
 const Web := preload("res://web.gd")
+const WebTraffic := preload("web_traffic.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
 const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
@@ -51,6 +52,13 @@ func setup(place) -> void:
 	var folder: String = FOLDER + (data.car if FileAccess.file_exists(FOLDER + data.car + "/cabin.glb.bin") else data.stand_in)
 	var own := Fleet.plates("res://data/plates/own")
 	var with := {"plate": own.plates[0], "plate_size": own.plate_size, "front": own.fronts[0], "front_size": own.front_size}
+	if Web.simple():
+		var tb := WebTraffic.budget()
+		with.mirror_every = int(tb.cabin_mirror_every)
+		with.mirror_across = int(tb.cabin_mirror_width)
+		with.mirror_reach = float(tb.cabin_mirror_far)
+		with.mirror_small = false
+		ride.light_shadows = true
 	if data.paint: with.paint = data.paint
 	if data.has("driver") and FileAccess.file_exists(data.driver.folder + "/person.glb.bin"):
 		with.driver = data.driver.folder

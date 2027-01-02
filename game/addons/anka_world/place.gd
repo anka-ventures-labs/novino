@@ -64,6 +64,37 @@ static func has(id: String) -> bool:
 	return FileAccess.file_exists("res://places/" + id + "/place.package.json")
 
 
+static func mounted() -> PackedStringArray:
+	var out: Array[String] = []
+	var dir := DirAccess.open("res://places")
+	if dir == null:
+		return PackedStringArray()
+	for name in dir.get_directories():
+		if name.begins_with("."):
+			continue
+		if has(name):
+			out.append(name)
+	out.sort()
+	return PackedStringArray(out)
+
+
+static func ref(id: String, value: String) -> String:
+	if value.is_empty():
+		return ""
+	if value.begins_with("res://"):
+		return value
+	return path(id, value)
+
+
+static func find(ids: Array, rel: String) -> String:
+	var candidates: Array = ids if not ids.is_empty() else Array(mounted())
+	for one in candidates:
+		var pid := String(one)
+		if exists(pid, rel):
+			return path(pid, rel)
+	return ""
+
+
 static func exists(id: String, rel: String) -> bool:
 	var file := path(id, rel)
 	return not file.is_empty() and FileAccess.file_exists(file)

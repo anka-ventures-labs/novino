@@ -14,6 +14,7 @@ const Shade := preload("shade.gd")
 const Pits := preload("pits.gd")
 const Web := preload("res://web.gd")
 const WebTraffic := preload("web_traffic.gd")
+const WebTrim := preload("web_trim.gd")
 const WebWalls := preload("web_walls.gd")
 ## Share of shops that are open, by the hour, and how strong their lamps are by day against the light in the shade outside.
 const TRADING := [[0, 0.0], [6, 0.1], [7, 0.6], [8.5, 0.9], [21, 0.9], [22, 0.5], [23, 0.1], [24, 0.0]]
@@ -49,6 +50,9 @@ func setup(to: Node) -> void:
 	# The boards of schools say what the made-up firms are called (docs/PARODY_SIGNS.md).
 	finish.grounds.free()
 	finish.grounds = preload("grounds.gd").new()
+	if Web.simple():
+		finish.grove.free()
+		finish.grove = WebTrim.WebGrove.new()
 	# Only the cells that the eye can see go to the card. `-- --all-walls` sends every one within reach, to compare.
 	main.camera.add_child(seat)
 	fronts.watched = seat
@@ -202,11 +206,19 @@ func mow() -> void:
 	var at: Array = JSON.parse_string(FileAccess.get_file_as_string(DATA + "plants.json")).town.near
 	var tones: Dictionary = finish.how.ground.rows.grass
 	add_child(finish.lawn)
-	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones), "radius": 9.0 if finish.middle else 12.0, "lush": true}.merged(finish.drifting()))
+	var budget := Web.outdoor_budget()
+	var lawn_cfg := {"ground": main.town.plan.kerb, "low": Finish.colour(tones.low), "high": Finish.colour(tones.high), "turf": "res://assets/plants/street", "drift": Paving.drift_of(tones), "radius": 9.0 if finish.middle else 12.0, "lush": true}.merged(finish.drifting())
+	if not budget.is_empty():
+		lawn_cfg.radius = float(budget.get("lawn_radius", lawn_cfg.radius))
+		lawn_cfg.spacing = float(budget.get("lawn_spacing", 0.08))
+	finish.lawn.setup(_without_courts(Paving.map(DATA + "lawn.bin"), at), Vector4(at[0], at[1], at[2], at[3]), lawn_cfg)
 	tufts = Tufts.new()
 	add_child(tufts)
 	# A little higher and broader than the engine has them: with those, no blade could be told from the next from some five metres on.
-	tufts.setup(finish.lawn.material, Tufts.DEFAULT_RINGS.map(func(ring): return ring.merged({"tall": ring.tall * 1.4, "blade": ring.blade * 1.4}, true)))
+	var rings: Array = budget.get("tuft_rings", []) if not budget.is_empty() else []
+	if rings.is_empty():
+		rings = Tufts.DEFAULT_RINGS.map(func(ring): return ring.merged({"tall": ring.tall * 1.4, "blade": ring.blade * 1.4}, true))
+	tufts.setup(finish.lawn.material, rings)
 	for look in tufts.looks:
 		if finish.still: finish.still.bind(look)
 	turf.tufts = tufts
@@ -269,8 +281,7 @@ func trading() -> float: return Finish.between(TRADING, main.hour)
 func step(dt: float, eye: Vector3) -> void:
 	if finish.how.is_empty(): return
 	if dt > 0.0: turf.rides(eye.distance_to(_eye) / dt)
-	if Web.simple(): WebTraffic.step_mirror(self, eye)
-	elif finish.middle and finish.mirror: _paint_at_speed(eye)
+	if not Web.simple() and finish.middle and finish.mirror: _paint_at_speed(eye)
 	_eye = eye
 	_soak()
 	finish.follow(eye)
@@ -330,7 +341,6 @@ func fill(eye: Vector3) -> void:
 
 func lit(sun: float) -> void:
 	if finish.how.is_empty(): return
-	if Web.simple(): WebWalls.trim_late(main)
 	finish.light(main.rig, main.hour)
 	# Under a warm lamp all grass turned to mustard. As furniture.gd turns the lamps on, it keeps its green.
 	var lamps := smoothstep(0.03, -0.06, sun)

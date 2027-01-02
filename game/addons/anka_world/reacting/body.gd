@@ -267,6 +267,9 @@ func rise() -> bool:
 	_quicker.tween_property(player, "speed_scale", 1.0, 0.5).set_ease(Tween.EASE_IN)
 	_rise_left = clip.length + 0.35
 	_rise_long = _rise_left
+	# What the ragdoll follows is the pose of the picture before, on two feet, seen from where the character is now. More than a metre off, it would take
+	# the whole body there for a tick. Without a pose it waits for the next one.
+	ragdoll._target_mod.targets.clear()
 	ragdoll.get_up(_rise_left, 0.35)
 	return true
 

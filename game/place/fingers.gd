@@ -12,20 +12,12 @@ const Actions := preload("actions.gd")
 const TURNS := Vector2(0.0062, 0.0046)
 ## The view of a driver turns less: nobody rides on while looking backwards.
 const RIDES := Vector2(0.0045, 0.0034)
-## After a fight the large button means something else. So many seconds a thumb that still strikes uses nothing.
-const CALMS := 0.7
-## A card or a cutscene that has just come up does not take the tap of a thumb that was still striking or steering.
-const COMES := 0.6
 ## Whoever gives gas and gets nowhere for so many seconds is offered the way back to the road.
 const STUCK := 2.5
 ## From so far the own vehicle can be called to mind.
 const FAR := 12.0
 ## How near to a thing on the screen a tap has to be, in points.
 const NEAR := 64.0
-## What a tablet is laid out as, at least: the screens were drawn for it.
-const WIDE := 1280.0
-## A phone with fewer points than that gets everything a little smaller.
-const LOW := 360.0
 
 ## The game's own pictures, one line in a field of 24 as look.gd draws them.
 const ICONS := {
@@ -61,15 +53,11 @@ var touch := Touch.new()
 static var density := 0.0
 var upright := false
 var _turn := ColorRect.new()
-var _stretch := {}
 var _paused := false
-var _calm := 0.0
-var _fought := false
 var _stuck := 0.0
 var _looks := 0.0
 var _foe := false
-var _tapped_since := 0.0
-var _taps := ""
+var _fitting := false
 
 
 func setup(sandbox) -> void:
@@ -100,7 +88,7 @@ static func starts_with_fingers() -> bool:
 
 func _exit_tree() -> void:
 	if _paused: get_tree().paused = false
-	_unstretch()
+	if get_window(): Screen.unfit(get_window())
 	Kit.hand.take(false, Vector2(1280, 720), Vector4.ZERO, 1.0)
 
 
@@ -125,42 +113,33 @@ func _device() -> void:
 	main.hud._laid = 0
 
 
-# While fingers play, one unit of every screen is one point of the glass: the picture fills all of it, and letters and buttons have the size that they are said to have.
-# A tablet has room for the screens as they were drawn, so they keep that room there.
+# While fingers play, one unit of every screen is one point of the glass via Atum World's Screen.fit_points().
 func _fit() -> void:
+	if _fitting: return
+	_fitting = true
 	var window := get_window()
 	if not keys.using_touch():
 		upright = false
 		_upright()
-		_unstretch()
+		Screen.unfit(window)
 		Kit.hand.take(false, Vector2(1280, 720), Vector4.ZERO, 1.0)
 		host.practice_sharp()
+		_fitting = false
 		return
-	var real := density if density > 0.0 else maxf(1.0, DisplayServer.screen_get_scale()) if DisplayServer.get_name() != "headless" else 1.0
+	var real := maxf(1.0, density if density > 0.0 else DisplayServer.screen_get_scale() if DisplayServer.get_name() != "headless" else 1.0)
 	var points := Vector2(window.size) / real
-	if points.x < 2.0 or points.y < 2.0: return
+	var fits := Screen.units(points)
+	if fits == Vector3.ZERO:
+		_fitting = false
+		return
 	upright = points.y > points.x
-	var flat := Vector2(maxf(points.x, points.y), minf(points.x, points.y))
-	var px := maxf(1.0, LOW / flat.y) if flat.y < 540.0 else maxf(1.0, WIDE / flat.x)
-	if not _stretch: _stretch = {"size": window.content_scale_size, "aspect": window.content_scale_aspect}
-	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
-	window.content_scale_size = Vector2i((points * px).round())
-	Screen.density = px
-	Kit.hand.take(true, points * px, Screen.cut_off(touch, points * px), px)
+	Screen.fit_points(window, 1280.0, 360.0, density)
+	var room := Vector2(fits.x, fits.y)
+	Kit.hand.take(true, room, Screen.cut_off(touch, room), fits.z)
 	host.practice_sharp()
 	_upright()
 	touch.refresh()
-
-
-func _unstretch() -> void:
-	if not _stretch: return
-	var window := get_window()
-	var was := _stretch
-	# Before the window tells that its size changed, which comes back here.
-	_stretch = {}
-	Screen.density = 0.0
-	window.content_scale_size = was.size
-	window.content_scale_aspect = was.aspect
+	_fitting = false
 
 
 # A phone that stands, and an arrow round it. There are no words for it yet: docs/TOUCH_WORDS_WANTED.md.
@@ -236,12 +215,7 @@ func _process(dt: float) -> void:
 	host.hud.root.visible = not (host.artifact.visible or host.menu.visible or host.workshop.screen.visible or Kit.hand.low and (host.card.visible or host.bus.screen.visible))
 	var cut := Screen.cut_off(touch, Kit.hand.room)
 	if cut != Kit.hand.cut: Kit.hand.take(true, Kit.hand.room, cut, Kit.hand.px)
-	var fights: bool = host.street.state == "fight" or host.arena.state == "fight"
-	_calm = CALMS if fights else maxf(0.0, _calm - dt)
 	var to := state()
-	_tapped_since = _tapped_since + dt if to == _taps else 0.0
-	_taps = to
-	if to in ["scene", "card"] and _tapped_since < COMES: to = ""
 	touch.prompts = host.hud.tappable() if to in ["foot", "car", "fight"] else []
 	# What is used from a seat is the signal's key.
 	if to == "car": for row in touch.prompts: if row[1] == "use": row[1] = "right"
@@ -273,9 +247,8 @@ func _moment(to: String, dt: float) -> Dictionary:
 				_foe = host.story.line.has_fact("sandbox.open") and not host.street.gathers() and not host.street._before_me().is_empty()
 			var near: bool = not host.spots.near(host.position(), false).is_empty() or host.hud.tappable().any(func(row): return row[1] == "use")
 			if near: calls.append("use")
-			if _calm > 0.0: away.append("use")
 			if not _rides(): away.append("ride")
-			if not _foe or _calm > 0.0: away.append("strike")
+			if not _foe: away.append("strike")
 			if host.story.acquired.is_empty(): away.append("artifacts")
 			if not main.ride or not main.ride.folder or main.ride.away(main.walker.body) < FAR: away.append("back_to_car")
 		"car":
@@ -297,7 +270,10 @@ func _moment(to: String, dt: float) -> Dictionary:
 			if one == host.street and one.STYLES.filter(host.knows_style).size() < 2: away.append("style")
 			if not _lesson(): away.append("skip")
 		"scene": if host.cinema.asks(): calls.append("skip")
-	return {"calls": calls, "away": away}
+	var out := {"calls": calls, "away": away}
+	if to in ["scene", "card"]: out["settles"] = 0.6
+	elif to == "foot" and touch.state == "fight": out["settles"] = 0.7
+	return out
 
 
 func _rides() -> bool: return not host._to_borrow.is_empty() or main.ride and main.ride.folder and main.ride.near(main.walker.body)

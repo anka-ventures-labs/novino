@@ -19,6 +19,25 @@ export const PIXEL_FORMATS = {
   3: { name: 'RG8', bpp: 2 },
   4: { name: 'RGB8', bpp: 4, packedBpp: 3 },
   5: { name: 'RGBA8', bpp: 4 },
+  6: { name: 'RGBA4444', bpp: 2 },
+  7: { name: 'RGB565', bpp: 2 },
+  8: { name: 'RF', bpp: 4 },
+  9: { name: 'RGF', bpp: 8 },
+  10: { name: 'RGBF', bpp: 12 },
+  11: { name: 'RGBAF', bpp: 16 },
+  12: { name: 'RH', bpp: 2 },
+  13: { name: 'RGH', bpp: 4 },
+  14: { name: 'RGBH', bpp: 6 },
+  15: { name: 'RGBAH', bpp: 8 },
+  16: { name: 'RGBE9995', bpp: 4 },
+  39: { name: 'R16', bpp: 2 },
+  40: { name: 'RG16', bpp: 4 },
+  41: { name: 'RGB16', bpp: 6 },
+  42: { name: 'RGBA16', bpp: 8 },
+  43: { name: 'R16I', bpp: 2 },
+  44: { name: 'RG16I', bpp: 4 },
+  45: { name: 'RGB16I', bpp: 6 },
+  46: { name: 'RGBA16I', bpp: 8 },
 }
 export const BLOCK_FORMATS = {
   17: { name: 'DXT1', bw: 4, bh: 4, bytes: 8, family: 's3tc' },
@@ -42,7 +61,8 @@ export const BLOCK_FORMATS = {
   35: { name: 'ASTC_4x4', bw: 4, bh: 4, bytes: 16, family: 'astc' },
   36: { name: 'ASTC_4x4_HDR', bw: 4, bh: 4, bytes: 16, family: 'astc' },
   37: { name: 'ASTC_8x8', bw: 8, bh: 8, bytes: 16, family: 'astc' },
-  38: { name: 'ASTC_8x8_HDR', bw: 8, bh: 8, bytes: 16, family: 'astc' },
+  // Godot 4.7.2 Image::get_format_pixel_rshift applies the 8x8 shift only to LDR.
+  38: { name: 'ASTC_8x8_HDR', bw: 8, bh: 8, bytes: 16, storedBytes: 64, family: 'astc' },
 }
 
 export const DEFAULT_CAP = { defaultCap: 512, largeAt: 4096, largeCap: 1024, rules: [] }
@@ -68,121 +88,177 @@ export function cap(name, longest, config = DEFAULT_CAP) {
   return opts.defaultCap ?? DEFAULT_CAP.defaultCap
 }
 
-const step = (w, h) => Math.ceil(w / 4) * Math.ceil(h / 4) * 16
-
 export function levelBytes(formatId, w, h, stored = false) {
   const b = BLOCK_FORMATS[formatId]
-  if (b) return Math.ceil(w / b.bw) * Math.ceil(h / b.bh) * b.bytes
+  if (b) return Math.ceil(w / b.bw) * Math.ceil(h / b.bh) * (stored && b.storedBytes ? b.storedBytes : b.bytes)
   const p = PIXEL_FORMATS[formatId]
   if (p) return w * h * (stored && p.packedBpp ? p.packedBpp : p.bpp)
   return null
 }
 
-// Inspect a Godot 4.7.2 GST2/GSTL .ctex header (at least 52 bytes).
-export function textureInfo(buf) {
-  if (!buf || buf.length < OWN + IMAGE) return null
-  const magic = buf.toString('ascii', 0, 4)
+// One walk for in-memory and streamed files. Yield only the metadata ranges needed to
+// locate each image. Never read payloads or decide whether to strip before validating all layers.
+// Godot 4.7.2: ResourceImporterTexture::save_to_ctex_format, CompressedTexture2D::load_image_from_file.
+function* scanTexture(size, headerOnly = false) {
+  if (size < OWN + IMAGE) return null
+  const own = yield [0, OWN]
+  const magic = own.toString('latin1', 0, 4)
   if (magic !== 'GST2' && magic !== 'GSTL') return null
-  const kind = buf.readUInt32LE(36)
-  const width = buf.readUInt16LE(40)
-  const height = buf.readUInt16LE(42)
-  const mipSteps = buf.readUInt32LE(44)
-  const formatId = buf.readUInt32LE(48)
-  const blk = BLOCK_FORMATS[formatId]
-  const pix = PIXEL_FORMATS[formatId]
-  if (!blk && !pix) return null
-  let vram = 0
-  for (let i = 0, w = width, h = height; i <= mipSteps; i++, w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
-    vram += levelBytes(formatId, w, h, false)
-  }
-  return {
-    magic,
-    kind,
-    width,
-    height,
-    mips: mipSteps + 1,
-    formatId,
-    format: blk ? blk.name : pix.name,
-    family: blk ? blk.family : null,
-    vram,
-    lossless: kind === 1 || kind === 2,
-  }
-}
-
-// Return the parts of the texture file to keep: [{bytes} | {start, size}], or null to leave unchanged.
-// `read(at, length)` reads a slice of the original file. `matchName` lets rules match source paths too.
-export async function lighten(name, size, read, config = DEFAULT_CAP, matchName = name) {
-  if (!/\.(?:ctex|ctexarray)$/.test(name) || size < OWN + IMAGE) return null
-  const own = await read(0, OWN), magic = own.toString('ascii', 0, 4)
-  if (magic !== 'GST2' && magic !== 'GSTL') return null
-  const parts = [{ bytes: own }]
-  let at = OWN, cut = 0
-  while (at < size) {
-    if (size - at < IMAGE) return null
-    const head = Buffer.from(await read(at, IMAGE))
-    let w = head.readUInt16LE(4), h = head.readUInt16LE(6), steps = head.readUInt32LE(8)
-    if (head.readUInt32LE(0) !== 0 || !BLOCKS.has(head.readUInt32LE(12))) return null
+  const declared = magic === 'GSTL' ? own.readUInt32LE(8) : 1
+  const images = []
+  let info, at = OWN
+  // Some exporters leave the array count zero. In that case walk to the exact end.
+  while (at < size || images.length < declared) {
+    const where = magic === 'GSTL' ? `GSTL layer ${images.length}` : magic
+    if (declared && images.length === declared) throw new Error(`Trailing bytes in ${magic}`)
+    if (at + IMAGE > size) throw new Error(`Truncated header in ${where}`)
+    const head = yield [at, IMAGE]
     at += IMAGE
-    let all = 0
-    for (let i = 0, a = w, b = h; i <= steps; i++, a = Math.max(1, a >> 1), b = Math.max(1, b >> 1)) all += step(a, b)
-    const longest = Math.max(w, h)
-    const limit = matchName !== name ? Math.max(cap(name, longest, config), cap(matchName, longest, config)) : cap(name, longest, config)
-    let off = 0
-    // Only strip where dimensions halve cleanly on 4x4 block boundaries.
-    while (steps > 0 && Math.max(w, h) > limit && w % 8 === 0 && h % 8 === 0) {
-      off += step(w, h)
-      w >>= 1; h >>= 1; steps--
-    }
-    if (at + all > size) return null
-    head.writeUInt16LE(w, 4); head.writeUInt16LE(h, 6); head.writeUInt32LE(steps, 8)
-    parts.push({ bytes: head }, { start: at + off, size: all - off })
-    cut += off
-    at += all
-  }
-  return cut ? { parts, size: size - cut } : null
-}
-
-// Strip `dropLevels` top mips from an in-memory GST2/GSTL texture buffer across all raw mip-chained
-// formats (block-compressed S3TC/RGTC/BPTC/ETC2/ASTC and raw pixel formats with mips).
-// Returns `{ buffer, from: [w0, h0], to: [w1, h1], format }` or null if it cannot shrink further.
-export function stripTopMips(buf, dropLevels = 1, { minSize = 64 } = {}) {
-  if (!buf || buf.length < OWN + IMAGE || dropLevels <= 0) return null
-  const magic = buf.toString('ascii', 0, 4)
-  if (magic !== 'GST2' && magic !== 'GSTL') return null
-  const chunks = [buf.subarray(0, OWN)]
-  let at = OWN, cut = 0, firstFrom = null, firstTo = null, fmtName = ''
-  while (at < buf.length) {
-    if (buf.length - at < IMAGE) return null
-    const head = Buffer.from(buf.subarray(at, at + IMAGE))
     const kind = head.readUInt32LE(0)
-    let w = head.readUInt16LE(4), h = head.readUInt16LE(6), steps = head.readUInt32LE(8)
-    const fmt = head.readUInt32LE(12)
-    if (kind !== 0) return null
-    const blk = BLOCK_FORMATS[fmt], pix = PIXEL_FORMATS[fmt]
-    if (!blk && !pix) return null
-    fmtName = blk ? blk.name : pix.name
-    at += IMAGE
-    let all = 0
-    for (let i = 0, a = w, b = h; i <= steps; i++, a = Math.max(1, a >> 1), b = Math.max(1, b >> 1)) {
-      all += levelBytes(fmt, a, b, true)
+    const width = head.readUInt16LE(4), height = head.readUInt16LE(6)
+    const mips = head.readUInt32LE(8) + 1
+    const formatId = head.readUInt32LE(12)
+    const format = BLOCK_FORMATS[formatId] ?? PIXEL_FORMATS[formatId]
+    if (!format) throw new Error(`Unsupported texture format ${formatId} in ${where}`)
+    if (kind > 3) throw new Error(`Unsupported texture kind ${kind} in ${where}`)
+    if (!width || !height || mips > 1 + Math.floor(Math.log2(Math.max(width, height)))) {
+      throw new Error(`Invalid dimensions or mip count in ${where}`)
     }
-    if (at + all > buf.length) return null
-    const w0 = w, h0 = h
-    const alignW = blk ? blk.bw * 2 : 2
-    const alignH = blk ? blk.bh * 2 : 2
-    let off = 0, dropped = 0
-    while (dropped < dropLevels && steps > 0 && Math.max(w, h) > minSize && w % alignW === 0 && h % alignH === 0) {
-      off += levelBytes(fmt, w, h, true)
-      w >>= 1; h >>= 1; steps--; dropped++
+    if (info && (width !== info.width || height !== info.height || mips !== info.mips ||
+        formatId !== info.formatId || kind !== info.kind)) {
+      throw new Error(`Mismatched texture layout in ${where}`)
     }
-    if (dropped < dropLevels) return null
-    if (firstFrom === null) { firstFrom = [w0, h0]; firstTo = [w, h] }
-    head.writeUInt16LE(w, 4); head.writeUInt16LE(h, 6); head.writeUInt32LE(steps, 8)
-    chunks.push(head, buf.subarray(at + off, at + all))
-    cut += off
-    at += all
+    let stored = 0, vram = 0
+    for (let i = 0, w = width, h = height; i < mips; i++, w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
+      stored += levelBytes(formatId, w, h, true)
+      vram += levelBytes(formatId, w, h)
+    }
+    info ??= {
+      magic, kind, width, height, mips, formatId, format: format.name, family: format.family ?? null,
+      lossless: kind === 1 || kind === 2, layers: 0, vram: 0,
+    }
+    if (headerOnly) {
+      info.layers = declared || 1
+      info.vram = vram * info.layers
+      break
+    }
+    const start = at
+    if (kind === 0) {
+      at += stored
+    } else {
+      // PNG/WebP store one length per mip. Basis Universal stores one for the entire image.
+      for (let i = 0; i < (kind === 3 ? 1 : mips); i++) {
+        if (at + 4 > size) throw new Error(`Truncated payload length in ${where}`)
+        const length = (yield [at, 4]).readUInt32LE(0)
+        if (!length) throw new Error(`Empty payload in ${where}`)
+        at += 4 + length
+      }
+    }
+    if (at > size) {
+      if (magic === 'GST2') return null // The phone path leaves incomplete single images untouched.
+      throw new Error(`Truncated payload in ${where}`)
+    }
+    images.push({ head, start, size: at - start })
+    info.layers++
+    info.vram += vram
   }
-  return cut ? { buffer: Buffer.concat(chunks), from: firstFrom, to: firstTo, format: fmtName } : null
+  return { own, info, images }
+}
+
+function readTexture(buf, headerOnly = false) {
+  if (!buf) return null
+  const scan = scanTexture(buf.length, headerOnly)
+  let next = scan.next()
+  while (!next.done) {
+    const [at, n] = next.value
+    next = scan.next(buf.subarray(at, at + n))
+  }
+  return next.value
+}
+
+// A 52-byte metadata slice may estimate layers from the GSTL count. PCK entries always
+// require complete payloads, even if the entry happens to be exactly 52 bytes long.
+export function textureInfo(buf) {
+  return readTexture(buf, buf?.length === OWN + IMAGE)?.info ?? null
+}
+
+function packTexture(item) {
+  try {
+    const texture = readTexture(item.data)
+    if (!texture) throw new Error('Unreadable or unsupported texture header')
+    return texture
+  } catch (err) {
+    throw new Error(`${err.message} (${item.name})`)
+  }
+}
+
+// Each cut describes a prefix of each raw layer to discard, without copying any mip data.
+function mipCut(info, limit, drops) {
+  if (info.kind !== 0) return null
+  const block = BLOCK_FORMATS[info.formatId]
+  const alignW = (block?.bw ?? 1) * 2, alignH = (block?.bh ?? 1) * 2
+  let { width, height, mips } = info
+  let offset = 0, vram = 0, count = 0
+  while (count < drops && mips > 1 && Math.max(width, height) > limit && width % alignW === 0 && height % alignH === 0) {
+    offset += levelBytes(info.formatId, width, height, true)
+    vram += levelBytes(info.formatId, width, height)
+    width >>= 1; height >>= 1; mips--; count++
+  }
+  if (!count || (drops !== Infinity && count !== drops)) return null
+  return { width, height, mips, offset, vram }
+}
+
+function cutParts(texture, cut) {
+  const parts = [{ bytes: texture.own }]
+  for (const image of texture.images) {
+    const head = Buffer.from(image.head)
+    head.writeUInt16LE(cut.width, 4)
+    head.writeUInt16LE(cut.height, 6)
+    head.writeUInt32LE(cut.mips - 1, 8)
+    parts.push({ bytes: head }, { start: image.start + cut.offset, size: image.size - cut.offset })
+  }
+  return parts
+}
+
+function cutBuffer(buf, texture, cut) {
+  return Buffer.concat(cutParts(texture, cut).map(p => p.bytes ?? buf.subarray(p.start, p.start + p.size)))
+}
+
+// Return the parts of the texture file to keep, or null to leave unchanged.
+export async function lighten(name, size, read, config = DEFAULT_CAP, matchName = name) {
+  if (!/\.(?:ctex|ctexarray)$/.test(name)) return null
+  const scan = scanTexture(size)
+  let next = scan.next()
+  try {
+    while (!next.done) {
+      const [at, n] = next.value
+      const bytes = await read(at, n)
+      if (bytes.length !== n) throw new Error('Truncated texture read')
+      next = scan.next(bytes)
+    }
+  } catch (err) {
+    throw new Error(`${err.message} (${name})`)
+  }
+  const texture = next.value
+  if (!texture || texture.info.kind !== 0 || !BLOCKS.has(texture.info.formatId)) return null
+  const { width, height, layers } = texture.info
+  const longest = Math.max(width, height)
+  const limit = matchName !== name ? Math.max(cap(name, longest, config), cap(matchName, longest, config)) : cap(name, longest, config)
+  const cut = mipCut(texture.info, limit, Infinity)
+  return cut ? { parts: cutParts(texture, cut), size: size - cut.offset * layers } : null
+}
+
+// Strip exactly dropLevels from every raw layer or leave the texture unchanged.
+export function stripTopMips(buf, dropLevels = 1, { minSize = 64 } = {}) {
+  const texture = readTexture(buf)
+  if (!texture) return null
+  const { info } = texture
+  const cut = mipCut(info, minSize, dropLevels)
+  if (!cut) return null
+  return {
+    buffer: cutBuffer(buf, texture, cut), from: [info.width, info.height],
+    to: [cut.width, cut.height], format: info.format,
+  }
 }
 
 // Parse an unencrypted Godot 4.7.2 PCK v4 buffer and verify entry MD5 digests.
@@ -267,8 +343,7 @@ export function inspectPack(buf) {
   let totalVram = 0
   for (const item of items) {
     if (!/\.(?:ctex|ctexarray)$/.test(item.name)) continue
-    const info = textureInfo(item.data)
-    if (!info) continue
+    const { info } = packTexture(item)
     const source = impMap.get(item.name) || item.name
     textures[item.name] = { ...info, source, bytes: item.data.length }
     totalVram += info.vram
@@ -344,76 +419,123 @@ export async function fitPackBudget(pckBuf, options = {}) {
   }
   const keepRes = keep.map((r) => (r instanceof RegExp ? r : new RegExp(r)))
   const { header, items, impMap } = parsePck(pckBuf)
-  const working = items.map((item) => ({ ...item }))
-
   const candidates = []
-  for (let i = 0; i < working.length; i++) {
-    const item = working[i]
+  let baseVram = 0
+  for (const [index, item] of items.entries()) {
     if (!/\.(?:ctex|ctexarray)$/.test(item.name)) continue
-    const info = textureInfo(item.data)
-    if (!info || info.kind !== 0 || info.mips <= 1) continue
+    const texture = packTexture(item)
+    const { info } = texture
+    baseVram += info.vram
+    if (info.kind !== 0 || info.mips <= 1) continue
     const source = impMap.get(item.name) || item.name
     if (keepRes.some((re) => re.test(source) || re.test(item.name))) continue
     const area = lookupCoverage(item.name, source, coverage)
-    candidates.push({
-      index: i,
-      name: item.name,
-      source,
-      coverage: area === null ? Number.POSITIVE_INFINITY : area,
-      drops: 0,
-      origData: item.data,
-    })
+    candidates.push({ index, source, coverage: area ?? Infinity, texture, previousRaw: 0, previousVram: 0 })
   }
-  // Least coverage first; deterministic tie-break by source name.
   candidates.sort((a, b) => (a.coverage - b.coverage) || a.source.localeCompare(b.source))
 
-  const shrunk = []
-  let currentBuf = pckBuf
-  const measure = async (buf) => {
-    const br = transferBudget > 0 ? await compress(buf) : null
-    const vram = vramBudget > 0 ? inspectPack(buf).totalVram : 0
-    return { br, brSize: br ? br.length : 0, vram }
+  // Every prefix is the old fewest-drops-first loop in coverage order. Keep only cut
+  // offsets here. A probe materializes just the last cut for each affected texture.
+  const plan = []
+  const cumRaw = [0], remainingVram = [baseVram]
+  for (let round = 1; ; round++) {
+    const before = plan.length
+    for (const c of candidates) {
+      const { info } = c.texture
+      const cut = mipCut(info, minSize, round)
+      if (!cut) continue
+      cumRaw.push(cumRaw.at(-1) + (cut.offset - c.previousRaw) * info.layers)
+      remainingVram.push(remainingVram.at(-1) - (cut.vram - c.previousVram) * info.layers)
+      c.previousRaw = cut.offset
+      c.previousVram = cut.vram
+      plan.push({ candidate: c, cut })
+    }
+    if (before === plan.length) break
   }
-  let state = await measure(currentBuf)
 
-  while ((transferBudget > 0 && state.brSize > transferBudget) || (vramBudget > 0 && state.vram > vramBudget)) {
-    // Pick the candidate with fewest prior drops first, and among those the least coverage first,
-    // so all low-coverage maps step down cleanly before any map is crushed to minSize.
-    let picked = null
-    let res = null
-    const ordered = [...candidates].sort((a, b) => (a.drops - b.drops) || (a.coverage - b.coverage) || a.source.localeCompare(b.source))
-    for (const c of ordered) {
-      const nextRes = stripTopMips(c.origData, c.drops + 1, { minSize })
-      if (nextRes) {
-        picked = c
-        res = nextRes
-        break
-      }
+  const buildAt = (k) => {
+    if (!k) return pckBuf
+    const latest = new Map()
+    for (let i = 0; i < k; i++) latest.set(plan[i].candidate, plan[i].cut)
+    const next = items.slice()
+    for (const [{ index, texture }, cut] of latest) {
+      const item = items[index]
+      next[index] = { ...item, data: cutBuffer(item.data, texture, cut) }
     }
-    if (!picked) {
-      const parts = []
-      if (transferBudget > 0 && state.brSize > transferBudget) {
-        parts.push(`transfers ${(state.brSize / 1e6).toFixed(2)} MB (budget ${(transferBudget / 1e6).toFixed(2)} MB, ${((state.brSize - transferBudget) / 1e6).toFixed(2)} MB over)`)
-      }
-      if (vramBudget > 0 && state.vram > vramBudget) {
-        parts.push(`uses ${(state.vram / 1e6).toFixed(2)} MB VRAM (budget ${(vramBudget / 1e6).toFixed(2)} MB)`)
-      }
-      throw new Error(`Pack ${label} cannot fit its budget after shrinking ${shrunk.length} texture step(s): ${parts.join('; ')}`)
-    }
-    picked.drops++
-    working[picked.index].data = res.buffer
-    shrunk.push({
-      name: picked.name,
-      source: picked.source,
-      coverage: Number.isFinite(picked.coverage) ? picked.coverage : null,
-      from: res.from,
-      to: res.to,
-      format: res.format,
-    })
-    currentBuf = writePck(header, working)
-    state = await measure(currentBuf)
+    return writePck(header, next)
   }
-  return { buffer: currentBuf, brBuffer: state.br, brSize: state.brSize, vram: state.vram, shrunk }
+  const result = (k, state) => {
+    const shrunk = plan.slice(0, k).map(({ candidate, cut }) => {
+      const { index, source, coverage, texture: { info } } = candidate
+      return {
+        name: items[index].name, source, coverage: Number.isFinite(coverage) ? coverage : null,
+        from: [info.width, info.height], to: [cut.width, cut.height], format: info.format,
+      }
+    })
+    return { ...state, vram: remainingVram[k], shrunk }
+  }
+  const last = plan.length
+  const failBudget = (reason) => {
+    throw new Error(`Pack ${label} cannot fit its budget after shrinking ${last} texture step(s): ${reason}`)
+  }
+  let lo = 0
+  if (vramBudget > 0) {
+    lo = remainingVram.findIndex(bytes => bytes <= vramBudget)
+    if (lo < 0) {
+      failBudget(`uses ${remainingVram[last]} bytes VRAM (budget ${vramBudget} bytes)`)
+    }
+  }
+  if (transferBudget <= 0) return result(lo, { buffer: buildAt(lo), brBuffer: null, brSize: 0 })
+
+  const measure = async (k) => {
+    const buffer = buildAt(k)
+    const brBuffer = await compress(buffer)
+    return { buffer, brBuffer, brSize: brBuffer.length }
+  }
+  const initial = await measure(lo)
+  if (initial.brSize <= transferBudget) return result(lo, initial)
+
+  // One ratio estimate, then bracket with the endpoint if needed. On flat or highly
+  // compressible inputs repeated estimates could advance just one step per compression.
+  const ratio = Math.max(0.35, Math.min(1, initial.brSize / initial.buffer.length))
+  const target = cumRaw[lo] + (initial.brSize - transferBudget) * 1.05 / ratio
+  let k = lo + 1
+  while (k < last && cumRaw[k] < target) k++
+  let loSize = initial.brSize, hi = last + 1, best = null
+  let interpolate = true
+  while (lo + 1 < hi) {
+    let state = await measure(k)
+    // Brotli can grow slightly after a cut. Before excluding a range, catch a fit
+    // followed by a one-step rebound (including at the very last cut).
+    if (state.brSize > transferBudget && k > lo + 1) {
+      const prior = await measure(k - 1)
+      if (prior.brSize <= transferBudget) {
+        k--
+        state = prior
+      }
+    }
+    if (state.brSize <= transferBudget) {
+      hi = k
+      best = state
+    } else {
+      lo = k
+      loSize = state.brSize
+    }
+    if (!best) {
+      k = last
+    } else if (interpolate && lo + 1 < hi) {
+      // Interpolate once. Every remaining probe bisects, even on a poor prediction.
+      interpolate = false
+      const fraction = (loSize - transferBudget) / (loSize - best.brSize)
+      const raw = cumRaw[lo] + fraction * (cumRaw[hi] - cumRaw[lo])
+      k = lo + 1
+      while (k < hi - 1 && cumRaw[k + 1] <= raw) k++
+    } else {
+      k = Math.floor((lo + hi) / 2)
+    }
+  }
+  if (!best) failBudget(`transfers ${loSize} bytes (budget ${transferBudget} bytes, ${loSize - transferBudget} bytes over)`)
+  return result(hi, best)
 }
 
 export async function md5(parts, read) {

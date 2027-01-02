@@ -25,7 +25,7 @@ const Actor := preload("res://place/actor.gd")
 const Footwork := preload("res://place/footwork.gd")
 const Taught := preload("res://place/taught.gd")
 const FIGHTING := Taught.FIGHTING
-const BODY := "res://place/body.gd"
+const BODY := "res://addons/anka_world/reacting/body.gd"
 const FLAT := Vector3(1, 0, 1)
 ## The cosine of how far a thumb may point past somebody and still mean them: a little more than a right angle.
 const THUMB := -0.2

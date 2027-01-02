@@ -37,6 +37,71 @@ BUILTIN_DEFAULT_KEYS = {
     "key.group.move", "key.group.story", "key.move", "key.run", "key.use", "key.use.short",
     "key.wait", "key.wait.short", "key.journal", "key.journal.short", "key.tips",
     "key.pause", "key.hurry", "key.hurry.short", "key.skip", "key.skip.short", "set.master",
+    "spot.open_door", "spot.close_door", "hud.door_locked",
+}
+BUILTIN_MECHANICS: dict[str, dict[str, set[str]]] = {
+    "climb": {
+        "steps": {"climb", "rope"},
+        "conditions": {"climbing", "climbed", "above", "below", "rope_anchored"},
+        "results": set(),
+        "placeholders": {"climb", "rope"},
+        "words": {
+            "key.climb", "key.climb.short", "key.climb.drop",
+            "key.rope", "key.rope.short", "spot.climb_up", "spot.climb_down",
+            "hud.no_hold", "hud.no_rope_anchor",
+        },
+    },
+    "drive": {
+        "steps": {"drive", "park", "stop_at"},
+        "conditions": {"driving", "riding_scooter", "in_vehicle", "parked", "parked_at", "vehicle_at", "pulled_over", "cruising"},
+        "results": {"park_vehicle"},
+        "placeholders": {"enter", "handbrake", "view", "pull_over", "cruise_up", "cruise_down"},
+        "words": {
+            "key.enter", "key.enter.short", "key.exit_vehicle", "key.handbrake", "key.handbrake.short",
+            "key.view", "key.view.short", "spot.enter_vehicle", "spot.ride_scooter", "hud.cannot_exit",
+            "key.pull_over", "key.pull_over.short", "key.rejoin",
+            "key.cruise_up", "key.cruise_up.short", "key.cruise_down", "key.cruise_down.short",
+            "hud.pulled_over", "hud.no_pullout", "hud.cruise_off",
+        },
+    },
+    "horse": {
+        "steps": {"ride_horse", "horse"},
+        "conditions": {"riding_horse", "on_horse", "horse_at"},
+        "results": {"summon_horse"},
+        "placeholders": {"mount", "horse_jump"},
+        "words": {
+            "key.mount", "key.mount.short", "key.dismount", "key.horse_jump", "key.horse_jump.short",
+            "spot.mount_horse", "hud.cannot_dismount",
+        },
+    },
+    "fight": {
+        "steps": {"fight", "fight_lesson"},
+        "conditions": {"fighting", "fight_won", "fight_lost", "lesson_done"},
+        "results": {"start_fight", "end_fight"},
+        "placeholders": {"strike", "heavy", "counter", "dodge", "grab", "disarm"},
+        "words": {
+            "key.strike", "key.strike.short", "key.heavy", "key.heavy.short",
+            "key.counter", "key.counter.short", "key.dodge", "key.dodge.short",
+            "key.grab", "key.grab.short", "key.disarm", "key.disarm.short",
+            "spot.fight", "spot.spar", "hud.fight_won", "hud.fight_lost", "hud.lesson_done",
+        },
+    },
+    "stealth": {
+        "steps": {"stealth", "sneak"},
+        "conditions": {"crouched", "hidden", "spotted", "wanted", "disguised", "outfit", "alert", "in_zone"},
+        "results": {"outfit", "clear_heat", "alert_guards"},
+        "placeholders": {"crouch", "hide", "disguise"},
+        "words": {
+            "key.crouch", "key.crouch.short", "key.hide", "key.hide.short", "key.unhide",
+            "key.disguise", "key.disguise.short", "spot.hide", "spot.leave_hide", "spot.disguise",
+            "hud.spotted", "hud.hidden", "hud.disguised", "hud.caught_retry",
+        },
+    },
+}
+STEP_TO_MECHANIC: dict[str, str] = {
+    step_kind: mname
+    for mname, spec in BUILTIN_MECHANICS.items()
+    for step_kind in spec["steps"]
 }
 TEXT_FIELDS = ("name", "title", "text", "help", "why", "stinger", "head", "label", "heading", "about", "reaction")
 
@@ -79,6 +144,15 @@ class StoryChecker:
         self.known_results: set[str] | None = None
         self.known_moods: set[str] = set(BUILTIN_MOODS)
         self.known_acts: set[str] = set(BUILTIN_ACTS)
+        self.mechanics: dict[str, dict[str, Any]] = {}
+        self.mechanic_default_keys: set[str] = set()
+        self.known_holds: set[str] = set()
+        self.known_vehicles: set[str] = set()
+        self.known_horses: set[str] = set()
+        self.known_fights: set[str] = set()
+        self.known_hides: set[str] = set()
+        self.known_outfits: set[str] = set()
+        self.known_guards: set[str] = set()
         self.placement_set_verbs: set[str] = set()
         self.placement_clear_verbs: set[str] = set()
         self.initial_facts: set[str] = set()
@@ -287,6 +361,8 @@ class StoryChecker:
             self.known_conditions = {str(x) for x in raw["conditions"]}
         if "results" in raw and isinstance(raw["results"], list):
             self.known_results = {str(x) for x in raw["results"]}
+        if "mechanics" in raw:
+            self._ingest_mechanics(raw["mechanics"], "manifest.mechanics")
 
         pv = raw.get("placement_verbs", {})
         if isinstance(pv, dict):
@@ -371,8 +447,18 @@ class StoryChecker:
                 self.place_doc = doc
                 if isinstance(doc.get("places"), dict) and self.known_places is None:
                     self.known_places = {str(k) for k in doc["places"].keys()}
+                if "mechanics" in doc:
+                    self._ingest_mechanics(doc["mechanics"], f"{p}.mechanics")
             elif doc is not None:
                 self.err("invalid_place", p, "Place file must be a JSON object")
+        for p in self._as_paths(files.get("mechanics")):
+            doc = self._load_json(self._resolve(p), p)
+            if isinstance(doc, dict):
+                self._ingest_mechanics(doc.get("mechanics", doc), p)
+            elif isinstance(doc, list):
+                self._ingest_mechanics(doc, p)
+            elif doc is not None:
+                self.err("invalid_mechanics", p, "Mechanics file must be a JSON object or list")
         for p in self._as_paths(files.get("people")):
             doc = self._load_json(self._resolve(p), p)
             if isinstance(doc, dict):
@@ -403,6 +489,7 @@ class StoryChecker:
                     self._check_texts_in_value(doc, p)
 
         # Check manifest-listed assets
+        self._apply_mechanic_vocab()
         for a in raw.get("assets", []):
             if isinstance(a, str):
                 self._check_asset_file(a, "manifest.assets", audio=False)
@@ -411,6 +498,47 @@ class StoryChecker:
                 self._check_asset_file(a, "manifest.audio", audio=True)
 
         return True
+
+    def _ingest_mechanics(self, spec: Any, where: str) -> None:
+        if isinstance(spec, list):
+            for idx, item in enumerate(spec):
+                if not isinstance(item, str) or not item.strip():
+                    self.err("invalid_mechanics", f"{where}[{idx}]", "Mechanic entry must be a non-empty string")
+                    continue
+                mname = item.strip()
+                if mname not in BUILTIN_MECHANICS:
+                    self.err("unknown_mechanic", f"{where}[{idx}]", f"Unknown mechanic {mname!r}")
+                    continue
+                self.mechanics.setdefault(mname, {})
+        elif isinstance(spec, dict):
+            for k, val in spec.items():
+                mname = str(k).strip()
+                if mname not in BUILTIN_MECHANICS:
+                    self.err("unknown_mechanic", f"{where}.{mname}", f"Unknown mechanic {mname!r}")
+                    continue
+                if isinstance(val, bool):
+                    if val:
+                        self.mechanics.setdefault(mname, {})
+                    else:
+                        self.mechanics.pop(mname, None)
+                elif isinstance(val, dict):
+                    prev = self.mechanics.get(mname, {})
+                    self.mechanics[mname] = {**prev, **val}
+                else:
+                    self.err("invalid_mechanics", f"{where}.{mname}", f"Mechanic {mname!r} config must be true/false or an object")
+        else:
+            self.err("invalid_mechanics", where, "mechanics must be a list or object")
+
+    def _apply_mechanic_vocab(self) -> None:
+        for mname in self.mechanics:
+            spec = BUILTIN_MECHANICS[mname]
+            if self.known_conditions is not None:
+                self.known_conditions.update(spec["conditions"])
+            if self.known_results is not None:
+                self.known_results.update(spec["results"])
+            if self.allowed_placeholders is not None:
+                self.allowed_placeholders.update(spec["placeholders"])
+            self.mechanic_default_keys.update(spec["words"])
 
     def _load_cast_spec(self, spec: Any, where: str) -> None:
         if self.known_cast is None:
@@ -796,7 +924,7 @@ class StoryChecker:
             return
         if not TEXT_KEY_RE.match(text):
             return
-        if text.startswith(BUILTIN_UI_PREFIXES) or text in BUILTIN_DEFAULT_KEYS:
+        if text.startswith(BUILTIN_UI_PREFIXES) or text in BUILTIN_DEFAULT_KEYS or text in self.mechanic_default_keys:
             return
         if text not in self.text_table_keys:
             self.err("missing_text_key", where, f"Text key {text!r} is missing from language tables")
@@ -933,6 +1061,15 @@ class StoryChecker:
             if self.known_conditions is not None and head not in self.known_conditions:
                 self.err("unknown_condition", where, f"Unknown condition verb {head!r} in {line!r}")
             return rec
+
+        if head in ("climbing", "climbed") and len(words) >= 2 and self.known_holds and words[1] not in self.known_holds:
+            self.err("dangling_hold", where, f"Condition {line!r} references unknown climb hold {words[1]!r}")
+        if head in ("in_vehicle", "parked", "vehicle_at") and len(words) >= 2 and self.known_vehicles and words[1] not in self.known_vehicles:
+            self.err("dangling_vehicle", where, f"Condition {line!r} references unknown vehicle {words[1]!r}")
+        if head in ("on_horse", "horse_at") and len(words) >= 2 and self.known_horses and words[1] not in self.known_horses:
+            self.err("dangling_horse", where, f"Condition {line!r} references unknown horse {words[1]!r}")
+        if head == "outfit" and len(words) >= 2 and self.known_outfits and words[1] not in self.known_outfits:
+            self.err("dangling_outfit", where, f"Condition {line!r} references unknown outfit {words[1]!r}")
 
         # Single-word bare fact or custom condition verb
         if len(words) == 1:
@@ -1326,10 +1463,19 @@ class StoryChecker:
                 elif (key != "otherwise" or seconds > 0) and entry[key] not in open_ids:
                     self.err("invalid_choice", f"{at}.{key}", f"Choice {cid!r} {key!r} references a shut answer")
 
+    @staticmethod
+    def _valid_vec3(v: Any) -> bool:
+        return (
+            isinstance(v, list)
+            and len(v) >= 3
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(float(x)) for x in v[:3])
+        )
+
     def _check_place_doc(self) -> None:
         if not isinstance(self.place_doc, dict):
             return
         doc_places = set(self.place_doc["places"].keys()) if isinstance(self.place_doc.get("places"), dict) else None
+        self._check_place_mechanics(doc_places)
         wait = self.place_doc.get("wait")
         if wait is not None:
             if not isinstance(wait, dict):
@@ -1378,6 +1524,145 @@ class StoryChecker:
                         when_list = when_raw if isinstance(when_raw, list) else ([when_raw] if when_raw else [])
                         for cond in when_list:
                             self._parse_condition(str(cond), f"{pat}.when", context="when")
+
+    def _check_place_mechanics(self, doc_places: set[str] | None) -> None:
+        assert isinstance(self.place_doc, dict)
+        # climbs
+        climbs = self.place_doc.get("climbs")
+        if climbs is not None:
+            if not isinstance(climbs, list):
+                self.err("invalid_place", "place.climbs", "place.climbs must be a list")
+            else:
+                for i, row in enumerate(climbs):
+                    cat = f"place.climbs[{i}]"
+                    if not isinstance(row, dict):
+                        self.err("invalid_climb", cat, "Climb row must be an object")
+                        continue
+                    hid = row.get("id")
+                    if not isinstance(hid, str) or not hid.strip():
+                        self.err("invalid_climb", cat, "Climb row missing non-empty 'id'")
+                    elif hid in self.known_holds:
+                        self.err("duplicate_id", cat, f"Duplicate climb id {hid!r}")
+                    else:
+                        self.known_holds.add(hid)
+                    kind = str(row.get("kind", "ladder"))
+                    if kind not in ("ladder", "pipe", "ledge", "rope"):
+                        self.err("invalid_climb", f"{cat}.kind", f"Unknown climb kind {kind!r}")
+                    if not self._valid_vec3(row.get("at")):
+                        self.err("invalid_climb", f"{cat}.at", "Climb row requires finite 3-element 'at'")
+                    h = row.get("height", 3.0)
+                    if not isinstance(h, (int, float)) or isinstance(h, bool) or not math.isfinite(float(h)) or float(h) <= 0.0:
+                        self.err("invalid_climb", f"{cat}.height", f"Invalid climb height {h!r}")
+                    for pf in ("foot_place", "top_place"):
+                        if isinstance(row.get(pf), str) and row[pf]:
+                            self._check_place_ref(row[pf], f"{cat}.{pf}")
+                            if doc_places is not None and row[pf] not in doc_places:
+                                self.err("dangling_place", f"{cat}.{pf}", f"Climb references unknown place {row[pf]!r}")
+                    for tf in ("spot_up", "spot_down"):
+                        if tf in row and row[tf]:
+                            self._check_localized(row[tf], f"{cat}.{tf}")
+                            self._check_text_key(row[tf], f"{cat}.{tf}")
+
+        # vehicles
+        vehicles = self.place_doc.get("vehicles")
+        if vehicles is not None:
+            if not isinstance(vehicles, list):
+                self.err("invalid_place", "place.vehicles", "place.vehicles must be a list")
+            else:
+                for i, row in enumerate(vehicles):
+                    vat = f"place.vehicles[{i}]"
+                    if not isinstance(row, dict):
+                        self.err("invalid_vehicle", vat, "Vehicle row must be an object")
+                        continue
+                    vid = row.get("id")
+                    if not isinstance(vid, str) or not vid.strip():
+                        self.err("invalid_vehicle", vat, "Vehicle row missing non-empty 'id'")
+                    elif vid in self.known_vehicles:
+                        self.err("duplicate_id", vat, f"Duplicate vehicle id {vid!r}")
+                    else:
+                        self.known_vehicles.add(vid)
+                    vkind = str(row.get("kind", "car"))
+                    if vkind not in ("car", "scooter"):
+                        self.err("invalid_vehicle", f"{vat}.kind", f"Unknown vehicle kind {vkind!r}")
+                    if isinstance(row.get("place"), str) and row["place"]:
+                        self._check_place_ref(row["place"], f"{vat}.place")
+                    elif not self._valid_vec3(row.get("at")):
+                        self.err("invalid_vehicle", f"{vat}.at", "Vehicle row requires 'place' or finite 3-element 'at'")
+
+        # horses
+        horses = self.place_doc.get("horses")
+        if horses is not None:
+            if not isinstance(horses, list):
+                self.err("invalid_place", "place.horses", "place.horses must be a list")
+            else:
+                for i, row in enumerate(horses):
+                    hat = f"place.horses[{i}]"
+                    if not isinstance(row, dict):
+                        self.err("invalid_horse", hat, "Horse row must be an object")
+                        continue
+                    hid = row.get("id")
+                    if not isinstance(hid, str) or not hid.strip():
+                        self.err("invalid_horse", hat, "Horse row missing non-empty 'id'")
+                    elif hid in self.known_horses:
+                        self.err("duplicate_id", hat, f"Duplicate horse id {hid!r}")
+                    else:
+                        self.known_horses.add(hid)
+                    hkind = str(row.get("kind", "courier"))
+                    if hkind not in ("pony", "courier", "war", "mule", "ox"):
+                        self.err("invalid_horse", f"{hat}.kind", f"Unknown horse kind {hkind!r}")
+                    if isinstance(row.get("place"), str) and row["place"]:
+                        self._check_place_ref(row["place"], f"{hat}.place")
+                    elif not self._valid_vec3(row.get("at")):
+                        self.err("invalid_horse", f"{hat}.at", "Horse row requires 'place' or finite 3-element 'at'")
+
+        def rows(spec, field, path):
+            items = spec.get(field, [])
+            if not isinstance(items, list):
+                self.err("invalid_place", f"{path}.{field}", f"{field} must be a list")
+                return []
+            return items
+
+        # fights
+        fights = self.place_doc.get("fights")
+        if fights is not None:
+            if not isinstance(fights, dict):
+                self.err("invalid_place", "place.fights", "place.fights must be an object")
+            else:
+                for fid, fspec in fights.items():
+                    self.known_fights.add(str(fid))
+                    fat = f"place.fights.{fid}"
+                    if not isinstance(fspec, dict):
+                        self.err("invalid_fight", fat, "Fight spec must be an object")
+                        continue
+                    if isinstance(fspec.get("place"), str) and fspec["place"]:
+                        self._check_place_ref(fspec["place"], f"{fat}.place")
+                    for ridx, rival in enumerate(rows(fspec, "rivals", fat)):
+                        if isinstance(rival, dict) and isinstance(rival.get("who"), str):
+                            self._check_cast_ref(rival["who"], f"{fat}.rivals[{ridx}].who")
+
+        # stealth (guards, hides, outfits)
+        stealth_doc = self.place_doc.get("stealth")
+        if isinstance(stealth_doc, dict):
+            for i, g in enumerate(rows(stealth_doc, "guards", "place.stealth")):
+                if isinstance(g, dict):
+                    gid = str(g.get("id", f"guard_{i}"))
+                    self.known_guards.add(gid)
+                    if isinstance(g.get("who"), str):
+                        self._check_cast_ref(g["who"], f"place.stealth.guards[{i}].who")
+                    if isinstance(g.get("place"), str):
+                        self._check_place_ref(g["place"], f"place.stealth.guards[{i}].place")
+            for i, h in enumerate(rows(stealth_doc, "hides", "place.stealth")):
+                if isinstance(h, dict):
+                    hid = str(h.get("id", f"hide_{i}"))
+                    self.known_hides.add(hid)
+                    if isinstance(h.get("place"), str):
+                        self._check_place_ref(h["place"], f"place.stealth.hides[{i}].place")
+            for i, o in enumerate(rows(stealth_doc, "outfits", "place.stealth")):
+                if isinstance(o, dict):
+                    oid = str(o.get("id", o.get("outfit", f"outfit_{i}")))
+                    self.known_outfits.add(oid)
+                    if isinstance(o.get("place"), str):
+                        self._check_place_ref(o["place"], f"place.stealth.outfits[{i}].place")
 
     def _check_people_and_regard(self) -> None:
         if isinstance(self.people_doc, dict):
@@ -1678,9 +1963,55 @@ class StoryChecker:
                         if not gated_hours(success, way, where, "done") and success:
                             self.err("open_hours_disjoint", where, f"No time satisfies this way of completing {tat!r}")
 
-                for field in ("on", "then", "else"):
+                for field in ("on", "then", "else", "win", "lose"):
                     for res in step.get(field, []):
                         self._parse_result(str(res), f"{tat}.{field}", stop_id=sid, step_id=stid)
+
+                # Mechanic step kind and row references
+                skind = str(step.get("kind", ""))
+                req_mech = STEP_TO_MECHANIC.get(skind)
+                if req_mech and self.mechanics and req_mech not in self.mechanics:
+                    self.err("missing_mechanic", tat, f"Step {tat!r} has kind {skind!r} which requires mechanic {req_mech!r}")
+                hold_ref = step.get("hold", step.get("climb"))
+                if isinstance(hold_ref, str) and hold_ref:
+                    if hold_ref not in self.known_holds:
+                        self.err("dangling_hold", f"{tat}.hold", f"Step {tat!r} references unknown climb hold {hold_ref!r}")
+                veh_ref = step.get("vehicle")
+                if isinstance(veh_ref, str) and veh_ref:
+                    if veh_ref not in self.known_vehicles:
+                        self.err("dangling_vehicle", f"{tat}.vehicle", f"Step {tat!r} references unknown vehicle {veh_ref!r}")
+                horse_ref = step.get("horse")
+                if isinstance(horse_ref, str) and horse_ref:
+                    if horse_ref not in self.known_horses:
+                        self.err("dangling_horse", f"{tat}.horse", f"Step {tat!r} references unknown horse {horse_ref!r}")
+                fight_ref = step.get("fight")
+                if isinstance(fight_ref, str) and fight_ref and fight_ref not in self.known_fights:
+                    self.err("dangling_fight", f"{tat}.fight", f"Step {tat!r} references unknown fight {fight_ref!r}")
+                for ridx, rival in enumerate(step.get("rivals", []) if isinstance(step.get("rivals"), list) else []):
+                    if isinstance(rival, dict) and isinstance(rival.get("who"), str):
+                        self._check_cast_ref(rival["who"], f"{tat}.rivals[{ridx}].who")
+                for park_field in ("park_at", "drive_to", "stop_at"):
+                    if isinstance(step.get(park_field), str) and step[park_field]:
+                        self._check_place_ref(step[park_field], f"{tat}.{park_field}")
+
+                # Optional waypoints (`way` / `via`)
+                raw_way = step.get("way", step.get("via"))
+                way_list = raw_way if isinstance(raw_way, list) else ([raw_way] if isinstance(raw_way, dict) else [])
+                for widx, wp in enumerate(way_list):
+                    if not isinstance(wp, dict):
+                        continue
+                    wat = f"{tat}.way[{widx}]"
+                    if isinstance(wp.get("who"), str):
+                        self._check_cast_ref(wp["who"], f"{wat}.who")
+                    if isinstance(wp.get("place"), str):
+                        self._check_place_ref(wp["place"], f"{wat}.place")
+                    if "label" in wp and wp["label"]:
+                        self._check_localized(wp["label"], f"{wat}.label")
+                        self._check_text_key(wp["label"], f"{wat}.label")
+                    for cfield in ("when", "until"):
+                        craw = wp.get(cfield, [])
+                        for cond in (craw if isinstance(craw, list) else ([craw] if craw else [])):
+                            self._parse_condition(str(cond), f"{wat}.{cfield}", context="when")
 
                 for lref in step.get("lines", []):
                     if isinstance(lref, str):

@@ -37,6 +37,7 @@ var near := 110.0:
 ## of Saigon were shadows of fronts that nobody could tell apart.
 var shade := 1e9:
 	set(value):
+		if _spared and shade != value: _stale[0] = true
 		shade = value
 		tell("anka_front_shade", shade)
 ## All near cells of one shape in one draw, whichever house they are of, in place of one for each section of the town. Fewer draws, and cells behind one's back
@@ -82,6 +83,16 @@ var sparing := false:
 	set(to):
 		sparing = to
 		if _spared: _stale[0] = true
+## Merge N×N far wall tiles (`_shell`/`_blind`) into one batch before setup() (1 keeps per-tile batches; 2 cuts ~79 tiles to ~24 on WebGL 2).
+var far_tile_merge := 1
+## Merge N×N far tiles for rooftop bodies and flat roofs (`_deck`) before setup() (1 keeps per-tile batches; 4 collapses ~417 body draws to ~55).
+var far_body_merge := 1
+## Cast sun shadows from far rooftop bodies and flat roofs (`_deck`). False lets `boxes()` carry building shadows with zero extra far shadow draws.
+var far_shadows := true
+## Hysteresis thresholds when `sparing` re-culls near walls (`_STEP`, `_TURN`, `_SPARE` by default). Raising them on Web cuts MultiMesh rebuild spikes while driving.
+var move_step := _STEP
+var turn_dot := _TURN
+var cull_spare := _SPARE
 var index := {}
 var shown := {}
 var counted := {"tiles": 0, "far_triangles": 0, "near_triangles": 0, "near_nodes": 0}
@@ -102,6 +113,9 @@ var _spared := false
 var _flats: MultiMeshInstance3D
 var _seen_nodes := {}
 var _shade_nodes := {}
+var _mesh_sigs := {}
+var _flat_sig := PackedInt32Array()
+var _next_wid := 1
 var _stood := Vector3.INF
 var _ahead := Vector3.ZERO
 var _wide := 0.0
@@ -258,6 +272,8 @@ func release_memory() -> void:
 	_all.clear()
 	_seen_nodes.clear()
 	_shade_nodes.clear()
+	_mesh_sigs.clear()
+	_flat_sig = PackedInt32Array()
 	_flats = null
 	_stood = Vector3.INF
 	_boxes.clear()
@@ -529,7 +545,7 @@ func signs(words: Array, faces := {}, tones := []) -> void:
 	var early := boards.open(words.size())
 	if early: tell("anka_front_words", early)
 	var picture: Texture2D = await boards.draw(words, faces)
-	if not is_inside_tree(): return
+	if not is_inside_tree() or boards != _boards or not picture: return
 	if picture != early: tell("anka_front_words", picture)
 	tell("anka_front_word_rows", float(words.size()))
 
@@ -859,15 +875,25 @@ func _far(flats: PackedFloat32Array, bits: Bits) -> void:
 	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
 	sheet.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var tiles := {}
+	var body_tiles := {}
+	var strip_div := maxi(far_tile_merge, 1)
+	var body_div := maxi(far_body_merge, 1)
 	for row in index.sections:
-		var key := Vector2i(row.tile[0], row.tile[1])
-		if not tiles.has(key): tiles[key] = []
-		tiles[key].append(row)
+		var skey := Vector2i(floori(float(row.tile[0]) / strip_div), floori(float(row.tile[1]) / strip_div))
+		if not tiles.has(skey): tiles[skey] = []
+		tiles[skey].append(row)
+		var bkey := Vector2i(floori(float(row.tile[0]) / body_div), floori(float(row.tile[1]) / body_div))
+		if not body_tiles.has(bkey): body_tiles[bkey] = []
+		body_tiles[bkey].append(row)
 	counted.tiles = tiles.size()
-	for rows in tiles.values(): bits.add(func(): _tile(rows, sheet, flats))
+	if strip_div == body_div:
+		for rows in tiles.values(): bits.add(func(): _tile(rows, sheet, flats, true, true))
+	else:
+		for rows in tiles.values(): bits.add(func(): _tile(rows, sheet, flats, true, false))
+		for rows in body_tiles.values(): bits.add(func(): _tile(rows, sheet, flats, false, true))
 
 
-func _tile(rows: Array, sheet: ArrayMesh, flats: PackedFloat32Array) -> void:
+func _tile(rows: Array, sheet: ArrayMesh, flats: PackedFloat32Array, do_strips := true, do_bodies := true) -> void:
 	var box := _box(rows[0])
 	var strips := PackedFloat32Array()
 	var bodies := {}
@@ -875,30 +901,35 @@ func _tile(rows: Array, sheet: ArrayMesh, flats: PackedFloat32Array) -> void:
 	var code := PackedVector2Array()
 	for row in rows:
 		box = box.merge(_box(row))
-		strips.append_array(_records.slice(row.strips[0] * FIELDS, (row.strips[0] + row.strips[1]) * FIELDS))
-		for run in _runs(row.blocks):
-			var there: PackedFloat32Array = bodies.get(run[0], PackedFloat32Array())
-			there.append_array(_records.slice(run[1] * FIELDS, run[2] * FIELDS))
-			bodies[run[0]] = there
-		for i in range(int(row.flats[0]) * 4, int(row.flats[0] + row.flats[1]) * 4, 4):
-			at.append(Vector3(flats[i], flats[i + 1], flats[i + 2]))
-			code.append(Vector2(flats[i + 3], 0))
-	var closed := PackedFloat32Array()
-	if apart:
-		var open_ := PackedFloat32Array()
-		for i in range(0, strips.size(), FIELDS):
-			if _closed.has(int(strips[i + 12])): closed.append_array(strips.slice(i, i + FIELDS))
-			else: open_.append_array(strips.slice(i, i + FIELDS))
-		strips = open_
-	for pair in [[strips, _shell], [closed, _blind]]:
-		if pair[0].is_empty(): continue
-		var wall := _instances(sheet, pair[0], box, pair[1])
-		_strips.append(wall)
-		add_child(wall)
-		counted.far_triangles += pair[0].size() / FIELDS * 2
+		if do_strips: strips.append_array(_records.slice(row.strips[0] * FIELDS, (row.strips[0] + row.strips[1]) * FIELDS))
+		if do_bodies:
+			for run in _runs(row.blocks):
+				var there: PackedFloat32Array = bodies.get(run[0], PackedFloat32Array())
+				there.append_array(_records.slice(run[1] * FIELDS, run[2] * FIELDS))
+				bodies[run[0]] = there
+			for i in range(int(row.flats[0]) * 4, int(row.flats[0] + row.flats[1]) * 4, 4):
+				at.append(Vector3(flats[i], flats[i + 1], flats[i + 2]))
+				code.append(Vector2(flats[i + 3], 0))
+	if do_strips:
+		var closed := PackedFloat32Array()
+		if apart:
+			var open_ := PackedFloat32Array()
+			for i in range(0, strips.size(), FIELDS):
+				if _closed.has(int(strips[i + 12])): closed.append_array(strips.slice(i, i + FIELDS))
+				else: open_.append_array(strips.slice(i, i + FIELDS))
+			strips = open_
+		for pair in [[strips, _shell], [closed, _blind]]:
+			if pair[0].is_empty(): continue
+			var wall := _instances(sheet, pair[0], box, pair[1])
+			_strips.append(wall)
+			add_child(wall)
+			counted.far_triangles += pair[0].size() / FIELDS * 2
+	if not do_bodies: return
 	for kind in bodies:
 		_wear(_kinds[_worn[kind]])
-		add_child(_instances(_kinds[_worn[kind]], bodies[kind], box, null))
+		var body := _instances(_kinds[_worn[kind]], bodies[kind], box, null)
+		if not far_shadows: body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(body)
 		counted.far_triangles += bodies[kind].size() / FIELDS * _triangles(_worn[kind])
 	if at.is_empty(): return
 	var up := PackedVector3Array()
@@ -914,6 +945,7 @@ func _tile(rows: Array, sheet: ArrayMesh, flats: PackedFloat32Array) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = _deck
+	if not far_shadows: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	counted.far_triangles += at.size() / 3
 
@@ -1036,7 +1068,10 @@ func follow(at: Vector3) -> void:
 
 func _step(at: Vector3) -> void:
 	if index.is_empty(): return
-	if shade < near and at.distance_to(_shaded) > 3.0:
+	if _spared:
+		# Without a camera this is the culling eye, even with unlimited shadow reach.
+		_shaded = at
+	elif shade < near and at.distance_to(_shaded) > 3.0:
 		_shaded = at
 		for id in shown: _cast(shown[id])
 	if _task >= 0:
@@ -1169,6 +1204,8 @@ func _show() -> void:
 	if _spared:
 		var all := 0
 		for part: Dictionary in _made.values():
+			part["_wid"] = _next_wid
+			_next_wid += 1
 			for mesh in part.cells: all += part.cells[mesh].size() / FIELDS * _triangles(mesh % HIGH)
 		shown[_loading.id] = {"walls": _made.values(), "row": _loading, "triangles": all}
 		counted.near_triangles += all
@@ -1319,8 +1356,8 @@ func _lens() -> Camera3D:
 func _moved(at: Vector3) -> bool:
 	if index.is_empty(): return false
 	var lens := _lens()
-	if lens == null: return at.distance_to(_stood) > _STEP
-	return lens.global_position.distance_to(_stood) > _STEP or lens.global_basis.z.dot(_ahead) < _TURN or absf(_open(lens) - _wide) > 0.05
+	if lens == null: return at.distance_to(_stood) > move_step
+	return lens.global_position.distance_to(_stood) > move_step or lens.global_basis.z.dot(_ahead) < turn_dot or absf(_open(lens) - _wide) > 0.05
 
 
 func _open(lens: Camera3D) -> float:
@@ -1339,39 +1376,47 @@ func _gather_spared() -> void:
 	_stood = eye
 	_ahead = lens.global_basis.z if lens else Vector3.ZERO
 	_wide = _open(lens) if lens else PI
-	var all_round := _wide + _SPARE > PI * 0.48
+	var all_round := _wide + cull_spare > PI * 0.48
 	var way := -Vector2(_ahead.x, _ahead.z).normalized()
-	var left := way.rotated(PI * 0.5 - _wide - _SPARE)
-	var right := way.rotated(_wide + _SPARE - PI * 0.5)
+	var left := way.rotated(PI * 0.5 - _wide - cull_spare)
+	var right := way.rotated(_wide + cull_spare - PI * 0.5)
 	var at := Vector2(eye.x, eye.z)
 	var seen := {}
 	var dark := {}
-	var flat := PackedFloat32Array()
+	var flat_walls: Array = []
+	var flat_ids := PackedInt32Array()
 	var box := AABB(eye, Vector3.ZERO)
 	for one in shown.values():
 		for wall: Dictionary in one.walls:
 			var low: Vector3 = wall.low
 			var high: Vector3 = wall.high
 			var away := Vector2(maxf(maxf(low.x - at.x, at.x - high.x), 0.0), maxf(maxf(low.z - at.y, at.y - high.z), 0.0)).length()
-			if sparing and away > near + _STEP: continue
+			if sparing and away > near + move_step: continue
 			box = box.merge(AABB(low, high - low))
-			if away < shade + _STEP:
+			if shade > 0.0 and away < shade + move_step:
 				for mesh: int in wall.cells: if mesh < HIGH: _put_spared(dark, mesh, wall)
 			var middle := Vector2(low.x + high.x, low.z + high.z) * 0.5 - at
-			var reach := Vector2(high.x - low.x, high.z - low.z).length() * 0.5 + _STEP
-			if sparing and (not wall.corner and at.dot(wall.face) - wall.before < -_BEHIND - _STEP or not all_round and (middle.dot(left) < -reach or middle.dot(right) < -reach)):
-				flat.append_array(wall.strips)
+			var reach := Vector2(high.x - low.x, high.z - low.z).length() * 0.5 + move_step
+			if sparing and (not wall.corner and at.dot(wall.face) - wall.before < -_BEHIND - move_step or not all_round and (middle.dot(left) < -reach or middle.dot(right) < -reach)):
+				flat_walls.append(wall)
+				flat_ids.append(int(wall.get("_wid", 0)))
 			else:
 				for mesh: int in wall.cells: _put_spared(seen, mesh, wall)
 	_lay_spared(_seen_nodes, seen, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	_lay_spared(_shade_nodes, dark, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	if _flat.shader:
-		if _flats == null and flat.size():
+		if _flats == null and not flat_walls.is_empty():
+			var flat := PackedFloat32Array()
+			for w: Dictionary in flat_walls: flat.append_array(w.strips)
 			_flats = _instances(_strip_quad(), flat, box, _flat)
 			_flats.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(_flats)
-		elif _flats:
+			_flat_sig = flat_ids
+		elif _flats and flat_ids != _flat_sig:
+			var flat := PackedFloat32Array()
+			for w: Dictionary in flat_walls: flat.append_array(w.strips)
 			_fill_spared(_flats, flat, box)
+			_flat_sig = flat_ids
 	counted.near_nodes = (_seen_nodes.values() + _shade_nodes.values()).filter(func(n): return n.visible).size()
 
 
@@ -1382,12 +1427,23 @@ static func _put_spared(into: Dictionary, mesh: int, wall: Dictionary) -> void:
 
 
 func _lay_spared(nodes: Dictionary, rows: Dictionary, shade_: GeometryInstance3D.ShadowCastingSetting) -> void:
-	for mesh in nodes: if not rows.has(mesh): nodes[mesh].visible = false
+	for mesh in nodes:
+		if not rows.has(mesh):
+			nodes[mesh].visible = false
+			_mesh_sigs.erase(nodes[mesh].get_instance_id())
 	for mesh: int in rows:
+		var pairs: Array = rows[mesh]
+		var sig := PackedInt32Array()
+		sig.resize(pairs.size())
+		for i in pairs.size(): sig[i] = int(pairs[i][1].get("_wid", 0))
+		if nodes.has(mesh):
+			var nid: int = nodes[mesh].get_instance_id()
+			if nodes[mesh].visible and _mesh_sigs.get(nid) == sig: continue
+			_mesh_sigs[nid] = sig
 		var buffer := PackedFloat32Array()
 		var low := Vector3.INF
 		var high := -Vector3.INF
-		for pair in rows[mesh]:
+		for pair in pairs:
 			buffer.append_array(pair[0])
 			low = low.min(pair[1].low)
 			high = high.max(pair[1].high)
@@ -1398,6 +1454,7 @@ func _lay_spared(nodes: Dictionary, rows: Dictionary, shade_: GeometryInstance3D
 			nodes[mesh] = _instances(_kinds[mesh], buffer, box, null)
 			nodes[mesh].cast_shadow = shade_
 			add_child(nodes[mesh])
+			_mesh_sigs[nodes[mesh].get_instance_id()] = sig
 
 
 func _fill_spared(node: MultiMeshInstance3D, buffer: PackedFloat32Array, box: AABB) -> void:

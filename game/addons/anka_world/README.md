@@ -74,6 +74,7 @@ Several kinds of things, joined and kept going.
 | --- | --- |
 | [finish](finish/README.md) | A mapped town that opens with aged ground, weathered fronts, stocked shops, trees and litter |
 | [onward](onward/README.md) | A road longer than one place, driven without a stop |
+| [place](place/README.md) | One-call host that stands a mounted place package from its own data, with parts switched or replaced by the game |
 | [story](story/README.md) | Shared host for data-driven story games: missions, cast, talks with moods and gestures, journal, touch, menus, settings and versioned saves |
 | [streets](streets/README.md) | A town out of a map: its lanes, its traffic, the player's car, its car parks and bridges, and the ground under all of them |
 

@@ -9,6 +9,9 @@ const Grove := preload("res://addons/anka_world/planting/grove.gd")
 const Courts := preload("res://addons/anka_world/roadside/courts.gd")
 const Lamps := preload("res://addons/anka_world/roadside/lamps.gd")
 const Foot := preload("res://addons/anka_world/lighting/foot.gd")
+const Web := preload("res://web.gd")
+const WebTrim := preload("web_trim.gd")
+const WebWalls := preload("web_walls.gd")
 const DATA := "res://data/ground/"
 ## The same plates in the same cells with the made-up names (tools/parody_plates.py, docs/PARODY_SIGNS.md). The sheet of the town is pinned and not packed.
 const PLATES := "res://data/novino/signs.bin"
@@ -75,7 +78,9 @@ func setup(main) -> void:
 	spread(Kit.pane(3.0, 1.75, 0.35), back, glass, 200.0, "shelter glass", false)
 	var courts := Courts.new()
 	add_child(courts)
-	courts.setup(plan.courts, ware, book.get("courts", {}))
+	var courts_cfg: Dictionary = book.get("courts", {})
+	if Web.simple(): courts_cfg = courts_cfg.merged(WebWalls.courts_budget(), true)
+	courts.setup(plan.courts, ware, courts_cfg)
 	add_child(lamps)
 	add_child(foot)
 	var lit_ := []
@@ -135,7 +140,19 @@ func bench() -> ArrayMesh:
 ## One picture for each block of the town, so that what is far or behind costs nothing.
 func spread(mesh: ArrayMesh, poses: Array[Transform3D], look: Material, seen: float, title: String, shade := true, custom := PackedColorArray()) -> void:
 	var cast_to: float = SHADE if mesh.get_aabb().size.y < 15.0 else seen
-	Spread.lay(self, mesh, poses, look, seen, shade, custom, title, cast_to)
+	var shadow_mesh: Mesh = null
+	var shadow_block := 0.0
+	var budget := Web.outdoor_budget()
+	if shade and not budget.is_empty():
+		if title == "hut":
+			cast_to = float(budget.get("hut_shadow_reach", cast_to))
+			shadow_mesh = WebTrim.hut_shadow_mesh()
+			shadow_block = 48.0
+		elif title == "lounger":
+			cast_to = float(budget.get("lounger_shadow_reach", cast_to))
+			shadow_mesh = WebTrim.lounger_shadow_mesh()
+			shadow_block = 36.0
+	Spread.lay(self, mesh, poses, look, seen, shade, custom, title, cast_to, 0.0, 0.0, [], shadow_mesh, shadow_block)
 
 
 func signs(plan: Dictionary) -> void:

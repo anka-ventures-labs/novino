@@ -15,6 +15,8 @@ const Kit := preload("../roadside/kit.gd")
 const Spread := preload("../roadside/spread.gd")
 const Lamps := preload("../roadside/lamps.gd")
 const Breakable := preload("../roadside/furniture.gd")
+const Grounds := preload("../roadside/grounds.gd")
+const Courts := preload("../roadside/courts.gd")
 const Bench := preload("../props/bench.gd")
 const Shapes := preload("../props/shapes.gd")
 const Foot := preload("../lighting/foot.gd")
@@ -24,10 +26,11 @@ const Blow := preload("../blow.gd")
 const WARE_SHADER := preload("../roadside/ware.gdshader")
 const PLATE_SHADER := preload("../roadside/plate.gdshader")
 const SIGNAL_SHADER := preload("../roadside/signal.gdshader")
+const MESH_FENCE_SHADER := preload("../roadside/mesh_fence.gdshader")
 
 ## Kinds that throw contact shadow discs or feet.
-const UPRIGHT := ["lamp", "lamp_low", "signal", "post", "bollard", "cable_pole", "bin", "hydrant"]
-const STANDS := ["bench", "shelter"]
+const UPRIGHT := ["lamp", "lamp_double", "lamp_low", "lamp_alley", "lamp_scroll", "lamp_park", "signal", "post", "bollard", "cable_pole", "bin", "hydrant", "planter", "hut", "parasol"]
+const STANDS := ["bench", "booth", "cabin", "gate", "shelter", "charger", "scooter_box", "lounger", "stakes"]
 ## Kinds that can be knocked over via roadside/furniture.gd when `breakaway = true`.
 const BREAK_KIND := {"lamp": "lamp", "lamp_low": "lamp", "post": "sign", "bin": "bin"}
 ## Metres to which near furniture casts shadows.
@@ -159,6 +162,227 @@ func open(folder: String, footing: Object = null) -> bool:
 
 	_wire_solids(footing, set_data, styles)
 	return true
+
+
+## Open a `set.json` + `furniture.json` style book (e.g. built by a place's furniture pipeline),
+## optionally merging extra lamp positions (`lamps_extra`), solids (`solids_path`), courts, open roofs,
+## rope rails, mesh fences, sign plates and halos.
+## `opts`: `{footing, signs_bin, lamps_extra, solids_path, lamps_enabled, signs_enabled, worn, reach_materials, lamp_lights}`
+func open_set(plan_path: String, book: Dictionary, opts: Dictionary = {}) -> bool:
+	if not FileAccess.file_exists(plan_path):
+		push_error("No furniture set file at " + plan_path)
+		return false
+	var read = JSON.parse_string(FileAccess.get_file_as_string(plan_path))
+	if not read is Dictionary or not (read.get("set") is Dictionary):
+		push_error("Unreadable furniture set in " + plan_path)
+		return false
+	plan = read.duplicate(true)
+	_footing = opts.get("footing", null)
+	counts.clear()
+	draw_nodes = 0
+	near_nodes = 0
+	far_nodes = 0
+	sign_nodes = 0
+	hidden_count = 0
+	_slots.clear()
+	_post_signs.clear()
+	_triggers.clear()
+	broken_fixtures.clear()
+
+	var set_data: Dictionary = plan.set
+	var styles: Dictionary = book.get("styles", {})
+	var seen_cfg: Dictionary = book.get("seen", {})
+	var lamps_enabled := bool(opts.get("lamps_enabled", true))
+	var signs_enabled := bool(opts.get("signs_enabled", true))
+
+	# Merge extra lamp positions (e.g. data/lamps.json) and furnish solids.
+	var added_rounds := []
+	var extra = opts.get("lamps_extra", {})
+	if extra is Dictionary:
+		for kind in extra:
+			if not (extra[kind] is Array): continue
+			set_data[kind] = set_data.get(kind, []) + extra[kind]
+			for row in extra[kind]:
+				if row is Array and row.size() >= 3:
+					added_rounds.append([float(row[0]), float(row[2]), 0.09])
+	var solids_path := str(opts.get("solids_path", ""))
+	if _footing != null and _footing.has_method("furnish"):
+		if not solids_path.is_empty() and FileAccess.file_exists(solids_path):
+			var sol = JSON.parse_string(FileAccess.get_file_as_string(solids_path))
+			if sol is Dictionary:
+				_footing.furnish(sol.get("boxes", []), sol.get("rounds", []) + added_rounds)
+		elif not added_rounds.is_empty():
+			_footing.furnish([], added_rounds)
+
+	ware.shader = WARE_SHADER
+	ware.set_shader_parameter("worn", float(opts.get("worn", 1.0)))
+	plates.shader = PLATE_SHADER
+	var signs_bin := str(opts.get("signs_bin", plan_path.get_base_dir().path_join("signs.bin")))
+	if signs_enabled and FileAccess.file_exists(signs_bin):
+		var img := Pictures.load_image(signs_bin, true)
+		if img != null:
+			plates.set_shader_parameter("map", ImageTexture.create_from_image(img))
+
+	var lit_heads := []
+	for kind: String in set_data:
+		var rows: Array = set_data[kind]
+		if rows.is_empty(): continue
+		counts[kind] = rows.size()
+		var poses: Array[Transform3D] = []
+		for row in rows: poses.append(_array_or_dict_pose(row))
+		var style: Dictionary = styles.get(kind, {})
+		var mesh := build_set_mesh(kind, style)
+		var seen_dist := float(seen_cfg.get(kind, 250.0))
+		if mesh != null:
+			var cast_to := SHADE if mesh.get_aabb().size.y < 15.0 else seen_dist
+			var n := Spread.lay(self, mesh, poses, ware, seen_dist, true, PackedColorArray(), kind, cast_to)
+			near_nodes += n
+			draw_nodes += n
+			if kind in UPRIGHT: foot.plant(Foot.upright_as(mesh), poses)
+			elif kind in STANDS:
+				for one in Foot.feet_of(mesh): foot.plant(one[0], poses.map(func(p): return p * one[1]))
+		if bool(style.get("mesh", false)):
+			var wire := ShaderMaterial.new()
+			wire.shader = MESH_FENCE_SHADER
+			wire.set_shader_parameter("tone", Color(str(style.get("tone", "2e5c3e"))))
+			draw_nodes += Spread.lay(self, Kit.pane(float(style.long), float(style.high) - 0.1, 0.08), poses, wire, seen_dist, false, PackedColorArray(), kind + " mesh")
+		if lamps_enabled and str(style.get("make", "")) == "lamp":
+			var high := float(style.get("height", 8.0))
+			var arms := int(style.get("arms", 1))
+			for p in poses:
+				for arm in arms:
+					lit_heads.append([p * Kit.lamp_at(style, arm), high])
+
+	for row in plan.get("roofs", []):
+		if not (row is Dictionary): continue
+		var one: Array[Transform3D] = [Transform3D(Basis(Vector3.UP, float(row.turn)), Vector3(float(row.at[0]), 0.0, float(row.at[1])))]
+		var rstyle: Dictionary = styles.get("open_roof", {}).merged(row, true)
+		draw_nodes += Spread.lay(self, Kit.open_roof(rstyle), one, ware, 900.0, true, PackedColorArray(), "open roof")
+
+	if signs_enabled:
+		_lay_set_signs(set_data)
+
+	var shelters: Array = set_data.get("shelter", [])
+	if not shelters.is_empty():
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.55, 0.65, 0.66, 0.25)
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.roughness = 0.08
+		glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var back: Array[Transform3D] = []
+		for row in shelters: back.append(_array_or_dict_pose(row) * Transform3D(Basis(), Vector3(-0.1, 0.0, -0.6)))
+		draw_nodes += Spread.lay(self, Kit.pane(3.0, 1.75, 0.35), back, glass, 200.0, false, PackedColorArray(), "shelter glass")
+
+	if plan.get("courts") is Array and not plan.courts.is_empty():
+		var courts := Courts.new()
+		add_child(courts)
+		courts.setup(plan.courts, ware, book.get("courts", {}))
+
+	_lay_set_signal_lights(set_data.get("signal", []))
+	_lay_cables()
+
+	for run in plan.get("rails", []):
+		if not (run is Dictionary): continue
+		var rstyle_name := str(run.get("style", "rope"))
+		var rstyle: Dictionary = styles.get(rstyle_name, {})
+		var posts := MeshInstance3D.new()
+		posts.name = "shore rail"
+		posts.mesh = Kit.rope_rail(run, rstyle)
+		posts.material_override = ware
+		posts.visibility_range_end = float(seen_cfg.get(rstyle_name, 220.0))
+		add_child(posts)
+		draw_nodes += 1
+
+	add_child(lamps)
+	add_child(foot)
+	if lamps_enabled and not lit_heads.is_empty():
+		var night_cfg: Dictionary = book.get("night", {}).duplicate(true)
+		night_cfg["cull_pools"] = true
+		if not night_cfg.has("wet_pool"): night_cfg["wet_pool"] = 0.12
+		if not night_cfg.has("wet_specular"): night_cfg["wet_specular"] = 0.3
+		if opts.has("lamp_lights"): night_cfg["lights"] = int(opts.lamp_lights)
+		lamps.setup(lit_heads, night_cfg)
+		var reached: Array = [ware]
+		if opts.get("reach_materials") is Array: reached.append_array(opts.reach_materials)
+		lamps.reach(reached)
+	return true
+
+
+static func _array_or_dict_pose(row: Variant) -> Transform3D:
+	if row is Dictionary: return pose_of(row)
+	return Transform3D(Basis(Vector3.UP, float(row[3])), Vector3(float(row[0]), float(row[1]), float(row[2])))
+
+
+static func build_set_mesh(kind: String, style: Dictionary) -> ArrayMesh:
+	if kind == "bench":
+		return Bench.build(style)
+	var make_name: String = str(style.get("make", ""))
+	if make_name.is_empty():
+		return null
+	if make_name == "stakes": return Grounds.stakes(style)
+	if make_name == "post": return Kit.post(float(style.get("height", 2.75)), float(style.get("radius", 0.038)), bool(style.get("banded", false)), style)
+	if make_name == "bench": return Bench.build(style)
+	var kit_obj := Kit.new()
+	if kit_obj.has_method(make_name):
+		return kit_obj.call(make_name, style)
+	push_error("Unknown street furniture maker: " + make_name)
+	return null
+
+
+func _lay_set_signs(set_data: Dictionary) -> void:
+	var rows: Array = plan.get("signs", [])
+	var cells_list: Array = plan.get("cells", [])
+	if cells_list.is_empty(): return
+	var poses: Array[Transform3D] = []
+	var custom := PackedColorArray()
+	for row in rows:
+		if row is Dictionary:
+			var at: Array = row.at
+			var sz: Array = row.size
+			poses.append(Transform3D(Basis(Vector3.UP, float(row.turn)).scaled_local(Vector3(float(sz[0]), float(sz[1]), 1.0)), Vector3(float(at[0]), float(at[1]), float(at[2]))))
+			var c: Array = cells_list[int(row.cell_id)]
+			custom.append(Color(float(c[0]), float(c[1]), float(c[2]), float(c[3])))
+		elif row is Array and row.size() >= 7:
+			poses.append(Transform3D(Basis(Vector3.UP, float(row[4])).scaled_local(Vector3(float(row[5]), float(row[6]), 1.0)), Vector3(float(row[1]), float(row[2]), float(row[3]))))
+			var c: Array = cells_list[int(row[0])]
+			custom.append(Color(float(c[0]), float(c[1]), float(c[2]), float(c[3])))
+	var names_list: Array = plan.get("names", [])
+	var charger_idx := names_list.find("charger")
+	if charger_idx >= 0 and charger_idx < cells_list.size():
+		var c: Array = cells_list[charger_idx]
+		for row in set_data.get("charger", []):
+			poses.append(_array_or_dict_pose(row) * Transform3D(Basis.from_scale(Vector3(0.34, 0.68, 1.0)), Vector3(0.0, 1.45, 0.256)))
+			custom.append(Color(float(c[0]), float(c[1]), float(c[2]), float(c[3])))
+	if poses.is_empty(): return
+	var n := Spread.lay(self, Kit.pane(1.0, 1.0, -0.5, true), poses, plates, 260.0, false, custom, "signs")
+	sign_nodes += n
+	draw_nodes += n
+
+
+func _lay_set_signal_lights(signals: Array) -> void:
+	if signals.is_empty(): return
+	var poses: Array[Transform3D] = []
+	var tones := PackedColorArray()
+	var lamps_local := Kit.signal_lamps()
+	for row in signals:
+		var p := _array_or_dict_pose(row)
+		var turn := float(row.turn) if row is Dictionary else float(row[3])
+		var phase_bit := 1.0 if absf(cos(turn)) > 0.7 else 0.0
+		for at in lamps_local:
+			for k in 3:
+				poses.append(p * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), at + Vector3(0.0, 0.32 - 0.32 * k, 0.1)))
+				tones.append(Color(float(k), phase_bit, 0.0, 0.0))
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.12
+	disc.bottom_radius = 0.12
+	disc.height = 0.02
+	disc.radial_segments = 14
+	disc.rings = 1
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, disc.get_mesh_arrays())
+	var look := ShaderMaterial.new()
+	look.shader = SIGNAL_SHADER
+	draw_nodes += Spread.lay(self, mesh, poses, look, 400.0, false, tones, "signal lights")
 
 
 static func _key(kind: String, idx: int) -> String:
@@ -458,15 +682,18 @@ func struck(blow: Dictionary) -> Dictionary:
 	return {"broke": true, "mass": mass}
 
 
-## Updates lamp emission, sign retroreflection and night ground pools from sun elevation (radians, < 0 after sunset).
-func lit(sun: float) -> void:
-	night(smoothstep(0.03, -0.06, sun))
+## Updates lamp emission, sign retroreflection, wetness, halo dampness and night ground pools from sun elevation.
+func lit(sun: float, wet_amount := 0.0, rain_amount := 0.0) -> void:
+	night(smoothstep(0.03, -0.06, sun), wet_amount, rain_amount)
 
 
-## Directly sets night blend (0.0 by day, 1.0 at night).
-func night(share: float) -> void:
+## Directly sets night blend (0.0 by day, 1.0 at night), surface wetness (0..1) and rain (0..1).
+func night(share: float, wet_amount := 0.0, rain_amount := 0.0) -> void:
 	ware.set_shader_parameter("lit", 6.0 * share)
-	plates.set_shader_parameter("glow", 0.06 * share)
+	ware.set_shader_parameter("wet", wet_amount)
+	plates.set_shader_parameter("glow", 0.04 * share)
+	lamps.wet = wet_amount
+	lamps.damp = 1.0 + 1.4 * rain_amount
 	lamps.night = share
 
 

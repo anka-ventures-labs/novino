@@ -25,7 +25,7 @@ func run() -> void:
 	OS.add_logger(watch)
 	var game := Game.new()
 	root.add_child(game)
-	var keep := Web.KeepWeb.new("user://test-web-restore-%d" % OS.get_process_id())
+	var keep := Web.Keep.new("user://test-web-restore-%d" % OS.get_process_id())
 	var bytes := FileAccess.get_file_as_bytes("res://tests/before_altered.save")
 	var old: Dictionary = keep._inspect_bytes(bytes).data
 	bytes[-1] = bytes[-1] ^ 1

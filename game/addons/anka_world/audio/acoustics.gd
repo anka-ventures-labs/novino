@@ -19,6 +19,7 @@ extends RefCounted
 ## graduated low-pass filter buses routed into the shared reverb bus.
 
 const Bank := preload("bank.gd")
+const Outdoors := preload("outdoors.gd")
 
 ## Reference air temperature in Celsius (ISA sea-level standard -> 340.29 m/s).
 const DEFAULT_TEMPERATURE_C := 15.0
@@ -151,6 +152,14 @@ var blast_cutoff_hz := CUTOFF_OPEN_HZ
 var last_rays_used := 0
 var last_reverb_rays := 0
 
+## Room-aware indoor/outdoor muffling (off with zero cost until add_rooms/add_building is called).
+var room_loss_db := 0.0
+var room_opening := 1.0
+var room_loss_rate := 40.0
+var muffle_outdoors_bus := true
+var _muffled_outdoors := false
+var current_room := {}
+
 # ------------------------------------------------------------------ internals
 
 var _clock := 0.0
@@ -170,6 +179,7 @@ var _probe_hard := PackedFloat32Array()
 var _probe_hit := PackedByteArray()
 var _probe_turn := 0
 var _probe_clock := 0.0
+var _room_sets := {}  # owner_id -> Array[{id, owner, ring: PackedVector2Array, shut, open, step, doors, low?, high?, origin_y, opening_fn}]
 
 
 func _init() -> void:
@@ -471,8 +481,12 @@ func is_web_sample_mode() -> bool:
 		return false
 	if web_use_stream:
 		return false
-	var mode: int = int(ProjectSettings.get_setting("audio/general/default_playback_type.web", AudioServer.PLAYBACK_TYPE_SAMPLE))
-	return mode != AudioServer.PLAYBACK_TYPE_STREAM
+	return setting_plays_samples(ProjectSettings.get_setting("audio/general/default_playback_type.web", 1))
+
+
+## What `audio/general/default_playback_type` says. Its list is "Stream,Sample", so Stream is 0 there, and not AudioServer.PLAYBACK_TYPE_STREAM, which is 1.
+static func setting_plays_samples(setting: Variant) -> bool:
+	return int(setting) == 1
 
 
 ## True when acoustic players should explicitly request Stream playback (web opt-in).
@@ -686,11 +700,11 @@ func update_tracked(player: AudioStreamPlayer3D, at: Vector3, level_at_1m: float
 		v.level = level_at_1m
 
 
-## Register or update a 3D player for ray-budgeted wall occlusion.
+## Register or update a 3D player for ray-budgeted wall occlusion and room-boundary muffling.
 ## `manage_volume`: true for one-shots (Voices) so sync() updates volume_db smoothly;
 ## false for Beds which manage their own volume_linear smoothing via `loss_of(player)`.
 func track(player: AudioStreamPlayer3D, at: Vector3, level_at_1m: float,
-		base_bus := &"Master", manage_volume := true, initial_occ := -1.0) -> Dictionary:
+		base_bus := &"Master", manage_volume := true, initial_occ := -1.0, inside := false) -> Dictionary:
 	if player == null:
 		return {}
 	var id := player.get_instance_id()
@@ -703,17 +717,21 @@ func track(player: AudioStreamPlayer3D, at: Vector3, level_at_1m: float,
 		var old: Dictionary = _voices[id]
 		occ = float(old.occlusion)
 		probed = bool(old.probed)
-	var band := _pick_band(occ, -1)
+	var r_loss := room_loss_between(ear, at, inside) if not _room_sets.is_empty() else 0.0
+	var eff_occ := maxf(occ, clampf(r_loss / 30.0, 0.0, 1.0))
+	var band := _pick_band(eff_occ, -1)
 	var entry := {
 		"player": player,
 		"at": at,
 		"level": level_at_1m,
 		"base_bus": base_bus,
 		"manage_volume": manage_volume,
+		"inside": inside,
 		"occlusion": occ,
 		"target_occlusion": occ,
-		"cutoff_hz": cutoff_for(occ, cutoff_open_hz, cutoff_closed_hz),
-		"loss_db": loss_for(occ, wall_loss_db),
+		"effective_occlusion": eff_occ,
+		"cutoff_hz": cutoff_for(eff_occ, cutoff_open_hz, cutoff_closed_hz),
+		"loss_db": maxf(loss_for(occ, wall_loss_db), r_loss),
 		"band": band,
 		"probed": probed,
 		"last_probe": _clock if probed else -1e9,
@@ -802,8 +820,165 @@ func sync(dt: float, listener_pos: Vector3) -> void:
 	# 3. Probe surroundings and blend reverb slowly (no pumping).
 	_sync_reverb(dt)
 
-	# 4. Budgeted wall occlusion across all active voices, nearest and loudest first.
+	# 4. Update room-boundary indoor/outdoor muffling when rooms are registered.
+	_sync_rooms(dt)
+
+	# 5. Budgeted wall occlusion across all active voices, nearest and loudest first.
 	_sync_voices(dt)
+
+
+# --------------------------------------------------------- room zones (inside vs outside)
+
+## Registers room polygons for an owner (e.g. a building id). Each row holds `ring`
+## (PackedVector2Array in world XZ or Array of `[x, z]` in `frame`), optional `storey: [low, high]`,
+## `shut` dB (closed openings), `open` dB (open openings), `step` footstep clip name, and `doors`.
+## `opening_fn(room: Dictionary) -> float` returns [0..1] (0 shut, 1 open).
+func add_rooms(owner_id: String, room_rows: Array, frame := Transform3D.IDENTITY, opening_fn := Callable()) -> void:
+	var parsed := []
+	for i in room_rows.size():
+		var raw: Variant = room_rows[i]
+		if not raw is Dictionary or not raw.has("ring"):
+			continue
+		var ring := PackedVector2Array()
+		if raw.ring is PackedVector2Array:
+			ring = raw.ring.duplicate()
+		elif raw.ring is Array:
+			for pt in raw.ring:
+				if pt is Vector2:
+					var wp := frame * Vector3(pt.x, 0.0, pt.y)
+					ring.append(Vector2(wp.x, wp.z))
+				elif pt is Array and pt.size() >= 2:
+					var wp := frame * Vector3(float(pt[0]), 0.0, float(pt[1]))
+					ring.append(Vector2(wp.x, wp.z))
+		if ring.size() < 3:
+			continue
+		var shut_db := float(raw.get("shut", 22.0))
+		var open_db := float(raw.get("open", minf(shut_db, 10.0)))
+		var entry := {
+			"id": str(raw.get("id", "%s_room_%d" % [owner_id, i])),
+			"owner": owner_id,
+			"ring": ring,
+			"shut": shut_db,
+			"open": open_db,
+			"step": str(raw.get("step", "step_stone")),
+			"doors": raw.get("doors", []) if raw.get("doors") is Array else [],
+			"origin_y": frame.origin.y,
+			"opening_fn": opening_fn,
+		}
+		if raw.has("low") and raw.has("high"):
+			entry["low"] = float(raw.low)
+			entry["high"] = float(raw.high)
+		elif raw.get("storey") is Array and (raw.storey as Array).size() >= 2:
+			entry["low"] = frame.origin.y + float(raw.storey[0])
+			entry["high"] = frame.origin.y + float(raw.storey[1])
+		parsed.append(entry)
+	if parsed.is_empty():
+		_room_sets.erase(owner_id)
+	else:
+		_room_sets[owner_id] = parsed
+
+
+## Convenience helper for attaching any `interior/rooms.gd` building (duck-typed).
+func add_building(building: Object) -> void:
+	if building == null:
+		return
+	var bid := str(building.get("venue_id"))
+	var b_rooms: Variant = building.get("rooms")
+	if bid == "" or not b_rooms is Array:
+		return
+	var open_cb := Callable(building, "opening_for") if building.has_method("opening_for") else Callable()
+	var b_frame: Variant = building.get("frame")
+	add_rooms(bid, b_rooms, b_frame if b_frame is Transform3D else Transform3D.IDENTITY, open_cb)
+
+
+func remove_rooms(owner_id: String) -> void:
+	_room_sets.erase(owner_id)
+	if _room_sets.is_empty():
+		clear_rooms()
+
+
+func clear_rooms() -> void:
+	if _muffled_outdoors:
+		Outdoors.muffle(0.0, 1.0, 100.0)
+		_muffled_outdoors = false
+	_room_sets.clear()
+	current_room = {}
+	room_loss_db = 0.0
+	room_opening = 1.0
+
+
+func has_rooms() -> bool:
+	return not _room_sets.is_empty()
+
+
+## Returns the registered room record containing `world_pos`, or `{}` outside all rooms.
+func room_at(world_pos: Vector3) -> Dictionary:
+	if _room_sets.is_empty():
+		return {}
+	var p2 := Vector2(world_pos.x, world_pos.z)
+	for owner_id in _room_sets:
+		for r: Dictionary in _room_sets[owner_id]:
+			if r.has("low"):
+				if world_pos.y < float(r.low) or world_pos.y > float(r.high):
+					continue
+			elif absf(world_pos.y - float(r.origin_y)) > 4.0:
+				continue
+			if Geometry2D.is_point_in_polygon(p2, r.ring):
+				return r
+	return {}
+
+
+## Footstep clip name for the room at `world_pos`, or `fallback` outside.
+func room_step(world_pos: Vector3, fallback := "step_stone") -> String:
+	var r := room_at(world_pos)
+	return str(r.get("step", fallback)) if not r.is_empty() else fallback
+
+
+## Exterior dB(A) muffling currently felt by the listener (0 outdoors, up to room `shut` indoors).
+func outdoor_loss_db(extra_loss := 0.0) -> float:
+	return room_loss_db + maxf(0.0, extra_loss)
+
+
+func _room_target_loss(r: Dictionary) -> Dictionary:
+	if r.is_empty():
+		return {"loss": 0.0, "opening": 1.0}
+	var open_fn: Callable = r.get("opening_fn", Callable())
+	var op := clampf(float(open_fn.call(r)), 0.0, 1.0) if open_fn.is_valid() else 0.0
+	return {"loss": lerpf(float(r.shut), float(r.open), op), "opening": op}
+
+
+## Room-boundary dB(A) loss between `ear_pos` and a source at `source_pos`.
+## Same room or both outdoors -> 0 dB; crossing an exterior wall -> room's opening-dependent loss.
+func room_loss_between(ear_pos: Vector3, source_pos: Vector3, source_inside := false) -> float:
+	if _room_sets.is_empty():
+		return 0.0
+	var r_ear := room_at(ear_pos)
+	var r_src := room_at(source_pos)
+	if not r_ear.is_empty():
+		if source_inside and (r_src.is_empty() or (r_src.owner == r_ear.owner and r_src.id == r_ear.id)):
+			return 0.0
+		if not r_src.is_empty() and r_src.owner == r_ear.owner and r_src.id == r_ear.id:
+			return 0.0
+		return room_loss_db if ear_pos.distance_squared_to(ear) < 1e-4 else float(_room_target_loss(r_ear).loss)
+	if not r_src.is_empty():
+		return float(_room_target_loss(r_src).loss)
+	return 0.0
+
+
+func _sync_rooms(dt: float) -> void:
+	if _room_sets.is_empty():
+		return
+	current_room = room_at(ear)
+	var target := _room_target_loss(current_room)
+	room_opening = float(target.opening)
+	var want_loss := float(target.loss)
+	if dt <= 0.0:
+		room_loss_db = want_loss
+	else:
+		room_loss_db = move_toward(room_loss_db, want_loss, dt * maxf(room_loss_rate, 1.0))
+	if muffle_outdoors_bus and not is_web_sample_mode() and AudioServer.get_bus_index(Outdoors.BUS) >= 0:
+		_muffled_outdoors = true
+		Outdoors.muffle(clampf(room_loss_db / 30.0, 0.0, 1.0), maxf(dt, 0.016))
 
 
 ## Cast all environment rays at once and snap reverb state (for teleports, loads, or tests).
@@ -956,10 +1131,14 @@ func _sync_voices(dt: float) -> void:
 			v.last_probe = _clock
 
 	var ease_ := 1.0 - exp(-dt * maxf(occlusion_rate, 0.1))
+	var has_r := not _room_sets.is_empty()
 	for v: Dictionary in active:
 		v.occlusion = lerpf(float(v.occlusion), float(v.target_occlusion), ease_) if occlusion_enabled else 0.0
-		v.cutoff_hz = cutoff_for(v.occlusion, cutoff_open_hz, cutoff_closed_hz)
-		v.loss_db = loss_for(v.occlusion, wall_loss_db)
+		var r_loss := room_loss_between(ear, v.at, bool(v.get("inside", false))) if has_r else 0.0
+		var eff_occ := maxf(float(v.occlusion), clampf(r_loss / 30.0, 0.0, 1.0)) if occlusion_enabled else 0.0
+		v.effective_occlusion = eff_occ
+		v.cutoff_hz = cutoff_for(eff_occ, cutoff_open_hz, cutoff_closed_hz)
+		v.loss_db = maxf(loss_for(v.occlusion, wall_loss_db), r_loss) if occlusion_enabled else 0.0
 		_apply_voice(v)
 
 
@@ -967,10 +1146,11 @@ func _apply_voice(v: Dictionary) -> void:
 	var player: AudioStreamPlayer3D = v.player
 	if player == null or not is_instance_valid(player):
 		return
-	var target_bus := bus_for(v.base_bus, v.occlusion, int(v.band))
+	var occ_bus := float(v.get("effective_occlusion", v.occlusion))
+	var target_bus := bus_for(v.base_bus, occ_bus, int(v.band))
 	if target_bus != player.bus:
 		player.bus = target_bus
-	v.band = _pick_band(v.occlusion, int(v.band))
+	v.band = _pick_band(occ_bus, int(v.band))
 	if v.manage_volume:
 		var dist := ear.distance_to(v.at)
 		var eff_level: float = float(v.level) - Bank.spread(dist) - float(v.loss_db) - sample_duck_db()
@@ -1011,6 +1191,17 @@ func carry_over(by: Vector3) -> void:
 		item.at = Vector3(item.at) + by
 	for id: int in _voices:
 		_voices[id].at = Vector3(_voices[id].at) + by
+	var by2 := Vector2(by.x, by.z)
+	for owner_id in _room_sets:
+		for r: Dictionary in _room_sets[owner_id]:
+			var ring: PackedVector2Array = r.ring
+			for i in ring.size():
+				ring[i] += by2
+			r.ring = ring
+			r.origin_y = float(r.origin_y) + by.y
+			if r.has("low"):
+				r.low = float(r.low) + by.y
+				r.high = float(r.high) + by.y
 
 
 ## Clear pending sounds, tracked voices, blast stun and reverb to open field.
@@ -1021,6 +1212,9 @@ func reset() -> void:
 	stun = 0.0
 	duck_db = 0.0
 	blast_cutoff_hz = cutoff_open_hz
+	room_loss_db = 0.0
+	room_opening = 1.0
+	current_room = {}
 	openness = 1.0
 	overhead = 0.0
 	ceiling_height = ceiling_range
@@ -1035,6 +1229,7 @@ func reset() -> void:
 ## Clean teardown: resets state and removes any external bus duck effects added via duck_bus().
 func dispose() -> void:
 	reset()
+	clear_rooms()
 	for bus: StringName in _external_ducks:
 		var i := AudioServer.get_bus_index(bus)
 		if i < 0:
