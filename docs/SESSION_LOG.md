@@ -3199,3 +3199,44 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 ### 2027-01-02 · 19:30 ICT · Atum World eighth round landed (`b35a4242`, PR #158)
 - Atum World coordinator reported all five of our browser wishes (`07`–`11`) are now in `main` as `b35a4242` (PR #158, all 4 CI checks green, Astra + Opus reviewed): unrolled `anka_bills()`, native `Keep` synchronous `localStorage` mirror (`atum-keep:`) + `window.atumSyncFS`, `lagoon`/`grove`/`Spread.lay()` outdoor web budgets, `pictures.gd` `packed.json` MD5 fallback, and `shelf.js` desktop opt-in.
 - Logged for **release ten** in `docs/BACKLOG.md` (retires `Web.mend_fronts()`, `game/place/keep_web.gd` [note `novino-keep:` → `atum-keep:` prefix], and most of `WebTrim`). Release nine remains pinned to `0191d3ab`.
+
+---
+
+## 2027-01-02 · 90-Minute Coordination Sweep (`19:44 ICT` / `12:44 UTC`)
+
+### Telemetry, Quota, Disk & Cost Snapshot (`2027-01-02 19:45 ICT` / `12:45 UTC`)
+- **Provider Quota (`~/.t3/caches/{codex,claudeAgent,antigravity}.json`):**
+  - **Codex (`codex` / `gpt-6.3-astra`):** Weekly **93% used** (7% remaining), resets `2027-01-08 08:34 ICT` (`2027-01-08T01:34:57Z`), `resetCredits: 0`. `codex-resets.com/api/v1/status`: no scheduled/active reset watch (last global reset `2027-01-01T01:10:43Z`). **Preserving remaining 7% for Release Nine's single-pass cross-family checkpoint review-and-fix** (overflow to OpenCode `console-openai/...` only if confirmed ≥99% used / ≤1% left).
+  - **Claude (`claudeAgent`):** Weekly **14% used** (86% remaining), Fable **12% used** (88% remaining), both reset `2027-01-09 08:00 ICT` (`2027-01-09T01:00:00Z`).
+  - **Antigravity (`antigravity`):** `gemini-5h` **33.0% used** (resets `21:56 ICT` / `14:56:05Z`), `gemini-weekly` **34.3% used** (resets `2027-01-03 04:51 ICT` / `2027-01-02T21:51:39Z`); separate 3P pool `3p-5h` **0% used**, `3p-weekly` **59.1% used** (resets `2027-01-08 22:41 ICT` / `15:41:00Z`).
+  - *Routing audit:* Compliant with owner split (Neon = copy/names + browser perf A–F; Opus = signs + all 27 altered vehicles; Fable = Chrome near-walls diagnosis/fix; Astra preserved for single-pass checkpoint review-and-fix).
+- **Disk & Host Health:**
+  - **Mac mini (`nms-mac-mini`, hub — 0 Godot runs):** `/` **7.0 GiB free** (reclaimed 5 clean, merged OR-23 worktrees totaling 1.53 GiB); `/Volumes/NovinoBuild` **38 GiB free**; `/Volumes/My Book` **1.4 TiB free**.
+  - **MacBook Air M2 (`nm-macbook`):** `/` **5.2 GiB free** (cleared Cars worker cache `620c591b`).
+  - **Acer (`acer-aspire`):** `/` **67 GiB free**; **7.1 GiB RAM** (`1.3 GiB` avail, `9.1 GiB` swap, load `16.36`).
+- **PRs, Threads & Cost:** `anka-ventures-labs/novino` has **0 open PRs** (`feat/living-town-8` at `b4647ee`). **0 finished `mcp:*` top-level threads** to archive. **$0 paid/idle cloud resources**.
+
+### Completed & Joined Since 18:14 ICT Sweep (`feat/living-town-8` = `b4647ee`)
+- **OR-18 Chrome missing near-walls fix (`ef64695`, Fable `802afaa`):** unrolled `anka_bills()` loop in `game/web.gd` + `walls.gd` + `max_lights_per_object.web=16` + `directional_shadow/size.web=2048` + `tests/test_web_mend.gd` + Wish 09.
+- **OR-20 Browser performance A (`bc765b4` / `fff1a6e`), C (`c15093f` / `0fdc5f2`), E (`84be393` / `ed5be7f`), and D (`81d6212` / `0d2a938`):** all 4 joined and archived.
+- **OR-23 Complete GTA-style parody rebrand (`c589625` → `9de3dce` → `f74d35e` → `8f125a7`):** all 3 Opus vehicle branches (15 VeryFast cars/bus `1e82e20`, 5 VeryFast scooters `491fc28`, 7 other-maker vehicles `754f5d7`) merged and unified into `vehicles.json`, `build.py`, `cars.lock.json`/`bikes.lock.json`, packing scripts, `web_volumes.json`, `web.gd`, and `check_altered.py`. All static CI checks + 8 MacBook suites (`VEHICLE PASS OK 27`, `SANDBOX HOST OK`, `WHEELS all failures=0`, `Workshop failures=0`, `BUS RIDE failures=0`, `TEST BRANDS OK`, `START OK`, `UI OK`) passed.
+- **Atum World rounds 7 & 8 (`f59263d9` & `b35a4242`):** all five browser wishes (`07`–`11`) landed upstream; logged for **release ten** (`b4647ee`).
+
+### Active Lanes (2 running, 0 stalled)
+1. **`mcp:launch:96dffdb474fe0ac227da75f538265ac75f3bb805c068ff82f712354a164cf8fb`** (`acer-aspire`, Neon, `running`, updated `12:45:15Z`): *Browser performance B: walls, buildings and shopfronts budget*.
+2. **`mcp:launch:fc9ca350727909dec2441a684bb8d65ad753573c070321d78783cd2d106ad36d`** (`acer-aspire`, Neon, `running`, updated `12:44:54Z`; resumed at 19:35 ICT after 30-min wait turn-end): *Browser performance F: traffic, distant vehicles and car reflections*.
+
+### Idle Eligible Work & Concrete Constraints
+- **Combined Web export + `web_programs.json` refresh + Chrome check:** waits on Perf B & F completing so the release-nine browser build is exported and verified once (also `acer-aspire` is at 1.3 GiB avail RAM / load 16.4 under B + F).
+- **Single-pass Codex Astra checkpoint review-and-fix + PR #10 + Mac mini app install:** waits on Perf B & F merging so one single-pass Astra review covers the full release-nine batch within the remaining 7% Codex weekly quota.
+- **Before/after parody doc images (`docs/pictures/parody/`):** awaiting owner preference on keeping only "after" shots vs before/after pairs before public PR #10.
+- **Atum World `b35a4242` pin upgrade:** deferred to release ten until release nine lands on `main`.
+
+### Sweep Schedule & Next 90-Minute Queue
+- **Last Sweep:** `2027-01-02 19:44 ICT` (`2027-01-02T12:44:40Z`)
+- **Next Sweep:** `2027-01-02 21:14 ICT` (`2027-01-02T14:14:40Z`)
+- **Next 90-Min Queue:**
+  1. Integrate Browser performance **B** and **F** onto `feat/living-town-8` as they finish and archive their `mcp:launch:*` threads on `acer-aspire`.
+  2. Regenerate `tools/web_programs.json` and run combined `tools/web.sh` export + Chrome verification on `acer-aspire` (all 12 volumes with 27 altered vehicles, deferred-vehicle Continue fix `fff1a6e`, walls fix, VRAM budget, VinBus ride, 0 errors).
+  3. Run quiet-MacBook desktop verification (public & private casts) and settle `docs/pictures/parody/` per owner reply.
+  4. Run **single-pass Codex Astra checkpoint review-and-fix** (`VERDICT: SHIP <SHA>`), push `feat/living-town-8`, open & link PR #10, verify green GitHub CI, merge to `main`, and install updated `~/Applications/Novino.app` on the Mac mini.
