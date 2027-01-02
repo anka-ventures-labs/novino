@@ -61,6 +61,11 @@ var _excuse := -1
 var _last_pair := -1
 var _practice := SubViewportContainer.new()
 var _stage := SubViewport.new()
+var _still_layer: CanvasLayer
+var _still_rect: TextureRect
+var _town_culled := false
+var _sheltered := false
+var _sheltered_nodes := {}
 var _fallen: CharacterBody3D
 var _body
 var _down := 0.0
@@ -92,9 +97,10 @@ func setup(place) -> void:
 	_wardrobe.badge = func(): return Scenes.Things.make("badge", {"artifact": "technopark_badge", "reader": artifact})
 	Wardrobe.Picture.own_hair = _wardrobe.studio != null and _wardrobe.studio.who("player") != ""
 	# The rest are read one a second beside the game, so that nobody's entrance ever waits for a file.
-	var first := ["player", "nam", "linh", "bql_guard"]
+	# On WebGL 2, load only the opening cast up front and let scenes/fights bring the rest on demand to hold VRAM down.
+	var first := ["player", "nam"] if Web.simple() else ["player", "nam", "linh", "bql_guard"]
 	_wardrobe.expect(first)
-	_unread = _wardrobe.cast.keys().filter(func(id): return id not in first)
+	_unread = [] if Web.simple() else _wardrobe.cast.keys().filter(func(id): return id not in first)
 	add_child(guards)
 	guards.setup(self)
 	guards.barked.connect(_guard_bark)
@@ -111,6 +117,18 @@ func setup(place) -> void:
 	for screen in [menu, card, artifact, choice]: screen.setup(loc)
 	choice.keys = main.hud.keys
 	choice.closed.connect(func(): _ui(false))
+	if Web.simple():
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		main.get_viewport().positional_shadow_atlas_size = 1024
+	_still_layer = CanvasLayer.new()
+	_still_layer.layer = -1
+	_still_layer.visible = false
+	add_child(_still_layer)
+	_still_rect = TextureRect.new()
+	_still_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_still_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_still_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_still_layer.add_child(Kit.full(_still_rect))
 	# A separate world keeps the practice lights, floor and fighters out of
 	# Ocean Park. Arena.setup owns the menu's launch and customization signals.
 	add_child(_practice)
@@ -119,6 +137,8 @@ func setup(place) -> void:
 	_practice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_practice.hide()
 	_stage.own_world_3d = true
+	_stage.positional_shadow_atlas_size = 0
+	_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_practice.add_child(_stage)
 	_stage.add_child(arena)
 	arena.setup({"loc": loc, "hud": hud, "menu": menu, "card": card, "keys": main.hud.keys})
@@ -260,6 +280,7 @@ func _back() -> void:
 	hud.visible = true
 	_mission = "-"
 	_draw()
+	_sync_view()
 
 
 func _ui(open: bool) -> void:
@@ -267,12 +288,16 @@ func _ui(open: bool) -> void:
 	main.hud.set_process_unhandled_key_input(not open)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or Kit.hand.on else Input.MOUSE_MODE_CAPTURED
+	if open and _been and not _practice.visible and _still_rect and _still_rect.texture == null: _snap_town()
+	_sync_view()
 
 
 func _entered(_id: String) -> void:
 	vista.leave()
+	if main.parts.has("finish") and main.parts.finish.fronts.has_method("signs_done"): main.parts.finish.fronts.signs_done()
 	hud.mode("fight")
 	hud.visible = true
+	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_practice.show()
 	_ui(true)
 	if DisplayServer.get_name() != "headless" and not Kit.hand.on: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -280,10 +305,79 @@ func _entered(_id: String) -> void:
 
 func _left() -> void:
 	_practice.hide()
+	_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_ui(true)
 
 
+# Keep the last frame of the frozen town behind dimmed full-screen overlays so
+# the main 3D viewport can stop drawing without changing what the player sees.
+func _snap_town() -> void:
+	if DisplayServer.get_name() == "headless" or not main or not is_inside_tree(): return
+	if main.load_curtain and main.load_curtain.busy: return
+	var viewport: Viewport = main.get_viewport()
+	if not viewport or viewport.disable_3d: return
+	var tex: ViewportTexture = viewport.get_texture()
+	if not tex: return
+	var img: Image = tex.get_image()
+	if not img or img.is_empty(): return
+	_still_rect.texture = ImageTexture.create_from_image(img)
+
+
+# While the opaque practice stage or a frozen full-screen overlay covers the
+# town, disable main 3D rendering and pause the practice viewport when idle.
+func _sync_view() -> void:
+	if not main or not is_inside_tree(): return
+	var fighting := _practice.visible and arena.state != ""
+	var want_stage := SubViewport.UPDATE_ALWAYS if fighting else SubViewport.UPDATE_DISABLED
+	if _stage.render_target_update_mode != want_stage: _stage.render_target_update_mode = want_stage
+	if main.load_curtain and main.load_curtain.busy: return
+	var overlay := _been and (artifact.visible or workshop.screen.visible or (menu.visible and menu.showing() != "custom"))
+	var has_still := _still_rect != null and _still_rect.texture != null
+	if not overlay and not menu.visible and has_still:
+		_still_layer.visible = false
+		_still_rect.texture = null
+		has_still = false
+	var cull := fighting or (overlay and has_still)
+	if _still_layer: _still_layer.visible = not fighting and overlay and has_still
+	if cull != _town_culled:
+		_town_culled = cull
+		main.get_viewport().disable_3d = cull
+
+
+func _indoors() -> bool:
+	if not scenes.playing() or scenes._shot < 0 or scenes._shot >= scenes._shots.size(): return false
+	for row: Dictionary in scenes._shots[scenes._shot].extra.get("sets", []):
+		if row.get("thing") == "kitchen": return true
+	return false
+
+
+# Closed indoor film sets (such as the opening kitchen) block every sightline to
+# Ocean Park; hide the town and outdoor sun so nothing behind the walls draws.
+func _shelter(closed: bool) -> void:
+	if closed == _sheltered: return
+	_sheltered = closed
+	if closed:
+		_sheltered_nodes.clear()
+		var hide_list: Array = [main.town, main.drops, strangers, knocks]
+		if wheels: hide_list.append(wheels)
+		if activities: hide_list.append(activities)
+		if main.rig:
+			if main.rig.sun: hide_list.append(main.rig.sun)
+			if main.rig.get("moon"): hide_list.append(main.rig.moon)
+		for key: String in main.parts:
+			if key not in ["sound", "early", "faces"]: hide_list.append(main.parts[key])
+		for node in hide_list:
+			if not is_instance_valid(node) or not node is Node3D: continue
+			_sheltered_nodes[node] = node.visible
+			node.visible = false
+	else:
+		for node in _sheltered_nodes:
+			if is_instance_valid(node): node.visible = _sheltered_nodes[node]
+		_sheltered_nodes.clear()
+
+
 func layout() -> void:
+	_sync_view()
 	hud.mode("film" if scenes.playing() or _orbit else "fight" if street.state else "ask" if choice.visible or bus.screen.visible else "walk")
 	# Hanoi recalculates these positions whenever the gear or viewport changes.
 	hud.visible = not main.hud.guide.visible
@@ -794,6 +888,7 @@ func _subtitles() -> void:
 
 
 func present(dt: float) -> void:
+	_sync_view()
 	if workshop.screen.visible: return
 	if menu.visible and not arena.state:
 		if menu.showing() == "custom": vista.step(dt, "custom")
@@ -815,8 +910,15 @@ func present(dt: float) -> void:
 		return
 	if scenes.playing():
 		scenes.tick(dt)
-		if not scenes.playing(): return
-		main.seen_from(dt, cinema.camera)
+		if not scenes.playing():
+			_shelter(false)
+			return
+		var closed := _indoors()
+		_shelter(closed)
+		if closed and main.rig:
+			if main.rig.sun: main.rig.sun.visible = false
+			if main.rig.get("moon"): main.rig.moon.visible = false
+		if not closed: main.seen_from(dt, cinema.camera)
 		_subtitles()
 		return
 	if _orbit:
@@ -874,6 +976,7 @@ func _filmed() -> void:
 	# Whatever was being said on the street does not stand under the first picture. The first line of the scene takes its place.
 	hud.spoken.hide()
 	_spoken = ""
+	_shelter(_indoors())
 	_subtitles()
 
 
@@ -913,6 +1016,7 @@ func scene_moves(eye: Vector3, middle := Vector3.INF, room := 0.0) -> void:
 
 
 func _scene_over() -> void:
+	_shelter(false)
 	if main.parts.has("life"): main.parts.life.hush()
 	missions.show()
 	guards.show()
@@ -987,6 +1091,17 @@ func _finished(_skipped: bool) -> void:
 	_draw()
 
 
+func _process(_dt: float) -> void:
+	if Web.simple() and main and main.parts.has("finish") and main.parts.finish.fronts.has_method("signs_done") and main.parts.finish.fronts.named():
+		main.parts.finish.fronts.signs_done()
+	if _sheltered and not scenes.playing(): _shelter(false)
+	_sync_view()
+
+
 func _exit_tree() -> void:
+	_shelter(false)
+	if _town_culled and main and is_instance_valid(main) and main.get_viewport():
+		main.get_viewport().disable_3d = false
+		_town_culled = false
 	Arena.Host.Taught.forget()
 	Wardrobe.forget()

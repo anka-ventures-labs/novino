@@ -252,6 +252,8 @@ static func _read(name: String) -> Array:
 	if kind == "hair" and "UpperChest" in fact.bones: fact.lies = _lies_of(fact, arrays)
 	var coarse := {}
 	for k: int in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()
+	if Web.simple() and kind == "hair" and fact.edges.size() > 0 and (fact.has("shown") or name.begins_with("street_")):
+		_compact_hair_lod0(arrays, fact, coarse)
 	# What the face can do, see life.gd.
 	var acts := []
 	for k: int in fact.get("acts", []).size():
@@ -262,6 +264,102 @@ static func _read(name: String) -> Array:
 		act[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
 		acts.append(act)
 	return [arrays, fact, acts, coarse, flags, _soles(fact, arrays)]
+
+
+# Promote lod0 to base on WebGL 2 and compact the vertex buffer so transform-feedback
+# skinning and GPU buffers do not carry 100k-vertex close-up strands that lod0 replaces at 0.5 m.
+static func _compact_hair_lod0(arrays: Array, fact: Dictionary, coarse: Dictionary) -> void:
+	var edge0 := float(fact.edges[0])
+	var lod0: PackedInt32Array = coarse.get(edge0, PackedInt32Array())
+	if lod0.is_empty(): return
+	var old_v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var old_count := old_v.size()
+	var remap := PackedInt32Array()
+	remap.resize(old_count)
+	remap.fill(-1)
+	var keep := PackedInt32Array()
+	for idx in lod0:
+		if remap[idx] == -1:
+			remap[idx] = keep.size()
+			keep.append(idx)
+	for edge in coarse:
+		if edge == edge0: continue
+		var other: PackedInt32Array = coarse[edge]
+		for idx in other:
+			if remap[idx] == -1:
+				remap[idx] = keep.size()
+				keep.append(idx)
+	var new_count := keep.size()
+	if new_count == 0 or new_count >= old_count: return
+	coarse.erase(edge0)
+	var g0 := 1.0
+	if fact.has("shown") and fact.shown.has("gain"):
+		var gain: Array = fact.shown.gain
+		if gain.size() >= 3 and float(gain[0]) > 0.0:
+			g0 = float(gain[0])
+			fact.shown.gain = [1.0, float(gain[1]) / g0, float(gain[2]) / g0]
+			if fact.shown.has("last") and float(fact.shown.last) > 0.0:
+				fact.shown.last = float(fact.shown.last) / g0
+	var new_v := PackedVector3Array()
+	var new_n := PackedVector3Array()
+	var new_t := PackedFloat32Array()
+	var new_uv := PackedVector2Array()
+	var new_c := PackedColorArray()
+	var old_n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var old_t: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+	var old_uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var old_c: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var old_b: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var old_w: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	@warning_ignore("integer_division")
+	var stride := old_b.size() / old_count
+	var new_b := PackedInt32Array()
+	var new_w := PackedFloat32Array()
+	new_v.resize(new_count)
+	new_n.resize(new_count)
+	new_t.resize(new_count * 4)
+	new_uv.resize(new_count)
+	new_c.resize(new_count)
+	new_b.resize(new_count * stride)
+	new_w.resize(new_count * stride)
+	var has_uv2: bool = arrays[Mesh.ARRAY_TEX_UV2] != null
+	var old_uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2] if has_uv2 else PackedVector2Array()
+	var new_uv2 := PackedVector2Array()
+	if has_uv2: new_uv2.resize(new_count)
+	for i in new_count:
+		var k := keep[i]
+		new_v[i] = old_v[k]
+		new_n[i] = old_n[k]
+		new_t[i * 4] = old_t[k * 4]
+		new_t[i * 4 + 1] = old_t[k * 4 + 1]
+		new_t[i * 4 + 2] = old_t[k * 4 + 2]
+		new_t[i * 4 + 3] = old_t[k * 4 + 3]
+		new_uv[i] = old_uv[k]
+		new_c[i] = old_c[k]
+		if has_uv2:
+			var u2 := old_uv2[k]
+			new_uv2[i] = Vector2(u2.x * g0, u2.y)
+		for s in stride:
+			new_b[i * stride + s] = old_b[k * stride + s]
+			new_w[i * stride + s] = old_w[k * stride + s]
+	arrays[Mesh.ARRAY_VERTEX] = new_v
+	arrays[Mesh.ARRAY_NORMAL] = new_n
+	arrays[Mesh.ARRAY_TANGENT] = new_t
+	arrays[Mesh.ARRAY_TEX_UV] = new_uv
+	arrays[Mesh.ARRAY_COLOR] = new_c
+	arrays[Mesh.ARRAY_BONES] = new_b
+	arrays[Mesh.ARRAY_WEIGHTS] = new_w
+	if has_uv2: arrays[Mesh.ARRAY_TEX_UV2] = new_uv2
+	var mapped0 := PackedInt32Array()
+	mapped0.resize(lod0.size())
+	for i in lod0.size(): mapped0[i] = remap[lod0[i]]
+	arrays[Mesh.ARRAY_INDEX] = mapped0
+	for edge in coarse.keys():
+		var src: PackedInt32Array = coarse[edge]
+		var dst := PackedInt32Array()
+		dst.resize(src.size())
+		for i in src.size(): dst[i] = remap[src[i]]
+		coarse[edge] = dst
 
 
 # What place/feet.gd wants to know of the shoes of this garment, as the plain body wears them. To read a garment back from the graphics card for it took a picture 40 to 60 ms.
@@ -529,6 +627,18 @@ static func _seen(name: String) -> Array: return _small(name) if _blind() else _
 # about a point. A relief says three, and the third, the gloss, becomes a picture of its own at half the size: that changes it by one part in a hundred.
 static func _small(name: String) -> Array:
 	var image := _image(name)
+	if Web.simple():
+		var side := maxi(image.get_width(), image.get_height())
+		var is_face := name.begins_with("face_") or name.ends_with("_face") or name.ends_with("_face_relief")
+		var is_street := name.begins_with("face_street_")
+		var is_street_cloth := name in ["f_tee", "f_band", "f_straps", "f_tank", "f_belt", "m_knit", "m_vest"]
+		# Keep main-cast faces and face reliefs at full 1024; halve street faces/garments, garment reliefs, and 2048 garment maps on WebGL 2.
+		if is_street and side > 512: image.shrink_x2()
+		elif is_street_cloth and side > 512:
+			image.shrink_x2()
+			if maxi(image.get_width(), image.get_height()) > 512: image.shrink_x2()
+		elif name.ends_with("_relief") and not is_face and side > 512: image.shrink_x2()
+		elif has(name) and not is_face and side > 1024: image.shrink_x2()
 	var out := [image]
 	if name.ends_with("_relief"):
 		image.convert(Image.FORMAT_RGB8)
@@ -571,6 +681,7 @@ static func _weave() -> Texture2DArray:
 		var tiles: Array[Image] = []
 		for k in WEAVES:
 			var one := all.get_region(Rect2i(0, k * side, side, side))
+			if Web.simple() and side > 256: one.shrink_x2()
 			one.generate_mipmaps()
 			tiles.append(one)
 		var out := Texture2DArray.new()

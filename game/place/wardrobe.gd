@@ -21,6 +21,7 @@ const Swing := preload("people/swing.gd")
 const Studio := preload("people/studio.gd")
 const StudioLife := preload("people/studio_life.gd")
 const PEOPLE := "res://addons/anka_world/people/people.gd"
+const Passes := preload("res://addons/anka_world/people/passes.gd")
 const Web := preload("res://web.gd")
 
 ## Cloth and trim of the player's four are those of the portrait in the menu. `print` is what is drawn on the chest, see PRINTS. Long legs and sleeves also
@@ -538,6 +539,7 @@ func _public(id: String) -> Figure:
 static func forget() -> void:
 	for one in _prototypes.values(): one.free()
 	_prototypes.clear()
+	Passes.clear()
 	Stock.forget()
 
 

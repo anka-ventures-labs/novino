@@ -2633,6 +2633,7 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - Passed all `.github/workflows/ci.yml` static checks and all 5 public-cast headless Godot suites (`test_story_runtime.gd`, `test_screen.gd`, `test_touch.gd` 1,615 checks, `test_scenes.gd` 16/16, `play_missions.gd --from 0 --to 4` 0 failures / 0 unsaid lines).
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 ## 2027-01-02 09:51 ICT: the game runs on Atum World's third round (Opus, first step of release nine)
 
 - **Engine:** `5f5f0c42` in place of `577f2ebb`, tried here with `NOVINO_ATUM_LOCAL`. The pin in `engine.py` and `docs/BOOTSTRAP.md` are not changed; the coordinator does that. No setting of the new engine is switched on in this step.
@@ -3030,3 +3031,41 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
   - `vinuni-arches`: `-142` Godot draws (`915 -> 773`), `-222` WebGL draws, `-68,489` shadow tris, `10.4 -> 9.9 ms`.
 - **Matched views & checks:** all 10 `tests/web_views.json` views inspected side-by-side against `~/Code/novino-web9` with no visible degradation at a normal look. All four static checks (`ocp1.py`, `engine.py`, `check_story.py --staged`, `check_texts.py`), `tests/start.gd`, `tests/test_skyline.gd` and `tests/test_scenes.gd` passed.
 - **Desktop `--middle` `lawn-day` (`tests/evening_views.json`, Forward+):** baseline `909` seen draws / `2.29 M` tris, `380` shadow draws / `557 K` shadow tris. Main drivers are `finish/walls` (`321` seen / `459 K` tris), `life/fleet/distant` (`52` seen / `613 K` tris / `99` shadow), `furniture/courts` (`150` seen + `48` shadow = `198` draws for only `11.9 K` + `8 K` tris), `grove` (`111` seen / `242 K` tris / `55` shadow / `136.5 K` shadow tris), and `106 K` foreground alpha-scissor grass tris (`lawn` + `tufts`). Proposed two `--middle` cuts with matched pictures (not applied to desktop): (1) sun shadows `130 m` (`split_1 = 0.292`) + no far grove billboard shadows + court shadow/prop caps (`-51` seen, `-88` shadow, `-116 K` shadow tris, visually identical); (2) 2-ring coarser `tufts` (`-35` seen draws; optional wider foreground blade spacing for MacBook Retina fill). Combined: `-174` draws and `-116 K` shadow tris. Details in `docs/WEB.md`.
+
+### 2027-01-02 15:20 ICT · Lane E (`wip`): cull unseen town under practice stage, full-screen covers, and closed-room film
+- Disabled main viewport 3D rendering (`disable_3d = true`) in `game/place/sandbox.gd` while the opaque practice stage (`_practice`) or a frozen full-screen dimmed overlay (`artifact`, `workshop`, or in-game `menu` outside `"custom"`) covers Ocean Park, keeping the last rendered town frame behind translucent overlays via a `CanvasLayer` (`layer = -1`) snapshot and pausing `_stage.render_target_update_mode` (`UPDATE_DISABLED`) whenever not in a practice fight.
+- Hid Ocean Park, town parts, outdoor sun/moon lights, and town stepping (`main.seen_from` and a 1-line `_sheltered` guard in `game/place/scenes.gd:_goes_on`) during closed indoor kitchen shots (`open_eighteen/birthday_cupcake`), removing unseen town draws and the supermarket shelf clipping into the kitchen wall.
+- Switched `game/place/things.gd` artifact sheet `SubViewport`s to `UPDATE_ONCE` on layout/resize and disabled cubemap shadows on the Act 4 alley hanging bulb on `Web.simple()`.
+
+### 2027-01-02 15:24 ICT · Lane E: bake steady face shapes, throttle distant bones, freeze seated fighters, cap Web strangers
+- Updated `game/place/people/life.gd` (with `studio_life.gd` override and `Passes.clear()` in `game/place/wardrobe.gd`): early-out when hidden (`not rig.is_visible_in_tree()`), drop the constant 7% mood sine micro-wobble on `Web.simple()`, and bake settled non-speaking head/brow meshes to 0-blend-shape `ArrayMesh`es via `Passes.bake()` (WeakRef-shared across identical mood pairs, thawing immediately for speech or mood transitions while preserving bone eye blinking and gaze).
+- Added distance, frustum, and stillness bone-stepping throttling (`_pose_cadence`) in `game/place/actor.gd`, keeping close (< 9 m), speaking, fast-moving, and newly visible actors at full frame rate while stepping off-screen/distant/idle skeletons less often.
+- Added kerb-seated beaten fighter freezing (`Passes.new()` one mesh/frame) and 20 Hz spectator crowd throttling in `game/place/arena.gd` (inherited by `game/place/street.gd`), plus Web street-fight pre-ready caps and `strangers.clear()` at street-fight start in `game/place/street.gd`.
+- Added WebGL 2 near-stranger budget (`most = 4`, `near = 16 m`, `gone = 20 m`, `riding = 2`, 6-member company) in `game/place/strangers.gd` with `_match()` fallback so all 8 crowd outfits keep skin/hair calibration.
+
+### 2027-01-02 15:27 ICT · Lane E: compact Web hair to LOD0, shrink non-face cast textures, stop eager Web cast preload
+- Added `Stock._compact_hair_lod0()` in `game/place/people/stock.gd` on `Web.simple()`: promotes `lod0` (0.0007 m/px, ~0.5 m) to base on short single-strand hair and street hair, compacts vertex buffers (~60% fewer hair vertices in GPU buffers and transform-feedback skinning passes), and rescales `UV2.x` + `shown.gain`/`shown.last` for identical coverage at every distance.
+- Downsized non-face cast textures on `Web.simple()` in `Stock._small()` and `Stock._weave()`: 2048×2048 garment maps → 1024×1024, 1024×1024 garment reliefs → 512×512 (gloss 256×256), street-stranger faces/reliefs → 512×512, and 13×512×512 `weave` tiles → 256×256 (-13 MiB), while keeping all 20 main-cast faces and face reliefs sharp at full 1024×1024.
+- Stopped eager 1/sec background preloading of all 20 cast members in `game/place/sandbox.gd` on `Web.simple()` (preloading only `player` and `nam` up front; scenes, missions, and fights load who they use on demand).
+
+### 2027-01-02 15:29 ICT · Lane E: fix sandbox typing, drop unused stage shadow atlas, cap Web shadow atlases
+- Added explicit types (`Viewport`, `ViewportTexture`, `Image`) in `game/place/sandbox.gd:_snap_town()`, deferred `_still_layer`/`_still_rect` creation into `setup()` to prevent unmounted `CanvasItem` leaks, set `_stage.positional_shadow_atlas_size = 0`, and capped WebGL 2 shadow atlases (`directional_shadow_atlas_set_size(2048, true)`, `positional_shadow_atlas_size = 1024`) on `Web.simple()`.
+- Verified headless public-cast suites: `tests/test_story_runtime.gd`, `tests/test_screen.gd`, `tests/test_sandbox_host.gd -- --spar --court --finish`, and `tests/test_speech.gd` all pass.
+
+### 2027-01-02 15:33 ICT · Lane E: add browser texture coverage priority table
+- Added `tools/web_coverage.json` for `pack.mjs --coverage --vram-budget`, prioritizing overhead cloud decks (`assets/skies/decks/high.webp`, `low.webp`) for early shrinking while keeping UI (`ui/pier.png`, `ui/icon.png`) and main-cast faces/hands sharp, alongside runtime VRAM policy notes.
+
+### 2027-01-02 15:36 ICT · Lane E: restore town culling/shelter even when main._process is paused
+- Added `Sandbox._process()` in `game/place/sandbox.gd` so exiting an indoor scene via `scenes.abort()` or switching views with `main.set_process(false)` (as in `game/web.gd:_set_view`) always restores `_shelter(false)` and `_sync_view()`.
+
+### 2027-01-02 15:39 ICT · Lane E: trim Web practice-arena spectator shadow & batch draws
+- In `game/place/arena.gd:_people()` on `Web.simple()`, kept all 18 cheering spectators behind the fence while batching them into 4 crowd prototypes (instead of 8) and disabling their distant shadow MultiMeshes.
+
+### 2027-01-02 16:56 ICT · Lane E: release shopfront font glyphs on practice/Web and cap street-only garment maps to 512
+- Called `fronts.signs_done()` in `game/place/sandbox.gd:_entered()` (so entering practice directly from the title frees the 72 MiB shopfront font glyph cache) and on `Web.simple()` once `fronts.named()` finishes in `Sandbox._process()`.
+- Capped the 7 street-only stranger garment maps (`f_tee`, `f_band`, `f_straps`, `f_tank`, `f_belt`, `m_knit`, `m_vest`) to 512×512 on `Web.simple()` in `game/place/people/stock.gd:_small()`, keeping all main-cast faces, face reliefs, and story garments sharp.
+- Updated cloud deck dimensions (`4096×1024`) in `tools/web_coverage.json`.
+
+### 2027-01-02 · 18:34 ICT · Browser performance C (`0fdc5f2`) and E (`ed5be7f`) joined on `feat/living-town-8`
+- Merged Browser performance C (`c15093f`) and E (`ed5be7f`) with zero behavioral regressions (only 1-line merges in `game/web.gd` and `game/place/sandbox.gd` preserving `bus.screen.visible`). Archived finished `mcp:launch:c9f44fc8...` and `mcp:launch:cbf8124a...` threads on `acer-aspire`.
+- Three of six browser performance lanes (A, C, E) plus safe saves are now joined on `feat/living-town-8`. Only 2 workers remain on `acer-aspire` (Missing walls — almost done — and Perf D — final benchmark turn). Ready to push this clean batch to `origin/feat/living-town-8` and launch Browser performance F (traffic, distant vehicles, car reflections) on `acer-aspire`.
