@@ -2309,3 +2309,8 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 
 - **Merged** `84bba68` (Opus) after looking at the strips of eight scenes: opening, start of acts 1 and 2, Long's invoice, the pier, the photograph. They are told in cuts now.
 - **Second round for the same lane:** the visor and the whistle that the script names, the cost of the film lights, and the other twelve scenes in Vietnamese. Then Astra reviews what Opus built for release eight (*picture pass thirteen* and the cutscenes).
+
+## 2027-01-02 08:34 ICT: the merged cutscenes pass with the private cast (coordinator)
+
+- On `acff852`, MacBook, private cast: the cutscene test (16 parts OK), missions 0 to 16 (no failure, no line left unsaid), the whole story on screen-less play (six walks) and the pictures of the screen all pass. Seven runs, no error.
+- Not covered by these runs: the speed of the film lights, and the arena. The first belongs to the second round of the cutscene lane, the second to the review of release eight.
