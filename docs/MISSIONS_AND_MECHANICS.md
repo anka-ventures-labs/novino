@@ -10,7 +10,7 @@
 |---|---|---|
 | **Opening (`open_eighteen`)** | 0–5 min | B1.02 apartment intro → playable Vibo200 ride to VeryGoodSchool → framed at the gate → Probation Notice. |
 | **Intro Guidance (Missions 1–2)** | 5–15 min | Quick hands-on lessons: **Freeflow basics** (Chú Tám’s boxing intro + first court scrap), **Scooters & Cars** (borrow/drive/wreck any VeryFast), **BQL Security** (1–3 stars & cooling off in the Old Village), **Money/Jobs** (first café shift), **Classes** (first bell). |
-| **Full Sandbox Let Loose** | 15 min+ | **Entire MBP1 map open** (BlueGem, VeryGoodSchool, VeryBright, Bồ Nông, VeryCom, GizmoPark, VeryUni, Cua Biển, Vỏ Sò, Sparkle Salt Cove, Old Village). Fight anyone anywhere, jack/wreck any VeryFast scooter or car, take part-time jobs, attend classes, buy bats/clothes/snacks, train Muay Thai & Wing Chun with Chú Tám, flirt & go on dates — in any order alongside the 4 Acts. |
+| **Full Sandbox Let Loose** | 15 min+ | **Entire MBP1 map open** (BlueGem, VeryGoodSchool, VeryBright, Bồ Nông, VeryCommercial, GizmoPark, VeryUni, Cua Biển, Vỏ Sò, Sparkle Salt Cove, Old Village). Fight anyone anywhere, jack/wreck any VeryFast scooter or car, take part-time jobs, attend classes, buy bats/clothes/snacks, train Muay Thai & Wing Chun with Chú Tám, flirt & go on dates — in any order alongside the 4 Acts. |
 
 ---
 
@@ -43,7 +43,7 @@ Borrowed directly from Veil’s proven freeflow philosophy ([COMBAT_FEEL.md](/Us
 - **Chú Tám’s Back-Alley Sparring Mat:** Walk in anytime in freeroam to train Boxing, Muay Thai, or Wing Chun combos.
 - **Quick-Launch Brawl Arenas** (like Veil’s `--spar` / `--brawl` / `--pressure`):
   - *BlueGem Court 4-on-1* (4 varsity jocks)
-  - *VeryCom Plaza 6-on-1* (Bồ Nông Scooter Crew)
+  - *VeryCommercial Plaza 6-on-1* (Bồ Nông Scooter Crew)
   - *Salt Cove Security Pressure* (16-wave BQL Security guard brawl — pure "pick a fight in the yard" bliss!)
 
 ---
@@ -60,7 +60,7 @@ No invisible "safe zone" walls that disable your fists. You can taunt or throw h
 | **Vehicle Drivers / Parked VeryFast Cars** | Pulling a driver out of a Very 7 / Vibo200 makes them sprint after you yelling; smashing a car with a bat/brick triggers car alarms & bystanders filming. | **1 Star** (scooter borrow) → **2 Stars** (car jacking / bat smashing) → **3 Stars** (wrecking multiple cars or ramming BQL buggies). |
 | **VeryBigHomes Security (BQL) Guards** | Blow whistle, radio backup, fight back with blocks, grabs, and baton-taps (non-lethal). | Instant **2 Stars** → escalates to **3 Stars** (buggy pursuit, boulevard cone barricades, Chief Hùng on megaphone). |
 
-- **Cooling Down:** Duck into the **Old Village 2m lanes**, slip behind shophouses/parks out of sight, or change outfit at BlueGem B1.02 / VeryCom — stars fade one by one (Veil’s `watch.gd` cooling curve).
+- **Cooling Down:** Duck into the **Old Village 2m lanes**, slip behind shophouses/parks out of sight, or change outfit at BlueGem B1.02 / VeryCommercial — stars fade one by one (Veil’s `watch.gd` cooling curve).
 - **Getting Busted:** Never death or prison — smash-cut to **BQL Office** or **VeryGoodSchool Detention**, pay a small VND fine (capped to pocket cash) or do a 15-second chalkboard/sweeping gag, and walk straight out keeping all your gear.
 
 ---
@@ -79,12 +79,12 @@ Every mission has a **tailored completion stinger cutscene + card + reward** (ne
 3. **M3 · *VeryBright Scrimmage*:** Track Đức’s foam supplier to the **VeryBright College** fence line; toss bricks/cones to distract the gate guard, grab the receipt, and scrap with VeryBright/VeryGoodSchool ringers.
 4. **M4 · *Court Rules* *(Act I Finale / Boss)*:** Confront **Đức** at the **BlueGem Sports Court** — 4-on-1 freeflow brawl + BQL buggy escape → Đức taps out and drops the **VIP Salt Cove Flyer** → Cutscene `act1_end`.
 
-### Act II · *Cash, Chaos & Scooters* (Bồ Nông & VeryCom Mega Mall)
-*(Opening Cutscene `act2_start`: Tú "Throne" and the Bồ Nông Scooter Crew rip down Nam’s posters outside VeryCom.)*
-5. **M5 · *Banner Swap*:** Climb/sneak around **VeryCom Mega Mall** forecourt to swap Khánh’s VIP promo banners for Nam’s *"Everyone’s Invited"* flyers while dodging 2-star BQL scooter guards.
+### Act II · *Cash, Chaos & Scooters* (Bồ Nông & VeryCommercial Mega Mall)
+*(Opening Cutscene `act2_start`: Tú "Throne" and the Bồ Nông Scooter Crew rip down Nam’s posters outside VeryCommercial.)*
+5. **M5 · *Banner Swap*:** Climb/sneak around **VeryCommercial Mega Mall** forecourt to swap Khánh’s VIP promo banners for Nam’s *"Everyone’s Invited"* flyers while dodging 2-star BQL scooter guards.
 6. **M6 · *Bat Meets Plastic*:** Pure GTA mischief — **Chi** shows up with an aluminum baseball bat; roll up to Tú’s livestreamed scooter flex on Bồ Nông 2, smash 5 parked show-scooters to pieces, and escape a raging 2-star BQL chase on a borrowed **Very 7**.
 7. **M7 · *Bus Hijink*:** Nam’s band gear gets impounded at the mall loading zone — "borrow" an empty **VeryBus** (or EZ Van), smash through a row of cardboard VIP standees, and drop the speakers at Chú Tám’s alley.
-8. **M8 · *Midnight on Bồ Nông 2* *(Act II Finale / Boss)*:** **Midnight Scooter Race** down lit Bồ Nông 2 against **Tú "Throne"**, finishing straight into a **6-on-1 VeryCom Forecourt Brawl** (freeflow + bats/cones) → Tú respects Phong and flips his crew → Cutscene `act2_end` pointing across the lake to GizmoPark.
+8. **M8 · *Midnight on Bồ Nông 2* *(Act II Finale / Boss)*:** **Midnight Scooter Race** down lit Bồ Nông 2 against **Tú "Throne"**, finishing straight into a **6-on-1 VeryCommercial Forecourt Brawl** (freeflow + bats/cones) → Tú respects Phong and flips his crew → Cutscene `act2_end` pointing across the lake to GizmoPark.
 
 ### Act III · *The Flex & The Receipt* (GizmoPark & VeryUni)
 *(Opening Cutscene `act3_start`: Anh Long flexing by his white Very 9 at VeryUni, harassing Trang over her camera.)*
@@ -119,7 +119,7 @@ Every mission has a **tailored completion stinger cutscene + card + reward** (ne
   - *Salt Cove Beach Attendant* (hauling loungers, shooing unruly tourists, comedy gigs)
   - *Chú Tám’s Garage Helper* (test-driving & delivering repaired VeryFast rides)
 - **Romance & Flirting (`regard.gd` 4-Stage Arcs — Linh, My, Chi, Trang):**
-  - Meet naturally in the world → build regard via banter, iced coffee/trà sữa dates, double-riding scooters at sunset, small VeryCom gifts, or backing them up in side errands.
+  - Meet naturally in the world → build regard via banter, iced coffee/trà sữa dates, double-riding scooters at sunset, small VeryCommercial gifts, or backing them up in side errands.
   - Each has 3 short personal side stories + repeatable date spots + comedic *Bully* jealousy cutscenes if you flirt with two in front of each other.
 - **Neighborhood Side Stories (6–8 bite-sized comedy errands):**
   - *Chú Hùng’s Missing Buggy Keys* (unlocks friendly security perks)

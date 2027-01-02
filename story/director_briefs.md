@@ -34,13 +34,13 @@
 ---
 
 ## 2. Act II Cutscenes
-### `act2_start` — "Turf at VeryCom"
-- **Location:** VeryCom Mega Mall forecourt (`hour: 18.2`, dusk, shop signs glowing).
+### `act2_start` — "Turf at VeryCommercial"
+- **Location:** VeryCommercial Mega Mall forecourt (`hour: 18.2`, dusk, shop signs glowing).
 - **Blocking:** Six tuned VeryFast scooters roll into a neat crescent, headlights sweeping across Nam's homemade graduation posters taped to a bollard. **Tú "Throne"** steps off a matte-black Throne S, peels a poster clean off, and tosses it onto Phong's handlebars with a cocky grin.
 - **Camera:** Low bumper-height tracking shot (`fov: 40`) along the row of spinning wheels → rising medium close-up on Tú's helmet visor flipping up.
 
 ### `act2_end` — "Bồ Nông Rides With Us"
-- **Location:** VeryCom Mega Mall forecourt (`hour: 21.5`, night, neon signs & street lamps).
+- **Location:** VeryCommercial Mega Mall forecourt (`hour: 21.5`, night, neon signs & street lamps).
 - **Blocking:** After the midnight race and 6-on-1 brawl, Tú sits on his scooter seat nursing his jaw, then bursts out laughing. He tosses a custom decal & spare keys to Phong, bumps fists, and points across the dark water of Vỏ Sò Lake toward the blazing glass spire of **GizmoPark Tower**. **Chi** leans against a nearby pillar spinning her dented aluminum baseball bat: *"Told you the money went to the tower."*
 - **Camera:** Warm sodium-lit two-shot (`fov: 32`) pulling back into a dramatic wide over the lake framing GizmoPark's illuminated facade (`fov: 26`, slow push).
 
@@ -77,7 +77,7 @@
 - **Location:** Sparkle Salt Cove sunrise → quick MBP1 neighborhood vignettes → **`Bến trả MBP 2-3` VeryBus stop** beside VeryUni (`hour: 8.5`).
 - **Conditional Beats:**
   1. **Graduation Polaroid Freeze-Frame:** Trang snaps Phong in his customized outfit beside his top-trust romance partner(s) (if juggling 2+, includes a 4-second comedic side-eye reaction shot before they all grin for the flash!).
-  2. **Township Vignettes (3s each):** Cô Lan's spotless Very 8; Chú Hùng sipping trà đá with a subtle nod to Phong; Tú's crew wheelie-ing past VeryCom; Chú Tám hanging a framed newspaper clipping beside Phong's gloves.
+  2. **Township Vignettes (3s each):** Cô Lan's spotless Very 8; Chú Hùng sipping trà đá with a subtle nod to Phong; Tú's crew wheelie-ing past VeryCommercial; Chú Tám hanging a framed newspaper clipping beside Phong's gloves.
   3. **MBP 2 & 3 Expansion Hook:** One week later at **`Bến trả MBP 2-3`**, a gleaming green VeryBus hisses to a stop. Nam jogs over waving two tickets east toward Mega Splash Park & VeryGrand World (`epilogue_ticket`). Phong smirks, checks his watch, and steps onto his scooter — *"First let's get coffee."* → Seamless return to permanent MegaBay Park 1 Free Roam.
 
 ---

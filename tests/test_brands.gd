@@ -25,7 +25,7 @@ func run() -> void:
 	var rows := {}
 	for row: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json")).rows: rows[row.id] = row
 	for id: String in Brands.book().instead: check(rows.has(id), "nothing in the town is called %s any more" % id)
-	for text: String in ["VERYGOOD", "SCHOOL", "B1", "02", "GIZMOPARK TOWER", "VERYCOM", "MEGA MALL"]: check(sights.said.has(text), "no letters say " + text)
+	for text: String in ["VERYGOOD", "SCHOOL", "B1", "02", "GIZMOPARK TOWER", "VERYCOMMERCIAL", "MEGA MALL"]: check(sights.said.has(text), "no letters say " + text)
 	for text: String in ["VIN", "S1", "TECHNOPARK TOWER", "VINFAST\n\nTRẠM SẠC"]: check(not sights.said.has(text), "letters still say " + text)
 	if wrong.is_empty():
 		# The front of the school: both words on the roof over its entrance, as far along as before, and no wider than the wall.

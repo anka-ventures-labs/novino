@@ -27,7 +27,7 @@ Nothing here insults real people, uses obscenity, or accuses any real company of
 | Vinschool | VeryGoodSchool | VeryGoodSchool | VGS | Fixed by the owner; proudly grades itself in the school name. |
 | Vinhomes | VeryBigHomes | VeryBigHomes | VBH | Fixed by the owner; the towers really are very big. |
 | Vinhomes Security | VeryBigHomes Security | Bảo Vệ VeryBigHomes | VBH BQL | Estate security guards on electric buggies; plain "BQL" stays generic. |
-| Vincom / Vincom Mega Mall | VeryCom / VeryCom Mega Mall | VeryCom / VeryCom Mega Mall | VERYCOM | Very commercial, very mega, and nearly the same length for mall signs. |
+| Vincom / Vincom Mega Mall | VeryCommercial / VeryCommercial Mega Mall | VeryCommercial / VeryCommercial Mega Mall | VERYCOMMERCIAL | Very commercial, very mega, and nearly the same length for mall signs. |
 | VinUni / VinUniversity | VeryUni / VeryUniversity | VeryUni / Đại học VeryUniversity | VERYUNI | Sounds like a campus that brags before orientation even starts. |
 | VinBus | VeryBus | VeryBus | VERYBUS | Not just any lime-green electric bus, it is VeryBus. |
 | Vinmec | VeryMedic | VeryMedic | VERYMEDIC | Very medical, easy to spot beside the car park sign. |
@@ -123,7 +123,7 @@ Every numbered street keeps its exact house number, street number, and letter su
 | `stop.ngoc_trai_06` | Ngọc Trai 06 Villas / Khu biệt thự Ngọc Trai 06 | Vỏ Sò 06 Villas | Khu biệt thự Vỏ Sò 06 |
 | `stop.sao_bien_06` | Sao Biển 06 Villas / Khu biệt thự Sao Biển 06 | Cua Biển 06 Villas | Khu biệt thự Cua Biển 06 |
 | `stop.sao_bien_11_shops` | Sao Biển 11 Shophouses / Khu TMDV Sao Biển 11 | Cua Biển 11 Shophouses | Khu TMDV Cua Biển 11 |
-| `stop.opp_vincom` | Opposite Vincom Mega Mall / Đối diện Vincom Mega Mall | Opposite VeryCom Mega Mall | Đối diện VeryCom Mega Mall |
+| `stop.opp_vincom` | Opposite Vincom Mega Mall / Đối diện Vincom Mega Mall | Opposite VeryCommercial Mega Mall | Đối diện VeryCommercial Mega Mall |
 | `stop.ocean_park_depot` | Ocean Park Bus Depot / Điểm đỗ xe buýt Ocean Park | MegaBay Park Bus Depot | Điểm đỗ xe buýt MegaBay Park |
 | `stop.hai_au_parking` | Hải Âu Car Park (Vinmec) / Nhà để xe Hải Âu (Vinmec) | Bồ Nông Car Park (VeryMedic) | Nhà để xe Bồ Nông (VeryMedic) |
 | `stop.hai_au_11_shops` | Hải Âu 11 Shophouses / TMDV Hải Âu 11 | Bồ Nông 11 Shophouses | TMDV Bồ Nông 11 |
@@ -131,7 +131,7 @@ Every numbered street keeps its exact house number, street number, and letter su
 | `stop.hai_au_09_shops` | Hải Âu 09 Shophouses / TMDV Hải Âu 09 | Bồ Nông 09 Shophouses | TMDV Bồ Nông 09 |
 | `stop.hai_au_2_139` | 139 Hải Âu 2 / 139 Hải Âu 2 | 139 Bồ Nông 2 | 139 Bồ Nông 2 |
 | `stop.hai_au_2_152` | 152 Hải Âu 2 / 152 Hải Âu 2 | 152 Bồ Nông 2 | 152 Bồ Nông 2 |
-| `stop.vincom` | Vincom Mega Mall / TTTM Vincom Mega Mall | VeryCom Mega Mall | TTTM VeryCom Mega Mall |
+| `stop.vincom` | Vincom Mega Mall / TTTM Vincom Mega Mall | VeryCommercial Mega Mall | TTTM VeryCommercial Mega Mall |
 | `stop.sao_bien_11a_shops` | Sao Biển 11A Shophouses / Khu TMDV Sao Biển 11A | Cua Biển 11A Shophouses | Khu TMDV Cua Biển 11A |
 | `stop.sao_bien_11a_plaza` | Sao Biển 11A Shopping Center / TTTM Sao Biển 11A | Cua Biển 11A Shopping Center | TTTM Cua Biển 11A |
 | `stop.sao_bien_01` | Sao Biển 01 Villas / Khu biệt thự Sao Biển 01 | Cua Biển 01 Villas | Khu biệt thự Cua Biển 01 |

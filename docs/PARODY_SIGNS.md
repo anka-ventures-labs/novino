@@ -18,7 +18,7 @@ Before and after, from the same camera, by day and by night: [the school's front
 | Two boards at school gates that the story needs | CỔNG VINSCHOOL, CỔNG PHỤ BRIGHTON | CỔNG VERYGOODSCHOOL and CỔNG PHỤ VERYBRIGHT, each with its crest | `story_places.json`, `named.gd` |
 | Two signs of the charging station by the mall | VINFAST, TRẠM SẠC in white on blue | The tick of VeryFast, VERYFAST, TRẠM SẠC, on a blue of our own with a pale line | `brands.json` `charging sign 0` and `1` |
 | Screens of the charging posts | VINFAST in small letters | The tick and VERYFAST | `signs.bin` |
-| The mall | No name. Yellow fins on the long wall | VERYCOM with a smiling shopping bag on the folded wall, VERYCOM MEGA MALL on the wing. Every other coloured fin is red | `brands.json` `mall ...` |
+| The mall | No name. Yellow fins on the long wall | VERYCOMMERCIAL with a smiling shopping bag on the folded wall, VERYCOMMERCIAL MEGA MALL on the wing. Every other coloured fin is red | `brands.json` `mall ...` |
 | The office tower | TECHNOPARK TOWER over the entrance and in the lobby | GIZMOPARK TOWER, outside with a cog that has a bright idea | `brands.json` `techno letters`, `lobby.gd` |
 | The university | No name. White gate, white columns, a golden star on the spire | A crest and VERYUNI of metal on both sides of the gate, a ring of gold and one of blue round the neck of each column, a mortarboard on the spire | `brands.json` `vinuni ...` |
 | The estate's south gate | CỔNG NAM BIỂN HỒ | CỔNG NAM VỊNH MUỐI, the proud bird with a roof for a hat, VERYBIGHOMES. Golden balls and a blue band on the pillars | `story_places.json` |
@@ -49,7 +49,7 @@ traced from a real emblem.
 | VeryBigHomes | A bird that is too proud of itself and wears a roof |
 | VeryGoodSchool | A shield whose gold star is too large for it, with a tick |
 | VeryUni | A shield with an open book for a V, under a mortarboard of its own size |
-| VeryCom | A shopping bag that smiles |
+| VeryCommercial | A shopping bag that smiles |
 | VeryBus | The face of a bus that smiles |
 | VeryBright | A sun that needs dark glasses |
 | GizmoPark | A cog with a lit bulb |

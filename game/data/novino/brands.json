@@ -27,9 +27,9 @@
  },
  "rows": [
   {"id": "mall name fold", "make": "brand", "from": [1118.98, 19.76], "to": [1142.5, 41.37], "out": 0.8, "low": 11.0, "seen": 900, "source": "Ours: the real front has a name somewhere. Before the folds, whose ridges stand out some 0.6 m", "parts": [
-   {"emblem": "verycom", "at": [-8.6, 2.9], "high": 5.0, "deep": 0.16, "shine": 1.5},
-   {"say": "VERYCOM", "at": [3.4, 2.5], "high": 2.5, "tone": "d3202e", "deep": 0.16, "shine": 1.7}]},
-  {"id": "mall name wing", "make": "letters", "from": [1194.2, 61.64], "to": [1215.0, 73.53], "out": 1.35, "low": 8.22, "high": 1.15, "apart": 0.6, "seen": 500, "step": 1.0, "shine": 1.7, "words": [["VERYCOM", "f4f1ec"], ["MEGA MALL", "f4f1ec"]], "emblem": {"name": "verycom", "high": 2.2, "gap": 0.45}, "source": "Ours: on the edge of the roof over the walk"}
+   {"emblem": "verycom", "at": [-11.4, 2.9], "high": 4.0, "deep": 0.16, "shine": 1.5},
+   {"say": "VERYCOMMERCIAL", "at": [2.2, 2.5], "high": 1.65, "tone": "d3202e", "deep": 0.16, "shine": 1.7}]},
+  {"id": "mall name wing", "make": "letters", "from": [1194.2, 61.64], "to": [1215.0, 73.53], "out": 1.35, "low": 8.22, "high": 0.9, "apart": 0.5, "seen": 500, "step": 1.0, "shine": 1.7, "words": [["VERYCOMMERCIAL", "f4f1ec"], ["MEGA MALL", "f4f1ec"]], "emblem": {"name": "verycom", "high": 1.9, "gap": 0.4}, "source": "Ours: on the edge of the roof over the walk"}
  ],
  "grounds": [
   {"at": [-784.994, 121.416], "name": "Trường Quốc tế VeryBright", "lines": [[["TRƯỜNG QUỐC TẾ", "#6d1f2b", 0.5]], [["VERYBRIGHT", "#b9811f", 1.0]]]},

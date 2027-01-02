@@ -446,8 +446,8 @@
         "vi": "Luật Sân Bóng"
       },
       "story_goal": {
-        "en": "Defeated Đức confesses Khánh paid him out of the missing class fund and drops the VIP Salt Cove flyer pointing to Tú 'Throne' at VeryCom Mega Mall.",
-        "vi": "Đức thua trận thú nhận Khánh rút quỹ lớp thuê mình và làm rơi tờ rơi Tiệc Vịnh Muối VIP chỉ thẳng sang Tú 'Throne' ở VeryCom Mega Mall."
+        "en": "Defeated Đức confesses Khánh paid him out of the missing class fund and drops the VIP Salt Cove flyer pointing to Tú 'Throne' at VeryCommercial Mega Mall.",
+        "vi": "Đức thua trận thú nhận Khánh rút quỹ lớp thuê mình và làm rơi tờ rơi Tiệc Vịnh Muối VIP chỉ thẳng sang Tú 'Throne' ở VeryCommercial Mega Mall."
       },
       "place": "sapphire_court",
       "hour": 16.8,
@@ -620,12 +620,12 @@
       "act": 2,
       "kind": "story_anchor",
       "title": {
-        "en": "Turf at VeryCom",
-        "vi": "Địa Bàn Sảnh VeryCom"
+        "en": "Turf at VeryCommercial",
+        "vi": "Địa Bàn Sảnh VeryCommercial"
       },
       "story_goal": {
-        "en": "Introduces Tú 'Throne' and the Bồ Nông Scooter Crew tearing down Nam's posters at VeryCom Mega Mall on Khánh's payroll.",
-        "vi": "Giới thiệu Tú 'Throne' và Hội Xe Điện Bồ Nông xé áp phích của Nam trước sảnh VeryCom theo đơn đặt hàng của Khánh."
+        "en": "Introduces Tú 'Throne' and the Bồ Nông Scooter Crew tearing down Nam's posters at VeryCommercial Mega Mall on Khánh's payroll.",
+        "vi": "Giới thiệu Tú 'Throne' và Hội Xe Điện Bồ Nông xé áp phích của Nam trước sảnh VeryCommercial theo đơn đặt hàng của Khánh."
       },
       "place": "vincom_plaza",
       "hour": 18.2,

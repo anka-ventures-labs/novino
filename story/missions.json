@@ -42,12 +42,12 @@
         "vi": "Tiền Tươi, Quậy Phá & Xe Điện"
       },
       "place": {
-        "en": "Bồ Nông Shophouses & VeryCom Mega Mall",
-        "vi": "Dãy Shophouse Bồ Nông & VeryCom Mega Mall"
+        "en": "Bồ Nông Shophouses & VeryCommercial Mega Mall",
+        "vi": "Dãy Shophouse Bồ Nông & VeryCommercial Mega Mall"
       },
       "line": {
-        "en": "The missing class fund is bankrolling Tú 'Throne' and the Bồ Nông Scooter Crew to run hype outside VeryCom. Out-prank, out-race, and out-brawl them until they ride on your side.",
-        "vi": "Tiền quỹ lớp bị bòn rút để thuê hội xe điện của Tú 'Throne' làm trò trước sảnh VeryCom. Quậy lại, đua thắng và đánh sòng phẳng cho tới khi cả hội quay xe về phe bạn."
+        "en": "The missing class fund is bankrolling Tú 'Throne' and the Bồ Nông Scooter Crew to run hype outside VeryCommercial. Out-prank, out-race, and out-brawl them until they ride on your side.",
+        "vi": "Tiền quỹ lớp bị bòn rút để thuê hội xe điện của Tú 'Throne' làm trò trước sảnh VeryCommercial. Quậy lại, đua thắng và đánh sòng phẳng cho tới khi cả hội quay xe về phe bạn."
       },
       "cutscene_start": "act2_start",
       "cutscene_end": "act2_end",
@@ -477,8 +477,8 @@
         ]
       },
       "stinger": {
-        "en": "BlueGem court is yours — and the purple stamp on Đức's flyer points straight to VeryCom Mega Mall.",
-        "vi": "Sân bóng BlueGem về tay bạn — còn dấu mực tím trên tờ rơi của Đức chỉ thẳng ra sảnh VeryCom Mega Mall."
+        "en": "BlueGem court is yours — and the purple stamp on Đức's flyer points straight to VeryCommercial Mega Mall.",
+        "vi": "Sân bóng BlueGem về tay bạn — còn dấu mực tím trên tờ rơi của Đức chỉ thẳng ra sảnh VeryCommercial Mega Mall."
       }
     },
     {
@@ -489,16 +489,16 @@
         "vi": "Đánh Tráo Biển Quảng Cáo"
       },
       "why": {
-        "en": "Tú 'Throne' tore down Nam's posters. Return the favor by replacing Khánh's four VIP banners around VeryCom Mega Mall while dodging 2-star BQL patrols.",
-        "vi": "Tú 'Throne' vừa xé sạch áp phích của Nam. Đáp lễ bằng cách thay bốn tấm băng rôn VIP của Khánh quanh VeryCom Mega Mall trong lúc né tổ bảo vệ 2 sao."
+        "en": "Tú 'Throne' tore down Nam's posters. Return the favor by replacing Khánh's four VIP banners around VeryCommercial Mega Mall while dodging 2-star BQL patrols.",
+        "vi": "Tú 'Throne' vừa xé sạch áp phích của Nam. Đáp lễ bằng cách thay bốn tấm băng rôn VIP của Khánh quanh VeryCommercial Mega Mall trong lúc né tổ bảo vệ 2 sao."
       },
       "cutscene_on_start": "act2_start",
       "steps": [
         {
           "id": "swap_four",
           "text": {
-            "en": "Swap 4 VIP standees outside VeryCom Mega Mall with Nam's posters.",
-            "vi": "Đổi 4 biển đứng VIP trước VeryCom Mega Mall sang áp phích của Nam."
+            "en": "Swap 4 VIP standees outside VeryCommercial Mega Mall with Nam's posters.",
+            "vi": "Đổi 4 biển đứng VIP trước VeryCommercial Mega Mall sang áp phích của Nam."
           },
           "mark": {
             "place": "vincom_plaza"
@@ -525,8 +525,8 @@
         ]
       },
       "stinger": {
-        "en": "Every shopper leaving VeryCom just saw Nam's giant cartoon of Khánh in a gold bathrobe.",
-        "vi": "Khách đi VeryCom ra ai cũng vừa chiêm ngưỡng bức biếm họa Khánh mặc áo choàng tắm dát vàng của Nam."
+        "en": "Every shopper leaving VeryCommercial just saw Nam's giant cartoon of Khánh in a gold bathrobe.",
+        "vi": "Khách đi VeryCommercial ra ai cũng vừa chiêm ngưỡng bức biếm họa Khánh mặc áo choàng tắm dát vàng của Nam."
       }
     },
     {
@@ -598,14 +598,14 @@
       },
       "why": {
         "en": "Nam's PA speakers are sitting impounded at the mall service bay. Borrow an electric VeryBus or EZ Van, haul them out, and stash them at Chú Tám's.",
-        "vi": "Dàn loa của Nam bị giữ ở kho hậu cần VeryCom. Mượn tạm một chiếc VeryBus hoặc EZ Van, chở thẳng về giấu ở xưởng chú Tám."
+        "vi": "Dàn loa của Nam bị giữ ở kho hậu cần VeryCommercial. Mượn tạm một chiếc VeryBus hoặc EZ Van, chở thẳng về giấu ở xưởng chú Tám."
       },
       "steps": [
         {
           "id": "grab_rig",
           "text": {
-            "en": "Load Nam's speakers onto a VeryBus or EZ Van at VeryCom bay.",
-            "vi": "Chất dàn loa của Nam lên VeryBus hoặc EZ Van tại bãi xe VeryCom."
+            "en": "Load Nam's speakers onto a VeryBus or EZ Van at VeryCommercial bay.",
+            "vi": "Chất dàn loa của Nam lên VeryBus hoặc EZ Van tại bãi xe VeryCommercial."
           },
           "mark": {
             "place": "vincom_bay"
@@ -648,8 +648,8 @@
         "vi": "Nửa Đêm Phố Bồ Nông 2"
       },
       "why": {
-        "en": "Tú 'Throne' challenges you to settle it the street way: a midnight scooter race followed by fists on the VeryCom forecourt.",
-        "vi": "Tú 'Throne' thách bạn giải quyết theo luật đường phố: một vòng đua xe điện nửa đêm rồi đọ tay không ngay trước sảnh VeryCom."
+        "en": "Tú 'Throne' challenges you to settle it the street way: a midnight scooter race followed by fists on the VeryCommercial forecourt.",
+        "vi": "Tú 'Throne' thách bạn giải quyết theo luật đường phố: một vòng đua xe điện nửa đêm rồi đọ tay không ngay trước sảnh VeryCommercial."
       },
       "steps": [
         {
@@ -668,8 +668,8 @@
         {
           "id": "brawl_crew",
           "text": {
-            "en": "Defeat Tú and his five riders in the VeryCom forecourt brawl.",
-            "vi": "Hạ Tú cùng năm tay lái trong trận hỗn chiến trước sảnh VeryCom."
+            "en": "Defeat Tú and his five riders in the VeryCommercial forecourt brawl.",
+            "vi": "Hạ Tú cùng năm tay lái trong trận hỗn chiến trước sảnh VeryCommercial."
           },
           "done": [
             "boss.tu.beaten"

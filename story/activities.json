@@ -223,8 +223,8 @@
             },
             {
               "text": {
-                "en": "Turn it up louder so people at VeryCom Mega Mall can hear the bassline too.",
-                "vi": "Vặn to thêm nữa cho khách bên VeryCom Mega Mall cũng nghe ké tiếng bass."
+                "en": "Turn it up louder so people at VeryCommercial Mega Mall can hear the bassline too.",
+                "vi": "Vặn to thêm nữa cho khách bên VeryCommercial Mega Mall cũng nghe ké tiếng bass."
               },
               "right": false,
               "reply": {
@@ -381,8 +381,8 @@
               "right": true,
               "reply": {
                 "who": "co_lan",
-                "en": "Right! Remember that before you race Tú into the VeryCom roundabout.",
-                "vi": "Chính xác! Nhớ công thức đó trước khi ôm cua vòng xuyến VeryCom cùng Tú nhé."
+                "en": "Right! Remember that before you race Tú into the VeryCommercial roundabout.",
+                "vi": "Chính xác! Nhớ công thức đó trước khi ôm cua vòng xuyến VeryCommercial cùng Tú nhé."
               }
             },
             {
@@ -665,8 +665,8 @@
         },
         {
           "ask": {
-            "en": "You're designing an 'Everyone's Invited' graduation poster to hang outside VeryCom Mega Mall at dusk. Which color pairing reads best from ten metres away?",
-            "vi": "Em thiết kế áp phích tốt nghiệp 'Ai Cũng Được Mời' treo trước sảnh VeryCom lúc chập tối. Cặp màu nào dễ đọc nhất từ khoảng cách mười mét?"
+            "en": "You're designing an 'Everyone's Invited' graduation poster to hang outside VeryCommercial Mega Mall at dusk. Which color pairing reads best from ten metres away?",
+            "vi": "Em thiết kế áp phích tốt nghiệp 'Ai Cũng Được Mời' treo trước sảnh VeryCommercial lúc chập tối. Cặp màu nào dễ đọc nhất từ khoảng cách mười mét?"
           },
           "answers": [
             {
@@ -1116,8 +1116,8 @@
           "to": "vincom_plaza",
           "text": {
             "who": "dispatch",
-            "en": "Last rush ticket: brown sugar bubble tea drop-off right outside VeryCom Mega Mall Plaza!",
-            "vi": "Đơn gấp cuối cùng: giao trà sữa trân châu ngay trước Sảnh VeryCom Mega Mall!"
+            "en": "Last rush ticket: brown sugar bubble tea drop-off right outside VeryCommercial Mega Mall Plaza!",
+            "vi": "Đơn gấp cuối cùng: giao trà sữa trân châu ngay trước Sảnh VeryCommercial Mega Mall!"
           },
           "thanks": {
             "who": "customer",
@@ -1239,8 +1239,8 @@
         },
         {
           "text": {
-            "en": "Top up the tire pressure on a pink Diva before its owner heads to VeryCom.",
-            "vi": "Bơm căng lại đôi lốp chiếc Diva hồng trước khi chủ xe chạy sang VeryCom."
+            "en": "Top up the tire pressure on a pink Diva before its owner heads to VeryCommercial.",
+            "vi": "Bơm căng lại đôi lốp chiếc Diva hồng trước khi chủ xe chạy sang VeryCommercial."
           }
         },
         {
@@ -1733,8 +1733,8 @@
         "vincom_snacks": [
           {
             "who": "my",
-            "en": "Forget fancy villa catering — crispy street bánh mì and grilled skewers outside VeryCom beat everything.",
-            "vi": "Quên mấy bữa tiệc kiểu cách nhà biệt thự đi — bánh mì giòn với xiên nướng trước VeryCom ăn đứt hết."
+            "en": "Forget fancy villa catering — crispy street bánh mì and grilled skewers outside VeryCommercial beat everything.",
+            "vi": "Quên mấy bữa tiệc kiểu cách nhà biệt thự đi — bánh mì giòn với xiên nướng trước VeryCommercial ăn đứt hết."
           },
           {
             "who": "player",
@@ -2506,7 +2506,7 @@
         {
           "who": "nam",
           "en": "Two swapped! Oh man, the mall shoppers are already stopping to take photos!",
-          "vi": "Xong tấm thứ hai! Trời ơi khách đi VeryCom đang đứng lại chụp ảnh ầm ầm rồi!"
+          "vi": "Xong tấm thứ hai! Trời ơi khách đi VeryCommercial đang đứng lại chụp ảnh ầm ầm rồi!"
         },
         {
           "who": "player",
@@ -2515,8 +2515,8 @@
         },
         {
           "who": "nam",
-          "en": "Four for four! 'Everyone's Invited' is officially trending across VeryCom — time to bounce!",
-          "vi": "Đủ bốn trên bốn! Áp phích 'Ai Cũng Được Mời' phủ sóng toàn VeryCom rồi — rút quân thôi!"
+          "en": "Four for four! 'Everyone's Invited' is officially trending across VeryCommercial — time to bounce!",
+          "vi": "Đủ bốn trên bốn! Áp phích 'Ai Cũng Được Mời' phủ sóng toàn VeryCommercial rồi — rút quân thôi!"
         }
       ]
     },
@@ -2606,8 +2606,8 @@
           },
           {
             "who": "tu",
-            "en": "Follow the glowing gates through the whole loop back to VeryCom Plaza. First wheel across wins — ready on three!",
-            "vi": "Chạy qua hết các cổng đèn dọc vòng phố về lại sảnh VeryCom. Bánh ai chạm vạch trước người đó thắng — đếm đến ba là vọt!"
+            "en": "Follow the glowing gates through the whole loop back to VeryCommercial Plaza. First wheel across wins — ready on three!",
+            "vi": "Chạy qua hết các cổng đèn dọc vòng phố về lại sảnh VeryCommercial. Bánh ai chạm vạch trước người đó thắng — đếm đến ba là vọt!"
           }
         ],
         "race": [
@@ -2623,8 +2623,8 @@
           },
           {
             "who": "tu",
-            "en": "Final stretch toward VeryCom! Don't blink now!",
-            "vi": "Đoạn nước rút về VeryCom rồi! Đừng chớp mắt đấy!"
+            "en": "Final stretch toward VeryCommercial! Don't blink now!",
+            "vi": "Đoạn nước rút về VeryCommercial rồi! Đừng chớp mắt đấy!"
           }
         ],
         "win": [

@@ -2,7 +2,7 @@
 
 > **Language:** Full bilingual **English / Vietnamese** (authored side-by-side, never machine-translated).
 > **Protagonist:** Player-named, male, customizable hair & wardrobe — defaults to **Phong** (18, VeryGoodSchool MegaBay Park senior).
-> **Setting:** **VeryBigHomes MegaBay Park 1** (Gia Lâm, Hanoi) — BlueGem B1/B2, VeryGoodSchool, VeryBright College, Bồ Nông shophouses, VeryCom Mega Mall, GizmoPark Tower, VeryUni, Cua Biển & Vỏ Sò villas, Sparkle Salt Cove, and the adjacent Old Village lanes. Future expansion hook: **MegaBay Park 2 & 3**.
+> **Setting:** **VeryBigHomes MegaBay Park 1** (Gia Lâm, Hanoi) — BlueGem B1/B2, VeryGoodSchool, VeryBright College, Bồ Nông shophouses, VeryCommercial Mega Mall, GizmoPark Tower, VeryUni, Cua Biển & Vỏ Sò villas, Sparkle Salt Cove, and the adjacent Old Village lanes. Future expansion hook: **MegaBay Park 2 & 3**.
 > **Tone:** Lighthearted comedy, mischievous urban freeroam, *Bully* meets *GTA* at 18 — **zero felonies, zero blood, zero blades, zero guns**. High-energy freeflow street brawls, destructible/borrowable VeryFast scooters & cars, part-time hustles, classes, coffee dates, and VeryBigHomes Security (BQL) chases.
 
 ---
@@ -56,7 +56,7 @@ Vừa tròn 18 tuổi ở VeryBigHomes MegaBay Park 1. Còn đúng 10 ngày nữ
 | Character | Age / Turf | Role & Human Flip-Side |
 |---|---|---|
 | **Đức** | 18 · VeryGoodSchool / BlueGem courts (plus VeryBright scrimmages) | Varsity basketball captain and Khánh’s hired muscle. Pulled the Day-1 foam-and-cone prank on Cô Lan’s Very 8 in exchange for VIP Salt Cove passes and rare sneakers. *Flip-side:* Sick of being talked down to by villa kids; respects anyone who beats him straight up. |
-| **Tú "Throne"** | 19 · Bồ Nông 2 & VeryCom Mega Mall | Flashy gap-year scooter tuner leading the **Bồ Nông Scooter Crew** on a custom VeryFast Throne S. Hired to clear Phong’s flyers off the mall plaza. *Flip-side:* Pure gearhead with a code of honor — beat him on wheels and fists and the whole crew rides for you. |
+| **Tú "Throne"** | 19 · Bồ Nông 2 & VeryCommercial Mega Mall | Flashy gap-year scooter tuner leading the **Bồ Nông Scooter Crew** on a custom VeryFast Throne S. Hired to clear Phong’s flyers off the mall plaza. *Flip-side:* Pure gearhead with a code of honor — beat him on wheels and fists and the whole crew rides for you. |
 | **Anh Long** | 21 · VeryUni & GizmoPark Tower | Khánh’s slick older cousin, self-styled "event founder" cruising in a leased white Very 9. Actually pocketed the 68M VND Senior Class Fund to plug his failed startup/event debts while flexing on VeryGoodSchool seniors. |
 | **Khánh** | 18 · Vỏ Sò detached villa | Student Council President. Spotless blazer, immaculate hair, father sits on the residents' committee. Turned Graduation Night into an invite-only VIP party to hide the missing class fund. *Flip-side:* Long conned him into "investing" the fund; Khánh is terrified of his father finding out he got played. |
 
@@ -74,7 +74,7 @@ Each character has a daily MBP1 schedule, 4 trust stages (modeled on Veil’s `r
 | Character | Turf & Identity | Dynamic with Phong | Signature Date Spots |
 |---|---|---|---|
 | **Linh** | 18 · BlueGem B1.02 neighbor, Class Vice-Rep | Sharp-tongued overachiever who pretends to scold Phong about his conduct score while secretly texting him BQL patrol gaps. | Iced coffee under B1 shophouses, sunset walk along Vỏ Sò lake, VeryGoodSchool quiet bench. |
-| **My** | 18 · VeryGoodSchool senior, part-time barista & acoustic guitarist at Bồ Nông 2 | Deadpan, independent, hates fake influencers. Works the afternoon shift where Phong gets his first job. | Late-night café closing shift, riding double on a Vibo200 along Bồ Nông 2, VeryCom mall snacks. |
+| **My** | 18 · VeryGoodSchool senior, part-time barista & acoustic guitarist at Bồ Nông 2 | Deadpan, independent, hates fake influencers. Works the afternoon shift where Phong gets his first job. | Late-night café closing shift, riding double on a Vibo200 along Bồ Nông 2, VeryCommercial mall snacks. |
 | **Chi** | 18 · Vỏ Sò villa, Khánh’s rebellious twin sister | Despises her brother’s VIP pretensions; keeps a dented aluminum bat in the villa shed and loves controlled chaos. | Smashing junk crates behind Cua Biển, sneaking onto the Sparkle Salt Cove pier at dusk, bún chả in the Old Village. |
 | **Trang** | 18 · VeryBright / VeryGoodSchool joint photo club lead | Fearless golden-hour chaser always climbing for the cleanest skyline frame of GizmoPark and the Salt Cove. | GizmoPark fountain at blue hour, VeryUni colonnade lawn, Salt Cove palm huts at 17:00. |
 
@@ -105,14 +105,14 @@ Each character has a daily MBP1 schedule, 4 trust stages (modeled on Veil’s `r
 
 ---
 
-### Act II · *Cash, Chaos & Scooters* (Bồ Nông Shophouses & VeryCom Mega Mall · 4–5 Missions)
-- **Act II Opening Cutscene (`act2_start`):** Dusk outside **VeryCom Mega Mall**. Tú "Throne" and his crew roll up in formation on neon-lit VeryFast scooters, ripping down Nam’s homemade *"Everyone’s Invited"* graduation posters and laughing at Phong’s stock Vibo200.
+### Act II · *Cash, Chaos & Scooters* (Bồ Nông Shophouses & VeryCommercial Mega Mall · 4–5 Missions)
+- **Act II Opening Cutscene (`act2_start`):** Dusk outside **VeryCommercial Mega Mall**. Tú "Throne" and his crew roll up in formation on neon-lit VeryFast scooters, ripping down Nam’s homemade *"Everyone’s Invited"* graduation posters and laughing at Phong’s stock Vibo200.
 - **Dramatic Arc:**
   - To fund a rival graduation bash and win the street, Phong hustles courier/barista shifts, upgrades his ride at Chú Tám’s shack, and trades escalating pranks with the Bồ Nông Scooter Crew.
   - Mischief setpieces: swapping the mall plaza’s VIP promo banners while dodging 2-star BQL scooter guards; smashing Tú’s pretentious parked show-scooters with a baseball bat during a live-streamed flex; "borrowing" a showroom **Very 7** (or hijacking a **VeryBus** loop) to outrun a BQL perimeter around Bồ Nông 2.
   - **Chi** (Khánh’s twin sister) shows up mid-act on the back of a scooter with a baseball bat of her own, tipping Phong off that the real money didn’t stay with Tú — it went to their cousin **Anh Long** at **GizmoPark**.
 - **Act II Finale & Boss (`act2_end`):**
-  - **Setpiece:** **Midnight Bồ Nông 2 Scooter Rally** → high-speed street race past the lit shophouses straight into a **VeryCom Forecourt Brawl** against Tú "Throne" and his crew (freeflow + bats/cones).
+  - **Setpiece:** **Midnight Bồ Nông 2 Scooter Rally** → high-speed street race past the lit shophouses straight into a **VeryCommercial Forecourt Brawl** against Tú "Throne" and his crew (freeflow + bats/cones).
   - **Resolution:** Tú laughs, wipes his cheek, and tosses Phong the keys to a tuned ride — the Bồ Nông Scooter Crew flips to Phong’s side. Cutscene shows Tú pointing across the lake toward the glowing spire of **GizmoPark Tower**.
   - **Unlocks:** Custom paint/stickers & tuned rides at Chú Tám’s garage, Bồ Nông Scooter Crew as freeroam allies, romance arc with **Chi**. *(Note: borrowing/jacking and wrecking any VeryFast scooter or car is already unlocked from Day 1 after the brief intro!)*
 
