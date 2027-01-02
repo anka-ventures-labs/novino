@@ -2373,3 +2373,8 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - `0191d3ab` (their pull request 150). Checked here: it contains our pin `577f2ebb`, and no file under `assets/` differs from the third round `5f5f0c42`.
 - The third-round lane on acer-aspire takes it as its last step, in commits of its own, after walls, shop windows, wet streets and water on `5f5f0c42`. `_reflect()` in `game/place/life.gd` goes then. The fourth round also changes fighting code and adds forms that our arena could pick up, so the step is left out if the fights do not stay as they are.
 - Release eight stays on `577f2ebb`. Their plans for screens, far country and fights: `docs/plans/novino-screens.md`, `novino-far-country.md` and `fights.md` in Atum World.
+
+### 2027-01-02 10:21 ICT · The title runs in a browser
+- The browser lane's first page drew the title in Chrome on acer-aspire's graphics card at 10:19, in English and Vietnamese. Looked at both pictures: pier, lake, sky, palms and player are right, the houses across the lake are flat pink to red, and the lake mirrors hardly anything. Nothing after the title has been tried yet.
+- First size: 551 MB unpacked, 373 MB compressed for a first visit. That is a job for the performance pass.
+- The worker had ended its turn while its run was still going, with nothing committed. It was sent on with the same brief, told to commit first, and to write its measuring script so that it runs on the MacBook: acer-aspire had 16 GB of swap in use, so its times say little.
