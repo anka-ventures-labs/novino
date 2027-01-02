@@ -11,6 +11,8 @@ var now := {}
 var balance := Vector3.ONE
 ## How far the camera opens where no lamp stands near, 1 for a lit street. furniture.gd counts the lamps.
 var opens := 1.0
+## Set by place/lens.gd while a scene is filmed: a camera on a face opens further than one on a street. 1 at any other time.
+var lens := 1.0
 ## Where AgX reaches white under a closed sky by day, 0 for as at any hour. Nothing is brighter than the sky then.
 var closed_white := 0.0
 var _curve := Image.create(FINE, 1, false, Image.FORMAT_RGBAH)
@@ -59,7 +61,7 @@ func _between(high: float) -> Dictionary:
 
 func update_light() -> void:
 	now = _between(rad_to_deg(asin(clampf(sun_direction.y, -1.0, 1.0))))
-	var stop: float = now.exposure * lerpf(opens, 1.0, day)
+	var stop: float = now.exposure * lerpf(opens, 1.0, day) * lens
 	profile.exposure = Vector2(stop, stop)
 	profile.cloud_amount = now.cloud
 	profile.distance = now.haze

@@ -2206,6 +2206,28 @@ Game code b11a9ff with engine 577f2ebb passed all requested scenarios across ful
 - **Merged** `8ccdba2` (Astra) after reading the whole difference of the game. 450 lines of our own code are gone. **Engine `577f2ebb`** = `main` `5766681f` + our five commits + a limit for the stars of an older save. Its two new commits were searched for private content and published on `integrate/ocean-park` as a fast-forward.
 - *Robot seven* and *picture pass thirteen* still test with the engine before (`/Volumes/NovinoBuild/atum-batch`, `36a6cab4`), which must not move until both are merged. The joined state is tested with `/Volumes/NovinoBuild/atum-on-main`.
 - Left for release eight: one review by Opus of what Astra built, and tests with the private cast on the new engine.
+
+## 2027-01-02 06:45 ICT: the cutscenes are cut and lit as films, first state (films)
+
+- **Why:** watched in motion, every shot was one camera from far away for 10 to 37 s. Who spoke was small, from the side or from behind, and nobody listened.
+- **What:** `game/place/lens.gd` films cuts inside a shot and lights the faces. `scenes.gd` reads `cuts`, times that go with the words, `parts` and new beats. 11 new gestures, readable props, a town that goes on behind a scene. All 28 shots have directions in `staging.json`. Talks in missions are cut by rule (`_covers()`).
+- **To watch:** `tests/look_scenes.gd --strip 10` and `tests/strips.py`. Both are described in `docs/CUTSCENES.md`, with what was wrong in each shot.
+- **Not done at 06:45:** a second look at 10 pictures a second, the public cast, the talks in missions, and every test. All of it is done below.
+- **Then:** act 4 and the endings mended after watching them, and `tests/test_scenes.gd` added. It found three lines whose speaker was turned away and two cameras that stood in somebody. Mended, and to be run again when acer-aspire has memory.
+- **Seen at 10 pictures a second:** opening and the two quiet endings. The stamp of the probation notice stopped 12 cm above the paper, people were on their feet from sitting within 0.14 s, and the candle left the picture as it was blown out. Mended (`gestures.gd` `stamp`, `RISE`).
+- **Talks of missions** may have a few words of staging of their own now (`"talk/<id>"` in `staging.json`): Chi throws the bat, and Đức's three friends stand behind him.
+- **07:04, acts 1 to 3 watched at 10 pictures a second:** an arm no longer drops to rest for a moment between two gestures: the last one waits for the next (`waits`, `leaves` in `gestures.gd`, `_gesture` in `actor.gd`). Halves of people at the edge of a close-up are gone (`only`), and the fist bump at the end of act 2 is in the picture. Scripts load; filming again and the tests are still to come.
+- **07:10, acts 3 and 4, the two busted scenes, the epilogue and six talks watched:** the torn notice is torn in the picture and both halves are seen, Khánh's call to security too; Hùng pushes the helmet over the table, where it used to vanish; the stamp comes down on the notice and not beside it; Nam's face is shown where he reacts; Trang's card and Tám's one-inch punch are in their talks. In a street talk the film light is weaker where the sun is in the face already (`lens.gd`), skin burnt out at VinUni and on the court. `test_actor` found one hand too fast in `sit_hands_up` (9.2 m/s, limit 9): slower now.
+- **08:10, mended after the tests and a last look:**
+  - `sit_hands_up`: the real cause was that the hands followed the knees, so one crossed the body. They now go up before the chest (the slower raise of 07:10 did not help).
+  - Every line of a talk after the first raised an error in `scenes.gd` `_cut`, and the rest of that cut was skipped.
+  - A filmed talk hides the line that is being said on the street and no longer deletes the lines that wait: M1 had lost "Hey—that's the Sapphire kid from the foam video!".
+  - `tests/look_scenes.gd` always sets the language (`--lang`, else English). The setting stays on the machine, and films after a Vietnamese one came out in Vietnamese.
+  - `tests/test_scenes.gd -- --play` counts a wall, or a thing higher than the lens, or a visitor who can be seen. Parked scooters and the empty places of visitors that a scene had hidden were reported as walls. All 16 pass in the real town.
+- **08:28, every test on the final code (`ec4a555`, engine `577f2ebb`, headless on acer-aspire), all pass:** `test_actor` 1/4 to 4/4 with both casts, `test_speech`, `test_story_runtime`, `test_screen`, `test_sandbox_host -- --spar --court --finish`, `test_scenes -- --all` and `-- --play --cheap` (16 scenes, real town), `play_missions` 0 to 16 (no failure, no line left unsaid), `test_load -- --play --cheap --test-fade`, and the static checks of `ci.yml`.
+- **Left open:** the frame time of a scene with its film lights was not measured, because another lane was measuring on the MacBook. Only four scenes were filmed again with the public cast and two in Vietnamese. What the films cannot show is in `docs/CUTSCENES.md`. For Neon: the visor of `visor_flip_challenge` and the whistle of `vf8_foam_trap`.
+- **For whoever films next:** two runs of one checkout on one machine at the same time spoil each other. `mac.sh` takes the links to the town's data away and puts them back as each begins, and for a moment the lagoon was a lawn.
+
 - **Started:** *films in motion* (Opus, `novino-films-in-motion-opus-r1`, from `406744d`): all fourteen cutscenes watched in motion and mended. The tests of the new engine with the private cast run on the MacBook.
 - **The joined state (`406744d`, engine `577f2ebb`) passes 20 parts with the private cast** on the MacBook (06:03 ICT): missions 0–16, actors, speech, screen, swing, pier, courier, heat, wheels, hosts, story, start. Only the courier prints its known line about 4 resources still in use at exit. Not repeated here: the arena and the pair test with the private cast; they belong to the tests of release eight.
 
@@ -2283,3 +2305,47 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **Nobody stays beyond the kerb.** 270 falls were provoked right at it, at 10, 60 and 200 pictures a second. All rose and stood inside. The 1.62 m were one tick at the start of a rise, and that tick was really seen: the ragdoll followed the pose of the picture before and stood upright up to 1.5 m away. It happened in about every second rise, in the street too. New `game/place/body.gd` clears that pose; jumps are now at most 5 cm. This belongs in Atum World's `reacting/body.gd rise()`. `actor.gd` still takes the engine's body.
 - **The picture behind a reversing car had lost the cars further off** (`life.gd _reflect()`, since `e6ce74f`). They were on a layer that this camera leaves out. They are on both layers now, as the nearer ones are.
 - `tests/test_arena.gd` has two checks more: a throw across the whole ring, and no leap as somebody rises. Nothing in it was made easier.
+
+## 2027-01-02 08:16:53 ICT · Hold the scooter reflection between updates
+
+On middle quality there are now 16 shared paint captures on the 2,340-frame ride, previously 117. The probe follows a moving scooter or an inside camera every 150 drawn frames or 40 m and resumes at low speed. The first 135-frame trial visibly changed the reflected sky on the roof of a car seen from outside. For that camera keep the original area and ask again after 8 m or when a building hides the sun. Rear-view cameras still run as before. Life reuses the last set of reflected vehicles until the probe needs them.
+
+The four-leg test checks that the scooter stays within the probe's blend border and that cuts, jumps and slowing bring fresh requests. On the public ride after five seconds p99 was 38.18 ms against 43.52 before. The maximum remains over 40 ms. PLACE_LIGHT.md records the busy run too, the comparison strips and the costs of nearby actors. No change to people, shaders, the pinned engine or player text. The headless suite follows on this commit.
+
+## 2027-01-02 08:24:36 ICT · Take the shared reflection above the scooter rider
+
+The scooter strip exposed a problem with using the vehicle roof as the centre of a long-lived reflection. Silver paint and glass went almost black at S1 frame 168. Moving the probe from 1.277 m to 2.1 m above the scooter restored the reflected sky without moving any vehicle. The box is two metres taller while held so that the scooter stays clear of its vertical blend edges. The ride test checks capture height too. The paired public pictures are in the second no-stutter study. Both arena groups, the campaign and all requested headless checks passed on 8d84263. Repeat on this correction before handoff.
+
+## 2027-01-02 08:46:50 ICT · Prepare the seven short passing-car clips at setup
+
+In the repeated S1 sound hitch the bank fetched two new clips in one update. Sound now uses Bank.stream once for each of the seven entries while setting up. The same frame did no clip reads, and 50 choices against a fresh bank came out in the same order. The existing cache holds about 1 MiB of audio sooner. No new sounds or audio engine changes. See PLACE_LIGHT.md for the measurements and limits. All requested headless checks and static checks passed at ef854c4. Repeat them on this commit.
+
+- **Started about 07:58 ICT:** *people seen close up* (Opus, `novino-people-close-up-opus-r1`: hair, mouths in the crowd, cups), the *review of release eight* of what Astra built (Opus, `novino-review-eight-opus-r1`, from `fdaad4f`, with the two rare faults of the arena), and a second round on the stutter (Astra, `novino-no-stutter-astra-r2`: fewer new pictures for car paint on a ride, and the private cast). Four lanes run with *films in motion*.
+- **The run on `d182cc8` with the private cast is complete:** eight of ten parts pass. The arena failed as written above. `test_lobby_load` was started without its two arguments, so it stopped with an error of its own after the first lines and ran on until the limit of 900 s. Run as it is meant to be (`-- --play --prepare`, then `-- --play --test-fade`) on `55862ae`, both parts pass.
+
+## 2027-01-02 08:05 ICT: Atum World's third round is in its main line (coordinator)
+
+- The Atum World thread gave the commit: `5f5f0c42` (PR 149, four green checks). It contains `577f2ebb`. A copy to read and test with is `/Volumes/NovinoBuild/atum-third`. Release eight keeps `577f2ebb`; the move is the first work of release nine (ledger, "third round"). It starts when *films in motion* has finished, because four lanes share one drawing MacBook now.
+
+## 2027-01-02 08:33 ICT: the cutscenes are merged (coordinator)
+
+- **Merged** `84bba68` (Opus) after looking at the strips of eight scenes: opening, start of acts 1 and 2, Long's invoice, the pier, the photograph. They are told in cuts now.
+- **Second round for the same lane:** the visor and the whistle that the script names, the cost of the film lights, and the other twelve scenes in Vietnamese. Then Astra reviews what Opus built for release eight (*picture pass thirteen* and the cutscenes).
+
+## 2027-01-02 08:34 ICT: the merged cutscenes pass with the private cast (coordinator)
+
+- On `acff852`, MacBook, private cast: the cutscene test (16 parts OK), missions 0 to 16 (no failure, no line left unsaid), the whole story on screen-less play (six walks) and the pictures of the screen all pass. Seven runs, no error.
+- Not covered by these runs: the speed of the film lights, and the arena. The first belongs to the second round of the cutscene lane, the second to the review of release eight.
+
+## 2027-01-02 08:38 ICT: Atum World took over our stutter finding, and a fault in it (coordinator)
+
+- Atum World built our finding about far vehicles in the picture for car paint (`22cdcff`) into its fourth round. They measured 12 to 35 ms less in the frame that draws the picture, on an M2. We have not measured it.
+- They also read a fault in our version: plain far vehicles are missing from the picture of the reversing camera, because `_reflect()` leaves them only on the layer which that camera leaves out. Checked in the code (`life.gd`, and `streets/dash.gd` line 210 of the engine): true. The review of release eight had found it too and mended it the same way in `27ea344`, so nothing is changed here; it arrives with that merge.
+- Ledger: a row for the fourth round, with what must be deleted when we move.
+
+## 2027-01-02 08:59 ICT: the second round on the stutter is merged (coordinator)
+
+- **Merged** `b225bc7` (Astra) after reading it. It joins release eight, because it was done before the review of that release ended. The reviewer (Opus) is asked to cover it too.
+- Measured by the lane on the MacBook, 2,340 pictures a ride, the first five seconds left out: with the private cast 99 of 100 pictures within 34.2 ms (before: 45.0), 13 longer than 40 ms (before: 108), longest 47.7. With the public cast 35.3 (43.5), 15 (65), 47.2. The median stays near 30 ms.
+- **Price:** reflections on a scooter are up to 40 m old on the way. The lane compared 100 pairs of pictures: some differ visibly, nothing pops in. Outside a car they are renewed every 8 m.
+- **Not solved:** one picture of 1,074 ms was seen once, while Metal built its shaders; it did not come back on the last ride. Chú Tám was beyond the kerb once more and back inside one tick later; that is told to the reviewer.
