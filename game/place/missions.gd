@@ -103,9 +103,13 @@ func lobby_marker(destination: Vector3) -> Vector3:
 		if p.z <= hall.data.gates and absf(p.x - gate) > 0.3: return hall.spot(gate, -7.1)
 		if p.z < -4.7: return hall.spot(gate, -4.0)
 		return hall.spot(0, 1.0)
-	if not story.counters.has("m10.lobby") or p.z <= hall.data.edge: return destination
+	if not story.counters.has("m10.lobby"): return destination
+	# The same at the top: well onto the gallery before turning to the projector.
+	if p.z <= hall.data.edge: return hall.spot(-10.2, -11.1, hall.data.up) if p.x < -9.35 and p.z > -10.75 + 0.5 * (p.x + 10.2) else destination
 	if stair_side and p.x < -9.35:
-		if p.z > -5.35 and p.x > -9.85: return hall.spot(-10.25, -4.7)
+		# Before the cheek, first over to the stair. The line leans, so that nobody who climbs at an angle crosses it again: a straight one
+		# sent them down and up again on the first step.
+		if p.z > -5.2 and p.x > -9.6 - 0.5 * (p.z + 5.2): return hall.spot(-10.25, -4.7)
 		return hall.spot(-10.2, -11.1, hall.data.up)
 	if stair_side and (p.x <= -8.4 or p.z > hall.data.gates):
 		return hall.spot(-8.7, -4.55) if p.z < -5.1 else hall.spot(-10.25, -4.7)

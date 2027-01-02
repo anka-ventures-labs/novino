@@ -45,6 +45,25 @@ func goes(x: float, z: float, seconds := 12.0) -> bool:
 	return false
 
 
+## From the gate to the projector behind the marker, with the view held still at `yaw`. No marker may come back more than once.
+func follows(yaw: float) -> void:
+	game.walker.place(lobby.spot(-2.45, -7.3))
+	var end: Vector3 = lobby.spot(-3.9, -11.36, lobby.data.up)
+	var was := Vector3.INF
+	var changes := 0
+	for i in roundi(40.0 / DT):
+		var aim: Vector3 = host.missions.lobby_marker(end)
+		if aim != was: changes += 1
+		was = aim
+		var way: Vector3 = (aim - game.walker.body) * Vector3(1, 0, 1)
+		if aim == end and way.length() < 1.2: break
+		var local := way.normalized().rotated(Vector3.UP, -yaw)
+		game.walker.step(DT, Vector2(signf(local.x) if absf(local.x) > 0.38 else 0.0, -signf(local.z) if absf(local.z) > 0.38 else 0.0), yaw, 1.9)
+		lobby.think(DT, game.walker.body)
+		if i % 60 == 0: await process_frame
+	check(game.walker.body.distance_to(end) < 1.3 and changes <= 9, "behind the marker with the view at %.0f degrees: %.1f m from the projector, the marker moved %d times, at %s" % [rad_to_deg(yaw), game.walker.body.distance_to(end), changes, at()])
+
+
 func run() -> void:
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
@@ -128,6 +147,9 @@ func run() -> void:
 	check(await goes(-8.65, -6.4) and await goes(-8.7, -4.75) and await goes(-10.2, -4.75), "round to the foot of the stair")
 	check(await goes(-10.2, -10.6) and absf(at().y - lobby.data.up) < 0.02, "up the stair, to %.2f m" % at().y)
 	check(await goes(-3.9, -11.36), "to the projector")
+	# Whoever follows the marker with keys walks in eight directions of the view, up to 22 degrees beside the way.
+	for turned in range(0, 45, 5): await follows(deg_to_rad(turned))
+	game.walker.place(lobby.spot(-3.9, -11.36, lobby.data.up))
 	host.story.counters.erase("m10.lobby")
 	for i in 20: lobby.think(DT, game.walker.body)
 	check(await goes(-10.2, -10.8) and await goes(-10.2, -4.75) and await goes(-8.7, -4.75) and await goes(-8.65, -6.5) and await goes(-2.45, -7.2), "down again")

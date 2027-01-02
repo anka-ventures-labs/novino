@@ -2814,3 +2814,10 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Two faults of the browser version go to lanes:** "Continue" was grey once after a reload two seconds after saving, so a save can be lost when the page closes soon (Neon, now); the first start of a new build takes 174 s, because the graphics driver has never seen its programs (part D of the performance pass, in work).
 - **The missing walls in Chrome have a cause** (Fable, `ac51b33`, local): the programs that write the depth and the shadow of near walls draw nothing there. The mend is in work.
 - **Two more workers at 15:51** (Gemini Neon, acer-aspire): part C of the performance pass (plants, shadows of the sun, water, and the lawn by day) and safe saves in the browser. Both start from `1a7201f`.
+
+## 2027-01-02 16:05 ICT: the marker on the lobby's stair in M10 (coordinator)
+- **The robot's campaign of release eight passed stages 0 to 10 and stopped in stage 11** ("no way on foot"), three times out of three, on the first step of the stair in the TechnoPark lobby. **The stair holds nobody:** from every place on its first steps a walker can go on, and straight up from the robot's own spot to 3.03 m.
+- **The cause is the marker.** `missions.gd`, `lobby_marker()` led back to the foot of the stair right of x = -9.85 and up the stair left of it. Who walks up a little to the right crossed that line again, so the marker, and the robot behind it, went up and down for ever. A person sees the marker jump and climbs on.
+- **Mended:** both lines (before the cheek, and at the top where the marker turns to the projector) lean now, by more than the 22 degrees that eight directions of keys can be beside the way, so nobody who goes on crosses them twice. It still needs no memory for a save.
+- **`tests/test_lobby.gd` follows the marker** from the gate to the projector with the view held at nine angles. Release eight's rule: four of nine fail, the marker moves up to 673 times. Now: all nine arrive, and it moves 5 to 9 times. Passes with the engines of release eight and release nine.
+- The robot goes on from stage 11 with this mend in its copy of release eight.
