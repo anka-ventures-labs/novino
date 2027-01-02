@@ -1,0 +1,14 @@
+{
+  "about": "Which altered vehicle stands in the place of each vehicle of another maker (OR-23, docs/ALTERED_OTHER_VEHICLES.md). tools/altered/other_makes.py makes them. The same form as vehicles.json, into which these rows go at assembly.",
+  "cars": {
+    "toyota_vios": "rollota_velo",
+    "hyundai_grand_i10": "hypeday_i10",
+    "kia_morning": "cya_sunrise",
+    "mazda_cx5": "zoomda_z5",
+    "model_y": "sparkla_why"
+  },
+  "bikes": {
+    "honda_wave_alpha": "honkda_surf",
+    "honda_vision": "honkda_blur"
+  }
+}
