@@ -400,6 +400,8 @@ func _fit() -> void:
 	var low: bool = hand.low
 	var safe: Rect2 = hand.safe()
 	if hand.on: _build_touch()
+	for id in _names:
+		if id.begins_with("touch_"): _names[id].get_parent().visible = hand.on
 	_fit_title(low)
 	# The page of the senior leaves the left for whoever is being dressed.
 	var column: float = safe.size.x * (0.64 if live else 0.6) - 46.0
@@ -597,7 +599,6 @@ func _redraw() -> void:
 		var word: String = loc.t(key)
 		_names[id].text = "" if word == key else word
 		if id.begins_with("touch_"): _names[id].text = _engine_word(TOUCH.get(id.trim_prefix("touch_"), ["ui.set.touch_arrange"])[0])
-		_names[id].get_parent().visible = Kit.hand.on or not id.begins_with("touch_")
 	for tier in QUALITY: buttons["quality_" + tier].set_pressed_no_signal(tier == settings.quality)
 	for id: String in sliders: sliders[id].get_meta("says").text = "%d%%" % roundi((_touch_now(id.trim_prefix("touch_")) if id.begins_with("touch_") else settings[id]) * 100.0)
 

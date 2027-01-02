@@ -2550,6 +2550,18 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Cost, private cast:** `keys_and_fistbump` about 39 ms a picture, three shots about 34, the rest below 33 or close to it; with the public cast none is over 33. The cause is hair of faces that fill the picture. Coarser hair was tried and refused, because the fringe thins. To be timed once on a quiet MacBook.
 - With this all parts of release eight are in. Next: Astra's one review of what Opus built (*picture pass thirteen*, *people close up*, both rounds of the cutscenes, touch, and the mends of the first review), and the joined tests at the same time.
 
+## 2027-01-02 13:42 ICT / 06:42 UTC · Release eight, second review (Astra)
+
+Reviewed the assembled game at `e951dce` against `8d5a894`, including the picture changes, both film passes, people, touch and the first review's fixes. Atum World remains at `577f2ebb`. No story or asset changes.
+
+- Practice sent every tap into its own viewport. After winning or losing, neither button on the town's result card worked. `sandbox.gd` now leaves pointer events on that card in the root viewport. Keys still reach practice.
+- The settings list kept a finger after the window lost focus. The next tap elsewhere could change and save the combat camera setting. `roll.gd` releases a lost touch and stops scrolling on focus loss, backgrounding, hiding or resizing.
+- Switching from fingers to keys left the mouse free in play and the touch rows visible in an open settings page. `fingers.gd` recaptures the mouse when the camera needs it, keeping it free for screens. `menu.gd` shows and hides the rows as the device changes.
+- All four failures reproduced before the fixes. On the MacBook, `tests/test_touch.gd` passed 1,629 checks headless and 57 with a window (`draw OUT tests/test_touch.gd -- --only practice,screens,after`, no pictures saved). The flat test street skips the lobby lighting setup when drawing. In the full town on Metal at middle quality, skipping and restoring during the six-scooter scene each restored nine masked lamps and released the riders. A separate private run checked early and mid-scene exits, language and window changes, riding and daytime shadows afterwards.
+- At 13:47 ICT, `test_scenes` (16 cases), `test_screen`, `test_speech`, `test_sandbox_host`, all offline workflow checks and `tests/check_texts.py` had passed. No product CI or publication from this review.
+- One additional layout check fails at `tests/test_screen.gd:267`. Run `test tests/test_touch_screen.gd --fixed-fps 60` with the MacBook helper. The English tablet counter ring overlaps the attacker's bounding box by six pixels, identical on an archive of `e951dce` and here. Combat still works. The layout and check are unchanged.
+- One unused GridContainer at startup (`ui/choice.gd`) remains at exit. The town also reports seven texture RIDs at shutdown as in the bootstrap measurements. Neither count grew with these transitions. Physical phone testing remains open.
+
 ## 2027-01-02 13:42 ICT: the browser version plays, and the performance pass begins (coordinator)
 - **Browser lane done** (Neon, `db2ae3e`, pushed as `feat/browser`, kept out of release eight). Looked at its pictures of play and at ten matched views. Everything from the title to continuing a saved game runs. Near walls of houses are missing in Chrome; the lane narrowed it down to one surface of `fronts`, but did not find the cause. A hard fault, so it went to Claude Fable.
 - **Performance pass (OR-20):** parts A, D and E with Gemini Neon since 13:41 on acer-aspire. All lanes there share one lock for Chrome and exports (`~/novino-web/heavy.lock`), because the machine has 7 GB of memory.
@@ -2563,3 +2575,8 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Machines:** Mac mini 15 GB free (4.6 GB of swap in use), NovinoBuild 39 GB, My Book 1.4 TB, MacBook 4 GB after four merged copies of ours went, acer-aspire 188 GB and 0.7 GB of memory available. No pull request open, CI green on `c3da11e`, two finished threads of ours archived on acer-aspire, no paid machine.
 - **Not started, and why:** parts B, C and F of the performance pass change files of the lane on Atum World's settings and wait for its merge, and acer-aspire has no memory for more. One-person work (feet, wrists, faces on the engine's code) waits for the same merge. The bus as fast travel waits for the owner's view after playing.
 - **Next:** arena and Astra's verdict, pull request, release eight, the app on the Mac mini; then release nine from `feat/browser` and the lane on Atum World's settings. Next sweep 15:14 ICT / 08:14 UTC.
+
+## 2027-01-02 13:48 ICT: the second review of release eight is merged (coordinator)
+- **Merged** `96f1d62` (Astra, `VERDICT: SHIP`) after reading its changes. Four faults, all of touch and menus: the result card of a practice fight took no taps; a slider held while the window lost its focus could change a setting at the next tap; the mouse stayed free after changing from touch to keys; touch settings stayed in the menu after that change. Each has a check in `tests/test_touch.gd`.
+- Left as it is: on a tablet a cue of a fight lies six pixels over another part when run at a fixed 60 pictures a second.
+- `test_arena` with the public cast passes on `e951dce`; the private cast runs. Pull request for release eight is next.

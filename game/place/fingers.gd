@@ -115,6 +115,10 @@ func _device() -> void:
 		Look.accent = Kit.GOLD
 		Look.danger = Kit.RED
 		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif Kit.hand.on and DisplayServer.get_name() != "headless":
+		# The first key may arrive during a film. Give the camera back unless a screen needs the pointer.
+		if not (host.menu.visible or host.artifact.visible or host.choice.visible or host.workshop.screen.visible or main.hud.dial.visible):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_fit()
 	# Caps become buttons, and letters again.
 	host.hud._redraw()
