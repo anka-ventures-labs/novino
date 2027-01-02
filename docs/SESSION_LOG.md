@@ -2855,3 +2855,8 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Time saved:** seven steps by the robot, 18.3 minutes instead of 41.4 (`docs/PLAYTHROUGH.md`).
 - **Checked** on the MacBook with Atum World `0191d3ab`, public cast, zero failures: `test_bus_ride` (eight parts: among them a ride to each district with a stop, the list by finger, gamepad and keys in both languages, 874x402 too), `play_missions` 0 to 16 with and without `--by-bus`, `--decoy` with `deal`, `pier_clean`, `test_sandbox_host` (also `--spar --court --finish`), `test_touch`, `test_touch_screen`, `test_ui`, `test_wheels` (nine parts), `start`, `test_story_runtime`, `test_loc`, `test_activities`, `check_texts.py`, `check_story.py`. One ride was also drawn with the Compatibility renderer.
 - **Not checked:** the exported page in a browser and a real phone. The lagoon and the village have no stop in the town's data.
+
+### 2027-01-02 · 17:02 ICT · The VinBus ride is joined
+- `104f081` (Opus, with Neon's words `c1cda20`) joined `feat/living-town-8` as a fast-forward. Its code, its table of 42 steps and its pictures were read by the coordinator; the static checks of CI pass on the joined state. The lane's own tests ran on the MacBook: `test_bus_ride`, all missions with and without the bus, touch, screens, wheels. Not yet tried: the exported web page and a real phone.
+- `docs/pictures/bus/arrival.jpg` reads 1,037 m to the café because that picture shows a ride to another stop. The café's own stop is 7 m from the goal, and the test checks that it stands on top of the list.
+- Part C of the browser pass (plants, sun shadows, water) had ended its turn while its measurement ran; it was told to carry on.
