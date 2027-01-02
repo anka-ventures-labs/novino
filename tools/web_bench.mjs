@@ -50,6 +50,7 @@ const VSYNC_OFF = has('--vsync-off') || MODE === 'measure' || MODE === 'all'
 const ROUNDS = Number(opt('--rounds', '3'))
 const SAMPLE_SEC = Number(opt('--sample-sec', '2.0'))
 const SOAK_SEC = Number(opt('--soak-sec', '0'))
+const EXTRA_QUERY = opt('--query', '')
 
 if (!PAGE || !OUT) {
   console.error('Usage: node tools/web_bench.mjs --page FOLDER --out FOLDER [--mode play|views|measure|all] [--views FILE] [--probe FILE] [--chrome BIN] [--vsync-off] [--rounds 3] [--soak-sec 0]')
@@ -422,6 +423,7 @@ async function sampleScene(b, seconds = 3.0) {
     n: got.dt.length,
     p50Ms: pct(got.dt, 0.5),
     p95Ms: pct(got.dt, 0.95),
+    p99Ms: pct(got.dt, 0.99),
     worstMs: got.dt.length ? +Math.max(...got.dt).toFixed(2) : 0,
     cpuP50Ms: pct(got.cpu, 0.5),
     cpuP95Ms: pct(got.cpu, 0.95),
@@ -470,7 +472,7 @@ async function compareExtraPasses(b, parts, seconds = 2.0, rounds = 2) {
 
 const { server, port } = await startServer(PAGE)
 const profile = mkdtempSync(join(tmpdir(), 'novino-bench-'))
-const url = `http://127.0.0.1:${port}/?harness=1`
+const url = `http://127.0.0.1:${port}/?harness=1${EXTRA_QUERY ? '&' + EXTRA_QUERY : ''}`
 const report = { page: resolve(PAGE), mode: MODE, vsyncOff: VSYNC_OFF, hostStart: hostStats() }
 
 let b
@@ -720,6 +722,7 @@ try {
   }
 
   report.shaders = await b.ev(`window.__novinoShaders || null`)
+  report.ahead = await b.ev(`window.atumAhead ? { all: atumAhead.all, done: atumAhead.done, taken: atumAhead.taken, waited: atumAhead.waited, hurried: atumAhead.hurried, missed: atumAhead.missed, pipesAll: atumAhead.pipesAll, pipesDone: atumAhead.pipesDone, pipesWarmed: atumAhead.pipesWarmed } : null`)
   report.renderer = await b.ev(`window.atumRenderer || null`)
   report.glErr = await b.ev(`window.__novinoGL ? window.__novinoGL.getError() : -1`)
   report.console = {
@@ -766,5 +769,5 @@ try {
 } finally {
   if (b) await b.close()
   server.close()
-  rmSync(profile, { recursive: true, force: true })
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 250 }) } catch {}
 }
