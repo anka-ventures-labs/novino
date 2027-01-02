@@ -7,7 +7,7 @@ const Lagoon := preload("res://addons/anka_world/lagoon/lagoon.gd")
 const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
 const Mirror := preload("res://addons/anka_world/environment/mirror.gd")
 const Skyline := preload("res://addons/anka_world/environment/skyline.gd")
-const Beams := preload("beams.gd")
+const Beams := preload("res://addons/anka_world/roadside/beams.gd")
 const Spray := preload("res://addons/anka_world/weather/spray.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const SCANS := "res://assets/scans"
@@ -29,6 +29,7 @@ var _bounds: Rect2
 var mirror: Mirror
 ## The town's outline for water that has no mirror.
 var skyline := Skyline.new()
+## Glow round each lamp of the traffic, its light on the road, and where the lamps are, for water and spray.
 var beams := Beams.new()
 ## What wheels throw up in the wet. Not on the cheap level.
 var spray: Spray
@@ -60,7 +61,7 @@ func setup(main) -> void:
 	sand(finish)
 	waters(finish)
 	add_child(beams)
-	beams.setup(main, paving)
+	beams.setup(paving)
 	if not finish.cheap:
 		spray = Spray.new()
 		# One wheel without water is drawn in the first pictures: nothing can be seen of it, and the first rain has nothing left to compile.
@@ -282,7 +283,7 @@ func step(_dt: float, eye: Vector3) -> void:
 	skyline.streets = mirror == null and _main.wet.amount > 0.01
 	skyline.step(eye, _dt <= 0.0)
 	_shaded()
-	beams.step(eye, lamps)
+	beams.step_traffic(eye, lamps, _main.traffic, _main.wet.amount, _main.rain, skyline)
 	if spray: _splash(_dt, eye)
 	_rim.position = Vector3(eye.x, eye.y * 0.5, eye.z)
 	_rim.scale.y = maxf(eye.y, 0.1)

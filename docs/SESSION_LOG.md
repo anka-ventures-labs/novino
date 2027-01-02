@@ -2418,3 +2418,9 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Switched on:** `weather/spray.gd` in `ground.gd`, with `warmup` 20, the wheel without water that lets the first rain start without a stutter.
 - **Deleted:** `spray.gd` (94 lines) and `spray.gdshader` (77), which the engine has taken over. `beams.gd` hands it the lamps of the traffic by `set_car_lamps()` until the next step.
 - **Pictures** (`tests/look_spray.gd`, a car and a scooter at 11 m/s, at half past four and at eight in the evening, from behind and from beside, drawn with this step and the next together): by day 0.007 of 255 at most. At eight 0.1 to 0.5: the spokes and the edges of the moving car itself, and streaks of far lamps in the road, which a second thread reckons while the game runs. Mist, drops and the red light in them are the same. Godot prints "indexing did not unpair geometries from light" 62 times in this test, before this step as well as after it.
+
+## 2027-01-02 12:56 ICT: the lamps of the traffic are Atum World's own (Opus, release nine, second part, fifth step)
+
+- **Switched on:** `roadside/beams.gd` in `ground.gd`: the glow round each lamp of a moving vehicle, its light on the road, the red behind it, and the list of lamps for wet streets and for the spray. `step_traffic()` is told the traffic, the rain, how wet it is and the skyline that hides lamps behind houses.
+- **Deleted:** `beams.gd` (119 lines) and `beams.gdshader` (31).
+- **Pictures:** those of the step before, and `haiau-west-rain` and `rain-cars-1830` in `tests/evening_views.json`: as before.
