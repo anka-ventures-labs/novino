@@ -364,6 +364,8 @@ func _input(event: InputEvent) -> void:
 		hud.toggle_language()
 		get_viewport().set_input_as_handled()
 	elif arena.state and not menu.visible:
+		# The result buttons belong to this viewport. Only the fight lives in the practice viewport.
+		if card.visible and (event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag): return
 		_stage.push_input(event, true)
 		get_viewport().set_input_as_handled()
 	elif street.state and not menu.visible:

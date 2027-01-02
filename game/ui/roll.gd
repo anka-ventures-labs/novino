@@ -21,6 +21,19 @@ var _exact := 0.0
 func _init() -> void: horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 
 
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_VISIBILITY_CHANGED, NOTIFICATION_RESIZED:
+			_release(true)
+
+
+func _release(lost: bool) -> void:
+	if _finger >= 0 and _means == "pull": propagate_notification(NOTIFICATION_SCROLL_END)
+	if lost or _means != "pull": _speed = 0.0
+	_finger = -1
+	_slider = null
+
+
 # The mouse that Godot makes out of a finger must not pull a second time.
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION: accept_event()
@@ -33,7 +46,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag) or not is_visible_in_tree(): return
 	var at: Vector2 = make_input_local(event).position
-	if event is InputEventScreenTouch and event.pressed:
+	if event is InputEventScreenTouch and event.pressed and not event.canceled:
+		if _finger == event.index: _release(true)
 		if _finger >= 0 or not Rect2(Vector2.ZERO, size).has_point(at): return
 		_finger = event.index
 		_from = at
@@ -59,10 +73,7 @@ func _input(event: InputEvent) -> void:
 	else:
 		if _means == "" and _slider and not event.canceled:
 			_slider.value = _slider.min_value + clampf((at.x - _slider.global_position.x + global_position.x) / maxf(1.0, _slider.size.x), 0.0, 1.0) * (_slider.max_value - _slider.min_value)
-		if _means == "pull": propagate_notification(NOTIFICATION_SCROLL_END)
-		else: _speed = 0.0
-		_finger = -1
-		_slider = null
+		_release(event.canceled)
 
 
 func _process(dt: float) -> void:

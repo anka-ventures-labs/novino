@@ -4,11 +4,12 @@ extends "res://tests/test_screen.gd"
 ## tests/touch_faults.py puts faults into the game by hand, one after the other, and this has to find each of them.
 ##
 ##   sh tools/mac.sh test tests/test_touch.gd                     [-- --only every,lost]
+##   sh tools/mac.sh draw OUT tests/test_touch.gd -- --only practice,screens,after   also checks mouse capture, saves no pictures
 const Actions := preload("res://place/actions.gd")
 const Screen := preload("res://addons/anka_world/interface/screen.gd")
 const Touch := preload("res://addons/anka_world/interface/touch.gd")
 const Kit := preload("res://ui/kit.gd")
-const PARTS := ["desk", "table", "wakes", "every", "together", "lost", "changes", "language", "prompts", "fights", "aims", "films", "cards", "questions", "screens", "arranges", "stands", "after"]
+const PARTS := ["desk", "table", "wakes", "every", "together", "lost", "changes", "language", "prompts", "fights", "practice", "aims", "films", "cards", "questions", "screens", "arranges", "stands", "after"]
 const PHONE := Vector2i(844, 390)
 ## What the keys and mouse buttons of the desktop did before there were fingers, by state. Nobody may notice a difference.
 const DESK := {
@@ -55,6 +56,11 @@ func check(ok: bool, why: String) -> void:
 
 func run() -> void:
 	game = Town_.new()
+	if DisplayServer.get_name() != "headless":
+		# The one-lane fixture has no lighting rig for the lobby. Only the window and the controls need to draw.
+		node_added.connect(func(node):
+			if node.get_script() == preload("res://place/lobby.gd"): node._headless = true
+			if node.get_script() == preload("res://place/fingers.gd"): node.density = 1.0)
 	root.add_child(game)
 	host = game.sandbox
 	drive = game.parts.driving
@@ -609,6 +615,39 @@ func fights() -> void:
 	street.stop()
 
 
+# The practice fight lives in its own viewport. Its result card lives in the town.
+func practice() -> void:
+	var arena = host.arena
+	check(arena.play("sapphire4"), "practice did not start")
+	if not arena.state: return
+	arena.set_physics_process(false)
+	arena.set_process(false)
+	await laid()
+	finger(0, middle("counter"))
+	check(arena._held("counter"), "no guard in practice")
+	press_key(KEY_W)
+	press_key(KEY_W, false)
+	check(not arena._held("counter"), "guard still held after a key in practice")
+	finger(0, Vector2.ZERO, false)
+	await tap(air())
+	await laid()
+	for outcome in ["lost", "won"]:
+		if outcome == "lost": arena._lost()
+		else: arena._won()
+		await laid()
+		await wait(0.4)
+		var ways: Array = host.card.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())
+		check(ways.size() == 2, "no choices after practice")
+		if ways.size() != 2: break
+		await tap(ways[0 if outcome == "lost" else 1].get_global_rect().get_center())
+		check(arena.state == ("fight" if outcome == "lost" else "") and not host.card.visible, "tap left practice " + arena.state)
+		if arena.state != "fight": break
+	if arena.state: arena.to_menu()
+	host.menu.close()
+	arena.set_physics_process(true)
+	arena.set_process(true)
+
+
 # A thumb that points a little beside somebody still means them, and nobody else's keys do.
 func aims() -> void:
 	on(false)
@@ -716,6 +755,19 @@ func screens() -> void:
 	if rolls:
 		var list: ScrollContainer = rolls[0]
 		check(list.get_child(0).size.y > list.size.y, "the settings fit on a phone, so this checks nothing")
+		# A missing release must not turn the next tap into a change to a slider.
+		var slider: Slider = host.menu.sliders.combat_camera
+		list.ensure_control_visible(slider)
+		await frames()
+		var value := slider.value
+		finger(0, slider.get_global_rect().get_center())
+		check(list._slider == slider, "no slider held before losing focus")
+		root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		check(list._finger == -1, "the lost finger still owns the list")
+		await tap(list.get_global_rect().position + Vector2(14, 20))
+		check(slider.value == value, "a slider stayed pressed while the window was away")
+		slider.value = value
+		list.scroll_vertical = 0
 		for language in ["vi", "en"]:
 			host.loc.set_language(language)
 			await frames(2)
@@ -850,9 +902,21 @@ func stands() -> void:
 func after() -> void:
 	on(false)
 	await laid()
+	host.menu.open("settings")
+	await frames()
+	check(host.menu.sliders.touch_large.is_visible_in_tree(), "no touch settings with fingers")
 	press_key(KEY_A)
 	press_key(KEY_A, false)
+	await frames()
+	check(not host.menu.sliders.touch_large.is_visible_in_tree(), "touch settings still on the desk")
+	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "the menu lost the pointer")
+	host.menu.close()
 	await laid()
+	if DisplayServer.get_name() != "headless":
+		keys._set_device("touch")
+		press_key(KEY_W)
+		press_key(KEY_W, false)
+		check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "the keyboard did not get the camera back")
 	check(not keys.using_touch() and touch.places().is_empty() and not touch._face.visible, "buttons after a key")
 	check(root.content_scale_size == kept.size and root.content_scale_aspect == kept.aspect and Screen.density == 0.0, "the picture keeps the size of a phone")
 	check(host._practice.stretch and host._practice.scale == Vector2.ONE and host._stage.size_2d_override == Vector2i.ZERO, "practice stays as it was for the glass")
