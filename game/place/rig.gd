@@ -3,6 +3,7 @@ extends "res://addons/anka_world/lighting/light_rig.gd"
 ## the picture are all the engine's. ground.gd gives the moon shadows on the full level. They cost what those of the sun cost, and both never shine together.
 
 const DATA := "res://data/look.json"
+const Web := preload("res://web.gd")
 ## Where Hanoi lies, west by north-west.
 const CITY := Vector2(-0.94, -0.34)
 ## Set by place/lens.gd while a scene is filmed: a camera on a face opens further than one on a street. 1 at any other time. The engine has no such number.
@@ -11,6 +12,7 @@ var lens := 1.0
 var _late: Dictionary
 var _dome: Array
 var _red: Array
+var _web_shadows := false
 
 
 func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
@@ -27,6 +29,13 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 
 
 func update_light() -> void:
+	if not _web_shadows:
+		_web_shadows = true
+		var budget := Web.outdoor_budget()
+		if not budget.is_empty():
+			sun.directional_shadow_max_distance = float(budget.shadow_distance)
+			sun.directional_shadow_split_1 = float(budget.shadow_split)
+			RenderingServer.directional_shadow_atlas_set_size(int(budget.shadow_atlas), true)
 	# The engine knows a table by the height of the sun alone, and has the glow of a city grow under a closed sky. This red lies behind it.
 	_late.city = range(3).map(func(i): return _dome[i] + _red[i] * (1.0 - cover) * (1.0 - cover))
 	super.update_light()

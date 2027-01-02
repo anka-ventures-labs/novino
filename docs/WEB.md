@@ -264,6 +264,51 @@ Built once with `sh tools/web.sh` and played in Chrome on the GTX 1650. All numb
 - **Dusk straight after a view by day is lit white for some seconds.** The simple renderer takes the light of the sky over step by step. `s1-dusk` of the first build has the same fault. After 8 s the picture is right. `web_bench.mjs` waits 1.8 s between views, which is too short when the machine is busy.
 - **Saving:** in the first run of the proof "Continue" was grey after the reload, two seconds after the save and with 587 MiB of memory left. In a second run the save stood in the browser's store and "Continue" brought back place and hour. The likely reason is that the browser had not finished storing it. This was not proved.
 
+### Part C: sun shadows, foliage, lawns and water in the browser (2027-01-02)
+
+All browser outdoor cuts are gated behind `Web.outdoor_budget()` in `game/web.gd` (empty on Forward+ desktop, so desktop rendering is untouched) and applied by `game/place/web_trim.gd` from `game/place/rig.gd`, `game/place/turf.gd`, and `game/place/ground.gd`. Engine settings needed to replace the runtime workarounds cleanly are filed as [wish 07](engine-wishes/07-outdoor-web-budget.md) (`07-outdoor-web-budget.patch`).
+
+1. **Sun shadows (`shadows`):** In `rig.gd`, `sun.directional_shadow_max_distance` drops `260 -> 95 m` with `directional_shadow_split_1 = 0.34` (~32 m split 0) and `directional_shadow_atlas_set_size(2048, true)` (4× fewer shadow-atlas pixels). In `ground.gd` → `WebTrim.furniture_shadows()`, all `SHADOWS_ONLY` thatched-hut and slatted-lounger blocks (matched by shared `multimesh.mesh`, catching auto-named `@MultiMeshInstance3D@*` blocks) are replaced with a 14-sided cone+post proxy (~84 tris vs ~900+, 48 m cells, `reach 55 m`) and a 2-box lounger proxy (24 tris vs ~450+, 36 m cells, `reach 35 m`). Forward+ `--middle --list` showed those hut and lounger shadow blocks alone accounted for **598,078 shadow tris (64.5 %)** at `lagoon-beach` and **838,612 (76.2 %)** at `title-pier`.
+2. **Foliage (`grove`):** Collapses `_cells` plant variants to 1 per species (`v = 0`), merges multi-variant `_far` hedge body batches per 320 m block, tightens `near 20 -> 14 m`, `mid 75 -> 52 m`, `shade 55 -> 36 m` (updating material `span` uniforms), and disables `layers` on `_far` billboard `SHADOWS_ONLY` blocks and low ground-cover shadows (`height < 0.65 m`).
+3. **Lawn & tufts (`lawn`):** Rebuilds `finish.lawn` from 16 tiles (`radius 9.0, spacing 0.08`) to 4 tiles (`radius 6.5, spacing 0.115`) and resets `tufts` to 2 rings (`parts: 2`, dropping Ring 2 `25–60 m`; 8 tiles total vs 108), re-binding `finish.still`.
+4. **Water (`water`):** Patches `lakes._water_shader` via `Web.patch_shader()` from 13 to 7 ripple octaves (`pow(0.58, f)`, `steep * 0.54` preserving RMS slope) and from 5 to 3 open-air reflection rays (`w_i == 1` center sky ray).
+
+#### In-turns browser ladder (Chrome WebGL 2, NVIDIA GTX 1650, vsync off, 2 alternating rounds)
+
+Measured on a quiet machine (`load1 = 1.5–1.8`, `swap = 2.1 GiB`, `~/novino-web-c/ladder1/report.json`) with `window.novino.cut()` toggling each cut live in turns (`0` console errors, `0` exceptions, `0` failed requests, `glErr = 0`, `strange = 0`):
+
+| View & Step | Frame p50 (ms) | Godot Draws | WebGL 2 Draws (`main` + `sun`) | Visible Tris | Godot Shadow Tris | Notes |
+| --- | ---: | ---: | --- | ---: | ---: | --- |
+| `lagoon-beach` `0_base` | 10.0* | 579 | 1,010 (`858` + `142`) | 2,040,816 | 1,040,904 | *r1 steady (r0 was 27.6 ms during 4096 atlas resize) |
+| `lagoon-beach` `1_shadows` | 9.7 / 10.1 | 569 (-10) | 1,000 (`858` + `132`) | 2,040,816 | 490,056 (**-550,848**) | Hut/lounger proxies + 95 m / 2048 atlas |
+| `lagoon-beach` `2_grove` | 9.2 / 9.5 | 510 (-59) | 906 (`788` + `108`) | 2,020,870 | 394,884 (**-95,172**) | 1 variant, tighter radii, no far/low shadows |
+| `lagoon-beach` `3_lawn` | 9.2 / 9.2 | 498 (-12) | 882 (`764` + `108`) | 2,003,960 | 394,884 | 4 lawn tiles + 2-ring tufts (-5.5 MiB VRAM) |
+| `lagoon-beach` `4_all` (`+water`) | 9.2 / 9.1 | **498 (-81)** | **882 (-128)** (`-94` / `-34`) | **2,003,960 (-36,856)** | **394,884 (-646,020, -62.1%)** | `atumProbe` `sun` tris: `883,038 -> 237,018` (**-73.2%**) |
+| `s1-plaza` `0_base` | 12.9 / 12.9 | 1,035 | 1,838 (`1,609` + `219`) | 2,110,455 | 586,725 | Street baseline |
+| `s1-plaza` `1_shadows` | 12.9 / 12.9 | 981 (-54) | 1,784 (`1,609` + `165`) | 2,110,455 | 480,290 (-106,435) | Sun distance 95 m |
+| `s1-plaza` `2_grove` | 11.8 / 11.9 | 893 (-88) | 1,634 (`1,485` + `139`) | 2,063,747 | 434,830 (-45,460) | Largest street draw & CPU cut (-1.05 ms) |
+| `s1-plaza` `3_lawn` | 11.7 / 11.9 | 860 (-33) | 1,568 (`1,419` + `139`) | 2,030,247 | 434,830 | Coarser lawn/tufts (-5.5 MiB VRAM) |
+| `s1-plaza` `4_all` (`+water`) | **11.8 (-1.1)** | **860 (-175)** | **1,568 (-270)** (`-190` / `-80`) | **2,030,247 (-80,208)** | **434,830 (-151,895, -25.9%)** | No water in view |
+| `title-pier` (`0_base -> 4_all`) | **11.3 -> 10.3** | **899 -> 784 (-115)** | **1,604 -> 1,458 (-146)** | 2,454,784 -> 2,432,236 | **1,248,532 -> 344,124 (-72.4%)** | -904,408 shadow tris, `sun` draws `197 -> 113` |
+| `vinuni-arches` (`0_base -> 4_all`) | **10.4 -> 9.9** | **915 -> 773 (-142)** | **1,689 -> 1,467 (-222)** | 1,919,586 -> 1,857,144 | **378,502 -> 310,013 (-18.1%)** | `main -160`, `sun -62` |
+
+`atumProbe.compare(['sun', 'main'])` at `lagoon-beach` dropped frame median `9.88 -> 9.17 ms` (`-0.71 ms`), `sun` pass `0.79 -> 0.47 ms` (`142 -> 108` draws, `883,038 -> 237,018` tris, **-73.2 %**), and `main` pass `3.56 -> 3.13 ms` (`858 -> 764` draws, `3,348,735 -> 3,275,023` tris). Note that on a quiet GTX 1650 the entire `lagoon-beach` frame takes only 9.9 ms (`sun` = 0.79 ms), whereas the earlier 8.22 ms figure was taken under `load1 = 12.4 / swap 9.8 GiB`; cutting 73.2 % of sun-shadow triangles and 75 % of shadow-atlas pixels removes the dominant shore shadow bottleneck on weaker/integrated browser GPUs too.
+
+#### Matched 10-view check (`~/Code/novino-web9` vs `~/novino-web-c/bench1`)
+
+All 10 views in `tests/web_views.json` were captured and inspected side-by-side against `~/Code/novino-web9/matched-views/views/`:
+- **`title-pier` (`-115` draws, `-72.4 %` shTris, mean diff `0.79/255`), `s1-plaza` (`-191` draws, `3.38/255`), `vinuni-arches` (`-142` draws, `3.09/255`), `techno-lobby` (`-139` draws, `0.41/255`), `vincom-dusk` (`-35` draws, `1.40/255`), `s1-dusk` / `s1-night` (`-101` draws each, `5.22 / 3.15`):** visually indistinguishable at a normal look; crisp tree/hut/lounger shadows, full lawn coverage, intact water reflections and ripples.
+- **`lagoon-beach` (`-83` draws, `-62.1 %` shTris, `20.67/255`) and `rain-haiau` (`-80` draws, `7.99/255`):** pixel diff comes from cloud drift / raindrops and foreground coconut palms switching from variant 1 to variant 0 (1-variant grove collapse); framing, foliage fullness, hut/lounger shadows, grass and water look clean.
+- **`s1-street` (`-182` draws, `-40.5 %` shTris, `20.75/255`):** darker ambient came only from `s1-street` (11:00) running 1.8 s after `s1-night` (20:30) while the Compatibility sky cubemap settled incrementally.
+
+#### Desktop `--middle` `lawn-day` (`tests/evening_views.json`) diagnosis & proposals
+
+Inspected on Forward+ (`--middle`, 1280×720, GTX 1650; baseline: **909 seen draws / 2,286,766 tris**, **380 shadow draws / 556,718 shadow tris**):
+- **`--off` breakdown:** `finish/finish` accounts for **-489 seen draws / -886,544 tris** and **-165 shadow draws / -306,158 shadow tris** (`walls` `-321` seen / `-459 K` tris / `-94` shadow; `grove` `-111` seen / `-242 K` tris / `-55` shadow / `-136.5 K` shadow tris; remaining fences/bars/wires/lamps `-57` seen / `-185 K` tris / `-16` shadow / `-116 K` shadow tris). `furniture` accounts for **-223 seen / -87 shadow**, of which `furniture/courts` alone is **-150 seen + -48 shadow = -198 draws** for only **11,887 seen + 7,996 shadow tris** (41 courts creating 4–6 individual `MeshInstance3D`s each out to 420–900 m). `life/fleet/distant` adds **-52 seen / -612,571 tris** and **-99 shadow / -93,996 tris**. `finish/tufts` (`-43` seen / `-67,086` tris) and `finish/lawn` (`-7` seen / `-38,924` tris) place **106,010 alpha-scissor grass triangles** across the lower ~40 % of the screen, which becomes a heavy Retina fragment-overdraw hot spot at 2560×1440 on a MacBook.
+- **Two proposed `--middle` cuts** (not applied to desktop Forward+; matched pictures verified before/after):
+  1. **Tighter `--middle` sun shadows + distant court props (`rig.gd`, `grove`, `furniture/courts`):** shorten `directional_shadow_max_distance` `260 -> 130 m` with `split_1 = 0.292` (keeping Split 0 identical at 38 m), turn off `grove._far` billboard shadows, and cap court shadows at 70 m / non-surface court props at 160 m. Saves **-51 seen draws, -88 shadow draws (`-23.2 %`), -116,249 shadow tris (`-20.9 %`)** (`-139` total draws); visually identical (`mean = 0.83/255`, solely async shop signs finishing). Batching `courts.gd`'s per-court sub-meshes can recover up to another ~99 seen + ~41 shadow draws.
+  2. **Coarser `--middle` tuft rings (`turf.gd` / `tufts.gd`):** drop Ring 2 (`25–60 m`) and cut Ring 0/1 tile subdivisions (`parts: 4 -> 2`, `6 -> 3`), optionally paired with slightly wider foreground blade spacing (`lawn 0.08 -> 0.10`, tuft Ring 0 `0.22 -> 0.28` with width compensation) to cut Retina alpha-scissor fill cost. The 2-ring tile cut alone saves **-35 seen draws** (`tufts 43 -> 8`, `mean = 2.00/255`, barely noticeable at a normal look). Together both proposals cut **-86 seen + -88 shadow = -174 draws** and **-116,249 shadow tris** on `lawn-day` for MacBook timing.
+
 ## Ranked "What to Cut Next" (6-Worker Parallel Plan)
 
 > Written for release eight. Since release nine `shops.gd`, `mirror.gd`, `water.gdshader`, `tufts.gd` and `skyline.gd` of `game/place` no longer exist. What they did is set in `finish.gd`, `ground.gd`, `turf.gd` and `rig.gd` as settings of the engine, so a cut in them is now a setting there.
