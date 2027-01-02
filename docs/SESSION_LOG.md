@@ -2893,3 +2893,10 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - Triangles: no body, mid or far file grew by more than 3 %. Wheels, seats, door pivots, glass and the sheet with all sizes are as they were.
 - Looked at with a small drawing program on the mini (no Godot): every model from the front, the rear and the side, both light copies, lamps by night, and the four
   cabins. `tests/check_altered.py` and `build.py --check` pass. Still to come: the bus, and pictures out of the game.
+
+## 2027-01-02 · The VeryBus drawn anew (OR-23, `17:59 ICT`, Opus)
+
+- `tools/altered/cars.py`, `very_bus`: the same lime and black in another drawing (a combed wedge, three lines of wind between the wheels, no blue zigzag), VERYBUS
+  on the edge of the roof and behind, the mark on nose, tail and both flanks, level lines of light and ticks, and a bumper with lifted corners. The old bus's hotline
+  number is gone. Body +1.3 %, light copies +2.2 % triangles. Both light copies show the same drawing; the farthest leaves out the word on the roof.
+- Looked at from all sides with the drawing program on the mini. Next: pictures and tests in the game.

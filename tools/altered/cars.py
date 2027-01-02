@@ -90,7 +90,7 @@ class Work:
             else: n += cut(self.car, self.names(pattern), [lo, hi], when)
         return n
 
-    def bend(self, **how): bend(self.car, shift(**how), off={"body": 0.0025, "cabin": 0.005}.get(self.level))
+    def bend(self, off=0.0025, **how): bend(self.car, shift(**how), off={"body": off, "cabin": 0.005}.get(self.level))
 
     def dull(self, pattern, *box, into="black", both=False):
         """What shone goes dark and stays where it is: for a lamp that closes a hole in the skin behind it."""
@@ -136,7 +136,7 @@ class Work:
         part = how.pop("part", self.b)
         if self.level == "cabin" or self.level == "extra" and part == self.b: return
         if self.light:
-            if how.get("along"): how["most"] = 0.15 if self.level == "mid" else 0.3
+            if how.get("along"): how["most"] = max(0.15 if self.level == "mid" else 0.3, 4 * how.get("most", 0))
             else: how["most"] = 0
             how["flat"] = True
             how["lift"] = max(how.get("lift", 0), 0.003)
@@ -152,7 +152,7 @@ class Work:
         if self.level == "far": shape = solids.solid(np.array(emblem.SHAPES[0]) * high, 0.0)
         if self.light: shape = tops(shape)
         # Cut into short pieces, or a long arm would be a straight line through a round nose.
-        self.lay(finish, shape, side, at, flat=True, most=0.04 if self.light else 0.02, **how)
+        self.lay(finish, shape, side, at, flat=True, most=0.04 if self.light else max(0.02, high / 4), **how)
 
     def word(self, text, side, at, high, finish="chrome", **how):
         """A name in raised letters. From where light copies stand nobody can read it."""
@@ -200,6 +200,21 @@ class Work:
                 shape = solids.solid(ring, 0.004, 0 if self.light else 0.001)
                 shapes.append(tops(shape) if self.light else shape)
             self.lay(finish, solids.join(shapes), side, at, flat=True, most=0, lift=0.0005, **how)
+
+    def film(self, ring, finish, sides=("left", "right"), **how):
+        """Coloured film on the flanks, as on a bus. The ring is in the car's own numbers, (along, up)."""
+        ring = np.array(ring, float)
+        middle = (ring.min(0) + ring.max(0)) / 2
+        for side in sides:
+            shape = tops(solids.solid((ring - middle) * [1 if side == "left" else -1, 1], 0.0))
+            self.lay(finish, shape, side, middle, **{"flat": True, "lift": 0.002, "most": 0.5, **how})
+
+    def winds(self, front, top, lengths, high, step, finish, sides, lean=0.55):
+        """The three lines of the mark as film: their front ends lean forward and lie in one line, and each is shorter than the one above."""
+        for k, length in enumerate(lengths):
+            up, low = top - k * step, top - k * step - high
+            tip = lambda y: front + lean * (top - y)
+            self.film([(tip(up), up), (tip(up) + length, up), (tip(low) + length, low), (tip(low), low)], finish, sides)
 
     def wheels(self, sheet, turn):
         """The farthest copy has wheels of a few dozen faces, which this would tear. `turn(r, angle)` moves everything inside the tyre round the hub: r is 0 at the middle and 1 at the edge of the rim, `angle` grows the way the wheel rolls forward."""
@@ -523,8 +538,41 @@ def ez_van(w, sheet):
     w.caps(sheet, 0.040, wipe="")
 
 
+def very_bus(w, sheet):
+    """The same lime and black, drawn anew. The green wedge behind the front door is combed into three lines of wind, three more fly between the wheels, and the blue zigzag round the windows is gone: only the line under the roof is blue. VERYBUS stands large on the roof's edge. In front two level lines of light end before the mark, a tick shines beside the round lamps, and the bumper lifts the corners of its mouth. Behind, a level red line, a tick in every lamp."""
+    flank = lambda p: (np.abs(p[:, 0]) > 1.05) & (p[:, 1] < 2.06) & (p[:, 2] > -4.75) & (p[:, 2] < 5.2)
+    nose = lambda p: (p[:, 2] < -4.5) & (p[:, 1] < 1.25)
+    for name in match(w.car, "*_stripe"): repaint(w.car, name, lambda p: flank(p) | nose(p), name.replace("_stripe", "_black"))
+    w.cut("chrome|gap", 1.20, 2.44, -3.40, 1.26, 2.85, -3.0, both=True, into="paint")
+    w.cut("chrome", -0.16, 0.76, -5.10, 0.16, 1.07, -4.60)
+    w.cut("chrome|gap", -0.12, 1.50, 5.40, 0.12, 1.70, 5.60)
+    w.cut("white", -0.45, 2.17, 5.40, 0.45, 2.28, 5.60, into="tint")
+    w.cut("paint|gap", 0.62, 0.70, 5.43, 0.96, 0.78, 5.47)
+    w.wash(-1.40, 2.28, -4.0, 1.40, 2.90, -3.0)
+    w.wash(0.55, 0.66, 5.30, 1.03, 0.82, 5.60)
+    w.wash(-0.20, 0.74, -5.10, 0.20, 1.10, -4.60)
+    w.bend(off=0.006, y=lambda x, y, z: 0.085 * hill(x, 0.45, 0.82, 0.92, 1.18) * hill(y, 0.22, 0.38, 0.44, 0.66) * front(z, -4.5))
+    edge = lambda z, by: 1.97 - by + 0.60 * (z + 3.05)
+    for by, back in ((0.20, -2.72), (0.44, -2.80)):
+        w.film([(-3.40, edge(-3.40, by)), (-3.37, edge(-3.37, by + 0.075)), (back, edge(back, by + 0.075)), (back, edge(back, by))], "black")
+    w.winds(-1.86, 0.86, (3.3, 2.3, 1.3), 0.095, 0.165, "paint", ("left",))
+    w.winds(-1.86, 0.86, (0.98, 0.72, 0.46), 0.095, 0.165, "paint", ("right",))
+    w.winds(0.92, 0.86, (1.10, 0.75, 0.40), 0.095, 0.165, "paint", ("right",))
+    if w.level != "far":
+        for side in ("left", "right"): w.lay("white", solids.word("VERYBUS", 0.185, 0.0, sides=False, coarse=0.04 if w.light else 0.0), side, (-0.55, 2.70), most=0.10, lift=0.004)
+    for side in ("left", "right"): w.mark(side, (-3.21, 2.66), 0.30)
+    w.mark("nose", (0, 0.925), 0.21)
+    w.mark("tail", (0, 1.615), 0.155)
+    w.bar("nose", "drl", [(0.20, 0.985), (0.52, 0.985), (0.84, 0.990)], 0.026, most=0.15)
+    w.tick("nose", (0.77, 0.875), 0.105, "drl")
+    w.bar("tail", "tail", [(0.16, 1.590), (0.55, 1.590), (1.02, 1.590)], 0.026, most=0.15)
+    w.tick("tail", (1.085, 1.235), 0.060, "tail")
+    w.word("VERYBUS", "tail", (0, 2.245), 0.085, finish="white", on="tint")
+    w.word("VERYGREEN", "tail", (0.68, 0.740), 0.046, finish="paint")
+
+
 RECIPES = {"vinfast_vf3": very_3, "vinfast_vf5": very_5, "vinfast_vf6": very_6, "vinfast_vf7": very_7, "vinfast_vf8": very_8, "vinfast_vf9": very_9,
-           "vinfast_vfe34": very_34, "vinfast_limo": longio, "vinfast_minio": tinyo, "vinfast_ecvan": ez_van}
+           "vinfast_vfe34": very_34, "vinfast_limo": longio, "vinfast_minio": tinyo, "vinfast_ecvan": ez_van, "vinfast_vinbus": very_bus}
 
 
 # The name of the taxi firm in the place of the longest blank stripe: the stripe's part, where the middle of the word comes (along, up), how high the capitals are, and what the word lies on.

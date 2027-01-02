@@ -63,13 +63,34 @@ def mark(high, thick, bevel=None):
     return join([solid(np.array(s) * high, thick, high * 0.022 if bevel is None else bevel) for s in emblem.SHAPES])
 
 
-def word(text, high, thick, spacing=0.06, sides=True):
-    """Letters whose capitals are `high` metres, centred on x and standing on 0."""
+def fewer(ring, by):
+    """The ring without the corners that lie closer than `by` to the line between their neighbours that stay."""
+    ring = np.asarray(ring, float)
+
+    def half(a, b):
+        if b - a < 2: return []
+        p, q, r = ring[a % len(ring)], ring[b % len(ring)], ring[np.arange(a + 1, b) % len(ring)]
+        d = q - p
+        off = np.abs((r - p) @ [-d[1], d[0]]) / max(np.hypot(*d), 1e-9)
+        k = int(off.argmax())
+        return [] if off[k] < by else half(a, a + 1 + k) + [a + 1 + k] + half(a + 1 + k, b)
+
+    far = int(((ring - ring[0]) ** 2).sum(1).argmax())
+    keep = [0] + half(0, far) + [far] + half(far, len(ring))
+    return ring[keep] if len(keep) > 2 else ring
+
+
+def word(text, high, thick, spacing=0.06, sides=True, coarse=0.0):
+    """Letters whose capitals are `high` metres, centred on x and standing on 0. `coarse` takes corners away for light copies: how far, as a part of the height, the outline may be off."""
+    from draw_letters import triangles
     table = emblem.letters()
     tall = max(y for _, y in table["E"]["points"])
     k, x, out = high / tall, 0.0, []
     for c in text:
         row = table[c]
+        if coarse and row["outlines"]:
+            points, faces = triangles([[tuple(q) for q in fewer(ring, coarse * tall)] for ring in row["outlines"]])
+            row = {**row, "points": points, "triangles": faces}
         if row["points"]:
             p = np.array(row["points"]) * k + [x, 0]
             out.append((np.c_[p, np.full(len(p), thick)], np.tile([0.0, 0, 1], (len(p), 1)), np.array(row["triangles"])))
