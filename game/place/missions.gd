@@ -93,20 +93,23 @@ func lobby_marker(destination: Vector3) -> Vector3:
 	if not hall.within(here):
 		return destination if leaving else hall.spot(0, -1.5)
 	var gate: float = hall.data.lanes[0].x
+	# The stair wraps back towards the door. The benches along the glass
+	# are directly beside it, but on the public side of the return fence.
+	var stair_side := p.x < -8.0 and p.z < -3.95
 	if leaving:
-		if p.z < -10.0 and p.x > -9.55: return hall.spot(-10.2, -10.9, hall.data.up)
+		if p.z < hall.data.edge and p.x > -9.55: return hall.spot(-10.2, -10.9, hall.data.up)
 		if p.x < -9.35 and p.z < -5.0: return hall.spot(-10.2, -4.45)
-		if p.x < -8.0 and p.z > -6.6: return hall.spot(-8.6, -7.2) if p.x > -9.1 else hall.spot(-8.55, -4.7)
-		if p.z <= -5.75 and absf(p.x - gate) > 0.3: return hall.spot(gate, -7.1)
+		if stair_side and p.z > -6.6: return hall.spot(-8.6, -7.2) if p.x > -9.1 else hall.spot(-8.55, -4.7)
+		if p.z <= hall.data.gates and absf(p.x - gate) > 0.3: return hall.spot(gate, -7.1)
 		if p.z < -4.7: return hall.spot(gate, -4.0)
 		return hall.spot(0, 1.0)
 	if not story.counters.has("m10.lobby") or p.z <= hall.data.edge: return destination
-	if p.x < -9.35:
+	if stair_side and p.x < -9.35:
 		if p.z > -5.35 and p.x > -9.85: return hall.spot(-10.25, -4.7)
 		return hall.spot(-10.2, -11.1, hall.data.up)
-	if p.x <= -8.4:
+	if stair_side and (p.x <= -8.4 or p.z > hall.data.gates):
 		return hall.spot(-8.7, -4.55) if p.z < -5.1 else hall.spot(-10.25, -4.7)
-	if p.z > -5.75 and absf(p.x - gate) > 0.3: return hall.spot(gate, -4.5)
+	if p.z > hall.data.gates and absf(p.x - gate) > 0.3: return hall.spot(gate, -4.5)
 	if p.z > -6.8 and absf(p.x - gate) < 0.4: return hall.spot(gate, -7.4)
 	return hall.spot(-8.9, -7.0)
 

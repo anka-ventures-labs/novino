@@ -1,5 +1,7 @@
 # Last Bell at Ocean Park • controller run
 
+The latest [release-seven controller run](#release-seven-in-the-living-town) took about 117.6 minutes, including a Continue in the schoolyard and one inside TechnoPark.
+
 See the [English and Vietnamese objective audit](#objective-audit-after-the-living-town-review) and the [118-minute campaign with one extra restore](#objective-run-in-the-living-town) for the updated game. The earlier runs and author notes below retain their original observations.
 
 [The living town run](#living-town-audit) covers all 42 objectives, both bridge routes and all three endings. It includes the time spent in interrupted attempts.
@@ -450,8 +452,98 @@ Use a new test slot for this pair of commands. The mission fixture plays through
 
 ## Release seven in the living town
 
+The public-cast slot `nvs7047` went from New Game through all 42 objectives, the broadcast, the last bus and movement in free roam on 2 January 2027. Godot 4.7.2 ran on acer-aspire with Atum World `36a6cab4` and the release-seven town at `9e84165` plus the changes below. All eleven parts were active, with poses. At the first playable moment the trace counted 82 ambient vehicles, 219 parked vehicles and 73 walkers. The main route saw 40 films and filmed conversations without a skip.
+
+**About 117.6 minutes of play.** The trace accounts for 423,269 frames at 60 Hz, of which about 90.9 minutes were walking, riding or driving. The table adds the partial steps on both sides of Quit. A try starts at one and goes up on a lost fight, failed objective or detention card. R on the road returns the vehicle to a lane. R on foot returns the player to their vehicle, sometimes across town. Times are rounded after addition. Boot times, title selection, waits for the machine, extra replays and drawing are excluded.
+
+This was a connected development run across changes and restarts. These details matter when comparing times.
+
+- At school the robot pressed R before its planned pause, putting it back at the scooter. Continue caught the wrong location. F9 then read the same run’s F5 save from the first playable moment after PE. The game quit again and Continue restored the yard at (−1063.72, 77.68). Both pauses count. A process that overlapped a test data sync reported read errors while loading the town. I discarded that process and repeated the leg from the unchanged yard save.
+- The new crew position made the walk to Trang shorter than the old 767-frame pause. The robot reached her in 724 travel frames, took the badge and started towards the lobby. I stopped my process on that approach and continued from its own automatic save at (−472.59, 763.34). The table counts the first 1,200 frames of that walk through the last report, leaving up to 20 seconds unlogged. The revised M9 cut at 180 playable frames passed separately from the same run’s F5 save. A missed interruption now stops the test immediately.
+- M10 quit inside the lobby after the guard accepted the tray. Continue restored the open route from (−613.09, 621.57), then the robot walked through the gate, up to the USB station at 3.03 m, down and outside. The marker previously pointed through the wall below the gallery. It now follows the door, wide gate and stair in both directions. The USB offer can no longer be reached from downstairs. A later fixture also checked the detour past the benches, where the marker must lead to the gate instead of through the glass fence.
+- The main trace includes the long M11 walk and the old M12 car placement described below. The VinUni floor height was corrected after M9. The separate controller replay from its approach save beat both waves and reached the card handoff again. No mission fixture, edited save, forced fight or direct placement supplied progress.
+
+| Step | Play min | Tries | Road R | Foot R |
+| --- | ---: | ---: | ---: | ---: |
+| M0 ride_school | 2.05 | 1 | 0 | 0 |
+| M0 read_probation | 0.79 | 1 | 0 | 0 |
+| M1 check_cam | 1.23 | 1 | 0 | 0 |
+| M1 pe_class | 1.10 | 1 | 0 | 0 |
+| M1 chase_snitch | 4.48 | 1 | 0 | 3 |
+| M1 spar_tam | 1.27 | 1 | 0 | 0 |
+| M2 meet_my | 8.94 | 1 | 1 | 1 |
+| M2 barista_shift | 1.06 | 1 | 0 | 0 |
+| M2 patio_brawl | 0.59 | 1 | 0 | 0 |
+| M2 escape_scooter | 0.62 | 1 | 0 | 1 |
+| M3 go_brighton | 5.41 | 1 | 0 | 0 |
+| M3 distract_brick | 0.09 | 1 | 0 | 0 |
+| M3 scrap_ringers | 0.89 | 1 | 0 | 0 |
+| M4 meet_court | 0.70 | 1 | 0 | 0 |
+| M4 defeat_duc | 0.99 | 1 | 0 | 0 |
+| M4 inspect_flyer | 0.72 | 1 | 0 | 0 |
+| M5 swap_four | 1.36 | 1 | 0 | 0 |
+| M5 lose_bql | 0.50 | 1 | 0 | 1 |
+| M6 meet_chi | 7.00 | 1 | 0 | 1 |
+| M6 smash_scooters | 0.16 | 1 | 0 | 0 |
+| M6 getaway_vf7 | 0.88 | 1 | 0 | 0 |
+| M7 grab_rig | 4.83 | 1 | 0 | 0 |
+| M7 deliver_village | 4.67 | 1 | 0 | 0 |
+| M8 race_tu | 8.86 | 1 | 0 | 0 |
+| M8 brawl_crew | 2.51 | 1 | 0 | 0 |
+| M9 brawl_vinuni | 2.69 | 1 | 0 | 0 |
+| M9 return_card | 0.53 | 1 | 0 | 0 |
+| M10 wear_vest | 0.20 | 1 | 0 | 0 |
+| M10 swap_usb | 2.39 | 1 | 0 | 0 |
+| M10 exit_plaza | 0.38 | 1 | 0 | 0 |
+| M11 chase_vf9 | 8.62 | 1 | 1 | 0 |
+| M11 shake_lockdown | 9.54 | 1 | 3 | 0 |
+| M12 brawl_fountain | 0.95 | 1 | 0 | 0 |
+| M12 wreck_vf9 | 0.19 | 1 | 0 | 0 |
+| M12 read_invoice | 1.04 | 1 | 0 | 0 |
+| M13 raid_saobien | 2.45 | 1 | 1 | 1 |
+| M13 take_bands | 1.76 | 1 | 0 | 1 |
+| M14 clear_bridge | 9.23 | 1 | 1 | 3 |
+| M15 escort_van | 11.69 | 1 | 2 | 1 |
+| M15 clear_gate | 0.61 | 1 | 0 | 0 |
+| M16 sand_brawl | 0.84 | 1 | 0 | 0 |
+| M16 confront_khanh | 0.93 | 1 | 0 | 0 |
+| Epilogue | 1.85 | 1 | 0 | 0 |
+| Total | 117.57 | 43 | 9 | 13 |
+
+### What stood out
+
+- The café trip took 8.94 minutes. R after an attempted pass put the scooter on the opposite carriageway. The robot followed a long loop back. Finding Chi took another 7.00 minutes. Long journeys on the directed roads dominate the middle of the game, especially if the player always returns to the last vehicle.
+- The three jocks fought on the patio, between the tables. At VinUni both waves fought along the columns. The existing traffic pause and parking exclusion keep cars out. Neither fight needed a retry. A public-cast picture of M9 showed shoes sinking into the stone. After giving the walker and fight mesh the same height as the slabs, the same shot showed the shoes on the paving. The lobby fixture also checks starting space, the ring edge in 120 directions at each place, and the view against 48 column positions.
+- The midnight race step took 8.86 minutes including the trip to the grid. All nine gate markers led to a first-try win. The VF 9 pursuit took 8.62 minutes including the approach. The trace shows 3,436.47 m against a required 3,416.88 m, 279.9 moving seconds in range, zero impacts and an 11.10 m final gap. A person would have to keep sight of Long through the traffic without the robot’s precise readings.
+- Both bridge approaches needed R near (288, −196). The controller took the tight U-turn at the end of Ngọc Trai 5 too wide and ran into the street furniture. The lane centreline itself clears it. The radio route includes three trips and took 9.23 minutes.
+- M15 was longest at 11.69 minutes. Collecting the van meant another 3.53 km road route. The loaded drive started with a collision near the village and needed R there and again near (461, 960). The van reached the gate with 78% showing. The last fights were short by comparison.
+
+### Other paths from the same F5 saves
+
+The extra legs use Escape to skip films. They start from the hand saves at the beginning of the named steps. The decoy ends on reaching M15. Both other endings include the standoff, final scene, bus, ending fact and movement in free roam. They are outside the main total.
+
+| Path | Frames | Play min | Tries | Road R | Foot R |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| M14 Tú’s decoy on San Hô | 22,970 | 6.38 | 1 | 1 | 2 |
+| M16 pier duel | 3,900 | 1.08 | 1 | 0 | 0 |
+| M16 deal | 2,740 | 0.76 | 1 | 0 | 0 |
+
+### What the robot knows
+
+It clicks the menus and sends keys and mouse buttons. It reads the exact world positions behind the HUD plates, even when only an edge arrow shows. It knows the lane graph, collision map, dimensions and positions of traffic, and precise opponent locations. It can plan paths around fences, sample the next curve, follow the trail of Long’s marker, read drink identifiers and time counters by frame. People have to interpret the view and the words. The controller’s deliberate misses are no measure of human difficulty. The headless run keeps traffic, weather logic, guards, poses and combat but cannot judge continuous rendering, sound or readability. The MacBook pictures of the two fights are still frames.
+
+Use the living-town commands above with a fresh slot, `NOVINO_MAC=acer-aspire` and the matching engine. The numbered legs now choose the first playable moment after PE, an earlier point on the short walk to Trang and the moment the guard has checked the badge. Keep the same copy for all legs. A full sync while a process is running can briefly remove the links to the town data.
+
 ### Two lessons from the lake and the fountain
 
 The M11 escape controller used to abandon its car after two road returns even on the far shore. It did this 1.4 km from the fountain and took 9.54 minutes to get there. It now finishes on foot after two such returns only within 180 m. A separate replay from the start of the escape reached the fountain in 4.62 minutes, including two R presses. It met different traffic. The replay includes one takeover from G and one further stall, so it did not trigger the new distance test.
 
 The first two M12 trunk hits landed near (−666, 590). Continue kept both hits but the plate now pointed 11 m from the player at (−656, 597). Long’s VF 9 had been parked at the end of his drive. On load it was staged again at another mark. Saves of the fight and the trunk step now carry the parked body transform in the optional field `novino.parked_vf9`. The game checks the spot for obstructions as usual. Older saves retain the previous fallback when no transform exists. The mission fixture now loads after two hits and checks the last strike is offered at the same car position to within 10 cm.
+
+### Final checks and an open practice issue
+
+On acer-aspire the public cast passed `test_fences -- --play --cheap`, `test_lobby -- --play`, the lobby load check, `test_sandbox_host -- --spar --court --finish`, `test_wheels`, `story_places` and the full `test_arena`. All four groups of `play_missions` (0–4, 5–8, 9–12 and 13–16) reported zero failures and no missing spoken lines in both current and `--release-six` mode. The offline workflow commands passed. Some Godot processes still reported objects and four resources in use on exit, and the drawn runs reported seven texture RIDs.
+
+An earlier guard test exceeded its 1 ms budget in all three measurements. The final `test_guards` run on 2 January at 07:36 ICT reported zero errors and quiet stretches of 0.52, 0.52 and 0.57 ms. The Acer’s one-, five- and fifteen-minute loads were 2.84, 4.28 and 9.66 at the start and 2.90, 4.20 and 9.52 at the end. These are test conditions only.
+
+**Open in practice.** An intermediate full arena run stopped when Chú Tám’s fallen hips measured (−1.31, 0.50, −10.62). The three subsequent failures were the missing surrender and end checks for that interrupted fight. The 24 deliberate edge throws passed in the same process. Fourteen focused replays (eight at fixed 60 Hz and six at normal speed) and the next full run passed. The original failure stopped the test before the next physics update, so it is unknown whether he would have stayed outside. The test still fails at the same threshold and now records the following six physics samples for diagnosis. This did not occur in the campaign.

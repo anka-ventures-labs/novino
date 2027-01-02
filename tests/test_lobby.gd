@@ -117,6 +117,9 @@ func run() -> void:
 	check(bad == 0, "the camera stays in the room")
 	# With the guard's leave: the gate, the stair, the projector, and the way back.
 	host.story.counters["m10.lobby"] = 1
+	game.walker.place(lobby.spot(-9.7, -2.6))
+	var turn: Vector3 = lobby.inside(host.missions.lobby_marker(lobby.spot(-3.9, -11.36, lobby.data.up)))
+	check(absf(turn.x - lobby.data.lanes[0].x) < 0.1 and turn.z > lobby.data.gates, "from the benches the marker leads to the gate, not through the fence")
 	game.walker.place(lobby.spot(-2.45, -4.2))
 	for i in 30: lobby.think(DT, game.walker.body)
 	check(lobby.opened, "the guard's word opens the gate")
