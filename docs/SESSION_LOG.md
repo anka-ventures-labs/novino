@@ -2583,3 +2583,7 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 ### 2027-01-02 15:10 ICT · Complete DPR 1 + DPR 2 shader & pipeline catalog (`tools/web_programs.json`)
 - Added DPR 2 (`1280x720 @ dpr=2`, triggering `renderer.js` `RGBA16F` HDR render targets) across `world`, `fight`, and `scenes` in `tools/web_programs.json`: 1,010 programs (460 early, 550 play; 990 both DPR 1 & 2, 4 DPR 1-only, 16 DPR 2-only), 1,987 shaders, 8,321 unique lines, 1,866 pipelines across 676 programs, 0 exact duplicate programs, 0 console errors (186 KiB Brotli).
 - Fixed vehicle headlight (`KeyB`) and camera-view (`KeyC`) keys in `tools/web_programs.mjs`, added `aheadBeforeReload` logging to `tools/web_bench.mjs`, and repacked `~/novino-web-d/site` (`v-970a543d33ab`).
+
+### 2027-01-02 15:19 ICT · Browser performance lane A: web volumes config, stage stripping, and shared piece pool
+- Fast-forward merged worker D (`dc7c591`) so `game/main.gd` and `tools/web.sh` start from the latest shader warm-up & catalog work.
+- Added `tools/web_volumes.json` (10 browser-strip rules removing 192 duplicate/unused/desktop-only files = 156.61 MB raw from `$STAGE`, plus 12 demand-loaded volumes leaving 169.42 MB raw in `index`), extended `tools/web_preset.py` with `--volumes`/`--stage` stripping, and updated `tools/web.sh` to run Godot via `~/tools/heavy.sh`, split packs with `pack.mjs --volumes`, and publish desktop & mobile builds with `publish.mjs --shared`.

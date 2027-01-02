@@ -8,6 +8,7 @@
 #   sh tools/web.sh --port 8071           choose loopback port (always bound to 127.0.0.1)
 #   sh tools/web.sh --out /path/to/dir    output folder outside the repository (default: ~/novino-web or ~/novino-web-mobile)
 #   sh tools/web.sh --programs FILE       pre-recorded programs.json (defaults to tools/web_programs.json if present; "none" for empty)
+#   sh tools/web.sh --volumes FILE        volume split & strip config (defaults to tools/web_volumes.json if present; "none" for single pack)
 #
 # Uses Atum World's tools directly (display/simple_files.gd, package_mac.py, tools/play/web/*) rather than copies.
 # Public cast only: ATUM_HUMANS and NOVINO_PRIVATE are always cleared. Never exposes a server beyond 127.0.0.1.
@@ -23,6 +24,7 @@ SERVE_ONLY=0
 PORT=8070
 OUT=""
 PROGRAMS=""
+VOLUMES=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -32,8 +34,9 @@ while [ $# -gt 0 ]; do
         --port) shift; PORT=${1:?missing port} ;;
         --out) shift; OUT=${1:?missing output dir} ;;
         --programs) shift; PROGRAMS=${1:?missing programs file} ;;
+        --volumes) shift; VOLUMES=${1:?missing volumes file} ;;
         -h|--help)
-            sed -n '2,12p' "$0"
+            sed -n '2,13p' "$0"
             exit 0
             ;;
         *) echo "Unknown argument: $1" >&2; exit 1 ;;
@@ -97,7 +100,9 @@ test -d "$BASE/data/town" && test -d "$BASE/data/finish" && test -d "$BASE/asset
 }
 
 run_godot() {
-    if [ -x "$HOME/tools/wait-memory.sh" ]; then
+    if [ -x "$HOME/tools/heavy.sh" ] && [ -z "${NOVINO_IN_HEAVY:-}" ]; then
+        NOVINO_IN_HEAVY=1 "$HOME/tools/heavy.sh" "$GODOT_BIN" "$@"
+    elif [ -x "$HOME/tools/wait-memory.sh" ]; then
         "$HOME/tools/wait-memory.sh" "$GODOT_BIN" "$@"
     else
         "$GODOT_BIN" "$@"
@@ -137,10 +142,24 @@ copy_base "$BASE/assets" "$STAGE/assets"
 # Copy imported cache so Godot can update imports without touching $BASE.
 rsync -a "$BASE/godot/imported/" "$STAGE/.godot/imported/"
 
-# Configure Web export preset in the disposable copy (custom shell from foundation, optional mobile textures).
-python3 "$ROOT/tools/web_preset.py" "$STAGE/export_presets.cfg" \
-    --shell "$WEB_TOOLS/shell.html" \
-    $([ "$MOBILE" -eq 1 ] && printf '%s' '--mobile')
+# Resolve volume split & strip config (defaults to tools/web_volumes.json when present).
+if [ "$VOLUMES" = "none" ]; then
+    VOLUMES=""
+elif [ -z "$VOLUMES" ] && [ -s "$ROOT/tools/web_volumes.json" ]; then
+    VOLUMES="$ROOT/tools/web_volumes.json"
+fi
+
+# Configure Web export preset and strip browser-unused files in the disposable copy.
+if [ -n "$VOLUMES" ]; then
+    python3 "$ROOT/tools/web_preset.py" "$STAGE/export_presets.cfg" \
+        --shell "$WEB_TOOLS/shell.html" \
+        --volumes "$VOLUMES" --stage "$STAGE" \
+        $([ "$MOBILE" -eq 1 ] && printf '%s' '--mobile')
+else
+    python3 "$ROOT/tools/web_preset.py" "$STAGE/export_presets.cfg" \
+        --shell "$WEB_TOOLS/shell.html" \
+        $([ "$MOBILE" -eq 1 ] && printf '%s' '--mobile')
+fi
 
 # Turn every shader file in the disposable copy for WebGL 2 / Compatibility.
 run_godot --headless --audio-driver Dummy --path "$STAGE" --script "res://addons/anka_world/display/simple_files.gd"
@@ -176,13 +195,21 @@ else
     cp "$ROOT/tools/web_head.js" "$EXPORT/novino-web.js"
 fi
 
-# Pack (BOM-safe pieces, Godot 4.7.2 MEMFS/heap/audio patches, audio worklet bridge, Brotli) and publish.
+# Pack (BOM-safe pieces, volume split, Godot 4.7.2 MEMFS/heap/audio patches, audio worklet bridge, Brotli) and publish with shared piece pool.
 if [ "$MOBILE" -eq 1 ]; then
-    node "$WEB_TOOLS/pack.mjs" "$EXPORT" --mobile
+    if [ -n "$VOLUMES" ]; then
+        node "$WEB_TOOLS/pack.mjs" "$EXPORT" --mobile --volumes "$VOLUMES"
+    else
+        node "$WEB_TOOLS/pack.mjs" "$EXPORT" --mobile
+    fi
     node "$WEB_TOOLS/publish.mjs" "$EXPORT" "$SITE" --days 30 --shared
 else
-    node "$WEB_TOOLS/pack.mjs" "$EXPORT"
-    node "$WEB_TOOLS/publish.mjs" "$EXPORT" "$SITE" --days 30
+    if [ -n "$VOLUMES" ]; then
+        node "$WEB_TOOLS/pack.mjs" "$EXPORT" --volumes "$VOLUMES"
+    else
+        node "$WEB_TOOLS/pack.mjs" "$EXPORT"
+    fi
+    node "$WEB_TOOLS/publish.mjs" "$EXPORT" "$SITE" --days 30 --shared
 fi
 
 echo "Published Novino browser build in $SITE"
