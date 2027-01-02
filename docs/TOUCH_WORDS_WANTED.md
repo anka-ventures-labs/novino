@@ -15,7 +15,7 @@ Widths are for an 844 x 390 screen. "Letters" counts Latin letters with their ma
 | `ui.set.touch_fixed` | Settings, a tick box | The stick stays in one place and does not come up under the thumb | 26 letters | the engine's "Stick stays in place" | Cần điều khiển đứng yên |
 | `ui.set.touch_arrange` | Settings, opens the page on which the buttons are moved. Only with the next Atum World. | Move the buttons | 26 letters | the engine's "Move buttons" | Di chuyển nút |
 
-In English the engine's own words stand in the settings. In Vietnamese those rows show a picture and no word until the text is there. Atum World's tests have Vietnamese for them (`tests/anka_screens_words.json`); the placeholders above come from it.
+The engine's own English words stand in the settings until the texts are there, in Vietnamese too. **So these five rows are English in the Vietnamese game and come first.** Atum World's tests have Vietnamese for them (`tests/anka_screens_words.json`); the placeholders above come from it.
 
 The page on which buttons are moved also asks for `ui.touch.smaller`, `ui.touch.larger`, `ui.touch.reset` and `ui.touch.done` ("Smaller", "Larger", "Reset", "Done"), each on a button with room for 12 letters.
 

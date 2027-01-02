@@ -716,6 +716,10 @@ func screens() -> void:
 	if rolls:
 		var list: ScrollContainer = rolls[0]
 		check(list.get_child(0).size.y > list.size.y, "the settings fit on a phone, so this checks nothing")
+		for language in ["vi", "en"]:
+			host.loc.set_language(language)
+			await frames(2)
+			for id in ["large", "clear", "left", "fixed"]: check(host.menu._names["touch_" + id].text != "", "a row of the settings without a name in %s: %s" % [language, id])
 		var from: Vector2 = list.get_global_rect().get_center()
 		var of: Dictionary = host.menu.settings.duplicate(true)
 		finger(0, from)

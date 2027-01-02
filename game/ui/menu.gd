@@ -602,7 +602,7 @@ func _redraw() -> void:
 	for id: String in sliders: sliders[id].get_meta("says").text = "%d%%" % roundi((_touch_now(id.trim_prefix("touch_")) if id.begins_with("touch_") else settings[id]) * 100.0)
 
 
-# The engine says it in English only. In another language the picture stands alone until the story has the word.
+# The story's word, and until it has one the engine's, which is English: a slider without any name would be worse.
 func _engine_word(key: String) -> String:
 	var words: String = loc.t(key)
-	return words if words != key else Words.WORDS.get(key, "") if loc.language == "en" else ""
+	return words if words != key else Words.WORDS.get(key, "")

@@ -71,7 +71,7 @@ func everywhere(state: String, hours: PackedStringArray) -> void:
 		if state not in ["title", "scene"]: host.story.trip.hour = float(hour)
 		game.light()
 		begin(state)
-		await beat({"fight": 70, "scene": 150, "talk": 150}.get(state, 20))
+		await beat({"fight": 70, "scene": 150, "talk": 150}.get(state, 20), true)
 		for name in said("--on", "phone,notch,tablet"):
 			on = name
 			fit(GLASS[name], state == "upright")
@@ -93,13 +93,13 @@ func fit(glass: Array, stands := false) -> void:
 	host.fingers._fit()
 
 
-# The game goes on as it is played, and the fingers lie still.
-func beat(many: int) -> void:
+# The game goes on as it is played, and the fingers lie still. A cutscene goes on with `films` only, and then waits for its pictures.
+func beat(many: int, films := false) -> void:
 	for i in many:
 		if not paused:
 			if not host.blocked() or host.street.state: game.think(DT)
 			if not host.blocked(): host.tick(DT)
-			host.present(DT if not host.scenes.playing() or i < 2 else 0.0)
+			host.present(DT if films or not host.scenes.playing() or i < 2 else 0.0)
 			if not host.street.state and not host.scenes.playing(): game.look_out(DT)
 			if not host.blocked() or host.street.state: host.layout()
 			game.hud._since = 1.0
