@@ -12,10 +12,19 @@ read stands in [ALTERED_VEHICLES.md](ALTERED_VEHICLES.md). The names come from [
 | `vinfast_theon_s` | `veryfast_t` | Throne S |
 | `vinfast_vento_s` | `veryfast_v` | Breezo S |
 
+![The five scooters from the front, from behind and from near](pictures/parody/scooters_shapes.jpg)
+
+![The five with a rider in the street, by day and by night](pictures/parody/scooters_street.jpg)
+
+These pictures show only our own designs, since the old ones would put the maker's badge into this repository. To lay a design beside the one before, link the engine's folder into the
+`assets/bikes` of a test project and give `tests/look_bikes.gd` both ids. It draws on a plain floor, in the street of the game (`--street`), and each copy before and after the distance at which
+it changes (`--street --steps`).
+
 ## What all five share
 
 - **The tick of light.** The real family has a V in its lamps. Ours has a tick of approval: a short arm down and a long one up. It is in every head lamp and every rear lamp, and it reads the
-  right way round for whoever stands in front of that lamp. By night the rear lamp shows only the tick. The whole lamp lights up when the rider brakes.
+  right way round for whoever stands in front of that lamp. A dark edge keeps the tick
+  in a head lamp apart from the small lenses behind it, which shine as well. By night the rear lamp shows only the tick. The whole lamp lights up when the rider brakes.
 - **The mark.** A silver tick with three lines of wind, drawn for Novino in `tools/altered/emblem.py`. Its letters are Michroma, a free typeface under the SIL Open Font License.
 - **No old badge is left,** neither on the bodies nor under the dash nor on the motors. Their dark edges in the baked shade are gone as well.
 - **The front wheel** has other spokes.
@@ -59,9 +68,11 @@ read stands in [ALTERED_VEHICLES.md](ALTERED_VEHICLES.md). The names come from [
 ## What is the same as before
 
 Wheelbase, steering axis, wheels, tyres, seat, grips, levers, switches, footboard, stands, screen of the dash and number plate have not moved, so the riders' hands and feet stay right. The
-names of all parts and materials, the pivots, the paints, the lamps' places and the damage in `sheet.json` are the engine's. So the workshop's colours and stickers, the live dash, the
+names of all parts and materials, the pivots, the colours, the lamps' places and the damage in `sheet.json` are the engine's. So the workshop's colours and stickers, the live dash, the
 lights and the crashes work as they did. There are as many materials and draw calls as before. No copy of a scooter has more than 3 % more triangles than the one it was made from, and the
-tool stops if one has.
+tool stops if one has. Where the front panel is bent, the part of the mat that runs up behind it follows; the floor under the feet has not moved.
+
+One paint of the Vibo200 was named after a real taxi company in the sheet. It is called `turquoise` now. Nothing in the game reads that name.
 
 `stand_scooter` stays as it is. The engine's sheet calls it a stand-in with an invented shape, and it bears no badge and no lettering.
 
@@ -69,8 +80,9 @@ tool stops if one has.
 
 1. `drop` takes the old badges out. In the nearest copy each is a piece of its own. In the copies for a distance the panel sometimes has a hole under the badge. There the badge's faces stay and
    take the panel's finish.
-2. `bend` collects soft shifts of the surface (`bike_shapes.py`). All three copies of a scooter are bent by the same ones, so nothing jumps when the game changes from one to another. Only the
-   grab rails are not raised in the light copy, where they are a few loose slivers.
+2. `bend` collects soft shifts of the surface (`bike_shapes.py`). All three copies of a scooter are bent by the same ones, so nothing jumps when the game changes from one to another. Two
+   things are left out of the copies for a distance: the narrow pressed lines of Vibo200, Throne and Breezo, which are finer than the faces there and looked like stains, and in the light copy the
+   raised grab rails, which are a few loose slivers there.
 3. `shape` first takes corners out where the sheet is smooth and closely drawn (`bike_thin.py`), then cuts the faces that are too large for a bend, and then bends. The normals are turned with the surface.
 4. `add` lays badges, letters and ticks on the bent skin (`bike_solids.py`). The nearest copy gets solid ones with bevelled edges. The others get flat ones at the same place.
 5. `write` stops if a part or material is missing or new, if there are too many triangles, or if a number is not a number. `shape` stops if a face folds or is stretched to three times its size.
@@ -78,4 +90,4 @@ tool stops if one has.
 To change a design, edit the numbers of that scooter at the end of `bikes.py`, then run
 `sh tools/altered/make.sh ENGINE OUT --only veryfast_e200 --lock`, look at it, and commit the lock with it. All five take about two minutes. After that, only what changed is made again.
 
-`bike_name.png.bin` is the small grey picture with VERYFAST for the tongue of both Vibos. It was drawn from the outlines in `emblem/letters.json`.
+`bike_name.png.bin` is the small picture with VERYFAST for the tongue of both Vibos. It was drawn from the outlines in `emblem/letters.json`.

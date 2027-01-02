@@ -225,6 +225,10 @@ class Over:
         return z, n
 
 
+# For a line pressed into a panel. It is finer than the faces of the copies for a distance: there a few corners would tip, and the panel would look stained.
+NEAR = ("body",)
+
+
 class Bike:
     """Collects what is to be done, then does it to the three copies."""
     def __init__(self, folder):
@@ -334,7 +338,17 @@ def front_frame(bike, y, pattern, z=-0.5, x=0.0, tail=False, deep=0.25):
 TICK = [(-0.50, 0.04), (-0.17, -0.40), (0.50, 0.44)]
 
 
-def tick(size, wide): return stroke([(x * size, y * size) for x, y in TICK], wide)
+def tick(size, wide, less=0.0):
+    """`less`: metres that both ends are shorter."""
+    (a, b, c) = (np.array(p) * size for p in TICK)
+    a, c = (e + (b - e) * less / np.hypot(*(b - e)) for e in (a, c))
+    return stroke([tuple(p) for p in (a, b, c)], wide)
+
+
+def head_tick(b, size, wide, frame):
+    """The tick in a head lamp. A dark edge keeps it apart from the small lenses behind it, which shine as well and would run into it by night."""
+    b.add("bar", "gloss", tick(size, wide + 0.008, 0.005), Flat(frame), 0.0012, low=-0.006, open_=250, mid=False)
+    b.add("bar", "drl", tick(size, wide), Flat(frame), 0.003, 0.001, low=-0.006, open_=250, distant=True, lift=0.002)
 
 
 def e200(b):
@@ -365,8 +379,8 @@ def e200(b):
            s.push((0.20, 0.50, -0.40), (0.07, 0.16, 0.12), (0.010, 0, -0.008)),
            s.stretch((0.168, 0.752, -0.402), (0.13, 0.17, 0.105), (1, 0.76, 1.28), [(1, 0, 0), (0, 0.826, 0.563), (0, -0.563, 0.826)], 0.5))
     b.bend("fork_paint", s.push((0, 0.425, -0.885), (0.14, 0.10, 0.17), (0, 0.016, 0.026)))
-    b.bend("body_*", s.swage([(0.17, 0.455), (0.34, 0.535), (0.52, 0.585), (0.66, 0.600), (0.80, 0.583)], 0.0125, 0.10, 0.036, (0.06, 0.12)),
-           s.stretch((0, 0.640, 0.783), (0.14, 0.145, 0.16), (1.20, 0.84, 1), [(1, 0, 0), (0, -0.596, 0.803), (0, 0.803, 0.596)], 0.66))
+    b.bend("body_*", s.swage([(0.17, 0.455), (0.34, 0.535), (0.52, 0.585), (0.66, 0.600), (0.80, 0.583)], 0.0125, 0.10, 0.036, (0.06, 0.12)), copies=NEAR)
+    b.bend("body_*", s.stretch((0, 0.640, 0.783), (0.14, 0.145, 0.16), (1.20, 0.84, 1), [(1, 0, 0), (0, -0.596, 0.803), (0, 0.803, 0.596)], 0.66))
     b.bend("body_chrome", lambda p: np.c_[np.zeros(len(p)), 0.020 * s.ease((p[:, 1] - 0.715) / 0.07) * s.ease((p[:, 2] - 0.50) / 0.16),
                                           0.018 * s.ease((p[:, 1] - 0.715) / 0.07) * s.ease((p[:, 2] - 0.60) / 0.14)] * (p[:, 1] < 0.9)[:, None], copies=("body", "mid"))
     b.bend("wheel-f_rim", s.spokes((0, 0.2334, -0.64), (0.060, 0.143), turn=0.30))
@@ -374,7 +388,7 @@ def e200(b):
     b.shape()
 
     f = Frame((-0.0095, 1.0385, -0.3715), LEFT, (0, 0, -1))
-    b.add("bar", "drl", tick(0.096, 0.0115), Flat(f), 0.003, 0.001, low=-0.006, open_=250, distant=True, lift=0.002)
+    head_tick(b, 0.096, 0.0115, f)
     tail = front_frame(b, 0.640, "body_lens", 0.80, tail=True)
     b.recolour("body_tail", "brake", ((-0.1, 0.5, 0.6), (0.1, 0.75, 0.95)))
     b.add("body", "tail", tick(0.088, 0.013), Fit(b.skin(tail, "body_lens", reach=0.1), 0.04, 0.04, 0.0055), 0.003, 0.001, low=-0.006, open_=250, distant=True, lift=0.006)
@@ -433,7 +447,7 @@ def grand(b):
     b.recolour("body_tail", "brake", ((-0.1, 0.5, 0.6), (0.1, 0.75, 0.95)))
     b.shape()
 
-    b.add("bar", "drl", tick(0.098, 0.0115), Flat(Frame((-0.0095, 1.0400, -0.4005), LEFT, (0, 0, -1))), 0.003, 0.001, low=-0.006, open_=250, distant=True, lift=0.002)
+    head_tick(b, 0.098, 0.0115, Frame((-0.0095, 1.0400, -0.4005), LEFT, (0, 0, -1)))
     tail = front_frame(b, 0.664, "body_lens", 0.81, tail=True)
     b.add("body", "tail", tick(0.074, 0.012), Fit(b.skin(tail, "body_lens", reach=0.1), 0.035, 0.035, 0.0055), 0.003, 0.001, low=-0.006, open_=250, distant=True, lift=0.006)
     b.add("body", "chrome", mark(0.070), b.skin(front_frame(b, 0.652, "body_paint"), "body_paint"), 0.0026, 0.0011, distant=True)
@@ -480,7 +494,7 @@ def k(b):
     b.recolour("bar_drl", "gloss", ((-0.08, 1.0, -0.43), (0.08, 1.04, -0.40)))
     b.shape()
 
-    b.add("bar", "drl", tick(0.098, 0.0125), Flat(Frame((-0.009, 1.0285, -0.4275), LEFT, (0, 0, -1))), 0.003, 0.001, low=-0.006, open_=250, distant=True, lift=0.002)
+    head_tick(b, 0.098, 0.0125, Frame((-0.009, 1.0285, -0.4275), LEFT, (0, 0, -1)))
     glass = front_frame(b, 0.648, "body_cover", 0.76, tail=True)
     b.add("body", "tail", tick(0.066, 0.010), b.skin(glass, "body_cover"), 0.0012, low=-0.003, open_=250, distant=True, lift=0.003)
     b.add("body", "chrome", mark(0.046), b.skin(front_frame(b, 0.872, "body_gloss", -0.45), "body_gloss"), 0.0022, 0.0009, distant=True)
@@ -514,10 +528,10 @@ def t(b):
            s.push((0, 1.130, -0.420), (0.13, 0.075, 0.072), (0, 0.020, -0.008)))
     b.bend("body_*", s.push((0.095, 0.800, -0.585), (0.10, 0.13, 0.16), (0.013, 0, 0)),
            s.push((0, 0.690, -0.690), (0.13, 0.11, 0.12), (0, -0.012, -0.024)),
-           s.swage([(0.05, 0.565), (0.18, 0.598), (0.32, 0.640), (0.46, 0.694)], 0.0090, 0.060, 0.040, (0.10, 0.16), 0.3),
-           s.swage([(-0.22, 0.262), (-0.04, 0.300), (0.14, 0.352), (0.30, 0.372), (0.42, 0.335)], 0.0090, 0.050, 0.050, (0.150, 0.165), 0.3),
            s.push((0.190, 0.740, -0.480), (0.10, 0.17, 0.15), (0.011, 0, -0.010)),
            s.stretch((0, 0.838, 0.872), (0.13, 0.13, 0.13), (0.84, 1.14, 1), [(1, 0, 0), (0, 0.80, -0.60), (0, 0.60, 0.80)], 0.6))
+    b.bend("body_*", s.swage([(0.05, 0.565), (0.18, 0.598), (0.32, 0.640), (0.46, 0.694)], 0.0090, 0.060, 0.040, (0.10, 0.16), 0.3),
+           s.swage([(-0.22, 0.262), (-0.04, 0.300), (0.14, 0.352), (0.30, 0.372), (0.42, 0.335)], 0.0090, 0.050, 0.050, (0.150, 0.165), 0.3), copies=NEAR)
     b.bend("body_panel", lambda p: np.c_[np.zeros(len(p)), 0.026 * s.ease((p[:, 1] - 0.865) / 0.05) * s.ease((p[:, 2] - 0.72) / 0.20), np.zeros(len(p))])
     b.bend("fork_panel", s.push((0, 0.545, -0.830), (0.15, 0.10, 0.16), (0, -0.006, -0.026)))
     b.bend("wheel-f_rim", s.spokes((0, 0.2785, -0.675), (0.065, 0.185), turn=0.17))
@@ -558,8 +572,8 @@ def v(b):
            s.outline((0.3255, 1.170, -0.30), 0.080, s.lobes((3, 0.09, 0.9)), 0.115, (-0.35, -0.33), hold=0.2))
     b.bend("body_*", s.stretch((0, 0.868, -0.450), (0.14, 0.14, 0.14), (0.84, 1.24, 1), [(1, 0, 0), (0, 0.75, 0.66), (0, -0.66, 0.75)], 0.5),
            s.push((0.185, 0.662, -0.520), (0.09, 0.08, 0.12), (0.004, 0.022, 0)),
-           s.push((0.110, 0.610, -0.575), (0.08, 0.07, 0.10), (-0.008, -0.006, 0)),
-           s.swage([(0.20, 0.500), (0.38, 0.560), (0.56, 0.590), (0.72, 0.582), (0.84, 0.560)], 0.0120, 0.085, 0.045, (0.06, 0.11)))
+           s.push((0.110, 0.610, -0.575), (0.08, 0.07, 0.10), (-0.008, -0.006, 0)))
+    b.bend("body_*", s.swage([(0.20, 0.500), (0.38, 0.560), (0.56, 0.590), (0.72, 0.582), (0.84, 0.560)], 0.0120, 0.085, 0.045, (0.06, 0.11)), copies=NEAR)
     b.bend("fork_paint", s.push((0, 0.415, -0.870), (0.15, 0.11, 0.17), (0, 0.018, 0.026)))
     b.bend("wheel-f_rim", s.spokes((0, 0.2335, -0.6645), (0.060, 0.142), turn=-0.13))
     b.recolour("bar_drl", "gloss", ((-0.08, 0.94, -0.46), (0.08, 1.08, -0.39)))
@@ -567,7 +581,7 @@ def v(b):
     b.recolour("body_tail", "gloss", lambda p: (p[:, 0] < 0) & ((p[:, 1] - 0.580) * 0.80 - (p[:, 2] - 0.88) * 0.60 > -1e-4))
     b.shape()
 
-    b.add("bar", "drl", tick(0.088, 0.0115), Flat(Frame((-0.008, 1.013, -0.4340), LEFT, (0, 0, -1))), 0.003, 0.001, low=-0.006, open_=250, distant=True, lift=0.002)
+    head_tick(b, 0.088, 0.0115, Frame((-0.008, 1.013, -0.4340), LEFT, (0, 0, -1)))
     b.add("body", "chrome", mark(0.046), b.skin(front_frame(b, 0.868, "body_gloss", -0.45), "body_gloss"), 0.0022, 0.0009, distant=True)
     b.add("body", "chrome", mark(0.030), b.skin(front_frame(b, 0.694, "body_*", 0.73, tail=True), "body_plastic|body_gloss"), 0.0020, 0.0007)
     b.add("body", "silver", word("VERYFAST", 0.0085, 0.16, thick=0.0002), b.skin(front_frame(b, 0.671, "body_*", 0.775, tail=True), "body_plastic|body_gloss"), 0.0011, mid=False)

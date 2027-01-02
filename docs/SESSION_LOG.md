@@ -2912,3 +2912,9 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Merged:** `t3/veryfast-cars-and-verybus-altered` at `50b39e3`. Its `mesh.bend` now refuses a bend that folds. One bend of the E200, round the turn lamps, did; it is softer now.
 - **Found in Godot and mended:** the name picture showed a grey box behind VERYFAST (it is saved in colour now), and the old V was still on the hub of the E200 under our tick.
 - **New:** `tests/look_bikes.gd` draws any scooter from thirteen sides on a plain floor, by day, by night and with a rider. One paint of the E200 was named after a taxi company and is called `turquoise` now; nothing reads that name.
+
+## 2027-01-02 18:45 ICT: The scooters in the street, by day and by night (Claude Opus, OR-23, scooters)
+- **Two flaws seen in the street and mended:** the middle copy of the E200 had a stain on the flank, since the pressed line is finer than its faces; the lines of E200, T and V are on the nearest copy only now. By night the small lens behind the tick shone into it; the tick has a dark edge now.
+- **`tests/look_bikes.gd`** also draws in the street of the game (`--street`), and each copy before and after the distance at which it changes (`--street --steps`).
+- **Checked** on the MacBook with Atum World `0191d3ab`, no failures: `test_wheels` (all parts), `test_workshop`, and M0, M2 and M8 of `play_missions`. `look_workshop` shows all paints and stickers as before. Hands, feet, lamps and letters were looked at on all five, with the old model beside each.
+- **Measured:** grips, seat, tyres and stand are where they were to within 2 mm, and `sheet.json` differs in the id, the name picture and the name of one paint only.
