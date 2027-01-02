@@ -452,7 +452,7 @@ sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --middle --list
 sh tools/mac.sh draw OUT tests/cost_place.gd -- --view s1-plaza --script --off "every_cell,ssr,lawn,walls,half_the_lines"
 ```
 
-Two whole programs, such as a release and the work after it, are compared by `tools/cost_pair.sh`. It runs on the measuring machine, where `tools/mac.sh sync` has made a lane of each (`pwd | shasum | cut -c1-8` in a checkout says its name). Both draw the same views in turns under one drawing lock: `ssh HOST 'sh -s' -- OLDLANE NEWLANE lagoon-pier,s1-plaza 8 --middle < tools/cost_pair.sh`.
+Two whole programs, such as a release and the work after it, are compared by `tools/cost_pair.sh`. It runs on the measuring machine, where `tools/mac.sh sync` has made a lane of each (`pwd | shasum | cut -c1-8` in a checkout says its name). Both draw the same views in turns under one drawing lock: `ssh HOST 'sh -s' -- OLDLANE NEWLANE lagoon-pier,s1-plaza 8 --middle < tools/cost_pair.sh`. The views are those of `tests/switch_views.json`; `'LIST=evening_views sh -s'` takes those of `tests/evening_views.json`.
 
 S1 plaza, MacBook Air M2, window 2560 × 1440, 2026-12-31, on a quiet machine. "Old" and "new" are the walls sent the engine's way and ours, alternating in one run of nine rounds (the range is over the rounds):
 

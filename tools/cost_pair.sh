@@ -3,6 +3,7 @@
 # Runs ON the machine that measures. Two lanes that `tools/mac.sh sync` has made there draw the same views, one waiting while the other draws, under the one
 # drawing lock. Prints for each view the median time of a picture in both, and new less old with half of the rounds in brackets.
 #   ssh HOST 'sh -s' -- OLDLANE NEWLANE lagoon-pier,s1-plaza 8 --middle < tools/cost_pair.sh
+#   ssh HOST 'LIST=evening_views sh -s' -- OLDLANE NEWLANE haiau-west-rain 8 --middle < tools/cost_pair.sh     another list of views in tests/
 set -eu
 old=$1; new=$2; views=$3; rounds=$4; shift 4
 lanes=$HOME/novino-run/lanes
@@ -13,7 +14,8 @@ for lane in "$old" "$new"; do
     [ -e .godot/imported ] || ln -s ../../../base/godot/imported .godot/imported
 done
 # The old game gets the same list of views.
-cmp -s "$lanes/$new/tests/switch_views.json" "$lanes/$old/tests/switch_views.json" || cp "$lanes/$new/tests/switch_views.json" "$lanes/$old/tests/"
+list=${LIST:-switch_views}.json
+cmp -s "$lanes/$new/tests/$list" "$lanes/$old/tests/$list" || cp "$lanes/$new/tests/$list" "$lanes/$old/tests/"
 lock=/tmp/novino-draw.lock; n=0
 while ! mkdir "$lock" 2>/dev/null; do
     [ ! -L "$lock" ] || { echo "Refusing linked lock $lock" >&2; exit 1; }
@@ -31,7 +33,7 @@ if [ "$(uname)" = Linux ]; then
     screen=$!; sleep 2; DISPLAY=:$(cat "$work/screen"); export DISPLAY
 fi
 printf old > "$work/turn"
-one() { cd "$lanes/$1"; OUT=$work $awake "$godot" --audio-driver Dummy --path . --script res://tests/cost_place.gd -- --views res://tests/switch_views.json --view "$views" --off nothing_too --rounds "$rounds" --turn "$work/turn" --me "$2" --other "$3" $4 > "$work/$2.log" 2>&1; }
+one() { cd "$lanes/$1"; OUT=$work $awake "$godot" --audio-driver Dummy --path . --script res://tests/cost_place.gd -- --views "res://tests/$list" --view "$views" --off nothing_too --rounds "$rounds" --turn "$work/turn" --me "$2" --other "$3" $4 > "$work/$2.log" 2>&1; }
 one "$old" old new "$*" & a=$!
 one "$new" new old "$*" & b=$!
 code=0; wait $a || code=1; wait $b || code=1
