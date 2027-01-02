@@ -2447,3 +2447,11 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Machines:** Mac mini 18 GB free (5.1 GB of swap in use), NovinoBuild 40 GB, My Book 1.4 TB, MacBook 8.6 GB, acer-aspire 82 GB but only 0.6 GB of memory available at a load of 24. No pull request open, CI green on `feat/living-town-7`, no paid machine.
 - **Not started, and why:** the Neon pass for performance waits for the browser's table of costs, and acer-aspire has no memory for more lanes of ours. Evening light and the feet wait for the third-round lane, whose files they change. Astra's review of release eight waits for films. The bus as fast travel waits for the owner's view after playing.
 - **Next:** films done, Astra reviews *picture pass thirteen*, *films in motion* and *people close up* in one go, then joined tests, pull request, app on the Mac mini. Next sweep 12:14 ICT / 05:14 UTC.
+
+## 2027-01-02 12:04 ICT: what each shot of the films takes, and the last looks (second round of the cutscenes, Opus)
+
+- **Measured** with the new hair, old and new films by turns, both casts, all 28 shots: the table is in `docs/CUTSCENES.md` ("What a picture takes"). With the public cast no shot is over 33 ms in the middle. With the private cast `keys_and_fistbump` (about 39) is clearly over, and `visor_flip_challenge`, `probation_stamp_title` and `gate_two_shot` (about 34) are at the limit. These are reckoned from ratios, because the MacBook was busy all morning (load 10 to 44). Whoever gets a quiet hour should time them once.
+- **Refused after looking at full size:** coarser hair in close pictures (the fringe thins) and switching off the lamps that no longer light people (dark bands on the ground). No game code changed for it.
+- **Looked at again in Vietnamese with the new hair:** the tea table, the towers across the lake, the phone of Khánh and the last words on the pier are right now, and 0 of the 4 runs had the light link error.
+- `tests/pace_scenes.gd` also plays the two shots at the gate, which it had left out, and keeps pictures with `--hold --pictures`.
+- **Next:** all tests on this commit, then the review of release eight.

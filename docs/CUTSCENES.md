@@ -94,6 +94,36 @@ How long the pictures take, and what the two lights of `lens.gd` are of it, by t
 With `--whole` it only times, to compare two checkouts. With `--hold` each cut stands still in its middle. `--without lights,blur,people,hair,shadows,things,town,life` says what each of these costs.
 `--times 4` plays each scene four times and takes the fastest of each picture. `--beside` alternates with one fixed view from above and says how many times as long the film takes: on a MacBook that
 others use as well, only that can be compared from one run to the next.
+`--hold --pictures` also keeps each cut at full size with and without the thing in question, because the eye decides what may go.
+
+### What a picture takes
+
+MacBook Air M2, `--middle`, 2560 × 1440 drawn at 0.50, 2027-01-02, private cast with the hair painted hair by hair. "Before" is one camera for the whole shot and the hair of that time.
+The machine was busy, so these are **reckoned, not timed**: how many times as long as the fixed view each shot took (two plays of each version by turns), times what that view takes on a quiet machine.
+For the six shots timed on a quiet machine the same morning that is good to about 2 ms, for the others to about 4. The two shots at the gate were played once in each version.
+
+| Shot | Before | Now | Shot | Before | Now |
+|---|---|---|---|---|---|
+| `birthday_cupcake` | 24 | 26 | `vf9_steam_invoice` | 31 | 33 |
+| `plaza_evo_handoff` | 31 | 29 | `khanh_villa_panic` | 32 | 29 |
+| `vf8_foam_trap` | 36 | 32 | `alley_hand_wrap_dolly` | 23 | 22 |
+| `probation_stamp_title` | 28 | 34 | `ally_sendoff` | 30 | 25 |
+| `gate_two_shot` | 35 | 34 | `pier_standoff_a` | 22 | 27 |
+| `cctv_slip_insert` | 27 | 31 | `hdmi_projector_fireworks` | 22 | 24 |
+| `duc_confession` | 31 | 31 | `pier_standoff_b` | 22 | 28 |
+| `purple_stamp_and_buggy` | 30 | 31 | `pull_up_and_open_gates` | 27 | 27 |
+| `scooter_crescent_roll` | 32 | 33 | `backstage_deal_and_chi` | 22 | 23 |
+| `visor_flip_challenge` | 25 | **34** | `graduation_polaroid` | 23 | 24 |
+| `keys_and_fistbump` | 31 | **39** | `township_vignettes` | 16 | 19 |
+| `technopark_skyline_push` | 20 | 21 | `ocp23_bus_east_hook` | 32 | 31 |
+| `colonnade_confrontation` | 27 | 29 | `bql_desk_lecture` | 28 | 27 |
+| `arches_reverse_shots` | 29 | 33 | `whiteboard_wipe` | 26 | 28 |
+
+`technopark_skyline_push` now is from the quiet scan of that morning, because its fixed view swings too much. With the public cast every shot stays at 33 ms or less (the longest: `colonnade_confrontation` 33, `scooter_crescent_roll` 32, `visor_flip_challenge` 32, `keys_and_fistbump` 31).
+
+What is left in the two shots above 33 ms is the hair of faces that fill the picture, a third of it in the closest cuts. The two film lights are a few ms, and the lamps on people no more than the noise.
+Two savings were drawn and refused: **coarser hair** (`strips0.6`) thins the fringe of a face from the front, and behind a blurred shoulder it changes nothing, so nothing is saved there either.
+**Switching the spared lamps off** altogether (3 to 13 ms) leaves dark bands on the ground.
 
 To ask without drawing whether whoever speaks can be seen, whether a camera stands in a wall or in a head, and whether a scene can be skipped at every moment:
 

@@ -6,6 +6,7 @@ extends SceneTree
 ##   ... --without lights,blur,people,hair,shadows,things,lamps,town,life      what each of these costs, one after the other
 ##   ... --whole --times 4            only as it is played, to compare with another checkout. Each scene four times, and of each picture the fastest: on a busy machine only that says anything
 ##   ... --hold                       each cut stands still in its middle and is drawn again and again: the same picture with and without something, without the work of the game
+##   ... --hold --pictures            keeps both pictures of each kind as well, at the full size, in OUT
 ##
 ## Ten whole pictures and ten without something by turns, the first two of each left out, so that somebody else's work on the machine falls on both alike.
 ## --fixed-fps says only how far the scene goes on between two pictures. Each is drawn as large as the window of the game is, and none waits for the screen.
@@ -47,13 +48,17 @@ func run() -> void:
 	for of in ["scaling_3d_mode", "scaling_3d_scale", "texture_mipmap_bias", "msaa_3d", "screen_space_aa", "use_taa"]: view.set(of, root.get(of))
 	print("window %s drawn at %.2f" % [view.size, view.scaling_3d_scale])
 	var wanted: PackedStringArray = said.call("--shots")
-	for scene in host.scenes.written.values():
+	var ids: Array = host.scenes.written.keys()
+	# The opening goes on at the gate with its other two shots.
+	ids.insert(ids.find("open_eighteen") + 1, "open_eighteen_gate")
+	for id: String in ids:
+		var scene: Dictionary = host.scenes.written[id.trim_suffix("_gate")]
 		if wanted and not scene.shots.any(func(shot): return shot.id in wanted): continue
 		for ending in ["broadcast", "pier_clean", "deal"]: host.story.line.facts.erase("finale." + ending)
 		for k in int(said.call("--times")[0]) if args.has("--times") else 1:
-			host.scenes.play({"id": scene.id}, {"fine": 200000})
+			host.scenes.play({"id": id}, {"fine": 200000})
 			host._filmed()
-			await through(scene.id, wanted)
+			await through(id, wanted)
 			host.story.pending.clear()
 	for name: String in plays:
 		if plays[name].size() < 2: continue
@@ -160,6 +165,7 @@ func still(what: String, kinds: PackedStringArray) -> void:
 					await process_frame
 					RenderingServer.force_draw(false)
 					if k >= SKIP: both[without].append((Time.get_ticks_usec() - began) / 1000.0)
+				if OS.get_cmdline_user_args().has("--pictures") and round_ == 0: view.get_texture().get_image().save_png("%s/%s_%s_%d.png" % [OS.get_environment("OUT"), what.get_slice(" at ", 0).replace("/", "_"), kind, without])
 				for one in off: RenderingServer.instance_set_visible(one, true)
 				if without and kind == "shadows": _shadows(true)
 				if without: _instead(kind, false)
