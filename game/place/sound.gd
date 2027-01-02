@@ -37,6 +37,9 @@ func setup(place) -> void:
 	voices.setup(bank)
 	air.setup(bank)
 	passes.setup(bank, Outdoors.setup())
+	# Two cars can ask for their first recordings in the same frame. Cache the seven short
+	# clips here, without calling take(), which would change the order in which they play.
+	for i in bank.clips[passes.clip].size(): bank.stream(passes.clip, i)
 	if FileAccess.file_exists(SHORE):
 		coast = CoastSound.new()
 		add_child(coast)

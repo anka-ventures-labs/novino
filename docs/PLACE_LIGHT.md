@@ -464,6 +464,12 @@ On a busy machine the traffic's own script (`fleet.gd`, 5 ms) and the reflection
 
 ## Frame times
 
+### First car sounds, 2 January 2027
+
+The sound step in S1 frame 24 took 25.06 and 26.41 ms on two public rides. Timing each part separately on a warm machine showed two passing-car recordings read in that step. The whole sound step took 0.576 ms on the warm replay, including 0.343 in the pass update. [Sound](../game/place/sound.gd) now asks the existing bank for all seven clips at setup. They occupy 1,092,400 bytes in the bank. The same step then took 0.220 ms including 0.021 in the pass update, with no first reads. The first 50 random choices were identical. This removes synchronous clip reads from the road. The warm comparison cannot attribute the entire earlier stall to those reads.
+
+The public run after raising the probe, before moving these reads, took 64.71 s after warm-up at a load of 4.67 → 5.25. Median 29.59, p95 32.86, p99 38.91, maximum 47.26 ms. There were 19 frames above 40 ms. This illustrates the remaining variation on a shared computer. A run with concurrent compilation is recorded separately in the build-volume study.
+
 ### Fewer reflection updates while riding, 2 January 2027
 
 On `--middle` the shared vehicle probe now stays at the last capture point for up to 150 drawn frames or 40 m of travel, whichever comes first. This is for scooters and the view from inside a car above 4 m/s. Slowing to 3.5 m/s, leaving the vehicle, a camera cut or a jump brings a new request. The two speeds keep small changes at 4 m/s from continually restarting it. [Finish](../game/place/finish.gd) lets Atum collect and clear the roof offers each step and holds the update until then. Godot would redraw on moving the probe itself. The horizontal box widens from 28 to 96 m while held, so the player stays inside the 5 m blend border. [Life](../game/place/life.gd) stops updating reflection-only copies while the probe is complete. The renderer still takes all six views together when it updates.

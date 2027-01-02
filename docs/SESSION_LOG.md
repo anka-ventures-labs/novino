@@ -2286,3 +2286,7 @@ The four-leg test checks that the scooter stays within the probe's blend border 
 ## 2027-01-02 08:24:36 ICT · Take the shared reflection above the scooter rider
 
 The scooter strip exposed a problem with using the vehicle roof as the centre of a long-lived reflection. Silver paint and glass went almost black at S1 frame 168. Moving the probe from 1.277 m to 2.1 m above the scooter restored the reflected sky without moving any vehicle. The box is two metres taller while held so that the scooter stays clear of its vertical blend edges. The ride test checks capture height too. The paired public pictures are in the second no-stutter study. Both arena groups, the campaign and all requested headless checks passed on 8d84263. Repeat on this correction before handoff.
+
+## 2027-01-02 08:46:50 ICT · Prepare the seven short passing-car clips at setup
+
+In the repeated S1 sound hitch the bank fetched two new clips in one update. Sound now uses Bank.stream once for each of the seven entries while setting up. The same frame did no clip reads, and 50 choices against a fresh bank came out in the same order. The existing cache holds about 1 MiB of audio sooner. No new sounds or audio engine changes. See PLACE_LIGHT.md for the measurements and limits. All requested headless checks and static checks passed at ef854c4. Repeat them on this commit.
