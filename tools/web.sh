@@ -156,6 +156,8 @@ test -s "$EXPORT/index.html" && test -s "$EXPORT/index.pck" || { echo "Web expor
 for js in ahead.js horizon.js renderer.js courier.js steady.js shelf.js; do
     cp "$WEB_TOOLS/$js" "$EXPORT/$js"
 done
+# Avoid a 404 console error when no pre-recorded programs.json is bundled yet.
+[ -f "$EXPORT/programs.json" ] || : > "$EXPORT/programs.json"
 if [ "$MOBILE" -eq 1 ]; then
     printf 'window.novinoMobile = true;\n' > "$EXPORT/novino-web.js"
     cat "$ROOT/tools/web_head.js" >> "$EXPORT/novino-web.js"

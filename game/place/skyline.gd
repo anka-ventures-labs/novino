@@ -55,7 +55,8 @@ func open(buildings: String) -> void:
 	for house: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(buildings)):
 		if house.top < 3.0: continue
 		for edge: Array in house.fronts: _walls.append_array([edge[0], edge[1], edge[2], edge[3], house.top])
-	picture = ImageTexture.create_from_image(Image.create(ROUND, 1, false, Image.FORMAT_RGF))
+	var empty := Image.create(ROUND, 1, false, Image.FORMAT_RGH if Web.simple() else Image.FORMAT_RGF)
+	picture = ImageTexture.create_from_image(empty)
 
 
 ## Every frame. `now` waits for it, for a picture.
@@ -256,7 +257,9 @@ func _apply_houses() -> void:
 	_hides = _out[1]
 	# Other lamps are hidden now.
 	_hung = Vector3.INF
-	picture.update(Image.create_from_data(ROUND, 1, false, Image.FORMAT_RGF, _rim.to_byte_array()))
+	var img := Image.create_from_data(ROUND, 1, false, Image.FORMAT_RGF, _rim.to_byte_array())
+	if Web.simple(): img.convert(Image.FORMAT_RGH)
+	picture.update(img)
 
 
 static func _round(walls: PackedFloat32Array, eye: Vector2) -> Array:

@@ -146,7 +146,7 @@ func _ready() -> void:
 	else:
 		roads.open("res://data/town")
 		Fences.clearances(roads, grounds.walls)
-	Web.progress(0.05, 0.15)
+	Web.progress(0.05, 0.15, "roads")
 	if title: sandbox._wardrobe.expect(["player", "nam"])
 	rig = preload("res://place/rig.gd").new()
 	drops = Rain.new()
@@ -195,7 +195,7 @@ func _ready() -> void:
 	fences = Fences.new(town.footing, grounds.walls)
 	_mark("solids")
 	if reading >= 0: Threads.finish(reading)
-	Web.progress(0.25, 0.45)
+	Web.progress(0.25, 0.45, "town")
 	# Newer Footing can reuse the same network to find the nearest street.
 	if town.footing.has_method("set_network"): town.footing.call("set_network", roads)
 	traffic.setup(roads, int(place.get("seed", 7)))
@@ -234,7 +234,7 @@ func _ready() -> void:
 		part.setup(self)
 		_mark(name)
 		part_idx += 1
-		Web.progress(0.45 + 0.35 * float(part_idx) / float(PARTS.size()), minf(0.85, 0.45 + 0.35 * float(part_idx + 1) / float(PARTS.size())))
+		Web.progress(0.45 + 0.35 * float(part_idx) / float(PARTS.size()), minf(0.85, 0.45 + 0.35 * float(part_idx + 1) / float(PARTS.size())), name)
 		# The ground was the last to say what the town leaves out: from here on its sections can be read.
 		if name == "ground": town.ahead(vector(preload("res://place/vista.gd").VIEWS.title.from) if title else start)
 	if sandbox: sandbox.bind_keys(hud)
@@ -287,6 +287,7 @@ func _ready() -> void:
 			Web.progress(0.95, 1.0)
 			RenderingServer.frame_post_draw.connect(Web.ready, CONNECT_ONE_SHOT)
 	Web.on_page_hide(autosave)
+	Web.attach_harness(self)
 
 
 ## A Mac's window has four times the pixels that one thinks. In middle and cheap quality the town is drawn with at most so many lines and made larger, the

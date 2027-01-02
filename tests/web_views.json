@@ -1,0 +1,15 @@
+{
+ "about": "Matched views for comparing Forward+ (--middle) against the browser (WebGL 2 / Compatibility) at 1280x720.",
+ "views": [
+  {"id": "title-pier", "at": [936.2, 1.75, 121.2], "look": [905.0, 4.1, 109.0], "hour": 17.22, "fov": 46, "size": [1280, 720]},
+  {"id": "s1-plaza", "at": [-640, 1.65, 44], "look": [-596, 9, 14], "hour": 9.5, "fov": 60, "size": [1280, 720]},
+  {"id": "s1-dusk", "at": [-640, 1.65, 44], "look": [-596, 9, 14], "hour": 18.5, "fov": 60, "size": [1280, 720]},
+  {"id": "s1-night", "at": [-640, 1.65, 44], "look": [-596, 9, 14], "hour": 20.5, "fov": 60, "size": [1280, 720]},
+  {"id": "s1-street", "at": [-600.8, 2.0, 5.8], "look": [-610.96, -0.1, 22.86], "hour": 11.0, "fov": 62, "size": [1280, 720]},
+  {"id": "vincom-dusk", "at": [1190, 1.65, 104], "look": [1199, 7, 58], "hour": 18.5, "fov": 62, "size": [1280, 720]},
+  {"id": "rain-haiau", "at": [752, 1.65, 240], "look": [800, 4, 250], "hour": 17.6, "rain": 0.7, "fov": 60, "size": [1280, 720]},
+  {"id": "lagoon-beach", "at": [835, 1.65, 177], "look": [935, 3, 40], "hour": 9.5, "fov": 60, "size": [1280, 720]},
+  {"id": "vinuni-arches", "at": [-452, 1.65, 838], "look": [-424, 8, 808], "hour": 14.5, "fov": 58, "size": [1280, 720]},
+  {"id": "techno-lobby", "at": [-616.0, 1.65, 622.0], "look": [-606.0, 2.0, 620.0], "hour": 14.0, "fov": 62, "size": [1280, 720]}
+ ]
+}

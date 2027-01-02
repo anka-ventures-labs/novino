@@ -22,7 +22,7 @@
     },
     vi: {
       title: 'NOVINO',
-      subtitle: 'Tiếng Chuông Cuối Ở Ocean Park',
+      subtitle: 'Hồi Trống Cuối ở Ocean Park',
       loading: 'Đang tải Vinhomes Ocean Park…',
       retrying: 'Mạng bị gián đoạn. Đang thử tải lại…',
       preparing: 'Đang chuẩn bị đồ họa cho khu phố',

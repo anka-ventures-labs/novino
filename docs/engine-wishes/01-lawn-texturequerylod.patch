@@ -1,0 +1,44 @@
+From: Novino browser lane
+Subject: [PATCH] planting/lawn.gdshaderinc: use ANKA_SMALLER instead of textureQueryLod for WebGL 2
+
+WebGL 2 / GLSL ES 300 (Godot gl_compatibility) does not support
+textureQueryLod(sampler2D, vec2). Godot fails to compile lawn.gdshaderinc
+in the browser with:
+
+  SHADER ERROR: Built-in function "textureQueryLod(sampler2D, vec2)" is
+  only supported on high-end platforms.
+    at: (null) (res://addons/anka_world/planting/lawn.gdshaderinc:106)
+
+Atum World already provides addons/anka_world/smaller.gdshaderinc
+(ANKA_SMALLER(map, uv)) for this exact purpose, used by leaf.gdshader,
+far.gdshaderinc and person.gdshaderinc. Include smaller.gdshaderinc in
+lawn.gdshaderinc and replace textureQueryLod(turf, place).x with
+ANKA_SMALLER(turf, place).
+
+Base commit: origin/integrate/fifth-round (1f9f24de)
+---
+ addons/anka_world/planting/lawn.gdshaderinc | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/addons/anka_world/planting/lawn.gdshaderinc b/addons/anka_world/planting/lawn.gdshaderinc
+index 1111111..2222222 100644
+--- a/addons/anka_world/planting/lawn.gdshaderinc
++++ b/addons/anka_world/planting/lawn.gdshaderinc
+@@ -2,6 +2,7 @@
+ // under it holds, so a cell keeps its tuft whenever the eye comes back. lawn.gd fills in the numbers.
+ #include "sway.gdshaderinc"
+ #include "../environment/field.gdshaderinc"
++#include "../smaller.gdshaderinc"
+ 
+ // Red: metres into the lawn over 2.55. Green: whether it lies raised by `ground`. Blue: whether it is
+ // weeds and long grass. And what the picture covers: corner and size.
+@@ -116,7 +117,7 @@
+ #else
+ 	vec3 green = colour * tips * got.rgb / max(mean, vec3(0.01));
+ #endif
+-	ALPHA = clamp(got.a * (1.0 + 0.25 * max(textureQueryLod(turf, place).x, 0.0)), 0.0, 1.0);
++	ALPHA = clamp(got.a * (1.0 + 0.25 * max(ANKA_SMALLER(turf, place), 0.0)), 0.0, 1.0);
+ 	ALPHA_SCISSOR_THRESHOLD = 0.4;
+ #else
+ 	vec3 green = colour;
+--
