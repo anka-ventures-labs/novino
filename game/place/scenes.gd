@@ -618,7 +618,7 @@ func _listens(dt: float) -> void:
 # The town behind them does not hold its breath. Cars stop before the scene and passers-by go round it: see life.gd.
 func _goes_on(dt: float, now: Dictionary) -> void:
 	var main = sandbox.main
-	if _settling > 0 or not main.parts.has("life"): return
+	if _settling > 0 or not main.parts.has("life") or sandbox._sheltered: return
 	var room: float = main.parts.life._set[1] if main.parts.life._set else 4.0
 	main.traffic.step(dt, main.on_the_road() + [{"at": now.at.origin, "radius": room * 0.5, "velocity": Vector3.ZERO}])
 	main.parts.life.think(dt, cinema.camera.global_position)
