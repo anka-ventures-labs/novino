@@ -2276,3 +2276,11 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 - **Merged** `22cdcff` (Astra) after reading it. Long pictures on rides came from the reflections in car paint. Their cost is halved, the aim of 40 ms is not met. It also mended a crash of the dashboard when a game outside the campaign is loaded (only tests do that). The game's memory does not grow in ten minutes.
 - **`test_arena` with the private cast failed once in the full run on `d182cc8`** (433 s, beside other lanes): a brick thrown from 5 m did not hit Chú Tám, and one fight had 99 of 100 ticks within 52 ms. The part `brick` passed four times out of four afterwards, and nothing in the code of throwing has changed since release seven. It goes to the review of release eight together with the fall beyond the kerb.
 - The reset of Claude's week is at 08:00. Two Opus lanes start then.
+
+## 2027-01-02 08:20 ICT: hair from near, first part (Opus, branch `t3/people-seen-close-up-hair-without-strips`)
+
+- **What was wrong**, seen in 250 pictures of thirteen people of the story and six of the crowd at 0.4, 0.8 and 1.5 m, by day, against a low sun, in the shade and under a lamp: each strip of hair had one flat tone, ends were cut square, strips changed places in steps, long hair had corners, the outline of the crown was a saw, and a grey strip stood for five grey hairs.
+- **What is different:** `studio_hair.gdshader` paints single hairs on each strip from near, each with its own tone, gloss, root and tip; strips lean to either side and are thinner at the outline; `groom.py` lays a curve through the studio's corners. Shape, length and colour of every head are the same as before.
+- **Packs:** all 37 have new hair in `/Volumes/NovinoBuild/cast32/closer`. `street` beside it is untouched. `play_cast.sh` takes `closer` first.
+- **Tools:** `look_people.gd` has the shots `h40` to `hb150`, the lights `against`, `shade` and `lamp`, `--gathers` and `--strip`. `time_people.gd` has a row at 0.5 m, `--rows`, `--who` and `--gathers`. `NOVINO_STUDIO_AT` in `mac.sh` tries packs beside those that other lanes use.
+- **Open:** on the MacBook the close-up at 0.5 m costs 8.6 ms instead of 6.1 (one round, busy machine). That is over the limit of 1.0 ms more and comes down next.

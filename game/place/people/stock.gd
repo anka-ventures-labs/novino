@@ -233,6 +233,13 @@ static func _read(name: String) -> Array:
 		var sway: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		for i in sway.size(): if sway[i].b > 0.55: fact.tied = true
 		if fact.get("tied"): fact.tie = Array(range(sway.size())).reduce(func(top, i): return maxf(top, arrays[Mesh.ARRAY_VERTEX][i].y) if sway[i].b > 0.03 else top, 0.0)
+	if kind == "hair" and fact.has("shown") and not fact.shown.get("dyed"):
+		# A few hundred points tell the middle colour of all.
+		var tones: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var sum := Vector3.ZERO
+		var steps := maxi(tones.size() / 800, 1)
+		for i: int in range(0, tones.size(), steps): sum += Vector3(tones[i].r, tones[i].g, tones[i].b)
+		fact.shown.mean = sum / ceilf(float(tones.size()) / steps)
 	if kind == "hair" and "UpperChest" in fact.bones: fact.lies = _lies_of(fact, arrays)
 	var coarse := {}
 	for k: int in fact.edges.size(): coarse[float(fact.edges[k])] = part.call("lod%d" % k).to_int32_array()

@@ -10,7 +10,7 @@ Checks the local cast first. --prepare verifies without launching or downloading
 Set ATUM_HUMANS or NOVINO_CAST_DIR to the folder that holds novino/people.json
 (packs of the studio's performers, docs/PEOPLE.md says how they are made), or
 library/looks.json (the older ten looks, used only where there are no packs).
-Also searches /Volumes/NovinoBuild/cast32/street, /Volumes/NovinoBuild/cast32, build/cast32 and
+Also searches /Volumes/NovinoBuild/cast32/closer, /Volumes/NovinoBuild/cast32/street, /Volumes/NovinoBuild/cast32, build/cast32 and
 ~/novino-run/private-studio (the copy on a test machine).
 
 Private studio source recovery (Git LFS, Python 3.11+, authorized login).
@@ -31,7 +31,7 @@ esac
 
 # Packs of the studio come first. Whoever has none is played by the public cast.
 packs=""
-for base in "${ATUM_HUMANS:-}" "${NOVINO_CAST_DIR:-}" /Volumes/NovinoBuild/cast32/street /Volumes/NovinoBuild/cast32 build/cast32 "$HOME/novino-run/private-studio"; do
+for base in "${ATUM_HUMANS:-}" "${NOVINO_CAST_DIR:-}" /Volumes/NovinoBuild/cast32/closer /Volumes/NovinoBuild/cast32/street /Volumes/NovinoBuild/cast32 build/cast32 "$HOME/novino-run/private-studio"; do
     [ -n "$base" ] && [ -f "$base/novino/people.json" ] || continue
     if python3 -B tools/people/studio/found.py "$base"; then packs=$(cd "$base" && pwd); break; fi
 done

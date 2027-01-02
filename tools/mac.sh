@@ -12,6 +12,7 @@
 # NOVINO_ATUM_LOCAL names another Atum World tree than the usual one. NOVINO_LIMIT is how many seconds a run may take (240).
 # NOVINO_PRIVATE=1 installs, plays, draws or tests with the private cast that tools/play_cast.sh finds here, and says who that is. It is copied beside the lanes there,
 # never into one: the packs of the studio's performers (novino/) if there are any, or else the older library.
+# NOVINO_STUDIO_AT names another folder there for these packs, to try new ones (NOVINO_CAST_DIR) while other lanes go on with theirs.
 # NOVINO_MAC names another machine: acer-aspire (Ubuntu, docs/BOOTSTRAP.md), or `here` for a checkout that lies on the test machine itself. Never the Mac mini.
 # NOVINO_SYNCED=1 runs what is there already without copying: `sh tools/mac.sh sync` once, then several tests of one checkout at the same time.
 set -eu
@@ -27,6 +28,7 @@ if [ ! -d "$engine" ] && [ -d "$image" ] && [ "${engine#/Volumes/NovinoBuild/}" 
 fi
 lane=$(pwd | shasum | cut -c1-8)
 far=novino-run
+studio=${NOVINO_STUDIO_AT:-private-studio}
 limit=${NOVINO_LIMIT:-240}
 # One connection is kept for ten minutes: a busy MacBook takes long to answer each new one.
 wire="-o BatchMode=yes -o ConnectTimeout=60 -o ControlMaster=auto -o ControlPath=/tmp/novino-%C -o ControlPersist=600"
@@ -93,9 +95,9 @@ humans=""
 if [ -n "${NOVINO_PRIVATE:-}" ]; then
     root=$(sh tools/play_cast.sh --root)
     if [ -f "$root/novino/people.json" ]; then
-        prepare "$far/private-studio/novino"
-        [ -n "${NOVINO_SYNCED:-}" ] || rsync -a -e "ssh $wire" --exclude looks.json "$root/novino/" "$at$far/private-studio/novino/"
-        humans="ATUM_HUMANS=\$HOME/$far/private-studio"
+        prepare "$far/$studio/novino"
+        [ -n "${NOVINO_SYNCED:-}" ] || rsync -a -e "ssh $wire" --exclude looks.json "$root/novino/" "$at$far/$studio/novino/"
+        humans="ATUM_HUMANS=\$HOME/$far/$studio"
     else
         prepare "$far/private-cast/library"
         rsync -a -e "ssh $wire" "$root/library/" "$at$far/private-cast/library/"

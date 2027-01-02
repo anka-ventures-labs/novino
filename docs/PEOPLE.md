@@ -291,7 +291,7 @@ sh tools/play_cast.sh --check                                    # says which pe
 NOVINO_PRIVATE=1 sh tools/mac.sh play --play --middle            # copies the packs to the MacBook and plays with them
 ```
 
-`play_cast.sh` looks into `/Volumes/NovinoBuild/cast32/street` first and then into `/Volumes/NovinoBuild/cast32`. The first holds the 28 packs of the second and nine more for the street. The second was left as it was.
+`play_cast.sh` looks into `/Volumes/NovinoBuild/cast32/closer` first, then into `street` beside it and then into `/Volumes/NovinoBuild/cast32`. `closer` and `street` hold all 37 packs and differ only in the hair: `closer` has the round bends that `studio_hair.gdshader` wants near by (`rounder` in `groom.py`). The third has the first 28. Older folders are left as they were. To try new packs on a test machine while others use the old ones, `NOVINO_STUDIO_AT=private-closer` gives them a folder of their own there (`tools/mac.sh`).
 
 **Privacy.** This repository is public. Meshes, pictures, screenshots and descriptions of the performers stay outside it, in `/Volumes/NovinoBuild/cast32`. Only their numbers appear here.
 
@@ -319,7 +319,7 @@ See `CASTING` for the rotating roles and street company. Every person of the sto
 | `game/place/people/studio_life.gd` | `life.gd` with lids that are shapes of the face and no bones: `lid_half`, `lid` and `wide` |
 | `game/place/people/studio_skin.gdshader` | Their skin, the drawn eye, teeth, gums, and dark roots on the scalp, in our light |
 | `tools/people/studio/fit.py` | Fits the head to our skeleton, bakes twenty shapes of the face, thins it to about 25,000 triangles, and runs the neck into ours so that every collar fits |
-| `game/place/people/studio_hair.gdshader` | Their hair: every hair is a strip that turns to the eye, in our light |
+| `game/place/people/studio_hair.gdshader` | Their hair: every strip turns to the eye and is painted as single hairs from near, in our light |
 | `tools/people/studio/strands.py` | Bends the studio's hairs once, on the processor, the way the studio's own shader for that style bends them in every frame |
 | `tools/people/studio/groom.py` | Thins the bent hairs to what the game can draw, with three coarser levels, and makes lashes and brows |
 | `tools/people/studio/found.py` | Checks the packs and names the people |
@@ -334,7 +334,11 @@ turn each strip to the eye, to keep it at least a pixel wide, to paint the singl
 
 - People of the story take the studio's second level, the crowd its third. Fewer hairs are made wider until they cover as much as all of the studio's did.
 - Three coarser levels hold 38, 13 and 5 of 100 hairs, those that show most. They take over where a pixel covers 0.7, 2.1 and 9 mm. The same numbers stand in `groom.py` and in the shader.
-- Long hair keeps its width nearly to the end. The studio's ends are so fine that a white shirt shone through them.
+- Long hair keeps its width to the end. The studio's ends are so fine that a white shirt shone through them. Each hair that is painted on a strip ends for itself.
+- **From near every strip is the hairs it stands for.** A strip of the story's people is 1.4 mm wide and one of the crowd's up to 3.5 mm, and as long as each had one tone they looked like strips of paper from half a metre. Where a pixel is smaller than about half a millimetre, the shader paints single hairs 0.42 mm apart
+  on them. Each has a tone, a gloss, a root and a tip of its own. Between them there are gaps at the edge of a strip, at its end and along the outline of the head. `mean`, which `stock.gd` reads from the hair, is the middle colour of a head: a light strip stands for some light hairs among dark ones, so grey hair is grey hair by hair and not in stripes.
+- Strips lean to either side by chance, so that two of them cross on a long slant. When all faced the eye squarely they changed places in square steps.
+- The studio's hairs have a corner every 10 to 30 mm. `rounder` lays a curve through them, and bends are kept to 0.3 to 0.65 mm. That is a third more points than before.
 - The dark roots on the scalp follow the hairline that the studio tells its own scalp shader, with the same thin places at shaved sides (`hairline` in `fit.py`).
 - Long hair moves in the wind as much as that of the public cast. Short hair stands still.
 
@@ -389,7 +393,6 @@ twice the lines draws the finer levels twice as far away.
 ### Not good enough yet
 
 - The outer edge of hair is a little rougher than the studio's, because four samples of a pixel are all that soften it.
-- The greying bob of p054, a resident of the crowd, shows broader stripes of grey than in the studio, for one strip there stands for five hairs.
 - The photograph of a face ends before the ear. On a few people, Chi and Nam most, a faint edge shows there from the side in low sun. p034 has a small dark line under the nose, which `mend` could take out.
 - Hands are ours, in the colour of the performer and without their own veins and lines.
 
@@ -471,7 +474,7 @@ The first pass, before and after: faces [1](pictures/people/face_1.jpg) and [2](
 - Behind shop windows everybody sits still, all shops of a trade have the same guests, turned or shifted, and who stands at the counter in the back is still one of the engine's coarse crowd.
 - The teeth of `nam` have a dark notch at one side in a grin with the mouth wide open.
 - Cloth swings as a whole and makes no new folds: those are part of its shape and picture. Hair moves as one body with soft ends and does not part into strands.
-- From less than about half a metre, the strips that hair is made of can be told apart. The men's short hair is made of single hairs and holds from nearer.
+- From less than about 30 cm one can tell that the hair of the public women is made of strips. The men's short hair and that of the studio's performers hold from nearer.
 - All heads of one sex share one skull, so the faces are related more closely than those of twenty real people. "Hurt" draws a small double line at the brows of `chi`.
 - In the middle of a running stride the skirt lies close to the back of the thighs.
 - While somebody with long hair falls, single strands can go through the collar for a moment.

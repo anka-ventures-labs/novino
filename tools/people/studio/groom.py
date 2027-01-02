@@ -57,22 +57,40 @@ def area(s):
     return np.bincount(np.clip(s.arc[:, 1:] * 20, 0, 19).astype(int).ravel(), (long * s.wide[:, 1:]).ravel(), 20)
 
 
+def rounder(s, at, by=3):
+    """The studio takes a step every ten to thirty millimetres, which near by is a corner in the hair. Steps between them on a curve through all of them (Catmull and Rom).
+    Everything else that is said of a step is laid between its neighbours."""
+    n, steps = at.shape[:2]
+    last = s.many - 1
+    k = np.minimum(np.arange((steps - 1) * by + 1)[None], last[:, None] * by)
+    i = np.minimum(k // by, np.maximum(last - 1, 0)[:, None])
+    t = ((k - i * by) / by)[..., None]
+    row, clip = np.arange(n)[:, None], lambda j: np.clip(j, 0, last[:, None])
+    a, b = clip(i), clip(i + 1)
+    bent = lambda v: (lambda p0, p1, p2, p3: 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))(v[row, clip(i - 1)], v[row, a], v[row, b], v[row, clip(i + 2)])
+    for name in ("way", "normal", "colour"): setattr(s, name, (lambda v: v[row, a] * (1 - t) + v[row, b] * t)(getattr(s, name)))
+    for name in ("arc", "open", "seed", "wide"): setattr(s, name, (lambda v: v[row, a] * (1 - t[..., 0]) + v[row, b] * t[..., 0])(getattr(s, name)))
+    s.way, s.normal = unit(s.way), unit(s.normal)
+    s.many = last * by + 1
+    return bent(at)
+
+
 def own(app, path, h, placed, dye=None, level=2):
     """The hair of a performer as a mesh of strips that the shader turns to the eye (studio_hair.gdshader): points, faces, and coarser faces."""
     s, whole = Strands(app, path, level), Strands(app, path, 0)
     # Fewer hairs than the studio's have to hide as much of the skin and the shirt behind them.
     s.wide *= np.interp(s.arc, np.arange(20) / 20 + 0.025, np.clip(area(whole) / np.maximum(area(s), 1e-9), 1, 2.5))
-    at = h.off_clothes(placed(s.at))
+    at = h.off_clothes(rounder(s, placed(s.at)))
     n, steps = at.shape[:2]
     lie = np.arange(steps)[None] < s.many[:, None]
-    # Long hair keeps its width nearly to the end: the studio's ends are so fine that a white shirt shines through them.
+    # Long hair keeps its width to the end: the studio's ends are so fine that a white shirt shines through them. The shader lets each hair on the strip end for itself.
     way = np.cumsum(np.c_[np.zeros(n), np.linalg.norm(np.diff(at, axis=1), axis=2) * lie[:, 1:]], 1)
     long = way[:, -1]
-    s.wide = np.maximum(s.wide, s.wide.max(1, keepdims=True) * 0.75 * step(long, 0.15, 0.25)[:, None] * step(way / np.maximum(long, 1e-6)[:, None], 1.0, 0.92))
+    s.wide = np.maximum(s.wide, s.wide.max(1, keepdims=True) * 0.75 * step(long, 0.15, 0.25)[:, None] * (1 - 0.4 * step(way / np.maximum(long, 1e-6)[:, None], 0.9, 1.0)))
     # A hair thinner than a tenth of a millimetre all along is not worth its faces.
     lie &= (s.wide.max(1) > 0.0001)[:, None]
     err = np.where(lie, needed(at, s.many), 0)
-    fine = err > np.clip(0.004 * np.median(long), 0.0005, 0.001)
+    fine = err > np.clip(0.002 * np.median(long), 0.0003, 0.00065)
     # Farther off fewer hairs that are wider, and fewer bends in each. First those that show most, but some of all.
     size = s.wide.max(1) * long * (np.where(lie, s.open, 0).sum(1) / lie.sum(1).clip(1)) ** 1.5
     order = np.argsort(-size * np.random.default_rng(3).uniform(0.3, 1, n))
