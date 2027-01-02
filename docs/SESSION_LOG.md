@@ -2869,3 +2869,8 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Wrote `game/data/novino/names.json` and `docs/NAMES.md`** with the full bilingual parody name table for the Vingroup family, estate, quarters, towers, numbered streets, 39 bus stops, car parks, depots, vehicles, scooters, Tú's nickname, and the game subtitle (*Last Bell at MegaBay Park* / *Hồi Trống Cuối ở MegaBay Park*, plus two alternatives).
 - **Fixed owner names kept verbatim:** VinFast → VeryFast, Vinschool → VeryGoodSchool, Vinhomes → VeryBigHomes; other real vehicle makers listed in a separate unapplied section of `docs/NAMES.md` for the owner's decision.
 - **Checked:** `python3 -m json.tool game/data/novino/names.json` and `python3 tests/check_texts.py` pass with zero errors.
+
+### 2027-01-02 17:19 ICT · Parody signs: eight emblems of our own (OR-23)
+- `tools/emblems.py` draws the emblems of the made-up firms from circles, lines and polygons: a fat proud bird with a roof for a hat (VeryBigHomes), a crest with a gold star that is too large for it (VeryGoodSchool), a book as a V under a huge mortarboard (VeryUni), a smiling shopping bag (VeryCom), the face of a bus (VeryBus), the sun in dark glasses (VeryBright) and a cog with a bulb in it (GizmoPark). None was traced from a real emblem.
+- It writes `sources/emblems/*.svg` and triangles for the game in `game/data/novino/emblems.json`. The result is the same to the byte each time.
+- `tests/parody_views.json` has the cameras for pictures before and after. The pictures before the change are drawn.
