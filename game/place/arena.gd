@@ -957,6 +957,9 @@ func _people() -> void:
 		crowd.queue_free()
 		return
 	_crowd = crowd
+	if Web.simple():
+		for shade in crowd._shades: shade.visible = false
+	var kinds: int = mini(4, crowd.people.size()) if Web.simple() else crowd.people.size()
 	var random := RandomNumberGenerator.new()
 	random.seed = 7
 	for i in 18:
@@ -965,8 +968,9 @@ func _people() -> void:
 		if i % 5 == 0: at = Vector3(side * (KERB.x + random.randf_range(1.6, 2.8)), 0, random.randf_range(-7, 7))
 		var clip: String = ["idle", "talk"][i % 2]
 		# They look along -Z.
-		_onlookers.append({"who": i % crowd.people.size(), "at": Transform3D(Basis(Vector3.UP, atan2(at.x, at.z) + random.randf_range(-0.3, 0.3)), at), "clip": clip,
-			"phase": random.randf(), "long": crowd.seconds(clip, i % crowd.people.size())})
+		var who := i % kinds
+		_onlookers.append({"who": who, "at": Transform3D(Basis(Vector3.UP, atan2(at.x, at.z) + random.randf_range(-0.3, 0.3)), at), "clip": clip,
+			"phase": random.randf(), "long": crowd.seconds(clip, who)})
 
 
 # Every metre along the kerb, facing the court.

@@ -2588,3 +2588,6 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 
 ### 2027-01-02 15:36 ICT · Lane E: restore town culling/shelter even when main._process is paused
 - Added `Sandbox._process()` in `game/place/sandbox.gd` so exiting an indoor scene via `scenes.abort()` or switching views with `main.set_process(false)` (as in `game/web.gd:_set_view`) always restores `_shelter(false)` and `_sync_view()`.
+
+### 2027-01-02 15:39 ICT · Lane E: trim Web practice-arena spectator shadow & batch draws
+- In `game/place/arena.gd:_people()` on `Web.simple()`, kept all 18 cheering spectators behind the fence while batching them into 4 crowd prototypes (instead of 8) and disabling their distant shadow MultiMeshes.
