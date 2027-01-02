@@ -2415,3 +2415,7 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - It was meant for release nine. Release eight waits for the cutscenes and their review anyway, and this is reviewed in the same go (Astra, with *picture pass thirteen* and the cutscenes), so it costs no time.
 - Cost by the lane: 0.2 to 0.9 ms for one person within 1.5 m, nothing measurable for the crowd. The street is to be measured once more on a quiet MacBook.
 - Only this log was in conflict. The new private packs are copied with the release, not now: the lanes that run still draw with the old ones.
+
+### 2027-01-02 10:28 ICT · No Godot branding, and a correction about the red houses
+- The owner's wish reached us through the Atum World thread (OR-21). Looked at the icon in the installed app and at the pictures of the first browser page: app and start picture are ours, the page's tab icon was Godot's. Given to the browser lane.
+- The note at the first browser title called the far houses wrongly red. The desktop's own picture of that view (`game/ui/pier.png`) has the same colours, so this is no fault of the browser. What differs is brightness, the lake and the far towers in the haze. The lane was told.
