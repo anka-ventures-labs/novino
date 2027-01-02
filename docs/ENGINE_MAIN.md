@@ -223,12 +223,12 @@ release before, from the 37 cameras in `tests/switch_views.json`.
 
 - `rig.gd`: the engine's light rig has a moon, a colour balance and a film
   curve of its own now. Ours with the same names went, and ours fills the
-  engine's.
+  engine's. All of `rig.gd` followed, see *Evening light* below.
 - `walls.gd` and `marks.gd`: names that the engine declares itself went, and
   `_cap_wide()` takes one argument more.
 - `furniture.gd`: the engine's street lamps read `halo` too, from the same
-  table as ours, and drew a second glow round each. They are told 0 as long
-  as `halo.gdshader` is ours.
+  table as ours, and drew a second glow round each. They were told 0 as
+  long as `halo.gdshader` was ours.
 
 ### Walls and shop windows
 
@@ -288,6 +288,7 @@ rain at night.
 | `rig.gd` (white balance, table of exposures, moon, haze, film curve) | the profile of `lighting/light_rig.gd`: `grade`, `air_fog`, `moon_energy`, `night_meter`, `adaptation`, filled in `rig.gd` |
 | `sky.gdshader`, `air.gdshaderinc` | `lighting/sky.gdshader` with `city_glow`, `dusk_glow`, `city_way` |
 | `shade.gd`, text put into `field.gdshaderinc` for ground, people, cars and plants, and a line of `turf.gd` | `environment/canyon.gd`, bound with `environment/still.gd` by a `Still` of `shade.gd` |
+| `halo.gdshader`, and in `furniture.gd` the text put into `pool.gdshader`, the weaker pools in the wet and the count of lamps near the eye | `halo`, `cull_pools`, `wet_pool`, `wet_specular`, `dark_stop` in `night` of `data/furniture.json`, `lamps.damp`, `lamps.wet`, `lamps.exposure_open()` |
 
 `lens` stays ours: a number by which a scene opens the camera on a face. The
 engine's rig has none.

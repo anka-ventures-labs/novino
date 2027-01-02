@@ -8,7 +8,7 @@ Atum World's `lighting/light_rig.gd` works out how strong and what colour the su
 
 - **White balance.** The colour of the light on a grey card is measured, and a share of it (`trust`) is taken out of the sun, the sky and the haze. Lamps keep their own colour. This is what removed the brown veil from the morning.
 - **Exposure by the height of the sun.** `by_sun` in `look.json` is a table with one row for each height of the sun in degrees. Values between two rows are found on a straight line. The keys are explained in the file.
-- **Exposure by the lamps near the eye.** On a lit street the camera stands at the value of the table. Where few lamps stand near, as on the dark beach, it opens by up to `night.dark_stop` in `data/furniture.json`. `furniture.gd` counts the lamps within 50 m.
+- **Exposure by the lamps near the eye.** On a lit street the camera stands at the value of the table. Where few lamps stand near, as on the dark beach, it opens by up to `night.dark_stop` in `data/furniture.json`. The engine's lamps count those within 50 m.
 - **The blue hour.** The engine's model of the air goes dark too soon after sunset. `dusk` puts back the blue that a camera sees until about 50 minutes after it, with a band of rose in the west.
 - **The glow of the city** on the night sky (`city`), and what it throws on the ground (`night_fill`).
 - **Moonlight**, only when there is no sun. It has shadows on the full level.
@@ -27,9 +27,9 @@ The town is drawn a second time from under the water, at half of the lines, and 
 - `lakes.detailed_shore`: trodden sand that becomes washed, wet sand with a thin film and a line of shells. It was our `shore.gdshader`. `lakes.bind_sand()` gives it the colours and the relief of our sand.
 - Wet streets read it with `paving.mirror`, which `finish.gd` turns on for the full level alone: even unused, its lines make the program of every road larger.
 
-## Lamps: `game/place/halo.gdshader`
+## Lamps: `roadside/lamps.gd` in the engine, `night` in `game/data/furniture.json`
 
-Each lamp has a soft glow in the damp air round it. It is stronger in rain. The strength is `night.halo` in `data/furniture.json`.
+Each lamp has a soft glow in the damp air round it (`halo`). It is stronger in rain: `furniture.gd` says how damp the air is (`lamps.damp`). Until Atum World's third round the glow was our `halo.gdshader`. The same rows of `night` turn on what else was ours: `cull_pools`, `wet_pool` and `wet_specular`, see *Rain on the ground and in the air*, and `dark_stop`, by which the camera opens where few lamps stand near (`lamps.exposure_open()`).
 
 ## Light under roofs and before tall windows: `game/place/porch.gd`
 
@@ -160,7 +160,7 @@ The road at the foot of S1 had no lamp within 54 m, and the Old Village none wit
 
 - A lamp of 9 m (`lamp`) reaches 22 m, one of 6 m (`lamp_low`) about 14, a globe of 3.5 m (`lamp_park`) about 8. So only the 9 m kind lights a ring of 11 m from outside, and no lamp may stand in a ring (`tests/story_places.gd` checks it).
 - Lamps on two or three sides of a ring light a face from any side of the fight camera. One alone makes black shapes before a bright ground.
-- More lamps close the camera: `opened()` counts heads within 50 m, so what has no lamp gets darker when its neighbour gets one.
+- More lamps close the camera: `lamps.exposure_open()` counts heads within 50 m, so what has no lamp gets darker when its neighbour gets one.
 
 The way to a fight needs light as much as the ring. In M12 one comes to the fountain on the lane west of the TechnoPark, 110 m under trees without one lamp, and the road side of the ring before Vincom was black. Eight `lamp_low` now stand along that lane, every 26 m on the kerb of its west side where nothing is parked, and between them on its east pavement, and two `lamp` stand at the kerb of the forecourt with their arms over the road. None is within a ring. Lamps of 6 m stay below the crowns; the 9 m kind would stand in them.
 
@@ -222,7 +222,7 @@ On `full` a wet street has a real mirror. `--middle` and `--cheap` have none, an
 
 The engine's own lamps shine half as strongly in the wet, for the street draws them itself. All of it follows the hour at which the lamps come on, so it is there at dusk too. `tests/wet_views.json` has the views.
 
-**Pools of far lamps.** The sixteen nearest lamps are real. All others are pools that the engine paints over the ground (`roadside/pool.gdshader`), added to whatever lies there, and it knows no rain. A wet road darkens to a fraction, the pools did not, so everything beyond the real lamps was nearly white: on `rain-night` the far lane had 2.3 times the light of the near one (0.67 and 0.29). `furniture.gd` takes them back to `WET_POOL` in the wet. Now both have the same (0.27 and 0.29), and the streaks of the lamps can be seen on the far road too. It costs nothing: it is one number. The pool of a lamp near the eye has no strength, for the real light does its work there, but its sheet of 43 m was laid over the street all the same. `pool()` in `furniture.gd` leaves it out.
+**Pools of far lamps.** The sixteen nearest lamps are real. All others are pools that the engine paints over the ground (`roadside/pool.gdshader`), added to whatever lies there, and it knows no rain. A wet road darkens to a fraction, the pools did not, so everything beyond the real lamps was nearly white: on `rain-night` the far lane had 2.3 times the light of the near one (0.67 and 0.29). `wet_pool` in `data/furniture.json` takes them back in the wet. Now both have the same (0.27 and 0.29), and the streaks of the lamps can be seen on the far road too. It costs nothing: it is one number. The pool of a lamp near the eye has no strength, for the real light does its work there, but its sheet of 43 m was laid over the street all the same. `cull_pools` leaves it out.
 
 **Spray: `game/place/spray.gd`, `spray.gdshader`.** Tyres throw up water from a wet road: mist that stays behind and drops in it. One bundle of 25 squares hangs behind each wheel of the eight nearest moving vehicles within 50 m, the player's as well, all in one draw. No particle is simulated. Each square asks the clock how old it is, and that says where it is, how large and how thin. It begins at 3.5 m/s, is full at 14 m/s, and grows with the wetness of the street. The light of the day, of the street lamps and of the headlamps falls on it, and it shines most with a lamp behind it. The squares of a wheel follow one another at nearly even distances: with ages thrown by dice they gathered in puffs, like smoke from an exhaust. In the first twenty pictures after the start one wheel without water is drawn, which nobody can see, so that the first rain has nothing left to compile. Not on `--cheap`.
 

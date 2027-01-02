@@ -2406,3 +2406,9 @@ In the repeated S1 sound hitch the bank fetched two new clips in one update. Sou
 - **Deleted:** the text that `shade.gd` wrote into `environment/field.gdshaderinc` (38 lines less there), one line of `turf.gd`, and three numbers that all shaders of the game could read (`novino_canyon`, `novino_shade`, `novino_thrown` in `project.godot`).
 - **The price of the engine's way:** it tells some hundred materials one by one where ours told all at once. So they are told only when the sun has moved enough to be seen, and a new material at the moment when it is made.
 - **Pictures:** the same 21 cameras as in the step before, which was drawn with both steps together: equal to the last point but for two guests.
+
+## 2027-01-02 12:52 ICT: the glow round street lamps and the pools of far ones are Atum World's own (Opus, release nine, second part, third step)
+
+- **Switched on** in `night` of `data/furniture.json`: `cull_pools` (no sheet of light where a real lamp does the work), `wet_pool` 0.12 and `wet_specular` 0.3 (what the wet leaves of pools and of the gloss of real lamps). `halo` and `dark_stop` stood there before, and the engine reads them now. `furniture.gd` tells its lamps how damp and how wet it is, and asks them how far the camera opens.
+- **Deleted:** `halo.gdshader` (30 lines) and 75 lines of `furniture.gd`: the glow round each lamp, the text put into the engine's pools, and the count of lamps near the eye.
+- **Pictures, `--middle`:** the 21 cameras of `tests/evening_views.json` against the state before this part. All are equal to the last point or differ by one of 255 in a few, but for guests and drops of rain. This was drawn together with the next two steps.
