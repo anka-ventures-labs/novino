@@ -18,6 +18,7 @@ signal closed
 const Kit := preload("res://ui/kit.gd")
 const Picture := preload("res://ui/picture.gd")
 const Loc := preload("res://place/loc.gd")
+const Web := preload("res://web.gd")
 const SIDE := preload("res://ui/side.gdshader")
 const ARENAS := {"sapphire4": "boxing", "vincom6": "bat", "lagoon16": "conduct", "chutam": "wing_chun"}
 const OUTFITS := ["uniform", "sapphire", "haiau", "lagoon"]
@@ -234,6 +235,7 @@ func _build_title() -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		rows.add_child(button)
 	buttons.continue.disabled = true
+	if not Web.can_quit(): buttons.quit.visible = false
 
 
 func _build_practice() -> void:

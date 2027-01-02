@@ -6,6 +6,7 @@ extends RefCounted
 ## A second picture of the same kind names the street lamp that shines strongest each way over water: where it is, and in alpha how bright.
 
 const Threads := preload("res://addons/anka_world/threads.gd")
+const Web := preload("res://web.gd")
 const ROUND := 256
 const LAMPS := 512
 const STREETS := 256
@@ -45,6 +46,9 @@ const LOW := 6.0
 var _lies := PackedByteArray()
 var _across := 0
 var _corner := Vector2.ZERO
+var _house_job := {}
+var _hang_pending := []
+var _lamp_job := {}
 
 
 func open(buildings: String) -> void:
@@ -61,6 +65,9 @@ func step(eye: Vector3, now := false) -> void:
 
 
 func _houses(eye: Vector3, now: bool) -> void:
+	if not Web.threaded():
+		_houses_spread(eye, now)
+		return
 	if _task >= 0 and (now or WorkerThreadPool.is_task_completed(_task)): _take()
 	if _task >= 0 or eye.distance_to(_stood) < STEP: return
 	_stood = eye
@@ -69,6 +76,29 @@ func _houses(eye: Vector3, now: bool) -> void:
 	_out = out
 	_task = WorkerThreadPool.add_task(func() -> void: out.assign(_round(walls, Vector2(eye.x, eye.z))))
 	if now: _take()
+
+
+func _houses_spread(eye: Vector3, now: bool) -> void:
+	if _house_job.is_empty():
+		if eye.distance_to(_stood) < STEP: return
+		_stood = eye
+		var hides := PackedFloat32Array()
+		hides.resize(ROUND)
+		hides.fill(REACH)
+		var up := PackedFloat32Array()
+		up.resize(ROUND * 2)
+		for i: int in ROUND:
+			up[i * 2] = TREES.x
+			up[i * 2 + 1] = TREES.y
+		_house_job = {"eye": Vector2(eye.x, eye.z), "i": 0, "up": up, "hides": hides}
+	var step_walls := _walls.size() if now else 1500 * 5
+	var end := mini(_house_job.i + step_walls, _walls.size())
+	_round_slice(_walls, _house_job.eye, _house_job.i, end, _house_job.up, _house_job.hides)
+	_house_job.i = end
+	if _house_job.i >= _walls.size():
+		_out = [_house_job.up, _house_job.hides]
+		_house_job = {}
+		_apply_houses()
 
 
 ## Whether the sun, or whatever else stands that way, looks over the roofs to the eye.
@@ -106,18 +136,27 @@ func _behind(eye: Vector3, at: Vector3) -> bool:
 ## Tells of the street lamps. `lies` is the map of what lies where in the town and `frame` its corner and size in metres.
 func hang(heads: PackedVector3Array, lies: String, frame: Array) -> void:
 	_all = heads
-	_hanging = WorkerThreadPool.add_task(func() -> void:
-		var what := Image.new()
-		if what.load_webp_from_buffer(FileAccess.get_file_as_bytes(lies)) != OK: return
-		what.convert(Image.FORMAT_R8)
-		_heads = _by_water(heads, what, frame)
-		_across = what.get_width()
-		_corner = Vector2(frame[0], frame[1])
-		_lies = what.get_data())
+	if not Web.threaded():
+		_hang_pending = [heads, lies, frame]
+		return
+	_hanging = WorkerThreadPool.add_task(func() -> void: _load_lies(heads, lies, frame))
+
+
+func _load_lies(heads: PackedVector3Array, lies: String, frame: Array) -> void:
+	var what := Image.new()
+	if what.load_webp_from_buffer(FileAccess.get_file_as_bytes(lies)) != OK: return
+	what.convert(Image.FORMAT_R8)
+	_heads = _by_water(heads, what, frame)
+	_across = what.get_width()
+	_corner = Vector2(frame[0], frame[1])
+	_lies = what.get_data()
 
 
 # Lamps are near where the eye is, so they are reckoned anew far sooner than houses.
 func _lamps(eye: Vector3, now: bool) -> void:
+	if not Web.threaded():
+		_lamps_spread(eye, now)
+		return
 	if _hanging < 0 and (_heads.is_empty() or eye.distance_to(_hung) < 1.0): return
 	if _hanging >= 0:
 		if not now and not WorkerThreadPool.is_task_completed(_hanging): return
@@ -138,6 +177,38 @@ func _lamps(eye: Vector3, now: bool) -> void:
 	if now: _lamps(eye, true)
 
 
+func _lamps_spread(eye: Vector3, now: bool) -> void:
+	if not _hang_pending.is_empty():
+		var args := _hang_pending
+		_hang_pending = []
+		_load_lies(args[0], args[1], args[2])
+		if not now: return
+	if _heads.is_empty(): return
+	if _lamp_job.is_empty():
+		if eye.distance_to(_hung) < (1.0 if now else 2.5): return
+		_hung = eye
+		var rows0 := PackedVector4Array()
+		rows0.resize(LAMPS)
+		var rows1 := PackedVector4Array()
+		if streets: rows1.resize(STREETS)
+		_lamp_job = {"eye": eye, "hides": _hides, "i0": 0, "i1": 0, "rows0": rows0, "rows1": rows1, "streets": streets}
+	var chunk := maxi(_heads.size(), _all.size()) if now else 256
+	if _lamp_job.i0 < _heads.size():
+		var end0 := mini(_lamp_job.i0 + chunk, _heads.size())
+		_brightest_slice(_heads, _lamp_job.eye, _lamp_job.hides, _lamp_job.i0, end0, LAMPS, SHINES, 0.12, _lamp_job.rows0)
+		_lamp_job.i0 = end0
+		if not now and _lamp_job.i0 < _heads.size(): return
+	if _lamp_job.streets and _lamp_job.i1 < _all.size():
+		var end1 := mini(_lamp_job.i1 + chunk, _all.size())
+		_brightest_slice(_all, _lamp_job.eye, _lamp_job.hides, _lamp_job.i1, end1, STREETS, DOWN, 0.6, _lamp_job.rows1)
+		_lamp_job.i1 = end1
+		if not now and _lamp_job.i1 < _all.size(): return
+	lamps.update(Image.create_from_data(LAMPS, 1, false, Image.FORMAT_RGBAF, _lamp_job.rows0.to_byte_array()))
+	if _lamp_job.streets:
+		over_streets.update(Image.create_from_data(STREETS, 1, false, Image.FORMAT_RGBAF, _lamp_job.rows1.to_byte_array()))
+	_lamp_job = {}
+
+
 static func _by_water(heads: PackedVector3Array, what: Image, frame: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for head in heads:
@@ -153,7 +224,13 @@ static func _by_water(heads: PackedVector3Array, what: Image, frame: Array) -> P
 func _brightest(heads: PackedVector3Array, eye: Vector3, hides: PackedFloat32Array, many: int, reach: float, least: float) -> Image:
 	var rows := PackedVector4Array()
 	rows.resize(many)
-	for head in heads:
+	_brightest_slice(heads, eye, hides, 0, heads.size(), many, reach, least, rows)
+	return Image.create_from_data(many, 1, false, Image.FORMAT_RGBAF, rows.to_byte_array())
+
+
+func _brightest_slice(heads: PackedVector3Array, eye: Vector3, hides: PackedFloat32Array, from: int, to: int, many: int, reach: float, least: float, rows: PackedVector4Array) -> void:
+	for idx: int in range(from, to):
+		var head := heads[idx]
 		var far := eye.distance_to(head)
 		if far > reach: continue
 		var i := posmod(floori(Vector2(head.x - eye.x, head.z - eye.z).angle() / TAU * many), many)
@@ -161,7 +238,6 @@ func _brightest(heads: PackedVector3Array, eye: Vector3, hides: PackedFloat32Arr
 		var power := LAMP * smoothstep(reach, reach * 0.7, far) * lerpf(least, 1.0, fposmod(head.x * 0.37 + head.z * 0.73, 1.0))
 		if rows[i].w > 0.0 and eye.distance_to(Vector3(rows[i].x, rows[i].y, rows[i].z)) <= far or _hidden(hides, eye, head) or _behind(eye, head): continue
 		rows[i] = Vector4(head.x, head.y, head.z, power)
-	return Image.create_from_data(many, 1, false, Image.FORMAT_RGBAF, rows.to_byte_array())
 
 
 func close() -> void:
@@ -172,6 +248,10 @@ func close() -> void:
 func _take() -> void:
 	Threads.finish(_task)
 	_task = -1
+	_apply_houses()
+
+
+func _apply_houses() -> void:
 	_rim = _out[0]
 	_hides = _out[1]
 	# Other lamps are hidden now.
@@ -188,7 +268,12 @@ static func _round(walls: PackedFloat32Array, eye: Vector2) -> Array:
 	for i: int in ROUND:
 		up[i * 2] = TREES.x
 		up[i * 2 + 1] = TREES.y
-	for i: int in range(0, walls.size(), 5):
+	_round_slice(walls, eye, 0, walls.size(), up, hides)
+	return [up, hides]
+
+
+static func _round_slice(walls: PackedFloat32Array, eye: Vector2, start: int, end: int, up: PackedFloat32Array, hides: PackedFloat32Array) -> void:
+	for i: int in range(start, end, 5):
 		var a := Vector2(walls[i], walls[i + 1]) - eye
 		if absf(a.x) > REACH or absf(a.y) > REACH: continue
 		var b := Vector2(walls[i + 2], walls[i + 3]) - eye
@@ -204,4 +289,3 @@ static func _round(walls: PackedFloat32Array, eye: Vector2) -> Array:
 			if high <= up[at]: continue
 			up[at] = high
 			up[at + 1] = away
-	return [up, hides]

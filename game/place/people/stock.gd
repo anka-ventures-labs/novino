@@ -10,6 +10,7 @@ extends RefCounted
 const Build := preload("build.gd")
 const Feet := preload("../feet.gd")
 const Threads := preload("res://addons/anka_world/threads.gd")
+const Web := preload("res://web.gd")
 const FOLDER := "res://assets/cast/"
 const SHADERS := {"skin": preload("skin.gdshader"), "hair": preload("hair.gdshader"), "hair_far": preload("hair_far.gdshader"), "cloth": preload("cloth.gdshader"), "studio_skin": preload("studio_skin.gdshader"), "studio_hair": preload("studio_hair.gdshader")}
 const WEAVES := 13
@@ -30,6 +31,7 @@ static var _pictures := {}
 static var _skins := {}
 static var _rigs := {}
 static var _early := {}	# file: [task, where the task puts what it read]
+static var _queue: Array[String] = []
 
 
 static func has(name: String) -> bool: return FileAccess.file_exists(_at(name) + ".cast.bin")
@@ -438,8 +440,24 @@ static func expect(shapes: Array, pictures: Array) -> void:
 
 ## Whether all of these are read.
 static func there(shapes: Array, pictures: Array) -> bool:
-	var done := func(key: String) -> bool: return not _early.has(key) or WorkerThreadPool.is_task_completed(_early[key][0])
+	if not Web.threaded() and not _queue.is_empty(): step_pending(3.0)
+	var done := func(key: String) -> bool:
+		if not _early.has(key): return true
+		var task: int = _early[key][0]
+		return task == -2 or (task >= 0 and WorkerThreadPool.is_task_completed(task))
 	return shapes.all(func(name): return done.call(name + ".cast")) and pictures.all(done)
+
+
+## Advance queued non-threaded work within a millisecond budget so no frame stalls on Web.
+static func step_pending(budget_ms := 3.0) -> void:
+	if _queue.is_empty(): return
+	var until := Time.get_ticks_usec() + int(budget_ms * 1000.0)
+	while not _queue.is_empty():
+		var key: String = _queue.pop_front()
+		if not _early.has(key) or _early[key][0] != -1: continue
+		_early[key][1][0] = _early[key][2].call()
+		_early[key][0] = -2
+		if Time.get_ticks_usec() >= until: break
 
 
 ## Takes over some of these that are read, until `long` milliseconds have gone. True as soon as all are here.
@@ -452,12 +470,18 @@ static func hand_over(shapes: Array, pictures: Array, long := 3.0) -> bool:
 
 static func _start(key: String, work: Callable) -> void:
 	var out := [null]
-	_early[key] = [WorkerThreadPool.add_task(func(): out[0] = work.call()), out]
+	if Web.threaded():
+		_early[key] = [WorkerThreadPool.add_task(func(): out[0] = work.call()), out]
+	else:
+		_early[key] = [-1, out, work]
+		_queue.append(key)
 
 
 static func _fetched(key: String) -> Variant:
-	Threads.finish(_early[key][0])
-	var got = _early[key][1][0]
+	var row: Array = _early[key]
+	if row[0] >= 0: Threads.finish(row[0])
+	elif row[0] == -1: row[1][0] = row[2].call()
+	var got = row[1][0]
 	_early.erase(key)
 	return got
 
@@ -489,8 +513,10 @@ static func _small(name: String) -> Array:
 
 ## Lets go of it all.
 static func forget() -> void:
-	for name: String in _early: Threads.finish(_early[name][0])
+	for name: String in _early:
+		if _early[name][0] >= 0: Threads.finish(_early[name][0])
 	_early.clear()
+	_queue.clear()
 	Build.forget()
 	for kept: Dictionary in [_facts, _meshes, _pictures, _skins, _rigs]: kept.clear()
 

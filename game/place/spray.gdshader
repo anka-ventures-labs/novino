@@ -70,7 +70,11 @@ void fragment() {
 		float grain = textureLod(cloud, look.xy + UV * 0.11, 0.0).r * 0.6 + textureLod(cloud, look.yx + UV * 0.31, 0.0).r * 0.4;
 		thick *= smoothstep(1.0, 0.1, r + (0.5 - grain) * 0.9);
 	}
-	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth, SCREEN_UV, 0.0).r, 1.0);
+	float d = textureLod(depth, SCREEN_UV, 0.0).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	d = d * 2.0 - 1.0;
+#endif
+	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
 	thick *= clamp((VERTEX.z - behind.z / behind.w) / 0.35 + 0.25, 0.0, 1.0);
 	ALBEDO = tone.rgb;
 	ALPHA = clamp(thick, 0.0, 0.92);

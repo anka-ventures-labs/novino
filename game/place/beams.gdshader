@@ -24,7 +24,11 @@ void fragment() {
 		ALBEDO = tone * smoothstep(0.6, 3.5, far) / (1.0 + far * far * 0.02) * exp(-pow(max(side - 0.4, 0.0) / wide, 2.0)) * smoothstep(1.0, 0.5, UV.y);
 	} else {
 		float r = length(UV - 0.5) * 2.0;
-		vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth, SCREEN_UV, 0.0).r, 1.0);
+		float d = textureLod(depth, SCREEN_UV, 0.0).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		d = d * 2.0 - 1.0;
+#endif
+		vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
 		float room = clamp((VERTEX.z - behind.z / behind.w) / 0.6 + 1.0, 0.0, 1.0);
 		ALBEDO = tone * damp * (1.0 / (r + 0.05) - 1.0 / 1.05) * smoothstep(1.0, 0.4, r) * room;
 	}

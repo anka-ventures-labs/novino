@@ -742,7 +742,7 @@ func _light(how: Dictionary) -> void:
 	air.fog_light_color = Color(how.fog)
 	air.fog_density = 0.0035
 	air.fog_sky_affect = 0.0
-	air.ssao_enabled = menu.settings.quality == "full"
+	air.ssao_enabled = not preload("res://web.gd").simple() and menu.settings.quality == "full"
 	air.glow_enabled = menu.settings.quality != "cheap"
 	air.glow_intensity = 0.35
 	air.glow_hdr_threshold = 1.2
@@ -867,7 +867,7 @@ func _behind(how: Dictionary) -> void:
 func _windows(night: bool) -> Material:
 	var out := ShaderMaterial.new()
 	out.shader = Shader.new()
-	out.shader.code = "
+	out.shader.code = preload("res://web.gd").adapt_shader("
 shader_type spatial;
 uniform float night;
 varying vec3 at; varying vec3 out_;
@@ -882,7 +882,7 @@ void fragment() {
 	ALBEDO = mix(vec3(0.72, 0.70, 0.66), vec3(0.16, 0.22, 0.28), mix(0.4, pane, soft));
 	EMISSION = vec3(1.0, 0.72, 0.42) * pane * lit * 0.35;
 	ROUGHNESS = mix(0.9, 0.25, pane);
-}"
+}")
 	out.set_shader_parameter("night", float(night))
 	return out
 

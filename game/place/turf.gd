@@ -396,13 +396,13 @@ func setup() -> void:
 	_change(_things, SOAKED, "leaves on a wet pavement stay dry")
 
 
+const Web := preload("res://web.gd")
+
 static func _change(text: Resource, pairs: Array, else_: String) -> void:
-	var code: String = text.code
-	for pair in pairs:
-		if not code.contains(pair[0]):
-			push_warning("The engine has changed: %s." % else_)
-			return
-		code = code.replace(pair[0], pair[1])
+	var code := Web.patch_shader(text.code, pairs)
+	if code.is_empty():
+		push_warning("The engine has changed: %s." % else_)
+		return
 	text.code = code
 
 

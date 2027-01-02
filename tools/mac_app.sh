@@ -24,7 +24,7 @@ contents="$work/Contents"
 resources="$contents/Resources"
 project="$resources/game"
 mkdir -p "$contents/MacOS" "$project/assets" "$project/data" "$project/.godot"
-cp -R main.gd main.tscn project.godot place ui story addons "$project/"
+cp -R main.gd main.tscn web.gd project.godot place ui story addons "$project/"
 for file in data/* assets/*; do
     if [ -L "$file" ]; then
         test -e "$base/$file"

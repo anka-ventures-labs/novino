@@ -10,6 +10,7 @@ const Street := preload("street.gd")
 const Knocks := preload("knocks.gd")
 const Strangers := preload("strangers.gd")
 const Missions := preload("missions.gd")
+const Web := preload("res://web.gd")
 const CLIPS := "res://assets/walkers/rocketbox/clips.res"
 const Keys := preload("res://addons/anka_world/interface/keys.gd")
 const BINDINGS := [
@@ -181,7 +182,8 @@ func setup(place) -> void:
 	loc.changed.connect(_language)
 	var prefs: Dictionary = main.keep.read("settings")
 	menu.apply_settings(prefs)
-	loc.language = prefs.get("language", "en")
+	loc.language = prefs.get("language", Web.default_language())
+	Web.sync_language(loc.language)
 	main.hud.loc = loc
 	main.hud.speak()
 	menu.settings_changed.connect(func(settings): main.keep.write("settings", settings))
@@ -467,6 +469,7 @@ func position() -> Vector3:
 
 func tick(dt: float) -> void:
 	if _unread and floorf(now_s + dt) > floorf(now_s): _wardrobe.expect([_unread.pop_front()])
+	if not Web.threaded(): Wardrobe.Stock.step_pending(3.0)
 	now_s += dt
 	if falling():
 		_down += dt
@@ -726,7 +729,8 @@ func _resolve(token) -> String:
 	return loc.t(str(token), {}, main.hud.keys.cap)
 
 
-func _language(_lang: String) -> void:
+func _language(lang: String) -> void:
+	Web.sync_language(lang)
 	main.hud.speak()
 	if cinema and cinema.playing():
 		cinema.refresh()

@@ -12,6 +12,7 @@ const Turf := preload("turf.gd")
 const Tufts := preload("tufts.gd")
 const Shade := preload("shade.gd")
 const Pits := preload("pits.gd")
+const Web := preload("res://web.gd")
 ## Share of shops that are open, by the hour, and how strong their lamps are by day against the light in the shade outside.
 const TRADING := [[0, 0.0], [6, 0.1], [7, 0.6], [8.5, 0.9], [21, 0.9], [22, 0.5], [23, 0.1], [24, 0.0]]
 const SHOP_LAMP := 0.8
@@ -51,7 +52,7 @@ func setup(to: Node) -> void:
 	fronts = finish.fronts
 	add_child(finish)
 	finish.cheap = OS.get_cmdline_user_args().has("--cheap")
-	finish.middle = OS.get_cmdline_user_args().has("--middle")
+	finish.middle = OS.get_cmdline_user_args().has("--middle") or (Web.simple() and not finish.cheap and not OS.get_cmdline_user_args().has("--full"))
 	# Without white spots before every leaf on a wet road. An engine without that draws them as before.
 	finish.set("litter_last", not OS.get_cmdline_user_args().has("--litter-first"))
 	# A plant that gets another's number on the card loses what MetalFX had gathered of it. Keeping the numbers costs more in every picture than it mends (docs/PLACE_LIGHT.md), so it is only there to be tried.
@@ -86,7 +87,7 @@ func setup(to: Node) -> void:
 	Garage.opened(finish.how.walls.kinds)
 	_beside()
 	finish.dress(main.town)
-	if finish.middle and DisplayServer.get_name() != "headless": _occlude()
+	if finish.middle and DisplayServer.get_name() != "headless" and not Web.in_browser(): _occlude()
 	carve(1.0)
 	_guests()
 	turf.lay(finish.paving)

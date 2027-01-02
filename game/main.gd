@@ -26,6 +26,7 @@ const Keep := preload("res://addons/anka_world/interface/keep.gd")
 const Panel_ := preload("res://addons/anka_world/display/panel.gd")
 const Frame := preload("res://addons/anka_world/lab/frame.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
+const Web := preload("res://web.gd")
 const Hud := preload("place/hud.gd")
 const PARTS := ["finish", "garage", "ground", "landmarks", "furniture", "life", "driving", "shoulder", "faces", "sound", "early"]
 const WALK := 1.35
@@ -137,9 +138,15 @@ func _ready() -> void:
 	# Read the lanes alongside the sky, walls and footing.
 	var roads := Roads.new()
 	var grounds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Fences.BOOK))
-	var reading := WorkerThreadPool.add_task(func():
+	var reading := -1
+	if Web.threaded():
+		reading = WorkerThreadPool.add_task(func():
+			roads.open("res://data/town")
+			Fences.clearances(roads, grounds.walls))
+	else:
 		roads.open("res://data/town")
-		Fences.clearances(roads, grounds.walls))
+		Fences.clearances(roads, grounds.walls)
+	Web.progress(0.05, 0.15)
 	if title: sandbox._wardrobe.expect(["player", "nam"])
 	rig = preload("res://place/rig.gd").new()
 	drops = Rain.new()
@@ -165,7 +172,7 @@ func _ready() -> void:
 	rig.environment.glow_hdr_threshold = 1.1
 	rig.environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	# Lakes mirror the towers behind them. What the picture does not hold is mirrored as sky.
-	rig.environment.ssr_enabled = true
+	rig.environment.ssr_enabled = not Web.simple()
 	rig.environment.ssr_max_steps = 96
 	rig.environment.ssr_depth_tolerance = 1.5
 	rig.environment.ssr_fade_in = 0.05
@@ -187,7 +194,8 @@ func _ready() -> void:
 	town.footing.furnish(solids.boxes, solids.rounds)
 	fences = Fences.new(town.footing, grounds.walls)
 	_mark("solids")
-	Threads.finish(reading)
+	if reading >= 0: Threads.finish(reading)
+	Web.progress(0.25, 0.45)
 	# Newer Footing can reuse the same network to find the nearest street.
 	if town.footing.has_method("set_network"): town.footing.call("set_network", roads)
 	traffic.setup(roads, int(place.get("seed", 7)))
@@ -212,9 +220,10 @@ func _ready() -> void:
 	# Life builds its crowd and fleet off the tree. Join before attaching either.
 	var life: Node3D
 	var bringing := -1
-	if title and wanted.has("life") and ResourceLoader.exists("res://place/life.gd"):
+	if title and wanted.has("life") and ResourceLoader.exists("res://place/life.gd") and Web.threaded():
 		life = load("res://place/life.gd").new()
 		bringing = Threads.loading(life.read.bind(traffic))
+	var part_idx := 0
 	for name in PARTS:
 		if not wanted.has(name) or not ResourceLoader.exists("res://place/%s.gd" % name): continue
 		if name == "life" and bringing >= 0: Threads.finish(bringing)
@@ -224,6 +233,8 @@ func _ready() -> void:
 		add_child(part)
 		part.setup(self)
 		_mark(name)
+		part_idx += 1
+		Web.progress(0.45 + 0.35 * float(part_idx) / float(PARTS.size()), minf(0.85, 0.45 + 0.35 * float(part_idx + 1) / float(PARTS.size())))
 		# The ground was the last to say what the town leaves out: from here on its sections can be read.
 		if name == "ground": town.ahead(vector(preload("res://place/vista.gd").VIEWS.title.from) if title else start)
 	if sandbox: sandbox.bind_keys(hud)
@@ -267,7 +278,15 @@ func _ready() -> void:
 			sandbox.present(0.0)
 			_mark("pier")
 			if _timing: RenderingServer.frame_post_draw.connect(_mark.bind("drawn"), CONNECT_ONE_SHOT)
-	else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			if Web.in_browser():
+				Web.progress(0.95, 1.0)
+				RenderingServer.frame_post_draw.connect(Web.ready, CONNECT_ONE_SHOT)
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if Web.in_browser():
+			Web.progress(0.95, 1.0)
+			RenderingServer.frame_post_draw.connect(Web.ready, CONNECT_ONE_SHOT)
+	Web.on_page_hide(autosave)
 
 
 ## A Mac's window has four times the pixels that one thinks. In middle and cheap quality the town is drawn with at most so many lines and made larger, the
@@ -287,8 +306,10 @@ func lines() -> void:
 	var panel: Dictionary = window.get_meta("panel")
 	var most := 900.0 if finish.cheap else 1080.0 if finish.middle else INF
 	var share := clampf(most / maxf(window.size.y, 1.0), 0.5, 1.0)
-	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if share < panel.scale else panel.mode
+	var up_mode := Viewport.SCALING_3D_MODE_BILINEAR if Web.simple() else Viewport.SCALING_3D_MODE_FSR
+	window.scaling_3d_mode = up_mode if share < panel.scale else panel.mode
 	window.scaling_3d_scale = minf(share, panel.scale)
+	if Web.simple(): return
 	var device := RenderingServer.get_rendering_device()
 	if finish.cheap or window.scaling_3d_scale >= 1.0 or OS.get_cmdline_user_args().has("--one-picture") or not device or not device.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL): return
 	window.msaa_3d = Viewport.MSAA_DISABLED

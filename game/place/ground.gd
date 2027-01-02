@@ -10,6 +10,7 @@ const Skyline := preload("skyline.gd")
 const Beams := preload("beams.gd")
 const Spray := preload("spray.gd")
 const Surroundings := preload("res://addons/anka_world/surroundings.gd")
+const Web := preload("res://web.gd")
 const SCANS := "res://assets/scans"
 const DATA := "res://data/ground/"
 const FINISH := "res://data/finish/"
@@ -319,7 +320,7 @@ func step(_dt: float, eye: Vector3) -> void:
 	beach.set_shader_parameter("wet", _main.wet.amount)
 	if mirror: mirror.step(_main.wet.amount)
 	# Without the mirror, what is mirrored on the screen pays for finer lines (main.lines). Only a wet street shows the difference.
-	else: _main.rig.environment.ssr_enabled = _main.wet.amount > 0.01
+	else: _main.rig.environment.ssr_enabled = not Web.simple() and _main.wet.amount > 0.01
 	skyline.streets = mirror == null and _main.wet.amount > 0.01
 	skyline.step(eye, _dt <= 0.0)
 	_shaded()

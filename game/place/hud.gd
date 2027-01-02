@@ -8,6 +8,7 @@ const Marks := preload("res://place/marks.gd")
 const Photo := preload("res://addons/anka_world/interface/photo.gd")
 const Dial := preload("res://addons/anka_world/interface/dial.gd")
 const Curtain := preload("res://addons/anka_world/interface/curtain.gd")
+const Web := preload("res://web.gd")
 const INK := Color("fffaf2")
 
 var keys := Keys.new([
@@ -187,7 +188,7 @@ func show_now(dt: float) -> void:
 	gauge.visible = driving
 	if driving:
 		speed.text = str(roundi(absf(ride.driver.speed()) * 3.6))
-		unit.text = "km/h\n%s   %s" % [ride.gear(), {-1: "◀  ", 1: "  ▶", 2: "◀  ▶"}.get(ride.blink(), "")]
+		unit.text = Web.safe_text("km/h\n%s   %s" % [ride.gear(), {-1: "◀  ", 1: "  ▶", 2: "◀  ▶"}.get(ride.blink(), "")])
 	var itself: bool = driving and ride.driver.driving_itself()
 	trip.text = "%s   ·   %s" % [game.clock.words(), loc.t("car.itself" if itself else "car.driving" if driving else "car.on_foot")]
 	if game.parts.has("driving"):

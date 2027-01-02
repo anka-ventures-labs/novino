@@ -22,6 +22,9 @@ void vertex() {
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
 	float d = textureLod(depth, SCREEN_UV, 0.0).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	d = d * 2.0 - 1.0;
+#endif
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
 	float room = clamp((VERTEX.z - behind.z / behind.w) / 2.5 + 0.35, 0.0, 1.0);
 	// Light that has gone r metres has thinned with the square of it, and an eye looking past the lamp sums that along its way: one over r.
