@@ -37,6 +37,8 @@ var air := false
 ## Height of what they sit on over their feet. NAN asks floor_at for the ground behind them.
 var seat := NAN
 var speed := 0.0
+## How high the figure itself is over the ground they are on, for hands that go to somebody else's: less than nothing for most who sit. place/astride.gd sets it.
+var lifted := 0.0
 
 var _last := Vector3.INF
 var _facing := 0.0
@@ -462,7 +464,7 @@ func _frame(to: String, at: Vector3, side: String) -> Array:
 		"head":
 			var now := skeleton.get_bone_global_pose(_bones.Head) * _rest("Head").affine_inverse()
 			return [now.orthonormalized() * (_fit.head + at - Gestures.WROTE.head), now.basis.orthonormalized()]
-		"root": return [at, Basis.IDENTITY]
+		"root": return [at - Vector3(0, lifted, 0), Basis.IDENTITY]
 		# What lies on the table is where it is, and the mouth of somebody short is lower.
 		"table": return [at - Vector3(0, _fit.sits * smoothstep(0.40, 0.74, at.y - (skeleton.get_bone_global_pose(_bones.Hips).origin.y - 0.115)), 0), Basis.IDENTITY]
 		"knees":

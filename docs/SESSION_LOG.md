@@ -2309,3 +2309,13 @@ Compared the 100 public picture pairs from the scooter test, one per 24 frames. 
 
 - **Merged** `84bba68` (Opus) after looking at the strips of eight scenes: opening, start of acts 1 and 2, Long's invoice, the pier, the photograph. They are told in cuts now.
 - **Second round for the same lane:** the visor and the whistle that the script names, the cost of the film lights, and the other twelve scenes in Vietnamese. Then Astra reviews what Opus built for release eight (*picture pass thirteen* and the cutscenes).
+
+## 2027-01-02 09:08 ICT: what the script names is shown in the films (second round of the cutscenes, Opus)
+
+- **The task:** the writer's script is canon, so where a film left out something it names, the film changes. All 28 shots were compared with `docs/CUTSCENE_SCRIPTS.md` once more.
+- **Shown now:** Tú lifts his visor with his first words in `visor_flip_challenge`, and his face is lit from then on. Hùng rolls in on his buggy, blows a whistle and calls Unit Four on the radio. Six scooters come as a crescent, and Tú peels the poster off and tosses it on the Evo. Phong gets on the Evo and Nam behind him with a microphone stand. Phong folds the notice, Linh leans on a pillar, Đức sits against the fence in his orange shoes, Long leans on the VF 9 and hands over the whole folder, Chi spins the bat, Tú throws a sticker after the keys, Hùng pours the tea, and Phong holds the invoice on the pier.
+- **The star of TechnoPark** burned only on holidays, in gold. The script plays act 3 under a red LED star, so it burns red every evening (`game/data/novino/porches.json`, `rows` and `instead`; the pinned `landmarks.json` is unchanged).
+- **How:** `astride.gd` seats people who go on talking and gesturing, in `scenes.gd` there are the beats `ride`, `gets_off`, `visor`, `blow` and `twirl`, and the props are in `things.gd`. The list is in `docs/CUTSCENES.md`.
+- **Cannot be shown:** the trunk of the VF 9 opening, because the model has no lid of its own.
+- `tests/pace_scenes.gd` is new: it times each shot and says what lights, blur, hair, shadows and lamps are of it.
+- **Checked:** `test_scenes` on 11 scenes and the static checks pass. Films were watched at three pictures a second with the private cast. The work goes on with frame times and the Vietnamese films.

@@ -16,11 +16,22 @@ const Actor := preload("res://place/actor.gd")
 const Things := preload("res://place/things.gd")
 const Kit := preload("res://ui/kit.gd")
 const Lens := preload("res://place/lens.gd")
+const Astride := preload("res://place/astride.gd")
 const CINEMA := "res://addons/anka_world/staging/cinema.gd"
 const STEAM := "res://addons/anka_world/vehicles/steam.gd"
 const WALK := 1.35
 const BAR := 0.115        # the black of cinema.gd, above and below
 const INSERT := 3.0
+## Where somebody sits or leans whom a shot does not put on a scooter, in the words of a vehicle's sheet: on the edge of a saddle with both feet on the ground,
+## against a wall or a car, and behind the wheel of the buggy.
+const SEATS := {
+	"perch": {"hip": [0, 0.865, 0.02], "feet": [0.135, 0.088, -0.34], "hands": [0.16, 0.93, -0.19], "knees": 0.05, "lean": 5},
+	"lean": {"hip": [0, 0.90, 0.07], "feet": [0.115, 0.088, -0.17], "knees": 0.0, "lean": -9},
+	"buggy": {"hip": [0, 0.965, -0.17], "feet": [0.12, 0.535, -0.66], "grips": [0.15, 1.15, -0.60], "bar": [0.94, -0.28, 0.20], "knees": 0.08, "lean": 2}}
+## The driver of the buggy sits on the left.
+const BUGGY := Vector3(-0.32, 0, 0)
+## Đức's high-tops, which Neon names and a printout of the gate camera shows. The clothes of the cast have one colour of shoes for a whole team.
+const SHOES := {"duc": Color("f2691c")}
 ## Which shots belong to an event of story.gd where it plays only some of them.
 const PARTS := {
 	"open_eighteen": ["open_eighteen", 0, 2], "open_eighteen_gate": ["open_eighteen", 2, 4],
@@ -40,6 +51,8 @@ var _name := Kit.label(76)
 var _line := Kit.label(26, Kit.GOLD)
 var _picture: Control
 var _drives := []
+var _rides := {}		# who sits on what: {"seat": Astride, "on", "at", "more", "visor", "lifts"}
+var _twirls := []
 var _flies := []
 var _done := {}
 var _shot := -1
@@ -47,6 +60,8 @@ var _fire := -1.0
 var _title := -1.0
 var _settling := 0
 var lens := Lens.new()
+## Lamps are lit, and the sun is gone or nearly so.
+var _late := false
 var _idle := {}		# seconds until somebody who only listens moves again
 var _dice := RandomNumberGenerator.new()
 var _ours := false		# whether place/lens.gd films this shot
@@ -130,6 +145,7 @@ func play(event: Dictionary, vars := {}) -> bool:
 			said.shots.append(_translate(scene, shot.merged({"says": [shot.says[i]], "duration": shot.says[i][2] + 0.35, "place": apart[i].get("place", shot.get("place", scene.place)), "put": {who: [0, 0, 0, 0]}, "go": {}}, true), vars, apart[i]))
 	for tag in scene.cast:
 		if shots.any(func(s): return s.get("put", {}).has(tag)) or _shots.any(func(s): return s.extra.get("put", {}).has(tag)): said.cast[tag] = scene.cast[tag]
+	for known in _shots: for tag in known.extra.get("cast", {}): said.cast[tag] = {"role": _role(known.extra.cast[tag])}
 	_first(said)
 	if scene.kind != "busted_gag":
 		for shot in said.shots: for row in shot.put: if row[0] == "player": left_at = _vector(row[1])
@@ -175,6 +191,8 @@ func _translate(scene: Dictionary, shot: Dictionary, vars: Dictionary, extra := 
 	out.time = ours[-1] + (3.6 if extra.get("title", false) else 0.0)
 	var stands := {}
 	for tag in shot.get("put", {}): stands[tag] = extra.get("put", {}).get(tag, shot.put[tag])
+	# Who is named in the script and not in its list, such as the rest of six scooters.
+	for tag in extra.get("cast", {}): stands[tag] = extra.put[tag]
 	for tag in stands:
 		var p: Array = stands[tag]
 		out.put.append([tag, _point(at, p), turn + rad_to_deg(p[3])])
@@ -337,6 +355,8 @@ func _role(tag: String) -> String:
 # --- running it
 
 func _open(hour: float, moves_on: bool) -> void:
+	var now: float = hour if hour >= 0.0 else sandbox.main.clock.hour
+	_late = now < 6.0 or now > 18.0
 	_shots = []
 	_shot = -1
 	_fire = -1.0
@@ -379,6 +399,7 @@ func _actor(tag: String, descriptor: Dictionary) -> Node3D:
 	var config: Dictionary = sandbox.senior() if id == "player" else {}
 	if id == "player": config.outfit = descriptor.get("outfit", config.get("outfit", "uniform"))
 	out.setup(sandbox._wardrobe.dress(id, config, nth), sandbox.main.town.footing.floor_height_at)
+	if SHOES.has(id): for paint in out.figure.paints: paint.set_shader_parameter("shoes", SHOES[id])
 	return out
 
 
@@ -395,6 +416,8 @@ func _cut(i: int) -> void:
 	for thing in _things.values(): thing.queue_free()
 	_things.clear()
 	_drives.clear()
+	_twirls.clear()
+	for tag in _rides.keys(): _gets_off(tag)
 	for one in _flies: one.what.queue_free()
 	_flies.clear()
 	_done.clear()
@@ -411,6 +434,9 @@ func _cut(i: int) -> void:
 		cinema.cast[tag].visible = cinema._placed.has(tag)
 		# Somebody who stays goes on with what they do. Whoever stands elsewhere now begins anew.
 		if now.cuts and cinema._shot.get("put", []).any(func(row): return row[0] == tag): cinema.cast[tag].reset()
+		# By night each single hair was drawn again into the shadow picture of every lamp, 5 to 8 ms with close faces. The head throws its shadow without it.
+		for lock: GeometryInstance3D in cinema.cast[tag].figure.locks:
+			if lock: lock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _late else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		cinema.cast[tag].hold(null, "right")
 		cinema.cast[tag].hold(null, "left")
 		cinema.cast[tag].wears_on_face(null)
@@ -456,10 +482,11 @@ func _stand(row: Dictionary, at: Transform3D) -> void:
 		# Its springs and shadow settle once, and paint takes the light of the place.
 		one.move(0.0, 0.0, 0.0)
 		if sandbox.main.rig: one.light(sandbox.main.rig)
+		# true, or how bright: what stands close before a full beam burns out.
 		if row.get("lamp", false):
 			var beam := SpotLight3D.new()
 			beam.light_color = Color("fff1d6")
-			beam.light_energy = 3.0
+			beam.light_energy = 3.0 if row.lamp is bool else float(row.lamp)
 			beam.spot_range = 11.0
 			beam.spot_angle = 24.0
 			one.add_child(beam)
@@ -498,11 +525,17 @@ func tick(dt: float) -> void:
 		drive.t = minf(drive.t + dt / drive.long, 1.0)
 		var k := smoothstep(0.0, 1.0, drive.t)
 		drive.what.global_position = drive.from.lerp(drive.to, k)
-		if drive.what.has_method("move"): drive.what.move(dt, drive.from.distance_to(drive.to) / drive.long * 6.0 * drive.t * (1.0 - drive.t), 0.0)
+		if drive.turns: drive.what.global_rotation.y = lerp_angle(drive.yaw, drive.yaw + drive.turns, k)
+		drive.what.set_meta("speed", drive.from.distance_to(drive.to) / drive.long * 6.0 * drive.t * (1.0 - drive.t))
+		if drive.what.has_method("move"): drive.what.move(dt, drive.what.get_meta("speed"), 0.0)
 	_fly(dt)
+	for tag in _rides: _seat(tag)
 	_faces()
 	_listens(dt)
-	for tag in cinema.cast: if cinema._placed.has(tag): cinema.cast[tag].step(dt)
+	for tag in cinema.cast:
+		if _rides.has(tag): _ride(dt, _rides[tag])
+		elif cinema._placed.has(tag): cinema.cast[tag].step(dt)
+	_twirl(dt)
 	_ours = lens.step(dt, _shot, now, t)
 	if not _ours: _light(now)
 	_insert(now, t)
@@ -666,7 +699,7 @@ func _beat(beat: Array, now: Dictionary) -> void:
 				to.y = 0.0
 				if to.length() > 0.05: actor.global_basis = Basis.looking_at(to)
 		"fly": _throw(beat, now)
-		"act": if actor: actor.act(beat[3], beat[4] if beat.size() > 4 else 1e6 if beat[3] in ["sit_kerb", "arms_crossed", "hold_phone", "hold_slip", "hold_cake", "wrap_fist", "hold_out", "wrap_hands", "wipe_board", "stand_easy", "sit_kerb", "sit_talk", "chair", "chair_talk", "stool", "lean", "wipe_low"] else 0.0)
+		"act": if actor: actor.act(beat[3], beat[4] if beat.size() > 4 else 1e6 if beat[3] in ["sit_kerb", "arms_crossed", "hold_phone", "hold_slip", "hold_cake", "wrap_fist", "hold_out", "wrap_hands", "wipe_board", "stand_easy", "sit_kerb", "sit_talk", "chair", "chair_talk", "stool", "lean", "wipe_low", "sit_propped"] else 0.0)
 		"hold":
 			var more: Dictionary = beat[5].duplicate() if beat.size() > 5 else {}
 			if more.has("artifact"): more.reader = sandbox.artifact
@@ -687,19 +720,101 @@ func _beat(beat: Array, now: Dictionary) -> void:
 		"show": if _things.has(beat[2]): _things[beat[2]].show()
 		"hide": if _things.has(beat[2]): _things[beat[2]].hide()
 		"drive":
-			if _things.has(beat[2]): _drives.append({"what": _things[beat[2]], "from": _things[beat[2]].global_position, "to": _ground(now.at * _vector(beat[3])) + Vector3.UP * beat[3][1], "long": float(beat[4]), "t": 0.0})
+			if _things.has(beat[2]):
+				_drives.append({"what": _things[beat[2]], "from": _things[beat[2]].global_position, "to": _ground(now.at * _vector(beat[3])) + Vector3.UP * beat[3][1], "long": float(beat[4]), "t": 0.0,
+					"yaw": _things[beat[2]].global_rotation.y, "turns": float(beat[5]) if beat.size() > 5 else 0.0})
+		"ride": if actor: _gets_on(beat, now)
+		"gets_off": _gets_off(beat[2])
+		"visor": if _rides.has(beat[2]): _rides[beat[2]].lifts = [float(beat[3]), float(beat[4]) if beat.size() > 4 else 0.0]
+		"twirl": if actor and actor.held.has(beat[3]): _twirls.append({"what": actor.held[beat[3]].get_child(0).get_child(0), "turns": float(beat[4]), "long": float(beat[5]), "t": 0.0})
 		"splash":
 			for size in [0.05, 0.09]:
 				var one := Things.burst(Things.PINK, 160, 5.5, 1.3, size)
 				_set.add_child(one)
 				one.global_position = now.at * _vector(beat[2])
 			sandbox.sound("splash", now.at.origin)
+		"blow": _whistles(now)
 		"thud": sandbox.sound("stamp", now.at.origin)
 		"flash":
 			_white.color.a = 1.0
 			sandbox.sound("shutter", now.at.origin)
 		"polaroid": _polaroid()
 		"fireworks": _fire = 0.0
+
+
+# [when, "ride", who, what they sit on, {…}]: a vehicle or a thing of the shot, or a place [x, 0, z, yaw] with "as", one of SEATS. "pillion" behind somebody, "off" from
+# the middle of what they sit on, "helmet" as place/things.gd makes one, "in" the seconds that it takes to get on. They talk, look and use their hands as on foot.
+func _gets_on(beat: Array, now: Dictionary) -> void:
+	_gets_off(beat[2])
+	var more: Dictionary = beat[4] if beat.size() > 4 else {}
+	var actor = cinema.cast[beat[2]]
+	cinema._walk.erase(beat[2])
+	var seat := Astride.new()
+	_set.add_child(seat)
+	_rides[beat[2]] = {"seat": seat, "on": beat[3] if beat[3] is String else "", "more": more, "visor": 0.0, "lifts": [],
+		"at": Transform3D.IDENTITY if beat[3] is String else Transform3D(now.at.basis * Basis(Vector3.UP, PI + beat[3][3]), _vector(_point(now.at, beat[3])))}
+	var from: Transform3D = actor.figure.global_transform
+	_seat(beat[2])
+	actor.figure.global_transform = from
+	seat.borrow(actor, true)
+	if more.has("in"): seat.gets_on(more.in)
+
+
+func _gets_off(tag: String) -> void:
+	if not _rides.has(tag): return
+	var seat: Astride = _rides[tag].seat
+	_rides.erase(tag)
+	if not is_instance_valid(seat): return
+	if is_instance_valid(seat.who):
+		var actor = seat.who
+		seat.give_back()
+		actor.reset()
+	seat.queue_free()
+
+
+func _under(ride: Dictionary) -> Transform3D:
+	if not ride.on: return ride.at
+	if not _things.has(ride.on): return ride.seat.global_transform
+	return _things[ride.on].global_transform * Transform3D(Basis.IDENTITY, _vector(ride.more.off) if ride.more.has("off") else BUGGY if ride.more.get("as") == "buggy" else Vector3.ZERO)
+
+
+# The actor is where they sit, for whoever looks at them and for the lens.
+func _seat(tag: String) -> void:
+	var ride: Dictionary = _rides[tag]
+	var at := _under(ride)
+	var behind := 0.0
+	if ride.on and not ride.more.has("as") and _things.has(ride.on): behind = _things[ride.on].sheet["pillion" if ride.more.get("pillion", false) else "rider"].hip[2]
+	cinema.cast[tag].global_transform = Transform3D(at.basis.orthonormalized(), at * Vector3(0, 0, behind))
+
+
+func _ride(dt: float, ride: Dictionary) -> void:
+	var on = _things.get(ride.on)
+	var how := {"at": _under(ride), "pillion": ride.more.get("pillion", false), "speed": on.get_meta("speed", 0.0) if on else 0.0, "helmet": ride.more.get("helmet"), "acts": true}
+	if ride.more.has("as"): how.seat = SEATS[ride.more.as]
+	else: how.car = on
+	ride.seat.step(dt, how)
+	if ride.lifts:
+		ride.visor = move_toward(ride.visor, ride.lifts[0], dt / ride.lifts[1] if ride.lifts[1] > 0.0 else 1.0)
+	if how.helmet is Dictionary: ride.seat.lifts_visor(smoothstep(0.0, 1.0, ride.visor))
+
+
+func _whistles(now: Dictionary) -> void:
+	if DisplayServer.get_name() == "headless": return
+	var one := AudioStreamPlayer3D.new()
+	one.stream = Things.shrill()
+	one.unit_size = 9.0
+	one.volume_db = -5.0
+	_set.add_child(one)
+	one.global_position = cinema.cast.chu_hung.global_position + Vector3.UP * 1.6 if cinema.cast.has("chu_hung") else now.at.origin
+	one.play()
+
+
+# What a hand holds turns in it, about the line out of the palm.
+func _twirl(dt: float) -> void:
+	for one in _twirls:
+		one.t = minf(one.t + dt / one.long, 1.0)
+		if is_instance_valid(one.what): one.what.rotation.z = smoothstep(0.0, 1.0, one.t) * TAU * one.turns
+	_twirls = _twirls.filter(func(one): return one.t < 1.0)
 
 
 # Something goes through the air from one hand to another, or to a place: [when, "fly", thing, from, to, seconds, what it is like].
@@ -803,6 +918,8 @@ func _ended(skipped: bool) -> void:
 func _clear() -> void:
 	lens.rest()
 	_flies.clear()
+	_twirls.clear()
+	for tag in _rides.keys(): _gets_off(tag)
 	if is_instance_valid(_set): _set.queue_free()
 	_set = null
 	_things.clear()

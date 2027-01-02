@@ -26,7 +26,9 @@ const WIDE := 16.0 / 9.0
 const SIZES := {"eyes": 0.40, "close": 0.56, "chest": 0.78, "waist": 1.15, "knees": 1.55, "full": 2.2}
 ## The layer of place/faces.gd that only people wear. What a film crew puts up lights them and no wall.
 const PEOPLE := 1 << 21
-const REACH := 9.0
+## How far a light goes beyond the face it is for, in times of its distance. The graphics card asks each point of the picture within its reach about it, even where
+## nobody stands, so a reach of 9 m for every light cost 2 to 3 ms in a close picture.
+const REACH := 1.7
 
 var scenes
 ## What the cut was worked out to be: eye, look, goes, turns, fov, and the middle of whoever it is about.
@@ -43,7 +45,6 @@ var _time := 0.0
 func setup(host) -> void:
 	scenes = host
 	for light: OmniLight3D in [_key, _rim]:
-		light.omni_range = REACH
 		light.omni_attenuation = 0.8
 		light.light_cull_mask = PEOPLE
 		light.light_specular = 0.35
@@ -266,6 +267,7 @@ func beside(camera: Camera3D, now: Dictionary, night: bool) -> void:
 	_key.visible = (night or not own.is_empty()) and not now.extra.get("unlit", false)
 	_key.light_color = Color("ffe2c4")
 	_key.global_position = now.at * _vector(own) if own else camera.global_transform * Vector3(1.1, 0.7, 0.2)
+	_key.omni_range = 9.0
 	_key.light_energy = own[3] if own else 0.3
 
 
@@ -273,7 +275,8 @@ func beside(camera: Camera3D, now: Dictionary, night: bool) -> void:
 func _put(light: OmniLight3D, from: Vector3, to: Vector3, much: float) -> void:
 	light.global_position = from
 	var d := from.distance_to(to)
-	var fall := pow(maxf(1.0 - pow(d / REACH, 4.0), 0.0), 2.0) * pow(maxf(d, 0.01), -0.8)
+	light.omni_range = maxf(d * REACH, d + 1.0)
+	var fall := pow(maxf(1.0 - pow(d / light.omni_range, 4.0), 0.0), 2.0) * pow(maxf(d, 0.01), -0.8)
 	light.light_energy = much / maxf(fall, 0.05)
 
 
