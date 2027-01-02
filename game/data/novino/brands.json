@@ -1,0 +1,42 @@
+{
+ "about": "Signs of the made-up firms, for place/brands.gd, which says what each part means. The names come from docs/NAMES.md, the emblems from tools/emblems.py. tests/check_brands.py reads this file.",
+ "numbers": {"S1": "B1", "S2": "B2"},
+ "instead": {
+  "techno letters": {"words": [["GIZMOPARK TOWER", "f1f4f5"]], "emblem": {"name": "gizmopark", "high": 1.45, "gap": 0.35}, "shine": 1.1, "step": 1.0, "source": "Ours: a cog with a bright idea before the name"},
+  "mall fins yellow": {"second": "c9382b", "source": "Ours: every other coloured fin is red, for a made-up mall"},
+  "mall fins yellow above": {"second": "c9382b", "source": "Ours: as the row below it"},
+  "vinuni gate": {"source": "Ours: a crest and a name of metal over the arch, on both sides", "parts": [
+   {"emblem": "veryuni", "at": [-5.9, 14.95], "high": 3.3, "deep": 0.16, "metal": true},
+   {"say": "VERYUNI", "at": [2.1, 14.95], "high": 1.65, "font": "playfair-display", "tone": "a97f33", "deep": 0.16, "metal": true}]},
+  "vinuni colonnade": {"bands": [[5.3, 0.42, "b28a43"], [4.86, 0.2, "1c376b", 0.55]], "source": "Ours: a ring of gold and one of blue round the neck of each column"},
+  "vinuni spire": {"star": {"make": "mortarboard", "at": 104.9, "reach": 2.45, "tone": "c08f2c", "cloth": "1c376b"}, "source": "Ours: a mortarboard on the spire, as high as the ornament before it"},
+  "charging sign 0": {"make": "brand", "low": 1.7, "body": [1.9, 3.7, 0.24, 1.7], "source": "Ours: the tick of VeryFast", "parts": [
+   {"panel": [1.6, 3.4], "at": [0, 1.7], "z": 0.01, "tones": ["1f3f9a", "1b347f"], "shine": 1.2},
+   {"panel": [1.6, 0.16], "at": [0, 0.5], "z": 0.016, "tones": ["9fc6f2"], "shine": 1.2},
+   {"emblem": "veryfast", "at": [0, 2.5], "z": 0.012, "high": 0.86, "deep": 0.02, "shine": 2.6},
+   {"emblem": "veryfast_name", "at": [0, 1.8], "z": 0.012, "high": 0.126, "deep": 0.02, "shine": 2.6},
+   {"say": "TRẠM SẠC", "at": [0, 1.24], "z": 0.012, "high": 0.2, "deep": 0.02, "tone": "f2f5f8", "shine": 2.6}]},
+  "charging sign 1": {"make": "brand", "low": 1.7, "body": [1.9, 3.7, 0.24, 1.7], "source": "Ours: the tick of VeryFast", "parts": [
+   {"panel": [1.6, 3.4], "at": [0, 1.7], "z": 0.01, "tones": ["1f3f9a", "1b347f"], "shine": 1.2},
+   {"panel": [1.6, 0.16], "at": [0, 0.5], "z": 0.016, "tones": ["9fc6f2"], "shine": 1.2},
+   {"emblem": "veryfast", "at": [0, 2.5], "z": 0.012, "high": 0.86, "deep": 0.02, "shine": 2.6},
+   {"emblem": "veryfast_name", "at": [0, 1.8], "z": 0.012, "high": 0.126, "deep": 0.02, "shine": 2.6},
+   {"say": "TRẠM SẠC", "at": [0, 1.24], "z": 0.012, "high": 0.2, "deep": 0.02, "tone": "f2f5f8", "shine": 2.6}]},
+  "vinschool court": {"letters": {"high": 1.74, "shift": -0.21, "shine": 0.9, "step": 1.0, "words": [["VERYGOOD", "c5222a"], ["SCHOOL", "233a8c"]], "emblem": {"name": "verygoodschool", "high": 3.1, "gap": 0.7}},
+   "shade": {"at": 4.53, "deep": 4.8, "wide": 23.1, "thick": 0.23, "tone": "8e1f26", "rods": 7}, "source": "Ours: the crest with the large star beside the name, and a red roof over the entrance"}
+ },
+ "rows": [
+  {"id": "mall name fold", "make": "brand", "from": [1118.98, 19.76], "to": [1142.5, 41.37], "out": 0.8, "low": 11.0, "seen": 900, "source": "Ours: the real front has a name somewhere. Before the folds, whose ridges stand out some 0.6 m", "parts": [
+   {"emblem": "verycom", "at": [-11.4, 2.9], "high": 4.0, "deep": 0.16, "shine": 1.5},
+   {"say": "VERYCOMMERCIAL", "at": [2.2, 2.5], "high": 1.65, "tone": "d3202e", "deep": 0.16, "shine": 1.7}]},
+  {"id": "mall name wing", "make": "letters", "from": [1194.2, 61.64], "to": [1215.0, 73.53], "out": 1.35, "low": 8.22, "high": 0.9, "apart": 0.5, "seen": 500, "step": 1.0, "shine": 1.7, "words": [["VERYCOMMERCIAL", "f4f1ec"], ["MEGA MALL", "f4f1ec"]], "emblem": {"name": "verycom", "high": 1.9, "gap": 0.4}, "source": "Ours: on the edge of the roof over the walk"}
+ ],
+ "grounds": [
+  {"at": [-784.994, 121.416], "name": "Trường Quốc tế VeryBright", "lines": [[["TRƯỜNG QUỐC TẾ", "#6d1f2b", 0.5]], [["VERYBRIGHT", "#b9811f", 1.0]]]},
+  {"at": [-956.733, 240.505], "name": "Trường Quốc tế VeryBright", "lines": [[["TRƯỜNG QUỐC TẾ", "#6d1f2b", 0.5]], [["VERYBRIGHT", "#b9811f", 1.0]]]},
+  {"at": [-892.185, -97.912], "name": "Trường Trung học phổ thông VeryGoodSchool MegaBay Park", "lines": [[["TRƯỜNG TRUNG HỌC PHỔ THÔNG", "#233a8c", 0.5]], [["VERYGOOD", "#c5222a", 1.0], ["SCHOOL", "#233a8c", 1.0]], [["MEGABAY PARK", "#233a8c", 0.5]]]},
+  {"at": [-604.948, -130.319], "name": "Trường Tiểu học VeryGoodSchool", "lines": [[["TRƯỜNG TIỂU HỌC", "#233a8c", 0.5]], [["VERYGOOD", "#c5222a", 1.0], ["SCHOOL", "#233a8c", 1.0]]]},
+  {"at": [-452.373, -170.877], "name": "Trường Mầm non VeryGoodSchool", "lines": [[["TRƯỜNG MẦM NON ", "#233a8c"], ["VERYGOOD", "#c5222a"], ["SCHOOL", "#233a8c"]]]},
+  {"at": [-1041.068, 122.269], "name": "Trường Trung học cơ sở VeryGoodSchool", "lines": [[["TRƯỜNG TRUNG HỌC CƠ SỞ", "#233a8c", 0.5]], [["VERYGOOD", "#c5222a", 1.0], ["SCHOOL", "#233a8c", 1.0]]]}
+ ]
+}

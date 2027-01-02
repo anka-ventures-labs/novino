@@ -178,9 +178,12 @@ func _sheet(it: Dictionary) -> Control:
 		sheet.move_child(ruled, 0)
 	if it.kind == "pass": rows.add_child(Kit.picture(Vector2(64, 12), func(size): return [["rect", Rect2(Vector2.ZERO, size), Color(ink, 0.3)]]))
 	var stamp := _stamp(Kit.words(loc, it.stamp), accent)
-	var heading := Kit.label(19, accent if it.kind in ["flyer", "chat_print"] else ink, width - stamp.custom_minimum_size.x - 16)
+	# A letter of the school has its crest before the name.
+	var crest: Control = Kit.picture(Vector2(40, 44), func(size: Vector2): return Picture.crest(size * Vector2(0.5, 0.48), size.x * 0.43)) if it.visual == "vinschool_form" else null
+	var heading := Kit.label(19, accent if it.kind in ["flyer", "chat_print"] else ink, width - stamp.custom_minimum_size.x - 16 - (56 if crest else 0))
 	heading.text = Kit.words(loc, it.heading)
 	var top := Kit.box(true, 16)
+	if crest: top.add_child(crest)
 	top.add_child(heading)
 	top.add_child(stamp)
 	rows.add_child(top)

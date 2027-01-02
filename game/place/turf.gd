@@ -188,6 +188,8 @@ var _count := 0
 var tufts: Node3D:
 	set(value):
 		tufts = value
+		var budget := Web.outdoor_budget()
+		if tufts and not budget.is_empty(): WebTrim.lawn_and_tufts(tufts, tufts.get_parent(), budget)
 		_dots()
 
 
@@ -231,6 +233,7 @@ func ground(paving: Paving) -> void:
 
 
 const Web := preload("res://web.gd")
+const WebTrim := preload("web_trim.gd")
 
 static func _change(text: Resource, pairs: Array, else_: String) -> void:
 	var code := Web.patch_shader(text.code, pairs)
@@ -264,6 +267,8 @@ func hedges(grove: Node3D) -> void:
 	for kind: Dictionary in grove._kinds.values():
 		if kind.variants[0].far >= 0: continue
 		for mat: ShaderMaterial in grove.materials(): if mat.get_shader_parameter("map") == kind.leaf: mat.set_shader_parameter("hedge", true)
+	var budget := Web.outdoor_budget()
+	if not budget.is_empty(): WebTrim.grove(grove, budget)
 
 
 ## Takes the blades from where the plot is paved now. After `lay()`, and once.

@@ -11,6 +11,7 @@ const Strollers := preload("res://addons/anka_world/streets/strollers.gd")
 const People := preload("res://addons/anka_world/people/people.gd")
 const Visitors := preload("res://addons/anka_world/people/visitors.gd")
 const Crowd := preload("res://addons/anka_world/people/crowd.gd")
+const Web := preload("res://web.gd")
 const Shopfronts := preload("shopfronts.gd")
 const Altered := preload("altered.gd")
 ## Metres to which scooters stand before the houses.
@@ -70,7 +71,7 @@ func setup(place) -> void:
 	if humans.is_absolute_path() and FileAccess.file_exists(humans.path_join("library/looks.json")):
 		library = People.new(humans.path_join("library"))
 	var gathering: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/people.json"))
-	visitors.set_down(gathering.rows, "res://assets/people/lookout", main.town.footing, library)
+	Web.defer_visitors(visitors, gathering.rows, "res://assets/people/lookout", main.town.footing, library)
 	var models := _models
 	fleet.most = int(data.whole.at_most)
 	# A whole car has up to 170,000 triangles, drawn again for each shadow map.

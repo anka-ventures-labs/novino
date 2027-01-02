@@ -205,7 +205,7 @@ breadth of chest, waist and hips, depth, and how thick arms, thighs and neck are
 
 | Outfit | What it is | Garments |
 | --- | --- | --- |
-| `uniform` | A navy polo with ribbed collar and cuffs, each with a thin white line, and a small emblem of our own on the left of the chest: an open book in a ring. Boys wear it over beige khaki trousers, girls tucked into a beige khaki skirt with a wrap and two buttons. White canvas shoes | `m_polo`, `f_polo` |
+| `uniform` | A navy polo with ribbed collar and cuffs, each with a thin white line and a gold one beside it, and the crest of VeryGoodSchool on the left of the chest: a shield, red over blue, with a gold star that is too large for it ([PARODY_SIGNS.md](PARODY_SIGNS.md)). Boys wear it over beige khaki trousers, girls tucked into a beige khaki skirt with a wrap and two buttons. White canvas shoes | `m_polo`, `f_polo` |
 | `formal` | A white shirt with short sleeves and a navy tie, tucked into the same trousers or skirt | `m_formal`, `f_formal` |
 
 - Everybody at school wears `uniform` unless the cast says otherwise. The player cannot choose `formal`. A picture of a cutscene asks for it with `"wears": {"linh": "formal"}` in

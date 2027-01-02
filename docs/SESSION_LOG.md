@@ -2870,11 +2870,205 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
 - **Fixed owner names kept verbatim:** VinFast → VeryFast, Vinschool → VeryGoodSchool, Vinhomes → VeryBigHomes; other real vehicle makers listed in a separate unapplied section of `docs/NAMES.md` for the owner's decision.
 - **Checked:** `python3 -m json.tool game/data/novino/names.json` and `python3 tests/check_texts.py` pass with zero errors.
 
+## 2027-01-02 17:20 ICT: apply parody names across all player-visible texts and docs for OR-23 (Gemini Neon)
+- **Applied the parody names from `game/data/novino/names.json`** across all 11 files in `story/` and `story/loc/` (keeping all IDs, keys, ordinary words such as *Pearl White* / *Trắng Ngọc Trai*, and public Hanoi place names intact, and keeping UI button/plate/stop lengths within 10% of the prior category maxima). Added `Royal Wave Park`, `Grand World`, and `Crystal Lagoon` entries to `names.json` and `docs/NAMES.md`.
+- **Updated design docs** (`docs/STORY.md`, `docs/MISSIONS_AND_MECHANICS.md`, `story/director_briefs.md`) with the new names while leaving `research/`, `sources/`, and the source attributions in `CREDITS.md` with their true names.
+- **Added bilingual fiction/parody disclaimer (`legal.parody`)** to `CREDITS.md`, to the bottom of the title screen (`game/ui/menu.gd`), and to the HUD/guide credit line (`game/place/hud.gd`).
+- **Wired pinned-data pass-through** via `loc.parody()` in `game/place/loc.gd`, called from `game/place/hud.gd` (road lane names) and `game/place/sandbox.gd` (road lane names and vehicle names); updated `game/ui/workshop.gd` stock paint label to `Vibo200` and `tests/test_ui.gd` expected title and Tú nickname (`Tú "Throne"`). Left `driving.gd`, `landmarks.gd`, `lobby.gd`, `story_places.json`, and all pinned town files untouched.
+- **Checked:** `python3 tools/ocp1.py check`, `python3 engine.py`, `python3 tools/stage_story.py`, `python3 tools/stage_story.py --check`, `python3 tests/check_story.py --staged`, and `python3 tests/check_texts.py` all pass (433 UI keys, 1332 of 1378 texts shown).
+
+### 2027-01-02 · 17:21 ICT · Owner approves parodying other vehicle makers too (OR-23)
+- Owner confirmed *"yes"* to applying the same parody names, emblems and altered designs to the other real vehicle makers in Novino's town.
+- Checked `atum.lock.json` and `game/data/life.json`: exactly seven non-VinFast vehicles are pinned and used in Novino: five cars (`toyota_vios` -> `rollota_velo`, `hyundai_grand_i10` -> `hypeday_i10`, `kia_morning` -> `cya_sunrise`, `mazda_cx5` -> `zoomda_z5`, `model_y` -> `sparkla_why`) and two two-wheelers (`honda_wave_alpha` -> `honkda_surf`, `honda_vision` -> `honkda_blur`). Porsche, Volvo, Land Rover, Jeep and VW exist in Atum World's engine repo but are not in Novino's lockfile or town.
+- Steered Gemini Neon's names worker (`b27eb33`) to promote its Section 8 other-maker names into active entries in `game/data/novino/names.json`, `docs/NAMES.md`, and `tests/check_texts.py`.
+- Dispatched a fifth conflict-free Opus 5.6 worker for those seven other-maker vehicles (`tools/altered/other_makes.py`, `tools/altered/other_makes.lock.json`, `tools/altered/emblem/other/`, `game/data/novino/other_vehicles.json`, `docs/ALTERED_OTHER_VEHICLES.md`, `docs/pictures/parody/other_*.jpg`), leaving `cars.py`, `bikes.py`, `build.py` and `game/place/*` untouched for clean coordinator assembly.
+
+## 2027-01-02 17:21 ICT: add real-name regression guard to tests/check_texts.py for OR-23 (Gemini Neon)
+- **Extended `tests/check_texts.py`** with `real_name_patterns()`, `find_real_names()`, and `check_real_names()` reading `game/data/novino/names.json`, so CI fails if any player-visible text in EN or VI contains a forbidden real name with or without Vietnamese accents.
+- **Avoided false positives:** scans only player-facing text values (never IDs or JSON keys) with word boundaries, and excludes ordinary accented phrases (`Trắng Ngọc Trai` for the paint colour Pearl White, and `biện hộ` for court defense whose unaccented form collides with `Biển Hồ`).
+- **Checked:** `python3 tests/check_texts.py`, `python3 tests/check_story.py --staged`, and a 38-case unit matrix (27 forbidden accented/unaccented cases caught, 11 ordinary/ID/character cases allowed) all pass with zero failures.
+
+## 2027-01-02 17:22 ICT: promote other real vehicle makers to active parody entries for OR-23 (Gemini Neon)
+- **Promoted all 11 other vehicle makers and 7 pinned non-VeryFast vehicle models** (`toyota_vios`, `hyundai_grand_i10`, `kia_morning`, `mazda_cx5`, `model_y`, `honda_wave_alpha`, `honda_vision`) into active `entries` and `vehicles_by_id` in `game/data/novino/names.json` and Section 8 of `docs/NAMES.md` per the owner's approval.
+- **Extended `tests/check_texts.py`** to catch all 11 real maker brands and their model names (`Vios`, `Grand i10`, `CX-5`, `Model Y`, `Wave Alpha`, `Honda Vision`, `Kia Morning`, and case-sensitive all-caps `KIA`), while keeping ordinary words (`morning`, `vision`, `wave`, and Vietnamese `kia` as in `bên kia` / `kia kìa`) safe from false positives; excluded plain `Kia` from substring pass-through in `game/place/loc.gd`.
+- **Checked:** `tools/ocp1.py check`, `engine.py`, `tools/stage_story.py --check`, `tests/check_story.py --staged`, `tests/check_texts.py`, and a 62-case unit matrix (45 forbidden + 17 allowed) all pass with zero failures.
+
+## 2027-01-02 17:26 ICT: phone layout polish and full MacBook headless verification for OR-23 (Gemini Neon)
+- **Fixed two small phone-layout issues found by `tests/test_touch_screen.gd`:** kept the title-screen legal notice (`_legal` in `game/ui/menu.gd`) at 12 pt on low screens (satisfying the touch readability check with zero overlap), and shortened `place.sapphire_court` in `story/loc/ui_en.json` to `BlueGem Court` so the toast stays clear of the mission box on small phone screens.
+- **Verified on the Mac mini (static checks):** `tools/ocp1.py check` (150 files), `engine.py` (1245 files), `tools/stage_story.py` and `--check` (11 staged files), `tests/check_story.py --staged`, `tests/check_texts.py` (1332 of 1378 texts shown, 46 excused, 0 forbidden real names), and all UI string groups within 10% of their prior max lengths.
+- **Verified on the MacBook (`NOVINO_ATUM_LOCAL=/Volumes/NovinoBuild/atum-fourth`, headless):** `test_story_runtime.gd`, `test_ui.gd`, `test_bus_ride.gd` (`words` and `list`), `test_screen.gd` (1,368 pictures), `test_touch_screen.gd` (1,040 pictures), `test_touch.gd` (1,634 checks), `test_loc.gd`, and `test_activities.gd` all pass with zero failures.
+
+### 2027-01-02 · 17:28 ICT · Parody names lane joined on `feat/living-town-8` (OR-23)
+- Merged Gemini Neon's parody names branch (`88a52a1`) into `feat/living-town-8` with zero code conflicts (only `docs/SESSION_LOG.md`).
+- Re-staged `game/story/` and verified all five static checks locally (`ocp1.py check`, `engine.py`, `stage_story.py --check`, `check_story.py --staged`, `check_texts.py`). Note: `lobby.gd` line 557 (`Gala Biển Hồ` -> `Gala Vịnh Muối`) and `driving.gd` line 212/NAMES remain with the signs and vehicle workers. Four Opus visual/vehicle lanes continue in parallel.
+
+### 2027-01-02 17:19 ICT · Parody signs: eight emblems of our own (OR-23)
+- `tools/emblems.py` draws the emblems of the made-up firms from circles, lines and polygons: a fat proud bird with a roof for a hat (VeryBigHomes), a crest with a gold star that is too large for it (VeryGoodSchool), a book as a V under a huge mortarboard (VeryUni), a smiling shopping bag (VeryCom), the face of a bus (VeryBus), the sun in dark glasses (VeryBright) and a cog with a bulb in it (GizmoPark). None was traced from a real emblem.
+- It writes `sources/emblems/*.svg` and triangles for the game in `game/data/novino/emblems.json`. The result is the same to the byte each time.
+- `tests/parody_views.json` has the cameras for pictures before and after. The pictures before the change are drawn.
+
 ## 2027-01-02 17:16 ICT: The mark of VeryFast (Claude Opus, OR-23, cars)
 - **Drawn from nothing:** a tick of approval with three lines of wind behind it, in silver. Its corners are numbers in `tools/altered/emblem.py`, which writes `tools/altered/emblem/veryfast_silver.svg`, `_black`, `_white` and `_name` (the mark beside VERYFAST). It is not symmetrical, so a mirrored one is easy to notice. No real logo was traced or opened.
 - **Letters:** Michroma, SIL Open Font License 1.1, fetched from the public Google Fonts repository. Only the outlines of the letters we need are kept (`letters.json`, with the licence beside it), so no build needs the font.
 - **Who uses it:** the scooters and the signs take the same SVG files and the same numbers.
 
+### 2027-01-02 17:30 ICT · Parody signs: the town's boards, gates, towers, plates and the school's crest (OR-23)
+
+- The signs of the town now carry the names of `game/data/novino/names.json` and emblems drawn by us. `game/data/novino/brands.json` says what stands where, `game/place/brands.gd` reads it, and `landmarks.gd`, `named.gd`, `furniture.gd`, `lobby.gd` use it. The pinned files of the Hanoi base are untouched.
+- Street name plates, bus stop plates and the charger's screen come from `game/data/novino/signs.bin`, made by `tools/parody_plates.py` and `tests/pack_plates.gd`. It is as large on the card as the one before.
+- The uniform keeps its navy polo and khaki. Its crest is now ours, with a gold star too large for the shield, and the collar has a gold line beside the white one.
+- `game/place/finish.gd` belongs to another lane. Three lines in `setup()` put our own `grounds.gd` in, which renames the gate boards.
+- Drawn on the MacBook by day and by night without script errors. The tests and the inventory come in the next commits.
+
+### 2027-01-02 17:50 ICT · Parody signs: inventory, checks, tests and the packed app (OR-23)
+
+- `docs/PARODY_SIGNS.md` says what bore a real name, what stands there now, how the layer works and what it costs. Thirteen pairs of pictures are under `docs/pictures/parody/`.
+- New: `tests/check_brands.py` (CI runs it) and `tests/test_brands.gd`. `tools/brands.py clean` takes the old plates and words out of the copy that `tools/web.sh` and `tools/mac_app.sh` pack. Tried here on a copy made of links: the base kept its hashes. Neither app was built.
+- The school's letter in the game has the crest. The lobby's slide says Gala Vịnh Muối, as the names table does.
+- Passed on the MacBook: shops, start, story_places, test_pavement, test_sandbox_host, test_screen, test_ui, test_brands, play_missions 0 to 4. `test_sandbox_host.gd` waited for "Get out of my VF 7!", which the names lane had turned into "Very 7", so the test says that now.
+- `tests/ocean_landmarks.gd` and `tests/technopark.gd` are pinned and still look for the old letters. They fail on those, and `test_brands.gd` measures the same things on the new ones.
+
+### 2027-01-02 · 17:54 ICT · Parody signs, emblems, street plates and uniform joined (OR-23)
+- Fast-forward merged Opus's parody signs branch (`74a730c`) onto `feat/living-town-8` with zero conflicts.
+- Inspected before/after pictures (`school_front.jpg`, `mall.jpg`, `gizmopark.jpg`, `uniform.jpg`, `estate_gate.jpg`): day/night lighting, lettering, emblems, mall facade, uniform crest, and estate gate all look clean and sharp.
+- Verified all six static CI checks on the merged head: `ocp1.py check`, `engine.py`, `stage_story.py --check`, `check_story.py --staged`, `check_texts.py`, and `check_brands.py` (`BRANDS OK`). Note: pinned Hanoi tests `ocean_landmarks.gd` and `technopark.gd` still assert old lettering; `test_brands.gd` replaces them for Novino.
+- Three vehicle lanes (VeryFast cars & bus, VeryFast scooters, seven other-maker vehicles) and six browser lanes on `acer-aspire` continue.
+
+### 2027-01-02 · 18:13 ICT · Renamed VeryCom to VeryCommercial (OR-23, owner request)
+- Updated every text, story, UI, doc, bus stop (`names.json`, `story/`, `story/loc/`, `docs/NAMES.md`, `docs/PARODY_SIGNS.md`, `docs/STORY.md`, `docs/MISSIONS_AND_MECHANICS.md`, `story/director_briefs.md`), 3D mall sign (`brands.json` folded wall + canopy wing resized cleanly for 14 letters), bus-stop plate sheet (`signs.bin`), and `tests/test_brands.gd` from `VeryCom` to `VeryCommercial`.
+- Verified all 6 static CI checks locally (`ocp1.py check`, `engine.py`, `stage_story.py --check`, `check_story.py --staged`, `check_texts.py`, `check_brands.py`) and 6 MacBook suites (`test_brands.gd`, `test_ui.gd`, `test_bus_ride.gd` words & list, `test_screen.gd`, `test_touch_screen.gd` — zero layout overlap), plus re-rendered and visually inspected all 4 mall views day & night (`docs/pictures/parody/mall.jpg`).
+
+## 2027-01-02 16:21 ICT: proved browser save loss on reload with tiny keep.gd probe (browser saves)
+- **Measured real Novino save sizes:** `novino.settings` 268 B, `test-load.auto` 2.8 KB, `novino-story-test.auto` (17 missions) 10.0 KB, `hanoi.auto` 96.9 KB, `test-through-nvs7047.auto` (with vehicle livery PNG) 219.7 KB (~293 KB base64, well within `localStorage` 5 MB quota).
+- **Inspected Godot 4.7.2 Web (`index.js`):** `GodotFS.init` mounts `IDBFS` without `autoPersist`; `GodotFS.sync()` drops any second call while `_syncing` is true (`Already syncing!`), and `FS.syncfs(false)` is async (`getLocalSet` -> IDB `getRemoteSet` -> IDB `reconcile`).
+- **Added `tests/web_saves.mjs`** and ran `--mode raw` (unmodified `addons/anka_world/interface/keep.gd` in a tiny Godot 4.7.2 Web export under Chrome via `heavy.sh`): **22/51 reloads failed** (13 missing, 9 older). Idle 0 ms: 2/4 older; idle 50–2000 ms: 0/16 lost. Busy page (80 ms/frame, 220 KB save): 0 ms 4/4 missing, 50 ms 4/4 missing, 200 ms 3/4 older, 500 ms 3/4 older, 2000 ms 1/4 older. `pagehide`-only saves: 5/5 missing (100% lost). Baseline write time: 2.2 ms median (4 KB), 6.6 ms median (220 KB).
+
+## 2027-01-02 16:59 ICT: fixed browser save loss across 51 reloads and busy deletes (browser saves)
+- **Added `game/place/keep_web.gd`** (subclasses `addons/anka_world/interface/keep.gd`, instantiated only on Web via `game/web.gd:make_keep()`, desktop untouched): synchronously mirrors verified `ATUMKEEP` bytes to `localStorage`, persists deletion tombstones on `erase()`, reconciles only strictly newer checksum-verified saves on boot (preserving `NEWER` version guards and ignoring corrupt/older backups), triggers immediate serialized IDBFS sync with re-queue and completion/error tracking, and returns `"This browser blocked saving"` when both browser stores refuse writes while letting the game continue.
+- **Updated `game/web.gd`** (`make_keep`, deduplicated `on_page_hide` across `pagehide`/`beforeunload`/`visibilitychange`, `hasSave` in harness), **1 line in `game/main.gd`** (`Web.make_keep(saves)`), **1 line in `game/place/loc.gd`** (`car.save_browser_blocked`), and EN/VI blocked-storage text in `story/loc/ui_en.json` & `ui_vi.json` (staged via `tools/stage_story.py`).
+- **Added engine wish** `docs/engine-wishes/08-browser-saves.md` + `08-browser-saves.patch` (verified `git apply --check` on Atum World `0191d3ab` and verified target match on Godot 4.7.2 `index.js`).
+- **Proved with `tests/web_saves.mjs --mode fixed`** in Chrome via `heavy.sh`: **51/51 reloads ok (0 missing, 0 older)** across idle/busy 0–2000 ms, rapid back-to-back writes, and `pagehide`-only saves; **6/6 busy deletes kept (0 resurrected)**; corrupt/stale/newer-version/pure-localStorage/sync-completion/blocked-storage checks all passed; write time 3.3 ms median (4 KB, +1.1 ms) and 12.6 ms median (220 KB, +6.0 ms); 0 JS exceptions.
+- **Static checks & headless tests:** `ocp1.py`, `engine.py`, `check_story.py --staged`, `check_texts.py`, `tests/test_story_runtime.gd`, and `tests/test_load.gd` all pass.
+
+## 2027-01-02 18:14 ICT: verified browser save fix in the full Novino Web build (browser saves)
+- **Built full Novino Web export** into `~/novino-web-saves` (`NOVINO_ATUM_LOCAL=~/Projects/novino-engine-fourth`, `0191d3ab`) and verified with `tests/web_saves.mjs --mode game --page ~/novino-web-saves/export --out ~/novino-web-saves/game-check` in Chrome (NVIDIA EGL/X11) through `~/tools/heavy.sh`:
+  - **0 ms immediate reload** after `saveNow()` (`14.25 h`): Continue enabled (`hasSave: true`), restored exact position (`distM: 0.0`) and hour (`14.254`, `hourDiff: 0.003`), `localStorage` mirror size `3,856 B` (`novino-keep:user://novino.auto`).
+  - **50 ms reload** after F5 manual save (`hand`) + `saveNow()` (`auto`, `17.50 h`): Continue enabled (`hasSave: true`), restored exact position (`distM: 0.0`) and hour (`17.504`, `hourDiff: 0.004`), both `auto` and `hand` mirrored (`3,856 B` each).
+  - **0 console errors, 0 JS exceptions.**
+
+## 2027-01-02 18:17 ICT: 90-minute sweep (began 18:14 ICT / 11:14 UTC, coordinator)
+- **Re-read:** `/Users/nmmacmini/.config/t3-code/PLAYBOOK.md` in full (unchanged, md5 `f482ae4a`), `docs/BACKLOG.md`, `docs/SESSION_LOG.md`, and `docs/ARCHITECTURE_PLAN.md`.
+- **Completed & joined since 16:44 ICT on `feat/living-town-8`:**
+  - VinBus stop-to-stop rides (`104f081`, Opus + Neon words `c1cda20`, OR-22).
+  - Parody names & bilingual texts (`88a52a1` / merge `8bf4375`, Gemini Neon, OR-23) + owner's `VeryCom -> VeryCommercial` update (`02867a5`, texts + 3D mall signs + bus-stop plates `signs.bin`, 6 MacBook suites + 4 mall renders green).
+  - Parody town signs, emblems, street plates & uniform (`74a730c`, Claude Opus, OR-23, 13 before/after pairs, `check_brands.py` in CI).
+  - Browser safe saves (`1b8e63b`, Gemini Neon on `acer-aspire`, OR-18): 51/51 reloads + 6/6 deletes + 5/5 `pagehide` + 0 ms & 50 ms full-game Chrome reloads passed; joined here, static checks verified, and finished `mcp:launch:9ddc84a8...` top-level thread archived.
+- **Active workers (8 total, 0 stalled, 0 pendingApproval / hasPendingQuestion):**
+  - **Local (3 Opus 5.6 vehicle lanes for OR-23):** VeryFast cars & VeryBus (`511e1593...`, photographing cars on MacBook), VeryFast scooters (`a0771f32...`, Grand & K clean, drawing T/V/E200), 7 other-maker vehicles (`novino-parody-other-makers-vehicles-opus-r1`, final MacBook Godot check).
+  - **`acer-aspire` (5 browser lanes for OR-18/OR-20):** Missing walls in Chrome (Fable `31479084...`, fix verified in all 4 Chrome views, finishing 8-vs-16 lights desktop note & commit), Perf A download/start (`6d6ed44b...`), Perf C plants/shadows/water (`c9f44fc8...`), Perf D shaders/first start (`5656d748...`, resumed at 17:46 after 30m lock timeout, now on final benchmark turn 2), Perf E fights/faces/VRAM (`cbf8124a...`).
+- **Quota (`~/.t3/caches/*.json`, 18:10–18:13 ICT / 11:10–11:13 UTC):** Codex weekly **90% used** (resets 2027-01-08 08:34 ICT / 01:34 UTC; 0 reset credits; Codex Resets feed `codex-resets.com`: last reset 2027-01-01 01:10Z, none scheduled); Claude weekly **13% used**, Fable weekly **12% used** (resets 2027-01-09 08:00 ICT); Antigravity Gemini 5h **17.6% used** (resets 21:56 ICT), Gemini weekly **30.1% used** (resets 2027-01-03 04:51 ICT; CostGoat checked, no new global reset), Antigravity 3P 5h **0%**, 3P weekly **59.1%** (resets 2027-01-08 22:41 ICT). Codex is preserved for the single-pass cross-family checkpoint review of release nine. Routing followed the Novino split with zero drift.
+- **Disk, PRs, CI, cost:** Mac mini `/` 13 GiB free, `/Volumes/NovinoBuild` 38 GiB free, `/Volumes/My Book` 1.4 TiB free; MacBook `/` 1.9 GiB free (5 finished lane rsync caches pruned at 17:55 freeing ~1 GiB; vehicle workers actively writing renders now); `acer-aspire` `/` 72 GiB free, RAM 3.3 GiB available (7.1 GiB total). 0 open PRs, CI green on last push (`a475f52`), $0 paid/idle cloud resources, 1 finished `mcp:*` thread archived (`9ddc84a8...`).
+- **Idle eligible work (explicit reasons):** Browser Perf B (walls budget) waits on Fable's missing-walls commit (same files, minutes away). Browser Perf F (traffic/reflections) waits for one more Chrome-queue slot to open on `acer-aspire` (5 heavy workers already share `heavy.lock`, and 6 caused 30-min timeouts earlier). Atum World 6th round (`c9161146`) intentionally deferred to release ten.
+- **Next sweep:** `2027-01-02 19:44 ICT` (`12:44 UTC`). **Next 90-min queue:** join Fable's missing-walls fix and launch Perf B (+ Perf F once D or another Acer lane finishes); join the 3 Opus parody vehicle lanes and wire `other_makes.py` into `build.py` + `vehicles.json`; join remaining browser perf lanes; full MacBook verification with public & private casts; single-pass Codex Astra review-and-fix for release nine; PR #10 & Mac mini install.
+
+### 2027-01-02 14:04 ICT · Browser performance lane D (wip): behind-curtain rehearsal, `--programs` flag, and `web_programs.mjs` recorder
+- Audited baseline `~/novino-web/site` (`v-ddf3b8ba60c5`) with a WebGL 2 shader census: 809 `linkProgram` calls across a full tour (344 boot, 465 play; 785 unique, 24 exact duplicate links — 18 from `arena.gd:_windows()` allocating a new `Shader.new()` per fight room with up to 109.6 ms stall, and 6 from `finish.gd` setting `litter_last = true` on WebGL 2 where SSR is off).
+- Added browser-only `_web_warm_up()` behind `#wait` in `game/main.gd` (`fronts.rehearse()` + `Rehearsal.materials()` on `WARM_LAYER` for weather, night, lobby, hair and fight shaders, `window.curtain` across `load_curtain`, `atumAhead.seen()`, and opt-in `?harness=1` tour hooks), added `--programs FILE` flag to `tools/web.sh` (harmlessly empty when missing/none), and wrote `tools/web_programs.mjs` to record all districts, hours, rain, vehicles, lobby, fights, cutscenes, and touch interface across DPR 1 and 2.
+
+### 2027-01-02 14:05 ICT · Cut duplicate runtime shader allocations in `finish.gd`, `arena.gd`, and `wheels_props.gd`
+- `game/place/finish.gd` (single line): disabled `litter_last` under `Web.simple()` where SSR is off, removing 6 byte-identical duplicate `fallen.shader` (`ware_wet`) WebGL 2 programs with no visual change on Web or Mac.
+- `game/place/arena.gd` (single helper `_windows`): cached `_window_shader` statically so switching between the 4 practice rooms reuses one shader instead of recompiling 6 duplicate programs per room (eliminating 18 redundant links and a 109.6 ms stall in `fight:lagoon16`).
+- `game/place/wheels_props.gd` (`marker`): cached `_marker_shader` statically so race/mission checkpoints reuse one shader instead of allocating `Shader.new()` on every marker.
+
+### 2027-01-02 14:19 ICT · Split `web_programs.mjs` passes for low RAM and add `--mode bench` / `--min-frames` to `web_bench.mjs`
+- Split `tools/web_programs.mjs` into three separate Chrome launches (`world`, `fight`, `scenes`) per DPR so each run stays well within acer-aspire's 7 GB memory budget and merges incrementally via `ahead.js`.
+- Added `--mode bench`, `--no-probe`, `--min-frames`, and reload-guard (`__prevBenchPage`) to `tools/web_bench.mjs` so alternating `old, new, new, old` comparisons sample at least 100 frames per scene cleanly within a short lock hold.
+
+### 2027-01-02 14:56 ICT · Record complete DPR 1 shader and pipeline catalog (`tools/web_programs.json`)
+- Recorded full DPR 1 tour (`world`, `fight` + `touch`, `scenes` + opening order) via `tools/web_programs.mjs` against `~/novino-web-d/site`: 994 programs (460 early behind `#wait`, 534 play across `drive`, `rain`, `lobby`, `fight`, `touch`, `scene`), 1,956 shaders, 1,156 pipeline tuples, 0 exact duplicate programs, 0 console errors (14.5 MB JSON -> 184 KiB Brotli).
+- Repacked `~/novino-web-d/site` (`v-4bd6b148acb9`) with DPR 1 `programs.json`; next pass adds DPR 2 (`RGBA16F` HDR buffer variants) into the same catalog.
+
+### 2027-01-02 15:10 ICT · Complete DPR 1 + DPR 2 shader & pipeline catalog (`tools/web_programs.json`)
+- Added DPR 2 (`1280x720 @ dpr=2`, triggering `renderer.js` `RGBA16F` HDR render targets) across `world`, `fight`, and `scenes` in `tools/web_programs.json`: 1,010 programs (460 early, 550 play; 990 both DPR 1 & 2, 4 DPR 1-only, 16 DPR 2-only), 1,987 shaders, 8,321 unique lines, 1,866 pipelines across 676 programs, 0 exact duplicate programs, 0 console errors (186 KiB Brotli).
+- Fixed vehicle headlight (`KeyB`) and camera-view (`KeyC`) keys in `tools/web_programs.mjs`, added `aheadBeforeReload` logging to `tools/web_bench.mjs`, and repacked `~/novino-web-d/site` (`v-970a543d33ab`).
+
+### 2027-01-02 15:19 ICT · Browser performance lane A: web volumes config, stage stripping, and shared piece pool
+- Fast-forward merged worker D (`dc7c591`) so `game/main.gd` and `tools/web.sh` start from the latest shader warm-up & catalog work.
+- Added `tools/web_volumes.json` (10 browser-strip rules removing 192 duplicate/unused/desktop-only files = 156.61 MB raw from `$STAGE`, plus 12 demand-loaded volumes leaving 169.42 MB raw in `index`), extended `tools/web_preset.py` with `--volumes`/`--stage` stripping, and updated `tools/web.sh` to run Godot via `~/tools/heavy.sh`, split packs with `pack.mjs --volumes`, and publish desktop & mobile builds with `publish.mjs --shared`.
+
+### 2027-01-02 15:25 ICT · Browser performance lane A: bilingual volume copy, volume manager, and zero-copy MEMFS lifecycle
+- Added minimal bilingual EN/VI strings (`web.loading`, `web.offline`) to `story/loc/ui_{en,vi}.json`, restaged `game/story/loc/`, and added `game/web.gd` to `living_code()` in `tests/check_texts.py` (`check_story.py --staged` and `check_texts.py` pass: 1,280/1,326 shown).
+- Implemented the browser-only volume streaming & MEMFS manager in `game/web.gd` (`window.novinoVolumes` over `atumVolumes` + `atumSteady.piece` Cache Storage / `atumShelf` IndexedDB, 1 MiB incremental piece writes into pre-sized `/tmp/atum-<id>.pck` with immediate `ArrayBuffer.transfer(0)` release, one-shot MEMFS eviction for `lobby` and `guests`, distance/mission/idle prefetching, behind-curtain progress & fast offline retry/Esc state, and fleet/town/visitor refresh on mount).
+- Added minimal single-line `Web.*` hooks in `game/main.gd`, `game/place/sandbox.gd`, `game/place/arena.gd`, `game/place/life.gd`, `game/place/lobby.gd`, and `game/place/driving.gd` (all no-ops on desktop Forward+). Verified `GDSCRIPT LOAD OK`, `ocp1.py check`, and `engine.py`.
+
+### 2027-01-02 15:26 ICT · Browser performance lane A: engine wishes 10 and 11
+- Added `docs/engine-wishes/10-pictures-web-wire-size.{md,patch}` (`pictures.gd` MD5 fallback via `data/pictures/packed.json` when raw sources are stripped + Web wire-size note) and `docs/engine-wishes/11-shelf-desktop-optin.{md,patch}` (desktop opt-in `window.atumWeb = { shelf: true }` in `shelf.js`), both verified with `git apply --check` against `origin/integrate/fifth-round` (`2039bec4`), and updated `docs/engine-wishes/README.md`.
+
+### 2027-01-02 16:32 ICT · Browser performance lane A: fix BQL buggy boot guard (`guards.gd`) after first Chrome play proof
+- First Chrome `--mode play` run on `~/novino-web-a/site` (`v-6330b873ca95`) cut cold transfer from 373.5 MB -> 126.2 MB (26 reqs vs 45), cold title boot from 70.9 s -> 36.9 s, and JS heap at title from 571.2 MiB -> 269.6 MiB (VRAM 1,201.2 MiB vs 1,234.9 MiB), with 0 warm transfer bytes, 0 exceptions, and all 12 volumes streaming cleanly (`guests` evicted from MEMFS; TechnoPark lobby, VF 7, and Sapphire fight all rendered).
+- Found & fixed the sole source of the 24 console errors (12 per boot): `game/place/guards.gd:48` called `Buggy.Car.kept("res://assets/cars/vinfast_vf3")` at boot before `cars_vinfast` mounted. Guarded `guards.gd:48` with `FileAccess.file_exists(...)` and deferred the cache call to `game/web.gd:_on_volume_mounted("cars_vinfast")`; also exposed `curtainText` in `Web._state()`.
+- Passed stripped-stage headless proof (`places=39 vehicles=28 cast=20 visitors=19 arenas=4 cutscenes=14 errors=0`) and all four required headless public-cast suites (`test_story_runtime.gd`, `test_screen.gd`, `test_scenes.gd`, `start.gd`).
+
+### 2027-01-02 18:24 ICT · Browser performance lane A: zero-error Chrome play proof, offline/streaming verification, and deferred-vehicle Continue fix
+- Rebuilt `~/novino-web-a/site` (`v-59966bfce46e`, 121.92 MB Br first visit / 240.02 MB Br total across 12 volumes, 31 shared pieces) and ran Chrome `tools/web_bench.mjs --mode play` via `~/tools/heavy.sh`: **0 console errors, 0 exceptions, 0 failed requests, 0 glErr, 0 strange**; cold boot **38.45 s** (load 1.93 / 2.06), **126.16 MB** transfer (26 reqs), **288.0 MiB** JS heap at title, **1,201.9 MiB** VRAM; warm boot **0 bytes** transfer (14 reqs), **39.92 s** (load 1.48 / 1.87); all 12 volumes streamed cleanly and `guests` evicted from MEMFS.
+- Verified in a dedicated Chrome proof (`offline_verify.json`, `offline_curtain_en.png`, `offline_curtain_vi.png`): title boots with `volumesLoaded=[]` after **121.06 MB** (25 reqs, **209.9 MiB** JS heap); cutting the network immediately shows the bilingual offline notice over `load_curtain` in both EN and VI without crashing; starting New Game, playing/skipping the prologue, and stepping into S1 (`ride_school`) complete **fully offline with 0 extra bytes** (`bytesAtWalk == bytesAtTitle == 121.06 MB`); reconnecting downloads `cast_act1` and opens Sapphire Brawl Practice cleanly.
+- Fixed one visual bug spotted in `play_13_continued.png`: when a boot autosave referenced a deferred vehicle (`vinfast_vf7` in `cars_story`), `Web.prepare_boot_save` now sets `ride={"seated": false}` and stashes `_pending_save_at` so `main.restore` places the walker at the saved coordinates rather than keeping the default seated Evo200 pose. Re-verified all CI static checks, `GDSCRIPT LOAD OK`, `test_story_runtime.gd`, and `start.gd`.
+
+### 2027-01-02 · 18:28 ICT · Browser performance A joined (`fff1a6e`) & Other-makers parody vehicles ready (`754f5d7`)
+- Merged Browser performance A (`fff1a6e`, including early D `dc7c591` and Engine Wishes 10 & 11) into `feat/living-town-8`, updating `web.loading` EN/VI from "Ocean Park" to "MegaBay Park" for OR-23 parity. Archived finished `mcp:launch:6d6ed44b...` thread on `acer-aspire`. Note: `tools/web_volumes.json` vehicle paths will update to altered IDs when the 3 Opus parody vehicle lanes assemble together.
+- Other makers' 7 parody vehicles (`754f5d7`, Opus) completed and verified on MacBook (all 4 contact sheets inspected: Rollota Velo, HypeDay Little i10, Cya Sunrise, Zoomda Z5, Sparkla Model Why, Honkda Surf Alpha, Honkda Blur). Held cleanly until VeryFast cars & VeryFast scooters complete so all 3 vehicle branches wire into `build.py` and `vehicles.json` together. Freed its MacBook lane cache `a89be571`.
+
+## 2027-01-02 18:30 ICT: part C trims browser sun shadows, foliage, lawn and water; desktop lawn-day breakdown (worker C)
+- **Browser cuts (`Web.simple()` only, Forward+ desktop untouched):** added `game/place/web_trim.gd` driven by `Web.outdoor_budget()` in `game/web.gd` and wired from `rig.gd`, `turf.gd` and `ground.gd`. Replaced 200 m thatched-hut and slatted-lounger `SHADOWS_ONLY` blocks (65 % of shadow triangles at `lagoon-beach`, 76 % at `title-pier`) with low-poly proxies in 48 m / 36 m cells; set sun shadows to 95 m / split 0.34 / 2048 atlas; collapsed `grove` to 1 variant per species with tighter radii (`14 / 52 / 36 m`) and no far-billboard or `< 0.65 m` shadows; shrank `lawn` (`16 -> 4` tiles) and `tufts` (`108 -> 8` tiles, 2 rings); patched `lakes._water_shader` to 7 ripple octaves and 3 open-air sky rays. Filed [engine wish 07](engine-wishes/07-outdoor-web-budget.md) with a clean patch for Atum World `0191d3ab` / `2039bec4`.
+- **Measured in turns in Chrome WebGL 2 (GTX 1650, quiet host, 0 console/WebGL errors, `strange = 0`):**
+  - `lagoon-beach`: `-81` Godot draws (`579 -> 498`), `-128` WebGL draws (`1,010 -> 882`), `-646,020` shadow tris (`1,040,904 -> 394,884`, `-62.1 %`; `atumProbe` `sun` pass `883,038 -> 237,018`, **-73.2 %**), `9.88 -> 9.17 ms`.
+  - `title-pier`: `-115` Godot draws (`899 -> 784`), `-146` WebGL draws, **-904,408 shadow tris (`1,248,532 -> 344,124`, -72.4 %)**, `11.3 -> 10.3 ms`.
+  - `s1-plaza`: **-175 Godot draws (`1,035 -> 860`), -270 WebGL draws (`1,838 -> 1,568`)**, `-151,895` shadow tris (`-25.9 %`), `12.9 -> 11.8 ms`.
+  - `vinuni-arches`: `-142` Godot draws (`915 -> 773`), `-222` WebGL draws, `-68,489` shadow tris, `10.4 -> 9.9 ms`.
+- **Matched views & checks:** all 10 `tests/web_views.json` views inspected side-by-side against `~/Code/novino-web9` with no visible degradation at a normal look. All four static checks (`ocp1.py`, `engine.py`, `check_story.py --staged`, `check_texts.py`), `tests/start.gd`, `tests/test_skyline.gd` and `tests/test_scenes.gd` passed.
+- **Desktop `--middle` `lawn-day` (`tests/evening_views.json`, Forward+):** baseline `909` seen draws / `2.29 M` tris, `380` shadow draws / `557 K` shadow tris. Main drivers are `finish/walls` (`321` seen / `459 K` tris), `life/fleet/distant` (`52` seen / `613 K` tris / `99` shadow), `furniture/courts` (`150` seen + `48` shadow = `198` draws for only `11.9 K` + `8 K` tris), `grove` (`111` seen / `242 K` tris / `55` shadow / `136.5 K` shadow tris), and `106 K` foreground alpha-scissor grass tris (`lawn` + `tufts`). Proposed two `--middle` cuts with matched pictures (not applied to desktop): (1) sun shadows `130 m` (`split_1 = 0.292`) + no far grove billboard shadows + court shadow/prop caps (`-51` seen, `-88` shadow, `-116 K` shadow tris, visually identical); (2) 2-ring coarser `tufts` (`-35` seen draws; optional wider foreground blade spacing for MacBook Retina fill). Combined: `-174` draws and `-116 K` shadow tris. Details in `docs/WEB.md`.
+
+### 2027-01-02 15:20 ICT · Lane E (`wip`): cull unseen town under practice stage, full-screen covers, and closed-room film
+- Disabled main viewport 3D rendering (`disable_3d = true`) in `game/place/sandbox.gd` while the opaque practice stage (`_practice`) or a frozen full-screen dimmed overlay (`artifact`, `workshop`, or in-game `menu` outside `"custom"`) covers Ocean Park, keeping the last rendered town frame behind translucent overlays via a `CanvasLayer` (`layer = -1`) snapshot and pausing `_stage.render_target_update_mode` (`UPDATE_DISABLED`) whenever not in a practice fight.
+- Hid Ocean Park, town parts, outdoor sun/moon lights, and town stepping (`main.seen_from` and a 1-line `_sheltered` guard in `game/place/scenes.gd:_goes_on`) during closed indoor kitchen shots (`open_eighteen/birthday_cupcake`), removing unseen town draws and the supermarket shelf clipping into the kitchen wall.
+- Switched `game/place/things.gd` artifact sheet `SubViewport`s to `UPDATE_ONCE` on layout/resize and disabled cubemap shadows on the Act 4 alley hanging bulb on `Web.simple()`.
+
+### 2027-01-02 15:24 ICT · Lane E: bake steady face shapes, throttle distant bones, freeze seated fighters, cap Web strangers
+- Updated `game/place/people/life.gd` (with `studio_life.gd` override and `Passes.clear()` in `game/place/wardrobe.gd`): early-out when hidden (`not rig.is_visible_in_tree()`), drop the constant 7% mood sine micro-wobble on `Web.simple()`, and bake settled non-speaking head/brow meshes to 0-blend-shape `ArrayMesh`es via `Passes.bake()` (WeakRef-shared across identical mood pairs, thawing immediately for speech or mood transitions while preserving bone eye blinking and gaze).
+- Added distance, frustum, and stillness bone-stepping throttling (`_pose_cadence`) in `game/place/actor.gd`, keeping close (< 9 m), speaking, fast-moving, and newly visible actors at full frame rate while stepping off-screen/distant/idle skeletons less often.
+- Added kerb-seated beaten fighter freezing (`Passes.new()` one mesh/frame) and 20 Hz spectator crowd throttling in `game/place/arena.gd` (inherited by `game/place/street.gd`), plus Web street-fight pre-ready caps and `strangers.clear()` at street-fight start in `game/place/street.gd`.
+- Added WebGL 2 near-stranger budget (`most = 4`, `near = 16 m`, `gone = 20 m`, `riding = 2`, 6-member company) in `game/place/strangers.gd` with `_match()` fallback so all 8 crowd outfits keep skin/hair calibration.
+
+### 2027-01-02 15:27 ICT · Lane E: compact Web hair to LOD0, shrink non-face cast textures, stop eager Web cast preload
+- Added `Stock._compact_hair_lod0()` in `game/place/people/stock.gd` on `Web.simple()`: promotes `lod0` (0.0007 m/px, ~0.5 m) to base on short single-strand hair and street hair, compacts vertex buffers (~60% fewer hair vertices in GPU buffers and transform-feedback skinning passes), and rescales `UV2.x` + `shown.gain`/`shown.last` for identical coverage at every distance.
+- Downsized non-face cast textures on `Web.simple()` in `Stock._small()` and `Stock._weave()`: 2048×2048 garment maps → 1024×1024, 1024×1024 garment reliefs → 512×512 (gloss 256×256), street-stranger faces/reliefs → 512×512, and 13×512×512 `weave` tiles → 256×256 (-13 MiB), while keeping all 20 main-cast faces and face reliefs sharp at full 1024×1024.
+- Stopped eager 1/sec background preloading of all 20 cast members in `game/place/sandbox.gd` on `Web.simple()` (preloading only `player` and `nam` up front; scenes, missions, and fights load who they use on demand).
+
+### 2027-01-02 15:29 ICT · Lane E: fix sandbox typing, drop unused stage shadow atlas, cap Web shadow atlases
+- Added explicit types (`Viewport`, `ViewportTexture`, `Image`) in `game/place/sandbox.gd:_snap_town()`, deferred `_still_layer`/`_still_rect` creation into `setup()` to prevent unmounted `CanvasItem` leaks, set `_stage.positional_shadow_atlas_size = 0`, and capped WebGL 2 shadow atlases (`directional_shadow_atlas_set_size(2048, true)`, `positional_shadow_atlas_size = 1024`) on `Web.simple()`.
+- Verified headless public-cast suites: `tests/test_story_runtime.gd`, `tests/test_screen.gd`, `tests/test_sandbox_host.gd -- --spar --court --finish`, and `tests/test_speech.gd` all pass.
+
+### 2027-01-02 15:33 ICT · Lane E: add browser texture coverage priority table
+- Added `tools/web_coverage.json` for `pack.mjs --coverage --vram-budget`, prioritizing overhead cloud decks (`assets/skies/decks/high.webp`, `low.webp`) for early shrinking while keeping UI (`ui/pier.png`, `ui/icon.png`) and main-cast faces/hands sharp, alongside runtime VRAM policy notes.
+
+### 2027-01-02 15:36 ICT · Lane E: restore town culling/shelter even when main._process is paused
+- Added `Sandbox._process()` in `game/place/sandbox.gd` so exiting an indoor scene via `scenes.abort()` or switching views with `main.set_process(false)` (as in `game/web.gd:_set_view`) always restores `_shelter(false)` and `_sync_view()`.
+
+### 2027-01-02 15:39 ICT · Lane E: trim Web practice-arena spectator shadow & batch draws
+- In `game/place/arena.gd:_people()` on `Web.simple()`, kept all 18 cheering spectators behind the fence while batching them into 4 crowd prototypes (instead of 8) and disabling their distant shadow MultiMeshes.
+
+### 2027-01-02 16:56 ICT · Lane E: release shopfront font glyphs on practice/Web and cap street-only garment maps to 512
+- Called `fronts.signs_done()` in `game/place/sandbox.gd:_entered()` (so entering practice directly from the title frees the 72 MiB shopfront font glyph cache) and on `Web.simple()` once `fronts.named()` finishes in `Sandbox._process()`.
+- Capped the 7 street-only stranger garment maps (`f_tee`, `f_band`, `f_straps`, `f_tank`, `f_belt`, `m_knit`, `m_vest`) to 512×512 on `Web.simple()` in `game/place/people/stock.gd:_small()`, keeping all main-cast faces, face reliefs, and story garments sharp.
+- Updated cloud deck dimensions (`4096×1024`) in `tools/web_coverage.json`.
+
+### 2027-01-02 · 18:34 ICT · Browser performance C (`0fdc5f2`) and E (`ed5be7f`) joined on `feat/living-town-8`
+- Merged Browser performance C (`c15093f`) and E (`ed5be7f`) with zero behavioral regressions (only 1-line merges in `game/web.gd` and `game/place/sandbox.gd` preserving `bus.screen.visible`). Archived finished `mcp:launch:c9f44fc8...` and `mcp:launch:cbf8124a...` threads on `acer-aspire`.
+- Three of six browser performance lanes (A, C, E) plus safe saves are now joined on `feat/living-town-8`. Only 2 workers remain on `acer-aspire` (Missing walls — almost done — and Perf D — final benchmark turn). Ready to push this clean batch to `origin/feat/living-town-8` and launch Browser performance F (traffic, distant vehicles, car reflections) on `acer-aspire`.
+
+### 2027-01-02 · 18:38 ICT · Atum World seventh round landed (`f59263d9`, PR #157)
+- Atum World coordinator reported `main` is at `f59263d9` (PR #157): WebGL2 `skyline.gd` `FORMAT_RGH` + `parts = 8` (supersedes our `game/place/skyline_web.gd`), scanned turf 25–37% GPU time on M2, `rig.lens` + `behind` clouds, cheap per-frame `canyon.light()`, `worn_lawns = false` + `set_mends()`, and `acoustics.gd` web streaming audio occlusion.
+- Release nine stays pinned on `0191d3ab`; release ten will take `f59263d9` and retire `skyline_web.gd` alongside the 5th/6th-round stand-ins. Will send Atum World our Chrome near-walls fix and wishes 07/08/10/11 (already pushed at `84be393`) once Fable's walls lane finishes.
 ## 2027-01-02 17:27 ICT: Novino drives its own vehicles (Claude Opus, OR-23, cars)
 - **The mechanism:** `tools/altered/build.py` makes altered copies of the 15 cars and 5 scooters out of the pinned engine, with fixed bytes and a lock. They aren't in Git; `engine.py fill`, `mac.sh`, `mac_app.sh`, `web.sh` and `try.sh` make them. All ids in game, tests and tools are `veryfast_*` now. How it works: `docs/ALTERED_VEHICLES.md`.
 - **State of the designs:** the Very 8 has its first altered body. All others go through as they are, under new names, until their recipe is written. The five scooters wait for `tools/altered/bikes.py`.
@@ -2908,3 +3102,10 @@ Reviewed the assembled game at `e951dce` against `8d5a894`, including the pictur
   `docs/pictures/parody/`.
 - The bus's route sign said OCP1 OCEAN PARK. It is MBP1 MEGABAY 01 now: a picture of ours, `game/data/routes/mbp1.bin`, through the same table as the vehicles.
 - The names of paints in the sheets no longer hold a real brand.
+
+## 2027-01-02 · Joined with living-town-8 (OR-23, `18:40 ICT`, Opus)
+
+- `feat/living-town-8` is merged into the vehicles' branch. The browser's tables of volumes (`game/web.gd`, `tools/web_volumes.json`) named the engine's vehicles;
+  they name ours now, and the volume `cars_vinfast` is `cars_veryfast`. Without that the page would never have asked for a car's full model.
+- `tools/brands.py clean` also takes the old route sign of the bus out of a packed copy.
+- Four lines left over from an older merge conflict in this log are gone.
